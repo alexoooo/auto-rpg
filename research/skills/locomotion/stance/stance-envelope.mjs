@@ -29,7 +29,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { HELD } from "../../../../src/core/bodies/items/held.ts";
+import { CARRIED } from "../../../../src/core/bodies/items/carried.ts";
 import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotion/acceptance.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
@@ -93,7 +93,7 @@ const pick = (given, all, what) => {
   for (const one of asked) if (!all.includes(one)) throw new Error(`no ${what} ${one}`);
   return asked;
 };
-const models = pick(values.models, MODELS, "model"), holds = pick(values.holds, HELD, "thing held");
+const models = pick(values.models, MODELS, "model"), holds = pick(values.holds, CARRIED, "thing carried");
 const SPEEDS = SPEEDS_OF[legs], RATES = RATES_OF[legs], hz = PHYSICS_HZ.value;
 
 /** The trials this run has played, by their inputs. */

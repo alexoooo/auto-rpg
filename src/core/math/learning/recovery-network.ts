@@ -25,22 +25,33 @@ export function networkFaults(network: unknown): { readonly faults: readonly str
 function readFaults(value: unknown): { readonly faults: readonly string[]; readonly inputs: number } {
   const network = value as Partial<Network> | null;
   const layers: unknown = network?.layers;
-  if (!Number.isSafeInteger(network?.actions) || !(network!.actions! > 0) || !Array.isArray(layers) || layers.length === 0) return { faults: ["a network names its actions and has a layer"], inputs: 0 };
+  if (!Number.isSafeInteger(network?.actions) || !(network!.actions! > 0) || !Array.isArray(layers) || layers.length === 0) {
+    return { faults: ["a network names its actions and has a layer"], inputs: 0 };
+  }
   const first = layers[0];
   let width = first && Array.isArray(first.weights) && Array.isArray(first.weights[0]) ? first.weights[0].length : 0;
   const inputs = width;
   for (const [k, layer] of layers.entries()) {
-    if (!width || typeof layer !== "object" || layer === null || !Array.isArray(layer.bias) || !Array.isArray(layer.weights) || !layer.bias.length || layer.weights.length !== layer.bias.length
-      || !Array.from(layer.bias).every(Number.isFinite) || Array.from(layer.weights).some((row: unknown) => !Array.isArray(row) || row.length !== width || !Array.from(row).every(Number.isFinite)))
+    const unfit = (row: unknown): boolean => !Array.isArray(row) || row.length !== width || !Array.from(row).every(Number.isFinite);
+    if (!width || typeof layer !== "object" || layer === null
+      || !Array.isArray(layer.bias) || !Array.isArray(layer.weights)
+      || !layer.bias.length || layer.weights.length !== layer.bias.length
+      || !Array.from(layer.bias).every(Number.isFinite) || Array.from(layer.weights).some(unfit)) {
       return { faults: [`the network's layer ${k} is not ${width} inputs to finite rows of weights and biases`], inputs };
+    }
     width = layer.bias.length;
   }
   const normalized = network!.normalization;
   if (normalized !== undefined && (typeof normalized !== "object" || normalized === null
-    || !Array.isArray(normalized.mean) || !Array.isArray(normalized.scale) || normalized.mean.length !== inputs || normalized.scale.length !== inputs
+    || !Array.isArray(normalized.mean) || !Array.isArray(normalized.scale)
+    || normalized.mean.length !== inputs || normalized.scale.length !== inputs
     || !Array.from(normalized.mean).every(Number.isFinite) || !Array.from(normalized.scale).every(v => Number.isFinite(v) && v > 0)
-    || !Number.isFinite(normalized.clip) || normalized.clip <= 0)) return { faults: ["invalid network observation normalization"], inputs };
-  if (network!.actionLimit !== undefined && (!Number.isFinite(network!.actionLimit) || network!.actionLimit <= 0)) return { faults: ["invalid network action limit"], inputs };
+    || !Number.isFinite(normalized.clip) || normalized.clip <= 0)) {
+    return { faults: ["invalid network observation normalization"], inputs };
+  }
+  if (network!.actionLimit !== undefined && (!Number.isFinite(network!.actionLimit) || network!.actionLimit <= 0)) {
+    return { faults: ["invalid network action limit"], inputs };
+  }
   return { faults: width < network!.actions! ? ["the network has fewer outputs than actions"] : [], inputs };
 }
 
@@ -53,16 +64,22 @@ const denseLayers = remembered((network: Network) => network.layers.map(layer =>
 export function recoveryNetwork(network: Network): (observation: readonly number[]) => number[] {
   const { faults, inputs: input } = networkFaults(network);
   if (faults.length) throw new Error(`invalid network: ${faults.join("; ")}`);
-  const layers = denseLayers(network), work = layers.map(layer => new Float64Array(layer.bias.length));
-  const normalized = network.normalization, observationWork = new Float64Array(input);
+  const layers = denseLayers(network);
+  const work = layers.map(layer => new Float64Array(layer.bias.length));
+  const normalized = network.normalization;
+  const observationWork = new Float64Array(input);
   return observation => {
     if (observation.length !== input || !observation.every(Number.isFinite)) throw new Error("invalid recovery network observation");
     let previous = observationWork;
     if (normalized) {
-      for (let i = 0; i < input; i++) observationWork[i] = Math.max(-normalized.clip, Math.min(normalized.clip, (observation[i]! - normalized.mean[i]!) * normalized.scale[i]!));
+      for (let i = 0; i < input; i++) {
+        const scaled = (observation[i]! - normalized.mean[i]!) * normalized.scale[i]!;
+        observationWork[i] = Math.max(-normalized.clip, Math.min(normalized.clip, scaled));
+      }
     } else observationWork.set(observation);
     for (let k = 0; k < layers.length; k++) {
-      const layer = layers[k]!, values = work[k]!;
+      const layer = layers[k]!;
+      const values = work[k]!;
       for (let i = 0; i < values.length; i++) {
         let value = layer.bias[i]!;
         const row = layer.weights[i]!;

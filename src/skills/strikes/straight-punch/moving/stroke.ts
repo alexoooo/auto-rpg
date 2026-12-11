@@ -14,7 +14,10 @@ interface StrokeAt {
   readonly since: number;
   readonly touched: number | null;
   readonly guard: Pose;
-  /** What the stroke keeps from step to step of one commit: whether its arm is thrown at once (`Stroke.nearer`), null until its first step says. */
+  /**
+   * What the stroke keeps from step to step of one commit: whether its arm is thrown at once
+   * (`Stroke.nearer`), null until its first step says.
+   */
   readonly kept: { near: boolean | null };
   /** How far past the target the fist is steered toward, m (`StraightDrive.through`, its record's). */
   readonly through: number;
@@ -22,13 +25,18 @@ interface StrokeAt {
   readonly elbow: number;
   /** How it times and drives its blow (`Stroke`). */
   readonly stroke: Stroke;
-  /** The arm's pose with its striking point `out(apart, along)` m from the shoulder on the line to the target, the `trunk` as it stands or turned (`StraightTechnique`'s `reach`). */
+  /**
+   * The arm's pose with its striking point `out(apart, along)` m from the shoulder on the line to
+   * the target, the `trunk` as it stands or turned (`StraightTechnique`'s `reach`).
+   */
   reach(out: (apart: number, along: number) => number, trunk: TrunkAt): StrokeReach;
 }
 
 /** The channels of the limbs `body` bears on, the arms of `hands` apart: each end's chain from the joint it begins at. */
-const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new Set((body.built.spec.ends ?? []).filter((end) => !hands.some((hand) => end.segment === `hand.${hand}`)).flatMap((end) => {
-  const chain = chainTo(body.built, body.built.segments.get(end.segment)!), from = "from" in end ? chain.findIndex((joint) => joint.spec.name === end.from) : 0;
+const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new Set((body.built.spec.ends ?? [])
+  .filter((end) => !hands.some((hand) => end.segment === `hand.${hand}`)).flatMap((end) => {
+  const chain = chainTo(body.built, body.built.segments.get(end.segment)!);
+  const from = "from" in end ? chain.findIndex((joint) => joint.spec.name === end.from) : 0;
   return chain.slice(Math.max(0, from)).flatMap((joint) => joint.dofs.map((_dof, k) => channelName(joint, k)));
 }));
 
@@ -43,36 +51,53 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
  * the other hand too, in every phase, at the guard's own place for it before the head
  * (`guardRestOf`), so neither the trunk's turn nor its lean takes it from the face.
  */
-export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, policy }) => {
+export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) => {
   const guarded = settings.guarded === true;
   const sides = { left: [segmentResource("hand.left"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.right")] : [])],
     right: [segmentResource("hand.right"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.left")] : [])] };
   // An arm the stroke holds is not left to the body's bearing: with `guarded`, neither hand's.
-  const borne = { left: borneOf(body, guarded ? ["left", "right"] : ["left"]), right: borneOf(body, guarded ? ["left", "right"] : ["right"]) };
+  const borne = {
+    left: borneOf(body, guarded ? ["left", "right"] : ["left"]),
+    right: borneOf(body, guarded ? ["left", "right"] : ["right"]),
+  };
   // The other hand's guard, where it holds it: where the guard's posture puts it before the head.
   const rests = guarded ? { left: guardRestOf(body.built.spec, "hand.right"), right: guardRestOf(body.built.spec, "hand.left") } : null;
-  const state: StrokeAt["kept"] = { near: null }, stroke = strokeOf(settings);
+  const state: StrokeAt["kept"] = { near: null };
+  const stroke = strokeOf(settings);
   return {
     state,
-    holds: (hand) => sides[hand],
+    holds: sides,
+    leaves: borne,
     quiet: () => true,
     begin() { state.near = null; },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
-      const posture = drive({ view, since, touched, guard, kept: state, through: settings.through, elbow: settings.elbow, stroke, reach: (out, trunk) => technique.reach(view, hand, { out, trunk }) }, pushes);
-      if (settings.steered) technique.steer(view, hand, since, pushes, policy);
+      const posture = drive({
+        view,
+        since,
+        touched,
+        guard,
+        kept: state,
+        through: settings.through,
+        elbow: settings.elbow,
+        stroke,
+        reach: (out, trunk) => technique.reach(view, hand, { out, trunk }),
+      }, pushes);
+      if (settings.steered) technique.steer(view, hand, since, pushes);
       return posture;
     },
     done: (since, touched) => touched !== null ? touched >= settings.follow : since >= settings.longest,
-    leaves: (hand) => borne[hand],
+    effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
     legs: () => null,
-    ...(rests ? { effectors: (view: BodyView, hand: Side) => ({ [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) }) } : {}),
   };
 };
 
 /** How the stroke times and drives its blow, each its record's where set (`StraightDrive`), else its own (`STROKE`). */
 interface Stroke {
-  /** How much nearer than the straight arm the target must be at the fire to throw the arm at once, m; else how long the trunk goes first, s. */
+  /**
+   * How much nearer than the straight arm the target must be at the fire to throw the arm at once,
+   * m; else how long the trunk goes first, s.
+   */
   readonly nearer: number;
   readonly turning: number;
   /** The fist's speed along the line it is steered toward, m/s, and how far ahead of it, s, its pose is solved. */
@@ -85,8 +110,14 @@ interface Stroke {
 /** The stroke's own timing and speeds, where its record sets none (`Stroke`). */
 const STROKE: Stroke = Object.freeze({ nearer: 0.03, turning: 0.14, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20 });
 /** The stroke of a record's `settings`: each it sets, else the stroke's own (`STROKE`). */
-const strokeOf = (settings: Partial<Stroke>): Stroke => ({ nearer: settings.nearer ?? STROKE.nearer, turning: settings.turning ?? STROKE.turning,
-  speed: settings.speed ?? STROKE.speed, ahead: settings.ahead ?? STROKE.ahead, armSpeed: settings.armSpeed ?? STROKE.armSpeed, trunkSpeed: settings.trunkSpeed ?? STROKE.trunkSpeed });
+const strokeOf = (settings: Partial<Stroke>): Stroke => ({
+  nearer: settings.nearer ?? STROKE.nearer,
+  turning: settings.turning ?? STROKE.turning,
+  speed: settings.speed ?? STROKE.speed,
+  ahead: settings.ahead ?? STROKE.ahead,
+  armSpeed: settings.armSpeed ?? STROKE.armSpeed,
+  trunkSpeed: settings.trunkSpeed ?? STROKE.trunkSpeed,
+});
 /** The chest's and the waist's turn asked, rad: past either's range, so each is driven to its stop. */
 const TURN = 1;
 /** Within this of its goal a trunk freedom is held there, rad. */
@@ -125,36 +156,42 @@ const NEAR = 0.02;
  * at 5 to 7 m/s, the elbow bent 30 to 60 degrees; between and beside them blows of 0.3 to 0.5 hp.
  */
 function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
-  const { view, touched, kept, stroke } = at, posture: Record<string, number> = { ...at.guard };
-  const reached = at.reach((apart, along) => Math.min(apart + at.through, Math.max(0, along) + stroke.speed * stroke.ahead), "standing"), pose = reached.pose;
+  const { view, touched, kept, stroke } = at;
+  const posture: Record<string, number> = { ...at.guard };
+  const reached = at.reach((apart, along) => Math.min(apart + at.through, Math.max(0, along) + stroke.speed * stroke.ahead), "standing");
+  const pose = reached.pose;
   const trunk: Goal[] = [];
   for (const goal of reached.trunk) {
-    if (!reached.turns.includes(goal.channel)) { trunk.push(goal); continue; }
+    if (!reached.turns.includes(goal.channel)) {
+      trunk.push(goal);
+      continue;
+    }
     const sense = Math.sign(goal.angle) || 1;
     for (const channel of reached.turns) trunk.push({ channel, angle: sense * TURN });
   }
-  const held = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
+  const hold = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
   const toward = (goal: Goal, speed: number) => {
-    const error = goal.angle - (view.angles[goal.channel] ?? 0), v = Math.max(-speed, Math.min(speed, error / stroke.ahead));
+    const error = goal.angle - (view.angles[goal.channel] ?? 0);
+    const v = Math.max(-speed, Math.min(speed, error / stroke.ahead));
     pushes.push({ channel: goal.channel, sense: v >= 0 ? 1 : -1, level: 1, speed: v });
   };
   for (const goal of [...trunk, ...pose]) posture[goal.channel] = goal.angle;
   for (const goal of trunk) {
-    if (Math.abs(goal.angle - (view.angles[goal.channel] ?? 0)) <= NEAR) held(goal.channel);
+    if (Math.abs(goal.angle - (view.angles[goal.channel] ?? 0)) <= NEAR) hold(goal.channel);
     else toward(goal, stroke.trunkSpeed);
   }
   if (touched !== null) {
-    for (const goal of pose) held(goal.channel);
+    for (const goal of pose) hold(goal.channel);
     return posture;
   }
   kept.near ??= reached.apart <= reached.arm - stroke.nearer;
   if (!kept.near && at.since < stroke.turning) {
-    for (const goal of pose) held(goal.channel);
+    for (const goal of pose) hold(goal.channel);
     return posture;
   }
   const opened = at.since >= (kept.near ? 0 : stroke.turning) + at.elbow;
   for (const goal of pose) {
-    if (reached.elbow.has(goal.channel) && !opened) held(goal.channel);
+    if (reached.elbow.has(goal.channel) && !opened) hold(goal.channel);
     else if (reached.elbow.has(goal.channel)) {
       const sense = goal.angle >= (view.angles[goal.channel] ?? 0) ? 1 : -1;
       pushes.push({ channel: goal.channel, sense, level: 1, speed: sense * stroke.armSpeed });

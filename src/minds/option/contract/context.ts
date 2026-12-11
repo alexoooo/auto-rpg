@@ -12,10 +12,11 @@ import type { Situation } from "./situation.ts";
 /**
  * **What an Option kind is made from** (`OptionPart.make`): its body's spec, the world's rate (Hz)
  * and the part lookup; the legs its body goes by (whose gaits its walks name), its Mind's Options
- * as its config names them, the outcome model they ask what each act brings (`OutcomeModel`) and what they guess where nothing is measured (`Guesses`, null where they guess nothing);
- * what the Mind itself runs on: its walk and its Options' record of their tries; and the sites its
- * Options name (`Sites`, filled once every Option is made). A kind builds anything else it needs
- * from these.
+ * as its config names them, the outcome model they ask what each act brings (`OutcomeModel`) and
+ * what they guess where nothing is measured (`Guesses`, null where they guess nothing); what the
+ * Mind itself runs on: its walk and its Options' record of their tries; and the sites its Options
+ * name (`Sites`, filled once every Option is made). A kind builds anything else it needs from
+ * these.
  */
 export interface OptionContext {
   readonly spec: BodySpec;
@@ -32,7 +33,10 @@ export interface OptionContext {
   readonly outcomes: OutcomeModel;
   /** What its Options guess where nothing is measured (`Predictors.guesses`). */
   readonly guesses: Guesses;
-  /** What its tries on the ground were measured to do, where they are priced so (`Predictors.groundTries`); null where profiles and guesses price them. */
+  /**
+   * What its tries on the ground were measured to do, where they are priced so
+   * (`Predictors.groundTries`); null where profiles and guesses price them.
+   */
   readonly tries: MeasuredTries | null;
   /** How it falls (`Predictors.falling`, the clinch's numbers and the guess where nothing measured says). */
   readonly falls: Falling;
@@ -51,7 +55,7 @@ export type Walk = Pick<Intent, "move" | "face" | "facing" | "movement" | "pace"
 export interface Walker {
   /**
    * The speed the rule asks going `forward` and `right` (a direction, in the frame of the way the
-   * body faces) with nothing ahead to stop for, m/s: what the gait holds that way (`heldPace`),
+   * body faces) with nothing ahead to stop for, m/s: what the gait holds that way (`envelopePace`),
    * `gait` where it names one the legs have (`SkillsLegs.limitsOf`), else the one they go by, under
    * the orders' ceiling. Forward unless given.
    */

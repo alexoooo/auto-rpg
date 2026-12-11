@@ -1,11 +1,14 @@
 import type { Vector3 } from "../../core/math/vector.ts";
 import type { BodyView } from "../body.ts";
-import { supportReader, type EndReading, type SupportEndpoint } from "../supported-motor.ts";
+import { supportReader, type EndReading, type SupportEndpoint, type SupportReader } from "../supported-motor.ts";
 import type { ReadBody } from "../../core/bodies/read-body.ts";
 import { pawsOf } from "../../core/bodies/spec/body.ts";
 import { PAW_SUPPORT } from "./tuning.ts";
 
-/** **What bears a body on its paws**: its centre of mass and velocity, and each paw as it bears (`EndReading`), in its spec's order (`pawsOf`). */
+/**
+ * **What bears a body on its paws**: its centre of mass and velocity, and each paw as it bears
+ * (`EndReading`), in its spec's order (`pawsOf`).
+ */
 export interface PawReading {
   readonly centre: Vector3;
   readonly velocity: Vector3;
@@ -13,17 +16,19 @@ export interface PawReading {
 }
 
 /** The paws `built` stands on as a support motor bears them (`SupportEndpoint`), in its spec's order (`pawsOf`). */
-export const pawEndpoints = (built: ReadBody): readonly SupportEndpoint[] => pawsOf(built.spec).map((paw) => ({ segment: paw.segment, point: paw.point, sole: paw.sole }));
+export function pawEndpoints(built: ReadBody): readonly SupportEndpoint[] {
+  return pawsOf(built.spec).map((paw) => ({ segment: paw.segment, point: paw.point, sole: paw.sole }));
+}
 
 /** Each body's paw reader, made once a body: its readings are re-read each step from the body, no state. */
-const READERS = new WeakMap<ReadBody, ReturnType<typeof supportReader>>();
+const READERS = new WeakMap<ReadBody, SupportReader>();
 
 /**
  * **The reader of what bears `built` on its paws** (`supportReader` over `pawEndpoints`, a contact
  * read as `PAW_SUPPORT` reads it), one a body: its paw motor reads it each step as the body is
  * felt (`MotorControl.read`), and its gaits, its bite and its righting read what it found.
  */
-export function pawReader(built: ReadBody): ReturnType<typeof supportReader> {
+export function pawReader(built: ReadBody): SupportReader {
   let reader = READERS.get(built);
   if (!reader) READERS.set(built, reader = supportReader(built, pawEndpoints(built), PAW_SUPPORT));
   return reader;

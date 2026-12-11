@@ -8,9 +8,9 @@
  * is how much less of its route the body has to go (`routeLeft`): the route from where the body was
  * when the order came through the order's points, read from the point of it nearest the body plus
  * how far the body is off it. Its span is its own (a place given again begins another, from where
- * the body is then), and once its route is gone it asks nothing more. Under a stop, every second the body is not standing still is lost. A body down
- * makes no progress, so its time down is lost under either. Before its first order a body is asked
- * nothing.
+ * the body is then), and once its route is gone it asks nothing more. Under a stop, every second
+ * the body is not standing still is lost. A body down makes no progress, so its time down is lost
+ * under either. Before its first order a body is asked nothing.
  */
 import type { GroundPoint, MovementRequest } from "../skills/framework/movement.ts";
 import type { LoneCue } from "./lone.ts";
@@ -36,7 +36,9 @@ type Asked = { readonly kind: "none" } | { readonly kind: "stop" }
 /** `points`' route met within `near`: the length from each point on to the last. */
 function routeOf(points: readonly GroundPoint[], near: number): Route {
   const rest = points.map(() => 0);
-  for (let k = points.length - 2; k >= 0; k--) rest[k] = rest[k + 1]! + hypot(points[k + 1]!.x - points[k]!.x, points[k + 1]!.z - points[k]!.z);
+  for (let k = points.length - 2; k >= 0; k--) {
+    rest[k] = rest[k + 1]! + hypot(points[k + 1]!.x - points[k]!.x, points[k + 1]!.z - points[k]!.z);
+  }
   return { points, near, rest };
 }
 
@@ -49,7 +51,11 @@ function routeOf(points: readonly GroundPoint[], near: number): Route {
  * one that cuts a corner is read from the leg it is nearest, so a route is not shortened by going
  * straight to its last point.
  */
-export function routeLeft(points: readonly GroundPoint[], near: number, at: GroundPoint): { readonly left: number; readonly toward: GroundPoint } {
+export function routeLeft(
+  points: readonly GroundPoint[],
+  near: number,
+  at: GroundPoint,
+): { readonly left: number; readonly toward: GroundPoint } {
   const { left, next } = along(routeOf(points, near), at);
   return { left, toward: points[next]! };
 }
@@ -58,12 +64,22 @@ export function routeLeft(points: readonly GroundPoint[], near: number, at: Grou
 function along({ points, near, rest }: Route, at: GroundPoint): { readonly left: number; readonly next: number } {
   const last = points.length - 1;
   if (last === 0) return { left: Math.max(0, hypot(points[0]!.x - at.x, points[0]!.z - at.z) - near), next: 0 };
-  let nearest = Infinity, left = 0, next = last;
+  let nearest = Infinity;
+  let left = 0;
+  let next = last;
   for (let k = 0; k < last; k++) {
-    const a = points[k]!, b = points[k + 1]!, dx = b.x - a.x, dz = b.z - a.z, length = hypot(dx, dz);
+    const a = points[k]!;
+    const b = points[k + 1]!;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const length = hypot(dx, dz);
     const t = length > 0 ? Math.min(1, Math.max(0, ((at.x - a.x) * dx + (at.z - a.z) * dz) / (length * length))) : 1;
     const off = hypot(a.x + t * dx - at.x, a.z + t * dz - at.z);
-    if (off <= nearest) { nearest = off; left = off + (1 - t) * length + rest[k + 1]!; next = k === 0 && t === 0 && off > 0 ? 0 : k + 1; }
+    if (off <= nearest) {
+      nearest = off;
+      left = off + (1 - t) * length + rest[k + 1]!;
+      next = k === 0 && t === 0 && off > 0 ? 0 : k + 1;
+    }
   }
   return { left: Math.max(0, left - near), next };
 }
@@ -81,9 +97,15 @@ function wayOf(direction: GroundPoint): GroundPoint {
 function askedOf(move: MovementRequest, pace: number | null, at: GroundPoint): Asked {
   switch (move.kind) {
     case "direct": return { kind: "go", way: wayOf(move.direction), pace };
-    case "place": { const route = routeOf([{ x: at.x, z: at.z }, ...move.points], move.near); return { kind: "place", route, length: leftOf(route, at), pace }; }
+    case "place": {
+      const route = routeOf([{ x: at.x, z: at.z }, ...move.points], move.near);
+      return { kind: "place", route, length: leftOf(route, at), pace };
+    }
     case "range": throw new Error("a scripted drill reads a direct or a place move, not a range");
-    default: { const never: never = move; throw new Error(`no movement ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = move;
+      throw new Error(`no movement ${JSON.stringify(never)}`);
+    }
   }
 }
 
@@ -94,13 +116,22 @@ function askedOf(move: MovementRequest, pace: number | null, at: GroundPoint): A
  * it stood), so a reading of the value can charge the rest of the rise.
  */
 export function orderTime(cues: readonly LoneCue[], hz: number) {
-  let asked: Asked = { kind: "none" }, next = 0, steps = 0, span = 0, made = 0, lost = 0, downSince: number | null = null;
+  let asked: Asked = { kind: "none" };
+  let next = 0;
+  let steps = 0;
+  let span = 0;
+  let made = 0;
+  let lost = 0;
+  let downSince: number | null = null;
   /** Where the body was at the step before (none before the first), and what was left of the place's route then. */
-  let wasX = NaN, wasZ = NaN, left = 0;
+  let wasX = NaN;
+  let wasZ = NaN;
+  let left = 0;
   /** The seconds the move under way has lost so far against its pace. */
   const shortfall = (): number => {
     if (asked.kind !== "go" && asked.kind !== "place") return 0;
-    const speed = asked.pace ?? UNPACED, short = (Math.min(speed * span, asked.kind === "place" ? asked.length : Infinity) - made) / speed;
+    const speed = asked.pace ?? UNPACED;
+    const short = (Math.min(speed * span, asked.kind === "place" ? asked.length : Infinity) - made) / speed;
     return asked.pace === null ? short : Math.max(0, short);
   };
   return {
@@ -109,21 +140,43 @@ export function orderTime(cues: readonly LoneCue[], hz: number) {
       while (next < cues.length && Math.round(cues[next]!.at * hz) <= before) {
         const orders = cues[next++]!.orders;
         if (orders?.move === undefined) continue;
-        const now: Asked = orders.move === null ? { kind: "stop" } : askedOf(orders.move, orders.pace ?? null, Number.isNaN(wasX) ? at : { x: wasX, z: wasZ });
+        const now: Asked = orders.move === null
+          ? { kind: "stop" }
+          : askedOf(orders.move, orders.pace ?? null, Number.isNaN(wasX) ? at : { x: wasX, z: wasZ });
         // A direct move goes on through a change of way at the same pace; any other change ends its span.
-        if (!(asked.kind === "go" && now.kind === "go" && asked.pace === now.pace)) { lost += shortfall(); span = 0; made = 0; }
+        if (!(asked.kind === "go" && now.kind === "go" && asked.pace === now.pace)) {
+          lost += shortfall();
+          span = 0;
+          made = 0;
+        }
         asked = now;
         if (asked.kind === "place") left = asked.length;
       }
-      wasX = at.x; wasZ = at.z;
-      const dt = 1 / hz, time = steps / hz;
+      wasX = at.x;
+      wasZ = at.z;
+      const dt = 1 / hz;
+      const time = steps / hz;
       downSince = down ? downSince ?? time : null;
       switch (asked.kind) {
         case "none": break;
-        case "go": span += dt; if (!down) made += (velocity.x * asked.way.x + velocity.z * asked.way.z) * dt; break;
-        case "place": { span += dt; const now = leftOf(asked.route, at); if (!down) made += left - now; left = now; break; }
-        case "stop": if (down || hypot(velocity.x, velocity.z) >= STILL) lost += dt; break;
-        default: { const never: never = asked; throw new Error(`nothing asked ${JSON.stringify(never)}`); }
+        case "go":
+          span += dt;
+          if (!down) made += (velocity.x * asked.way.x + velocity.z * asked.way.z) * dt;
+          break;
+        case "place": {
+          span += dt;
+          const now = leftOf(asked.route, at);
+          if (!down) made += left - now;
+          left = now;
+          break;
+        }
+        case "stop":
+          if (down || hypot(velocity.x, velocity.z) >= STILL) lost += dt;
+          break;
+        default: {
+          const never: never = asked;
+          throw new Error(`nothing asked ${JSON.stringify(never)}`);
+        }
       }
     },
     reading(): { readonly lost: number; readonly downFor: number | null } {

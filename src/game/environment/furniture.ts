@@ -11,13 +11,22 @@ export const CRYPT_FURNITURE = {
 /** Open frames obstruct feet, not vision; this grant is independent of collision height. */
 const CRYPT_SIGHT = { tomb: false, column: true, altar: false, bench: false, rack: false, cluster: false } as const;
 
-export interface KitPlacement { readonly piece: string; readonly x: number; readonly z: number; readonly turn: number; readonly obstacleId?: string }
+export interface KitPlacement {
+  readonly piece: string;
+  readonly x: number;
+  readonly z: number;
+  readonly turn: number;
+  readonly obstacleId?: string
+}
 
 /** One furnishing's visual placement, collision box, navigation footprint and sight permission. */
 export function cryptFurnishing(piece: keyof typeof CRYPT_FURNITURE, id: string, x: number, z: number, turn = 0) {
-  const [width, depth, height] = CRYPT_FURNITURE[piece], quarter = turn / (Math.PI / 2);
-  const cardinal = Number.isInteger(quarter), odd = Math.abs(quarter % 2) === 1;
-  const c = cardinal ? (odd ? 0 : 1) : Math.abs(cos(turn)), s = cardinal ? (odd ? 1 : 0) : Math.abs(sin(turn));
+  const [width, depth, height] = CRYPT_FURNITURE[piece];
+  const quarter = turn / (Math.PI / 2);
+  const cardinal = Number.isInteger(quarter);
+  const odd = Math.abs(quarter % 2) === 1;
+  const c = cardinal ? (odd ? 0 : 1) : Math.abs(cos(turn));
+  const s = cardinal ? (odd ? 1 : 0) : Math.abs(sin(turn));
   const solid: SolidSense = { name: id, kind: "box", centre: [x, height / 2, z], size: [width, height, depth], turn };
   return {
     solid,

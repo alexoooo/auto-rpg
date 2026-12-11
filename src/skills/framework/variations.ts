@@ -1,4 +1,4 @@
-import { heldVariations, type BodySpec } from "../../core/bodies/spec/body.ts";
+import { variationsItHas, type BodySpec } from "../../core/bodies/spec/body.ts";
 import type { DataKey } from "../../core/data/store.ts";
 import type { ActionConfig } from "../config.ts";
 import type { Executor } from "./action.ts";
@@ -10,13 +10,13 @@ import { recordFault } from "./records.ts";
 /** **A part's config that may name a variation** (`Varied`). */
 export type VariedConfig = PartConfig & Varied;
 
-/** The name a decision uses for one held variation, also used in combat reports. */
+/** The name a decision uses for one variation a body has, also used in combat reports. */
 export const skillName = (config: VariedConfig): string => `${config.kind}/${config.variation ?? ""}`;
 
 /**
  * **A skill's variations**, by name (`Part.variations`): each what its part makes of it, `V`, by
  * the part's role (an executor's maker, a guard's posture and maker, a technique's run), its own
- * code where it has any, calling what variations do alike. A body runs those its character holds
+ * code where it has any, calling what variations do alike. A body runs those its character has
  * (`BodySpec.skills`).
  */
 export type Variations<V> = Readonly<Record<string, V>>;
@@ -58,16 +58,22 @@ export function variationReads(variations: Variations<Recorded>): (config: Varie
 /**
  * A part's `fits` for its `variations` tuned per body (`Recorded`): why a body of `spec` has no
  * record of a variation of `skill` (its `label`) it runs as `config` names it (the one it names,
- * else each its character holds), or null (`recordFault`, of that variation's `bodies`, which
+ * else each its character has), or null (`recordFault`, of that variation's `bodies`, which
  * names the variation where the skill has several), a research tuning in its place whole by
  * `whole` for that variation.
  */
-export function variationRecordFault<T>(skill: string, label: string, variations: Variations<Recorded>, whole: (tuning: T, variation: string) => boolean): (spec: BodySpec, config: VariedConfig & { readonly tuning?: T }) => string | null {
+export function variationRecordFault<T>(
+  skill: string,
+  label: string,
+  variations: Variations<Recorded>,
+  whole: (tuning: T, variation: string) => boolean,
+): (spec: BodySpec, config: VariedConfig & { readonly tuning?: T }) => string | null {
   const several = Object.keys(variations).length > 1;
-  const faults = new Map(Object.entries(variations).map(([name, one]) => [name, recordFault(several ? `${label} ${name}` : label, one.bodies, (tuning: T) => whole(tuning, name))]));
+  const faults = new Map(Object.entries(variations).map(([name, one]) =>
+    [name, recordFault(several ? `${label} ${name}` : label, one.bodies, (tuning: T) => whole(tuning, name))]));
   return (spec, config) => {
     const named = config.variation;
-    for (const variation of named !== undefined ? [named] : heldVariations(spec, skill)) {
+    for (const variation of named !== undefined ? [named] : variationsItHas(spec, skill)) {
       const fault = faults.get(variation)?.(spec, config) ?? null;
       if (fault !== null) return fault;
     }
@@ -75,53 +81,66 @@ export function variationRecordFault<T>(skill: string, label: string, variations
   };
 }
 
-/** **A config of a skill with variations**: the variation it runs; absent, the one its body holds where it holds one (`chosenVariation`). */
+/**
+ * **A config of a skill with variations**: the variation it runs; absent, the one its body has where it has one (`chosenVariation`).
+ */
 export interface Varied {
   readonly variation?: string;
 }
 
-/** Whether a configured skill selects this kind and variation; an unnamed variation selects every held one. */
-export function selectsVariation(config: VariedConfig, held: VariedConfig): boolean {
-  return config.kind === held.kind && (config.variation === undefined || config.variation === held.variation);
+/** Whether a configured skill selects this kind and variation; an unnamed variation selects every one a body has. */
+export function selectsVariation(config: VariedConfig, one: VariedConfig): boolean {
+  return config.kind === one.kind && (config.variation === undefined || config.variation === one.variation);
 }
 
 /**
  * **The variation of `skill` a config runs on a body of `spec`**: the one it names; where it names
- * none, the one variation of the skill the body holds, or of several the skill's plain one (`skill/skill`);
- * undefined where it holds none, or several without the plain one.
+ * none, the one variation of the skill the body has, or of several the skill's plain one (`skill/skill`);
+ * undefined where it has none, or several without the plain one.
  */
 export function chosenVariation(spec: Pick<BodySpec, "skills">, skill: string, config: VariedConfig): string | undefined {
   const named = config.variation;
   if (named !== undefined) return named;
-  const held = heldVariations(spec, skill);
-  return held.length === 1 ? held[0] : held.includes(skill) ? skill : undefined;
+  const has = variationsItHas(spec, skill);
+  return has.length === 1 ? has[0] : has.includes(skill) ? skill : undefined;
 }
 
 /**
  * A skill's part's `fits` for its `variations` (or their names): why a body of `spec` does not run
- * `skill` (its `label`) as `config` names it, or null: its character holds no variation of it, not
+ * `skill` (its `label`) as `config` names it, or null: its character has no variation of it, not
  * the one `config` names, or one it has no code for.
  */
-export function variationFault<C extends VariedConfig>(skill: string, label: string, variations: Variations<unknown> | readonly string[]): (spec: BodySpec, config: C) => string | null {
+export function variationFault<C extends VariedConfig>(
+  skill: string,
+  label: string,
+  variations: Variations<unknown> | readonly string[],
+): (spec: BodySpec, config: C) => string | null {
   const known: readonly string[] = Array.isArray(variations) ? variations : Object.keys(variations);
   return (spec, config) => {
     const named = config.variation;
-    const held = heldVariations(spec, skill);
-    if (held.length === 0) return `the character has no ${label}`;
-    if (named !== undefined && !held.includes(named)) return `the character has no ${label} ${named}`;
-    const unknown = held.find((variation) => !known.includes(variation));
+    const has = variationsItHas(spec, skill);
+    if (has.length === 0) return `the character has no ${label}`;
+    if (named !== undefined && !has.includes(named)) return `the character has no ${label} ${named}`;
+    const unknown = has.find((variation) => !known.includes(variation));
     return unknown === undefined ? null : `the ${label} has no variation ${unknown}`;
   };
 }
 
 /**
  * **The variation of `skill` a body of `spec` runs as `config` names it** (`chosenVariation`;
- * `variationFault` refused the rest): what its part makes of it. A body holding several must be
+ * `variationFault` refused the rest): what its part makes of it. A body having several must be
  * given the one in its config.
  */
-export function heldVariation<V>(spec: Pick<BodySpec, "skills" | "model">, skill: string, config: VariedConfig, variations: Variations<V>): V {
+export function variationItHas<V>(
+  spec: Pick<BodySpec, "skills" | "model">,
+  skill: string,
+  config: VariedConfig,
+  variations: Variations<V>,
+): V {
   const chosen = chosenVariation(spec, skill, config);
-  if (chosen === undefined || !Object.hasOwn(variations, chosen)) throw new Error(`${spec.model}'s character runs no one variation of ${skill} it has: name it`);
+  if (chosen === undefined || !Object.hasOwn(variations, chosen)) {
+    throw new Error(`${spec.model}'s character runs no one variation of ${skill} it has: name it`);
+  }
   return variations[chosen]!;
 }
 
@@ -130,9 +149,9 @@ export type Fits<C> =(spec: BodySpec, config: C, parts: PartLookup) => string | 
 
 /**
  * **A skill's part over its `variations`**, each a maker of the part's own arguments: their names
- * (`Part.variations`); its `fits`, a body whose character holds the variation it runs, with code
+ * (`Part.variations`); its `fits`, a body whose character has the variation it runs, with code
  * for it (`variationFault`, `label` in its refusals), and then each of `fits`; and its `make`, the
- * maker of the variation its body runs (`heldVariation`), the body's spec and config read from the
+ * maker of the variation its body runs (`variationItHas`), the body's spec and config read from the
  * maker's arguments by `of`.
  */
 export function varied<A extends unknown[], R, C extends VariedConfig>({ skill, label, variations, of, fits }: {
@@ -141,7 +160,10 @@ export function varied<A extends unknown[], R, C extends VariedConfig>({ skill, 
 }): { readonly fits: Fits<C>; readonly make: (...args: A) => R; readonly variations: readonly string[] } {
   return {
     fits: fitsAll<C>(variationFault(skill, label, variations), ...fits),
-    make: (...args) => { const [spec, config] = of(...args); return heldVariation(spec, skill, config, variations)(...args); },
+    make: (...args) => {
+      const [spec, config] = of(...args);
+      return variationItHas(spec, skill, config, variations)(...args);
+    },
     variations: Object.keys(variations),
   };
 }

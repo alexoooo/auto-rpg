@@ -13,8 +13,13 @@ const COMPANION_SPAWN = Object.freeze({ rings: [1.6, 2.4, 3.2], clearance: 0.7, 
  * wider ring, whose floor clears the body's radius and lies at least `COMPANION_SPAWN.apart` from everybody
  * already placed. Fixed bearings rather than a draw, so a companion costs the enemies none of their seeds.
  */
-export function companionSpawn(map: DungeonMap, taken: readonly (Point & { readonly radius?: number })[], radius: number = COMPANION_SPAWN.clearance): Point | null {
-  const { rings, clearance, apart } = COMPANION_SPAWN, footprint = Math.max(clearance, radius);
+export function companionSpawn(
+  map: DungeonMap,
+  taken: readonly (Point & { readonly radius?: number })[],
+  radius: number = COMPANION_SPAWN.clearance,
+): Point | null {
+  const { rings, clearance, apart } = COMPANION_SPAWN;
+  const footprint = Math.max(clearance, radius);
   for (const ring of rings) for (let i = 0; i < 12; i++) {
     const angle = Math.PI + i * Math.PI / 6;
     const at = { x: map.start.x + sin(angle) * ring, z: map.start.z + cos(angle) * ring };

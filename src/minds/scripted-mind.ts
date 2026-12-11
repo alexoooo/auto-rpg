@@ -1,11 +1,11 @@
-import { constructionScope } from "../core/construction.ts";
+import { scoped } from "../core/construction.ts";
 import type { Body, BodyCommand, BodyView, LayerOptions } from "../control/body.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
 import type { Clock } from "../core/world/clock.ts";
 import type { OwnBody } from "../core/bodies/own-body.ts";
 import type { Senses } from "../core/bodies/senses.ts";
-import { CommandingMind, type Commanding } from "./commanding-mind.ts";
-import { commandLayers, type CommandLayers } from "./motor-layers.ts";
+import { CommandingMind, commandingHandle, type Commanding } from "./commanding-mind.ts";
+import { CommandLayers } from "./motor-layers.ts";
 import type { Mind, MindHandle } from "./mind.ts";
 
 /** A computation that can take a body from its host. */
@@ -32,6 +32,9 @@ export interface SplitDriver<T> {
   carry(view: BodyView, decision: T, dt: number): BodyCommand | null;
 }
 
+/** A driver that remembers nothing and decides its command whole: the command for this step, or null to keep the last. */
+type CommandDriver = (view: BodyView, dt: number) => BodyCommand | null;
+
 /**
  * What drives a scripted body: given the view and the step, the command for this step, or null to
  * keep the last (after a sub-mind had the body, the last is its posture alone). The body keeps the
@@ -41,20 +44,22 @@ export interface SplitDriver<T> {
  * A function driver is stateless and decides its command whole; a driver that remembers between
  * steps is a `SplitDriver` and supplies its `state`.
  */
-type BodyDriver = ((view: BodyView, dt: number) => BodyCommand | null) | SplitDriver<unknown>;
+type BodyDriver = CommandDriver | SplitDriver<unknown>;
 
-/** What a driver is told when its work under way is over: a sub-mind took the body, the body was left to nobody, or another driver replaced it. */
-type Discard = (view: BodyView, reason: "takeover" | "idle" | "replaced") => void;
+/** `decide` as a driver in two parts: it carries out the command it decided, as it decided it. */
+function wholeCommandDriver(decide: CommandDriver): SplitDriver<BodyCommand | null> {
+  return { state: {}, decide, carry: (_view, command) => command };
+}
 
 /**
- * **Register what drives a scripted body** each control step; null keeps the command. Replaced, a
- * driver's decisions not yet carried out are dropped. `discard` is called when the driver's work
- * under way is over (`Discard`).
+ * What a driver is told when its work under way is over: a sub-mind took the body, the body was
+ * left to nobody, or another driver replaced it.
  */
-export type Drive = (driver: BodyDriver | null, discard?: Discard) => void;
+type Discard = (view: BodyView, reason: "takeover" | "idle" | "replaced") => void;
 
 /** Who has a scripted body where no sub-mind does: its driver, or nobody. A sub-mind is named by its index. */
-const HOST = -1, NOBODY = -2;
+const HOST = -1;
+const NOBODY = -2;
 
 /** What a scripted Mind remembers beside its layers' memory. While anyone but its driver has the body, `idle` is true. */
 interface ScriptedState extends Commanding {
@@ -69,10 +74,10 @@ interface ScriptedState extends Commanding {
 /**
  * A Mind whose deciding is a driver registered from outside (`drive`): a test's, a study's or a
  * task's. Its sub-minds, in rank order, may take the body from the driver. A sub-mind takes it
- * between the senses being read and the driver thinking, so this class decides who has the body
- * before the base class's own turn.
+ * between the senses being read and the driver thinking, so this class decides who has the
+ * step's turn (`thinkTurn`, `actTurn`): the driver, a sub-mind or nobody.
  */
-class ScriptedMind extends CommandingMind<unknown> {
+export class ScriptedMind extends CommandingMind<unknown> {
   readonly state: ScriptedState;
   private readonly subs: readonly MindHandle<SubMind>[];
   // The driver registered now, and what to tell it when its work is over. A driver is code and is
@@ -86,51 +91,70 @@ class ScriptedMind extends CommandingMind<unknown> {
     this.state = { layers: layers.state, idle: false, driver: null, has: HOST, subs: subs.map((sub) => sub.mind.state) };
   }
 
-  /** Register `next` as the driver (`Drive`). */
+  /**
+   * Registers what drives the body each control step. Null registers nothing, and the body keeps
+   * its command. A driver replaced has its decisions not yet carried out dropped.
+   * `discard` is called when the driver's work under way is over (`Discard`).
+   */
   drive(next: BodyDriver | null, discard?: Discard): void {
-    const split = typeof next === "function" ? { state: {}, decide: next, carry: carried } : next;
-    if (this.driver && split?.decide !== this.driver.decide) { this.discard?.(this.layers.view, "replaced"); this.layers.forget(); }
+    const split = typeof next === "function" ? wholeCommandDriver(next) : next;
+    if (this.driver && split?.decide !== this.driver.decide) {
+      this.discard?.(this.layers.view, "replaced");
+      this.layers.dropDecisions();
+    }
     this.driver = split;
     this.state.driver = split === null ? null : split.state;
     this.discard = discard;
   }
 
-  /** The name of whoever has the body: a sub-mind's, the layers' while the driver has it, or `"nobody"`. */
-  holder(): string {
+  /** The name of whoever has the body: a sub-mind's, its own while the driver has it, or `"nobody"`. */
+  override holder(): string {
     const { has } = this.state;
-    return has === NOBODY ? "nobody" : has === HOST ? this.layers.name : this.subs[has]!.name;
+    if (has === NOBODY) return "nobody";
+    if (has === HOST) return this.name;
+    return this.subs[has]!.name;
   }
 
-  override think(senses: Senses): void {
-    const { layers, state, subs } = this;
-    layers.look(senses);
+  protected override thinkTurn(senses: Senses): void {
+    const { state, subs } = this;
     // A sub-mind that holds the body keeps it while it still wants it; else the first in rank that wants it has it, else the driver.
-    const held = state.has >= 0 ? subs[state.has]!.mind : null;
-    const holder = held?.holds && held.wants(senses) && held.holds() ? state.has : -1;
+    const current = state.has >= 0 ? subs[state.has]!.mind : null;
+    const holder = current?.holds && current.wants(senses) && current.holds() ? state.has : -1;
     const want = holder >= 0 ? holder : subs.findIndex((sub) => sub.mind.wants(senses));
     if (want !== state.has) {
-      this.leaves("takeover");
+      this.takeFromHolder("takeover");
       if (want >= 0) subs[want]!.mind.begin();
       state.has = want;
     }
-    if (want < 0) this.thinks();
+    if (want < 0) this.thinkOwnTurn();
     else subs[want]!.mind.think(senses);
   }
 
-  override act(control: BodyControl): void {
+  protected override actTurn(control: BodyControl): void {
     const { layers, state } = this;
-    layers.observe(control);
-    if (state.has === HOST) this.acts(control);
-    else if (state.has >= 0) { layers.feel(); this.subs[state.has]!.mind.act(control); }
+    if (state.has === HOST) {
+      this.actOwnTurn(control);
+    } else if (state.has >= 0) {
+      layers.feel();
+      this.subs[state.has]!.mind.act(control);
+    }
   }
 
-  override interrupt(): void { this.leaves("idle"); this.state.has = NOBODY; }
+  override interrupt(): void {
+    this.takeFromHolder("idle");
+    this.state.has = NOBODY;
+  }
+
+  /** Shut down, its driver is told its work is over (`"replaced"`) and none is registered. */
+  shutDown(): void {
+    this.drive(null);
+  }
 
   /** Whoever has the body gives it up: a sub-mind ends, the driver lets go. */
-  private leaves(reason: "idle" | "takeover"): void {
+  private takeFromHolder(reason: "idle" | "takeover"): void {
     const { has } = this.state;
     if (has >= 0) this.subs[has]!.mind.end();
-    else this.gives(reason);
+    else this.giveUpBody(reason);
   }
 
   protected decide(view: BodyView, dt: number): unknown {
@@ -146,24 +170,16 @@ class ScriptedMind extends CommandingMind<unknown> {
   }
 }
 
-/** A driver that decides its command whole carries out the command it decided. */
-const carried = (_view: BodyView, command: unknown): BodyCommand | null => command as BodyCommand | null;
-
-/** A scripted Mind as its body's host is given it: with the body under its layers, and how a driver is registered. */
-interface CommandedMind extends MindHandle { readonly body: Body; readonly drive: Drive }
-
-/** **A scripted Mind over `own`**: the command layers `options` make, no driver registered yet, and the sub-minds `subs` make in rank order. */
-export function commandedMind(own: OwnBody, options: LayerOptions, clock: Clock, subs: readonly SubMindMaker[] = []): CommandedMind {
-  const scope = constructionScope(); let complete = false;
-  try {
-    const layers = scope.own(commandLayers<unknown>(own, options, clock));
-    const made: MindHandle<SubMind>[] = [];
-    for (const make of subs) made.push(scope.own(make(own, layers.view, clock, layers.body.afterPhysics)));
+/**
+ * Makes a scripted Mind over `own`: the command layers `options` describe, the sub-minds `makers`
+ * make in rank order, and no driver registered yet (`ScriptedMind.drive`).
+ */
+export function createScriptedMind(own: OwnBody, options: LayerOptions, clock: Clock,
+  makers: readonly SubMindMaker[] = []): MindHandle<ScriptedMind> {
+  return scoped((scope) => {
+    const layers = scope.own(new CommandLayers<unknown>(own, options, clock));
+    const subs = makers.map((make) => scope.own(make(own, layers.view, clock, layers.body.afterPhysics)));
     layers.firstLook();
-    const mind = new ScriptedMind(layers, made);
-    complete = true;
-    return { mind, name: layers.name, holder: () => mind.holder(), body: layers.body,
-      drive: (driver, discard) => mind.drive(driver, discard),
-      dispose() { mind.drive(null); layers.dispose(); for (const sub of made) sub.dispose(); } };
-  } finally { if (!complete) scope.dispose(); }
+    return commandingHandle(new ScriptedMind(layers, subs), scope);
+  });
 }

@@ -21,7 +21,7 @@ import { Logger } from "@babylonjs/core/Misc/logger.js";
 import { MATCH } from "../src/app/node/evaluation.ts";
 import { MATCH_CASES } from "../src/app/node/evaluation.ts";
 import { WORLD_BUILDERS } from "../src/app/node/evaluation.ts";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { workerJobs } from "./worker-jobs.mjs";
 

@@ -23,7 +23,8 @@ when a change affects them.
   the sample's short fights reach fewer states), and where it touches a mind or its saved state,
   `research/minds-apart.mjs --fork` plays the same to the bit. Its time is read paired with
   `research/step-time.mjs`: the code before and after played alternately, each warmed, against a
-  noise band from the same reading taken twice on the code before. It is kept when its time is
+  noise band from the same reading taken twice on the code before (the hub plays the three for
+  whoever asks, `POST /step-times`, `hub/step-times.mjs`). It is kept when its time is
   equal or better and its allocation is not worse; a slower rewrite is dropped whatever it saves
   in allocation. A change too small for the band is read by its profile's own time and allocation
   sites, and the time once over a group of them.

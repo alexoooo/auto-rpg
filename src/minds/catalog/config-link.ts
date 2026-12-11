@@ -22,7 +22,8 @@ export function mindLinks(catalog: Catalog) {
 
 
   /**
-   * What is wrong with `config` for a body of `spec` (`treeFaults`), or that it does not fit the body or meet the scenario's `entry` rules (`stageRefusal`).
+   * What is wrong with `config` for a body of `spec` (`treeFaults`), or that it does not fit the
+   * body or meet the scenario's `entry` rules (`stageRefusal`).
    */
   function mindFaults(config: MindConfig, spec: BodySpec, { entry = [] }: Staging = {}): readonly string[] {
     const faults = treeFaults(config);
@@ -54,7 +55,10 @@ export function mindLinks(catalog: Catalog) {
   /** `config` as a link carries it: its tree as JSON, with no part's `tuning`. */
   const writeMind = (config: MindConfig): string => JSON.stringify(withoutTuning(config));
 
-  /** The mind `text` names: one of `presets` by its id, or a whole tree (`parseMind`); null for neither. Its faults are its screen's to find. */
+  /**
+   * The mind `text` names: one of `presets` by its id, or a whole tree (`parseMind`); null for
+   * neither. Its faults are its screen's to find.
+   */
   function readMind(text: string | null, presets: Presets): MindConfig | null {
     return text !== null && Object.hasOwn(presets, text) ? presets[text]!.config : treeOf(text);
   }

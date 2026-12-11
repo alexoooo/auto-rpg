@@ -275,3 +275,28 @@ test("the shape renderer draws an admitted capsule with coincident endpoints", a
     shapes.dispose(); puppet.dispose();
   } finally { scene.dispose(); engine.dispose(); }
 });
+
+/**
+ * A scope wrapper that judged only a throw kept the scope of a maker that answered with a
+ * refusal, and of one whose promise rejected after the wrapper had returned: what each had built
+ * was never disposed. No bout shows it, since no played case fails to build.
+ */
+test("a scoped maker that throws, refuses or rejects leaves nothing undisposed", async () => {
+  const { scoped, scopedAsync } = await import("../src/core/construction.ts");
+  const failure = new Error("the maker failed"), refusal = { refused: "the maker refuses" };
+  const disposed = [];
+  const resource = (name) => ({ dispose() { disposed.push(name); } });
+
+  assert.throws(() => scoped((scope) => { scope.own(resource("thrown")); throw failure; }), (error) => error === failure);
+  assert.equal(scoped((scope) => { scope.own(resource("refused")); return refusal; }), refusal);
+  await assert.rejects(scopedAsync(async (scope) => { scope.own(resource("rejected")); await null; throw failure; }), (error) => error === failure);
+  assert.equal(await scopedAsync(async (scope) => { scope.own(resource("refused later")); await null; return refusal; }), refusal);
+  assert.deepEqual(disposed, ["thrown", "refused", "rejected", "refused later"]);
+
+  const kept = scoped((scope) => { scope.own(resource("kept")); return { dispose: scope.dispose }; });
+  const keptLater = await scopedAsync(async (scope) => { scope.own(resource("kept later")); await null; return { dispose: scope.dispose }; });
+  assert.deepEqual(disposed, ["thrown", "refused", "rejected", "refused later"], "a maker that answers keeps what it built");
+  kept.dispose();
+  keptLater.dispose();
+  assert.deepEqual(disposed, ["thrown", "refused", "rejected", "refused later", "kept", "kept later"]);
+});

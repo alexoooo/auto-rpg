@@ -4,7 +4,8 @@
  * alike; several keys are several of these, one inside the other.
  */
 export function remembered<K, V>(make: (key: K) => V): (key: K) => V {
-  const weak = new WeakMap<object, { readonly value: V }>(), strong = new Map<K, { readonly value: V }>();
+  const weak = new WeakMap<object, { readonly value: V }>();
+  const strong = new Map<K, { readonly value: V }>();
   return (key) => {
     if (typeof key === "object" && key !== null) {
       const known = weak.get(key);

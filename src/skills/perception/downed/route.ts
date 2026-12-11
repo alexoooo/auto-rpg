@@ -13,9 +13,12 @@ const ROUTE_MARGIN = .02;
 export function feetClearance(clear: FootClearance, spread: number): FootClearance {
   if (spread === 0) return clear;
   return (from, to, radius) => {
-    const dx = to[0] - from[0], dz = to[2] - from[2], length = hypot(dx, dz);
+    const dx = to[0] - from[0];
+    const dz = to[2] - from[2];
+    const length = hypot(dx, dz);
     if (!(length > 0)) return clear(from, to, radius);
-    const x = -dz / length * spread, z = dx / length * spread;
+    const x = -dz / length * spread;
+    const z = dx / length * spread;
     return clear([from[0] + x, from[1], from[2] + z], [to[0] + x, to[1], to[2] + z], radius)
       && clear([from[0] - x, from[1], from[2] - z], [to[0] - x, to[1], to[2] - z], radius);
   };
@@ -30,13 +33,25 @@ export function feetClearance(clear: FootClearance, spread: number): FootClearan
  * edge checks the body's actual colliders along the feet's lines `spread` m either side of it
  * (`feetClearance`), at `from`'s height and at the middle and the top of `column` over it.
  */
-export function groundRoute(foe: SensedObstacle, from: Vec3, to: Vec3, facing: number, radius: number, column: number, spread: number): readonly Vec3[] | null {
-  const sweep = feetClearance(foe.clear, spread), lift = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
-  const clear = (a: Vec3, b: Vec3, r: number): boolean => sweep(a, b, r) && sweep(lift(a, column / 2), lift(b, column / 2), r) && sweep(lift(a, column), lift(b, column), r);
+export function groundRoute(
+  foe: SensedObstacle,
+  from: Vec3,
+  to: Vec3,
+  facing: number,
+  radius: number,
+  column: number,
+  spread: number,
+): readonly Vec3[] | null {
+  const sweep = feetClearance(foe.clear, spread);
+  const lift = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
+  const clear = (a: Vec3, b: Vec3, r: number): boolean =>
+    sweep(a, b, r) && sweep(lift(a, column / 2), lift(b, column / 2), r) && sweep(lift(a, column), lift(b, column), r);
   if (!clear(to, to, radius)) return null;
   if (clear(from, to, radius)) return [to];
   const margin = spread + ROUTE_MARGIN;
-  const bounds = foe.bounds, low = [Infinity, Infinity], high = [-Infinity, -Infinity];
+  const bounds = foe.bounds;
+  const low = [Infinity, Infinity];
+  const high = [-Infinity, -Infinity];
   for (const b of bounds) {
     if (b.kind !== "box") throw new Error("collider bounds must be boxes");
     for (const [i, k] of [[0, 0], [1, 2]] as const) {
@@ -48,13 +63,16 @@ export function groundRoute(foe: SensedObstacle, from: Vec3, to: Vec3, facing: n
   for (const x of [low[0]!, high[0]!]) for (const z of [low[1]!, high[1]!]) nodes.push([x, from[1], z]);
   if (to[0] > low[0]! && to[0] < high[0]! && to[2] > low[1]! && to[2] < high[1]!) {
     // How far straight back from `to` the envelope's edge is, along x and along z: the nearer is where the line leaves it.
-    const backX = -sin(facing), backZ = -cos(facing);
+    const backX = -sin(facing);
+    const backZ = -cos(facing);
     const alongX = backX > 0 ? (high[0]! - to[0]) / backX : backX < 0 ? (low[0]! - to[0]) / backX : Infinity;
     const alongZ = backZ > 0 ? (high[1]! - to[2]) / backZ : backZ < 0 ? (low[1]! - to[2]) / backZ : Infinity;
     const out = Math.min(alongX, alongZ);
     nodes.push([to[0] + backX * out, from[1], to[2] + backZ * out]);
   }
-  const distance = nodes.map(() => Infinity), previous = nodes.map(() => -1), done = nodes.map(() => false);
+  const distance = nodes.map(() => Infinity);
+  const previous = nodes.map(() => -1);
+  const done = nodes.map(() => false);
   distance[0] = 0;
   for (let count = 0; count < nodes.length; count++) {
     let next = -1;
@@ -67,10 +85,14 @@ export function groundRoute(foe: SensedObstacle, from: Vec3, to: Vec3, facing: n
     }
     done[next] = true;
     for (let k = 0; k < nodes.length; k++) if (!done[k]) {
-      const a = nodes[next]!, b = nodes[k]!;
+      const a = nodes[next]!;
+      const b = nodes[k]!;
       if (!clear(a, b, radius)) continue;
       const cost = distance[next]! + hypot(a[0] - b[0], a[2] - b[2]);
-      if (cost < distance[k]!) { distance[k] = cost; previous[k] = next; }
+      if (cost < distance[k]!) {
+        distance[k] = cost;
+        previous[k] = next;
+      }
     }
   }
   return null;

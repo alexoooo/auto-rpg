@@ -436,7 +436,7 @@ below, and judged by the bouts.
   its window at a lying trunk) knocks out the empty-handed Skeleton (`option-standard-57d140`,
   its character under its body's own Mind) within 60 s in at least 75% of their bouts. A bout
   drains every life from its first minute, so those wins are knockouts. The hub holds it as data
-  on the task `man-low-kick-front-mxbbtuct` (`Bar`, `src/app/hub-record.ts`), on this machine's
+  on the task `man-low-kick-front-mxbbtuct` (`Bar`, `src/app/hub/facts.ts`), on this machine's
   hub, its panel five Warriors and the Skeleton; the task's changes are judged there.
 - **Where it starts.** In the hub's bouts no Warrior knocked the Skeleton out within 60 s: 0 of
   66 against the three it played, every bout ending drained after about 116 s, the Skeleton
@@ -735,7 +735,7 @@ Each step lands on main and can be picked in the game before it is judged.
      fall with no wound before it may still have been bumped, so the falls with nothing touching
      are read from a bout as it plays, which holds every blow (`Duel.blows`) and can be listened
      to. The stubs, the backwards seconds and the reach are read there too.
-   - A bout the hub played plays again from its link (`boutSearch`, `src/app/hub-record.ts`;
+   - A bout the hub played plays again from its link (`boutSearch`, `src/app/hub/facts.ts`;
      `hub/play.mjs`). So the first reading plays no new matchup: it plays the hub's own bouts
      again with listeners, and each event it counts names its bout's link and its time. A fresh
      agent, given strips of the bout about that time and the owner's words for the thing, says

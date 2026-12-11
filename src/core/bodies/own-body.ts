@@ -8,7 +8,7 @@ import type { Senses } from "./senses.ts";
 export interface OwnBody {
   readonly spec: BodySpec;
   readonly dt: number;
-  /** The steps between its mind's step and its motor part carrying out what the step decided (`World.delay`, `Mind.act`). */
+  /** The steps between its mind's step and its motor part carrying out what the step decided (`World.delay`). */
   readonly delay: number;
   readonly built: ReadBody;
   readonly muscles: MuscleReading;

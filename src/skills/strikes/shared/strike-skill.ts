@@ -1,0 +1,85 @@
+/**
+ * **A strike as a part** (`strikeSkill`). A strike whose settings are its body's record says what
+ * is its own: its kind, its picture, its variations and their records, its settings, what it
+ * needs of a body and what it strikes with. What every such strike's part repeats is written here
+ * once: its role, its keys, its fit, its faults, the data it reads and its place among the skills.
+ */
+import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
+import type { Mechanism } from "../../../combat/rulebook.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { ExecutorPart } from "../../framework/executor-part.ts";
+import type { Tuned } from "../../framework/records.ts";
+import { executorOf, makersOf, varied, variationReads, variationRecordFault, type ExecutorVariations, type Fits, type RecordedVariation,
+  type Varied, type Variations } from "../../framework/variations.ts";
+
+/**
+ * **A family's settings**: every key a tuning may name, whether some are valid and whether they
+ * are whole, and what of them a body has no joint to push.
+ */
+export interface StrikeSettings<S> {
+  readonly keys: readonly (keyof S & string)[];
+  validPart(settings: Partial<S>): boolean;
+  valid(settings: Partial<S>): settings is S;
+  channelFault(spec: BodySpec, settings: Partial<S>): string | null;
+}
+
+/**
+ * **A strike's config**: its kind, its variation, and a research `tuning` over its body's record
+ * (all of its settings where the body has none), which a link does not carry. The tuning may name
+ * the network that steers it (`Tuned`).
+ */
+export interface StrikeConfig<K extends string, S> extends Varied, Tuned<S> {
+  readonly kind: K;
+}
+
+/** What a strike's part makes of one of its variations: its executor's maker. */
+export type StrikeMaker<K extends string, S> = ExecutorVariations<StrikeConfig<K, S>>[string];
+
+/** **What a strike says of itself** (`strikeSkill`). */
+export interface Strike<K extends string, S> {
+  /** Its kind, which is its skill's name. */
+  readonly kind: K;
+  /** What a person reads it as. Its refusals name it in lower case. */
+  readonly label: string;
+  /** Its picture (`Part.icon`). */
+  readonly icon: string;
+  /** Its variations by name, each its maker and the records it reads (`RecordedVariation`). */
+  readonly variations: Variations<RecordedVariation<StrikeMaker<K, S>>>;
+  /** Its settings: what a research tuning may name, and what makes one valid and whole. */
+  readonly settings: StrikeSettings<S>;
+  /** Whether a network may steer it. Where one may, a research tuning may name one (`network`). */
+  readonly steered: boolean;
+  /** What it needs of a body beside a record. Each is asked before the record is. */
+  readonly fits: readonly Fits<StrikeConfig<K, S>>[];
+  /** The effectors it strikes with. */
+  readonly effectors: readonly string[];
+  /** What its blow meets a target with, as the rules read the contact (`ExecutorPart.meets`). */
+  readonly meets: Mechanism;
+  /** Whether it strikes with `effector` of `spec`, as the body holds what it holds (`ExecutorPart.strikesWith`). */
+  strikesWith(spec: BodySpec, config: StrikeConfig<K, S>, effector: string): boolean;
+}
+
+/**
+ * **`strike` as a part**: an executor among the strikes, thrown standing. A body runs the
+ * variation its character has (`varied`). A body fits it that fits what the strike needs, then
+ * has a record of that variation or a whole research tuning in its place (`variationRecordFault`),
+ * then has every joint its tuning pushes. It reads its variation's records (`variationReads`).
+ */
+export function strikeSkill<K extends string, S>(strike: Strike<K, S>): ExecutorPart<StrikeConfig<K, S>> {
+  const { kind, label, variations, settings } = strike;
+  const named = label.toLowerCase();
+  const fits: readonly Fits<StrikeConfig<K, S>>[] = [
+    ...strike.fits,
+    variationRecordFault(kind, named, variations, settings.valid),
+    (spec, config) => config.tuning ? settings.channelFault(spec, config.tuning) : null,
+  ];
+  return {
+    role: "executor", requires: [SUPPORT_REFERENCE], label, icon: strike.icon, defaults: { kind },
+    keys: { kind: true, variation: true, tuning: true }, tuning: strike.steered ? [...settings.keys, "network"] : settings.keys,
+    fields: [], slots: [],
+    ...varied({ skill: kind, label: named, variations: makersOf(variations), of: executorOf, fits }),
+    faults: (config) => config.tuning === undefined || settings.validPart(config.tuning) ? [] : [`invalid ${named} tuning`],
+    reads: variationReads(variations), effectors: strike.effectors, aims: true, meets: strike.meets, strikesWith: strike.strikesWith,
+    asSkill: { group: "Strikes", ends: ["standing"] },
+  };
+}

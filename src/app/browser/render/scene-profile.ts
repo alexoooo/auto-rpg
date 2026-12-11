@@ -4,28 +4,49 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 
-/** A canvas's hardware scaling: the device's pixels, at most one and a half to a CSS pixel, so a dense screen does not draw at its full cost. */
+/**
+ * A canvas's hardware scaling: the device's pixels, at most one and a half to a CSS pixel, so a
+ * dense screen does not draw at its full cost.
+ */
 export const canvasScaling = (): number => 1 / Math.min(devicePixelRatio, 1.5);
 
-interface Presentation { setEnabled(enabled: boolean): void }
+/** A part of a scene that one of its views shows and another hides. */
+export interface Presentation {
+  setEnabled(enabled: boolean): void;
+}
 const profiles = new WeakMap<Scene, { view: ViewMode }>();
 export const isTactical = (scene: Scene): boolean => profiles.get(scene)?.view === "tactical";
 
+/** One scene's presentation policy (`sceneProfile`). */
+export interface SceneProfile {
+  /** The view the scene shows. */
+  readonly view: ViewMode;
+  /** Shows the scene in `view`. */
+  setView(view: ViewMode): void;
+  /** Shows `part` in `mode`'s view, or in both; returns what takes it off again. */
+  register(mode: ViewMode | "both", part: Presentation): () => void;
+  /** Shows the world again and lets the scene go. */
+  dispose(): void;
+}
+
 /** One scene's presentation policy; registrations own their resources, never simulation nodes. */
-export function sceneProfile(scene: Scene, initial: ViewMode = "world") {
+export function sceneProfile(scene: Scene, initial: ViewMode = "world"): SceneProfile {
   const state = { view: "world" as ViewMode };
   profiles.set(scene, state);
   const flags = { texturesEnabled: scene.texturesEnabled, shadowsEnabled: scene.shadowsEnabled,
     postProcessesEnabled: scene.postProcessesEnabled, renderTargetsEnabled: scene.renderTargetsEnabled,
     particlesEnabled: scene.particlesEnabled, spritesEnabled: scene.spritesEnabled,
     lensFlaresEnabled: scene.lensFlaresEnabled, fogEnabled: scene.fogEnabled, skeletonsEnabled: scene.skeletonsEnabled };
-  const clear = scene.clearColor.clone(), ambient = scene.ambientColor.clone();
+  const clear = scene.clearColor.clone();
+  const ambient = scene.ambientColor.clone();
   let imageProcessing = scene.imageProcessingConfiguration.isEnabled;
   const entries = new Map<Presentation, ViewMode | "both">();
   const lights = new Map(scene.lights.map(light => [light, light.isEnabled()]));
   const layers = new Map<NonNullable<Scene["effectLayers"]>[number], boolean>();
   const fill = new HemisphericLight("tactical.fill", new Vector3(.3, 1, -.4), scene);
-  fill.intensity = 1; fill.groundColor = new Color3(.4, .4, .4); fill.setEnabled(false);
+  fill.intensity = 1;
+  fill.groundColor = new Color3(.4, .4, .4);
+  fill.setEnabled(false);
   const applyLayers = () => {
     for (const layer of scene.effectLayers ?? []) {
       if (!layers.has(layer)) layers.set(layer, layer.isEnabled);
@@ -62,12 +83,17 @@ export function sceneProfile(scene: Scene, initial: ViewMode = "world") {
   return {
     get view() { return state.view; }, setView,
     register(mode: ViewMode | "both", part: Presentation) {
-      entries.set(part, mode); part.setEnabled(mode === "both" || mode === state.view);
+      entries.set(part, mode);
+      part.setEnabled(mode === "both" || mode === state.view);
       return () => { entries.delete(part); };
     },
     dispose() {
-      setView("world"); entries.clear(); profiles.delete(scene);
-      scene.onNewLightAddedObservable.remove(newLight); scene.onBeforeRenderObservable.remove(before); fill.dispose();
+      setView("world");
+      entries.clear();
+      profiles.delete(scene);
+      scene.onNewLightAddedObservable.remove(newLight);
+      scene.onBeforeRenderObservable.remove(before);
+      fill.dispose();
     },
   };
 }

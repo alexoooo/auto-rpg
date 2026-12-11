@@ -9,7 +9,10 @@ import { POSTED, waitPast, type Batch } from "../apart/wire.ts";
 const { port, control } = workerData as { readonly port: MessagePort; readonly control: Int32Array };
 const answer = mindBatches({ control, send: (reply) => port.postMessage(reply) });
 
-/** How a minds' thread waits for the world, ms: spinning longer than a step, so it is awake for the next step's asks, then sleeping for as long as the world pauses. */
+/**
+ * How a minds' thread waits for the world, ms: spinning longer than a step, so it is awake for the
+ * next step's asks, then sleeping for as long as the world pauses.
+ */
 const WAITING = Object.freeze({ spin: 12, timeout: Infinity });
 
 /** The next batch, once posted: a message the world posts before it counts it. */

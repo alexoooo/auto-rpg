@@ -49,24 +49,34 @@ export interface Track {
 /** Lay `pieces` end to end from the origin, facing +z. */
 export function trackOf(pieces: readonly Piece[]): Track {
   const starts: { readonly s: number; readonly x: number; readonly z: number; readonly heading: number }[] = [];
-  let s = 0, x = 0, z = 0, heading = 0;
+  let s = 0;
+  let x = 0;
+  let z = 0;
+  let heading = 0;
   const along = (piece: Piece, t: number, x0: number, z0: number, h0: number): TrackPoint => {
     switch (piece.kind) {
       case "straight": return { x: x0 + t * sin(h0), z: z0 + t * cos(h0), heading: h0, curvature: 0 };
       case "arc": {
         // The integral of (sin h, cos h) as h turns at k: ((cos h0 - cos h) / k, (sin h - sin h0) / k).
-        const k = piece.curvature, h = h0 + k * t;
+        const k = piece.curvature;
+        const h = h0 + k * t;
         return { x: x0 + (cos(h0) - cos(h)) / k, z: z0 + (sin(h) - sin(h0)) / k, heading: h, curvature: k };
       }
       // A corner has no length: at it, the way is already the next piece's.
       case "corner": return { x: x0, z: z0, heading: h0 + piece.turn, curvature: 0 };
-      default: { const never: never = piece; throw new Error(`no piece ${String(never)}`); }
+      default: {
+        const never: never = piece;
+        throw new Error(`no piece ${String(never)}`);
+      }
     }
   };
   for (const piece of pieces) {
     starts.push({ s, x, z, heading });
     const end = along(piece, piece.metres, x, z, heading);
-    s += piece.metres; x = end.x; z = end.z; heading = end.heading;
+    s += piece.metres;
+    x = end.x;
+    z = end.z;
+    heading = end.heading;
   }
   const length = s;
   const piece = (arc: number): number => {
@@ -77,12 +87,15 @@ export function trackOf(pieces: readonly Piece[]): Track {
     return i;
   };
   const at = (arc: number): TrackPoint => {
-    const w = ((arc % length) + length) % length, i = piece(w), start = starts[i]!;
+    const w = ((arc % length) + length) % length;
+    const i = piece(w);
+    const start = starts[i]!;
     return along(pieces[i]!, w - start.s, start.x, start.z, start.heading);
   };
   const gap = (arc: number, px: number, pz: number): number => {
     const p = at(arc);
-    const dx = p.x - px, dz = p.z - pz;
+    const dx = p.x - px;
+    const dz = p.z - pz;
     return dx * dx + dz * dz;
   };
   return {
@@ -90,14 +103,21 @@ export function trackOf(pieces: readonly Piece[]): Track {
     corners: pieces.flatMap((p, i) => p.kind === "corner" ? [starts[i]!.s] : []),
     nearest(px, pz, near, back = 0.5, ahead = 1) {
       // A centimetre's scan of the window, then a millimetre's about the best of it.
-      let best = near - back, least = Infinity;
+      let best = near - back;
+      let least = Infinity;
       for (let arc = near - back; arc <= near + ahead; arc += 0.01) {
         const g = gap(arc, px, pz);
-        if (g < least) { least = g; best = arc; }
+        if (g < least) {
+          least = g;
+          best = arc;
+        }
       }
       for (let arc = best - 0.01; arc <= best + 0.01; arc += 0.001) {
         const g = gap(arc, px, pz);
-        if (g < least) { least = g; best = arc; }
+        if (g < least) {
+          least = g;
+          best = arc;
+        }
       }
       return ((best % length) + length) % length;
     },
@@ -152,7 +172,13 @@ interface TrackInfo {
   /** Its pieces at its default size. */
   readonly pieces: readonly Piece[];
   /** A track that comes in sizes: what its size is, its range, m, and its pieces at a size. */
-  readonly size?: { readonly name: string; readonly least: number; readonly most: number; readonly metres: number; of(metres: number): readonly Piece[] };
+  readonly size?: {
+    readonly name: string;
+    readonly least: number;
+    readonly most: number;
+    readonly metres: number;
+    of(metres: number): readonly Piece[];
+  };
   /**
    * The heading it is walked facing, rad, whichever way it goes: the body steps forward, sideways
    * and back along it. None, and it is walked facing along it.

@@ -6,7 +6,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
 import { MENU_HREF } from "../../../game/route.ts";
-import { drawBody, drawHeld } from "../render/body-shapes.ts";
+import { drawBody, drawCarried } from "../render/body-shapes.ts";
 import { dresserFor } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody } from "../render/puppet.ts";
@@ -41,12 +41,18 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const seed = Number(new URLSearchParams(context.address.search).get("seed") ?? 0);
   const recipe = crowdFight(isSeed(seed) ? seed : 0);
-  const canvas = need<HTMLCanvasElement>("stage"), note = need("crowd-note"), hud = need("crowd-hud");
+  const canvas = need<HTMLCanvasElement>("stage");
+  const note = need("crowd-note");
+  const hud = need("crowd-hud");
   need<HTMLButtonElement>("crowd-menu").addEventListener("click", () => context.navigate(MENU_HREF));
   const engine = new Engine(canvas, true, { stencil: true, antialias: true });
-  context.own(() => { engine.stopRenderLoop(); engine.dispose(); });
+  context.own(() => {
+    engine.stopRenderLoop();
+    engine.dispose();
+  });
   // The worker builds the world while the page builds the scene.
-  const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, readPlayback(location.search));
+  const playback = readPlayback(location.search);
+  const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, playback);
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
   const arena = buildArena(engine, context.signal, "adaptive");
   const { scene, camera, shadows } = arena;
@@ -59,22 +65,32 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   context.signal.throwIfAborted();
 
   const bodies = link.roster.map(({ id, card }, k) => {
-    const puppet = puppetBody(teamSpec(recipe[card.side]), scene), hands = handsOf(puppet.configurations.state);
+    const puppet = puppetBody(teamSpec(recipe[card.side]), scene);
+    const hands = handsOf(puppet.configurations.state);
     const skin = dress(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
     const shapes = drawBody(puppet, scene, Color3.FromHexString(ARENA_SIDES[card.side].colour));
-    const held = drawHeld(puppet, scene);
-    for (const mesh of held.meshes) shadows.addShadowCaster(mesh);
-    context.own(() => { skin.dispose(); shapes.dispose(); held.dispose(); puppet.dispose(); });
+    const carried = drawCarried(puppet, scene);
+    for (const mesh of carried.meshes) shadows.addShadowCaster(mesh);
+    context.own(() => {
+      skin.dispose();
+      shapes.dispose();
+      carried.dispose();
+      puppet.dispose();
+    });
     return { id, side: card.side, puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
   });
 
   // The camera frames each side's middle as the arena's frames each fighter.
   const middle = (side: Side) => {
-    const at = new Vector3(), still = Quaternion.Identity();
+    const at = new Vector3();
+    const still = Quaternion.Identity();
     return { get position() {
       at.setAll(0);
       let n = 0;
-      for (const body of bodies) if (body.side === side && !body.out) { at.addInPlace(body.centre); n++; }
+      for (const body of bodies) if (body.side === side && !body.out) {
+        at.addInPlace(body.centre);
+        n++;
+      }
       return n ? at.scaleInPlace(1 / n) : at;
     }, rotation: still, rest: still };
   };
@@ -85,10 +101,13 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
 
   // A bar for each body, in its line's order, its side's colour.
   const bars = bodies.map((body, k) => {
-    const row = document.createElement("div"), fill = document.createElement("span");
-    row.className = "crowd-bar"; row.title = `${ARENA_SIDES[body.side].label} ${k % recipe[body.side].count + 1}`;
+    const row = document.createElement("div");
+    const fill = document.createElement("span");
+    row.className = "crowd-bar";
+    row.title = `${ARENA_SIDES[body.side].label} ${k % recipe[body.side].count + 1}`;
     fill.style.background = ARENA_SIDES[body.side].colour;
-    row.append(fill); hud.append(row);
+    row.append(fill);
+    hud.append(row);
     return fill;
   });
   const meter = frameMeter(engine, context.signal);
@@ -109,26 +128,36 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     bodies.forEach((body, k) => {
       posePuppet(body.puppet, body.offset, at);
       const { life, out } = bodyBetween(body.offset, at, body.centre);
-      body.life = life; body.out = out;
+      body.life = life;
+      body.out = out;
       bars[k]!.style.width = `${(100 * life).toFixed(1)}%`;
     });
     flashes.update(at.from[0]! + (at.to[0]! - at.from[0]!) * at.share);
   };
 
   // The world runs while the screen is idle and shown; a hidden tab draws nothing, so it holds.
-  let running = false, warm = false;
+  let running = false;
+  let warm = false;
   const sync = () => {
     const run = warm && !context.busy && document.visibilityState === "visible";
-    if (run !== running) { running = run; link.run(run); }
+    if (run !== running) {
+      running = run;
+      link.run(run);
+    }
   };
   document.addEventListener("visibilitychange", sync, { signal: context.signal });
 
   let last = -1;
   engine.runRenderLoop(() => {
     sync();
-    if (context.busy) { last = -1; meter.reset(); return; }
+    if (context.busy) {
+      last = -1;
+      meter.reset();
+      return;
+    }
     meter.frame(() => {
-      const now = performance.now(), seconds = last < 0 ? 0 : (now - last) / 1000;
+      const now = performance.now();
+      const seconds = last < 0 ? 0 : (now - last) / 1000;
       last = now;
       meter.world(link.received(), link.newest[2]!);
       pose(link.between(now));

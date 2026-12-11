@@ -13,16 +13,25 @@ export function aimPoint(origin: Vec3, direction: Vec3, height: number): Vec3 | 
 }
 
 /** The nearest sensed anatomical surface along a finite ray; decorative meshes have no authority. */
-export function rayTarget(senses: Senses, origin: Vec3, direction: Vec3, length: number): { readonly foe: string; readonly region: string } | null {
+export function rayTarget(
+  senses: Senses,
+  origin: Vec3,
+  direction: Vec3,
+  length: number,
+): { readonly foe: string; readonly region: string } | null {
   const to: Vec3 = [origin[0] + direction[0] * length, origin[1] + direction[1] * length, origin[2] + direction[2] * length];
-  let distance = Infinity, target: { foe: string; region: string } | null = null;
+  let distance = Infinity;
+  let target: { foe: string; region: string } | null = null;
   for (const foe of senses.others) {
     if (foe.out || foe.side === senses.side) continue;
     for (const part of foe.spec.segments) {
       const hit = surfaceEntry(foe, part.name, origin, to);
       if (!hit) continue;
       const squared = hit.at.reduce((sum, value, i) => sum + (value - origin[i]!) * (value - origin[i]!), 0);
-      if (squared < distance) { distance = squared; target = { foe: foe.id, region: part.name }; }
+      if (squared < distance) {
+        distance = squared;
+        target = { foe: foe.id, region: part.name };
+      }
     }
   }
   return target;

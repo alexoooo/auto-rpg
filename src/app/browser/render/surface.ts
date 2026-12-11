@@ -14,9 +14,15 @@ export type TextureFactory = (
 
 function attachMap(material: PBRMaterial, channel: TextureChannel, texture: Texture): void {
   switch (channel) {
-    case "albedo": material.albedoTexture = texture; break;
-    case "normal": material.bumpTexture = texture; break;
-    case "orm": material.metallicTexture = texture; break;
+    case "albedo":
+      material.albedoTexture = texture;
+      break;
+    case "normal":
+      material.bumpTexture = texture;
+      break;
+    case "orm":
+      material.metallicTexture = texture;
+      break;
     default: {
       const never: never = channel;
       throw new Error(`unknown texture channel ${JSON.stringify(never)}`);

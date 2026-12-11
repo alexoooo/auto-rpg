@@ -28,7 +28,8 @@ export const SKELETON_PIECES: Readonly<Record<string, { readonly part: string; r
   "trunk.waist": { part: "trunk.waist", segment: "middleTrunk" },
   "legs.pelvis": { part: "legs.pelvis", segment: "lowerTrunk" },
   ...Object.fromEntries([...SIDES].reverse().flatMap((side) => {
-    const arm = side === "right" ? "primary" : "secondary", leg = side === "right" ? "R" : "L";
+    const arm = side === "right" ? "primary" : "secondary";
+    const leg = side === "right" ? "R" : "L";
     return [
       [`${arm}.upperArm`, { part: `${arm}.upperArm`, segment: `upperArm.${side}` }],
       [`${arm}.forearm`, { part: `${arm}.forearm`, segment: `forearm.${side}` }],
@@ -52,7 +53,10 @@ interface SkeletonPiece {
 }
 export type SkeletonArt = ReadonlyMap<string, SkeletonPiece>;
 
-interface Primitive { attributes: { POSITION: number; NORMAL: number; TEXCOORD_0: number; COLOR_0: number }; indices: number }
+interface Primitive {
+  attributes: { POSITION: number; NORMAL: number; TEXCOORD_0: number; COLOR_0: number };
+  indices: number;
+}
 interface Asset { meshes: { name: string; primitives: Primitive[]; extras?: { eyes?: number[][] } }[] }
 
 /** The pieces of a `skeleton.glb`'s bytes. */
@@ -61,7 +65,8 @@ export async function parseSkeletonArt(buffer: ArrayBuffer, decode?: DecodeMesho
   const art = new Map<string, SkeletonPiece>();
   for (const mesh of glb.json.meshes) {
     if (mesh.primitives.length !== 1) throw new Error(`the skeleton piece ${mesh.name} must have one primitive`);
-    const primitive = mesh.primitives[0]!, eyes = mesh.extras?.eyes;
+    const primitive = mesh.primitives[0]!;
+    const eyes = mesh.extras?.eyes;
     art.set(mesh.name, {
       positions: glb.floats(primitive.attributes.POSITION), normals: glb.floats(primitive.attributes.NORMAL),
       uvs: glb.floats(primitive.attributes.TEXCOORD_0), colors: glb.floats(primitive.attributes.COLOR_0),

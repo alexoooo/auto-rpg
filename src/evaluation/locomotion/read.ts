@@ -19,8 +19,9 @@ import { AFTER, HOLD, RUN_UP, scriptOf, START, TURN_RATE, TURNING, WALK, type Lo
  * stop, m/s (`speed`), and how long from the stop it took to go slower than `HALTED` over
  * `HALT_SPAN`, s (`halt`). A run to a place reads its time lost alone. A step's seconds from its
  * order until its centre of mass first stood within the order's `near` of the place (`arrived`,
- * null where it never did, and read of a step alone). Null where the trial does not read it. The seconds lost against its orders, and how long it had been down at the end
- * (`lost`, `downFor`: `orderTime`).
+ * null where it never did, and read of a step alone). Null where the trial does not read it. The
+ * seconds lost against its orders, and how long it had been down at the end (`lost`, `downFor`:
+ * `orderTime`).
  */
 export type LocomotionReading = {
   readonly kind: LocomotionCondition["kind"];
@@ -41,22 +42,41 @@ export type LocomotionReading = {
   readonly downFor: number | null;
 };
 
-/** The span of a walk read for its pace, s, ending as the stop is asked; and how far a stopped body's root moves over the last second at most, m. */
-const HELD = 2, STILL = .05;
+/**
+ * The span of a walk read for its pace, s, ending as the stop is asked; and how far a stopped
+ * body's root moves over the last second at most, m.
+ */
+const HELD = 2;
+const STILL = .05;
 
 /** Under what speed a run has stopped, m/s, read over how long, s; and how far apart the turning run's way is read, s. */
-const HALTED = .15, HALT_SPAN = .25, TRAIL_SPAN = .5;
+const HALTED = .15;
+const HALT_SPAN = .25;
+const TRAIL_SPAN = .5;
 
-/** The reader of `condition`'s trial: the root segment's ground point every step, read when the trial has run `AFTER` s past its last cue. */
+/**
+ * The reader of `condition`'s trial: the root segment's ground point every step, read when the trial has run `AFTER` s past its last cue.
+ */
 export function readLocomotion({ world, body }: BuiltLone, condition: LocomotionCondition): Reader<LocomotionReading> {
-  const spec = body.built.spec, rootName = spec.segments.find((segment) => !spec.joints.some((joint) => joint.child === segment.name))!.name;
-  const root = body.built.segments.get(rootName)!.pose, hz = world.hz, { cues, last } = scriptOf(condition);
-  const parts = [...body.built.segments.values()], mass = massOf(parts), upright = uprightness(body.built), orders = orderTime(cues, hz);
-  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3();
-  const end = Math.round((last + AFTER) * hz), path: number[] = [];
+  const spec = body.built.spec;
+  const rootName = spec.segments.find((segment) => !spec.joints.some((joint) => joint.child === segment.name))!.name;
+  const root = body.built.segments.get(rootName)!.pose;
+  const hz = world.hz;
+  const { cues, last } = scriptOf(condition);
+  const parts = [...body.built.segments.values()];
+  const mass = massOf(parts);
+  const upright = uprightness(body.built);
+  const orders = orderTime(cues, hz);
+  const centre = new Vector3();
+  const velocity = new Vector3();
+  const work = new Vector3();
+  const end = Math.round((last + AFTER) * hz);
+  const path: number[] = [];
   // A step's place and how near it the order is met: its first cue's.
   const place = condition.kind === "step" && cues[0]!.orders?.move?.kind === "place" ? cues[0]!.orders.move : null;
-  let fellAt: number | null = null, arrived: number | null = null, steps = 0;
+  let fellAt: number | null = null;
+  let arrived: number | null = null;
+  let steps = 0;
   const at = (seconds: number) => 2 * Math.min(path.length / 2 - 1, Math.max(0, Math.round(seconds * hz) - 1));
   return {
     afterStep() {
@@ -70,13 +90,24 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
     },
     get ended() { return steps >= end; },
     reading() {
-      const x = (seconds: number) => path[at(seconds)]!, z = (seconds: number) => path[at(seconds) + 1]!;
-      const gap = (a: number, b: number) => { const dx = x(b) - x(a), dz = z(b) - z(a); return Math.sqrt(dx * dx + dz * dz); };
-      const ended = world.time, standing = !body.body.down;
-      let along: number | null = null, across: number | null = null, top: number | null = null;
+      const x = (seconds: number) => path[at(seconds)]!;
+      const z = (seconds: number) => path[at(seconds) + 1]!;
+      const gap = (a: number, b: number) => {
+        const dx = x(b) - x(a);
+        const dz = z(b) - z(a);
+        return Math.sqrt(dx * dx + dz * dz);
+      };
+      const ended = world.time;
+      const standing = !body.body.down;
+      let along: number | null = null;
+      let across: number | null = null;
+      let top: number | null = null;
       if (condition.kind === "walk") {
-        const way = condition.way * Math.PI / 180, from = START + WALK - HELD, to = START + WALK;
-        const dx = (x(to) - x(from)) / HELD, dz = (z(to) - z(from)) / HELD;
+        const way = condition.way * Math.PI / 180;
+        const from = START + WALK - HELD;
+        const to = START + WALK;
+        const dx = (x(to) - x(from)) / HELD;
+        const dz = (z(to) - z(from)) / HELD;
         along = (dx * sin(way) + dz * cos(way)) / condition.pace;
         across = (dx * cos(way) - dz * sin(way)) / condition.pace;
       }
@@ -84,11 +115,16 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
         top = 0;
         for (let step = (START + 1) * hz; step <= last * hz; step++) top = Math.max(top, gap(step / hz - 1, step / hz));
       }
-      let held: number | null = null, trail: number | null = null, speed: number | null = null, halt: number | null = null;
+      let held: number | null = null;
+      let trail: number | null = null;
+      let speed: number | null = null;
+      let halt: number | null = null;
       // The slowest second between `from` and `to`, s: forward (+z), or along the path.
       const slowest = (from: number, to: number, forward: boolean) => {
         let least = Infinity;
-        for (let step = Math.round((from + 1) * hz); step <= Math.round(to * hz); step++) least = Math.min(least, forward ? z(step / hz) - z(step / hz - 1) : gap(step / hz - 1, step / hz));
+        for (let step = Math.round((from + 1) * hz); step <= Math.round(to * hz); step++) {
+          least = Math.min(least, forward ? z(step / hz) - z(step / hz - 1) : gap(step / hz - 1, step / hz));
+        }
         return least;
       };
       if (condition.kind === "run-held") held = slowest(START + RUN_UP, START + RUN_UP + HOLD, true);
@@ -97,17 +133,40 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
         held = slowest(from, from + TURNING, false);
         trail = 0;
         for (let step = Math.round((from + 1) * hz); step <= Math.round((from + TURNING - TRAIL_SPAN / 2) * hz); step++) {
-          const time = step / hz, asked = condition.way * TURN_RATE * (time - from), dx = x(time + TRAIL_SPAN / 2) - x(time - TRAIL_SPAN / 2), dz = z(time + TRAIL_SPAN / 2) - z(time - TRAIL_SPAN / 2);
-          const ax = sin(asked), az = cos(asked);
+          const time = step / hz;
+          const asked = condition.way * TURN_RATE * (time - from);
+          const dx = x(time + TRAIL_SPAN / 2) - x(time - TRAIL_SPAN / 2);
+          const dz = z(time + TRAIL_SPAN / 2) - z(time - TRAIL_SPAN / 2);
+          const ax = sin(asked);
+          const az = cos(asked);
           trail = Math.max(trail, Math.abs(atan2(dx * az - dz * ax, dx * ax + dz * az)));
         }
       }
       if (condition.kind === "run-stop" || condition.kind === "walk-run") {
         speed = gap(last - 1, last);
         for (let step = Math.round(last * hz); step <= Math.round((ended - HALT_SPAN) * hz); step++)
-          if (gap(step / hz, step / hz + HALT_SPAN) / HALT_SPAN < HALTED) { halt = step / hz - last; break; }
+          if (gap(step / hz, step / hz + HALT_SPAN) / HALT_SPAN < HALTED) {
+            halt = step / hz - last;
+            break;
+          }
       }
-      return { kind: condition.kind, fell: fellAt !== null, fellAt, along, across, top, held, trail, speed, halt, ...(place ? { arrived } : {}), stopped: standing && gap(ended - 1, ended) < STILL, moved: gap(last, ended), seconds: ended, ...orders.reading() };
+      return {
+        kind: condition.kind,
+        fell: fellAt !== null,
+        fellAt,
+        along,
+        across,
+        top,
+        held,
+        trail,
+        speed,
+        halt,
+        ...(place ? { arrived } : {}),
+        stopped: standing && gap(ended - 1, ended) < STILL,
+        moved: gap(last, ended),
+        seconds: ended,
+        ...orders.reading(),
+      };
     },
   };
 }

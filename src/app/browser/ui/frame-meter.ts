@@ -4,6 +4,33 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
 import { floatingPanel } from "./floating-panel.ts";
 import "./frame-meter.css";
 
+/** What one frame took, ms, and the world's steps in it. */
+export interface FrameSample {
+  frame: number;
+  interval: number;
+  physics: number;
+  worker: number;
+  steps: number;
+}
+
+/** A screen's frame counter (`frameMeter`). */
+export interface FrameMeter {
+  readonly element: HTMLElement;
+  /** Starts counting afresh. */
+  reset(): void;
+  /** Leave the counter at rest until the screen requests another frame. */
+  idle(): void;
+  /** Times `steps`, which steps the world and returns how many steps it took; inside `frame`. */
+  physics(steps: () => number): void;
+  /**
+   * Counts the steps a worker sent, the worker's time for them, ms, the steps of world time
+   * drawn, and the world's speed now; inside `frame`.
+   */
+  world(received: { readonly steps: number; readonly ms: number; readonly drawn: number }, speed: number): void;
+  /** Runs one frame's work and counts it. */
+  frame(work: () => void): Readonly<FrameSample>;
+}
+
 /**
  * A screen's frame counter and its timing panel, which floats by it (`floatingPanel`). They say where a frame goes:
  * - frames and completed physics steps a second, and the mean frame interval;
@@ -20,15 +47,18 @@ import "./frame-meter.css";
  * A frame whose drawing costs R ms, while physics takes a share p of every real second, lasts about R / (1 - p),
  * so the physics share multiplies the cost of everything drawn.
  */
-export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
-  const element = document.createElement("div"), summary = document.createElement("button"), output = document.createElement("div");
+export function frameMeter(engine: AbstractEngine, signal: AbortSignal): FrameMeter {
+  const element = document.createElement("div");
+  const summary = document.createElement("button");
+  const output = document.createElement("div");
   element.className = "frame-meter";
   summary.type = "button";
   summary.title = "Rendered frames and physics steps drawn per second; timing details";
   output.setAttribute("role", "group");
   output.setAttribute("aria-label", "Frame timing");
   summary.textContent = "FPS …";
-  output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. GPU timing depends on browser support.";
+  output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. "
+    + "GPU timing depends on browser support.";
   element.append(summary, output);
   for (const type of ["pointerdown", "pointermove"]) element.addEventListener(type, event => event.stopPropagation(), { signal });
   const place = floatingPanel(summary, output, signal);
@@ -36,13 +66,23 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
   // Other engine readers share this counter and keep their own deltas.
   if (timed) engine.captureGPUFrameTime(true);
   const gpu = timed ? engine.getGPUFrameTimeCounter() : null;
-  let since = performance.now(), previous: number | null = null, frames = 0, cpu = 0, physics = 0, substeps = 0;
+  let since = performance.now();
+  let previous: number | null = null;
+  let frames = 0;
+  let cpu = 0;
+  let physics = 0;
+  let substeps = 0;
   const worker = { steps: 0, ms: 0, drawn: 0, speed: null as number | null };
-  let gpuTotal = gpu?.total ?? 0, gpuCount = gpu?.count ?? 0;
-  const sample = { frame: 0, interval: 0, physics: 0, worker: 0, steps: 0 };
+  let gpuTotal = gpu?.total ?? 0;
+  let gpuCount = gpu?.count ?? 0;
+  const sample: FrameSample = { frame: 0, interval: 0, physics: 0, worker: 0, steps: 0 };
   const reset = () => {
-    since = performance.now(); previous = null; frames = cpu = physics = substeps = 0; worker.steps = worker.ms = worker.drawn = 0;
-    gpuTotal = gpu?.total ?? 0; gpuCount = gpu?.count ?? 0;
+    since = performance.now();
+    previous = null;
+    frames = cpu = physics = substeps = 0;
+    worker.steps = worker.ms = worker.drawn = 0;
+    gpuTotal = gpu?.total ?? 0;
+    gpuCount = gpu?.count ?? 0;
   };
   // A hidden tab renders nothing, and the first window back would otherwise divide its frames by the whole absence.
   document.addEventListener("visibilitychange", reset, { signal });
@@ -53,7 +93,8 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
     const gained = gpu ? gpu.count - gpuCount : 0;
     const gpuMs = gpu && gained > 0 ? (gpu.total - gpuTotal) / gained / 1e6 : null;
     const fps = frames * 1000 / span;
-    const stepRate = substeps * 1000 / span, drawnRate = worker.drawn * 1000 / span;
+    const stepRate = substeps * 1000 / span;
+    const drawnRate = worker.drawn * 1000 / span;
     summary.textContent = `${fps.toFixed(fps < 10 ? 1 : 0)} FPS`
       + (worker.speed === null ? "" : `\n${drawnRate.toFixed(0)} steps/s`);
     output.textContent = `Frame   ${(span / frames).toFixed(1)} ms\n`
@@ -66,32 +107,36 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
       + `Other   ${((cpu - physics) / frames).toFixed(1)} ms\n`
       + `GPU     ${gpuMs === null ? "unavailable" : `${gpuMs.toFixed(1)} ms`}`;
     place();
-    since = now; frames = cpu = physics = substeps = 0; worker.steps = worker.ms = worker.drawn = 0;
-    if (gpu) { gpuTotal = gpu.total; gpuCount = gpu.count; }
+    since = now;
+    frames = cpu = physics = substeps = 0;
+    worker.steps = worker.ms = worker.drawn = 0;
+    if (gpu) {
+      gpuTotal = gpu.total;
+      gpuCount = gpu.count;
+    }
   };
   return {
     element, reset,
-    /** Leave the counter at rest until the screen requests another frame. */
     idle() {
       reset();
       summary.textContent = "0 FPS\n0 steps/s";
       output.textContent = "Rendering and simulation are idle.";
       place();
     },
-    /** Times `steps`, which steps the world and returns how many steps it took; inside `frame`. */
     physics(steps: () => number): void {
       const started = performance.now();
       sample.steps += steps();
       sample.physics += performance.now() - started;
     },
-    /** Counts the steps a worker sent, the worker's time for them, ms, the steps of world time drawn, and the world's speed now; inside `frame`. */
     world(received: { readonly steps: number; readonly ms: number; readonly drawn: number }, speed: number): void {
-      sample.worker += received.ms; sample.steps += received.steps; worker.steps += received.steps; worker.ms += received.ms;
+      sample.worker += received.ms;
+      sample.steps += received.steps;
+      worker.steps += received.steps;
+      worker.ms += received.ms;
       worker.drawn += received.drawn;
       worker.speed = speed;
     },
-    /** Runs one frame's work and counts it. */
-    frame(work: () => void): Readonly<typeof sample> {
+    frame(work: () => void): Readonly<FrameSample> {
       const started = performance.now();
       sample.physics = sample.worker = sample.steps = 0;
       sample.interval = previous === null ? 0 : started - previous;
@@ -99,7 +144,10 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
       work();
       const now = performance.now();
       sample.frame = now - started;
-      cpu += sample.frame; physics += sample.physics; substeps += sample.steps; frames += 1;
+      cpu += sample.frame;
+      physics += sample.physics;
+      substeps += sample.steps;
+      frames += 1;
       show(now);
       return sample;
     },

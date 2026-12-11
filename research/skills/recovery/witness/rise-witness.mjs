@@ -49,7 +49,7 @@ import { buildBody } from "../../../../src/core/bodies/build/build-body.ts";
 import { loadEngine } from "../../../../src/core/physics/engines.ts";
 import { humanoidSpec } from "../../../../src/core/bodies/human/spec.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { armedWith } from "../../../../src/core/bodies/items/held.ts";
+import { armedWith } from "../../../../src/core/bodies/items/carried.ts";
 import { guardPosture } from "../../../../src/skills/guard/shared/guard.ts";
 import { createWorld } from "../../../../src/core/world/world.ts";
 import { groundPlacement, groundPostures } from "../../../../src/game/lab/ground-starts.ts";
@@ -302,7 +302,7 @@ async function witnessTrial({ move, model = "man", held = "empty", seed, u, hold
         control.time += dt;
       } });
   }]);
-  body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: SIDES.map(side => footOn(spec, side)), centre: null, height: view.standing - .03, heading: 0 } }));
+  body.mind.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: SIDES.map(side => footOn(spec, side)), centre: null, height: view.standing - .03, heading: 0 } }));
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));
   const table = [], path = [], window = new Float64Array(Math.round(HELD / world.dt));
   let steps = 0, quiet = 0, verified = null, fell = false, progress = 0, last = "";

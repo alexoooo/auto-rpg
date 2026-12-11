@@ -8,4 +8,7 @@ import type { SolidSense } from "../../core/bodies/object-senses.ts";
 export type FootClearance = (from: Vec3, to: Vec3, radius: number) => boolean;
 
 /** A body's colliders read once: their bounds, as `sensedBounds` gives them, and a foot's sweep against them. */
-export interface SensedObstacle { readonly bounds: readonly SolidSense[]; readonly clear: FootClearance }
+export interface SensedObstacle {
+  readonly bounds: readonly SolidSense[];
+  readonly clear: FootClearance
+}

@@ -9,12 +9,22 @@ const hull = (points: readonly Vec3[]) => ({ kind: "hull" as const, points: poin
  * frame has y from butt to tip, x across the blade between its edges and z through its flat. */
 export function shortSword(): ItemSpec {
   const alignment = q(.8, "1", "short sword: edge and tip normal cones");
-  const tip = point([0, .62, 0]), bladeBase = point([0, .145, 0]);
+  const tip = point([0, .62, 0]);
+  const bladeBase = point([0, .145, 0]);
   const depth = derive("m", "the point's depth: its tip to the blade's base", [tip, bladeBase], (t, b) =>
     Math.sqrt((t[0] - b[0]) * (t[0] - b[0]) + (t[1] - b[1]) * (t[1] - b[1]) + (t[2] - b[2]) * (t[2] - b[2])));
   /** A region's face: blunt, or wounding by `mechanism` along `direction`. */
   const face = (mechanism?: "point" | "edge", direction?: Vec3) =>
-    mechanism && direction ? { directed: { mechanism, direction: q(direction, "1", "short sword: region direction"), alignment, ...(mechanism === "point" ? { depth } : {}) } } : {};
+    mechanism && direction
+      ? {
+        directed: {
+          mechanism,
+          direction: q(direction, "1", "short sword: region direction"),
+          alignment,
+          ...(mechanism === "point" ? { depth } : {}),
+        },
+      }
+      : {};
   return {
     name: "short sword", mass: q(.75, "kg", "short sword: mass"), centreOfMass: point([0, .29, 0]),
     inertia: q([.018, .0001, .018], "kg m2", "short sword: principal moments about its centre"),

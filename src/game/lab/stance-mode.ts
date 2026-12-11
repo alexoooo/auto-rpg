@@ -18,9 +18,10 @@ import { cos, hypot, sin } from "../../core/math/real.ts";
  * carry out (`src/skills/framework/skills.ts`). The stance does the rest: its steps, and the steps that
  * catch a push.
  *
- * **It turns only while it walks**, at `LAB_TURN_RATE`, as the locomotion skill turns any body: each step of a walk lands its foot facing the
- * heading, so the feet come round with the pelvis. Standing, the heading holds: the stance has no
- * step that turns it on the spot, and a pelvis turned a quarter over planted feet falls.
+ * **It turns only while it walks**, at `LAB_TURN_RATE`, as the locomotion skill turns any body:
+ * each step of a walk lands its foot facing the heading, so the feet come round with the pelvis.
+ * Standing, the heading holds: the stance has no step that turns it on the spot, and a pelvis
+ * turned a quarter over planted feet falls.
  *
  * A shove is the page's instrument, not a command: an impulse at the middle trunk's centre of
  * mass, level, as the shove sweep gives it (`STANCE_RECOVERY`), applied before the next solver step.
@@ -109,7 +110,10 @@ function stanceScript(orders: StanceOrders): Script {
  * driven by the page's orders. `pushed` is told of each shove as it is applied: the segment
  * pushed, the impulse, N s, and where, world.
  */
-export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impulse: Vector3, at: Vector3) => void): StanceSession | Refused {
+export function startStance(
+  actor: Actor,
+  pushed?: (segment: BuiltSegment, impulse: Vector3, at: Vector3) => void,
+): StanceSession | Refused {
   const { body, world } = actor;
   const orders = restOrders();
   const driven = actor.drive(stanceScript(orders));
@@ -119,11 +123,19 @@ export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impul
   if (isRefused(shoving)) return shoving;
 
   const frame = (): StanceFrame => {
-    const s = body.view.stance, height = s.centre.y - s.support.y;
+    const s = body.commanded.view.stance;
+    const height = s.centre.y - s.support.y;
     return {
-      time: body.view.time, heading: report.legs.heading, phase: s.phase, strides: s.strides, recoveries: s.recoveries,
-      speed: hypot(s.velocity.x, s.velocity.z), height, goal: report.legs.reference === null ? height : report.legs.reference - orders.lower,
-      off: hypot(s.centre.x - s.place.x, s.centre.z - s.place.z), fallen: body.view.down,
+      time: body.commanded.view.time,
+      heading: report.legs.heading,
+      phase: s.phase,
+      strides: s.strides,
+      recoveries: s.recoveries,
+      speed: hypot(s.velocity.x, s.velocity.z),
+      height,
+      goal: report.legs.reference === null ? height : report.legs.reference - orders.lower,
+      off: hypot(s.centre.x - s.place.x, s.centre.z - s.place.z),
+      fallen: body.commanded.view.down,
     };
   };
 
@@ -133,7 +145,8 @@ export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impul
     shove: push,
     capturePointToRef(out) {
       const g = -world.physics.gravity[1];
-      const s = body.view.stance, w = Math.sqrt(g / Math.max(s.centre.y - s.support.y, 0.1));
+      const s = body.commanded.view.stance;
+      const w = Math.sqrt(g / Math.max(s.centre.y - s.support.y, 0.1));
       return out.set(s.centre.x + s.velocity.x / w, 0, s.centre.z + s.velocity.z / w);
     },
     dispose() {
@@ -150,12 +163,14 @@ export function shoveBody(body: Pick<CommandedBody, "built">, world: World, head
   const trunk = built.segments.get("middleTrunk");
   if (!trunk) return { refused: `${built.spec.model} has no middle trunk to shove` };
   const state = { shove: null as Vector3 | null };
-  const turn = new Quaternion(), at = new Vector3();
+  const turn = new Quaternion();
+  const at = new Vector3();
   // After the body's control, before the solver: the page's hand on the world, not the body's.
   const shoving = world.beforeStep(() => {
     if (!state.shove) return;
     trunk.pose.rotation.multiplyToRef(Quaternion.Inverse(trunk.rest), turn);
-    const com = trunk.rigid.centre, o = trunk.frame.origin;
+    const com = trunk.rigid.centre;
+    const o = trunk.frame.origin;
     at.set(com[0] - o[0], com[1] - o[1], com[2] - o[2]).applyRotationQuaternionToRef(turn, at).addInPlace(trunk.pose.position);
     trunk.body.applyImpulse(state.shove, at);
     pushed?.(trunk, state.shove, at);

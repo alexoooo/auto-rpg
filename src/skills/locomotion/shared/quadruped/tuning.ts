@@ -14,7 +14,8 @@
  *   ground; a paw not landed in this long returns to its anchor.
  */
 export const REPTILE_CRAWL = Object.freeze({
-  height: .85, stride: .035, lift: .025, liftConfirm: .001, swing: 1.2, shift: .45, settle: .3, plant: .2, plantSpeed: .05, placementLimit: 3,
+  height: .85, stride: .035, lift: .025, liftConfirm: .001, swing: 1.2, shift: .45, settle: .3, plant: .2, plantSpeed: .05,
+  placementLimit: 3,
   inset: .4, supportInset: .1, shiftError: .008, turnError: .05, yawStep: .18,
 });
 
@@ -35,7 +36,8 @@ export const REPTILE_CRAWL = Object.freeze({
  *   anchors.
  */
 export const REPTILE_TROT = Object.freeze({
-  height: 1, lift: .025, liftConfirm: .001, swing: .175, settle: .025, plant: .03, plantSpeed: .2, placementLimit: 3, landingWait: .1, turnError: .05,
+  height: 1, lift: .025, liftConfirm: .001, swing: .175, settle: .025, plant: .03, plantSpeed: .2, placementLimit: 3,
+  landingWait: .1, turnError: .05,
   speed: 1.15, acceleration: .5, turnRate: .6, turnLead: .2, sideways: .15,
   reach: .9, touch: .003, swingResponse: .025,
 });

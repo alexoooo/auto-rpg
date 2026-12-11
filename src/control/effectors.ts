@@ -1,4 +1,4 @@
-import { heldAt } from "../core/bodies/spec/body.ts";
+import { carriedAt } from "../core/bodies/spec/body.ts";
 import { rigidPoints } from "../core/bodies/build/rigid.ts";
 import { chainTo } from "./kinematics.ts";
 import { deepFreeze } from "../core/state.ts";
@@ -20,13 +20,23 @@ export interface EffectorModel {
  * its declaration names.
  */
 export function effectorAim(spec: BodySpec, segment: string): string {
-  const aim = heldAt(spec, segment)?.item.aim ?? spec.effectors?.find((e) => e.segment === segment)?.point;
+  const aim = carriedAt(spec, segment)?.item.aim ?? spec.effectors?.find((e) => e.segment === segment)?.point;
   if (aim === undefined) throw new Error(`${spec.model} has no effector ${segment}`);
   return aim;
 }
 
-/** A freedom an effector moves (`solveReach`): freedom `k` of the chain's joint `joint`, its range, the angle it is drawn toward, and its channel. */
-export interface Freedom { readonly joint: number; readonly k: number; readonly min: number; readonly max: number; preferred: number; readonly name: string }
+/**
+ * A freedom an effector moves (`solveReach`): freedom `k` of the chain's joint `joint`, its range,
+ * the angle it is drawn toward, and its channel.
+ */
+export interface Freedom {
+  readonly joint: number;
+  readonly k: number;
+  readonly min: number;
+  readonly max: number;
+  preferred: number;
+  readonly name: string
+}
 
 /**
  * Freedoms as every maker makes them: each an object of one shape in an array filled in order, so
@@ -65,12 +75,14 @@ export function effectorFreedoms(chain: readonly JointKinematics[], base: string
  * the freedoms of its chain below its base; two that would share one are refused.
  */
 export function bodyEffectors(built: ReadBody) {
-  const seen = new Set<string>(), owned = new Map<string, string>();
+  const seen = new Set<string>();
+  const owned = new Map<string, string>();
   return (built.spec.effectors ?? []).map(description => {
     const segment = built.segments.get(description.segment);
     if (!segment || seen.has(description.segment)) throw new Error("invalid effector segment");
     seen.add(description.segment);
-    const chain = chainTo(built, segment), free = effectorFreedoms(chain, description.base);
+    const chain = chainTo(built, segment);
+    const free = effectorFreedoms(chain, description.base);
     const points = new Map([...rigidPoints(built.spec, segment.spec)].map(([name, p]) => [name, p.value]));
     if (!free || !points.has(description.point)) throw new Error("effector needs an ancestor base and a physical point");
     for (const f of free) {

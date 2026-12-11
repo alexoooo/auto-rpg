@@ -9,23 +9,40 @@ import { isRefused } from "../../core/refusal.ts";
  * mind, on its own character (`Subject.character`); a body it cannot rise as, holding the fall's
  * loadout, is refused.
  */
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { HumanoidModel } from "../../core/bodies/models.ts";
 import { FALL_AFTER, FALL_CAP, fallCases, type BuiltFall, type FallReading } from "../fall.ts";
 import type { Cases, Json } from "../evaluation.ts";
 import { FRESH_OFFSET, risingJobs } from "../rising.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 
 /** One of the target's falls. */
 export type TargetCondition = {
-  readonly model: HumanoidModel; readonly loadout: Loadout; readonly seed: number; readonly start: "shoved"; readonly degrees: number;
-  readonly steadiness: number; readonly grit: number; readonly gusts: boolean; readonly target: true;
+  readonly model: HumanoidModel;
+  readonly loadout: Loadout;
+  readonly seed: number;
+  readonly start: "shoved";
+  readonly degrees: number;
+  readonly steadiness: number;
+  readonly grit: number;
+  readonly gusts: boolean;
+  readonly target: true;
 };
 
 /** The target's falls with its shoves turned by `offset` degrees. */
-const targetFalls = (offset: number): TargetCondition[] => risingJobs({ target: true, offset }).map(({ model, loadout, seed, start, degrees, steadiness, grit, gusts }): TargetCondition =>
-  ({ model: model!, loadout: loadout!, seed, start: start as "shoved", degrees: degrees!, steadiness: steadiness!, grit: grit!, gusts: gusts!, target: true }));
+const targetFalls = (offset: number): TargetCondition[] => risingJobs({ target: true, offset })
+  .map(({ model, loadout, seed, start, degrees, steadiness, grit, gusts }): TargetCondition => ({
+    model: model!,
+    loadout: loadout!,
+    seed,
+    start: start as "shoved",
+    degrees: degrees!,
+    steadiness: steadiness!,
+    grit: grit!,
+    gusts: gusts!,
+    target: true,
+  }));
 
 export const createRisingTargetCases = perContext((context: GameContext) => {
   const mindFaults = mindFaultsOf(context);
@@ -37,7 +54,9 @@ export const createRisingTargetCases = perContext((context: GameContext) => {
       faults: (value, condition, subject) => {
         const bed = inner.faults?.(value, condition, subject) ?? [];
         if (bed.length) return bed;
-        if (!presetFitsModel(subject ?? {}, condition.model)) return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${condition.model} is unavailable`];
+        if (!presetFitsModel(subject ?? {}, condition.model)) {
+          return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${condition.model} is unavailable`];
+        }
         return mindFaults(mindOf(value), seatBody(condition.model, condition.loadout, subject), { entry: [] });
       },
       world: (values, condition, engine, seats) => {

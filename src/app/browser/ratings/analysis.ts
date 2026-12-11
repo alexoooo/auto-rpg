@@ -13,7 +13,7 @@ function entrantParts(id: string): { readonly mind: string; readonly kit: string
 }
 
 /** Two minds on common ground: the mean of the first's entrants' ratings less the second's over the kits both have, and how many kits. */
-interface CommonGround {
+export interface CommonGround {
   readonly minds: readonly string[];
   /** By the row mind, then the column mind; null where they share no kit. */
   readonly cells: readonly (readonly ({ readonly difference: number; readonly kits: number } | null)[])[];
@@ -31,7 +31,9 @@ export function commonGround(standings: readonly Standing[]): CommonGround {
   const minds = [...rating.keys()].sort((a, b) => mean([...rating.get(b)!.values()]) - mean([...rating.get(a)!.values()]));
   const cells = minds.map((row) => minds.map((column) => {
     if (row === column) return null;
-    const mine = rating.get(row)!, theirs = rating.get(column)!, kits = [...mine.keys()].filter((kit) => theirs.has(kit));
+    const mine = rating.get(row)!;
+    const theirs = rating.get(column)!;
+    const kits = [...mine.keys()].filter((kit) => theirs.has(kit));
     return kits.length ? { difference: mean(kits.map((kit) => mine.get(kit)! - theirs.get(kit)!)), kits: kits.length } : null;
   }));
   return { minds, cells };

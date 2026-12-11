@@ -27,10 +27,14 @@ const HEAD = 8;
 
 /** A ring of `slots` frames of `length` numbers: over `buffer`, made by `frameRing` in another thread, or new. */
 export function frameRing(length: number, slots: number, buffer?: ArrayBuffer | SharedArrayBuffer): FrameRing {
-  if (!(Number.isInteger(length) && length > 0 && Number.isInteger(slots) && slots >= 2)) throw new Error(`a ring of frames has two slots or more of one number or more, not ${slots} of ${length}`);
+  if (!(Number.isInteger(length) && length > 0 && Number.isInteger(slots) && slots >= 2)) {
+    throw new Error(`a ring of frames has two slots or more of one number or more, not ${slots} of ${length}`);
+  }
   const bytes = HEAD + 8 * length * slots;
   const memory = buffer ?? (globalThis.crossOriginIsolated === true ? new SharedArrayBuffer(bytes) : new ArrayBuffer(bytes));
-  if (memory.byteLength !== bytes) throw new Error(`a ring of ${slots} frames of ${length} numbers takes ${bytes} bytes, not ${memory.byteLength}`);
+  if (memory.byteLength !== bytes) {
+    throw new Error(`a ring of ${slots} frames of ${length} numbers takes ${bytes} bytes, not ${memory.byteLength}`);
+  }
   const head = new Int32Array(memory, 0, 1);
   const views = Array.from({ length: slots }, (_, k) => new Float64Array(memory, HEAD + 8 * length * k, length));
   return {

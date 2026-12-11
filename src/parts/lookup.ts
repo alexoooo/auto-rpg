@@ -25,8 +25,8 @@ export type ConfigFor<R extends keyof RoleConfigs> = RoleConfigs[R][keyof RoleCo
 
 /**
  * **The parts a tree may name, by kind** (`partLookup`, `catalog.ts`): what a part whose checks
- * read the parts it names is handed (`Part.fits`, `Part.faults`), and what a mind's host hands
- * its maker (`BodyHost.parts`) for every assembly that builds a part. No part's module reads the
+ * read the parts it names is handed (`Part.fits`, `Part.faults`), and what every assembly that
+ * builds a part is handed. No part's module reads the
  * registry: it is handed this, so the part a config names, a mind's own included, is the part used.
  */
 export interface PartLookup {
@@ -34,7 +34,9 @@ export interface PartLookup {
   of<R extends Role>(role: R, config: PartConfig): RoleParts[R];
   /** The part `value` names, whatever its role; null where it is no part's config. */
   any(value: unknown): Part | null;
-  /** The part `value` names where it is the config of a part of `role`; null where it is not, as a tree with a fault may hold (`eachPart`). */
+  /**
+   * The part `value` names where it is the config of a part of `role`; null where it is not, as a tree with a fault may hold (`eachPart`).
+   */
   find<R extends Role>(role: R, value: unknown): RoleParts[R] | null;
   /**
    * **A single service fitted to a body**: enabled skill variations and game infrastructure that
@@ -44,6 +46,6 @@ export interface PartLookup {
   fitting<R extends Role & keyof RoleConfigs>(role: R, spec: BodySpec): ConfigFor<R> | string;
   /** Every toolkit part of `role`, so a mind can declare its possible dependencies. */
   candidates<R extends Role & keyof RoleConfigs>(role: R): readonly ConfigFor<R>[];
-  /** Every held variation of `role` that fits the body, without registration-order preferences. */
+  /** Every variation of `role` the body has that fits the body, without registration-order preferences. */
   selected<R extends Role & keyof RoleConfigs>(role: R, spec: BodySpec): readonly ConfigFor<R>[];
 }

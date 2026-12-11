@@ -5,7 +5,7 @@ import type { Tally } from "../contract/objective.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { fittedValue, offeredOf } from "../predictions/value/fitted-value.ts";
 import { dataOf, type DataKey } from "../../../core/data/store.ts";
-import type { Space } from "./space.ts";
+import type { SearchSpace } from "./space.ts";
 import { END_UNPRICED } from "./search.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 
@@ -16,7 +16,7 @@ import type { Source } from "../../../skills/framework/profile/source.ts";
  * is said once a search, so it is a bound: a state the leaf has no reading of is priced as the
  * tail prices it, and a line cut before it reaches a leaf is not priced at its end at all.
  */
-export type Leaf = (search: Space, root: Situation) => LeafAt;
+export type Leaf = (search: SearchSpace, root: Situation) => LeafAt;
 interface LeafAt {
   worth(at: Situation, from: Tally): number;
   readonly source: Source;
@@ -32,7 +32,10 @@ interface LeafKind {
   make(body: BodySpec): Leaf;
 }
 
-/** **The tail**: the best of each Option on offer run again to the horizon or held, and of a walk to each site (`space`'s `leaf`, whole). */
+/**
+ * **The tail**: the best of each Option on offer run again to the horizon or held, and of a walk
+ * to each site (`SearchSpace.leaf`, whole).
+ */
 const tailLeaf: Leaf = (search) => ({ worth: (at, from) => search.leaf(at, "whole", from), source: END_UNPRICED });
 
 /**
@@ -44,8 +47,16 @@ const tailLeaf: Leaf = (search) => ({ worth: (at, from) => search.leaf(at, "whol
  */
 export const LEAVES = Object.freeze({
   tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: () => tailLeaf }),
-  fitted: Object.freeze({ label: "Fitted to what followed", reads: Object.freeze(["fitted-value"] as const), make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly) }),
-  "fitted-when": Object.freeze({ label: "Fitted to what followed, by when it comes", reads: Object.freeze(["fitted-value"] as const), make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen) }),
+  fitted: Object.freeze({
+    label: "Fitted to what followed",
+    reads: Object.freeze(["fitted-value"] as const),
+    make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly),
+  }),
+  "fitted-when": Object.freeze({
+    label: "Fitted to what followed, by when it comes",
+    reads: Object.freeze(["fitted-value"] as const),
+    make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen),
+  }),
 } satisfies Readonly<Record<string, LeafKind>>);
 
 /**
@@ -59,10 +70,12 @@ export const LEAVES = Object.freeze({
 function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
   return (search, root) => {
     // The root's grace is read at every search, one with no reader too: reading it counts the reach memory to now.
-    const grace = graceAt(root), valued = value.from(root), tail = tailLeaf(search, root);
+    const grace = graceAt(root);
+    const valued = value.from(root);
+    const tail = tailLeaf(search, root);
     if (!valued) return tail;
     const read = valued.read;
-    // A state's reading, by the seconds left, read once: a state is reached again by other lines (`Space`'s states, made once).
+    // A state's reading, by the seconds left, read once: a state is reached again by other lines (`SearchSpace`'s states, made once).
     const readings = new Map<Situation, Map<number, readonly FollowedBy[] | null>>();
     const followedAt = (at: Situation, left: number): readonly FollowedBy[] | null => {
       let byLeft = readings.get(at);
@@ -70,7 +83,10 @@ function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
       let followed = byLeft.get(left);
       if (followed === undefined) {
         const offered: Offered[] = [];
-        for (const pair of search.pairsAt(at)) { const terms = search.modelAt(pair, at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
+        for (const pair of search.pairsAt(at)) {
+          const terms = search.modelAt(pair, at);
+          if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms));
+        }
         byLeft.set(left, followed = read(at, at.grace ?? grace, offered, left));
       }
       return followed;
@@ -78,7 +94,8 @@ function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
     return { source: valued.source, worth: (at, from) => {
       const followed = followedAt(at, search.horizon - from.seconds);
       if (!followed) return tail.worth(at, from);
-      const dealt = from.dealt + weighing(followed, "dealt", from.seconds, search.dealtWeight), taken = from.taken + weighing(followed, "taken", from.seconds, search.takenWeight);
+      const dealt = from.dealt + weighing(followed, "dealt", from.seconds, search);
+      const taken = from.taken + weighing(followed, "taken", from.seconds, search);
       return search.price({ dealt, taken, orders: from.orders, seconds: Math.max(from.seconds, search.horizon) }, at);
     } };
   };
@@ -87,20 +104,26 @@ export type LeafName = keyof typeof LEAVES;
 
 /**
  * **How a leaf counts the life on `side` of what followed** (`FollowedBy`, rising, the last by the
- * horizon) a state `from` s into a line, `weight` weighing life traded evenly over a span (the
- * objective's, `Objective.weigh`); none where nothing is read.
+ * horizon) a state `from` s into a line, `search` weighing life traded evenly over a span (the
+ * objective's, `SearchSpace.weight`); none where nothing is read.
  */
-type Weighing = (followed: readonly FollowedBy[], side: "dealt" | "taken", from: number, weight: (from: number, span: number) => number) => number;
+type Weighing = (followed: readonly FollowedBy[], side: "dealt" | "taken", from: number, search: Pick<SearchSpace, "weight">) => number;
 
 /** **The whole as though traded evenly from `from` to the horizon.** */
-const evenly: Weighing = (followed, side, from, weight) => {
+const evenly: Weighing = (followed, side, from, search) => {
   const last = followed.at(-1);
-  return last ? weight(from, last.by) * last[side] : 0;
+  return last ? search.weight(side, from, last.by) * last[side] : 0;
 };
 
 /** **Each span between two of its times as though traded evenly over that span**: the whole as read where every span weighs as itself. */
-const byWhen: Weighing = (followed, side, from, weight) => {
-  let total = followed.at(-1)?.[side] ?? 0, was = 0, by = 0;
-  for (const read of followed) { total += (weight(from + by, read.by - by) - 1) * (read[side] - was); was = read[side]; by = read.by; }
+const byWhen: Weighing = (followed, side, from, search) => {
+  let total = followed.at(-1)?.[side] ?? 0;
+  let was = 0;
+  let by = 0;
+  for (const read of followed) {
+    total += (search.weight(side, from + by, read.by - by) - 1) * (read[side] - was);
+    was = read[side];
+    by = read.by;
+  }
   return total;
 };

@@ -26,7 +26,10 @@ import { deepFreeze } from "../../core/state.ts";
  * same code wherever it runs (`mindWorkers`, `src/app/node/minds.ts`, in Node's worker threads).
  */
 
-/** **What a mind apart is made from**, as plain data: its config and the catalog that names it, its fight's grants, what its mirror is told once, and the world's step. */
+/**
+ * **What a mind apart is made from**, as plain data: its config and the catalog that names it, its
+ * fight's grants, what its mirror is told once, and the world's step.
+ */
 export interface MindRecipe {
   /** The catalog its config is read in, by the name the place knows it by. */
   readonly catalog: string;
@@ -42,7 +45,10 @@ export interface MindRecipe {
 }
 
 /** The world's clock when an ask is made: the steps taken and the time. */
-export interface At { readonly steps: number; readonly time: number }
+export interface At {
+  readonly steps: number;
+  readonly time: number
+}
 
 /**
  * **What the world asks a seat**, in order: to make its mind from its recipe; to step on the numbers
@@ -109,7 +115,10 @@ export interface Seat {
   owners(): SkillOwners | null;
 }
 
-/** One mind seated where it runs: its mirror, its clock, its orders, its observers, the mind, what its maker made (`made`) and what its controller gives the fight (`surface`). */
+/**
+ * One mind seated where it runs: its mirror, its clock, its orders, its observers, the mind, what
+ * its maker made (`made`) and what its controller gives the fight (`surface`).
+ */
 interface Seated {
   readonly recipe: MindRecipe;
   readonly mirror: Mirror;
@@ -123,7 +132,9 @@ interface Seated {
   deciding: boolean;
 }
 
-/** **The host of seats where minds run**: what carries out the world's asks on each mind (`SeatAsk`) and reads what it says (`SeatSays`). */
+/**
+ * **The host of seats where minds run**: what carries out the world's asks on each mind (`SeatAsk`) and reads what it says (`SeatSays`).
+ */
 interface SeatHost {
   /**
    * Carry out `ask` for seat `seat`, whose numbers are `channel`'s: a step at a delay as far as its
@@ -141,7 +152,10 @@ interface SeatHost {
 }
 
 /** Set `seated`'s clock to `at`. */
-const tick = (seated: Seated, at: At) => { seated.clock.steps = at.steps; seated.clock.time = at.time; };
+const tick = (seated: Seated, at: At) => {
+  seated.clock.steps = at.steps;
+  seated.clock.time = at.time;
+};
 
 /**
  * **A host of seats**, its minds made from the catalogs it is given by name: each made as a fight
@@ -159,9 +173,11 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
   const make = (recipe: MindRecipe, channel: MirrorChannel, at: At): Seated => {
     const catalog = catalogs[recipe.catalog];
     if (!catalog) throw new Error(`no catalog is named ${JSON.stringify(recipe.catalog)} here`);
-    const { config, statics } = recipe, spec = statics.spec;
+    const { config, statics } = recipe;
+    const spec = statics.spec;
     const mirror = mirrorBody(statics, channel);
-    const clock = { dt: recipe.dt, steps: at.steps, time: at.time }, orders = { now: null as Orders | null };
+    const clock = { dt: recipe.dt, steps: at.steps, time: at.time };
+    const orders = { now: null as Orders | null };
     const taking: { made: MindHandle | null } = { made: null };
     const own: OwnBody = {
       spec, dt: recipe.dt, delay: statics.delay, built: mirror.read, muscles: mirror.muscles, assist: mirror.assist,
@@ -227,11 +243,15 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
           seatOf(seat).made.dispose();
           seats.delete(seat);
           return;
-        default: { const never: never = ask; throw new Error(`no ask ${JSON.stringify(never)}`); }
+        default: {
+          const never: never = ask;
+          throw new Error(`no ask ${JSON.stringify(never)}`);
+        }
       }
     },
     says(seat) {
-      const { made, surface } = seatOf(seat), report = surface.report;
+      const { made, surface } = seatOf(seat);
+      const report = surface.report;
       return { holder: made.holder(), report: report ? reportNow(report) : null };
     },
     owners: (seat) => skillOwners(seatOf(seat).surface.skills),
@@ -249,7 +269,8 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
 export type SaidReport = Omit<ReportNow, "engagement" | "phase">;
 
 /** The fields of what a mind says (`SaidReport`), in `reportNow`'s order. */
-export const SAID_FIELDS: readonly (keyof SaidReport)[] = Object.freeze(["prospects", "heading", "gaits", "navigation", "running", "kit", "actions", "ended"]);
+export const SAID_FIELDS: readonly (keyof SaidReport)[] =
+  Object.freeze(["prospects", "heading", "gaits", "navigation", "running", "kit", "actions", "ended"]);
 
 /**
  * **What `report` says now**, beside what it said last, `previous`: each field whose value is not
@@ -262,7 +283,8 @@ export const SAID_FIELDS: readonly (keyof SaidReport)[] = Object.freeze(["prospe
 export function saidNow(report: SaidReport, previous: SaidReport | null): SaidReport {
   let said: Record<string, unknown> | null = previous ? null : {};
   for (let i = 0; i < SAID_FIELDS.length; i++) {
-    const key = SAID_FIELDS[i]!, value = report[key];
+    const key = SAID_FIELDS[i]!;
+    const value = report[key];
     if (previous && Object.is(value, previous[key])) continue;
     said ??= { ...previous };
     said[key] = deepFreeze(value);
@@ -271,8 +293,18 @@ export function saidNow(report: SaidReport, previous: SaidReport | null): SaidRe
 }
 
 /** What `report` says now, its menu aside (`ReportNow`), each field read once. */
-export const reportNow = (report: MindReport): ReportNow => ({ phase: report.phase, engagement: report.engagement, prospects: report.prospects, heading: report.heading, gaits: report.gaits,
-  navigation: report.navigation, running: report.running, kit: report.kit, actions: report.actions, ended: report.ended });
+export const reportNow = (report: MindReport): ReportNow => ({
+  phase: report.phase,
+  engagement: report.engagement,
+  prospects: report.prospects,
+  heading: report.heading,
+  gaits: report.gaits,
+  navigation: report.navigation,
+  running: report.running,
+  kit: report.kit,
+  actions: report.actions,
+  ended: report.ended,
+});
 
 /** The name `catalogs` knows `catalog` by. */
 export function catalogName(catalogs: Readonly<Record<string, Catalog>>, catalog: Catalog): string {

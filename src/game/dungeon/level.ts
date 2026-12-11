@@ -64,7 +64,12 @@ export const LEVEL = Object.freeze({
 });
 
 /** A rectangle of blocks: `x`, `z` its lowest block, `w`, `d` its size along x and z. */
-interface BlockRect { x: number; z: number; w: number; d: number }
+interface BlockRect {
+  x: number;
+  z: number;
+  w: number;
+  d: number
+}
 /** Which way a corridor leaves the room it grew from: 0 +x, 1 -x, 2 +z, 3 -z. */
 type Heading = 0 | 1 | 2 | 3;
 const STEP: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -73,9 +78,20 @@ const STEP: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [
  * Room `a` grew room `b` through `corridor`, or, for a `loop`, `addLoops` opened `corridor` from `a`
  * at its low end to `b` at its high end. `door` indexes `map.doors`, or null.
  */
-interface RoomLink { a: number; b: number; corridor: BlockRect; heading: Heading; door: number | null; loop: boolean }
+interface RoomLink {
+  a: number;
+  b: number;
+  corridor: BlockRect;
+  heading: Heading;
+  door: number | null;
+  loop: boolean
+}
 interface LevelMetrics {
-  rooms: number; floorCells: number; exitPath: number; dividers: number; doors: number;
+  rooms: number;
+  floorCells: number;
+  exitPath: number;
+  dividers: number;
+  doors: number;
   /** The cycle rank, `links - rooms + 1`: every link holds and no two join the same rooms, so each counts. */
   loops: number;
   deadEnds: number;
@@ -89,7 +105,11 @@ interface Level {
   metrics: LevelMetrics;
 }
 
-interface Layout { rooms: BlockRect[]; links: RoomLink[]; open: Uint8Array }
+interface Layout {
+  rooms: BlockRect[];
+  links: RoomLink[];
+  open: Uint8Array
+}
 
 /** Fisher-Yates with the seeded generator. Never `Array.sort(random)`. */
 const shuffled = <T>(items: readonly T[], random: () => number): T[] => {
@@ -107,8 +127,10 @@ const shuffled = <T>(items: readonly T[], random: () => number): T[] => {
  * rooms meet only through a corridor, and a corridor never runs alongside anything.
  */
 function layRooms(random: () => number): Layout {
-  const B = LEVEL.blocks, open = new Uint8Array(B * B);
-  const rooms: BlockRect[] = [], links: RoomLink[] = [];
+  const B = LEVEL.blocks;
+  const open = new Uint8Array(B * B);
+  const rooms: BlockRect[] = [];
+  const links: RoomLink[] = [];
   const filled = (x: number, z: number) => x >= 0 && z >= 0 && x < B && z < B && open[z * B + x] !== 0;
   const within = (r: BlockRect) => r.x >= 1 && r.z >= 1 && r.x + r.w <= B - 1 && r.z + r.d <= B - 1;
   const clear = (r: BlockRect, margin: number) => {
@@ -127,14 +149,18 @@ function layRooms(random: () => number): Layout {
   const side = () => LEVEL.roomMin + Math.floor(random() * (LEVEL.roomMax - LEVEL.roomMin + 1));
 
   const attach = (parent: number, heading: Heading): number | null => {
-    const p = rooms[parent], [dx, dz] = STEP[heading];
+    const p = rooms[parent];
+    const [dx, dz] = STEP[heading];
     for (let attempt = 0; attempt < LEVEL.attempts; attempt++) {
-      const w = side(), d = side(), length = 1 + Math.floor(random() * LEVEL.corridorMax);
+      const w = side();
+      const d = side();
+      const length = 1 + Math.floor(random() * LEVEL.corridorMax);
       // The corridor leaves from one block of the parent's side, and meets the new room somewhere
       // along the new room's facing side.
       const along = dx !== 0 ? p.z + Math.floor(random() * p.d) : p.x + Math.floor(random() * p.w);
       const offset = Math.floor(random() * (dx !== 0 ? d : w));
-      let corridor: BlockRect, room: BlockRect;
+      let corridor: BlockRect;
+      let room: BlockRect;
       if (dx > 0) {
         corridor = { x: p.x + p.w, z: along, w: length, d: 1 };
         room = { x: p.x + p.w + length, z: along - offset, w, d };
@@ -150,19 +176,24 @@ function layRooms(random: () => number): Layout {
       }
       if (!within(room) || !within(corridor) || !clear(room, 1) || !clear(corridor, 0)
         || alongside(corridor, dx !== 0)) continue;
-      mark(room, 1); mark(corridor, 2); rooms.push(room);
+      mark(room, 1);
+      mark(corridor, 2);
+      rooms.push(room);
       links.push({ a: parent, b: rooms.length - 1, corridor, heading, door: null, loop: false });
       return rooms.length - 1;
     }
     return null;
   };
 
-  const w = side(), d = side();
+  const w = side();
+  const d = side();
   const first = { x: Math.floor((B - w) / 2), z: Math.floor((B - d) / 2), w, d };
-  mark(first, 1); rooms.push(first);
+  mark(first, 1);
+  rooms.push(first);
   // The spine: a room either side of the first, on one axis.
   const axis: Heading = random() < 0.5 ? 0 : 2;
-  attach(0, axis); attach(0, (axis + 1) as Heading);
+  attach(0, axis);
+  attach(0, (axis + 1) as Heading);
   // The branches, depth first: each side of each room may grow a room, less often the deeper it is.
   // `decay` is `LEVEL.branchDecay` to the room's depth, as a running product.
   const stack = rooms.map((_, room) => ({ room, decay: 1 }));
@@ -189,22 +220,27 @@ function layRooms(random: () => number): Layout {
  * gets follows from the layout.
  */
 function addLoops(layout: Layout): void {
-  const B = LEVEL.blocks, owner = new Int16Array(B * B).fill(-1);
+  const B = LEVEL.blocks;
+  const owner = new Int16Array(B * B).fill(-1);
   layout.rooms.forEach((r, i) => {
     for (let z = r.z; z < r.z + r.d; z++) for (let x = r.x; x < r.x + r.w; x++) owner[z * B + x] = i;
   });
   const solid = (x: number, z: number) => x >= 0 && z >= 0 && x < B && z < B && layout.open[z * B + x] === 0;
   const linked = (a: number, b: number) => layout.links.some((l) => l.a === a && l.b === b || l.a === b && l.b === a);
   const walk = (from: number, to: number): number => {
-    const steps = new Int16Array(B * B).fill(-1), queue = [from];
+    const steps = new Int16Array(B * B).fill(-1);
+    const queue = [from];
     steps[from] = 0;
     for (let head = 0; head < queue.length; head++) {
       const at = queue[head];
       if (at === to) return steps[at];
       for (const [dx, dz] of STEP) {
-        const x = at % B + dx, z = Math.floor(at / B) + dz, next = z * B + x;
+        const x = at % B + dx;
+        const z = Math.floor(at / B) + dz;
+        const next = z * B + x;
         if (solid(x, z) || steps[next] >= 0) continue;
-        steps[next] = steps[at] + 1; queue.push(next);
+        steps[next] = steps[at] + 1;
+        queue.push(next);
       }
     }
     return Infinity;
@@ -213,20 +249,23 @@ function addLoops(layout: Layout): void {
     let best: { from: number; to: number; gap: BlockRect; heading: Heading; saves: number } | null = null;
     for (let from = 0; from < B * B; from++) {
       if (owner[from] < 0) continue;
-      const x0 = from % B, z0 = Math.floor(from / B);
+      const x0 = from % B;
+      const z0 = Math.floor(from / B);
       for (const heading of [0, 2] as const) {
         const [dx, dz] = STEP[heading];
         let length = 0;
         while (length < LEVEL.corridorMax && solid(x0 + dx * (length + 1), z0 + dz * (length + 1))) length++;
         if (length === 0) continue;
-        const ex = x0 + dx * (length + 1), ez = z0 + dz * (length + 1);
+        const ex = x0 + dx * (length + 1);
+        const ez = z0 + dz * (length + 1);
         if (ex >= B || ez >= B) continue;
         const to = ez * B + ex;
         if (owner[to] < 0 || owner[to] === owner[from] || linked(owner[from], owner[to])) continue;
         const gap: BlockRect = dx ? { x: x0 + 1, z: z0, w: length, d: 1 } : { x: x0, z: z0 + 1, w: 1, d: length };
         let flanked = true;
         for (let t = 1; t <= length && flanked; t++) {
-          const gx = x0 + dx * t, gz = z0 + dz * t;
+          const gx = x0 + dx * t;
+          const gz = z0 + dz * t;
           flanked = dx ? solid(gx, gz - 1) && solid(gx, gz + 1) : solid(gx - 1, gz) && solid(gx + 1, gz);
         }
         if (!flanked) continue;
@@ -260,7 +299,10 @@ function levelScore(m: Pick<LevelMetrics, "loops" | "deadEnds" | "exitPath" | "r
 
 /** Every open block as `LEVEL.block` x `LEVEL.block` fine floor cells. */
 function carve(open: Uint8Array): Uint8Array {
-  const B = LEVEL.blocks, k = LEVEL.block, n = B * k, floor = new Uint8Array(n * n);
+  const B = LEVEL.blocks;
+  const k = LEVEL.block;
+  const n = B * k;
+  const floor = new Uint8Array(n * n);
   for (let bz = 0; bz < B; bz++) for (let bx = 0; bx < B; bx++) {
     if (!open[bz * B + bx]) continue;
     for (let z = bz * k; z < bz * k + k; z++) for (let x = bx * k; x < bx * k + k; x++) floor[z * n + x] = 1;
@@ -270,9 +312,11 @@ function carve(open: Uint8Array): Uint8Array {
 
 /** 1 for each fine cell a body of `clearance` can stand on, among `cells` (default: all). */
 function standingMask(map: DungeonMap, clearance = LEVEL.clearance, cells?: readonly number[]): Uint8Array {
-  const n = map.size, out = new Uint8Array(n * n);
+  const n = map.size;
+  const out = new Uint8Array(n * n);
   const test = (i: number) => {
-    const x = i % n, z = Math.floor(i / n);
+    const x = i % n;
+    const z = Math.floor(i / n);
     if (isFloor(map, x, z) && walkable(map, { x, z }, clearance)) out[i] = 1;
   };
   if (cells) for (const i of cells) test(i);
@@ -291,7 +335,9 @@ function standingMask(map: DungeonMap, clearance = LEVEL.clearance, cells?: read
  * hundreds of times per seed.
  */
 function standingComponents(map: DungeonMap, clearance = LEVEL.clearance, inside?: readonly BlockRect[]): number {
-  const n = map.size, k = LEVEL.block, seen = new Uint8Array(n * n);
+  const n = map.size;
+  const k = LEVEL.block;
+  const seen = new Uint8Array(n * n);
   let cells: number[] | undefined;
   if (inside) {
     cells = [];
@@ -302,14 +348,20 @@ function standingComponents(map: DungeonMap, clearance = LEVEL.clearance, inside
   let components = 0;
   for (let start = 0; start < n * n; start++) {
     if (seen[start] || !stands[start]) continue;
-    components++; seen[start] = 1;
+    components++;
+    seen[start] = 1;
     const queue = [start];
     while (queue.length > 0) {
-      const at = queue.pop()!, x = at % n, z = Math.floor(at / n);
+      const at = queue.pop()!;
+      const x = at % n;
+      const z = Math.floor(at / n);
       for (const [dx, dz] of STEP) {
-        const nx = x + dx, nz = z + dz, key = nz * n + nx;
+        const nx = x + dx;
+        const nz = z + dz;
+        const key = nz * n + nx;
         if (nx < 0 || nz < 0 || nx >= n || nz >= n || seen[key] || !stands[key]) continue;
-        seen[key] = 1; queue.push(key);
+        seen[key] = 1;
+        queue.push(key);
       }
     }
   }
@@ -334,25 +386,32 @@ function linksHold(layout: Layout, map: DungeonMap, room: number): boolean {
  * Returns how many walls stand.
  */
 function divide(layout: Layout, map: DungeonMap, random: () => number): number {
-  const k = LEVEL.block, n = map.size;
+  const k = LEVEL.block;
+  const n = map.size;
   let placed = 0;
   layout.rooms.forEach((r, index) => {
     if (Math.max(r.w, r.d) < LEVEL.dividerMinBlocks || random() >= LEVEL.dividerChance) return;
     // A room long in x gets a wall that is a fine column; a room long in z gets a fine row.
     const acrossX = r.w >= r.d;
-    const span = acrossX ? r.w : r.d, other = acrossX ? r.d : r.w, low = acrossX ? r.x : r.z;
+    const span = acrossX ? r.w : r.d;
+    const other = acrossX ? r.d : r.w;
+    const low = acrossX ? r.x : r.z;
     // Two blocks at least on each side: the wall stands on a boundary from the second to the last but one.
     const at = 2 + Math.floor(random() * (span - 3));
     const line = at * 2 <= span ? (low + at) * k : (low + at) * k - 1;
     const arch = Math.floor(random() * other);
-    const from = (acrossX ? r.z : r.x) * k, to = from + other * k;
+    const from = (acrossX ? r.z : r.x) * k;
+    const to = from + other * k;
     const cells: number[] = [];
     for (let t = from; t < to; t++) {
       if (t >= from + arch * k && t < from + arch * k + k) continue;
       cells.push(acrossX ? t * n + line : line * n + t);
     }
     for (const cell of cells) map.floor[cell] = 0;
-    if (!linksHold(layout, map, index)) { for (const cell of cells) map.floor[cell] = 1; return; }
+    if (!linksHold(layout, map, index)) {
+      for (const cell of cells) map.floor[cell] = 1;
+      return;
+    }
     placed++;
   });
   return placed;
@@ -363,11 +422,14 @@ function divide(layout: Layout, map: DungeonMap, random: () => number): number {
  * whole width: `walkable` blocks 1.5 m plus the body's radius across a door's axis.
  */
 function hang(links: RoomLink[], random: () => number): Door[] {
-  const k = LEVEL.block, doors: Door[] = [];
+  const k = LEVEL.block;
+  const doors: Door[] = [];
   for (const link of links) {
     if (random() >= LEVEL.doorChance) continue;
-    const c = link.corridor, [dx, dz] = STEP[link.heading];
-    const bx = dx < 0 ? c.x + c.w - 1 : c.x, bz = dz < 0 ? c.z + c.d - 1 : c.z;
+    const c = link.corridor;
+    const [dx, dz] = STEP[link.heading];
+    const bx = dx < 0 ? c.x + c.w - 1 : c.x;
+    const bz = dz < 0 ? c.z + c.d - 1 : c.z;
     link.door = doors.length;
     doors.push({ id: doors.length, axis: dx !== 0 ? "x" : "z", open: false,
       point: { x: bx * k + 1, z: bz * k + 1 } });
@@ -383,16 +445,23 @@ function hang(links: RoomLink[], random: () => number): Door[] {
  * hero walks a little less than this.
  */
 function walkField(map: DungeonMap, from: Point, clearance = LEVEL.clearance): Int32Array {
-  const n = map.size, steps = new Int32Array(n * n).fill(-1), start = Math.round(from.z) * n + Math.round(from.x);
+  const n = map.size;
+  const steps = new Int32Array(n * n).fill(-1);
+  const start = Math.round(from.z) * n + Math.round(from.x);
   const stands = standingMask(map, clearance);
   steps[start] = 0;
   const queue = [start];
   for (let head = 0; head < queue.length; head++) {
-    const at = queue[head], x = at % n, z = Math.floor(at / n);
+    const at = queue[head];
+    const x = at % n;
+    const z = Math.floor(at / n);
     for (const [dx, dz] of STEP) {
-      const nx = x + dx, nz = z + dz, key = nz * n + nx;
+      const nx = x + dx;
+      const nz = z + dz;
+      const key = nz * n + nx;
       if (nx < 0 || nz < 0 || nx >= n || nz >= n || steps[key] >= 0 || !stands[key]) continue;
-      steps[key] = steps[at] + 1; queue.push(key);
+      steps[key] = steps[at] + 1;
+      queue.push(key);
     }
   }
   return steps;
@@ -400,11 +469,15 @@ function walkField(map: DungeonMap, from: Point, clearance = LEVEL.clearance): I
 
 /** The standing cell within `bounds` nearest `target`, or null if none stands. */
 function standingNear(map: DungeonMap, bounds: { min: Point; max: Point }, target: Point): Point | null {
-  let best: Point | null = null, off = Infinity;
+  let best: Point | null = null;
+  let off = Infinity;
   for (let z = bounds.min.z; z <= bounds.max.z; z++) for (let x = bounds.min.x; x <= bounds.max.x; x++) {
     if (!isFloor(map, x, z) || !walkable(map, { x, z }, LEVEL.clearance)) continue;
     const d = distance({ x, z }, target);
-    if (d < off) { off = d; best = { x, z }; }
+    if (d < off) {
+      off = d;
+      best = { x, z };
+    }
   }
   return best;
 }
@@ -413,7 +486,8 @@ function standingNear(map: DungeonMap, bounds: { min: Point; max: Point }, targe
 function roomsOf(layout: Layout, map: DungeonMap): Room[] {
   const k = LEVEL.block;
   return layout.rooms.map((r, id) => {
-    const min = { x: r.x * k, z: r.z * k }, max = { x: (r.x + r.w) * k - 1, z: (r.z + r.d) * k - 1 };
+    const min = { x: r.x * k, z: r.z * k };
+    const max = { x: (r.x + r.w) * k - 1, z: (r.z + r.d) * k - 1 };
     const centre = standingNear(map, { min, max }, { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 });
     // Unreachable: `linksHold` keeps every room one standing region.
     if (!centre) throw new Error(`room ${id} has nowhere to stand`);
@@ -460,18 +534,23 @@ function drawLevel(seed: number, random: () => number): Level | null {
   const startRoom = leaves.length > 0 ? leaves[Math.floor(random() * leaves.length)] : map.rooms[0];
   map.start = { ...startRoom.centre };
   const field = walkField(map, map.start);
-  let exitRoom = -1, exitPath = -1;
+  let exitRoom = -1;
+  let exitPath = -1;
   for (const room of map.rooms) {
     if (room === startRoom) continue;
     const walked = field[room.centre.z * size + room.centre.x];
-    if (walked > exitPath) { exitPath = walked; exitRoom = room.id; }
+    if (walked > exitPath) {
+      exitPath = walked;
+      exitRoom = room.id;
+    }
   }
   if (exitRoom < 0) throw new Error(`seed ${seed >>> 0}: the start reaches no other room`);
   if (exitPath < LEVEL.minExitPath) return null;
   map.exit = { ...map.rooms[exitRoom].centre };
   map.spawns = spawnsFor(map, startRoom.id, random);
   if (map.spawns.length < LEVEL.spawnCount) return null;
-  const rooms = map.rooms.length, dead = deadEnds(layout.links, rooms, startRoom.id, exitRoom);
+  const rooms = map.rooms.length;
+  const dead = deadEnds(layout.links, rooms, startRoom.id, exitRoom);
   return {
     map, roomBlocks: layout.rooms, links: layout.links,
     metrics: { rooms, floorCells: map.floor.reduce((sum, cell) => sum + cell, 0),
@@ -482,7 +561,8 @@ function drawLevel(seed: number, random: () => number): Level | null {
 
 /** Every candidate a seed draws, in the order drawn. `generateLevel` keeps the best of these. */
 export function levelCandidates(seed: number): Level[] {
-  const random = mulberry32(seed), out: Level[] = [];
+  const random = mulberry32(seed);
+  const out: Level[] = [];
   for (let attempt = 0; attempt < LEVEL.tries * LEVEL.candidates && out.length < LEVEL.candidates; attempt++) {
     const level = drawLevel(seed, random);
     if (level) out.push(level);
@@ -502,14 +582,16 @@ export function generateLevel(seed: number): Level | Refused {
  * `||` or `==` a door (its plane), `S ` start, `E ` exit, `e ` a spawn, blank rock. Row 0 is z = 0.
  */
 export function levelRows(map: DungeonMap): string[] {
-  const n = map.size, marks = new Map<number, string>();
+  const n = map.size;
+  const marks = new Map<number, string>();
   const key = (p: Point) => Math.round(p.z) * n + Math.round(p.x);
   for (const door of map.doors) for (let t = -1; t <= 1; t++) {
     marks.set(key(door.axis === "x" ? { x: door.point.x, z: door.point.z + t } : { x: door.point.x + t, z: door.point.z }),
       door.axis === "x" ? "||" : "==");
   }
   for (const spawn of map.spawns) marks.set(key(spawn), "e ");
-  marks.set(key(map.start), "S "); marks.set(key(map.exit), "E ");
+  marks.set(key(map.start), "S ");
+  marks.set(key(map.exit), "E ");
   const rows: string[] = [];
   for (let z = 0; z < n; z++) {
     let row = "";

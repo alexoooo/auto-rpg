@@ -4,7 +4,7 @@
  * twins (`twin`, `Cases.twin`): the conditions the drill's own admission gives the cell's subject on
  * the cell's body and loadout (`casesOf`, `casesOn`), each a plain record a worker can take. A trial
  * is played with a subject's value given whole (the cell's subject with a candidate's settings in
- * it), at the game's rate or a finer one, and valued as the cell values it (`trialValue`, a fall at
+ * it), at the game's rate or a finer one, and valued as the cell values it (its judge's, `JUDGES`, a fall at
  * `FALL_PRICE`), its reading beside the value; a search scores it by `searchScore`, the value
  * graded. A search works a body's row (`rowOf`), its trials played on worker threads (`trialPool`,
  * `scoreOn`), and its record is kept on the row's confirmation (`confirmRow`).
@@ -24,7 +24,7 @@ import { strikeTrade } from "../src/evaluation/strike/read.ts";
 import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
@@ -32,7 +32,7 @@ import { SHAPES, shapeReader } from "../src/evaluation/shape.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { caseName } from "../src/evaluation/results.ts";
-import { casesOn, FALL_PRICE, keep, trialValue, unitOf } from "../src/evaluation/table/judge.ts";
+import { casesOn, FALL_PRICE, JUDGES } from "../src/evaluation/table/judge.ts";
 
 /**
  * **What doing nothing scores**, by judge: what a trial whose actor ends outside its skill's ends
@@ -59,7 +59,7 @@ const positionOf = (view) => !view.down ? "standing" : view.ground?.position ?? 
 /** The actor of a played case, the one its drill drills: a bout's left side, a fall's riser, a lone body. */
 /** The actor's body as the physics reads it: a bout's left side, a lone body. */
 const actorOf = (built) => (built.duel?.duelists.left ?? built.combatant ?? built.body)?.built ?? null;
-const actorView = (built) => (built.duel?.duelists.left.body ?? built.combatant?.body ?? built.body?.body ?? null)?.view ?? null;
+const actorView = (built) => (built.duel?.duelists.left.body ?? built.combatant?.body ?? built.body?.body ?? null)?.commanded?.view ?? null;
 
 /** The rates a confirmation plays the cell's cases at, Hz: the game's and a finer one, the worse counting. */
 export const CONFIRM_RATES = Object.freeze([120, 480]);
@@ -124,15 +124,9 @@ const seatedOf = (trial, value) => { const own = subjectOf(trial), held = value?
 export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[trial.protocol].faults?.(value, trial.condition, seatedOf(trial, value)) ?? []).length === 0;
 
 /**
- * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
- * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
- * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
- * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`); with `shape` (a motion of
- * `SHAPES`: a walk, a run), its actor's shape as it travelled at that motion's paces (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
- */
-/**
- * The motion of `SHAPES` `orders` name: their gait where it is one; else their pace's, the motion whose paces hold it; else, told no pace, as fast as
- * the body goes, the fastest motion's. Null where they name none of them (a gait of another name, a pace between them).
+ * The motion of `SHAPES` that `orders` name: their gait, where it is one; else the motion whose
+ * paces hold their pace; else, told no pace, the fastest motion's, as the body goes as fast as it
+ * will. Null where they name none of them (a gait of another name, a pace between them).
  */
 const motionOf = (orders) => {
   const motions = Object.keys(SHAPES);
@@ -140,13 +134,16 @@ const motionOf = (orders) => {
   if (orders.pace !== undefined) return motions.find((name) => orders.pace >= SHAPES[name].pace[0] && orders.pace <= SHAPES[name].pace[1]) ?? null;
   return motions.reduce((a, b) => SHAPES[b].pace[1] > SHAPES[a].pace[1] ? b : a);
 };
-/**
- * The travel a played case's body is told, read as `shape` (a motion of `SHAPES`): a lone body's script's orders that move it, by their kind, pace and gait
- * (a turning way's is the same travel), none where they do not (a standing or a stopped body's, a shove's) or name another of those motions (`motionOf`: a
- * walk cell's turn, told no pace, goes as fast as it will, a run, which read a walk's flight 0.258); a body without a script travels as it will.
- */
 /** Whether a played case's body is told to travel: its script's orders move it, or it has no script and travels as it will. */
 export const toldToTravel = (built) => !built.state?.script || !!built.state.script.orders?.move;
+
+/**
+ * The travel a played case's body is told, read as `shape` (a motion of `SHAPES`): a lone body's
+ * script's orders that move it, by their kind, pace and gait (a turning way's is the same travel).
+ * None where they do not move it (a standing or a stopped body's, a shove's), or where they name
+ * another of those motions (`motionOf`): a walk cell's turn, told no pace, goes as fast as it will,
+ * a run, and was read as a walk with a flight of 0.258. A body without a script travels as it will.
+ */
 const travelling = (built, shape) => {
   if (!built.state?.script) return "free";
   const orders = built.state.script.orders, motion = orders?.move ? motionOf(orders) : null;
@@ -176,6 +173,14 @@ const keysOf = (x, depth) => depth === 0 || x === null || typeof x !== "object" 
   : Object.fromEntries((x instanceof Map ? [...x.entries()] : Object.entries(x)).slice(0, 60).map(([key, one]) => [key, keysOf(one, depth - 1)]));
 
 /**
+ * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
+ * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
+ * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
+ * values it, and where its actor ended (`ended`, a `Position`). `watch(built)`, where given, sees
+ * the case after each step (`look.mjs`). With `shape` (a motion of `SHAPES`: a walk, a run), it
+ * also gives its actor's shape as it travelled at that motion's paces (`shapeReader`,
+ * `src/evaluation/shape.ts`), null where its body reads none.
+ *
  * With `trace` (`{ paths, every }`), each `every`th step's value at each dotted path of the case's
  * state (`built.state`: its world, script, body, mind, senses), its time first (`rows`), and the
  * names that state holds (`keys`): what a gate or a goal did tick by tick, read by the hub's probe.
@@ -197,8 +202,9 @@ export async function playTrial(trial, value, { hz, watch, shape, trace } = {}) 
   if (isRefused(world)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${world.refused}`);
   const played = await playCase(world, cases.seconds, (built) => cases.read(built, trial.condition), { ...(hz === undefined ? {} : { hz }), watch: seen });
   if (isRefused(played)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${played.refused}`);
-  const kept = keep(trial.judge, played.reading), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;
-  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: trialValue(trial.judge.judge, { kept, outcome }, FALL_PRICE), ...(shape ? { shape: shaped?.values() ?? null } : {}), ...(traced ? { trace: traced } : {}) };
+  const judge = JUDGES[trial.judge.judge];
+  const kept = judge.keep(played.reading, trial.judge.hit), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;
+  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: judge.value(kept, outcome, FALL_PRICE), ...(shape ? { shape: shaped?.values() ?? null } : {}), ...(traced ? { trace: traced } : {}) };
 }
 
 /** The mean value of `played` trials that count (a fall not made, a blow whose fixture did not reach its case, does not), null where none does. */
@@ -214,7 +220,7 @@ export function meanValue(played) {
  * record is kept on, so a fit to the engine's step at the game's rate is caught at the finer one.
  */
 export async function confirm(cell, valueOf, { rates = CONFIRM_RATES, play = playTrial } = {}) {
-  const trials = drillTrials(cell, "cell"), unit = unitOf(cell.readings[0].judge), byRate = {};
+  const trials = drillTrials(cell, "cell"), unit = JUDGES[cell.readings[0].judge].unit, byRate = {};
   for (const hz of rates) byRate[hz] = meanValue(await Promise.all(trials.map((trial) => play(trial, valueOf(trial), { hz }))));
   const values = Object.values(byRate);
   const worse = values.includes(null) ? null : unit.better === "higher" ? Math.min(...values) : Math.max(...values);
@@ -272,7 +278,7 @@ export function searchScore(trial, { value, reading, outcome, ended }) {
   const judge = trial.judge.judge, score = judge === "strike" ? graded(value, reading, "hand" in trial.condition ? trial.condition.hand : null, outcome === "landed") : value;
   const ends = endsOf(trial.skill), floor = NOTHING[judge];
   if (floor === undefined || ended === null || ends.includes(ended)) return score;
-  return unitOf(judge).better === "higher" ? Math.min(score, floor) : Math.max(score, floor);
+  return JUDGES[judge].unit.better === "higher" ? Math.min(score, floor) : Math.max(score, floor);
 }
 
 /** Whether a trial's `reading` went down: a blow's or a cover's `down`, a move's `fell`, a travel's or a stand's `fellAt`. */

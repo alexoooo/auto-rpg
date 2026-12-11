@@ -1,11 +1,11 @@
-import { deepFreeze } from "../../core/state.ts";
-import { kindOnly, type CommanderEntry } from "./kind.ts";
+import { commanderEntry } from "./kind.ts";
 import { atan2, cos, sin } from "../../core/math/real.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
 import { ARRIVAL, approach, direction, distance, lyingSince, onBearing, throughDoors, worthFighting, type Opening } from "./goals.ts";
 /** The mob sees foes within14m and remembers a lost foe for7s. */
-const SIGHT_METRES = 14, ALERT_SECONDS = 7;
+const SIGHT_METRES = 14;
+const ALERT_SECONDS = 7;
 import { bearingOf, bearings, spread } from "./spread.ts";
 import type { Commander, MemberReport, MemberView, TeamDecision, TeamHost, TeamView } from "./team.ts";
 
@@ -54,22 +54,35 @@ function mobCommander(host: TeamHost): Commander {
     const attackers = [];
     for (const member of view.members) {
       const mind = memory(member.id);
-      if (!member.fighting || member.held) { mind.target = null; mind.bearing = null; mind.slot = null; continue; }
+      if (!member.fighting || member.fixed) {
+        mind.target = null;
+        mind.bearing = null;
+        mind.slot = null;
+        continue;
+      }
       const seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
       if (seen.length) attackers.push({ member, attacker: { id: member.id, at: member.at, current: mind.target, seen } });
-      else { mind.target = null; mind.bearing = null; mind.slot = null; }
+      else {
+        mind.target = null;
+        mind.bearing = null;
+        mind.slot = null;
+      }
     }
     const given = spread(attackers.map(({ attacker }) => attacker));
     for (const { member } of attackers) {
-      const mind = memory(member.id), foe = given.get(member.id)!;
+      const mind = memory(member.id);
+      const foe = given.get(member.id)!;
       if (mind.target !== foe.id) mind.closed = false;
-      mind.target = foe.id; mind.lastSeen = { x: foe.at.x, z: foe.at.z }; mind.alertedUntil = view.time + ALERT_SECONDS;
+      mind.target = foe.id;
+      mind.lastSeen = { x: foe.at.x, z: foe.at.z };
+      mind.alertedUntil = view.time + ALERT_SECONDS;
     }
     for (const foe of foes) {
       const round = attackers.filter(({ member }) => memory(member.id).target === foe.id).map(({ member }) => member);
       const given = bearings(foe.at, round);
       for (const member of round) {
-        const mind = memory(member.id), bearing = given.get(member.id) ?? null;
+        const mind = memory(member.id);
+        const bearing = given.get(member.id) ?? null;
         mind.bearing = bearing;
         mind.slot = bearing === null ? null : placeRound(member, foe.at, bearing);
       }
@@ -82,9 +95,12 @@ function mobCommander(host: TeamHost): Commander {
     return level.fits(slot, member.radius) && level.passes(at, slot, member.radius) ? slot : null;
   };
 
-  /** The way to `member`'s place round its foe at `at`: straight there, or by a waypoint halfway round where the place is far round the foe. */
+  /**
+   * The way to `member`'s place round its foe at `at`: straight there, or by a waypoint halfway round where the place is far round the foe.
+   */
   const toPlace = (member: MemberView, at: GroundPoint, bearing: number, slot: GroundPoint): MovementRequest => {
-    const own = bearingOf(at, member.at), turn = atan2(sin(bearing - own), cos(bearing - own));
+    const own = bearingOf(at, member.at);
+    const turn = atan2(sin(bearing - own), cos(bearing - own));
     if (Math.abs(turn) <= RING.detour) return placeMovement(slot, ARRIVAL.point);
     const way = onBearing(at, own + turn / 2, Math.max(distance(at, member.at), member.reach * RING.around));
     if (!level.fits(way, member.radius)) return placeMovement(slot, ARRIVAL.point);
@@ -116,11 +132,18 @@ function mobCommander(host: TeamHost): Commander {
       if (view.look) look(view);
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        if (!member.fighting || member.held) { orders.set(member.id, STAND_ORDERS); continue; }
+        if (!member.fighting || member.fixed) {
+          orders.set(member.id, STAND_ORDERS);
+          continue;
+        }
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(view, member, mind), view, level);
         const target = mind.target === null ? null : view.others.find(other => other.id === mind.target) ?? null;
-        orders.set(member.id, { move, face: target ? direction(member.at, target.at) : null, ...(target?.fighting ? { foe: target.id } : {}) });
+        orders.set(member.id, {
+          move,
+          face: target ? direction(member.at, target.at) : null,
+          ...(target?.fighting ? { foe: target.id } : {}),
+        });
       }
       return { orders, looked: view.look };
     },
@@ -129,14 +152,14 @@ function mobCommander(host: TeamHost): Commander {
       return !mind || mind.target === null && mind.alertedUntil <= time;
     },
     report(member: string): MemberReport {
-      return { target: state.members[member]?.target ?? null, task: "", forced: false, selected: false };
+      return { target: state.members[member]?.target ?? null, task: "", drill: null, forced: false, selected: false };
     },
     get notice() { return ""; },
   };
 }
 
 /** **A mob** (`mobCommander`): its members spread over the foes they see, and round each. */
-export const MOB = deepFreeze<CommanderEntry>({
-  label: "Mob", sides: ["enemies"], defaults: { kind: "mob" }, faults: kindOnly,
+export const MOB = commanderEntry<{ readonly kind: "mob" }>({
+  label: "Mob", sides: ["enemies"], defaults: { kind: "mob" }, keys: { kind: true }, faults: () => [],
   create: (host: TeamHost) => mobCommander(host),
 });

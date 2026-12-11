@@ -45,7 +45,9 @@ export type FromWorker =
   | { readonly kind: "frame"; readonly frame: Float64Array }
   /** The world holds, as a `run` asked: no frame comes after this one until it runs again. */
   | { readonly kind: "held" }
-  /** The stage's news, after the frame of the step at `at`, s of world time: each step's, as it is built, and once it has taken an input. */
+  /**
+   * The stage's news, after the frame of the step at `at`, s of world time: each step's, as it is built, and once it has taken an input.
+   */
   | { readonly kind: "news"; readonly news: StageNews; readonly at: number }
   /** The steps a `step` message asked for are taken, or as many as the stage had left. */
   | { readonly kind: "stepped"; readonly request: number }

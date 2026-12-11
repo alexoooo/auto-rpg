@@ -1,4 +1,4 @@
-import { heldAt } from "../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../core/bodies/spec/body.ts";
 import { effectorAim } from "../../control/effectors.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { segmentOf } from "../../core/bodies/spec/body.ts";
@@ -27,7 +27,8 @@ export function handConfigurationRefusal(spec: BodySpec, hands: readonly string[
  */
 export function closesToStrike(spec: BodySpec, hand: Side): boolean {
   const segment = segmentOf(spec, `hand.${hand}`);
-  return handConfiguration(spec, `hand.${hand}`, "fist") !== null && !!segment?.points?.strike && heldAt(spec, segment.name) === undefined;
+  const fist = handConfiguration(spec, `hand.${hand}`, "fist") !== null;
+  return fist && !!segment?.points?.strike && carriedAt(spec, segment.name) === undefined;
 }
 
 /** Whether `segment` of `spec` holds nothing. */

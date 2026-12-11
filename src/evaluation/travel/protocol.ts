@@ -1,5 +1,5 @@
 import { sin, cos } from "../../core/math/real.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { Orders } from "../../minds/orders.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { ARRIVAL } from "../../minds/command/goals.ts";
@@ -50,7 +50,8 @@ export const travelTurns = (mode: TravelMode): boolean => mode === "circle" || m
 export const travelPlaced = (mode: TravelMode): boolean => mode === "route" || mode === "moved";
 
 /** `distance` m from `from` along `angle`. */
-const ahead = (from: GroundPoint, angle: number, distance: number): GroundPoint => ({ x: from.x + distance * sin(angle), z: from.z + distance * cos(angle) });
+const ahead = (from: GroundPoint, angle: number, distance: number): GroundPoint =>
+  ({ x: from.x + distance * sin(angle), z: from.z + distance * cos(angle) });
 
 /**
  * Order times and the requested route; a direction change never resets the physical body. A place
@@ -58,24 +59,37 @@ const ahead = (from: GroundPoint, angle: number, distance: number): GroundPoint 
  * its course's legs take at the pace after the entry (`stop`).
  */
 export function travelScript(c: TravelCondition) {
-  const turning = travelTurns(c.mode), circle = c.mode === "circle", placed = travelPlaced(c.mode);
+  const turning = travelTurns(c.mode);
+  const circle = c.mode === "circle";
+  const placed = travelPlaced(c.mode);
   const begin = TRAVEL.start + (c.mode === "walking" ? TRAVEL.walked : 0);
   const deadline = c.mode === "heading" ? TRAVEL.headingEntry : TRAVEL.entry;
   const cue = begin + deadline + (circle ? 0 : TRAVEL.hold);
-  const transition = circle ? Math.round(2 * Math.PI / TRAVEL.circleRate * TRAVEL.hz) / TRAVEL.hz : c.mode === "corner" ? TRAVEL.corner : TRAVEL.reverse;
+  const transition = circle
+    ? Math.round(2 * Math.PI / TRAVEL.circleRate * TRAVEL.hz) / TRAVEL.hz
+    : c.mode === "corner" ? TRAVEL.corner : TRAVEL.reverse;
   const initial = turning || placed ? c.heading : c.heading + c.way * Math.PI / 180;
   const aside = c.heading + c.sense * Math.PI / 2;
-  const final = placed ? aside : turning ? c.heading + c.sense * (circle ? 2 * Math.PI : c.mode === "corner" ? Math.PI / 2 : Math.PI) : initial;
+  const turn = circle ? 2 * Math.PI : c.mode === "corner" ? Math.PI / 2 : Math.PI;
+  const final = placed ? aside : turning ? c.heading + c.sense * turn : initial;
   const holdFrom = turning ? cue + transition : begin + deadline;
   const course = c.mode === "route" ? TRAVEL.leg + TRAVEL.aside : TRAVEL.ahead + TRAVEL.aside;
   const stop = placed ? begin + deadline + course / c.pace : holdFrom + (circle ? TRAVEL.tangent : TRAVEL.hold);
   const order = (angle: number, face: Orders["face"] = c.mode === "facing" ? travelWay(c.heading) : null): Orders =>
     ({ move: { kind: "direct", direction: travelWay(angle) }, pace: c.pace, gait: "run", face });
-  const place = (points: readonly GroundPoint[]): Orders => ({ move: { kind: "place", points, near: TRAVEL.near }, pace: c.pace, gait: "run", face: null });
-  const origin = { x: 0, z: 0 }, corner = ahead(origin, c.heading, TRAVEL.leg), far = ahead(origin, c.heading, TRAVEL.ahead);
-  const goal = c.mode === "route" ? ahead(corner, aside, TRAVEL.aside) : c.mode === "moved" ? ahead(far, aside, TRAVEL.aside) : null;
+  const place = (points: readonly GroundPoint[]): Orders =>
+    ({ move: { kind: "place", points, near: TRAVEL.near }, pace: c.pace, gait: "run", face: null });
+  const origin = { x: 0, z: 0 };
+  const corner = ahead(origin, c.heading, TRAVEL.leg);
+  const far = ahead(origin, c.heading, TRAVEL.ahead);
+  const goal = c.mode === "route"
+    ? ahead(corner, aside, TRAVEL.aside)
+    : c.mode === "moved" ? ahead(far, aside, TRAVEL.aside) : null;
   const cues: LoneCue[] = [{ at: 0, orders: { move: null, face: travelWay(c.heading) } }];
-  if (c.mode === "walking") cues.push({ at: TRAVEL.start, orders: { move: { kind: "direct", direction: travelWay(initial) }, pace: TRAVEL.directional, face: null } });
+  if (c.mode === "walking") {
+    const walk: Orders = { move: { kind: "direct", direction: travelWay(initial) }, pace: TRAVEL.directional, face: null };
+    cues.push({ at: TRAVEL.start, orders: walk });
+  }
   if (c.mode === "route") cues.push({ at: begin, orders: place([corner, goal!]) });
   else if (c.mode === "moved") cues.push({ at: begin, orders: place([far]) }, { at: begin + TRAVEL.moved, orders: place([goal!]) });
   else cues.push({ at: begin, orders: order(initial) });

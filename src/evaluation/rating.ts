@@ -23,10 +23,20 @@ const LN10 = 2.302585092994046;
  * finite strength; a drawn prior keeps the scores equal to the games, so the fit has a solution.
  */
 export function bradleyTerry(count: number, games: readonly Game[], { mean = 1500, iterations = 2000 } = {}): number[] {
-  const n = count, s = new Array<number>(n).fill(1), wins = new Array<number>(n).fill(0);
+  const n = count;
+  const s = new Array<number>(n).fill(1);
+  const wins = new Array<number>(n).fill(0);
   const played = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  for (const { i, j, score } of games) { wins[i] += score; wins[j] += 1 - score; played[i][j]++; played[j][i]++; }
-  for (let k = 0; k < n; k++) { wins[k] += 0.25; for (let m = 0; m < n; m++) if (m !== k) played[k][m] += 0.5 / (n - 1); }
+  for (const { i, j, score } of games) {
+    wins[i] += score;
+    wins[j] += 1 - score;
+    played[i][j]++;
+    played[j][i]++;
+  }
+  for (let k = 0; k < n; k++) {
+    wins[k] += 0.25;
+    for (let m = 0; m < n; m++) if (m !== k) played[k][m] += 0.5 / (n - 1);
+  }
   for (let it = 0; it < iterations; it++) {
     for (let i = 0; i < n; i++) {
       let den = 0;
@@ -44,14 +54,20 @@ export function bradleyTerry(count: number, games: readonly Game[], { mean = 150
  * refits to the pairings drawn again with replacement: a pair's games stay together, as the pair
  * met. Seeded, so a table is the same each time it is read.
  */
-function ratingIntervals(count: number, games: readonly Game[], { mean = 1500, iterations = 400, resamples = 200, level = 0.95, seed = 1 } = {}): [number, number][] {
+function ratingIntervals(
+  count: number,
+  games: readonly Game[],
+  { mean = 1500, iterations = 400, resamples = 200, level = 0.95, seed = 1 } = {},
+): [number, number][] {
   const pairs = new Map<string, Game[]>();
   for (const game of games) {
     const key = game.i < game.j ? `${game.i},${game.j}` : `${game.j},${game.i}`;
     if (!pairs.has(key)) pairs.set(key, []);
     pairs.get(key)!.push(game);
   }
-  const groups = [...pairs.values()], next = draws(seed), ratings = Array.from({ length: count }, () => [] as number[]);
+  const groups = [...pairs.values()];
+  const next = draws(seed);
+  const ratings = Array.from({ length: count }, () => [] as number[]);
   for (let r = 0; r < resamples; r++) {
     const drawn: Game[] = [];
     for (let k = 0; k < groups.length; k++) drawn.push(...groups[Math.floor(next() * groups.length)]);
@@ -59,7 +75,8 @@ function ratingIntervals(count: number, games: readonly Game[], { mean = 1500, i
   }
   const tail = (1 - level) / 2;
   return ratings.map((each) => {
-    const sorted = each.sort((a, b) => a - b), at = (q: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))];
+    const sorted = each.sort((a, b) => a - b);
+    const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))];
     return [at(tail), at(1 - tail)];
   });
 }
@@ -77,9 +94,12 @@ export interface Rated {
 
 /** Each of `ids`' rating over `games` (by index into `ids`), with its interval and record, best first. */
 export function ratingTable(ids: readonly string[], games: readonly Game[]): Rated[] {
-  const ratings = bradleyTerry(ids.length, games), intervals = ratingIntervals(ids.length, games);
+  const ratings = bradleyTerry(ids.length, games);
+  const intervals = ratingIntervals(ids.length, games);
   return ids.map((id, k) => {
-    let wins = 0, draws = 0, losses = 0;
+    let wins = 0;
+    let draws = 0;
+    let losses = 0;
     for (const { i, j, score } of games) {
       if (i !== k && j !== k) continue;
       const mine = i === k ? score : 1 - score;

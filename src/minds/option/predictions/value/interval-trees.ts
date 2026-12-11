@@ -16,8 +16,10 @@ export function pairedTrees4(first: Trees, second: Trees): (x: readonly number[]
   if (!table) return ordinary;
   const { rows: masks, values, stride } = table;
   return (x) => {
-    const a = masks[0]![interval(thresholds[0]!, x[0]!)]!, b = masks[1]![interval(thresholds[1]!, x[1]!)]!;
-    const c = masks[2]![interval(thresholds[2]!, x[2]!)]!, d = masks[3]![interval(thresholds[3]!, x[3]!)]!;
+    const a = masks[0]![interval(thresholds[0]!, x[0]!)]!;
+    const b = masks[1]![interval(thresholds[1]!, x[1]!)]!;
+    const c = masks[2]![interval(thresholds[2]!, x[2]!)]!;
+    const d = masks[3]![interval(thresholds[3]!, x[3]!)]!;
     // Keep each model's base and add its leaves in training order, including signed zero and rounding.
     const sum = (base: number, start: number, end: number): number => {
       for (let t = start; t < end; t++) {

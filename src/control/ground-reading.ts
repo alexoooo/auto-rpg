@@ -21,14 +21,19 @@ const LIE_UP = 0.5;
  * -x) point up, of 1: the belly against up says back or front (`LIE_UP`), and between them the
  * side its left is under.
  */
-export const lieBy = (belly: number, left: number): Lie => belly > LIE_UP ? "back" : belly < -LIE_UP ? "front" : left < 0 ? "left" : "right";
+export function lieBy(belly: number, left: number): Lie {
+  if (belly > LIE_UP) return "back";
+  if (belly < -LIE_UP) return "front";
+  return left < 0 ? "left" : "right";
+}
 
 /**
  * How a body lies, by its root segment `root` and the way its belly faces in the reference pose
  * (`bellyOf`) (`lieBy`). `work` carries nothing between calls.
  */
 export function lieOf(root: ReadSegment, belly: Vec3, work = { turn: new Quaternion(), way: new Vector3() }): Lie {
-  const turn = turnOfToRef(root, work.turn), way = work.way;
+  const turn = turnOfToRef(root, work.turn);
+  const way = work.way;
   const up = way.set(belly[0], belly[1], belly[2]).applyRotationQuaternionToRef(turn, way).y;
   return lieBy(up, way.set(-1, 0, 0).applyRotationQuaternionToRef(turn, way).y);
 }
@@ -43,7 +48,9 @@ export function lieOf(root: ReadSegment, belly: Vec3, work = { turn: new Quatern
  */
 export type Position = "standing" | "crouch" | "half-kneel" | "kneeling" | "fours" | "sitting" | Lie | "between";
 /** Every `Position`, as a skill names where it leaves its body (`AsSkill.ends`, `src/parts/parts.ts`). */
-export const POSITIONS: readonly Position[] = Object.freeze(["standing", "crouch", "half-kneel", "kneeling", "fours", "sitting", "front", "back", "left", "right", "between"]);
+export const POSITIONS: readonly Position[] = Object.freeze([
+  "standing", "crouch", "half-kneel", "kneeling", "fours", "sitting", "front", "back", "left", "right", "between",
+]);
 
 /** What a body on the ground knows this step; all fields are plain data written in place. */
 export interface GroundReading {
@@ -62,7 +69,10 @@ export interface GroundReading {
    * open floor. Whether it touches one: `againstSolid`.
    */
   against: number;
-  /** Whether the body bears on an end it stands on, and on nothing but those and its hands: a crouch's supports, on one end or all. Read every step. */
+  /**
+   * Whether the body bears on an end it stands on, and on nothing but those and its hands: a
+   * crouch's supports, on one end or all. Read every step.
+   */
   onFeet: boolean;
   /** Sole corners in world coordinates, for the hand-back's support polygon. */
   readonly soles: readonly { readonly corners: readonly Vector3[] }[];
@@ -80,11 +90,13 @@ export interface GroundReading {
 }
 
 /** A contact bears at three per cent of body weight; shallow wall contacts give no support. */
-const BEARS = 0.03, GROUND_UP = 0.7;
+const BEARS = 0.03;
+const GROUND_UP = 0.7;
 /** A flat sole's normal stays within this cosine of vertical. */
 const FLAT = 0.9;
 /** Standing has at least this share of reference height; kneeling, and half kneeling on a foot not flat, keep the trunk near vertical. */
-const STANDING = 0.85, KNEEL_UP = 0.83;
+const STANDING = 0.85;
+const KNEEL_UP = 0.83;
 /** A sitting trunk raises its upper centre this far over its pelvis, metres. */
 const SITTING = 0.15;
 /**
@@ -97,9 +109,12 @@ const LYING = 0.3;
 /** Six consecutive readings settle a label; physical facts never wait for it. */
 const SETTLE_STEPS = 6;
 /** Quiet hand-back needs nearly all weight on the feet, small linear speed, and little spin. */
-const HAND_BACK_LOAD = 0.9, SLOW = 0.3, SPIN = 1;
+const HAND_BACK_LOAD = 0.9;
+const SLOW = 0.3;
+const SPIN = 1;
 /** A body faster than this, m/s, or spinning faster than this, rad/s, is tumbling. */
-const TUMBLING = 0.5, TUMBLING_SPIN = 1;
+const TUMBLING = 0.5;
+const TUMBLING_SPIN = 1;
 
 /**
  * **What bears a body**, by its spec's ends (`BodySpec.ends`) and marks, each a segment's place in
@@ -111,10 +126,15 @@ const TUMBLING = 0.5, TUMBLING_SPIN = 1;
  * carries) first, then its middle (`Marks.middle`), the first of which is its upper trunk.
  */
 function bearersOf(built: ReadBody, parts: readonly ReadSegment[], feet: readonly FootState[]) {
-  const spec = built.spec, ends = spec.ends ?? [], at = (name: string) => parts.findIndex((part) => part.spec.name === name);
+  const spec = built.spec;
+  const ends = spec.ends ?? [];
+  const at = (name: string) => parts.findIndex((part) => part.spec.name === name);
   const above = (name: string) => at(spec.joints.find((joint) => joint.child === name)?.parent ?? "");
-  const on = (end: BearingEndSpec): number[] => end.kind === "end" || end.kind === "paw" ? [at(end.segment), above(end.segment)] : [at(end.segment)];
-  const root = rootSegment(built), trunk = [parts.indexOf(root), ...spec.marks.middle.filter((name) => name !== root.spec.name).map(at)];
+  const on = (end: BearingEndSpec): number[] => {
+    return end.kind === "end" || end.kind === "paw" ? [at(end.segment), above(end.segment)] : [at(end.segment)];
+  };
+  const root = rootSegment(built);
+  const trunk = [parts.indexOf(root), ...spec.marks.middle.filter((name) => name !== root.spec.name).map(at)];
   return {
     stance: ends.flatMap((end) => standsOn(end) ? [on(end)] : []),
     hands: ends.flatMap((end) => end.kind === "end" ? [on(end)] : []),
@@ -124,35 +144,64 @@ function bearersOf(built: ReadBody, parts: readonly ReadSegment[], feet: readonl
   };
 }
 
-/** Read fixed support and body geometry once per step, on any body: what bears it by its spec's ends (`bearersOf`). Reset between periods of ground ownership. */
-export function groundReading(built: ReadBody, dt: number) {
+/** **A reader of what bears a body on the ground** (`groundReading`). */
+export interface GroundReader {
+  /** Its memory: the reading, and the position it is settling on. */
+  readonly state: { readonly reading: GroundReading; candidate: Position; steps: number };
+  /** Forgets the position it was settling on. Called between periods of ground ownership. */
+  reset(): void;
+  /** Reads the body into the one reading it returns. */
+  read(): GroundReading;
+}
+
+/**
+ * Read fixed support and body geometry once per step, on any body: what bears it by its spec's ends
+ * (`bearersOf`). Reset between periods of ground ownership.
+ */
+export function groundReading(built: ReadBody, dt: number): GroundReader {
   if (!(dt > 0 && Number.isFinite(dt))) throw new Error("a ground reading needs a positive step time");
   const parts = built.spec.segments.map(s => built.segments.get(s.name)!);
-  const feet = footStatesOf(built), indices = feet.map(f => parts.indexOf(f.segment));
-  const on = partsOn(built), attached = attachment(built);
+  const feet = footStatesOf(built);
+  const indices = feet.map(f => parts.indexOf(f.segment));
+  const on = partsOn(built);
+  const attached = attachment(built);
   const shapeIsBody = parts.map(p => p.rigid.owners.map(o => o.kind === "segment" || o.kind === "region"));
-  const { stance, hands, shins, trunk, root, upper } = bearersOf(built, parts, feet), belly = bellyOf(built.spec);
+  const { stance, hands, shins, trunk, root, upper } = bearersOf(built, parts, feet);
+  const belly = bellyOf(built.spec);
   const low = uprightness(built);
   const feetUp = feet.map(f => Vector3.UpReadOnly.applyRotationQuaternionToRef(Quaternion.Inverse(f.segment.rest), new Vector3()));
   const reading: GroundReading = {
-    load: new Float64Array(parts.length), sole: new Float64Array(feet.length), flat: new Uint8Array(feet.length), footLoad: new Float64Array(feet.length),
+    load: new Float64Array(parts.length),
+    sole: new Float64Array(feet.length),
+    flat: new Uint8Array(feet.length),
+    footLoad: new Float64Array(feet.length),
     soles: feet.map(f => ({ corners: f.corners })), against: 0, onFeet: false, centre: new Vector3(), velocity: new Vector3(),
     lie: "front", height: 0, upright: 0, spin: 0, raw: "between", position: "between", settled: false, side: null,
   };
   const state = { reading, candidate: "between" as Position, steps: 0 };
-  const work = { vector: new Vector3(), upper: new Vector3(), lower: new Vector3(), turn: new Quaternion(), way: new Vector3(), knee: new Vector3() };
-  const stanceAll = stance.flat(), handsAll = hands.flat(), thighs = shins.map((one) => one.thigh);
+  const work = {
+    vector: new Vector3(),
+    upper: new Vector3(),
+    lower: new Vector3(),
+    turn: new Quaternion(),
+    way: new Vector3(),
+    knee: new Vector3(),
+  };
+  const stanceAll = stance.flat();
+  const handsAll = hands.flat();
+  const thighs = shins.map((one) => one.thigh);
   /** The segments each posture bears on, and nothing else (`only`). */
   const allowed = {
     standing: new Set(stanceAll), crouch: new Set([...stanceAll, ...handsAll]),
     half: shins.map((one) => new Set([...stanceAll, ...handsAll, one.shin])),
-    kneeling: new Set([...stanceAll, ...shins.map((one) => one.shin)]), fours: new Set([...stanceAll, ...shins.map((one) => one.shin), ...handsAll]),
+    kneeling: new Set([...stanceAll, ...shins.map((one) => one.shin)]),
+    fours: new Set([...stanceAll, ...shins.map((one) => one.shin), ...handsAll]),
     sitting: new Set([trunk[0]!, ...stanceAll, ...handsAll, ...thighs]),
   };
   const bears = (i: number) => i >= 0 && reading.load[i]! >= BEARS;
-  /** Each segment's load through what it holds, as `load`'s: a hand on all fours bears on its shield or its club as on its palm. */
-  const heldLoad = new Float64Array(parts.length);
-  const bearsHolding = (i: number) => bears(i) || i >= 0 && heldLoad[i]! >= BEARS;
+  /** Each segment's load through what it carries, as `load`'s: a hand on all fours bears on its shield or its club as on its palm. */
+  const carriedLoad = new Float64Array(parts.length);
+  const bearsCarrying = (i: number) => bears(i) || i >= 0 && carriedLoad[i]! >= BEARS;
   /** Whether foot `f` is ahead of the shin `shin` the way the root faces (`work.turn`, the root's turn as the lie reads it). */
   const ahead = (f: number, shin: number): boolean => {
     centreOfToRef(parts[shin]!, work.knee);
@@ -160,7 +209,8 @@ export function groundReading(built: ReadBody, dt: number) {
     const middle = feet[f]!.middle;
     return (middle.x - work.knee.x) * work.way.x + (middle.z - work.knee.z) * work.way.z > 0;
   };
-  const isFlat = (flat: number) => flat === 1, shinBears = (one: { readonly shin: number }) => bears(one.shin);
+  const isFlat = (flat: number) => flat === 1;
+  const shinBears = (one: { readonly shin: number }) => bears(one.shin);
   /** Whether an end bears: any of the segments it bears on (`bearersOf`). */
   const endBears = (on: readonly number[]) => on.some(bears);
   const only = (admitted: ReadonlySet<number>) => {
@@ -183,7 +233,7 @@ export function groundReading(built: ReadBody, dt: number) {
     }
     if (shins.length > 0 && shins.every(shinBears)) {
       if (reading.upright >= KNEEL_UP && only(allowed.kneeling)) return "kneeling";
-      if (hands.every(side => side.some(bearsHolding)) && only(allowed.fours)) return "fours";
+      if (hands.every(side => side.some(bearsCarrying)) && only(allowed.fours)) return "fours";
     }
     if (bears(trunk[0]!) && work.upper.y - work.lower.y >= SITTING && only(allowed.sitting)) return "sitting";
     if (trunk.some(bears) || reading.height < LYING) {
@@ -194,15 +244,26 @@ export function groundReading(built: ReadBody, dt: number) {
   };
   const fixed = (other: unknown) => other === null;
   /** This step's fixed solids that bear the body from below, and its contacts that do not face up: each one's solid and share of weight. */
-  const bearing = new Set<number>(), side = { solids: [] as number[], shares: [] as number[] };
+  const bearing = new Set<number>();
+  const side = { solids: [] as number[], shares: [] as number[] };
   return {
     state,
-    reset() { state.steps = 0; state.candidate = "between"; reading.position = "between"; reading.settled = false; },
+    reset() {
+      state.steps = 0;
+      state.candidate = "between";
+      reading.position = "between";
+      reading.settled = false;
+    },
     read(): GroundReading {
-      reading.load.fill(0); heldLoad.fill(0); reading.against = 0;
-      bearing.clear(); side.solids.length = 0; side.shares.length = 0;
+      reading.load.fill(0);
+      carriedLoad.fill(0);
+      reading.against = 0;
+      bearing.clear();
+      side.solids.length = 0;
+      side.shares.length = 0;
       // What is on the body bears it, and weighs; a part cut off is the ground's.
-      const { segments: kept, mass } = on(), weight = mass * -built.physics.gravity[1];
+      const { segments: kept, mass } = on();
+      const weight = mass * -built.physics.gravity[1];
       for (let i = 0; i < parts.length; i++) {
         if (!attached(parts[i]!)) continue;
         for (const contact of built.physics.contactsOf(parts[i]!.body, fixed)) {
@@ -210,9 +271,12 @@ export function groundReading(built: ReadBody, dt: number) {
           for (const pair of contact.pairs) {
             if (!(pair.impulse > 0 && weight > 0)) continue;
             if (-pair.normal[1] >= GROUND_UP) {
-              (shapeIsBody[i]![pair.mine] ? reading.load : heldLoad)[i] += pair.impulse * -pair.normal[1] / (dt * weight);
+              (shapeIsBody[i]![pair.mine] ? reading.load : carriedLoad)[i] += pair.impulse * -pair.normal[1] / (dt * weight);
               bearing.add(contact.fixed);
-            } else { side.solids.push(contact.fixed); side.shares.push(pair.impulse / (dt * weight)); }
+            } else {
+              side.solids.push(contact.fixed);
+              side.shares.push(pair.impulse / (dt * weight));
+            }
           }
         }
       }
@@ -224,18 +288,23 @@ export function groundReading(built: ReadBody, dt: number) {
         reading.footLoad[i] = reading.load[indices[i]!]!;
         reading.flat[i] = 0;
         if (reading.sole[i]! < FLAT || !bears(indices[i]!)) continue;
-        const toe = foot.corners[foot.ahead[0]!]!, toeOther = foot.corners[foot.ahead[1]!]!;
-        const heel = foot.corners[foot.ahead[2]!]!, heelOther = foot.corners[foot.ahead[3]!]!;
+        const toe = foot.corners[foot.ahead[0]!]!;
+        const toeOther = foot.corners[foot.ahead[1]!]!;
+        const heel = foot.corners[foot.ahead[2]!]!;
+        const heelOther = foot.corners[foot.ahead[3]!]!;
         // Project onto the sole's own length, so turning the body cannot swap heel and toe.
         work.vector.set(toe.x + toeOther.x - heel.x - heelOther.x, toe.y + toeOther.y - heel.y - heelOther.y,
           toe.z + toeOther.z - heel.z - heelOther.z);
-        let front = false, back = false;
+        let front = false;
+        let back = false;
         for (const patch of built.physics.contactManifoldsOf(foot.segment.body, fixed)) {
-          if (patch.fixed === null || patch.impulse <= 0 || -patch.normal[1] < GROUND_UP || !shapeIsBody[indices[i]!]![patch.mine]) continue;
+          if (patch.fixed === null || patch.impulse <= 0 || -patch.normal[1] < GROUND_UP) continue;
+          if (!shapeIsBody[indices[i]!]![patch.mine]) continue;
           for (const point of patch.points) if (point.distance <= 0) {
             const along = (point.point[0] - foot.middle.x) * work.vector.x + (point.point[1] - foot.middle.y) * work.vector.y
               + (point.point[2] - foot.middle.z) * work.vector.z;
-            front ||= along > 0; back ||= along < 0;
+            front ||= along > 0;
+            back ||= along < 0;
           }
         }
         reading.flat[i] = front && back ? 1 : 0;
@@ -243,7 +312,8 @@ export function groundReading(built: ReadBody, dt: number) {
       reading.onFeet = stance.some(endBears) && only(allowed.crouch);
       massCentreToRef(kept, mass, reading.centre, work.vector, reading.velocity);
       reading.height = low.height() / low.standing;
-      centreOfToRef(upper, work.upper); centreOfToRef(root, work.lower);
+      centreOfToRef(upper, work.upper);
+      centreOfToRef(root, work.lower);
       work.upper.subtractToRef(work.lower, work.vector);
       const length = work.vector.length();
       reading.upright = length > 0 ? work.vector.y / length : 0;
@@ -252,14 +322,23 @@ export function groundReading(built: ReadBody, dt: number) {
       reading.side = null;
       reading.raw = classify();
       if (state.candidate === reading.raw) state.steps = Math.min(SETTLE_STEPS, state.steps + 1);
-      else { state.candidate = reading.raw; state.steps = 1; }
-      if (state.steps >= SETTLE_STEPS) { reading.position = reading.raw; reading.settled = true; }
+      else {
+        state.candidate = reading.raw;
+        state.steps = 1;
+      }
+      if (state.steps >= SETTLE_STEPS) {
+        reading.position = reading.raw;
+        reading.settled = true;
+      }
       return reading;
     },
   };
 }
 
-/** Whether the body or what it holds touches a fixed solid that does not bear it from below (`GroundReading.against`), as a contact bears (`BEARS`). */
+/**
+ * Whether the body or what it holds touches a fixed solid that does not bear it from below
+ * (`GroundReading.against`), as a contact bears (`BEARS`).
+ */
 export const againstSolid = (g: Pick<GroundReading, "against">): boolean => g.against >= BEARS;
 
 /** Whether the body is tumbling: its centre of mass faster than `TUMBLING`, or its pelvis spinning faster than `TUMBLING_SPIN`. */

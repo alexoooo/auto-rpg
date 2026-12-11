@@ -1,28 +1,41 @@
+import { deepFreeze } from "../../core/state.ts";
+import type { KeysOf } from "../../parts/parts.ts";
 import type { Commander, TeamHost } from "./team.ts";
 
-/** **A Commander's config**: plain data naming its kind and its settings, as a Mind's does. */
-export interface CommanderConfig {
-  readonly kind: string;
-  readonly [setting: string]: unknown;
-}
+/**
+ * **A Commander's config**: plain data naming its kind, as a Mind's does. Each kind declares the
+ * type of its own config, with its settings, in its own module (`CommanderEntry`).
+ */
+export interface CommanderConfig { readonly kind: string }
 
 /** Which side of a Crypt run a Commander leads: the person's party, or the enemies. */
 type CommandSide = "party" | "enemies";
 
 /**
- * **A kind of Commander**: what a person calls it, the sides it may lead, its default config, what
- * is wrong with a config of it, and how one is made from its host. Each is its own module's, and a
- * line in `COMMANDERS`.
+ * **A kind of Commander**, of configs `C`: what a person calls it, the sides it may lead, its
+ * default config, the keys a config of it may hold, what is wrong with the settings a config holds,
+ * and how one is made from its host. Each is its own module's, written through `commanderEntry`,
+ * and a line in `COMMANDERS`.
  */
-export interface CommanderEntry {
+export interface CommanderEntry<C extends CommanderConfig = CommanderConfig> {
   readonly label: string;
   readonly sides: readonly CommandSide[];
-  readonly defaults: CommanderConfig;
-  faults(config: CommanderConfig): string[];
-  create(host: TeamHost, config: CommanderConfig): Commander;
+  readonly defaults: C;
+  /** The keys a config of it may hold: any other is not one of its settings (`commanderFaults`). */
+  readonly keys: KeysOf<C>;
+  /**
+   * What is wrong with the settings `config` holds, each a sentence. It holds no key but its kind's,
+   * and its values are as a person or a file gave them: each is checked here.
+   */
+  faults(config: C): string[];
+  create(host: TeamHost, config: C): Commander;
 }
 
-/** A config's faults where it holds no key but its kind. A function declaration, which a Commander's module may call as it loads. */
-export function kindOnly(config: CommanderConfig): string[] {
-  return Object.keys(config).filter((key) => key !== "kind").map((key) => `${key}: not a setting of ${config.kind}`);
+/**
+ * `entry`, checked as a kind of Commander of configs `C`, frozen, as the registry holds it
+ * (`COMMANDERS`): a Commander's module writes its kind this way, and the registry hands it only
+ * configs of its kind, whose faults it found none of (`createCommander`).
+ */
+export function commanderEntry<C extends CommanderConfig>(entry: CommanderEntry<C>): CommanderEntry {
+  return deepFreeze(entry);
 }

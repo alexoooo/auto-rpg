@@ -16,21 +16,29 @@ const OVERVIEW = Object.freeze({ pitch: .78, distance: 32, width: 44 });
 
 /** The Arena supplies its selected fighter, or the fighters' midpoint and the line from the left one to the right, to the common camera. */
 export function arenaCameraRig(camera: FreeCamera, initial: ArenaView) {
-  const rig = orbitCamera(camera, initial), target = new Vector3();
+  const rig = orbitCamera(camera, initial);
+  const target = new Vector3();
   let view = initial;
   return {
-    choose(next: ArenaView) { view = next; rig.choose(next); },
+    choose(next: ArenaView) {
+      view = next;
+      rig.choose(next);
+    },
     reset: rig.reset, orbit: rig.orbit, zoom: rig.zoom,
     get azimuth() { return rig.azimuth; },
     frame(screen: "setup" | "fight", subjects: ArenaSubjects | null, dt: number, aspect: number) {
       if (screen === "setup") {
-        target.set(0, 0, 0); camera.mode = Camera.PERSPECTIVE_CAMERA;
+        target.set(0, 0, 0);
+        camera.mode = Camera.PERSPECTIVE_CAMERA;
         camera.position.set(...orbitPosition(target, 0, OVERVIEW.pitch, Math.max(OVERVIEW.distance, OVERVIEW.width / aspect)));
-        camera.setTarget(target); rig.reset(); return;
+        camera.setTarget(target);
+        rig.reset();
+        return;
       }
       if (!subjects) return;
       const selected = view.focus === "both" ? null : subjects[view.focus];
-      const a = subjects.left.position, b = subjects.right.position;
+      const a = subjects.left.position;
+      const b = subjects.right.position;
       target.set(selected?.position.x ?? (a.x + b.x) / 2, VIEW_CAMERA.lookHeight, selected?.position.z ?? (a.z + b.z) / 2);
       rig.frame(target, selected, dt, aspect, selected ? null : { x: b.x - a.x, z: b.z - a.z });
     },

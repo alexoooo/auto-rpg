@@ -1,9 +1,9 @@
-import { heldAt, heldBy } from "../../../core/bodies/spec/body.ts";
+import { carriedAt, carriedBy } from "../../../core/bodies/spec/body.ts";
 import type { GuardSkill } from "../../framework/guard.ts";
 import { handConfiguration } from "../../reach/hand.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 import type { BodyView } from "../../../control/body.ts";
-import { heldFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
+import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { copyFreedoms, effectorFreedoms } from "../../../control/effectors.ts";
 import { intoFrameToRef, pointAtToRef, solveReach, specChainTo } from "../../../control/kinematics.ts";
 import type { EffectorGoal } from "../../../control/motor.ts";
@@ -11,7 +11,7 @@ import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import type { Cover } from "../../framework/intent.ts";
 import type { BodySpec, ItemSpec } from "../../../core/bodies/spec/body.ts";
 import { standingFooting, standingHeight } from "../../../control/support.ts";
-import type { ReadBody } from "../../../core/bodies/read-body.ts";
+import type { JointKinematics, ReadBody } from "../../../core/bodies/read-body.ts";
 import { STANDARD_GRAVITY } from "../../../core/constants.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
@@ -45,20 +45,23 @@ export const GUARD_COVER: Covering = Object.freeze({ out: 0.3, seconds: 0.15 });
  * (`specChainTo`), so a fighter is built holding it (`poseAngles`, `Controller.builtIn`).
  */
 export function guardPosture(spec: BodySpec): Pose {
-  const held = spec.held ?? [];
-  if (!held.length) return GUARD;
+  const carried = spec.held ?? [];
+  if (!carried.length) return GUARD;
   const posture: Record<string, number> = { ...GUARD };
   const at = new Vector3();
   for (const effector of spec.effectors ?? []) {
-    const holding = held.find((h) => h.segment === effector.segment);
+    const holding = carried.find((h) => h.segment === effector.segment);
     if (!holding) continue;
-    const chain = specChainTo(spec, effector.segment), free = effectorFreedoms(chain, effector.base);
+    const chain = specChainTo(spec, effector.segment);
+    const free = effectorFreedoms(chain, effector.base);
     if (!free) throw new Error(`${spec.model}'s ${effector.segment} has no joint from ${effector.base}`);
     const angles = chain.map((joint) => joint.dofs.map((dof) => GUARD[`${joint.spec.name} ${dof.spec.positive}`] ?? 0));
     for (const f of free) angles[f.joint]![f.k] = Math.min(f.max, Math.max(f.min, angles[f.joint]![f.k]!));
-    const grip = holding.origin.value, haft = add(grip, holding.along.value);
+    const grip = holding.origin.value;
+    const haft = add(grip, holding.along.value);
     pointAtToRef(chain, angles, grip, at);
-    const place: Vec3 = [at.x, at.y, at.z], wrist = free.filter((f) => f.joint === chain.length - 1);
+    const place: Vec3 = [at.x, at.y, at.z];
+    const wrist = free.filter((f) => f.joint === chain.length - 1);
     solveReach(chain, angles, copyFreedoms(wrist, (f) => GUARD[f.name] ?? 0),
       [{ point: grip, target: place }, { point: haft, target: add(place, scale(UP, length(holding.along.value))) }]);
     for (const f of wrist) posture[f.name] = angles[f.joint]![f.k]!;
@@ -77,21 +80,30 @@ export function guardPosture(spec: BodySpec): Pose {
 export function guardRestOf(spec: BodySpec, hand: string): (view: BodyView) => EffectorGoal {
   const head = segmentOf(spec, "head")?.centreOfMass.value;
   if (!head) throw new Error(`${spec.model} has no head to hold a guard before`);
-  const posture = guardPosture(spec), chain = specChainTo(spec, hand), segment = segmentOf(spec, hand)!, known = rigidPoints(spec, segment);
-  const angles = chain.map((joint) => joint.dofs.map((dof) => posture[`${joint.spec.name} ${dof.spec.positive}`] ?? 0)), at = new Vector3();
+  const posture = guardPosture(spec);
+  const chain = specChainTo(spec, hand);
+  const segment = segmentOf(spec, hand)!;
+  const known = rigidPoints(spec, segment);
+  const angles = chain.map((joint) => joint.dofs.map((dof) => posture[`${joint.spec.name} ${dof.spec.positive}`] ?? 0));
+  const at = new Vector3();
   const offsets = coversOf(spec, hand).points.map((point) => {
     pointAtToRef(chain, angles, known.get(point)!.value, at);
     return { point, off: [at.x - head[0], at.y - head[1], at.z - head[2]] as const };
   });
-  const across = new Vector3(), now = new Vector3(), into = new Quaternion();
+  const across = new Vector3();
+  const now = new Vector3();
+  const into = new Quaternion();
   return (view) => {
     // The body's heading about up, world, and the turn back from the world into the root's frame.
     across.set(1, 0, 0).applyRotationQuaternionToRef(view.root.rotation, across);
-    const h = atan2(-across.z, across.x), c = cos(h), n = sin(h);
+    const h = atan2(-across.z, across.x);
+    const c = cos(h);
+    const n = sin(h);
     Quaternion.InverseToRef(view.root.rotation, into);
     return {
       places: offsets.map(({ point, off: [x, y, z] }) => {
-        now.set(view.head.x + x * c + z * n, view.head.y + y, view.head.z - x * n + z * c).subtractInPlace(view.root.position).applyRotationQuaternionToRef(into, now);
+        now.set(view.head.x + x * c + z * n, view.head.y + y, view.head.z - x * n + z * c).subtractInPlace(view.root.position)
+          .applyRotationQuaternionToRef(into, now);
         return { point, position: [now.x, now.y, now.z] as Vec3 };
       }),
       seconds: GUARD_COVER.seconds, follows: true, firm: true,
@@ -110,15 +122,22 @@ export const validCovering = (value: Covering): boolean => !!value && typeof val
   && Object.keys(value).every(key => key === "out" || key === "seconds")
   && Number.isFinite(value.out) && value.out >= 0 && Number.isFinite(value.seconds) && value.seconds > 0;
 
-/** `hand`'s chain from the root, split where its arm begins: the trunk's joints, and the arm's from the first off its effector's base (the shoulder) to the hand. */
-function armOf(spec: BodySpec, hand: string): { readonly trunk: ReturnType<typeof specChainTo>; readonly arm: ReturnType<typeof specChainTo> } {
-  const base = spec.effectors?.find((effector) => effector.segment === hand)?.base, chain = specChainTo(spec, hand);
+/**
+ * `hand`'s chain from the root, split where its arm begins: the trunk's joints, and the arm's from
+ * the first off its effector's base (the shoulder) to the hand.
+ */
+function armOf(spec: BodySpec, hand: string): { readonly trunk: JointKinematics[]; readonly arm: JointKinematics[] } {
+  const base = spec.effectors?.find((effector) => effector.segment === hand)?.base;
+  const chain = specChainTo(spec, hand);
   const from = chain.findIndex((joint) => joint.spec.parent === base);
   if (from < 0) throw new Error(`${spec.model}'s ${hand} has no joint off its base ${base}`);
   return { trunk: chain.slice(0, from), arm: chain.slice(from) };
 }
 
-/** How far `point` (in the reference body frame) of what `hand` holds reaches from the shoulder, m: the arm's joints to the point, at full stretch. */
+/**
+ * How far `point` (in the reference body frame) of what `hand` holds reaches from the shoulder, m:
+ * the arm's joints to the point, at full stretch.
+ */
 function armReach(spec: BodySpec, hand: string, point: Vec3): number {
   const points = [...armOf(spec, hand).arm.map((joint) => joint.spec.centre.value), point];
   let reach = 0;
@@ -143,7 +162,8 @@ function faceReach(spec: BodySpec, hand: string, point: Vec3): number {
  * what it holds included. A heavy item or a light body moves its ward slower.
  */
 export function wardSpeed(built: ReadBody, hand: string): number {
-  let body = 0, arm = 0;
+  let body = 0;
+  let arm = 0;
   for (const segment of built.segments.values()) body += segment.rigid.mass;
   for (const joint of armOf(built.spec, hand).arm) arm += built.segments.get(joint.spec.child)!.rigid.mass;
   return body / arm * standingFooting(built).length / 2 * Math.sqrt(STANDARD_GRAVITY.value / standingHeight(built));
@@ -160,7 +180,9 @@ export function wardSpeed(built: ReadBody, hand: string): number {
  * `speed / reach` rad/s.
  */
 function wardOf(spec: BodySpec, hand: string, item: ItemSpec, speed: number): Ward {
-  const segment = segmentOf(spec, hand)!, face = rigidPoints(spec, segment).get(item.cover![0]!)!.value, out = faceReach(spec, hand, face);
+  const segment = segmentOf(spec, hand)!;
+  const face = rigidPoints(spec, segment).get(item.cover![0]!)!.value;
+  const out = faceReach(spec, hand, face);
   const { trunk, arm } = armOf(spec, hand);
   return { out, seconds: out / speed, speed, reach: armReach(spec, hand, face), trunk, shoulder: arm[0]!.spec.centre.value };
 }
@@ -173,7 +195,7 @@ function wardOf(spec: BodySpec, hand: string, item: ItemSpec, speed: number): Wa
 interface Ward extends Covering {
   readonly speed: number;
   readonly reach: number;
-  readonly trunk: ReturnType<typeof specChainTo>;
+  readonly trunk: JointKinematics[];
   readonly shoulder: Vec3;
 }
 
@@ -183,7 +205,9 @@ interface Ward extends Covering {
  * where it would reach for it.
  */
 function withinReach(from: Vec3, toward: Vec3, out: number, shoulder: Vec3, reach: number): Vec3 {
-  const place = add(from, scale(toward, out)), off = sub(place, shoulder), far = length(off);
+  const place = add(from, scale(toward, out));
+  const off = sub(place, shoulder);
+  const far = length(off);
   return far <= reach ? place : add(shoulder, scale(off, reach / far));
 }
 
@@ -201,8 +225,10 @@ interface Covers {
 function coversOf(spec: BodySpec, hand: string): Covers {
   const segment = segmentOf(spec, hand);
   if (!segment) throw new Error(`${spec.model} has no ${hand}`);
-  const held = heldAt(spec, segment.name), points = held?.item.cover ?? ["knuckles"];
-  const normal = held?.item.coverNormal, frame = held ? heldFrame(held) : null;
+  const carried = carriedAt(spec, segment.name);
+  const points = carried?.item.cover ?? ["knuckles"];
+  const normal = carried?.item.coverNormal;
+  const frame = carried ? carriedFrame(carried) : null;
   const known = rigidPoints(spec, segment);
   const at = points.map((name) => {
     const point = known.get(name);
@@ -211,8 +237,13 @@ function coversOf(spec: BodySpec, hand: string): Covers {
   });
   if (normal && Math.abs(length(normal.value) - 1) > 1e-8) throw new Error(`${spec.model}'s ${hand} covering normal must be unit length`);
   if (normal && points.length !== 1) throw new Error(`${spec.model}'s ${hand} covering face needs one centre point`);
-  return { points, span: at.length === 2 ? distance(at[0]!, at[1]!) : 0,
-    normal: normal && frame ? add(scale(frame.x, normal.value[0]), add(scale(frame.y, normal.value[1]), scale(frame.z, normal.value[2]))) : null };
+  return {
+    points,
+    span: at.length === 2 ? distance(at[0]!, at[1]!) : 0,
+    normal: normal && frame
+      ? add(scale(frame.x, normal.value[0]), add(scale(frame.y, normal.value[1]), scale(frame.z, normal.value[2])))
+      : null,
+  };
 }
 
 /** No hand given a goal. */
@@ -224,11 +255,12 @@ const NO_HANDS: Readonly<Record<string, EffectorGoal | null>> = Object.freeze({}
  */
 export function handsOf(spec: BodySpec): readonly string[] {
   return (spec.effectors ?? []).map((effector) => effector.segment).filter((name) =>
-    !!segmentOf(spec, name)?.points?.knuckles || heldBy(spec, name).some((h) => h.item.cover !== undefined));
+    !!segmentOf(spec, name)?.points?.knuckles || carriedBy(spec, name).some((h) => h.item.cover !== undefined));
 }
 
 /** The body frame's up and right: the ways an item's line is laid when how it lies now says nothing. */
-const UP: Vec3 = [0, 1, 0], RIGHT: Vec3 = [1, 0, 0];
+const UP: Vec3 = [0, 1, 0];
+const RIGHT: Vec3 = [1, 0, 0];
 
 /** Under this length, m, a line names no direction. A numeric setting: any length rounding alone does not reach. */
 const NO_LINE = 1e-6;
@@ -269,11 +301,18 @@ export interface GuardOptions {
  * hand's turn there (a quaternion, x y z w; null until it is first turned) and the clock each was
  * set at; null where the hand is not warding.
  */
-interface GuardState { wards: Record<string, { at: Vec3; time: number; turn: [number, number, number, number] | null; turned: number } | null> }
+interface GuardState {
+  wards: Record<string, { at: Vec3; time: number; turn: [number, number, number, number] | null; turned: number } | null>;
+}
 
-export function guardSkill(spec: BodySpec, covering: Covering = GUARD_COVER, { wardSpeeds = null, hold = null }: GuardOptions = {}): GuardSkill {
+export function guardSkill(
+  spec: BodySpec,
+  covering: Covering = GUARD_COVER,
+  { wardSpeeds = null, hold = null }: GuardOptions = {},
+): GuardSkill {
   if (!validCovering(covering)) throw new Error("invalid guard cover settings");
-  const hands = handsOf(spec), covers = Object.fromEntries(hands.map((hand) => [hand, coversOf(spec, hand)]));
+  const hands = handsOf(spec);
+  const covers = Object.fromEntries(hands.map((hand) => [hand, coversOf(spec, hand)]));
   /** Each hand's ward, by segment: a hand holding a covering face that it wards with. */
   const wards: Readonly<Record<string, Ward>> = Object.fromEntries((spec.held ?? [])
     .filter(({ segment, item }) => hands.includes(segment) && item.coverNormal !== undefined && wardSpeeds?.[segment] !== undefined)
@@ -286,7 +325,9 @@ export function guardSkill(spec: BodySpec, covering: Covering = GUARD_COVER, { w
       const at = view.effectors[hand]!.points[point]!;
       was = state.wards[hand] = { at: [at.x, at.y, at.z], time: view.time, turn: null, turned: view.time };
     }
-    const gap = sub(want, was.at), far = length(gap), most = wards[hand]!.speed * (view.time - was.time);
+    const gap = sub(want, was.at);
+    const far = length(gap);
+    const most = wards[hand]!.speed * (view.time - was.time);
     was.at = far <= most ? want : add(was.at, scale(gap, most / far));
     was.time = view.time;
     return was.at;
@@ -297,54 +338,92 @@ export function guardSkill(spec: BodySpec, covering: Covering = GUARD_COVER, { w
    * Called after `paced`, which begins the ward.
    */
   const turnedTo = (view: BodyView, hand: string, want: Quaternion): [number, number, number, number] => {
-    const was = state.wards[hand]!, ward = wards[hand]!;
-    if (!was.turn) { const now = view.effectors[hand]!.rotation; was.turn = [now.x, now.y, now.z, now.w]; was.turned = view.time; }
-    const [x, y, z, w] = was.turn, along = x * want.x + y * want.y + z * want.z + w * want.w, sign = along < 0 ? -1 : 1;
-    const half = acos(Math.min(1, sign * along)), most = ward.speed / ward.reach * (view.time - was.turned) / 2;
+    const was = state.wards[hand]!;
+    const ward = wards[hand]!;
+    if (!was.turn) {
+      const now = view.effectors[hand]!.rotation;
+      was.turn = [now.x, now.y, now.z, now.w];
+      was.turned = view.time;
+    }
+    const [x, y, z, w] = was.turn;
+    const along = x * want.x + y * want.y + z * want.z + w * want.w;
+    const sign = along < 0 ? -1 : 1;
+    const half = acos(Math.min(1, sign * along));
+    const most = ward.speed / ward.reach * (view.time - was.turned) / 2;
     if (half <= most) was.turn = [want.x, want.y, want.z, want.w];
     else {
-      const from = sin(half - most) / sin(half), to = sign * sin(most) / sin(half);
-      const q: [number, number, number, number] = [from * x + to * want.x, from * y + to * want.y, from * z + to * want.z, from * w + to * want.w];
+      const from = sin(half - most) / sin(half);
+      const to = sign * sin(most) / sin(half);
+      const q: [number, number, number, number] = [
+        from * x + to * want.x,
+        from * y + to * want.y,
+        from * z + to * want.z,
+        from * w + to * want.w,
+      ];
       const size = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
       was.turn = [q[0] / size, q[1] / size, q[2] / size, q[3] / size];
     }
     was.turned = view.time;
     return was.turn;
   };
-  const guarded = new Vector3(), threat = new Vector3(), shoulderAt = new Vector3();
+  const guarded = new Vector3();
+  const threat = new Vector3();
+  const shoulderAt = new Vector3();
   /** Where `ward`'s shoulder is now in the body frame: its joint carried by the trunk's joints at their angles (`pointAtToRef`). */
   const shoulderOf = (view: BodyView, ward: Ward): Vec3 => {
     if (!ward.trunk.length) return ward.shoulder;
-    pointAtToRef(ward.trunk, ward.trunk.map((joint) => joint.dofs.map((_, k) => view.angles[channelName(joint, k)] ?? 0)), ward.shoulder, shoulderAt);
+    pointAtToRef(
+      ward.trunk,
+      ward.trunk.map((joint) => joint.dofs.map((_, k) => view.angles[channelName(joint, k)] ?? 0)),
+      ward.shoulder,
+      shoulderAt,
+    );
     return [shoulderAt.x, shoulderAt.y, shoulderAt.z];
   };
-  const normalNow = new Vector3(), align = new Quaternion(), oriented = new Quaternion();
+  const normalNow = new Vector3();
+  const align = new Quaternion();
+  const oriented = new Quaternion();
   /** `hand`'s goal for `cover`, in the body frame (`BodyView.root`); null where the threat is at the place guarded, and names no line. */
   const goalOf = (view: BodyView, hand: string, cover: Cover): EffectorGoal | null => {
     intoFrameToRef(view.root, cover.guarded, guarded);
     intoFrameToRef(view.root, cover.threat, threat);
-    const from: Vec3 = [guarded.x, guarded.y, guarded.z], way = sub([threat.x, threat.y, threat.z], from), far = length(way);
+    const from: Vec3 = [guarded.x, guarded.y, guarded.z];
+    const way = sub([threat.x, threat.y, threat.z], from);
+    const far = length(way);
     if (far < NO_LINE) return null;
-    const { points, span, normal } = covers[hand]!, held = wards[hand] ?? covering;
-    const toward = scale(way, 1 / far), ward = wards[hand];
-    const middle = ward ? withinReach(from, toward, Math.min(held.out, far), shoulderOf(view, ward), ward.reach) : add(from, scale(toward, Math.min(held.out, far)));
-    const seconds = cover.seconds === undefined ? held.seconds : Math.min(held.seconds, cover.seconds);
+    const { points, span, normal } = covers[hand]!;
+    const limits = wards[hand] ?? covering;
+    const toward = scale(way, 1 / far);
+    const ward = wards[hand];
+    const middle = ward
+      ? withinReach(from, toward, Math.min(limits.out, far), shoulderOf(view, ward), ward.reach)
+      : add(from, scale(toward, Math.min(limits.out, far)));
+    const seconds = cover.seconds === undefined ? limits.seconds : Math.min(limits.seconds, cover.seconds);
     if (points.length === 1) {
-      const goal = { places: [{ point: points[0]!, position: wards[hand] ? paced(view, hand, points[0]!, middle) : middle }], seconds, follows: true };
+      const goal = {
+        places: [{ point: points[0]!, position: wards[hand] ? paced(view, hand, points[0]!, middle) : middle }],
+        seconds,
+        follows: true,
+      };
       if (!wards[hand] || !normal) return goal;
       const rotation = view.effectors[hand]!.rotation;
       normalNow.set(...normal).applyRotationQuaternionToRef(rotation, normalNow).normalize();
-      const current: Vec3 = [normalNow.x, normalNow.y, normalNow.z], axis = cross(current, toward), cosine = dot(current, toward);
+      const current: Vec3 = [normalNow.x, normalNow.y, normalNow.z];
+      const axis = cross(current, toward);
+      const cosine = dot(current, toward);
       if (cosine < -1 + NO_LINE) {
         let across = cross(current, UP);
         if (length(across) < NO_LINE) across = cross(current, RIGHT);
-        const size = length(across); align.set(across[0] / size, across[1] / size, across[2] / size, 0);
+        const size = length(across);
+        align.set(across[0] / size, across[1] / size, across[2] / size, 0);
       } else align.set(axis[0], axis[1], axis[2], 1 + cosine).normalize();
       align.multiplyToRef(rotation, oriented).normalize();
       return { ...goal, orientation: { target: turnedTo(view, hand, oriented), seconds } };
     }
     // The item's line as it lies, less what of it runs along the threat's line.
-    const now = view.effectors[hand]!.points, a = now[points[0]!]!, b = now[points[1]!]!;
+    const now = view.effectors[hand]!.points;
+    const a = now[points[0]!]!;
+    const b = now[points[1]!]!;
     const square = (line: Vec3): Vec3 => sub(line, scale(toward, dot(line, toward)));
     let across = square([b.x - a.x, b.y - a.y, b.z - a.z]);
     if (length(across) < NO_LINE) across = square(UP);
@@ -362,7 +441,8 @@ export function guardSkill(spec: BodySpec, covering: Covering = GUARD_COVER, { w
     command(view, guard) {
       let goals: Record<string, EffectorGoal | null> | null = null;
       for (const hand of hands) {
-        const cover = guard[hand], goal = cover ? goalOf(view, hand, cover) : null;
+        const cover = guard[hand];
+        const goal = cover ? goalOf(view, hand, cover) : null;
         if (goal) (goals ??= {})[hand] = goal;
         else if (state.wards[hand]) state.wards[hand] = null;
       }

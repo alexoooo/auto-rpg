@@ -3,7 +3,7 @@
  * on stdin, `{ fighter, opponents: [{ id, configuration }] }`. It prints one JSON line:
  * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
  * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
- * drawn, lost] } }` and each bout, `bouts: [Bout]` (`src/app/hub-record.ts`), each with its lapses (`hub/lapses.mjs`: the fighter's, then its opponent's), the fighter's bouts against each, at every gap in `GAPS` and from both sides,
+ * drawn, lost] } }` and each bout, `bouts: [Bout]` (`src/app/hub/facts.ts`), each with its lapses (`hub/lapses.mjs`: the fighter's, then its opponent's), the fighter's bouts against each, at every gap in `GAPS` and from both sides,
  * or, asked for a count of `starts`, at that many gaps spread evenly over the league's (`spread`: a reading asked at more bouts than the league plays, a skill's mirror),
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
  * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time

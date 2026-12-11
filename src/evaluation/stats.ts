@@ -13,15 +13,19 @@ const Z95 = 1.959963984540054;
 /** The share of `k` successes in `n` trials, with its Wilson score interval at 95 %; null for none. */
 export function wilson(k: number, n: number): Estimate | null {
   if (n === 0) return null;
-  const p = k / n, z2 = Z95 * Z95, scale = 1 + z2 / n;
-  const centre = (p + z2 / (2 * n)) / scale, half = Z95 * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / scale;
+  const p = k / n;
+  const z2 = Z95 * Z95;
+  const scale = 1 + z2 / n;
+  const centre = (p + z2 / (2 * n)) / scale;
+  const half = Z95 * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / scale;
   return { value: p, low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
 }
 
 export const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 export function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b), mid = sorted.length >> 1;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
@@ -40,7 +44,8 @@ export function draws(seed: number): () => number {
 }
 
 /** How many times a bootstrap resamples, and its seed. */
-const RESAMPLES = 2000, SEED = 1;
+const RESAMPLES = 2000;
+const SEED = 1;
 
 /**
  * `statistic` of `values` (each a pair, a bout, a unit read whole), with its 95 % percentile
@@ -49,7 +54,9 @@ const RESAMPLES = 2000, SEED = 1;
  */
 export function pairBootstrap<T>(values: readonly T[], statistic: (values: readonly T[]) => number): Estimate | null {
   if (values.length === 0) return null;
-  const next = draws(SEED), sample = new Array<T>(values.length), stats = new Array<number>(RESAMPLES);
+  const next = draws(SEED);
+  const sample = new Array<T>(values.length);
+  const stats = new Array<number>(RESAMPLES);
   for (let r = 0; r < RESAMPLES; r++) {
     for (let k = 0; k < values.length; k++) sample[k] = values[Math.floor(next() * values.length)];
     stats[r] = statistic(sample);

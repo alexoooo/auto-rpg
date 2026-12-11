@@ -12,7 +12,12 @@ type AimEstimate = Estimate;
  * aim is where it says, and the part of its effector that meets it where the aim chose one (`with`:
  * a jaw's tooth, by its contact region's name).
  */
-export interface Aimed { readonly at: Vec3; readonly direction?: Vec3; readonly estimate?: AimEstimate; readonly with?: string }
+export interface Aimed {
+  readonly at: Vec3;
+  readonly direction?: Vec3;
+  readonly estimate?: AimEstimate;
+  readonly with?: string
+}
 
 /** Each spec's regions as expanded (`regionSegments`), by region: a spec is immutable. */
 const REGIONS = new WeakMap<BodySpec, Map<string, readonly string[]>>();
@@ -21,7 +26,8 @@ const REGIONS = new WeakMap<BodySpec, Map<string, readonly string[]>>();
 export function regionSegments(spec: BodySpec, region: Region): readonly string[] {
   let bySpec = REGIONS.get(spec);
   if (!bySpec) REGIONS.set(spec, bySpec = new Map());
-  const key = region.kind === "segment" ? `segment ${region.segment}` : `mark ${region.mark}`, known = bySpec.get(key);
+  const key = region.kind === "segment" ? `segment ${region.segment}` : `mark ${region.mark}`;
+  const known = bySpec.get(key);
   if (known) return known;
   const found = Object.freeze(expanded(spec, region));
   bySpec.set(key, found);
@@ -32,18 +38,34 @@ export function regionSegments(spec: BodySpec, region: Region): readonly string[
 function expanded(spec: BodySpec, region: Region): readonly string[] {
   let named: readonly string[];
   switch (region.kind) {
-    case "segment": named = [region.segment]; break;
+    case "segment":
+      named = [region.segment];
+      break;
     case "mark":
       switch (region.mark) {
-        case "high": named = [spec.marks.high]; break;
-        case "middle": named = spec.marks.middle; break;
-        case "base": named = [spec.marks.base]; break;
-        case "legs": named = spec.marks.legs; break;
+        case "high":
+          named = [spec.marks.high];
+          break;
+        case "middle":
+          named = spec.marks.middle;
+          break;
+        case "base":
+          named = [spec.marks.base];
+          break;
+        case "legs":
+          named = spec.marks.legs;
+          break;
         case "any": return spec.segments.map(s => s.name);
-        default: { const never: never = region.mark; throw new Error(`unknown mark ${never}`); }
+        default: {
+          const never: never = region.mark;
+          throw new Error(`unknown mark ${never}`);
+        }
       }
       break;
-    default: { const never: never = region; throw new Error(`unknown region ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = region;
+      throw new Error(`unknown region ${JSON.stringify(never)}`);
+    }
   }
   return spec.segments.filter(s => named.includes(s.name)).map(s => s.name);
 }

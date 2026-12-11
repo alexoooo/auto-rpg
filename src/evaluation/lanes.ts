@@ -37,19 +37,34 @@ interface LaneOptions<J, A> {
  * takes its next job once its worker is made, so the lanes whose workers came play while the others
  * wait, and the waits are given up once no job is left for them.
  */
-export async function runLanes<J, A>(jobs: readonly J[], { lanes, spawn, minutes, onAnswer, onLost, stop }: LaneOptions<J, A>): Promise<void> {
+export async function runLanes<J, A>(
+  jobs: readonly J[],
+  { lanes, spawn, minutes, onAnswer, onLost, stop }: LaneOptions<J, A>,
+): Promise<void> {
   if (!Number.isSafeInteger(lanes) || lanes < 1) throw new Error("worker lanes must be a positive integer");
   if (!Number.isFinite(minutes) || minutes <= 0) throw new Error("a worker timeout must be positive");
-  let next = 0, failed = false, failure: unknown;
-  const cancel = new Set<() => void>(), unwanted = new AbortController();
+  let next = 0;
+  let failed = false;
+  let failure: unknown;
+  const cancel = new Set<() => void>();
+  const unwanted = new AbortController();
   const fail = (error: unknown) => {
-    if (!failed) { failed = true; failure = error; }
+    if (!failed) {
+      failed = true;
+      failure = error;
+    }
     for (const stopLane of cancel) stopLane();
   };
   const lane = async (): Promise<void> => {
     let settle: ((outcome: { answer: A } | { lost: string } | null) => void) | null = null;
-    let early: string | null = null, worker: Lane<J> | null = null, generation = 0;
-    const finish = (outcome: { answer: A } | { lost: string } | null) => { const done = settle; settle = null; done?.(outcome); };
+    let early: string | null = null;
+    let worker: Lane<J> | null = null;
+    let generation = 0;
+    const finish = (outcome: { answer: A } | { lost: string } | null) => {
+      const done = settle;
+      settle = null;
+      done?.(outcome);
+    };
     const listening = (): Listen<A> => {
       const born = ++generation;
       return {
@@ -66,30 +81,55 @@ export async function runLanes<J, A>(jobs: readonly J[], { lanes, spawn, minutes
       while (!failed && next < jobs.length && !stop?.()) {
         if (!worker) {
           early = null;
-          try { worker = await spawn(listening(), unwanted.signal); } catch (error) { if (unwanted.signal.aborted) return; throw error; }
+          try {
+            worker = await spawn(listening(), unwanted.signal);
+          } catch (error) {
+            if (unwanted.signal.aborted) return;
+            throw error;
+          }
           continue;
         }
-        const job = jobs[next++]!, current = worker;
+        const job = jobs[next++]!;
+        const current = worker;
         if (next === jobs.length) unwanted.abort();
-        let timer: ReturnType<typeof setTimeout> | undefined;
+        // The job's timer, as `clearTimeout` takes it: a Node timer or a page's number.
+        let timer: Parameters<typeof clearTimeout>[0];
         let outcome: { answer: A } | { lost: string } | null;
         try {
           outcome = await new Promise<{ answer: A } | { lost: string } | null>((resolve, reject) => {
             settle = resolve;
-            if (early !== null) { finish({ lost: early }); return; }
+            if (early !== null) {
+              finish({ lost: early });
+              return;
+            }
             timer = setTimeout(() => finish({ lost: `no answer in ${minutes} min` }), minutes * 60_000);
-            try { current.post(job); } catch (error) { settle = null; reject(error); }
+            try {
+              current.post(job);
+            } catch (error) {
+              settle = null;
+              reject(error);
+            }
           });
-        } finally { clearTimeout(timer); settle = null; }
+        } finally {
+          clearTimeout(timer);
+          settle = null;
+        }
         if (outcome === null) return;
         if ("answer" in outcome) onAnswer(job, outcome.answer);
-        else { worker = null; generation++; current.terminate(); onLost(job, outcome.lost); }
+        else {
+          worker = null;
+          generation++;
+          current.terminate();
+          onLost(job, outcome.lost);
+        }
       }
     } catch (error) {
       fail(error);
       throw error;
     } finally {
-      cancel.delete(abort); generation++; unwanted.abort();
+      cancel.delete(abort);
+      generation++;
+      unwanted.abort();
       try { worker?.terminate(); } catch (error) { fail(error); }
     }
   };

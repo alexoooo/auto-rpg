@@ -42,11 +42,18 @@ export type PredictorTables = Readonly<Partial<Record<ActTable, readonly Predict
 export function predicted(tables: PredictorTables): OutcomeModel {
   return {
     act(table, asked) {
-      const limb = asked.limb ?? null, predictor = tables[table]?.find((one) => one.skill === asked.skill && (limb === null ? one.limbs.length === 0 : one.limbs.includes(limb)));
+      const limb = asked.limb ?? null;
+      const predictor = tables[table]?.find((one) =>
+        one.skill === asked.skill && (limb === null ? one.limbs.length === 0 : one.limbs.includes(limb)));
       if (!predictor) return null;
-      const readings = remembered((spec: BodySpec) => remembered((struck: BodySpec | null) => remembered((own: string) => remembered((target: string) =>
-        predictedReading(predictor, spec, struck, { own, target }, asked, limb)))));
-      return { stale: staleOf(predictor, asked), reading: (struck, spec, postures = STANDING) => readings(spec)(struck)(postures.own)(postures.target) };
+      const readings = remembered((spec: BodySpec) =>
+        remembered((struck: BodySpec | null) =>
+          remembered((own: string) =>
+            remembered((target: string) => predictedReading(predictor, spec, struck, { own, target }, asked, limb)))));
+      return {
+        stale: staleOf(predictor, asked),
+        reading: (struck, spec, postures = STANDING) => readings(spec)(struck)(postures.own)(postures.target),
+      };
     },
   };
 }
@@ -65,10 +72,14 @@ export function atExit(model: OutcomeModel): OutcomeModel {
         stale: act.stale,
         reading(struck, spec, postures) {
           const reading = act.reading(struck, spec, postures);
-          return reading && Object.create(reading, { expect: { value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
-            const expected = reading.expect(at, body);
-            return expected && { ...expected, recovers: 0 };
-          } } }) as ProfileReading;
+          return reading && Object.create(reading, {
+            expect: {
+              value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
+                const expected = reading.expect(at, body);
+                return expected && { ...expected, recovers: 0 };
+              },
+            },
+          }) as ProfileReading;
         },
       };
     },
@@ -89,10 +100,15 @@ export function ownSteps(model: OutcomeModel): OutcomeModel {
         stale: act.stale,
         reading(struck, spec, postures) {
           const reading = act.reading(struck, spec, postures);
-          return reading && Object.create(reading, { expect: { value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
-            const expected = reading.expect(at, body), own = expected?.exit?.own;
-            return own === undefined ? expected : { ...expected!, exit: { ...expected!.exit, stays: 0, moved: own } };
-          } } }) as ProfileReading;
+          return reading && Object.create(reading, {
+            expect: {
+              value: (at: Parameters<ProfileReading["expect"]>[0], body: BodySpec | null) => {
+                const expected = reading.expect(at, body);
+                const own = expected?.exit?.own;
+                return own === undefined ? expected : { ...expected!, exit: { ...expected!.exit, stays: 0, moved: own } };
+              },
+            },
+          }) as ProfileReading;
         },
       };
     },

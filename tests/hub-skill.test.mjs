@@ -15,7 +15,9 @@ import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
 import { stanceFeet } from "../src/control/support.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
+import { FIRST_RUNS, foretold, judge, saidOf, skillStep, skillTasks } from "../src/app/hub/skill-task.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -53,18 +55,18 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0, withActors = [], helds = [];
-    const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, held = [] } = {}) => {
-      looks++; withActors.push(withActor); helds.push(held);
+    let looks = 0, withActors = [], besides = [];
+    const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, beside = [] } = {}) => {
+      looks++; withActors.push(withActor); besides.push(beside);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
-      const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(held.length ? { count, held } : count)).digest("hex").slice(0, 12);
+      const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(beside.length ? { count, beside } : count)).digest("hex").slice(0, 12);
       const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
       // Its one strip draws what it counts with its actor off, on the walk held: a learned actor moves no frame of it.
       const { actor: _, ...drawn } = count;
-      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(held.length ? { drawn, held } : drawn));
+      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(beside.length ? { drawn, beside } : drawn));
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
@@ -189,8 +191,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     const [lookedBefore, foughtBefore] = [looks, fightsRead];
     ok(hub.with(id, { by: agent, with: ["stance-walk/strides"], note: "upright's arms swing on a person's walk" }));
     await settled();
-    assert.deepEqual([looks - lookedBefore, helds.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/strides"], 0, "look", ["stance-walk/strides"]],
-      "its code is looked at again with the walk held, a look of its own to judge; its fighters hold its variation alone, so its fights, an hour of them, are not read again");
+    assert.deepEqual([looks - lookedBefore, besides.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/strides"], 0, "look", ["stance-walk/strides"]],
+      "its code is looked at again with the walk beside it, a look of its own to judge; its fighters hold its variation alone, so its fights, an hour of them, are not read again");
     await verdict("a kick on strides");
     assert.equal(step(), "change", "and it is worked on from there, every look of it with the walk held");
     await change("src/skill.json", skill(1, 0, 0.05), "a worse one");
@@ -672,12 +674,12 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
 test("each strike a bout keeps says how its striker stood as it began", () => {
   const spec = modelSpec("man"), foot = (side) => stanceFeet(spec).find((one) => one.side === side).end.segment;
   const duelist = (id, z) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } },
-    body: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, stance: { centre: { x: 0, y: 0.95, z }, ends: {} },
-      segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: z + 0.3 } }, [foot("right")]: { position: { x: -0.1, y: 0.05, z } } } } } });
+    body: { commanded: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, stance: { centre: { x: 0, y: 0.95, z }, ends: {} },
+      segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: z + 0.3 } }, [foot("right")]: { position: { x: -0.1, y: 0.05, z } } } } } } });
   const duel = { duelists: { left: duelist("a", 0), right: duelist("b", 3) }, clock: 0, blows: [], verdict: null }, lapses = watchLapses(duel);
   duel.clock = 0.1; lapses.take();
   // It sinks as it throws: what is kept is how it stood as the strike began.
-  duel.duelists.left.body.view.stance.centre.y = 0.8;
+  duel.duelists.left.body.commanded.view.stance.centre.y = 0.8;
   duel.clock = 0.3;
   duel.duelists.left.minded.report.ended = [{ sequence: 0, target: { kind: "body" }, began: 0.1, ended: 0.3, action: "straight-punch/moving", effector: "hand.right", ending: { kind: "landed" }, committed: true }];
   lapses.take();

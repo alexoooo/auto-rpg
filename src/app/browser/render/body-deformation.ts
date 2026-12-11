@@ -10,12 +10,13 @@ export function skinReference(built: DrawnBody, name: string): Matrix {
   const { model } = built.spec;
   if (!isBodyModel(model)) throw new Error(`a skin is referenced to a model's body, not ${model}'s`);
   const source = modelSpec(model).segments.find(s => s.name === name)!;
-  const target = built.segments.get(name)!.spec, frame = frameOf(source);
+  const target = built.segments.get(name)!.spec;
+  const frame = frameOf(source);
   const reference = Matrix.Compose(Vector3.One(), Quaternion.RotationQuaternionFromAxis(
     Vector3.FromArray(frame.x), Vector3.FromArray(frame.y), Vector3.FromArray(frame.z)), Vector3.FromArray(frame.origin));
   if (source === target) return Matrix.Invert(reference);
-  const from = localShapeBounds(source, source.configurations?.shapes[source.configurations.initial] ?? source.shape),
-    to = localShapeBounds(target, target.configurations?.shapes[target.configurations.initial] ?? target.shape);
+  const from = localShapeBounds(source, source.configurations?.shapes[source.configurations.initial] ?? source.shape);
+  const to = localShapeBounds(target, target.configurations?.shapes[target.configurations.initial] ?? target.shape);
   const factors = [0, 1, 2].map(i => i === 1
     ? distance(target.proximal.value, target.distal.value) / distance(source.proximal.value, source.distal.value)
     : (to.max[i]! - to.min[i]!) / (from.max[i]! - from.min[i]!));

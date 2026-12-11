@@ -55,7 +55,12 @@ function strikeReady(at: Vec3, target: Vec3, velocity: Vec3, near: number, slow:
 
 /** Start a finite path from the measured endpoint motion. */
 export function strikeTransition(state: StrikeCycleState, phase: StrikeCycleState["phase"], velocity: Vec3): void {
-  state.impact = null; state.phase = phase; state.time = 0; state.ready = 0; state.sequence++; state.velocity = velocity;
+  state.impact = null;
+  state.phase = phase;
+  state.time = 0;
+  state.ready = 0;
+  state.sequence++;
+  state.velocity = velocity;
 }
 
 /** Chamber, committed stroke, bounded intended contact and verified withdrawal for any effector. */
@@ -69,9 +74,16 @@ export function advanceStrike(state: StrikeCycleState, motion: Motion, limits: S
     case "chamber":
       if (!motion.requested) strikeTransition(state, "return", motion.velocity);
       else {
-        state.ready = motion.prepared && motion.supported && strikeReady(motion.at, motion.chamber, motion.velocity, limits.near, limits.slow) ? state.ready + dt : 0;
-        if (state.ready >= limits.hold) { strikeTransition(state, "swing", motion.velocity); event = STRIKE_EVENT.launch; }
-        else if (state.time >= limits.prepareLimit) { event = STRIKE_EVENT.failed; strikeTransition(state, "return", motion.velocity); }
+        state.ready = motion.prepared && motion.supported
+          && strikeReady(motion.at, motion.chamber, motion.velocity, limits.near, limits.slow) ? state.ready + dt : 0;
+        if (state.ready >= limits.hold) {
+          strikeTransition(state, "swing", motion.velocity);
+          event = STRIKE_EVENT.launch;
+        }
+        else if (state.time >= limits.prepareLimit) {
+          event = STRIKE_EVENT.failed;
+          strikeTransition(state, "return", motion.velocity);
+        }
       }
       break;
     case "swing": {
@@ -79,21 +91,40 @@ export function advanceStrike(state: StrikeCycleState, motion: Motion, limits: S
       if (impact && state.impact) {
         state.impact.elapsed += dt;
         const failed = motion.down || !motion.supported || !motion.requested || (motion.touching && (!motion.intended || !motion.aligned));
-        if (failed || motion.complete || state.impact.elapsed >= impact.impactSeconds || impact.impactTravel !== undefined && distance(state.impact.origin) >= impact.impactTravel) {
-          event = STRIKE_EVENT.thrown | (failed ? STRIKE_EVENT.aborted : 0); strikeTransition(state, "return", motion.velocity);
+        if (failed || motion.complete || state.impact.elapsed >= impact.impactSeconds
+          || impact.impactTravel !== undefined && distance(state.impact.origin) >= impact.impactTravel) {
+          event = STRIKE_EVENT.thrown | (failed ? STRIKE_EVENT.aborted : 0);
+          strikeTransition(state, "return", motion.velocity);
         }
-      } else if (motion.complete) { event = STRIKE_EVENT.thrown; strikeTransition(state, "return", motion.velocity);
-      } else if (impact && motion.touching && !state.touching && motion.closing !== false && !motion.down && motion.supported && motion.requested
-        && impact.impactSeconds > 0 && (impact.impactTravel === undefined || impact.impactTravel > 0) && motion.intended) {
+      } else if (motion.complete) {
+        event = STRIKE_EVENT.thrown;
+        strikeTransition(state, "return", motion.velocity);
+      } else if (impact && motion.touching && !state.touching && motion.closing !== false && !motion.down && motion.supported
+        && motion.requested && impact.impactSeconds > 0 && (impact.impactTravel === undefined || impact.impactTravel > 0)
+        && motion.intended) {
         const unit = hypot(...motion.contactVelocity);
         if (motion.aligned && unit > 0) {
-          state.impact = { origin: [...motion.at], finish: motion.at.map((v, k) => v + motion.contactVelocity[k]! / unit * (impact.impactTravel ?? 0)) as unknown as Vec3, elapsed: 0 };
-          state.sequence++; state.velocity = motion.velocity; event = STRIKE_EVENT.admitted;
-        } else { event = STRIKE_EVENT.thrown | STRIKE_EVENT.aborted; strikeTransition(state, "return", motion.velocity); }
-      } else if (!motion.requested || (impact && (motion.down || !motion.supported)) || (motion.touching && !state.touching && !pendingClosing)
-        || state.time >= motion.seconds + limits.followSeconds) {
+          state.impact = {
+            origin: [...motion.at],
+            finish: [
+              motion.at[0] + motion.contactVelocity[0] / unit * (impact.impactTravel ?? 0),
+              motion.at[1] + motion.contactVelocity[1] / unit * (impact.impactTravel ?? 0),
+              motion.at[2] + motion.contactVelocity[2] / unit * (impact.impactTravel ?? 0),
+            ],
+            elapsed: 0,
+          };
+          state.sequence++;
+          state.velocity = motion.velocity;
+          event = STRIKE_EVENT.admitted;
+        } else {
+          event = STRIKE_EVENT.thrown | STRIKE_EVENT.aborted;
+          strikeTransition(state, "return", motion.velocity);
+        }
+      } else if (!motion.requested || (impact && (motion.down || !motion.supported))
+        || (motion.touching && !state.touching && !pendingClosing) || state.time >= motion.seconds + limits.followSeconds) {
         event = STRIKE_EVENT.thrown | (impact && (motion.down || !motion.supported || !motion.requested
-          || motion.touching && !state.touching && !pendingClosing) ? STRIKE_EVENT.aborted : 0); strikeTransition(state, "return", motion.velocity);
+          || motion.touching && !state.touching && !pendingClosing) ? STRIKE_EVENT.aborted : 0);
+        strikeTransition(state, "return", motion.velocity);
       }
       break;
     }
@@ -101,11 +132,15 @@ export function advanceStrike(state: StrikeCycleState, motion: Motion, limits: S
       state.ready = !motion.down && motion.released !== false
         && strikeReady(motion.at, motion.home, motion.velocity, limits.returnNear ?? limits.near, limits.slow) ? state.ready + dt : 0;
       if (state.ready >= limits.hold || state.time >= limits.returnLimit) {
-        event = STRIKE_EVENT.finished | (state.ready >= limits.hold ? STRIKE_EVENT.returned : STRIKE_EVENT.failed); state.phase = null;
+        event = STRIKE_EVENT.finished | (state.ready >= limits.hold ? STRIKE_EVENT.returned : STRIKE_EVENT.failed);
+        state.phase = null;
       }
       break;
     case null: break;
-    default: { const never: never = state.phase; throw new Error(`unknown strike phase ${never}`); }
+    default: {
+      const never: never = state.phase;
+      throw new Error(`unknown strike phase ${never}`);
+    }
   }
   state.touching = motion.touching && !pendingClosing;
   return event;

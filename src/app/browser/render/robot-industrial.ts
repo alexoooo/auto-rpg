@@ -12,7 +12,10 @@ export const industrialRobot: RobotDesign = {
   build({ name, segment, c, size, length, front, add, plate, bearing }) {
     const design = { taper: .90, coverage: .84, bevel: .12 };
     if (name === "head") {
-      const w = size.x * .85, h = length * .72, d = size.z * .72, at = new Vector3(0, length * .57, 0);
+      const w = size.x * .85;
+      const h = length * .72;
+      const d = size.z * .72;
+      const at = new Vector3(0, length * .57, 0);
       bearing(new Vector3(0, length * .1, 0), w * .25, length * .22, "y", "frame");
       plate("plate", w, h, d, at, design.taper);
       bearing(at, h * .22, w * 1.03);
@@ -20,7 +23,9 @@ export const industrialRobot: RobotDesign = {
       bearing(at.add(new Vector3(0, .015, d * .60)), w * .18, d * .025, "z", "light");
       plate("edge", w * .50, h * .12, d * .09, at.add(new Vector3(0, -h * .28, d * .51)));
     } else if (name.endsWith("Trunk")) {
-      const w = size.x * .86, h = length * .84, d = size.z * .80;
+      const w = size.x * .86;
+      const h = length * .84;
+      const d = size.z * .80;
       plate("frame", w * .52, length * 1.04, d * .62, new Vector3(0, length * .5, c.z));
       for (const side of [-1, 1]) bearing(new Vector3(side * w * .21, length * .50, c.z), w * .055, length * .97, "y");
       add("plate", housing(w, h, d, design.bevel, design.taper), c,
@@ -45,7 +50,8 @@ export const industrialRobot: RobotDesign = {
       for (let i = 0; i < 3; i++) plate("edge", size.x * .80, size.y * .045, size.z * .04,
         c.add(new Vector3(0, size.y * (.13 + .10 * i), -size.z * .47)));
     } else if (name.startsWith("hand.")) {
-      const hand = name.endsWith("right") ? "right" : "left", { knuckles: k, across } = handLandmarks(segment);
+      const hand = name.endsWith("right") ? "right" : "left";
+      const { knuckles: k, across } = handLandmarks(segment);
       const halfWidth = across * 1.20;
       const radius = segment.spec.shape.kind === "capsule" ? segment.spec.shape.radius.value : size.z / 2;
       plate("plate", halfWidth * 2.2, k.y * .78, radius * 1.5, new Vector3(k.x, k.y * .51, k.z));

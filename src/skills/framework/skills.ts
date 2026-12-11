@@ -36,7 +36,10 @@ export interface Skills extends Skill {
 
 /** **What a mind reads of its legs** (`Skills.legs`): how fast they can go. */
 export interface SkillsLegs {
-  /** What the legs were measured to hold with this body, as they go now (`Locomotion.envelope`): their fastest walk, and their turns; null where they state none. */
+  /**
+   * What the legs were measured to hold with this body, as they go now (`Locomotion.envelope`):
+   * their fastest walk, and their turns; null where they state none.
+   */
   readonly envelope: StanceEnvelope | null;
   /** The limits the legs walk by going by `gait` (`Locomotion.limitsOf`); null where they have no such gait. */
   limitsOf(gait: GaitName): GaitLimits | null;
@@ -59,7 +62,10 @@ export interface SkillsNavigation {
 export interface SkillsActions {
   /** The actions the body has (`KitEntry`). */
   readonly kit: readonly KitEntry[];
-  /** Its choices as the last step left the body (`menuOf`), from a stance with no walk; reading it changes nothing of the skills: its aims keep nothing they find (`keepingNothing`). */
+  /**
+   * Its choices as the last step left the body (`menuOf`), from a stance with no walk; reading it
+   * changes nothing of the skills: its aims keep nothing they find (`keepingNothing`).
+   */
   menu(): readonly MenuEntry[];
   /** A new id for an action a mind is about to ask (`Intent.actions`). */
   instance(): number;

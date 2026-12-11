@@ -25,14 +25,17 @@ export interface BodyShapes {
 function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: Scene): Mesh {
   switch (shape.kind) {
     case "capsule": {
-      const r = shape.radius.value, span = sub(shape.to.value, shape.from.value);
+      const r = shape.radius.value;
+      const span = sub(shape.to.value, shape.from.value);
       if (length(span) === 0) {
         const mesh = MeshBuilder.CreateSphere(name, { diameter: 2 * r, segments: 16 }, scene);
         mesh.position = Vector3.FromArray(localPoint(frame, shape.from.value));
         return mesh;
       }
       const mesh = MeshBuilder.CreateCapsule(name, { radius: r, height: length(span) + 2 * r, tessellation: 16, subdivisions: 1 }, scene);
-      mesh.position = Vector3.FromArray(localPoint(frame, shape.from.value)).add(Vector3.FromArray(localPoint(frame, shape.to.value))).scaleInPlace(0.5);
+      const from = Vector3.FromArray(localPoint(frame, shape.from.value));
+      const to = Vector3.FromArray(localPoint(frame, shape.to.value));
+      mesh.position = from.add(to).scaleInPlace(0.5);
       // The capsule is built along its y; turn y onto the span, in the segment's coordinates.
       const along = normalize(localDirection(frame, span));
       const axis = Vector3.Cross(Vector3.Up(), new Vector3(...along));
@@ -58,7 +61,9 @@ function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: S
       // in both windings, so one of them faces out whatever the scene's handedness.
       const points = shape.points.map((p) => Vector3.FromArray(localPoint(frame, p.value)));
       const { faces, planes } = convexHull(points.map((p) => [p.x, p.y, p.z] as const));
-      const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+      const positions: number[] = [];
+      const normals: number[] = [];
+      const indices: number[] = [];
       faces.forEach((corners, f) => {
         for (const order of [[0, 1, 2], [0, 2, 1]]) {
           const at = positions.length / 3;
@@ -103,12 +108,13 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   const regionsOf = (segment: DrawnSegment, material: StandardMaterial): Mesh[] => segment.rigid.owners.flatMap((owner, k) => {
     if (owner.kind !== "region") return [];
     const region = shapeMesh(`${segment.node.name}.contact.${owner.region.name}`, segment.frame, segment.rigid.shapes[k]!, scene);
-    region.parent = segment.node; region.material = material;
+    region.parent = segment.node;
+    region.material = material;
     return [region];
   });
   const changing: { segment: DrawnSegment; mesh: Mesh; regions: Mesh[]; rigid: DrawnSegment["rigid"] }[] = [];
   for (const segment of built.segments.values()) {
-    // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it holds is `drawHeld`'s.
+    // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it carries is `drawCarried`'s.
     const mesh = shapeMesh(`${segment.node.name}.view`, segment.frame, segment.rigid.shapes[0]!, scene);
     mesh.parent = segment.node;
     const material = segment.spec.name.endsWith(".right") ? right : left;
@@ -132,7 +138,10 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
       item.mesh.rotationQuaternion = replacement.rotationQuaternion ? replacement.rotationQuaternion.clone() : Quaternion.Identity();
       replacement.dispose(false, false);
       // The regions drawn again, in `meshes` in place of the last, shown as the segment's own shape is.
-      for (const region of item.regions) { meshes.splice(meshes.indexOf(region), 1); region.dispose(false, false); }
+      for (const region of item.regions) {
+        meshes.splice(meshes.indexOf(region), 1);
+        region.dispose(false, false);
+      }
       item.regions = regionsOf(item.segment, item.mesh.material as StandardMaterial);
       for (const region of item.regions) region.setEnabled(item.mesh.isEnabled(false));
       meshes.push(...item.regions);
@@ -156,25 +165,25 @@ const METAL = new Color3(.62, .67, .72);
 
 /**
  * Draw what `built`'s hands hold, as the solver has it: each segment's rigid body is its own shape
- * with its natural regions and held items (`rigidOf`); held items and their regions are drawn here.
- * The skin has no mesh for a held item, so World shows these too.
+ * with its natural regions and carried items (`rigidOf`); carried items and their regions are drawn here.
+ * The skin has no mesh for a carried item, so World shows these too.
  */
-export function drawHeld(built: DrawnBody, scene: Scene): BodyShapes {
+export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
   const materials = new Map<string, StandardMaterial>();
   const meshes: Mesh[] = [];
   for (const segment of built.segments.values()) {
     segment.rigid.shapes.slice(1).forEach((shape, i) => {
       const owner = segment.rigid.owners[i + 1]!;
-      if (owner.kind !== "held" && owner.kind !== "held-region") return;
-      const substance = owner.held.item.substance;
+      if (owner.kind !== "carried" && owner.kind !== "carried-region") return;
+      const substance = owner.carried.item.substance;
       let material = materials.get(substance);
       if (!material) {
-        material = new StandardMaterial(`${built.spec.model}.view.held.${substance}`, scene);
+        material = new StandardMaterial(`${built.spec.model}.view.carried.${substance}`, scene);
         material.diffuseColor = substance === "metal" ? METAL : WOOD;
         material.specularColor = new Color3(SHAPE_TINT.sheen, SHAPE_TINT.sheen, SHAPE_TINT.sheen);
         materials.set(substance, material);
       }
-      const mesh = shapeMesh(`${segment.node.name}.held.${i}`, segment.frame, shape, scene);
+      const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
       mesh.parent = segment.node;
       mesh.material = material;
       meshes.push(mesh);

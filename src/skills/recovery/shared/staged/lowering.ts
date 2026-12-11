@@ -3,7 +3,7 @@ import { supportHeight } from "../../../../control/support-reference.ts";
 import type { Body, BodyView } from "../../../../control/body.ts";
 import { cos, sin } from "../../../../core/math/real.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, type LegsAsked, type LegsUnmet } from "../../../framework/skill.ts";
-import { heldBody, heldCommand, heldPushes } from "../held-body.ts";
+import { drivenBody, drivenCommand, drivenPushes } from "../driven-body.ts";
 import { stagedRise } from "./staged.ts";
 import { LOWERINGS, stageFaults } from "./stages.ts";
 import type { LegAdapterPart } from "../../../framework/leg-adapter.ts";
@@ -19,13 +19,14 @@ const FEET_UNMET: LegsUnmet = Object.freeze({ fields: fieldsOf(FIELD_BIT.feet), 
 const SETTLE = { seconds: 0.25, speed: 0.1 } as const;
 
 /** Whether `asked` names the same ends as `ends`, in any order. */
-const sameEnds = (asked: readonly string[], ends: readonly string[]): boolean => asked.length === ends.length && asked.every((end) => ends.includes(end));
+const sameEnds = (asked: readonly string[], ends: readonly string[]): boolean =>
+  asked.length === ends.length && asked.every((end) => ends.includes(end));
 
 /**
  * **Legs that bear on more than the feet**: `legs`, and, asked to bear on the ends a lowering of
  * `LOWERINGS` ends on (`Lowering`), that lowering: `legs` set the feet at its footing, and once the
  * body stands still there (`SETTLE`), its
- * stages are played on the body held whole (`heldBody`, `stagedRise`), every muscle pushed as they
+ * stages are played on the body driven whole (`drivenBody`, `stagedRise`), every muscle pushed as they
  * drive it, the arbiter keeping the pushes no action holds, its last stage held; the body is held
  * low there (`LegsDrive.held`). A lowering the body's spec cannot play is not offered. Asked any
  * other goal they are `legs` again; a lowering that fails (the player lets the body go slack)
@@ -35,9 +36,11 @@ const sameEnds = (asked: readonly string[], ends: readonly string[]): boolean =>
  */
 function lowering(body: Body, legs: Locomotion): Locomotion {
   if (body.view.standing === null) return legs;
-  const n = body.muscles.channels.length, spec = body.built.spec;
-  const command = heldCommand(n);
-  const held = heldBody(body, command), { own, control } = held;
+  const n = body.muscles.channels.length;
+  const spec = body.built.spec;
+  const command = drivenCommand(n);
+  const driven = drivenBody(body, command);
+  const { own, control } = driven;
   const playable = LOWERINGS.filter((one) => stageFaults(one.recipe, spec).length === 0);
   const players = playable.map((one) => stagedRise(own, body.view, one.recipe));
   const state = {
@@ -55,7 +58,7 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
     state.lowering = -1;
     legs.resume(view);
   };
-  const pushes = heldPushes(body.muscles, control.muscles);
+  const pushes = drivenPushes(body.muscles, control.muscles);
   return {
     state,
     supports: legs.supports,
@@ -91,7 +94,9 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
       }
       if (state.phase === "legs") {
         // Each foot's end set ahead of where its sole stands, along the way the legs face.
-        const h = legs.heading, x = sin(h), z = cos(h);
+        const h = legs.heading;
+        const x = sin(h);
+        const z = cos(h);
         for (const [end, ahead] of Object.entries(chosen.footing)) {
           const sole = view.stance.ends[end]?.middle;
           if (!sole) throw new Error(`a lowering sets ${end}, which is no foot`);
@@ -103,23 +108,30 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
       }
       if (state.phase === "placing") {
         const drive = legs.goal(view, { ...goal, walk: null, feet: undefined, footing: state.footing }, dt);
-        const v = view.stance.velocity, still = legs.placed && view.stance.phase === "stand" && v.x * v.x + v.y * v.y + v.z * v.z < SETTLE.speed * SETTLE.speed;
+        const v = view.stance.velocity;
+        const still = legs.placed && view.stance.phase === "stand" && v.x * v.x + v.y * v.y + v.z * v.z < SETTLE.speed * SETTLE.speed;
         state.still = still ? state.still + dt : 0;
         if (state.still + dt / 2 < SETTLE.seconds) return drive;
-        held.take();
+        driven.take();
         players[asked]!.beginRising();
         state.phase = "lowering";
       }
       const player = players[asked]!;
-      held.reset();
+      driven.reset();
       player.step(view.senses, control, dt);
       if (player.state.phase !== "rise") {
         state.phase = "failed";
         legs.resume(view);
         return legs.goal(view, { ...goal, feet: undefined }, dt);
       }
-      return { kind: "drive", posture: {}, pushes: pushes(), configurations: command.configurations, held: chosen.rests * supportHeight(view),
-        ...(command.assistAsked ? { assist: command.assist } : {}) };
+      return {
+        kind: "drive",
+        posture: {},
+        pushes: pushes(),
+        configurations: command.configurations,
+        held: chosen.rests * supportHeight(view),
+        ...(command.assistAsked ? { assist: command.assist } : {}),
+      };
     },
   };
 }

@@ -4,7 +4,7 @@ import type { BodySpec } from "./spec/body.ts";
 import type { ObjectSense, SolidSense } from "./object-senses.ts";
 /**
  * **What a mind is told of the world**, each control step, as the last solver step left it. A
- * mind's own body is not here: it has that whole (`OwnBody`, `mind.ts`). Everything it knows of
+ * mind's own body is not here: it has that whole (`OwnBody`). Everything it knows of
  * another body is in `others`, and nothing of another mind is: not its memory, its command or
  * its orders.
  */
@@ -99,20 +99,46 @@ export const OFF_BODY = -2;
 /** A segment's sense as its shower writes it. */
 type ShownSegment = { -readonly [K in keyof SegmentSense]: SegmentSense[K] };
 
+/** **The segments a body is shown by** (`shownSegments`): a sense for each segment, and the map of those still on the body. */
+export interface ShownSegments {
+  /** A sense for each segment, made once, in the order of the names. */
+  readonly all: ShownSegment[];
+  /** Says whether the i-th segment is on the body `now`. */
+  mark(i: number, now: boolean): void;
+  /** The senses of the segments still on the body, by name, in the same order: made again only where a mark has changed it. */
+  settle(): ReadonlyMap<string, SegmentSense>;
+}
+
 /**
  * **The segments a body is shown by**: a sense for each of `names`, made once (`all`), and the map
  * of those still on the body in the same order; `mark` says whether the i-th is on, and `settle`
  * gives the map, made again only where a mark has changed it.
  */
-export function shownSegments(names: readonly string[]) {
-  const all = names.map((name): [string, ShownSegment] => [name, { position: new Vector3(), rotation: new Quaternion(), centre: new Vector3(), velocity: new Vector3(), spin: new Vector3() }]);
+export function shownSegments(names: readonly string[]): ShownSegments {
+  const all = names.map((name): [string, ShownSegment] => [name, {
+    position: new Vector3(),
+    rotation: new Quaternion(),
+    centre: new Vector3(),
+    velocity: new Vector3(),
+    spin: new Vector3(),
+  }]);
   const on = new Uint8Array(all.length).fill(1);
-  let map: ReadonlyMap<string, SegmentSense> = new Map(all), moved = false;
+  let map: ReadonlyMap<string, SegmentSense> = new Map(all);
+  let moved = false;
   return {
     all: all.map(([, sense]) => sense),
-    mark(i: number, now: boolean): void { const next = now ? 1 : 0; if (on[i] !== next) { on[i] = next; moved = true; } },
+    mark(i: number, now: boolean): void {
+      const next = now ? 1 : 0;
+      if (on[i] !== next) {
+        on[i] = next;
+        moved = true;
+      }
+    },
     settle(): ReadonlyMap<string, SegmentSense> {
-      if (moved) { map = new Map(all.filter((_, i) => on[i] === 1)); moved = false; }
+      if (moved) {
+        map = new Map(all.filter((_, i) => on[i] === 1));
+        moved = false;
+      }
       return map;
     },
   };
@@ -121,7 +147,10 @@ export function shownSegments(names: readonly string[]) {
 /** A body's reaction time unless its character sets another (`AttributeSpec.reaction`): every body's, in every family. */
 export const REACTION = sourced(0.15, "s", "reaction-time", "every other body seen 0.15 s late");
 
-/** How many whole steps late a body of `spec` sees every other body in a world stepping `hz` times a second: its reaction time (`AttributeSpec.reaction`), to the nearest step. */
+/**
+ * How many whole steps late a body of `spec` sees every other body in a world stepping `hz` times a
+ * second: its reaction time (`AttributeSpec.reaction`), to the nearest step.
+ */
 export function reactionSteps(spec: BodySpec, hz: number): number {
   return Math.round(spec.attributes.reaction.value * hz);
 }

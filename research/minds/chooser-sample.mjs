@@ -30,27 +30,30 @@ registerHooks({ load(url, context, next) {
   let source = (typeof result.source === "string" ? result.source : new TextDecoder().decode(result.source)).replaceAll("\r\n", "\n");
   observed = true;
   if (values.rows) {
-    source = insert(source, "  const appraiseAt =", "  let offers = [], blocked = [];\n");
-    source = insert(source, "    state.offers = [];", "    offers = []; blocked = [];\n");
-    source = source.replace("if (!onOffer(choice, now)) continue;", `const entry = choice.entry(now);
-          if (entry.kind !== "ready") {
-            if (choice.kind === "strike") blocked.push([choice.name, k, entry.reason ?? entry.kind]);
-            continue;
-          }`);
-    source = insert(source, "          if (!offer) continue;", `
-          offers.push({index:i, target:k, name:choice.name, kind:choice.kind, aim:choice.targets?.[k] ?? "",
-            claims:choice.claims.map(c=>c.kind+"/"+c.name), open:!!choice.open, rest:!!choice.rest,
-            worth:offer?.worth ?? null, letGo:offer?.letGo ?? null, free:free(i)});
+    // The offers and the blocked strikes of the pricing under way are kept on the selection, under names of the sample's own.
+    source = insert(source, "    this.state.offers = [];", "    this.sampleOffers = []; this.sampleBlocked = [];\n");
+    const entryCheck = "if (!this.offered(i, now, k)) continue;";
+    if (source.split(entryCheck).length !== 2) throw Error("chooser sample hook could not locate " + entryCheck);
+    source = source.replace(entryCheck, `const entry = choice.entry(now, k);
+        this.records[i].claims = entry.claims;
+        if (entry.readiness.kind !== "ready") {
+          if (choice.kind === "strike") this.sampleBlocked.push([choice.name(k), k, entry.readiness.reason ?? entry.readiness.kind]);
+          continue;
+        }`);
+    source = insert(source, "        if (!offer) continue;", `
+        this.sampleOffers.push({index:i, target:k, name:choice.name(k), kind:choice.kind, aim:choice.targets[k] ?? "",
+          claims:this.records[i].claims.map(c=>c.kind+"/"+c.name), open:choice.open, rest:choice.rest,
+          worth:offer?.worth ?? null, letGo:offer?.letGo ?? null, free:this.free(i)});
     `);
-    source = insert(source, "      for (const i of state.running) if (!chosen.includes(i))", `
-      const before = state.running.map(i=>({index:i, target:state.aims[i], since:state.since[i], status:choices[i].status(now)}));
+    source = insert(source, "    for (const i of state.running) if (!this.chosen.includes(i))", `
+    const before = state.running.map(i=>({index:i, target:state.aims[i], since:state.since[i], status:this.choices[i].status(now)}));
     `);
-    source = insert(source, "      return decided(at, true);", `
-      globalThis.__chooserRow(at, offers, before, chosen.map(i=>[i, Math.max(0,state.aims[i])]), blocked, chosen.map(i=>choices[i].name));
+    source = insert(source, "    return this.decided(at, true);", `
+    globalThis.__chooserRow(at, this.sampleOffers, before, this.chosen.map(i=>[i, this.runsAt(i)]), this.sampleBlocked, this.chosen.map(i=>this.choices[i].name(this.runsAt(i))));
     `);
   } else {
-    source = insert(source, "      if (state.decided === now.time)", "      const start = performance.now();\n");
-    source = source.replace("return decided(at, true);", "const decision = decided(at,true); globalThis.__chooserTime(performance.now()-start); return decision;");
+    source = insert(source, "    if (state.decided === now.time)", "    const start = performance.now();\n");
+    source = source.replace("return this.decided(at, true);", "const decision = this.decided(at,true); globalThis.__chooserTime(performance.now()-start); return decision;");
   }
   return { ...result, source };
 } });

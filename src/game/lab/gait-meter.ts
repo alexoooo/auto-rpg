@@ -43,11 +43,22 @@ interface GaitMeter {
 /** Meter `built`'s feet in `world` from now. */
 export function startGaitMeter(built: BuiltBody, world: World): GaitMeter {
   const feet = SIDES.map((side) => ({ side, segment: built.segments.get(`foot.${side}`)! }));
-  const state = { off: { left: 0, right: 0 } as Record<Side, number>, seconds: 0, double: 0, flight: 0, touchdowns: 0, stepped: 0, last: null as [number, number] | null };
+  const state = {
+    off: { left: 0, right: 0 } as Record<Side, number>,
+    seconds: 0,
+    double: 0,
+    flight: 0,
+    touchdowns: 0,
+    stepped: 0,
+    last: null as [number, number] | null,
+  };
   const hook = world.afterStep((dt) => {
     let down = 0;
     for (const { side, segment } of feet) {
-      if (!built.physics.contactsOf(segment.body).some((c) => groundContact(c, 0.5))) { state.off[side] += dt; continue; }
+      if (!built.physics.contactsOf(segment.body).some((c) => groundContact(c, 0.5))) {
+        state.off[side] += dt;
+        continue;
+      }
       down++;
       if (state.off[side] >= AIRBORNE) {
         const p = segment.pose.position;
@@ -63,8 +74,12 @@ export function startGaitMeter(built: BuiltBody, world: World): GaitMeter {
   });
   return {
     state, reading: () => ({
-      seconds: state.seconds, touchdowns: state.touchdowns, cadence: state.seconds > 0 ? state.touchdowns / state.seconds : 0, step: state.touchdowns > 1 ? state.stepped / (state.touchdowns - 1) : 0,
-      double: state.seconds > 0 ? state.double / state.seconds : 0, flight: state.seconds > 0 ? state.flight / state.seconds : 0,
+      seconds: state.seconds,
+      touchdowns: state.touchdowns,
+      cadence: state.seconds > 0 ? state.touchdowns / state.seconds : 0,
+      step: state.touchdowns > 1 ? state.stepped / (state.touchdowns - 1) : 0,
+      double: state.seconds > 0 ? state.double / state.seconds : 0,
+      flight: state.seconds > 0 ? state.flight / state.seconds : 0,
     }),
     dispose: () => hook.dispose(),
   };

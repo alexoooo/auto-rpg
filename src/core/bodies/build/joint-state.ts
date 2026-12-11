@@ -51,7 +51,9 @@ export function relativeRotationToRef(joint: ReadJoint, out: Quaternion): Quater
  * the axes it turns about.
  */
 export function anglesOf(rotation: Quaternion, axes: ReadJoint["axes"], out: [number, number, number]): [number, number, number] {
-  const flip = rotation.w < 0 ? -1 : 1, v = scratch.x.set(rotation.x, rotation.y, rotation.z), w = flip * rotation.w;
+  const flip = rotation.w < 0 ? -1 : 1;
+  const v = scratch.x.set(rotation.x, rotation.y, rotation.z);
+  const w = flip * rotation.w;
   out[0] = 2 * atan2(flip * along(v, axes.x), w);
   out[1] = 2 * atan2(flip * along(v, axes.y), w);
   out[2] = 2 * atan2(flip * along(v, axes.z), w);
@@ -64,16 +66,26 @@ export function anglesOf(rotation: Quaternion, axes: ReadJoint["axes"], out: [nu
  * measure reads within a half turn) and are refused.
  */
 export function rotationOfToRef(axes: ReadJoint["axes"], a: number, b: number, c: number, out: Quaternion): Quaternion {
-  if (!(Math.abs(a) < Math.PI && Math.abs(b) < Math.PI && Math.abs(c) < Math.PI)) throw new Error(`angles (${a}, ${b}, ${c}) reach a half turn`);
+  if (!(Math.abs(a) < Math.PI && Math.abs(b) < Math.PI && Math.abs(c) < Math.PI)) {
+    throw new Error(`angles (${a}, ${b}, ${c}) reach a half turn`);
+  }
   const half = scratch.half;
-  half[0] = tan(a / 2); half[1] = tan(b / 2); half[2] = tan(c / 2);
+  half[0] = tan(a / 2);
+  half[1] = tan(b / 2);
+  half[2] = tan(c / 2);
   return rotationOfHalfTansToRef(axes, half, 0, out);
 }
 
 /** `rotationOfToRef` from the angles' half tangents, t_k = tan(a_k / 2), read from `half` at `at` on. */
 export function rotationOfHalfTansToRef(axes: ReadJoint["axes"], half: ArrayLike<number>, at: number, out: Quaternion): Quaternion {
-  const tx = half[at]!, ty = half[at + 1]!, tz = half[at + 2]!, w = 1 / Math.sqrt(1 + tx * tx + ty * ty + tz * tz);
-  const x = w * tx, y = w * ty, z = w * tz, { x: X, y: Y, z: Z } = axes;
+  const tx = half[at]!;
+  const ty = half[at + 1]!;
+  const tz = half[at + 2]!;
+  const w = 1 / Math.sqrt(1 + tx * tx + ty * ty + tz * tz);
+  const x = w * tx;
+  const y = w * ty;
+  const z = w * tz;
+  const { x: X, y: Y, z: Z } = axes;
   return out.copyFromFloats(x * X[0] + y * Y[0] + z * Z[0], x * X[1] + y * Y[1] + z * Z[1], x * X[2] + y * Y[2] + z * Z[2], w);
 }
 
@@ -84,9 +96,15 @@ export function rotationOfHalfTansToRef(axes: ReadJoint["axes"], half: ArrayLike
  * `rotationOfToRef` refuses them.
  */
 export function halfTansToRef(joint: JointKinematics, angles: readonly number[], out: Float64Array, at: number): Float64Array {
-  const a = engineAngle(joint, angles, 0), b = engineAngle(joint, angles, 1), c = engineAngle(joint, angles, 2);
-  if (!(Math.abs(a) < Math.PI && Math.abs(b) < Math.PI && Math.abs(c) < Math.PI)) throw new Error(`angles (${a}, ${b}, ${c}) reach a half turn`);
-  out[at] = tan(a / 2); out[at + 1] = tan(b / 2); out[at + 2] = tan(c / 2);
+  const a = engineAngle(joint, angles, 0);
+  const b = engineAngle(joint, angles, 1);
+  const c = engineAngle(joint, angles, 2);
+  if (!(Math.abs(a) < Math.PI && Math.abs(b) < Math.PI && Math.abs(c) < Math.PI)) {
+    throw new Error(`angles (${a}, ${b}, ${c}) reach a half turn`);
+  }
+  out[at] = tan(a / 2);
+  out[at + 1] = tan(b / 2);
+  out[at + 2] = tan(c / 2);
   return out;
 }
 
@@ -118,14 +136,19 @@ const abc: [number, number, number] = [0, 0, 0];
  */
 function turningToRef(joint: JointKinematics, angles: readonly number[], out: number[][]): number[][] {
   const half = scratch.half;
-  half[0] = halfTan(joint, angles, 0); half[1] = halfTan(joint, angles, 1); half[2] = halfTan(joint, angles, 2);
+  half[0] = halfTan(joint, angles, 0);
+  half[1] = halfTan(joint, angles, 1);
+  half[2] = halfTan(joint, angles, 2);
   return turningOfHalfTansToRef(joint, half, 0, out);
 }
 
 /** `turningToRef` from the half tangents of the joint's angles (`halfTansToRef`), read from `half` at `at` on. */
 export function turningOfHalfTansToRef(joint: JointKinematics, half: ArrayLike<number>, at: number, out: number[][]): number[][] {
-  const { dofs } = joint, count = dofs.length;
-  const x = half[at]!, y = half[at + 1]!, z = half[at + 2]!;
+  const { dofs } = joint;
+  const count = dofs.length;
+  const x = half[at]!;
+  const y = half[at + 1]!;
+  const z = half[at + 2]!;
   const w2 = 1 / (1 + x * x + y * y + z * z);
   out.length = count;
   for (let k = 0; k < count; k++) {
@@ -153,9 +176,13 @@ function halfTan(joint: JointKinematics, angles: readonly number[], k: number): 
  * locked axes, and of two turns about Z as its lock asks (`motionAxesToRef`).
  */
 export function ratesToRef(joint: ReadJoint, angles: readonly number[], speeds: readonly number[], out: number[]): number[] {
-  const { dofs } = joint, count = dofs.length;
-  const x = halfTan(joint, angles, 0), y = halfTan(joint, angles, 1), z = halfTan(joint, angles, 2);
-  const u0 = 0 < count ? dofs[0]!.sign * speeds[0]! : 0, u1 = 1 < count ? dofs[1]!.sign * speeds[1]! : 0;
+  const { dofs } = joint;
+  const count = dofs.length;
+  const x = halfTan(joint, angles, 0);
+  const y = halfTan(joint, angles, 1);
+  const z = halfTan(joint, angles, 2);
+  const u0 = 0 < count ? dofs[0]!.sign * speeds[0]! : 0;
+  const u1 = 1 < count ? dofs[1]!.sign * speeds[1]! : 0;
   // Two freedoms: the lock on Z turns the child about Z too (`motionAxesToRef`).
   const u2 = count === 2 ? u1 * x - u0 * y : 2 < count ? dofs[2]!.sign * speeds[2]! : 0;
   out.length = count;
@@ -178,25 +205,41 @@ export function ratesToRef(joint: ReadJoint, angles: readonly number[], speeds: 
  * second's about Y + tan(a / 2) Z. As the angles turn, these axes lean along Z at rates whose sum
  * over the speeds cancels, so a joint's axes add nothing to the motion's bias (`dynamics.ts`).
  */
-export function motionAxesToRef(joint: JointKinematics, angles: readonly number[], out: [number, number, number][]): [number, number, number][] {
+export function motionAxesToRef(
+  joint: JointKinematics,
+  angles: readonly number[],
+  out: [number, number, number][],
+): [number, number, number][] {
   const half = scratch.half;
-  if (joint.dofs.length === 2) { half[0] = halfTan(joint, angles, 0); half[1] = halfTan(joint, angles, 1); }
+  if (joint.dofs.length === 2) {
+    half[0] = halfTan(joint, angles, 0);
+    half[1] = halfTan(joint, angles, 1);
+  }
   return motionAxesOfHalfTansToRef(joint, half, 0, out);
 }
 
 /** `motionAxesToRef` from the half tangents of the joint's angles (`halfTansToRef`), read from `half` at `at` on. */
-export function motionAxesOfHalfTansToRef(joint: JointKinematics, half: ArrayLike<number>, at: number, out: [number, number, number][]): [number, number, number][] {
+export function motionAxesOfHalfTansToRef(
+  joint: JointKinematics,
+  half: ArrayLike<number>,
+  at: number,
+  out: [number, number, number][],
+): [number, number, number][] {
   const { dofs, axes } = joint;
   out.length = dofs.length;
   if (dofs.length === 2) {
-    const leanX = -half[at + 1]!, leanY = half[at]!;
-    const sx = dofs[0]!.sign, sy = dofs[1]!.sign, Z = axes.z;
+    const leanX = -half[at + 1]!;
+    const leanY = half[at]!;
+    const sx = dofs[0]!.sign;
+    const sy = dofs[1]!.sign;
+    const Z = axes.z;
     setTo(out, 0, sx * (axes.x[0] + leanX * Z[0]), sx * (axes.x[1] + leanX * Z[1]), sx * (axes.x[2] + leanX * Z[2]));
     setTo(out, 1, sy * (axes.y[0] + leanY * Z[0]), sy * (axes.y[1] + leanY * Z[1]), sy * (axes.y[2] + leanY * Z[2]));
     return out;
   }
   for (let k = 0; k < dofs.length; k++) {
-    const a = k === 0 ? axes.x : k === 1 ? axes.y : axes.z, sign = dofs[k]!.sign;
+    const a = k === 0 ? axes.x : k === 1 ? axes.y : axes.z;
+    const sign = dofs[k]!.sign;
     setTo(out, k, a[0] * sign, a[1] * sign, a[2] * sign);
   }
   return out;
@@ -205,7 +248,9 @@ export function motionAxesOfHalfTansToRef(joint: JointKinematics, half: ArrayLik
 /** `out[k]` set to (x, y, z), made where it is missing. */
 function setTo(out: [number, number, number][], k: number, x: number, y: number, z: number): void {
   const v = (out[k] ??= [0, 0, 0]);
-  v[0] = x; v[1] = y; v[2] = z;
+  v[0] = x;
+  v[1] = y;
+  v[2] = z;
 }
 const along = (v: Vector3, a: Vec3): number => v.x * a[0] + v.y * a[1] + v.z * a[2];
 
@@ -235,7 +280,8 @@ export interface JointTracker {
  */
 export function jointTracker(joint: ReadJoint): JointTracker {
   const angles = jointAngles(joint, []);
-  const speeds = joint.dofs.map(() => 0), rates = joint.dofs.map(() => 0);
+  const speeds = joint.dofs.map(() => 0);
+  const rates = joint.dofs.map(() => 0);
   const turning = turningToRef(joint, angles, []);
   const axes = joint.dofs.map((dof, k) => signed([joint.axes.x, joint.axes.y, joint.axes.z][k]!, dof.sign));
   const tracker: JointTracker = {

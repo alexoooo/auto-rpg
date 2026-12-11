@@ -9,7 +9,7 @@ import type { FistPose } from "../../../core/bodies/human/fist.ts";
  * it, its phalanges as near it as they lie without sinking in, and the thumb's pad rests on it.
  * One pose for both hands; the script prints each finger's gaps to the haft.
  *
- * It is the wooden club's grip (`woodenClub`, an 18 mm haft), not a grip on anything held: the fit
+ * It is the wooden club's grip (`woodenClub`, an 18 mm haft), not a grip on anything carried: the fit
  * reads the haft's radius and place. The skin is a costume; the hand's collision shape and the
  * club's are the core's, whatever the fingers show.
  */

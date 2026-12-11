@@ -187,7 +187,7 @@ test("a run's rows refuse incomplete or conflicting cases", async () => {
  * One passing row satisfied a full run cell; null fault readings were dereferenced.
  */
 test("a table cell is valued only on every protocol case with none faulted", async () => {
-  const { keep, valueOf } = await import("../../src/evaluation/table/judge.ts");
+  const { JUDGES, valueOf } = await import("../../src/evaluation/table/judge.ts");
   const { caseName } = await import("../../src/evaluation/results.ts");
   const conditions = EVALUATIONS.locomotion.protocols.run.conditions.filter(condition => condition.model === "man"
     && condition.loadout.left === "empty" && condition.loadout.right === "empty");
@@ -195,7 +195,7 @@ test("a table cell is valued only on every protocol case with none faulted", asy
     && conditions.some(condition => condition.kind === "run-stop"), "the fixture reaches every run kind");
   const reading = { judge: "orders" }, names = conditions.map(caseName);
   assert.equal(new Set(names).size, names.length, "each condition has a name of its own");
-  const trials = conditions.map((condition, k) => ({ at: names[k], kept: keep(reading, { kind: condition.kind, fell: false, lost: 1, downFor: null }), outcome: null }));
+  const trials = conditions.map((condition, k) => ({ at: names[k], kept: JUDGES.orders.keep({ kind: condition.kind, fell: false, lost: 1, downFor: null }), outcome: null }));
   assert.equal(valueOf(reading, [trials[0]], names, 8).value, null, "one trial cannot value the cell");
   assert.equal(valueOf(reading, trials, names, 8).value, 1, "a trial of every case values it");
   const valued = valueOf(reading, [{ ...trials[0], kept: null }, ...trials.slice(1)], names, 8);
@@ -209,14 +209,14 @@ test("a table cell is valued only on every protocol case with none faulted", asy
  * trial's value no number, and the search ended on it two hours in.
  */
 test("a strike begun on its trial's last step is worth nothing, not a division by its cycle of no length", async () => {
-  const { keep, trialValue, FALL_PRICE } = await import("../../src/evaluation/table/judge.ts");
+  const { JUDGES, FALL_PRICE } = await import("../../src/evaluation/table/judge.ts");
   // The reading a search's candidate made: its punch begun at the trial's longest, abandoned there.
   const reading = { outcome: "abandoned", began: 30, ended: null, recovers: null, seconds: 30, taken: 0.0176, dealt: { head: 0.0009 }, down: false, hit: null };
-  const kept = keep({ judge: "strike" }, reading);
+  const kept = JUDGES.strike.keep(reading);
   assert.deepEqual(kept.slice(0, 2), [null, null], "an action of no length has no trade");
-  assert.equal(trialValue("strike", { kept, outcome: reading.outcome }, FALL_PRICE), 0);
-  const played = keep({ judge: "strike" }, { ...reading, began: 29.5 });
-  assert.ok(Math.abs(trialValue("strike", { kept: played, outcome: reading.outcome }, FALL_PRICE) - (0.0009 - 0.0176) / 0.5) < 1e-3, "half a second of it is its trade over that cycle");
+  assert.equal(JUDGES.strike.value(kept, reading.outcome, FALL_PRICE), 0);
+  const played = JUDGES.strike.keep({ ...reading, began: 29.5 });
+  assert.ok(Math.abs(JUDGES.strike.value(played, reading.outcome, FALL_PRICE) - (0.0009 - 0.0176) / 0.5) < 1e-3, "half a second of it is its trade over that cycle");
 });
 
 /**

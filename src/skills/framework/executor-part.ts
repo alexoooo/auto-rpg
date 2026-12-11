@@ -22,7 +22,8 @@ export interface ExecutorMaking {
 type ActionAimer = (view: BodyView, target: TargetRef, action: string, effector: string) => Aimed | null;
 
 /** The point `aim` aims at, or null: what an executor that drives at a point reads of it. */
-export const aimedPoint = (aim: ActionAimer): TargetResolver => (view, target, action, effector) => aim(view, target, action, effector)?.at ?? null;
+export const aimedPoint = (aim: ActionAimer): TargetResolver => (view, target, action, effector) =>
+  aim(view, target, action, effector)?.at ?? null;
 
 /**
  * **A kind of executor**: a part of role `executor` that owns its config's type, keys, defaults,
@@ -35,9 +36,15 @@ export interface ExecutorPart<C extends PartConfig = PartConfig> extends Part<C>
   readonly effectors: readonly string[];
   /** Whether it aims at a target: where it does, each Option that names it names its regions and its aim; where not, neither. */
   readonly aims: boolean;
-  /** What its blow meets a target with, as the rules read the contact (`Mechanism`): blunt where it says none. A drill reads a held item's blow against it. */
+  /**
+   * What its blow meets a target with, as the rules read the contact (`Mechanism`): blunt where it
+   * says none. A drill reads a carried item's blow against it.
+   */
   readonly meets?: Mechanism;
-  /** Whether it strikes with `effector` of `spec`, as it holds what it holds; with each of its `effectors` unless it says. A mind reads it to throw only the blows its body can (`limbsOf`). */
+  /**
+   * Whether it strikes with `effector` of `spec`, as it holds what it holds; with each of its
+   * `effectors` unless it says. A mind reads it to throw only the blows its body can (`limbsOf`).
+   */
   strikesWith?(spec: BodySpec, config: C, effector: string): boolean;
   /** How many blows an action of it throws; one unless it says. */
   blows?(config: C): number;

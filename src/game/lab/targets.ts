@@ -39,19 +39,23 @@ export interface Dummy {
  * `fighter` is what a blow watch takes (`Fighter`), on a side of its own.
  */
 export function hangDummy(world: World, spec: BodySpec, at: Vec3, rules: Rulebook): Dummy {
-  const { part, ball } = ballOf(spec), radius = ball.radius.value, built = buildBody(spec, world, { position: at });
-  const { body, pose: node, rigid } = built.segments.get(part)!, g = world.physics.gravity;
+  const { part, ball } = ballOf(spec);
+  const radius = ball.radius.value;
+  const built = buildBody(spec, world, { position: at });
+  const { body, pose: node, rigid } = built.segments.get(part)!;
+  const g = world.physics.gravity;
   const weight = new Vector3(-g[0] * rigid.mass, -g[1] * rigid.mass, -g[2] * rigid.mass);
-  const hold = (): void => body.applyForce(weight, node.position), hung = world.steps;
+  const hold = (): void => body.applyForce(weight, node.position);
+  const hung = world.steps;
   hold();
-  const held = world.beforeStep(() => {
+  const hanging = world.beforeStep(() => {
     if (world.steps !== hung) hold();
   });
   return {
     fighter: { id: "dummy", side: "dummy", built, pool: createPool(spec, rules) },
     centre: node.position, radius,
     dispose() {
-      held.dispose();
+      hanging.dispose();
       built.dispose();
     },
   };

@@ -12,7 +12,7 @@
  * minute of bout time, and the share of bouts that ended before any blow wounded. A count over one
  * bout is not a rate; the totals are read over all of them.
  *
- * - `--held` is what both sides' right hands hold (`HELD`): the club unless given.
+ * - `--held` is what both sides' right hands hold (`CARRIED`): the club unless given.
  * - `--never-off` plays under a sever blow no cut reaches: a cut cripples a limb and never takes
  *   it off.
  * - `--hand` plays with both hands' surfaces that many times as stiff, on both sides.
@@ -23,7 +23,7 @@
  *   ending decided would have gone on, and is counted apart.
  */
 import { parseArgs } from "node:util";
-import { HELD } from "../src/core/bodies/items/held.ts";
+import { CARRIED } from "../src/core/bodies/items/carried.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
 import { pairingsOf } from "../src/evaluation/match/cases.ts";
@@ -38,7 +38,7 @@ const { values } = parseArgs({ options: {
   unit: { type: "string" },
 } });
 const gaps = values.gaps.split(",").map(Number), floors = values.floors?.split(",").map(Number) ?? [];
-if (!HELD.includes(values.held)) throw new Error(`--held is one of ${HELD.join(", ")}, not ${values.held}`);
+if (!CARRIED.includes(values.held)) throw new Error(`--held is one of ${CARRIED.join(", ")}, not ${values.held}`);
 const experiment = {
   ...(values.held !== "club" ? { loadouts: { left: { left: "empty", right: values.held }, right: { left: "empty", right: values.held } } } : {}),
   ...(values["never-off"] || values.unit ? { rules: {

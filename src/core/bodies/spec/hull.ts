@@ -13,7 +13,7 @@ import { add, cross, dot, length, scale, sub } from "./vec.ts";
  * lying in a face or an edge; such a vertex's faces turn about fewer than three directions, so it
  * is dropped and the hull built again, until every vertex is a corner.
  */
-interface Hull {
+export interface Hull {
   /** Indices into the points of the hull's corners, ascending. */
   readonly vertices: readonly number[];
   /** Triangles of point indices, counter-clockwise seen from outside. */
@@ -86,7 +86,12 @@ function incremental(points: readonly Vec3[]): Hull | Refused {
     return { refused: "the points lie in a plane and bound no volume" };
   }
 
-  interface Face { readonly corners: readonly [number, number, number]; readonly normal: Vec3; readonly offset: number; alive: boolean }
+  interface Face {
+    readonly corners: readonly [number, number, number];
+    readonly normal: Vec3;
+    readonly offset: number;
+    alive: boolean;
+  }
   const faces: Face[] = [];
   const edges = new Map<string, Face>();
   const key = (u: number, v: number) => `${u},${v}`;
@@ -95,7 +100,9 @@ function incremental(points: readonly Vec3[]): Hull | Refused {
     const normal = scale(n, 1 / length(n));
     const face: Face = { corners: [u, v, w], normal, offset: dot(normal, points[u]!), alive: true };
     faces.push(face);
-    edges.set(key(u, v), face); edges.set(key(v, w), face); edges.set(key(w, u), face);
+    edges.set(key(u, v), face);
+    edges.set(key(v, w), face);
+    edges.set(key(w, u), face);
   };
   // Wound so each normal points away from the fourth corner.
   const inside = scale(add(add(add(points[a]!, points[b]!), points[c]!), points[d]!), 1 / 4);

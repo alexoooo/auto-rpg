@@ -17,7 +17,8 @@ import { sexGroup, type Sex } from "./de-leva-1996.ts";
  *   of a young adult (F-len), and the eccentric slope at rest against the concentric.
  */
 
-export type AndersonDirection = "hipExtension" | "hipFlexion" | "kneeExtension" | "kneeFlexion" | "ankleDorsiflexion" | "anklePlantarflexion";
+export type AndersonDirection =
+  | "hipExtension" | "hipFlexion" | "kneeExtension" | "kneeFlexion" | "ankleDorsiflexion" | "anklePlantarflexion";
 
 /** Table 3's C4 and C5 for the 18-25 y groups, as the paper prints them (`anderson-2007`), rad/s. */
 const ANDERSON_TABLE_3: Readonly<Record<AndersonDirection, { readonly row: string } & Readonly<Record<Sex, readonly [number, number]>>>> = {

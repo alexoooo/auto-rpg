@@ -4,7 +4,7 @@
  * Agents read it and report to it; it never calls them. Anyone may run one on their copy of the
  * project.
  *
- * Its record is `hub/log.jsonl`, the facts only (`src/app/hub-record.ts`): each fighter tried and
+ * Its record is `hub/log.jsonl`, the facts only (`src/app/hub/facts.ts`): each fighter tried and
  * each reading of a fighter's compute, appended and committed, that file alone. Git merges two
  * people's lines by keeping both (`.gitattributes`); the hub reads it afresh at each use, so a pull
  * reaches a running hub. Ratings, their history and the frontier are
@@ -25,10 +25,10 @@
  *   a rematch: its bouts add to those it played before, its compute readings to its others; on the
  *   same game against the same opponents it is not played again, a bout being fixed by its recipe.
  *
- * Its bouts run alone, so nothing of its own runs beside a reading of compute, and three skill
- * jobs run at once, a probe beside its own task's measure, one task's look never waiting on another's
- * fight reading (`hub/schedule.mjs`); its rating bouts and looks ask `defaultLanes` workers (`AUTO_RPG_LANES` where the
- * machine sets it), each played as a lane of the machine's comes free.
+ * Its bouts run alone, so nothing of its own runs beside a reading of compute. Up to three skill
+ * jobs run at once (`hub/schedule.mjs`): a probe beside its own task's measure, and one task's look
+ * never waiting on another's fight reading. Its rating bouts and looks take `defaultLanes` workers
+ * (`AUTO_RPG_LANES` where the machine sets it), each played as a lane of the machine's comes free.
  *
  * **Each bout, to play again** (`GET /bouts/<fighter>`): every bout a fighter played, as the fighter
  * or as an opponent, from its side, each with the Arena link that plays it (`boutSearch`) on the
@@ -59,6 +59,22 @@
  * it has no bouts of comes from the nearest body's, so a body is measured before its fights are
  * tuned on it.
  *
+ * **The step's time before and after a change** (`POST /step-times { by, before, after, args,
+ * hours }`, `hub/step-times.mjs`): `research/step-time.mjs` played on the code before, the code
+ * after and the code before again, so the reading after is set against the band between the two
+ * before. `before` and `after` each name a checkout: `.` the main one, or a worktree's path. It
+ * refuses while a file is changed and not committed in either. It is the hub's one job at a time
+ * and answers at once with its log, under `.tmp/step-times/`. `GET /step-times`, the one running
+ * now, or none.
+ *
+ * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,
+ * subjects, minutes }`, `hub/replays.mjs`): the evaluation's cases played in `tree`, a worktree
+ * that holds the change and keeps its own rows, each row then set against the one the main
+ * checkout keeps of its key. Its log, under `.tmp/replays/`, names each row that moved and what
+ * of it moved: its reading, how long it played, its fault or its digest. It refuses the main
+ * checkout, and a worktree with a file changed and not committed. `GET /replays`, the one
+ * running now, or none.
+ *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
  *
@@ -68,20 +84,25 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { boutSearch, COMPUTE_METHOD, readRecord } from "../src/app/hub/facts.ts";
+import { belowFrontier, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf } from "../src/app/hub/ratings.ts";
+import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { lapsesRead } from "./lapses.mjs";
+import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
+import { askReplay } from "./replays.mjs";
 import { errorLine } from "./runs.mjs";
+import { askStepTimes } from "./step-times.mjs";
 import { scheduler } from "./schedule.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
@@ -244,7 +265,10 @@ function boutsOf(id) {
 const CONFIGURATION = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
 const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
 
-/** The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job alone; what goes wrong is logged, so the server stays up. */
+/**
+ * The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job
+ * alone. What goes wrong is logged, so the server stays up.
+ */
 const run = scheduler(3);
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
@@ -285,26 +309,33 @@ async function drawStrip(asked, out) {
   if (code !== 0) console.error(`a strip was not drawn (exit ${code}): ${JSON.stringify({ ...asked, left: fighterId(asked.left), right: fighterId(asked.right) })}`);
 }
 
-const MEASURES = resolve(ROOT, ".tmp/measures");
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
 const FITS = Object.freeze(["value", "walks", "ground", "prior", "falls", "brings", "goes"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
-/** The measure running now (`{ by, entrants, fits, write, log, since }`), null with none. */
-let measuring = null;
-/** Run the measuring command as `asked`, its output to `asked.log`, ended past `hours`. */
-async function measureMatchup(asked, hours) {
-  measuring = asked;
-  try {
-    mkdirSync(MEASURES, { recursive: true });
-    const args = ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []), ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
-    const log = createWriteStream(resolve(ROOT, asked.log)), child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
-    child.stdout.pipe(log, { end: false }); child.stderr.pipe(log, { end: false });
-    const late = setTimeout(() => { log.write(`\nended by the hub: past its ${hours} h\n`); child.kill(); }, hours * 3600e3);
-    const code = await new Promise((done) => child.on("close", done));
-    clearTimeout(late);
-    log.end(`\nexit ${code}\n`);
-    if (code !== 0) console.error(`a measure stopped (exit ${code}): ${asked.entrants.join(" ")}, see ${asked.log}`);
-  } finally { measuring = null; }
+
+/**
+ * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In
+ * another checkout than the hub's it is without the hub's build identity
+ * (`scripts/build-identity.mjs`), so the script works out the identity of the code it plays.
+ */
+function environmentIn(cwd) {
+  if (resolve(cwd) === resolve(ROOT)) return process.env;
+  const elsewhere = { ...process.env };
+  delete elsewhere.AUTO_RPG_BUILD_IDENTITY;
+  return elsewhere;
 }
+/** Starts the Node script `args` name in `cwd`, a checkout of the repository. */
+const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
+/** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
+const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: run, now });
+/** The rows the main checkout keeps of `evaluation`, by key. */
+const keptRows = (evaluation) => rowStore(evaluation).rows;
+/** The measuring command's arguments for the measure `asked`. */
+const measureArgs = (asked) => ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []),
+  ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
+/** Whether `by` names whoever asks: a name, and not the hub's. */
+const named = (by) => typeof by === "string" && by !== "" && by !== "hub";
+/** What a call that does not say who asks is answered. */
+const WHO = Object.freeze({ error: "say who you are: { by }" });
 
 /** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
 const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
@@ -363,22 +394,35 @@ createServer(async (request, response) => {
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
     if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
-    if (request.method === "GET" && path === "/measures") return send(response, 200, measuring);
+    if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
+    if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
+    if (request.method === "POST" && path === "/step-times") {
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = askStepTimes(logged, body);
+      return send(response, answer.status, answer.body);
+    }
+    if (request.method === "GET" && path === "/replays") return send(response, 200, logged.running("replays"));
+    if (request.method === "POST" && path === "/replays") {
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = askReplay(logged, keptRows, body);
+      return send(response, answer.status, answer.body);
+    }
     if (request.method === "POST" && path === "/measures") {
       const body = await bodyOf(request), { entrants, fits, hours = BUDGET_HOURS } = body;
-      if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+      if (!named(body.by)) return send(response, 400, WHO);
       if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one))
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS))
         return send(response, 400, { error: `{ by, entrants, fits, write, again, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, since: now() };
-      asked.log = relative(ROOT, resolve(MEASURES, `${createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12)}.log`));
-      run(() => measureMatchup(asked, hours));
-      return send(response, 202, { measuring: asked, then: "GET /measures" });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true };
+      const queued = logged.start("measures", asked, hours, (log) => log.play(measureArgs(asked), ROOT));
+      return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
-      if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+      if (!named(body.by)) return send(response, 400, WHO);
       /** A fighter asked for as its configuration: the record's by its id, or the one given whole; null where it is neither. */
       const asConfiguration = (one) => known(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
       if (path === "/lapses") {
@@ -412,7 +456,7 @@ createServer(async (request, response) => {
     }
     if (request.method !== "POST") return send(response, 404, { error: "not found" });
     const body = await bodyOf(request);
-    if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+    if (!named(body.by)) return send(response, 400, WHO);
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
         : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)

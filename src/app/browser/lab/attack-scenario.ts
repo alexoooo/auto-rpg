@@ -1,4 +1,4 @@
-import { isRefused, type Refused } from "../../../core/refusal.ts";
+import { isRefused } from "../../../core/refusal.ts";
 import "@babylonjs/core/Culling/ray.js";
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
@@ -26,27 +26,53 @@ const MARKS = {
   hit: { colour: new Color3(0.7, 0.8, 0.7), name: "impacted target" },
 };
 
+/** What the scenario's controls steer of the drill it runs (`startAttack`): its wind and its targets' speed. */
+interface Steered {
+  readonly wind: { settings: WindSettings };
+  readonly state: { speed: number };
+}
+
 /** Attack orders against physical, sensed targets, with live wind and target movement controls. */
 export function attackScenario(scene: Scene): LabScenario {
-  let speed = 0, wind: WindSettings = { rate: 0, strength: 0 }, weight = 0;
-  let current: Exclude<ReturnType<typeof startAttack>, Refused> | null = null;
-  const setWind = (settings: WindSettings): void => { wind = settings; if (current) current.wind.settings = settings; };
+  let speed = 0;
+  let wind: WindSettings = { rate: 0, strength: 0 };
+  let weight = 0;
+  let current: Steered | null = null;
+  const setWind = (settings: WindSettings): void => {
+    wind = settings;
+    if (current) current.wind.settings = settings;
+  };
   const actionDetails = actionReadout();
-  const shown = readings({ hits: { name: "Physical impacts" }, target: { name: "Focus" },
-    committed: { name: "Committed" }, landed: { name: "Landed" }, blocked: { name: "Blocked" }, missed: { name: "Clean misses" },
-    refused: { name: "Refused" }, stalled: { name: "Stalled" }, interrupted: { name: "Interrupted" }, phase: { name: "Attack" }, state: { name: "Body" }, wind: { name: "Wind", unit: "N" } });
+  const shown = readings({
+    hits: { name: "Physical impacts" },
+    target: { name: "Focus" },
+    committed: { name: "Committed" },
+    landed: { name: "Landed" },
+    blocked: { name: "Blocked" },
+    missed: { name: "Clean misses" },
+    refused: { name: "Refused" },
+    stalled: { name: "Stalled" },
+    interrupted: { name: "Interrupted" },
+    phase: { name: "Attack" },
+    state: { name: "Body" },
+    wind: { name: "Wind", unit: "N" },
+  });
   return {
     keys: new Set(),
     panels: {
       controls: [
-        slider("Target speed, m/s", { least: 0, most: 2, step: 0.05, value: () => speed, set: (value) => { speed = value; if (current) current.state.speed = value; }, shown: (value) => value.toFixed(2) }),
+        slider("Target speed, m/s", { least: 0, most: 2, step: 0.05, value: () => speed, set: (value) => {
+          speed = value;
+          if (current) current.state.speed = value;
+        }, shown: (value) => value.toFixed(2) }),
         ...windControls(() => wind, setWind, () => weight),
       ],
       readout: [shown, { element: actionDetails.element, refresh() {} }, legend(Object.values(MARKS))],
     },
     timelineLabel: `The last ${HISTORY_SECONDS} seconds; dragging pauses. Click a target to attack it.`,
     start({ actor, puppet, address, changed, clock, hears }) {
-      const { world } = actor, { built } = actor.body;
+      const { world } = actor;
+      const { built } = actor.body;
       const attack = startAttack(actor, { seed: address.seed, count: address.targets, targetPart: address.targetPart, speed, wind, hears });
       if (isRefused(attack)) return attack;
       current = attack;
@@ -75,7 +101,8 @@ export function attackScenario(scene: Scene): LabScenario {
               const material = new StandardMaterial(`lab.attack.${i}`, scene);
               material.specularColor = Color3.Black();
               mesh.material = material;
-              ball = { mesh, material, id: target.id }; balls.push(ball);
+              ball = { mesh, material, id: target.id };
+              balls.push(ball);
             }
             ball.id = target.id;
             ball.mesh.setEnabled(true);
@@ -88,8 +115,15 @@ export function attackScenario(scene: Scene): LabScenario {
             ball.material.alpha = target.fade;
           }
           for (let i = moment.targets.length; i < balls.length; i++) balls[i]!.mesh.setEnabled(false);
-          shown.write({ ...Object.fromEntries(Object.entries(moment.totals).map(([key, value]) => [key, String(value)])) as Record<keyof typeof moment.totals, string>, hits: String(moment.hits), target: moment.selected ?? "None", phase: moment.phase ?? "Guard",
-            state: moment.down ? "Down" : "Upright", wind: norm(moment.wind).toFixed(1) });
+          const counts = Object.entries(moment.totals).map(([key, value]) => [key, String(value)]);
+          shown.write({
+            ...Object.fromEntries(counts) as Record<keyof typeof moment.totals, string>,
+            hits: String(moment.hits),
+            target: moment.selected ?? "None",
+            phase: moment.phase ?? "Guard",
+            state: moment.down ? "Down" : "Upright",
+            wind: norm(moment.wind).toFixed(1),
+          });
           actionDetails.refresh({ actions: moment.actions, ended: moment.ledger, engagement: moment.engagement });
           return moment.time;
         },
@@ -97,8 +131,13 @@ export function attackScenario(scene: Scene): LabScenario {
         dispose() {
           if (current === attack) current = null;
           scene.onPointerObservable.remove(pointer);
-          for (const ball of balls) { ball.mesh.dispose(); ball.material.dispose(); }
-          history.dispose(); hands.dispose(); attack.dispose();
+          for (const ball of balls) {
+            ball.mesh.dispose();
+            ball.material.dispose();
+          }
+          history.dispose();
+          hands.dispose();
+          attack.dispose();
         },
       };
     },

@@ -31,16 +31,28 @@ export interface Puppet extends DrawnBody {
  * it collides or decides anything.
  */
 export function puppetBody(spec: BodySpec, scene: Scene): Puppet {
-  const segments = new Map<string, PuppetSegment>(), state = Object.create(null) as Record<string, { applied: ConfigurationName; requested: ConfigurationName }>;
+  const segments = new Map<string, PuppetSegment>();
+  const state = Object.create(null) as Record<string, { applied: ConfigurationName; requested: ConfigurationName }>;
   for (const segmentSpec of spec.segments) {
     const { frame, initial, poses, bent, rigidAt } = segmentShapes(spec, segmentSpec);
     const node = new TransformNode(`${spec.model}.${segmentSpec.name}`, scene);
     node.position = Vector3.FromArray(frame.origin);
-    node.rotationQuaternion = Quaternion.RotationQuaternionFromAxis(Vector3.FromArray(frame.x), Vector3.FromArray(frame.y), Vector3.FromArray(frame.z));
+    node.rotationQuaternion = Quaternion.RotationQuaternionFromAxis(
+      Vector3.FromArray(frame.x),
+      Vector3.FromArray(frame.y),
+      Vector3.FromArray(frame.z),
+    );
     const configuration = poses ? { applied: initial!, requested: initial! } : undefined;
     const toes = bent ? { bend: 0 } : undefined;
-    segments.set(segmentSpec.name, { spec: segmentSpec, frame, node, attached: true, ...(configuration ? { configuration } : {}), ...(toes ? { toes } : {}),
-      get rigid() { return rigidAt(configuration?.applied, toes); } });
+    segments.set(segmentSpec.name, {
+      spec: segmentSpec,
+      frame,
+      node,
+      attached: true,
+      ...(configuration ? { configuration } : {}),
+      ...(toes ? { toes } : {}),
+      get rigid() { return rigidAt(configuration?.applied, toes); },
+    });
     // Segment configurations keyed as the built body's (`createConfigurations`).
     if (configuration) state[segmentSpec.name] = configuration;
   }
@@ -53,9 +65,10 @@ export function puppetBody(spec: BodySpec, scene: Scene): Puppet {
 
 /**
  * **`puppet` following `body`**, a body `world` steps on the page: each segment's pose and whether
- * it is on the body (`attachment`), each segment's configuration and toes, now and after every step until the hook is disposed. The page draws the
- * puppet and never hangs anything on the simulated body; what it writes on the puppet (a past frame,
- * `recordHistory`, `src/app/browser/lab/history.ts`) the simulation never reads.
+ * it is on the body (`attachment`), each segment's configuration and toes, now and after every step
+ * until the hook is disposed. The page draws the puppet and never hangs anything on the simulated
+ * body; what it writes on the puppet (a past frame, `recordHistory`,
+ * `src/app/browser/lab/history.ts`) the simulation never reads.
  */
 export function followBody(puppet: Puppet, body: Pick<ReadBody, "segments" | "joints">, world: Pick<World, "afterStep">): Hook {
   const on = attachment(body);
@@ -66,12 +79,14 @@ export function followBody(puppet: Puppet, body: Pick<ReadBody, "segments" | "jo
   });
   const pose = () => {
     for (const { segment, followed } of pairs) {
-      const p = followed.pose.position, q = followed.pose.rotation;
+      const p = followed.pose.position;
+      const q = followed.pose.rotation;
       segment.node.position.set(p.x, p.y, p.z);
       segment.node.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
       segment.attached = on(followed);
       if (segment.configuration && followed.configuration) {
-        segment.configuration.applied = followed.configuration.applied; segment.configuration.requested = followed.configuration.requested;
+        segment.configuration.applied = followed.configuration.applied;
+        segment.configuration.requested = followed.configuration.requested;
       }
       if (segment.toes && followed.toes) segment.toes.bend = followed.toes.bend;
     }

@@ -4,5 +4,6 @@ import { dataAsset } from "../../../../core/data/asset.ts";
 
 /** The sword thrust's per-body settings and networks, its drive variation's. */
 export const SWORD_THRUST_DATA = {
-  "sword-thrust/drive": bodyRecords(() => dataAsset(new URL("../../../../../assets/skills/strikes/sword-thrust/drive.json", import.meta.url))),
+  "sword-thrust/drive": bodyRecords(() =>
+    dataAsset(new URL("../../../../../assets/skills/strikes/sword-thrust/drive.json", import.meta.url))),
 } satisfies DataLoaders;

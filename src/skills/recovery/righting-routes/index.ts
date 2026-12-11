@@ -20,13 +20,25 @@ interface RoutesConfig extends Varied { readonly kind: "righting-routes" }
  * up by its mind's motor.
  */
 const ROUTES_VARIATIONS = {
-  "righting-routes": (own: OwnBody, view: BodyView, clock: Clock, fitted: MotorAndGuard, _config: RoutesConfig) => rightingByRoutes(own, view, clock, fitted),
+  "righting-routes": (own: OwnBody, view: BodyView, clock: Clock, fitted: MotorAndGuard, _config: RoutesConfig) =>
+    rightingByRoutes(own, view, clock, fitted),
 };
 
 export const RIGHTING_ROUTES = deepFreeze<TechniquePart<RoutesConfig>>({
-  ...RIGHTING, requires: [MOTOR_SUPPORT], edges: toStanding([...LYING, "crouch", "between"]), label: "Right by routes", defaults: { kind: "righting-routes" }, keys: { kind: true, variation: true },
-  ...varied({ skill: "righting-routes", label: "righting by routes", variations: ROUTES_VARIATIONS, of: (own, _view, _clock, _fitted, config) => [own.spec, config],
-    fits: [fitsPaws, fitsWhen(holdsRoutes, "needs legs whose ranges hold the righting routes' poses")] }), faults: () => [],
+  ...RIGHTING,
+  requires: [MOTOR_SUPPORT],
+  edges: toStanding([...LYING, "crouch", "between"]),
+  label: "Right by routes",
+  defaults: { kind: "righting-routes" },
+  keys: { kind: true, variation: true },
+  ...varied({
+    skill: "righting-routes",
+    label: "righting by routes",
+    variations: ROUTES_VARIATIONS,
+    of: (own, _view, _clock, _fitted, config) => [own.spec, config],
+    fits: [fitsPaws, fitsWhen(holdsRoutes, "needs legs whose ranges hold the righting routes' poses")],
+  }),
+  faults: () => [],
   asSkill: { group: "Stand-up", ends: ["standing"] },
 });
 

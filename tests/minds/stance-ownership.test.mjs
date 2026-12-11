@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { modelSpec } from "../../src/core/bodies/models.ts";
 import { embody } from "../../src/minds/seat/embodiment.ts";
-import { commandedMind } from "../../src/minds/scripted-mind.ts";
+import { createScriptedMind } from "../../src/minds/scripted-mind.ts";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
 import { stockMotor } from "../../src/app/registration/stock-motor.ts";
 import { coreStand } from "../harness/core-stand.mjs";
@@ -20,11 +20,11 @@ test("a stance's named bearing end excludes another controller of its segment", 
   for (const owns of ["effectors", "points"]) {
     const stand = await coreStand(spec);
     const embodied = embody(stand.built, stand.world,
-      own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
+      own => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
     try {
-      const body = embodied.made.body;
+      const body = embodied.made.mind.body;
       let carried = 0;
-      embodied.made.drive(() => { carried++; return { posture: {}, pushes: [],
+      embodied.made.mind.drive(() => { carried++; return { posture: {}, pushes: [],
         stance: { feet: [end.name], centre: null, height: body.view.standing, heading: 0 },
         ...(owns === "effectors"
           ? { effectors: { [end.segment]: { places: [{ point, position: [0, 0, 0] }], seconds: 1 } } }

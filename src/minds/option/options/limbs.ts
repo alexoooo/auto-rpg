@@ -1,4 +1,4 @@
-import { heldAt, type BodySpec } from "../../../core/bodies/spec/body.ts";
+import { carriedAt, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -12,8 +12,13 @@ import { SIDES as BODY_SIDES, isPaired, pairedSegment, type PairedLimb, type Sid
 export type LimbRole = "either-hand" | "free-hand" | "holding-hand" | "either-foot" | "jaw";
 
 /** Every limb role, with what a person calls it: the field an Option's editor offers. */
-export const LIMB_ROLES: readonly (readonly [LimbRole, string])[] = deepFreeze([["either-hand", "Either hand"], ["free-hand", "A free hand"],
-  ["holding-hand", "The hand that holds the item"], ["either-foot", "Either foot"], ["jaw", "The jaw"]]);
+export const LIMB_ROLES: readonly (readonly [LimbRole, string])[] = deepFreeze([
+  ["either-hand", "Either hand"],
+  ["free-hand", "A free hand"],
+  ["holding-hand", "The hand that holds the item"],
+  ["either-foot", "Either foot"],
+  ["jaw", "The jaw"],
+]);
 
 /** The sides, the right first: the order a body's limbs of a role are offered in. */
 const SIDES: readonly Side[] = Object.freeze([...BODY_SIDES].reverse());
@@ -22,14 +27,18 @@ const SIDES: readonly Side[] = Object.freeze([...BODY_SIDES].reverse());
 
 /** The endpoints of `spec` of `role`, the right first; the executor decides which may strike. */
 function ofRole(spec: BodySpec, role: LimbRole): readonly string[] {
-  const endpoints = (spec.effectors ?? []).map((effector) => effector.segment), sided = (limb: PairedLimb) => SIDES.map((side) => pairedSegment(limb, side)).filter((name) => endpoints.includes(name));
+  const endpoints = (spec.effectors ?? []).map((effector) => effector.segment);
+  const sided = (limb: PairedLimb) => SIDES.map((side) => pairedSegment(limb, side)).filter((name) => endpoints.includes(name));
   switch (role) {
     case "either-hand": return sided("hand");
-    case "free-hand": return sided("hand").filter((hand) => heldAt(spec, hand) === undefined);
-    case "holding-hand": return sided("hand").filter((hand) => heldAt(spec, hand) !== undefined);
+    case "free-hand": return sided("hand").filter((hand) => carriedAt(spec, hand) === undefined);
+    case "holding-hand": return sided("hand").filter((hand) => carriedAt(spec, hand) !== undefined);
     case "either-foot": return sided("foot");
     case "jaw": return endpoints.filter((name) => !isPaired(name));
-    default: { const never: never = role; throw new Error(`no limb role ${String(never)}`); }
+    default: {
+      const never: never = role;
+      throw new Error(`no limb role ${String(never)}`);
+    }
   }
 }
 

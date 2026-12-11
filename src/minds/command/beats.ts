@@ -1,6 +1,5 @@
-import { deepFreeze } from "../../core/state.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
-import type { CommanderConfig, CommanderEntry } from "./kind.ts";
+import { commanderEntry, type CommanderConfig } from "./kind.ts";
 import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from "./team.ts";
 
 /**
@@ -15,7 +14,10 @@ type BeatMove =
   | { readonly kind: "strike" };
 
 /** One beat of a script: its move, for `seconds`. */
-interface Beat { readonly seconds: number; readonly move: BeatMove }
+interface Beat {
+  readonly seconds: number;
+  readonly move: BeatMove
+}
 
 /**
  * **A beats Commander's config**: each beat's move given every member as orders for the beat's
@@ -27,20 +29,23 @@ export interface BeatsConfig extends CommanderConfig {
   readonly beats: readonly Beat[];
 }
 
-/** What is wrong with `config`, each a sentence. */
-function beatsFaults(config: CommanderConfig): string[] {
-  const { kind: _, beats, ...rest } = config as Partial<BeatsConfig>;
-  const faults = Object.keys(rest).map((key) => `${key}: not a setting of beats`);
-  if (!Array.isArray(beats)) return [...faults, "beats: a list of beats"];
-  return [...faults, ...beats.flatMap((beat, i) => {
-    const move = beat?.move, at = `beats.${i}`;
+/** What is wrong with `config`'s beats, each a sentence. */
+function beatsFaults(config: BeatsConfig): string[] {
+  const beats: unknown = config.beats;
+  if (!Array.isArray(beats)) return ["beats: a list of beats"];
+  return (beats as readonly Beat[]).flatMap((beat, i) => {
+    const move = beat?.move;
+    const at = `beats.${i}`;
     if (!(Number.isFinite(beat?.seconds) && beat.seconds > 0)) return [`${at}.seconds: a positive time`];
     switch (move?.kind) {
       case "own": case "stand": case "strike": return [];
-      case "range": return Number.isFinite(move.near) && move.near >= 0 && Number.isFinite(move.far) && move.far >= move.near ? [] : [`${at}.move: a range from near to far, m, not negative`];
+      case "range": {
+        const ranged = Number.isFinite(move.near) && move.near >= 0 && Number.isFinite(move.far) && move.far >= move.near;
+        return ranged ? [] : [`${at}.move: a range from near to far, m, not negative`];
+      }
       default: return [`${at}.move: own, stand, range or strike`];
     }
-  })];
+  });
 }
 
 /** The move `beats` give `seconds` in: the beat that time falls in, round again; none with no beats. */
@@ -63,7 +68,10 @@ function ordersOf(move: BeatMove, foe: SensedBody | undefined): Orders | null {
     case "stand": return STAND_ORDERS;
     case "range": return foe ? { move: { kind: "range", focus: foe.id, near: move.near, far: move.far }, face: null } : STAND_ORDERS;
     case "strike": return foe ? { face: null, foe: foe.id } : STAND_ORDERS;
-    default: { const never: never = move; throw new Error(`no beat move ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = move;
+      throw new Error(`no beat move ${JSON.stringify(never)}`);
+    }
   }
 }
 
@@ -74,20 +82,25 @@ function beatsCommander(config: BeatsConfig): Commander {
     state,
     hear() {},
     decide(view: TeamView): TeamDecision {
-      const orders = new Map<string, Orders>(), move = moveAt(config.beats, view.time);
+      const orders = new Map<string, Orders>();
+      const move = moveAt(config.beats, view.time);
       const given = move && ordersOf(move, view.others.find((other) => other.fighting));
       state.task = move?.kind ?? "";
       if (given) for (const member of view.members) orders.set(member.id, given);
       return { orders, looked: true };
     },
     idle() { return false; },
-    report(): MemberReport { return { target: null, task: state.task, forced: false, selected: false }; },
+    report(): MemberReport { return { target: null, task: state.task, drill: null, forced: false, selected: false }; },
     get notice() { return ""; },
   };
 }
 
-/** **Beats** (`beatsCommander`): what a drill's opponent is led by, a script of moves; as it starts, pressing forward, half a metre to 0.7 m off the foe. It leads no side of a Crypt run. */
-export const BEATS = deepFreeze<CommanderEntry>({
-  label: "Beats", sides: [], defaults: { kind: "beats", beats: [{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }] }, faults: beatsFaults,
-  create: (_host, config) => beatsCommander(config as BeatsConfig),
+/**
+ * **Beats** (`beatsCommander`): what a drill's opponent is led by, a script of moves; as it starts,
+ * pressing forward, half a metre to 0.7 m off the foe. It leads no side of a Crypt run.
+ */
+export const BEATS = commanderEntry<BeatsConfig>({
+  label: "Beats", sides: [], defaults: { kind: "beats", beats: [{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }] },
+  keys: { kind: true, beats: true }, faults: beatsFaults,
+  create: (_host, config) => beatsCommander(config),
 });

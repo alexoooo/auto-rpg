@@ -10,7 +10,7 @@ import { type StanceNumbers } from "../../framework/profile/profile.ts";
 /**
  * **The stock gaits** among `parts`: every registered gait part's own (`GaitPart.gaits`), in the
  * order registered; what Move walks by where its config names none. A body walks by those whose
- * variation its character holds, and Move changes between them on the move (`move`).
+ * variation its character has, and Move changes between them on the move (`move`).
  */
 export const stockGaits = (parts: PartLookup): readonly Gait[] => parts.candidates("gait").flatMap((legs) => parts.of("gait", legs).gaits);
 
@@ -32,7 +32,11 @@ const GAIT_STANCES: readonly (MeasuredBody & { readonly gaits: Readonly<Record<s
   } },
 ]);
 
-/** The gaits' stances a body of `spec` stands by (`GAIT_STANCES`): those measured on the body nearest it in its numbers, however far, what it holds aside (a stance is its legs'); null where none was measured. */
+/**
+ * The gaits' stances a body of `spec` stands by (`GAIT_STANCES`): those measured on the body
+ * nearest it in its numbers, however far, what it holds aside (a stance is its legs'); null where
+ * none was measured.
+ */
 const stancesFor = (spec: BodySpec) => nearestBody(GAIT_STANCES, spec, false)?.gaits ?? null;
 
 /** How a body of `spec` walking on `legs` stands (`GAIT_STANCES`); null where none was measured. */
@@ -46,11 +50,18 @@ export const gaitStance = (legs: { readonly kind: string; readonly variation?: s
  * it, so the states after that walk ask what the state before it asked.
  */
 export function carriageOf(spec: BodySpec, numbers: StanceNumbers): StanceNumbers {
-  let nearest: StanceNumbers = numbers, least = Infinity;
+  let nearest: StanceNumbers = numbers;
+  let least = Infinity;
   for (const one of Object.values(stancesFor(spec) ?? {})) {
     let squared = 0;
-    for (const key of ["stagger", "width", "height"] as const) { const d = (one[key] - numbers[key]) / STANCE_SPANS[key]; squared += d * d; }
-    if (squared < least) { least = squared; nearest = one; }
+    for (const key of ["stagger", "width", "height"] as const) {
+      const d = (one[key] - numbers[key]) / STANCE_SPANS[key];
+      squared += d * d;
+    }
+    if (squared < least) {
+      least = squared;
+      nearest = one;
+    }
   }
   return nearest;
 }

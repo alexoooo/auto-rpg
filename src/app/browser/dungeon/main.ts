@@ -1,10 +1,10 @@
 import { isSeedText, randomSeed, scenarioOf, usesReferenceLook, type DungeonScenario, type DungeonSetup } from "./setup.ts";
 import { unhookConsole } from "../console-hook.ts";
-import { playerControls } from "../ui/player-controls.ts";
+import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
-import { canvasScaling, sceneProfile, visualGroup } from "../render/scene-profile.ts";
-import { solidGeometry } from "../render/solid-geometry.ts";
+import { canvasScaling, sceneProfile, visualGroup, type SceneProfile } from "../render/scene-profile.ts";
+import { solidGeometry, type SolidGeometry } from "../render/solid-geometry.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
 import type { Control } from "../ui/controls.ts";
@@ -20,42 +20,44 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { movementRoutes } from "../render/movement-routes.ts";
+import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
 import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 import { defaultMind } from "../../catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
-import { mindInspector } from "../ui/mind-inspector.ts";
+import { mindInspector, type MindInspector } from "../ui/mind-inspector.ts";
 import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
-import type { Clothing } from "../render/skin-view.ts";
+import type { Clothing, SkinView } from "../render/skin-view.ts";
 import { loadSkeletonArt } from "../render/skeleton-skin.ts";
-import { drawBody, drawHeld } from "../render/body-shapes.ts";
+import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
-import { prepareDungeonCharacters, runMap, runModels, runParticipants, type Participant, type RunStatus } from "../../../game/dungeon/run.ts";
+import {
+  prepareDungeonCharacters, runMap, runModels, runParticipants, type Participant, type RunStatus,
+} from "../../../game/dungeon/run.ts";
 import { RunView, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
 import type { CryptCard } from "../../worker/crypt-stage.ts";
-import type { Loadout } from "../../../core/bodies/items/held.ts";
+import type { Loadout } from "../../../core/bodies/items/carried.ts";
 import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
 import { cellKey } from "../../../game/dungeon/map.ts";
 import { CAMERA_AZIMUTH, CAMERA_PITCH, cameraToward } from "../../../game/dungeon/bearing.ts";
-import { orbitCamera, cameraSubject, type CameraSubject } from "../render/orbit-camera.ts";
+import { orbitCamera, cameraSubject, type CameraSubject, type OrbitCamera } from "../render/orbit-camera.ts";
 import { VIEW_CAMERA } from "../render/camera-math.ts";
 import { pickingCoordinates } from "../render/picking.ts";
-import { DRESSING, dressingPlacements, torchPlacements } from "../../../game/dungeon/dressing.ts";
+import { DRESSING, dressingPlacements, torchPlacements, type TorchPlacement } from "../../../game/dungeon/dressing.ts";
 import { lightDungeon, CRYPT_LIGHT, GENERATED_LIGHT, REFERENCE_LIGHT, type DungeonLighting } from "./lighting.ts";
-import { lookProbe } from "./look-probe.ts";
-import { frameMeter } from "../ui/frame-meter.ts";
+import { lookProbe, type LookProbe } from "./look-probe.ts";
+import { frameMeter, type FrameMeter } from "../ui/frame-meter.ts";
 import { dungeonStone, stoneQuery } from "./stone.ts";
 
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { generateCryptDungeon } from "../../../game/dungeon/crypt-dungeon.ts";
 import { referenceChamber, REFERENCE_ZOOM, REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
-import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceQuality } from "./reference-look.ts";
+import { cryptLook, dressReference, REFERENCE_LOOK, type ReferenceDressing, type ReferenceQuality } from "./reference-look.ts";
 import { need as find } from "../dom.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import type { Command } from "../../../minds/command/commands.ts";
@@ -81,23 +83,29 @@ function pauseTitle(status: RunStatus): string {
 export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => void {
   const location = context.address;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
-  const canvas = need<HTMLCanvasElement>("dungeon"), start = need<HTMLButtonElement>("start");
+  const canvas = need<HTMLCanvasElement>("dungeon");
+  const start = need<HTMLButtonElement>("start");
   const partyList = need<HTMLOListElement>("party-list");
   const { heroChoices, seedInput, choice, attributePanel, loadoutPanel, mindPanel,
     scenario, quality, partyCommander, enemyCommander, writeCommanders, heroLabel } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
-  let profile: ReturnType<typeof sceneProfile> | null = null;
-  let geometry: ReturnType<typeof solidGeometry> | null = null;
+  let profile: SceneProfile | null = null;
+  let geometry: SolidGeometry | null = null;
   let geometryVersion = "";
-  let geometryMaskVersion = "", geometryMask = new Uint8Array(0);
-  const bodies: { skin: import("../render/skin-view.ts").SkinView; shapes: ReturnType<typeof drawBody> }[] = [];
+  let geometryMaskVersion = "";
+  let geometryMask = new Uint8Array(0);
+  const bodies: { skin: SkinView; shapes: BodyShapes }[] = [];
   const applyView = () => {
     profile?.setView(view.view);
-    for (const { skin, shapes } of bodies) { skin.setEnabled(view.view === "world"); for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical"); }
+    for (const { skin, shapes } of bodies) {
+      skin.setEnabled(view.view === "world");
+      for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
+    }
   };
-  let pitch = CAMERA_PITCH, azimuth = CAMERA_AZIMUTH;
+  let pitch = CAMERA_PITCH;
+  let azimuth = CAMERA_AZIMUTH;
   let toward = cameraToward(azimuth);
   const viewFields: Control[] = [];
   const cameraTarget = new Vector3();
@@ -121,8 +129,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     readonly engine: Engine;
     readonly audio: GameAudio;
     readonly hover: EnemyHover;
-    readonly probe: ReturnType<typeof lookProbe>;
-    readonly meter: ReturnType<typeof frameMeter>;
+    readonly probe: LookProbe;
+    readonly meter: FrameMeter;
     /** Ends every listener the page added. */
     readonly abort: AbortController;
     readonly signal: AbortSignal;
@@ -152,17 +160,17 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     /** The run, its world in a worker (`RunView`). */
     run: RunView | null;
     camera: FreeCamera | null;
-    rig: ReturnType<typeof orbitCamera> | null;
+    rig: OrbitCamera | null;
     /** The body poses available to the common Chase camera. */
     subjects: Map<ViewActor, CameraSubject>;
     lighting: DungeonLighting | null;
-    referenceLook: Awaited<ReturnType<typeof dressReference>> | null;
+    referenceLook: ReferenceDressing | null;
     /** The bodies' visual instances and their simulation-step presentation hooks. */
     drawn: { dispose(): void }[];
     /** The torches whose flames are heard. */
-    soundTorches: ReturnType<typeof torchPlacements>;
+    soundTorches: TorchPlacement[];
     /** The party's current navigation paths. */
-    routes: ReturnType<typeof movementRoutes> | null;
+    routes: MovementRoutes | null;
 
     paused: boolean;
     /** True while a run is being built: no frame is drawn, and no second build starts. */
@@ -170,26 +178,32 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     freshFrame: boolean;
     /** When the HUD was last refreshed, by `performance.now()`. */
     lastUi: number;
-    controls: ReturnType<typeof playerControls<Command>> | null;
+    controls: PlayerControls | null;
     /** Where the pointer is over the canvas, for the hover's pick; null when it is not over it. */
     hoverPointer: { clientX: number; clientY: number } | null;
     /** The enemy under the pointer, outlined; null when there is none. */
     hovered: ViewActor | null;
     /** The body whose mind the HUD's inspector shows, and the inspector; null before one is shown. */
-    inspected: { readonly actor: ViewActor; readonly inspector: ReturnType<typeof mindInspector> } | null;
+    inspected: { readonly actor: ViewActor; readonly inspector: MindInspector } | null;
   }
 
   /** The page before its first run: the engines, the sound, the look's probe and the frame meter. */
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
     const engine = new Engine(canvas, true, { stencil: true, antialias: true });
     engine.setHardwareScalingLevel(canvasScaling());
-    const hover = new EnemyHover(), audio = new GameAudio({ dungeon: true, mount: need("dungeon-sound") });
+    const hover = new EnemyHover();
+    const audio = new GameAudio({ dungeon: true, mount: need("dungeon-sound") });
     const meter = frameMeter(engine, context.signal);
     const panel = need("dungeon-view");
     panel.querySelector("summary")!.addEventListener("click", event => (event.currentTarget as HTMLElement).blur());
-    for (const type of ["pointerdown", "pointermove", "wheel"]) panel.addEventListener(type, event => event.stopPropagation(), { signal: context.signal });
+    for (const type of ["pointerdown", "pointermove", "wheel"]) {
+      panel.addEventListener(type, event => event.stopPropagation(), { signal: context.signal });
+    }
     const chooseView = (patch: Partial<ViewSettings>) => {
-      view = { ...view, ...patch }; page.rig?.choose(view); applyView(); meter.reset();
+      view = { ...view, ...patch };
+      page.rig?.choose(view);
+      applyView();
+      meter.reset();
       context.replace(viewSearch(context.address.search, view) + context.address.hash);
       for (const control of viewFields) control.refresh();
     };
@@ -198,16 +212,45 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("pause-button").before(meter.element);
     const abort = new AbortController();
     const page: DungeonPage = {
-      skeletonArt, engine, audio, hover,
+      skeletonArt,
+      engine,
+      audio,
+      hover,
       probe: lookProbe(engine, () => page.scene && page.lighting ? { scene: page.scene, lighting: page.lighting } : null),
       meter,
-      abort, signal: abort.signal,
+      abort,
+      signal: abort.signal,
       party: null,
-      selectedHero: "man", mind: () => null, attributes: () => ({}), loadout: () => null, companions: [], clothing: { boots: true, armour: true },
-      selectedScenario: "generated", selectedQuality: "high", reference: false, commanders: { party: { kind: "party" }, enemies: { kind: "mob" } },
-      seed: 0, cryptPlan: undefined, scene: null, run: null, camera: null, rig: null, subjects: new Map(), lighting: null, referenceLook: null,
-      drawn: [], soundTorches: [], routes: null,
-      paused: false, launching: false, freshFrame: true, lastUi: 0, controls: null, hoverPointer: null, hovered: null, inspected: null,
+      selectedHero: "man",
+      mind: () => null,
+      attributes: () => ({}),
+      loadout: () => null,
+      companions: [],
+      clothing: { boots: true, armour: true },
+      selectedScenario: "generated",
+      selectedQuality: "high",
+      reference: false,
+      commanders: { party: { kind: "party" }, enemies: { kind: "mob" } },
+      seed: 0,
+      cryptPlan: undefined,
+      scene: null,
+      run: null,
+      camera: null,
+      rig: null,
+      subjects: new Map(),
+      lighting: null,
+      referenceLook: null,
+      drawn: [],
+      soundTorches: [],
+      routes: null,
+      paused: false,
+      launching: false,
+      freshFrame: true,
+      lastUi: 0,
+      controls: null,
+      hoverPointer: null,
+      hovered: null,
+      inspected: null,
     };
     return page;
   }
@@ -237,10 +280,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const hero = run.leader.feet();
     cameraTarget.set(hero.x, VIEW_CAMERA.lookHeight, hero.z);
     rig.frame(cameraTarget, page.subjects.get(run.leader) ?? null, engine.getDeltaTime() / 1000, engine.getAspectRatio(camera));
-    pitch = rig.pitch; azimuth = rig.azimuth + Math.PI;
+    pitch = rig.pitch;
+    azimuth = rig.azimuth + Math.PI;
     const nextToward = cameraToward(azimuth);
     if (run.pitch !== pitch || toward.x !== nextToward.x || toward.z !== nextToward.z) {
-      toward = nextToward; run.pitch = pitch; run.toward = toward; run.present();
+      toward = nextToward;
+      run.pitch = pitch;
+      run.toward = toward;
+      run.present();
     }
     page.referenceLook?.setAzimuth(azimuth);
     lighting.update(hero, rig.extent, pitch, toward);
@@ -270,17 +317,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("mind-view").replaceChildren();
     page.referenceLook?.dispose();
     page.referenceLook = null;
-    profile?.dispose(); profile = null;
+    profile?.dispose();
+    profile = null;
     page.lighting?.dispose();
     page.lighting = null;
-    page.routes?.dispose(); page.routes = null;
+    page.routes?.dispose();
+    page.routes = null;
     undraw(page);
     page.run?.dispose();
     page.run = null;
-    geometry?.dispose(); geometry = null; bodies.length = 0;
+    geometry?.dispose();
+    geometry = null;
+    bodies.length = 0;
     page.scene?.dispose();
     page.scene = null;
-    page.camera = null; page.rig = null; page.subjects.clear();
+    page.camera = null;
+    page.rig = null;
+    page.subjects.clear();
   }
 
   /** The scenario's opening frame and rendering scale. Camera modes belong to the shared View settings. */
@@ -301,7 +354,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const seed = nextSeed >>> 0;
     const cryptPlan = page.selectedScenario === "random-crypt" ? generateCryptDungeon(seed) : undefined;
     if (cryptPlan && isRefused(cryptPlan)) return cryptPlan;
-    const fielded = { seed, layout: cryptPlan?.map ?? (reference ? referenceChamber(seed) : undefined), hero: page.selectedHero, companions: page.companions, attributes: page.attributes, loadout: page.loadout };
+    const fielded = {
+      seed,
+      layout: cryptPlan?.map ?? (reference ? referenceChamber(seed) : undefined),
+      hero: page.selectedHero,
+      companions: page.companions,
+      attributes: page.attributes,
+      loadout: page.loadout,
+    };
     const layout = runMap(fielded);
     if (isRefused(layout)) return layout;
     const prepared = prepareDungeonCharacters(layout, fielded);
@@ -309,7 +369,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     audio.reset();
     page.soundTorches = [];
     teardownRun(page);
-    page.seed = seed; page.cryptPlan = cryptPlan;
+    page.seed = seed;
+    page.cryptPlan = cryptPlan;
     const cameraSettings = cameraFor(page);
     engine.setHardwareScalingLevel(cameraSettings.scaling);
 
@@ -325,7 +386,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     camera.minZ = 0.1;
     camera.maxZ = 160;
     page.rig = orbitCamera(camera, view, { extent: cameraSettings.zoom });
-    pitch = page.rig.pitch; azimuth = CAMERA_AZIMUTH;
+    pitch = page.rig.pitch;
+    azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
     // The skin of each model the run fields, loaded once a scene; a body whose skin did not load is drawn as its shapes.
     const dressers = new Map<BodyModel, Dresser>();
@@ -333,34 +395,63 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       dresserFor(model, scene, { skeletonArt: () => page.skeletonArt }).then((dress) => { dressers.set(model, dress); })));
     stillShown();
     const dress = (actor: ViewActor) => {
-      const puppet = actor.puppet!, hands = handsOf(puppet.configurations.state);
+      const puppet = actor.puppet!;
+      const hands = handsOf(puppet.configurations.state);
       page.subjects.set(actor, cameraSubject(puppet, actor.centre));
-      const skin = dressers.get(actor.model)!(puppet, { clothing: page.clothing, closure: hands.closure }), held = drawHeld(puppet, scene);
+      const skin = dressers.get(actor.model)!(puppet, { clothing: page.clothing, closure: hands.closure });
+      const carried = drawCarried(puppet, scene);
       const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
       bodies.push({ skin, shapes });
-      skin.setEnabled(view.view === "world"); for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
-      page.drawn.push(hands, skin, held, shapes);
-      actor.meshes.push(...skin.meshes, ...held.meshes, ...shapes.meshes);
+      skin.setEnabled(view.view === "world");
+      for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
+      page.drawn.push(hands, skin, carried, shapes);
+      actor.meshes.push(...skin.meshes, ...carried.meshes, ...shapes.meshes);
     };
     await stage("Building the dungeon");
     stillShown();
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
     const participants = runParticipants(layout, fielded);
     const lead = { keys: null, walk: false };
-    const minds = Object.fromEntries(participants.flatMap((participant) => { const mind = page.mind(participant); return mind ? [[participant.id, mind]] : []; }));
-    const link = await openWorld<CryptCard>({ kind: "crypt", start: { seed, layout, hero: page.selectedHero, companions: page.companions, minds,
-      attributes: Object.fromEntries(participants.map((participant) => [participant.id, page.attributes(participant)])),
-      loadouts: Object.fromEntries(participants.flatMap((participant) => { const loadout = page.loadout(participant); return loadout ? [[participant.id, loadout]] : []; })),
-      party: page.commanders.party, enemies: page.commanders.enemies, lead } }, page.signal, readPlayback(location.search));
+    const minds = Object.fromEntries(participants.flatMap((participant) => {
+      const mind = page.mind(participant);
+      return mind ? [[participant.id, mind]] : [];
+    }));
+    const link = await openWorld<CryptCard>({
+      kind: "crypt",
+      start: {
+        seed,
+        layout,
+        hero: page.selectedHero,
+        companions: page.companions,
+        minds,
+        attributes: Object.fromEntries(participants.map((participant) => [participant.id, page.attributes(participant)])),
+        loadouts: Object.fromEntries(participants.flatMap((participant) => {
+          const loadout = page.loadout(participant);
+          return loadout ? [[participant.id, loadout]] : [];
+        })),
+        party: page.commanders.party,
+        enemies: page.commanders.enemies,
+        lead,
+      },
+    }, page.signal, readPlayback(location.search));
     // The worker is the run's from here: torn down with it, or at once where the run is not made.
     let made: RunView;
     try {
       stillShown();
       made = new RunView(scene, link, {
-        map: layout, visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: reference ? false : stone.masonry },
-        specs: prepared.specs, mind: (card) => page.mind(card) ?? defaultMind(card.model, page.loadout(card) ?? modelLoadout(card.model)), lead, toward, built: dress, heard: (cue) => audio.cue(cue),
+        map: layout,
+        visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: reference ? false : stone.masonry },
+        specs: prepared.specs,
+        mind: (card) => page.mind(card) ?? defaultMind(card.model, page.loadout(card) ?? modelLoadout(card.model)),
+        lead,
+        toward,
+        built: dress,
+        heard: (cue) => audio.cue(cue),
       });
-    } catch (error) { link.dispose(); throw error; }
+    } catch (error) {
+      link.dispose();
+      throw error;
+    }
     const run = page.run = made;
     run.pitch = pitch;
     // The look is page code no Node test loads, so the rule that it adds no collider is held here, where it runs.
@@ -374,7 +465,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (reference) {
       await stage("Preparing the chamber");
       stillShown();
-      page.referenceLook = await dressReference(scene, { level: run.level, quality: page.selectedQuality, azimuth, look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK });
+      page.referenceLook = await dressReference(scene, {
+        level: run.level,
+        quality: page.selectedQuality,
+        azimuth,
+        look: cryptPlan ? cryptLook(cryptPlan) : REFERENCE_LOOK,
+      });
       stillShown();
       if (page.selectedQuality === "reduced") lighting.setLook({ ssao: false });
     }
@@ -404,9 +500,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     // time nor cut above a foot. The obstacles and doors are the level's own.
     physical.push(...run.level.solids.filter(s => s.part === "obstacle" || s.part === "door"));
     geometryVersion = "";
-    geometryMaskVersion = ""; geometryMask = new Uint8Array(run.map.size * run.map.size);
-    profile = sceneProfile(scene); profile.register("world", visualGroup(scene.meshes.filter(mesh => !run.actors.some(a => a.meshes.includes(mesh)) && !run.level.markers.some(marker => marker === mesh))));
-    geometry = solidGeometry(scene, physical); profile.register("tactical", geometry);
+    geometryMaskVersion = "";
+    geometryMask = new Uint8Array(run.map.size * run.map.size);
+    profile = sceneProfile(scene);
+    profile.register("world", visualGroup(scene.meshes.filter(mesh =>
+      !run.actors.some(a => a.meshes.includes(mesh)) && !run.level.markers.some(marker => marker === mesh))));
+    geometry = solidGeometry(scene, physical);
+    profile.register("tactical", geometry);
     profile.register("world", { setEnabled(on) { lighting.setPresentationEnabled(on); } });
     if (page.referenceLook) profile.register("world", page.referenceLook);
     applyView();
@@ -462,7 +562,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     };
     try {
       const result = await context.loading("Preparing your expedition", stage => buildRun(page, nextSeed, stage));
-      if (result && isRefused(result)) { showFailure(result.refused); return; }
+      if (result && isRefused(result)) {
+        showFailure(result.refused);
+        return;
+      }
       if (!page.signal.aborted) canvas.focus();
     } catch (error) {
       if (page.signal.aborted) return;
@@ -490,7 +593,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       seedInput.setCustomValidity("");
       const attributes = attributePanel.read();
-      if (!attributes) { need("setup-error").hidden = false; need("setup-error").textContent = "Correct the highlighted character attributes."; return; }
+      if (!attributes) {
+        need("setup-error").hidden = false;
+        need("setup-error").textContent = "Correct the highlighted character attributes.";
+        return;
+      }
       page.attributes = attributes;
       page.selectedHero = choice(heroChoices) as BodyModel;
       page.selectedScenario = scenarioOf(choice(scenario));
@@ -498,7 +605,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
       page.loadout = loadoutPanel.read();
       page.mind = mindPanel.mind(page.attributes, page.loadout);
-      page.commanders = { party: commanderOf(COMMANDERS, partyCommander.value)!.defaults, enemies: commanderOf(COMMANDERS, enemyCommander.value)!.defaults };
+      page.commanders = {
+        party: commanderOf(COMMANDERS, partyCommander.value)!.defaults,
+        enemies: commanderOf(COMMANDERS, enemyCommander.value)!.defaults,
+      };
       // The address keeps the scenario and the party's minds, so that a reload opens the same.
       const url = new URL(location.href);
       mindPanel.write(url);
@@ -535,10 +645,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const partyRows = () => {
       if (!page.run) return;
       partyList.replaceChildren(...page.run.party.map((member, i) => {
-        const row = document.createElement("li"), button = document.createElement("button");
+        const row = document.createElement("li");
+        const button = document.createElement("button");
         button.type = "button";
         button.dataset.member = member.id;
-        button.innerHTML = `<kbd>${i + 1}</kbd><span>${member.name.replaceAll("-", " ")} <small></small></span><progress max="1" value="1"></progress>`;
+        const name = member.name.replaceAll("-", " ");
+        button.innerHTML = `<kbd>${i + 1}</kbd><span>${name} <small></small></span><progress max="1" value="1"></progress>`;
         row.append(button);
         return row;
       }));
@@ -657,7 +769,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         if (target) return { kind: "attack", foe: target.id };
         return p.ground && run.explored.has(cellKey(run.map, p.ground)) ? { kind: "go", destination: p.ground } : null;
       },
-      order: command => { page.run?.command(command); party.partyStatus(); },
+      order: command => {
+        page.run?.command(command);
+        party.partyStatus();
+      },
     });
     canvas.addEventListener("pointermove", event => {
       page.hoverPointer = { clientX: event.clientX, clientY: event.clientY };
@@ -708,8 +823,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    * body and which part of the mind holds each part of it, as the start panel chose it.
    */
   function inspectMind(page: DungeonPage, run: RunView): void {
-    const leading = run.targetOf(run.leader), target = leading?.alive ? leading : null;
-    const selected = run.selected, actor = page.hovered ?? target ?? run.party.find((member) => selected.has(member.id)) ?? run.hero;
+    const leading = run.targetOf(run.leader);
+    const target = leading?.alive ? leading : null;
+    const selected = run.selected;
+    const actor = page.hovered ?? target ?? run.party.find((member) => selected.has(member.id)) ?? run.hero;
     if (!actor.puppet) return;
     run.look(actor.id);
     if (page.inspected?.actor !== actor) {
@@ -740,7 +857,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    * HUD at most ten times a second, the hover and the picture. */
   function frame(page: DungeonPage, party: Party): void {
     const { scene, run, engine, meter, audio } = page;
-    if (!scene || !run || page.launching || context.busy) { run?.play(false); meter.reset(); return; }
+    if (!scene || !run || page.launching || context.busy) {
+      run?.play(false);
+      meter.reset();
+      return;
+    }
     if (page.freshFrame) meter.reset();
     meter.frame(() => {
       const seconds = page.freshFrame ? 0 : engine.getDeltaTime() / 1000;
@@ -783,7 +904,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         geometry?.show(solid => {
           if (solid.name.startsWith("door.") && run.map.doors.some(d => solid.name === `door.${d.id}` && d.open)) return false;
           // Replace the shader's dithered wall opening with a geometric cut, keeping its footprint.
-          if (solid.name === "wall" && cutAway(hero, { x: solid.centre[0], y: solid.centre[1], z: solid.centre[2] }, pitch, toward) > 0) return false;
+          if (solid.name === "wall") {
+            const centre = { x: solid.centre[0], y: solid.centre[1], z: solid.centre[2] };
+            if (cutAway(hero, centre, pitch, toward) > 0) return false;
+          }
           const p = { x: Math.round(solid.centre[0]), z: Math.round(solid.centre[2]) };
           return geometryMask[cellKey(run.map, p)]! > 0;
         });

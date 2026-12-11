@@ -1,4 +1,4 @@
-import { segmentFrame, type BodySpec, type HeldSpec, type ItemSpec, type SegmentSpec, segmentOf } from "../spec/body.ts";
+import { segmentFrame, type BodySpec, type CarriedSpec, type ItemSpec, type SegmentSpec, segmentOf } from "../spec/body.ts";
 import { derive, type Quantity, type Vec3 } from "../../quantity.ts";
 import { add, dot, scale, sub } from "../spec/vec.ts";
 import type { Side } from "../bilateral.ts";
@@ -16,20 +16,25 @@ import type { Side } from "../bilateral.ts";
  * The palm's side is the hand frame's -z: the rig holds the hands thumb up with the palms toward
  * the body, and z = x cross y points away from it on both hands.
  */
-function handHolding(spec: BodySpec, side: Side, item: ItemSpec): HeldSpec {
+function handHolding(spec: BodySpec, side: Side, item: ItemSpec): CarriedSpec {
   const hand = holdingHand(spec, side);
   if (!hand || !item.grip) throw new Error(`${spec.model}'s ${side} hand cannot hold ${item.name}`);
-  const name = hand.name, knuckles = hand.points.knuckles, little = hand.points.little;
+  const name = hand.name;
+  const knuckles = hand.points.knuckles;
+  const little = hand.points.little;
   // The knuckles' row, little to index: the hand's right on the right hand, against it on the left.
   const along: Quantity<Vec3> = side === "right" ? hand.right
     : derive("1", "the left hand's right reversed: little finger to index", [hand.right], (r) => scale(r, -1));
-  const origin = derive("m", "the little finger's knuckle along the haft's axis, which passes the middle knuckle palmward by the hand's radius and the haft's",
+  const origin = derive(
+    "m",
+    "the little finger's knuckle along the haft's axis, which passes the middle knuckle palmward by the hand's radius and the haft's",
     [hand.proximal, hand.distal, hand.right, knuckles, little, hand.shape.radius, item.grip, along],
     (proximal, distal, right, middle, end, handRadius, gripRadius, a) => {
       const palmar = scale(segmentFrame(proximal, distal, right).z, -1);
       const onAxis = add(middle, scale(palmar, handRadius + gripRadius));
       return add(onAxis, scale(a, dot(sub(end, onAxis), a)));
-    });
+    },
+  );
   const across = derive("1", "the hand's length, wrist to fingers", [hand.proximal, hand.distal, hand.right],
     (proximal, distal, right) => segmentFrame(proximal, distal, right).y);
   return { segment: name, item, origin, along, across };
@@ -41,11 +46,14 @@ export const canHold = (spec: BodySpec, side: Side): boolean => holdingHand(spec
 /** `spec`'s `side` hand if a haft can lie across it: a capsule with its own right and the knuckles a grip is laid by. */
 function holdingHand(spec: BodySpec, side: Side) {
   const hand = segmentOf(spec, `hand.${side}`);
-  const knuckles = hand?.points?.knuckles, little = hand?.points?.little, shape = hand?.shape, right = hand?.right;
+  const knuckles = hand?.points?.knuckles;
+  const little = hand?.points?.little;
+  const shape = hand?.shape;
+  const right = hand?.right;
   if (!hand || shape?.kind !== "capsule" || !knuckles || !little || !right) return null;
   return { ...hand, shape, right, points: { knuckles, little } } satisfies SegmentSpec;
 }
 
-/** `spec` holding `item` in its `side` hand, beside whatever it held. */
+/** `spec` holding `item` in its `side` hand, beside whatever it carries already. */
 export const armed = (spec: BodySpec, side: Side, item: ItemSpec): BodySpec =>
   ({ ...spec, held: [...(spec.held ?? []), handHolding(spec, side, item)] });

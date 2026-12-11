@@ -28,7 +28,10 @@ export interface Case {
 /** The unit of evidence: in a contest, one condition with each side on the left; else one case. */
 export type Unit = readonly Case[];
 
-/** **A condition left unplayed** for its subjects (a contest's pair), and why: each seated subject's faults there (`Cases.faults`), prefixed with its id. */
+/**
+ * **A condition left unplayed** for its subjects (a contest's pair), and why: each seated subject's
+ * faults there (`Cases.faults`), prefixed with its id.
+ */
 interface Dropped {
   readonly subjects: readonly string[];
   readonly condition: Json;
@@ -63,6 +66,13 @@ function named(world: CaseWorld): CaseWorld {
 export const boutSeedsOf = (units: readonly Unit[]): number[] =>
   [...new Set(units.flat().flatMap((one) => one.world.kind === "bout" ? [boutSeedOf(one.world.recipe)] : []))];
 
+/** How `casesOf` makes a protocol's cases: the engine they play on, a contest's panel, and what a world loads of mind data. */
+interface CaseOptions {
+  readonly engine: EngineName;
+  readonly schedule?: Schedule;
+  readonly loads?: (world: CaseWorld) => Json;
+}
+
 /**
  * The cases of `evaluation` on `protocol` for `subjects`, unit by unit, in the definition's order:
  * arity 0 each condition; 1 each subject on each condition it fits; 2 each pair `schedule` makes (only a contest names one)
@@ -71,8 +81,12 @@ export const boutSeedsOf = (units: readonly Unit[]): number[] =>
  * is given by a run that keeps or finds rows, which needs the mind data loaded: each key then
  * covers what its world loads. A reader of conditions and worlds alone gives none.
  */
-export function casesOf(evaluation: Evaluation, protocol: string, subjects: readonly Subject[],
-  { engine, schedule, loads }: { engine: EngineName; schedule?: Schedule; loads?: (world: CaseWorld) => Json }): { readonly units: Unit[]; readonly dropped: Dropped[] } | Refused {
+export function casesOf(
+  evaluation: Evaluation,
+  protocol: string,
+  subjects: readonly Subject[],
+  { engine, schedule, loads }: CaseOptions,
+): { readonly units: Unit[]; readonly dropped: Dropped[] } | Refused {
   const cases = evaluation.protocols[protocol];
   if (!cases) return { refused: `${evaluation.id} has no protocol ${protocol}: ${Object.keys(evaluation.protocols).join(", ")}` };
   const make = (seated: readonly Subject[], condition: Json): Case | Refused => {
@@ -81,12 +95,17 @@ export function casesOf(evaluation: Evaluation, protocol: string, subjects: read
     if (cases.timing && (made.kind !== "bout" || made.timing?.hz !== cases.timing.hz || made.timing.delay !== cases.timing.delay))
       return { refused: "a case's timing must match its protocol" };
     const world = named(made);
-    return { subjects: seated.map((subject) => subject.id), condition, world, seconds: cases.seconds,
-      key: keyOf({ evaluation: evaluation.id, play: cases.play, engine, world, seconds: cases.seconds, ...(loads ? { loads: loads(world) } : {}) }) };
+    const loaded = loads ? { loads: loads(world) } : {};
+    const key = keyOf({ evaluation: evaluation.id, play: cases.play, engine, world, seconds: cases.seconds, ...loaded });
+    return { subjects: seated.map((subject) => subject.id), condition, world, seconds: cases.seconds, key };
   };
   const faults = (subject: Subject, condition: Json) => cases.faults?.(subject.value, condition, subject) ?? [];
-  for (const subject of subjects) if (cases.arity > 0 && cases.conditions.every((condition) => faults(subject, condition).length > 0))
-    return { refused: `${subject.label} fits no condition of ${evaluation.id} ${protocol}: ${[...new Set(cases.conditions.flatMap((condition) => faults(subject, condition)))].join("; ")}` };
+  for (const subject of subjects) {
+    if (cases.arity > 0 && cases.conditions.every((condition) => faults(subject, condition).length > 0)) {
+      const reasons = [...new Set(cases.conditions.flatMap((condition) => faults(subject, condition)))].join("; ");
+      return { refused: `${subject.label} fits no condition of ${evaluation.id} ${protocol}: ${reasons}` };
+    }
+  }
   const dropped: Dropped[] = [];
   const fitting = (...seated: Subject[]) => cases.conditions.filter((condition) => {
     const reasons = seated.flatMap((subject) => faults(subject, condition).map((fault) => `${subject.id}: ${fault}`));
@@ -96,7 +115,8 @@ export function casesOf(evaluation: Evaluation, protocol: string, subjects: read
   switch (cases.arity) {
     case 0:
     case 1: {
-      const units: Unit[] = [], selections = cases.arity === 0 ? [[]] : subjects.map(subject => [subject]);
+      const units: Unit[] = [];
+      const selections = cases.arity === 0 ? [[]] : subjects.map(subject => [subject]);
       for (const seated of selections) for (const condition of cases.arity === 0 ? cases.conditions : fitting(...seated)) {
         const made = make(seated, condition);
         if (isRefused(made)) return made;
@@ -111,7 +131,8 @@ export function casesOf(evaluation: Evaluation, protocol: string, subjects: read
         const both = fitting(a, b);
         if (both.length === 0) return { refused: `${a.label} and ${b.label} share no condition of ${evaluation.id} ${protocol}` };
         for (const condition of both) {
-          const left = make([a, b], condition), right = make([b, a], condition);
+          const left = make([a, b], condition);
+          const right = make([b, a], condition);
           if (isRefused(left)) return left;
           if (isRefused(right)) return right;
           units.push([left, right]);
@@ -127,7 +148,8 @@ export function casesOf(evaluation: Evaluation, protocol: string, subjects: read
 }
 
 /** The order units run in: by their first case's key, a shuffle that neither lane count nor finishing order changes. */
-export const runOrder = (units: readonly Unit[]): Unit[] => [...units].sort((a, b) => a[0].key < b[0].key ? -1 : a[0].key > b[0].key ? 1 : 0);
+export const runOrder = (units: readonly Unit[]): Unit[] =>
+  [...units].sort((a, b) => a[0].key < b[0].key ? -1 : a[0].key > b[0].key ? 1 : 0);
 
 /**
  * **A worker's answer to a case**: its row, and the wall time it took to play, ms: the machine's
@@ -139,15 +161,32 @@ export interface Answer {
 }
 
 /**
+ * How `runEvaluation` plays: the evaluation and protocol its jobs name, the lanes and their workers,
+ * and where each answer and each lost case goes (`runLanes`).
+ */
+interface RunOptions {
+  readonly evaluation: string;
+  readonly protocol: string;
+  readonly lanes: number;
+  readonly spawn: Spawn<CaseJob, Answer>;
+  readonly minutes: number;
+  onAnswer(answer: Answer, job: CaseJob): void;
+  onLost(job: CaseJob, reason: string): void;
+  stop?(): boolean;
+}
+
+/**
  * Play every case of `units` with no row in `rows` on `lanes` workers, in the units' order, until
  * `stop` says so: each answer is handed to `onAnswer` as it comes, each case whose worker died or
  * overran to `onLost`, and left without a row.
  */
-export async function runEvaluation(units: readonly Unit[], rows: ReadonlyMap<string, Row>, { evaluation, protocol, lanes, spawn, minutes, onAnswer, onLost, stop }: {
-  evaluation: string; protocol: string; lanes: number; spawn: Spawn<CaseJob, Answer>; minutes: number;
-  onAnswer(answer: Answer, job: CaseJob): void; onLost(job: CaseJob, reason: string): void; stop?(): boolean;
-}): Promise<void> {
-  const jobs: CaseJob[] = [], queued = new Set<string>();
+export async function runEvaluation(
+  units: readonly Unit[],
+  rows: ReadonlyMap<string, Row>,
+  { evaluation, protocol, lanes, spawn, minutes, onAnswer, onLost, stop }: RunOptions,
+): Promise<void> {
+  const jobs: CaseJob[] = [];
+  const queued = new Set<string>();
   for (const unit of units) for (const one of unit) if (!rows.has(one.key) && !queued.has(one.key) && queued.add(one.key))
     jobs.push({ evaluation, protocol, key: one.key, condition: one.condition, world: one.world, seconds: one.seconds });
   await runLanes(jobs, { lanes, spawn, minutes, onLost, stop, onAnswer: (job, answer) => {
@@ -156,9 +195,17 @@ export async function runEvaluation(units: readonly Unit[], rows: ReadonlyMap<st
   } });
 }
 
+/** A case whose row is a fault, with the fault. */
+type FaultedCase = Case & { fault: NonNullable<Row["fault"]> };
+
 /** `units`' cases with their rows, for a summary; the cases whose row is a fault apart. Every row must be present. */
-export function tableOf(subjects: readonly Subject[], units: readonly Unit[], rows: ReadonlyMap<string, Row>): { table: Table; faults: readonly (Case & { fault: NonNullable<Row["fault"]> })[] } {
-  const cases: Table["cases"][number][] = [], faults: (Case & { fault: NonNullable<Row["fault"]> })[] = [];
+export function tableOf(
+  subjects: readonly Subject[],
+  units: readonly Unit[],
+  rows: ReadonlyMap<string, Row>,
+): { table: Table; faults: readonly FaultedCase[] } {
+  const cases: Table["cases"][number][] = [];
+  const faults: FaultedCase[] = [];
   for (const unit of units) for (const one of unit) {
     const row = rows.get(one.key);
     if (!row) throw new Error(`case ${one.key} has no row`);
@@ -168,12 +215,26 @@ export function tableOf(subjects: readonly Subject[], units: readonly Unit[], ro
   return { table: { subjects, cases }, faults };
 }
 
+/** One figure of one subject (`figuresOf`): its unit, how many units it is over, and its estimate. */
+interface FigureReading {
+  subject: string;
+  figure: string;
+  unit: string;
+  units: number;
+  estimate: Estimate | null;
+}
+
 /**
  * Each figure for each subject over the units with no fault, with its 95 % interval: a rate over
  * cases (Wilson), a mean or median over units, a contest's pair taken whole (`pairBootstrap`).
  * A contest's subject is read from the side it played.
  */
-export function figuresOf(evaluation: Evaluation, subjects: readonly Subject[], units: readonly Unit[], rows: ReadonlyMap<string, Row>): { subject: string; figure: string; unit: string; units: number; estimate: Estimate | null }[] {
+export function figuresOf(
+  evaluation: Evaluation,
+  subjects: readonly Subject[],
+  units: readonly Unit[],
+  rows: ReadonlyMap<string, Row>,
+): FigureReading[] {
   const sides: readonly Side[] = ["left", "right"];
   const clean = units.filter((unit) => unit.every((one) => rows.get(one.key)?.fault === null));
   return subjects.flatMap((subject) => evaluation.figures.map((figure) => {

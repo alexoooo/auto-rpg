@@ -19,10 +19,12 @@ import type { Mechanism, Rulebook } from "./rulebook.ts";
  * - **The body is out** when a vital part comes off (`beheaded`), a limb whose loss is `out` loses
  *   any of it (`maimed`), or its life is spent (`slain`). The first ending stands.
  *
- * A segment cut off takes no more blows. The bar a page shows is life over full life.
+ * A segment cut off takes no more blows. The body's share of life is its life over full life.
  */
 
-/** How a body's fight ended by its wounds: life spent (`slain`), a vital part off (`beheaded`), a limb that ends the fight off (`maimed`). */
+/**
+ * How a body's fight ended by its wounds: life spent (`slain`), a vital part off (`beheaded`), a limb that ends the fight off (`maimed`).
+ */
 type Ending = "slain" | "beheaded" | "maimed";
 
 /** A segment's group: vital (and whether it never comes off), a limb, or the trunk. */
@@ -42,7 +44,8 @@ const GROUPS = new WeakMap<BodySpec, ReadonlyMap<string, WoundGroup>>();
 export function woundGroups(spec: BodySpec): ReadonlyMap<string, WoundGroup> {
   const known = GROUPS.get(spec);
   if (known) return known;
-  const { vital, whole, limbs } = spec.wounds, groups = new Map<string, WoundGroup>();
+  const { vital, whole, limbs } = spec.wounds;
+  const groups = new Map<string, WoundGroup>();
   const refuse = (why: string): never => { throw new Error(`${spec.model}'s wounds: ${why}`); };
   const place = (segment: string, group: WoundGroup) => {
     if (!spec.segments.some((one) => one.name === segment)) refuse(`it has no segment ${segment}`);
@@ -50,10 +53,14 @@ export function woundGroups(spec: BodySpec): ReadonlyMap<string, WoundGroup> {
     groups.set(segment, group);
   };
   for (const name of whole) if (!vital.includes(name)) refuse(`${name} is whole and not vital`);
-  for (const name of spec.wounds.brain ?? []) if (!spec.segments.some((one) => one.name === name)) refuse(`its brain is in ${name}, which it has not`);
+  for (const name of spec.wounds.brain ?? []) {
+    if (!spec.segments.some((one) => one.name === name)) refuse(`its brain is in ${name}, which it has not`);
+  }
   for (const name of vital) place(name, Object.freeze({ kind: "vital", whole: whole.includes(name) }));
   for (const limb of limbs) {
-    if (limb.share.unit !== "1" || !(limb.share.value > 0 && Number.isFinite(limb.share.value))) refuse(`${limb.name}'s share is no share of life over 0`);
+    if (limb.share.unit !== "1" || !(limb.share.value > 0 && Number.isFinite(limb.share.value))) {
+      refuse(`${limb.name}'s share is no share of life over 0`);
+    }
     const group = Object.freeze({ kind: "limb" as const, limb });
     for (const segment of limb.segments) place(segment, group);
   }
@@ -101,7 +108,10 @@ export function cutOff(body: Pick<BuiltBody, "spec" | "strength" | "joints">, se
   }
 }
 
-/** The muscles of every joint of `body` whose child is among `segments` at `share` of their peak torques (`BuiltBody.strength`, its spec's joints' freedoms in order). */
+/**
+ * The muscles of every joint of `body` whose child is among `segments` at `share` of their peak
+ * torques (`BuiltBody.strength`, its spec's joints' freedoms in order).
+ */
 function weaken(body: Pick<BuiltBody, "spec" | "strength">, segments: readonly string[], share: number): void {
   let channel = 0;
   for (const joint of body.spec.joints) {
@@ -173,12 +183,20 @@ interface PoolState {
 /** Power iterations that settle a 3 by 3 covariance's leading axis (`leastWidth`). */
 const ITERATIONS = 64;
 
-/** The unit axis `matrix` (3 by 3, symmetric, row-major) stretches most, by power iteration from its largest column; null where it stretches none. */
+/**
+ * The unit axis `matrix` (3 by 3, symmetric, row-major) stretches most, by power iteration from its
+ * largest column; null where it stretches none.
+ */
 function leadingAxis(matrix: readonly number[]): Vec3 | null {
-  let best = -1, v: number[] = [0, 0, 0];
+  let best = -1;
+  let v: number[] = [0, 0, 0];
   for (let c = 0; c < 3; c++) {
-    const column = [matrix[c]!, matrix[3 + c]!, matrix[6 + c]!], n = column[0]! * column[0]! + column[1]! * column[1]! + column[2]! * column[2]!;
-    if (n > best) { best = n; v = column; }
+    const column = [matrix[c]!, matrix[3 + c]!, matrix[6 + c]!];
+    const n = column[0]! * column[0]! + column[1]! * column[1]! + column[2]! * column[2]!;
+    if (n > best) {
+      best = n;
+      v = column;
+    }
   }
   if (!(best > 0)) return null;
   for (let i = 0; i < ITERATIONS; i++) {
@@ -201,39 +219,56 @@ function leastWidth(shape: ShapeSpec): number {
     case "capsule": case "sphere": return 2 * shape.radius.value;
     case "box": return Math.min(...shape.size.value);
     case "hull": {
-      const points = shape.points.map((p) => p.value), mean = [0, 1, 2].map((k) => points.reduce((sum, p) => sum + p[k]!, 0) / points.length);
-      const covariance = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => points.reduce((sum, p) => sum + (p[r]! - mean[r]!) * (p[c]! - mean[c]!), 0)));
+      const points = shape.points.map((p) => p.value);
+      const mean = [0, 1, 2].map((k) => points.reduce((sum, p) => sum + p[k]!, 0) / points.length);
+      const covariance = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) =>
+        points.reduce((sum, p) => sum + (p[r]! - mean[r]!) * (p[c]! - mean[c]!), 0)));
       const first = leadingAxis(covariance);
       if (!first) return 0;
-      const spread = [0, 1, 2].reduce((sum, k) => sum + first[k]! * [0, 1, 2].reduce((t, j) => t + covariance[3 * k + j]! * first[j]!, 0), 0);
+      const spread = [0, 1, 2].reduce((sum, k) =>
+        sum + first[k]! * [0, 1, 2].reduce((t, j) => t + covariance[3 * k + j]! * first[j]!, 0), 0);
       const deflated = covariance.map((x, i) => x - spread * first[Math.floor(i / 3)]! * first[i % 3]!);
       const second = leadingAxis(deflated);
       if (!second) return 0;
-      const third = [first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2], first[0] * second[1] - first[1] * second[0]];
+      const third = [
+        first[1] * second[2] - first[2] * second[1],
+        first[2] * second[0] - first[0] * second[2],
+        first[0] * second[1] - first[1] * second[0],
+      ];
       const n = Math.sqrt(third[0]! * third[0]! + third[1]! * third[1]! + third[2]! * third[2]!);
       const along = points.map((p) => (p[0] * third[0]! + p[1] * third[1]! + p[2] * third[2]!) / n);
       return Math.max(...along) - Math.min(...along);
     }
-    default: { const never: never = shape; throw new Error(`no width for ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = shape;
+      throw new Error(`no width for ${JSON.stringify(never)}`);
+    }
   }
 }
 
 /** **Each segment's thickness**, m: its collider's least width (`leastWidth`), how deep a point goes through it (`pointWound`). */
 export function partThickness(spec: BodySpec): ReadonlyMap<string, Quantity<number>> {
   return new Map(spec.segments.map((segment) => {
-    const shape = segment.shape, inputs: readonly Quantity[] = shape.kind === "hull" ? shape.points : shape.kind === "box" ? [shape.size] : [shape.radius];
+    const shape = segment.shape;
+    const inputs: readonly Quantity[] = shape.kind === "hull" ? shape.points : shape.kind === "box" ? [shape.size] : [shape.radius];
     return [segment.name, derive("m", "a part's thickness: its collider's least width", inputs, () => leastWidth(shape))];
   }));
 }
 
 /** A fresh pool for a body built from `spec`, under `rules`. */
 export function createPool(spec: BodySpec, rules: Rulebook): Pool {
-  const groups = woundGroups(spec), total = spec.wounds.hp.value;
+  const groups = woundGroups(spec);
+  const total = spec.wounds.hp.value;
   const children = new Map<string, string[]>(spec.segments.map((segment) => [segment.name, []]));
   for (const joint of spec.joints) children.get(joint.parent)!.push(joint.child);
   const limbs = new Map(spec.wounds.limbs.map((limb) => [limb.name, limb]));
   const full = (limb: LimbSpec): number => limb.share.value * total;
-  const state: PoolState = { life: total, bars: new Map(spec.wounds.limbs.map((limb) => [limb.name, full(limb)])), cut: new Set(), ending: null };
+  const state: PoolState = {
+    life: total,
+    bars: new Map(spec.wounds.limbs.map((limb) => [limb.name, full(limb)])),
+    cut: new Set(),
+    ending: null,
+  };
 
   const groupOf = (segment: string): WoundGroup => {
     const group = groups.get(segment);
@@ -270,11 +305,17 @@ export function createPool(spec: BodySpec, rules: Rulebook): Pool {
     wound({ part, damage, mechanism }) {
       const group = groupOf(part);
       if (state.cut.has(part) || !(damage > 0)) return { life: 0, limb: null, crippled: false, cut: [], ending: state.ending };
-      const had = state.life, cuts = mechanism === "edge" || mechanism === "axe", taken = damage * rules.life[group.kind].value;
-      let limb: Wound["limb"] = null, crippled = false, cut: string[] = [];
+      const had = state.life;
+      const cuts = mechanism === "edge" || mechanism === "axe";
+      const taken = damage * rules.life[group.kind].value;
+      let limb: Wound["limb"] = null;
+      let crippled = false;
+      let cut: string[] = [];
       switch (group.kind) {
         case "limb": {
-          const name = group.limb.name, before = state.bars.get(name)!, after = Math.max(0, before - damage);
+          const name = group.limb.name;
+          const before = state.bars.get(name)!;
+          const after = Math.max(0, before - damage);
           state.bars.set(name, after);
           limb = { name, bar: before - after };
           crippled = before > 0 && after === 0;
@@ -286,7 +327,10 @@ export function createPool(spec: BodySpec, rules: Rulebook): Pool {
           break;
         case "trunk":
           break;
-        default: { const never: never = group; throw new Error(`no group ${JSON.stringify(never)}`); }
+        default: {
+          const never: never = group;
+          throw new Error(`no group ${JSON.stringify(never)}`);
+        }
       }
       for (const segment of cut) state.cut.add(segment);
       state.life = Math.max(0, had - taken - (cut.length ? rules.severLoss.value * total : 0));

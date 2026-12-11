@@ -133,17 +133,24 @@ function palmFrame(bones: ReadonlyMap<string, CoreRestBone>, side: "r" | "l"): P
 }
 
 /** The rotation taking unit `from` to unit `to` the shortest way. */
-type AuthoringMath = { readonly atan2: (y: number, x: number) => number; readonly sin: (angle: number) => number; readonly cos: (angle: number) => number };
+type AuthoringMath = {
+  readonly atan2: (y: number, x: number) => number;
+  readonly sin: (angle: number) => number;
+  readonly cos: (angle: number) => number;
+};
 
 const turned = (v: Vector3, q: Quaternion): Vector3 => v.applyRotationQuaternionToRef(q, new Vector3());
 
 function axisTurn(axis: Vector3, angle: number, math: AuthoringMath): Quaternion {
-  const w = math.cos(angle / 2), byLength = math.sin(angle / 2) / axis.length();
+  const w = math.cos(angle / 2);
+  const byLength = math.sin(angle / 2) / axis.length();
   return new Quaternion(axis.x * byLength, axis.y * byLength, axis.z * byLength, w);
 }
 
 function swing(from: Vector3, to: Vector3, math: AuthoringMath): Quaternion {
-  const axis = Vector3.Cross(from, to), sin = axis.length(), cos = Vector3.Dot(from, to);
+  const axis = Vector3.Cross(from, to);
+  const sin = axis.length();
+  const cos = Vector3.Dot(from, to);
   if (sin < 1e-9) return Quaternion.Identity();
   return axisTurn(axis.scaleInPlace(1 / sin), math.atan2(sin, cos), math);
 }
@@ -152,8 +159,17 @@ function swing(from: Vector3, to: Vector3, math: AuthoringMath): Quaternion {
  * Each finger and thumb bone's turn in `pose`, on its rest local rotation. `bones` holds the rest
  * transforms of `hand_{side}` and every bone under it.
  */
-export function fistTurns(given: ReadonlyMap<string, RestBone>, side: "r" | "l", pose: FistPose, math: AuthoringMath): Map<string, Quaternion> {
-  const bones = new Map<string, CoreRestBone>([...given].map(([name, bone]) => [name, { parent: bone.parent, rotation: new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w), position: new Vector3(bone.position.x, bone.position.y, bone.position.z) }]));
+export function fistTurns(
+  given: ReadonlyMap<string, RestBone>,
+  side: "r" | "l",
+  pose: FistPose,
+  math: AuthoringMath,
+): Map<string, Quaternion> {
+  const bones = new Map<string, CoreRestBone>([...given].map(([name, bone]) => [name, {
+    parent: bone.parent,
+    rotation: new Quaternion(bone.rotation.x, bone.rotation.y, bone.rotation.z, bone.rotation.w),
+    position: new Vector3(bone.position.x, bone.position.y, bone.position.z),
+  }]));
   const { orientation } = handSpace(bones, `hand_${side}`);
   const palm = palmFrame(bones, side);
   const target = new Map<string, Quaternion>([[`hand_${side}`, Quaternion.Identity()]]);
@@ -174,7 +190,8 @@ export function fistTurns(given: ReadonlyMap<string, RestBone>, side: "r" | "l",
     });
   }
   pose.thumb.forEach((aim, k) => {
-    const name = `thumb_0${k + 1}_${side}`, rest = orientation.get(name)!;
+    const name = `thumb_0${k + 1}_${side}`;
+    const rest = orientation.get(name)!;
     const to = palm.forward.scale(aim.forward).addInPlace(palm.palmar.scale(aim.palmar))
       .addInPlace(palm.radial.scale(aim.radial)).normalize();
     target.set(name, swing(direction(rest), to, math).multiply(rest));

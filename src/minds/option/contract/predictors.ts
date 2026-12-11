@@ -25,7 +25,10 @@ export interface ExchangePredictor {
   down(seen: Seen): (posture: Position) => DownCost;
   /** How fast the foe turns to face, rad/s; Infinity with no foe. */
   turns(seen: Seen): number;
-  /** The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's, closing on it at `closing` m/s; 0 with no foe. */
+  /**
+   * The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's,
+   * closing on it at `closing` m/s; 0 with no foe.
+   */
   blows(seen: Seen): (limb: string, segment: string, closing: number) => number;
   /**
    * The foe `seconds` s from now, moving as `foe` is sensed to move. The same object where that
@@ -34,7 +37,7 @@ export interface ExchangePredictor {
   later(foe: BodySense, seconds: number): BodySense;
 }
 
-/** **What a Mind predicts by**, made by its predictions part (`PredictionsPart.make`). */
+/** **What a Mind predicts by on its body**, made by its predictions part for that body (`PredictionsPart.make`). */
 export interface Predictors {
   /** What each act of the body's own brings. */
   readonly outcomes: OutcomeModel;
@@ -42,18 +45,42 @@ export interface Predictors {
   readonly exchange: ExchangePredictor;
   /** The speed a walk is priced as starting at. */
   readonly walkStart: WalkStart;
-  /** When a body's walks arrive, for the body, found by its numbers (`nearestBody`), where a walk is timed by what walks measured (`walkArrivals`); null where its gait's reckoning times it, or none of the body's walks were measured. */
-  readonly walkArrivals: ((body: BodySpec) => Arrivals | null) | null;
-  /** What a body's tries on the ground did, for the body, found by its numbers (`nearestBody`), where they are priced by what the record's tries did (`groundTries`); null where profiles and guesses price them, or none of the body's tries were measured. */
-  readonly groundTries: ((body: BodySpec) => MeasuredTries | null) | null;
-  /** What letting a running Option go costs, for the body, found by its numbers (`nearestBody`), where it is priced so (`switchCosts`); null where the selection keeps a target a while instead (`Deciding.keep`), or none of the body's were measured. */
-  readonly switchCosts: ((body: BodySpec) => LetGo | null) | null;
-  /** How a body falls, for the body, found by its numbers (`nearestBody`), where that is measured (`falling`); null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls were measured. */
-  readonly falling: ((body: BodySpec) => Falling | null) | null;
-  /** What a body's Options deal and take, for the body, found by its numbers (`nearestBody`), where its model's price is corrected by what the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
-  readonly measuredBrings: ((body: BodySpec) => MeasuredBrings | null) | null;
-  /** Where the foe goes meanwhile, for the body, found by its numbers (`nearestBody`), where that is read as the record's foes went (`measuredGoes`); null where a search carries him on as he moves (`Searched.carry`), or none of the body's foes were measured. */
-  readonly measuredGoes: ((body: BodySpec) => MeasuredGoes | null) | null;
+  /**
+   * When the body's walks arrive, found by its numbers (`nearestBody`), where a walk is timed by
+   * what walks measured (`walkArrivals`); null where its gait's reckoning times it, or none of the
+   * body's walks were measured.
+   */
+  readonly walkArrivals: Arrivals | null;
+  /**
+   * What the body's tries on the ground did, found by its numbers (`nearestBody`), where they are
+   * priced by what the record's tries did (`groundTries`); null where profiles and guesses price
+   * them, or none of the body's tries were measured.
+   */
+  readonly groundTries: MeasuredTries | null;
+  /**
+   * What letting a running Option go costs the body, found by its numbers (`nearestBody`), where
+   * it is priced so (`switchCosts`); null where the selection keeps a target a while instead
+   * (`Deciding.keep`), or none of the body's were measured.
+   */
+  readonly switchCosts: LetGo | null;
+  /**
+   * How the body falls, found by its numbers (`nearestBody`), where that is measured (`falling`);
+   * null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls
+   * were measured.
+   */
+  readonly falling: Falling | null;
+  /**
+   * What the body's Options deal and take, found by its numbers (`nearestBody`), where its
+   * model's price is corrected by what the record's brought (`measuredBrings`); null where each
+   * Option's model prices it alone, or none of the body's were measured.
+   */
+  readonly measuredBrings: MeasuredBrings | null;
+  /**
+   * Where the body's foe goes meanwhile, found by the body's numbers (`nearestBody`), where that
+   * is read as the record's foes went (`measuredGoes`); null where a search carries him on as he
+   * moves (`Searched.carry`), or none of the body's foes were measured.
+   */
+  readonly measuredGoes: MeasuredGoes | null;
   /** What it guesses where nothing is measured. */
   readonly guesses: Guesses;
 }
@@ -106,10 +133,20 @@ export type Rival = "any" | "same place";
  */
 export type LetGo = (kind: string, ran: number, rival: Rival) => number | null;
 
-/** **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it arrives at, m/s, and where that reading comes from. */
-export interface Arrival { readonly seconds: number; readonly speed: number; readonly source: Source }
+/**
+ * **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it
+ * arrives at, m/s, and where that reading comes from.
+ */
+export interface Arrival {
+  readonly seconds: number;
+  readonly speed: number;
+  readonly source: Source
+}
 
-/** **When a walk arrives** (`Walker.arrival`): of the body at `at` walking by the gait its walk Option names `gait` to `spot`; null where nothing measured reads it there. */
+/**
+ * **When a walk arrives** (`Walker.arrival`): of the body at `at` walking by the gait its walk
+ * Option names `gait` to `spot`; null where nothing measured reads it there.
+ */
 export type Arrivals = (at: Situation, gait: string, spot: GroundPoint) => Arrival | null;
 
 /**
@@ -131,13 +168,19 @@ export interface MeasuredTries {
   source(at: Situation, name: string): Source | null;
 }
 
-/** **What an Option is taken to bring where no drill measured it**: the seconds it runs, and the share of its tries that do what it does. */
+/**
+ * **What an Option is taken to bring where no drill measured it**: the seconds it runs, and the
+ * share of its tries that do what it does.
+ */
 export interface Prior {
   readonly seconds: number;
   readonly done: number;
 }
 
-/** What a strike's guess reads of the strike: its action with its limbs, how many blows one try throws, and what it aims at from a state (null with nothing to aim at). */
+/**
+ * What a strike's guess reads of the strike: its action with its limbs, how many blows one try
+ * throws, and what it aims at from a state (null with nothing to aim at).
+ */
 export interface GuessedStrike {
   readonly action: { readonly name: string; readonly effectors: readonly string[] };
   readonly throws: number;
@@ -176,15 +219,30 @@ export interface Guesses {
   blow(seen: Seen, blow: NonNullable<Seen["blow"]>, range: number): ProfileReading;
   /** How long a way up, a regain or a brace takes and how often it does what it does, where no drill measured it. */
   way(kind: GuessedWay): Prior;
-  /** The entries in the registry of numbers set by hand (`handSet`) that each guess is made of, by their names: what a reading by that guess gives as its source. */
+  /**
+   * The entries in the registry of numbers set by hand (`handSet`) that each guess is made of, by
+   * their names: what a reading by that guess gives as its source.
+   */
   readonly entries: Readonly<Record<"strike" | "limb" | "blow" | GuessedWay, readonly string[]>>;
 }
 
-/** **An Option on offer as one try of it is modelled** (`Terms`): its kind, whether it is open, and its seconds and the life it deals and takes. */
-export interface Offered { readonly kind: string; readonly open: boolean; readonly duration: number; readonly dealt: number; readonly taken: number }
+/**
+ * **An Option on offer as one try of it is modelled** (`Terms`): its kind, whether it is open, and
+ * its seconds and the life it deals and takes.
+ */
+export interface Offered {
+  readonly kind: string;
+  readonly open: boolean;
+  readonly duration: number;
+  readonly dealt: number;
+  readonly taken: number
+}
 
 /** **What followed a state**: the life dealt and taken. */
-export interface Followed { readonly dealt: number; readonly taken: number }
+export interface Followed {
+  readonly dealt: number;
+  readonly taken: number
+}
 
 /** **What followed a state by `by` s after it** (`ValueReader`): the life dealt and taken over those seconds. */
 export interface FollowedBy extends Followed { readonly by: number }

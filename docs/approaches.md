@@ -1344,7 +1344,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   *Shown.*
 - **Every Option dealing and taking what the record's dealt and took while one ran, each its own
   line, beats the game's Mind; either alone plays it even**: each Option's price as a search reads
-  it (`brought`, `space`), its dealt and taken read as boosted trees read the life a standing body
+  it (`brought`, `SearchSpace`), its dealt and taken read as boosted trees read the life a standing body
   dealt and took each second the Option it ran ran on (until it took another or went down, no
   longer than its seconds), from the state alone and the Option's own price, seconds and end,
   times its seconds (`brings` measured, `assets/minds/brings.json`, `npm run measure -- … --fits

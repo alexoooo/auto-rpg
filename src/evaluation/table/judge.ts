@@ -1,11 +1,11 @@
 /**
- * **How a cell is judged from its trials**: what a trial keeps for its judge (`keep`), each
- * trial's value in the game's own terms (`trialValue`), the reading's value their mean over its
- * whole protocol (`valueOf`), and a version against another paired trial by trial, beyond the
- * spread of the trials (`compareValues`); with the figures beside it and a strike's hit against
- * the person's (`personOf`).
+ * **How a cell is judged from its trials**: by its judge (`JUDGES`), what a trial keeps for it
+ * and each trial's value in the game's own terms; the reading's value their mean over its whole
+ * protocol (`valueOf`), and a version against another paired trial by trial, beyond the spread of
+ * the trials (`compareValues`); with the figures beside it and a strike's hit against the
+ * person's (`personOf`).
  */
-import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { Json } from "../evaluation.ts";
 import { coverValue, type CoverReading } from "../cover/read.ts";
 import { STAND_WITHIN } from "../fall.ts";
@@ -26,84 +26,209 @@ export const FALL_PRICE = STAND_WITHIN;
 /** A reading as its judge needs it: how its trials are valued, and for a strike what its figure reads of the hit. */
 type Judged = Pick<Reading, "judge"> & { readonly hit?: HitFigure };
 
-/** A trial as the table reads it: its condition's name (`caseName`), what its judge keeps of it (null for a fault), and its outcome's label where its result says. */
-export interface Trial { readonly at: string; readonly kept: Kept | null; readonly outcome: string | null }
+/**
+ * A trial as the table reads it: its condition's name (`caseName`), what its judge keeps of it
+ * (null for a fault), and its outcome's label where its result says.
+ */
+export interface Trial {
+  readonly at: string;
+  readonly kept: Kept | null;
+  readonly outcome: string | null;
+}
 
 /** A result's trials on the conditions `names`, its list's. */
 export const resultTrials = (result: Pick<Result, "trials" | "outcomes">, names: readonly string[]): Trial[] =>
-  (result.trials ?? []).map((row, k) => ({ at: names[k]!, kept: row && row.slice(ROW_HEAD), outcome: row && (result.outcomes?.[row[1]!]?.label ?? null) }));
+  (result.trials ?? []).map((row, k) => ({
+    at: names[k]!,
+    kept: row && row.slice(ROW_HEAD),
+    outcome: row && (result.outcomes?.[row[1]!]?.label ?? null),
+  }));
 
 /** What a value is counted in, and which way is better. */
-export interface ValueUnit { readonly unit: string; readonly better: "higher" | "lower" }
-
-/** Each judge's value: a way up's seconds an attempt, a move's seconds lost against its orders, a blow's life traded a second, a cover's life lost. */
-export function unitOf(judge: Judge): ValueUnit {
-  switch (judge) {
-    case "way-up": return { unit: "s an attempt", better: "lower" };
-    case "orders": return { unit: "s lost against the orders", better: "lower" };
-    case "strike": return { unit: "hp a second traded", better: "higher" };
-    case "cover": return { unit: "hp lost a trial", better: "lower" };
-    default: { const never: never = judge; throw new Error(`no judge ${String(never)}`); }
-  }
+export interface ValueUnit {
+  readonly unit: string;
+  readonly better: "higher" | "lower";
 }
 
-/** The movement a value reads: the seconds lost against the orders and how long down at the end, absent from a reading made before they were read. */
+/**
+ * **A judge**, how a cell's trials of one kind are valued. `keep` takes what a trial keeps for it
+ * from its drill's reading, a row of numbers whose places `places` names in order; `value` gives
+ * one trial's value in the game's own terms, from its row and its outcome, a fall's rest costing
+ * `rise` s (the table's `FALL_PRICE`), null where the trial does not count; `figures` says in
+ * words what the trials came to beside their value; `unit` is what the value is counted in. A
+ * strike's row and figures also read its hit (`HitFigure`), where its reading names one.
+ */
+interface TableJudge {
+  readonly places: readonly string[];
+  readonly unit: ValueUnit;
+  keep(read: Json, hit: HitFigure | undefined): Kept;
+  value(kept: Kept, outcome: string | null, rise: number): number | null;
+  figures(trials: readonly Trial[], hit: HitFigure | undefined): string;
+}
+
+/** The row of `values`, each in its place as `places` names them in order. */
+const rowOf = <P extends string>(places: readonly P[], values: Readonly<Record<P, number | null>>): Kept =>
+  places.map((place) => values[place]);
+
+/** **A kept row read by name**: a function that gives the number in the place named, as `places` names them in order. */
+const placesOf = <P extends string>(places: readonly P[], row: Kept) => (place: P): number | null => row[places.indexOf(place)];
+
+/**
+ * The movement a value reads: the seconds lost against the orders and how long down at the end,
+ * absent from a reading made before they were read.
+ */
 type Moved = { readonly lost?: number; readonly downFor?: number | null; readonly fell: boolean };
 
 /** What a hit gives a strike's figure (`StrikeHit`). */
-type Hit = { readonly speed: number | null; readonly energy: number; readonly closing: number; readonly held: { readonly value: number } | null };
+type Hit = {
+  readonly speed: number | null;
+  readonly energy: number;
+  readonly closing: number;
+  readonly held: { readonly value: number } | null;
+};
 
 const flag = (value: boolean): number => value ? 1 : 0;
 const number = (value: number | null | undefined): number | null => value == null ? null : rounded(value);
 
 /**
- * **What a trial keeps for its judge**, from its drill's reading `read`: the numbers its value and
- * the figures beside it are made of.
- * - `way-up`: the attempts at the way up (null for a fall not made, 0 for one not exercised), those
- *   that reached where it goes and their seconds together (`wayUpAttempts`); whether the body stood;
- *   those let go stuck against an object.
- * - `orders`: the seconds lost against the orders (null where the reading has none); how long down
- *   at the end, s (null where it stood); whether it fell.
- * - `strike`: the life traded, hp, and the cycle before a fall's rise, s (`strikeTrade`; null for an
- *   action not begun); whether the striker fell; what the figure reads of the hit (null where
- *   nothing hit).
- * - `cover`: the life lost, hp (null where the opponent attempted no attack); the blows that
- *   touched, those the buckler met first, the life lost on the head, hp; whether it fell.
+ * A way up's row: its attempts (null for a fall not made, 0 for one not exercised), those that
+ * reached where it goes and their seconds together (`wayUpAttempts`); whether the body stood;
+ * those let go stuck against an object, absent from a row kept before they were counted.
  */
-export function keep(reading: Judged, read: Json): Kept {
-  switch (reading.judge) {
-    case "way-up": {
-      const r = read as unknown as WayUpReading, one = wayUpAttempts(r);
-      return [one?.attempts ?? null, one?.reached ?? null, number(one?.reachedSeconds), flag(r.stood && r.verified !== null), one?.obstructed ?? null];
-    }
-    case "orders": { const r = read as unknown as Moved; return [number(r.lost), number(r.downFor), flag(r.fell)]; }
-    case "strike": {
-      const r = read as unknown as StrikeReading & { readonly hit: Hit | null };
-      const trade = r.taken === undefined || r.recovers === undefined ? null : strikeTrade(r);
-      return [number(trade?.net), number(trade?.cycle), flag(r.down), r.hit === null || reading.hit === undefined ? null : rounded(figureOf(reading.hit, r.hit))];
-    }
-    case "cover": { const r = read as unknown as CoverReading; return [number(coverValue(r)), r.blows, r.shielded, rounded(r.headTaken), flag(r.down)]; }
-    default: { const never: never = reading.judge; throw new Error(`no judge ${String(never)}`); }
-  }
-}
+const WAY_UP_PLACES = ["attempts", "reached", "reachedSeconds", "stood", "obstructed"] as const;
 
 /**
- * **One trial's value** as `judge` reads what it kept (`keep`) and its outcome, a fall's rest
- * costing `rise` s (the table's `FALL_PRICE`). A way up's is its seconds an attempt (`attemptsValue`,
- * an attempt not reaching where it goes at `ATTEMPT_CAP`). A strike's is its life traded over its cycle, a fall
- * adding its rise; a blow not begun where the drill asked for it (`strikeOffered`) is
- * worth 0. Null where the trial does not count: a fall not made or not exercised, a blow whose
- * fixture did not reach its case, a cover never attacked.
+ * **A way up's judge**: its seconds an attempt (`attemptsValue`, an attempt not reaching where it
+ * goes at `ATTEMPT_CAP`); a fall not made or not exercised does not count.
  */
-export function trialValue(judge: Judge, { kept, outcome }: { readonly kept: Kept; readonly outcome: string | null }, rise: number): number | null {
-  switch (judge) {
-    case "way-up": return kept[0] === null ? null : attemptsValue({ attempts: kept[0]!, reached: kept[1]!, reachedSeconds: kept[2]! });
-    case "cover": return kept[0]!;
-    case "orders": return kept[0] === null ? null : ordersValue({ lost: kept[0]!, downFor: kept[1]! }, rise);
-    case "strike": return kept[0] !== null ? kept[0]! / (kept[1]! + (kept[2] ? rise : 0)) : strikeOffered(outcome) ? 0 : null;
-    default: { const never: never = judge; throw new Error(`no judge ${String(never)}`); }
-  }
-}
+const WAY_UP: TableJudge = {
+  places: WAY_UP_PLACES,
+  unit: { unit: "s an attempt", better: "lower" },
+  keep(read) {
+    const r = read as WayUpReading;
+    const one = wayUpAttempts(r);
+    return rowOf(WAY_UP_PLACES, {
+      attempts: one?.attempts ?? null, reached: one?.reached ?? null, reachedSeconds: number(one?.reachedSeconds),
+      stood: flag(r.stood && r.verified !== null), obstructed: one?.obstructed ?? null,
+    });
+  },
+  value(kept) {
+    const at = placesOf(WAY_UP_PLACES, kept);
+    if (at("attempts") === null) return null;
+    return attemptsValue({ attempts: at("attempts")!, reached: at("reached")!, reachedSeconds: at("reachedSeconds")! });
+  },
+  figures(trials) {
+    const rows = trials.map((trial) => placesOf(WAY_UP_PLACES, trial.kept!));
+    const made = rows.filter((at) => at("attempts") !== null);
+    const exercised = made.filter((at) => at("attempts")! > 0);
+    const attempts = exercised.reduce((sum, at) => sum + at("attempts")!, 0);
+    const reached = exercised.reduce((sum, at) => sum + at("reached")!, 0);
+    const obstructed = exercised.reduce((sum, at) => sum + (at("obstructed") ?? 0), 0);
+    return `${attempts} attempts over ${exercised.length} falls, ${reached} reached, the rest at ${ATTEMPT_CAP} s, `
+      + `${obstructed} let go stuck against an object; ${made.length - exercised.length} falls not exercised, `
+      + `${rows.length - made.length} not made; ${made.filter((at) => at("stood")).length} of ${made.length} stood`;
+  },
+};
+
+/**
+ * A move's row: the seconds lost against the orders (null where the reading has none); how long
+ * down at the end, s (null where it stood); whether it fell.
+ */
+const ORDERS_PLACES = ["lost", "downFor", "fell"] as const;
+
+/** **A move's judge**: its seconds lost against its orders, a fall's rest added (`ordersValue`). */
+const ORDERS: TableJudge = {
+  places: ORDERS_PLACES,
+  unit: { unit: "s lost against the orders", better: "lower" },
+  keep(read) {
+    const r = read as Moved;
+    return rowOf(ORDERS_PLACES, { lost: number(r.lost), downFor: number(r.downFor), fell: flag(r.fell) });
+  },
+  value(kept, _outcome, rise) {
+    const at = placesOf(ORDERS_PLACES, kept);
+    return at("lost") === null ? null : ordersValue({ lost: at("lost")!, downFor: at("downFor")! }, rise);
+  },
+  figures(trials) {
+    const rows = trials.map((trial) => placesOf(ORDERS_PLACES, trial.kept!));
+    return `${rows.filter((at) => at("fell")).length} fell, ${rows.filter((at) => at("downFor") !== null).length} ended down`;
+  },
+};
+
+/**
+ * A strike's row: the life traded, hp, and the cycle before a fall's rise, s (`strikeTrade`; null
+ * for an action not begun); whether the striker fell; what the figure reads of the hit (null
+ * where nothing hit or the reading names no figure).
+ */
+const STRIKE_PLACES = ["net", "cycle", "down", "hit"] as const;
+
+/**
+ * **A blow's judge**: its life traded over its cycle, a fall adding its rise; a blow not begun
+ * where the drill asked for it (`strikeOffered`) is worth 0, and one whose fixture did not reach
+ * its case does not count.
+ */
+const STRIKE: TableJudge = {
+  places: STRIKE_PLACES,
+  unit: { unit: "hp a second traded", better: "higher" },
+  keep(read, hit) {
+    const r = read as StrikeReading & { readonly hit: Hit | null };
+    const trade = r.taken === undefined || r.recovers === undefined ? null : strikeTrade(r);
+    return rowOf(STRIKE_PLACES, {
+      net: number(trade?.net), cycle: number(trade?.cycle), down: flag(r.down),
+      hit: r.hit === null || hit === undefined ? null : rounded(figureOf(hit, r.hit)),
+    });
+  },
+  value(kept, outcome, rise) {
+    const at = placesOf(STRIKE_PLACES, kept);
+    if (at("net") !== null) return at("net")! / (at("cycle")! + (at("down") ? rise : 0));
+    return strikeOffered(outcome) ? 0 : null;
+  },
+  figures(trials, hit) {
+    const rows = trials.map((trial) => ({ at: placesOf(STRIKE_PLACES, trial.kept!), outcome: trial.outcome }));
+    const begun = rows.filter(({ at }) => at("net") !== null);
+    const declined = rows.filter(({ at, outcome }) => at("net") === null && strikeOffered(outcome));
+    const onMark = begun.filter(({ at, outcome }) => (outcome === "landed" || outcome === "weak") && at("hit") !== null);
+    const median = medianOf(onMark.map(({ at }) => at("hit")!))?.toFixed(2) ?? "-";
+    const unit = hit === "energy" ? "J" : "m/s";
+    const figure = hit === undefined ? "" : `; the hit's ${median} ${unit} on the mark (median; the person's ${personOf(hit)})`;
+    return `${begun.length} begun, ${onMark.length} on the mark, ${rows.filter(({ at }) => at("down")).length} fell, `
+      + `${declined.length} not begun at 0; ${outcomeCounts(trials)}${figure}`;
+  },
+};
+
+/**
+ * A cover's row: the life lost, hp (null where the opponent attempted no attack); the blows that
+ * touched, those the buckler met first, the life lost on the head, hp; whether it fell.
+ */
+const COVER_PLACES = ["lost", "blows", "shielded", "headTaken", "down"] as const;
+
+/** **A cover's judge**: its life lost to the opponent's blows (`coverValue`); a cover never attacked does not count. */
+const COVER: TableJudge = {
+  places: COVER_PLACES,
+  unit: { unit: "hp lost a trial", better: "lower" },
+  keep(read) {
+    const r = read as CoverReading;
+    return rowOf(COVER_PLACES, {
+      lost: number(coverValue(r)), blows: r.blows, shielded: r.shielded, headTaken: rounded(r.headTaken), down: flag(r.down),
+    });
+  },
+  value(kept) {
+    return placesOf(COVER_PLACES, kept)("lost");
+  },
+  figures(trials) {
+    const rows = trials.map((trial) => placesOf(COVER_PLACES, trial.kept!));
+    const blows = rows.reduce((sum, at) => sum + at("blows")!, 0);
+    const shielded = rows.reduce((sum, at) => sum + at("shielded")!, 0);
+    const head = rows.reduce((sum, at) => sum + at("headTaken")!, 0).toFixed(1);
+    const fell = rows.filter((at) => at("down")).length;
+    const unattacked = rows.filter((at) => at("lost") === null).length;
+    return `${shielded} of ${blows} blows met by the buckler first, ${head} hp on the head, ${fell} fell, ${unattacked} unattacked`;
+  },
+};
+
+/** **Every judge**, by its name (`Judge`). */
+export const JUDGES: Readonly<Record<Judge, TableJudge>> = Object.freeze({
+  "way-up": WAY_UP, orders: ORDERS, strike: STRIKE, cover: COVER,
+});
 
 /**
  * The loadout a condition is played holding: its own; or `left` (empty where it names none) and
@@ -113,7 +238,11 @@ const loadoutOf = (condition: Record<string, unknown>): Loadout => condition.loa
   : { left: (condition.left ?? "empty") as Loadout["left"], right: (condition.held ?? "empty") as Loadout["right"] };
 
 /** Those of `cases` on `cell`'s body, and on its loadout where `reading` lays its trials out by loadout. */
-export function casesOn<T extends { readonly condition: Json }>(cell: Pick<Cell, "body" | "loadout">, reading: Pick<Reading, "byLoadout">, cases: readonly T[]): T[] {
+export function casesOn<T extends { readonly condition: Json }>(
+  cell: Pick<Cell, "body" | "loadout">,
+  reading: Pick<Reading, "byLoadout">,
+  cases: readonly T[],
+): T[] {
   return cases.filter(({ condition }) => {
     const one = condition as Record<string, unknown>;
     return one.model === cell.body && (!reading.byLoadout || loadoutKey(loadoutOf(one)) === loadoutKey(cell.loadout));
@@ -125,7 +254,12 @@ export function casesOn<T extends { readonly condition: Json }>(cell: Pick<Cell,
  * whole (every case has a trial, none faulted); the trials' mean (null where it is not whole or
  * none counts); and the figures beside it in words.
  */
-export interface Valued { readonly trials: ReadonlyMap<string, number>; readonly whole: boolean; readonly value: number | null; readonly figures: string }
+export interface Valued {
+  readonly trials: ReadonlyMap<string, number>;
+  readonly whole: boolean;
+  readonly value: number | null;
+  readonly figures: string;
+}
 
 /**
  * **`trials` valued as `reading` reads them**, a fall's rest costing `rise` s, against the
@@ -133,17 +267,20 @@ export interface Valued { readonly trials: ReadonlyMap<string, number>; readonly
  * so one trial never stands for a protocol.
  */
 export function valueOf(reading: Judged, trials: readonly Trial[], required: readonly string[], rise: number): Valued {
-  const present = new Set(trials.map(trial => trial.at)), missing = required.filter(name => !present.has(name)).length;
-  const read = trials.filter(trial => trial.kept !== null), faulted = trials.length - read.length;
+  const present = new Set(trials.map(trial => trial.at));
+  const missing = required.filter(name => !present.has(name)).length;
+  const read = trials.filter(trial => trial.kept !== null);
+  const faulted = trials.length - read.length;
+  const judge = JUDGES[reading.judge];
   const values = new Map<string, number>();
   for (const trial of read) {
-    const value = trialValue(reading.judge, { kept: trial.kept!, outcome: trial.outcome }, rise);
+    const value = judge.value(trial.kept!, trial.outcome, rise);
     if (value !== null) values.set(trial.at, value);
   }
   const whole = trials.length > 0 && missing === 0 && faulted === 0;
   const coverage = missing || faulted ? `; ${required.length - missing} of ${required.length} cases, ${faulted} faulted` : "";
   return { trials: values, whole, value: whole && values.size > 0 ? mean([...values.values()]) : null,
-    figures: `${values.size} of ${trials.length} trials counted, ${figuresOf(reading, read)}${coverage}` };
+    figures: `${values.size} of ${trials.length} trials counted, ${judge.figures(read, reading.hit)}${coverage}` };
 }
 
 /** How many of `trials` came to each outcome, the commonest first: `23 landed, 6 outside`. */
@@ -151,35 +288,6 @@ export function outcomeCounts(trials: readonly Trial[]): string {
   const counts = new Map<string, number>();
   for (const { outcome } of trials) if (outcome !== null) counts.set(outcome, (counts.get(outcome) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1]).map(([label, count]) => `${count} ${label}`).join(", ");
-}
-
-/** What `reading`'s trials came to beside their value, in words. */
-function figuresOf(reading: Judged, trials: readonly Trial[]): string {
-  const rows = trials.map(trial => trial.kept!);
-  switch (reading.judge) {
-    case "way-up": {
-      const made = rows.filter(row => row[0] !== null), exercised = made.filter(row => row[0]! > 0);
-      const attempts = exercised.reduce((sum, row) => sum + row[0]!, 0), reached = exercised.reduce((sum, row) => sum + row[1]!, 0);
-      const obstructed = exercised.reduce((sum, row) => sum + (row[4] ?? 0), 0);
-      return `${attempts} attempts over ${exercised.length} falls, ${reached} reached, the rest at ${ATTEMPT_CAP} s, ${obstructed} let go stuck against an object; `
-        + `${made.length - exercised.length} falls not exercised, ${rows.length - made.length} not made; ${made.filter(row => row[3]).length} of ${made.length} stood`;
-    }
-    case "orders": return `${rows.filter(row => row[2]).length} fell, ${rows.filter(row => row[1] !== null).length} ended down`;
-    case "strike": {
-      const begun = trials.filter(trial => trial.kept![0] !== null);
-      const declined = trials.filter(trial => trial.kept![0] === null && strikeOffered(trial.outcome));
-      const onMark = begun.filter(trial => (trial.outcome === "landed" || trial.outcome === "weak") && trial.kept![3] !== null);
-      const hit = reading.hit === undefined ? "" : `; the hit's ${medianOf(onMark.map(trial => trial.kept![3]!))?.toFixed(2) ?? "-"} ${reading.hit === "energy" ? "J" : "m/s"} on the mark (median; the person's ${personOf(reading.hit)})`;
-      return `${begun.length} begun, ${onMark.length} on the mark, ${rows.filter(row => row[2]).length} fell, `
-        + `${declined.length} not begun at 0; ${outcomeCounts(trials)}${hit}`;
-    }
-    case "cover": {
-      const blows = rows.reduce((sum, row) => sum + row[1]!, 0);
-      return `${rows.reduce((sum, row) => sum + row[2]!, 0)} of ${blows} blows met by the buckler first, `
-        + `${rows.reduce((sum, row) => sum + row[3]!, 0).toFixed(1)} hp on the head, ${rows.filter(row => row[4]).length} fell, ${rows.filter(row => row[0] === null).length} unattacked`;
-    }
-    default: { const never: never = reading.judge; throw new Error(`no judge ${String(never)}`); }
-  }
 }
 
 /**
@@ -191,7 +299,10 @@ function figureOf(figure: HitFigure, hit: Hit): number {
     case "fist": case "foot": return hit.speed ?? 0;
     case "energy": return hit.energy;
     case "point": case "teeth": return hit.closing;
-    default: { const never: never = figure; throw new Error(`no hit figure ${String(never)}`); }
+    default: {
+      const never: never = figure;
+      throw new Error(`no hit figure ${String(never)}`);
+    }
   }
 }
 
@@ -203,8 +314,23 @@ export function personOf(figure: HitFigure): string {
     case "energy": return `${BAR.held.energy} J`;
     case "point": return `${BAR.held.point} m/s`;
     case "teeth": return "none: a person does not bite";
-    default: { const never: never = figure; throw new Error(`no hit figure ${String(never)}`); }
+    default: {
+      const never: never = figure;
+      throw new Error(`no hit figure ${String(never)}`);
+    }
   }
+}
+
+/**
+ * A comparison of two versions (`compareValues`): the verdict, the conditions paired, and the mean
+ * difference with its interval's low and high ends (null where none paired).
+ */
+export interface Comparison {
+  readonly verdict: "better" | "worse" | "within" | "unpaired";
+  readonly pairs: number;
+  readonly difference: number | null;
+  readonly low: number | null;
+  readonly high: number | null;
 }
 
 /**
@@ -213,8 +339,7 @@ export function personOf(figure: HitFigure): string {
  * or `worse` where the interval leaves zero on that side (`better` the way `unit` says), else
  * `within` the spread of the trials; `unpaired` where no condition counted in both.
  */
-export function compareValues(now: ReadonlyMap<string, number>, then: ReadonlyMap<string, number>, unit: ValueUnit):
-  { readonly verdict: "better" | "worse" | "within" | "unpaired"; readonly pairs: number; readonly difference: number | null; readonly low: number | null; readonly high: number | null } {
+export function compareValues(now: ReadonlyMap<string, number>, then: ReadonlyMap<string, number>, unit: ValueUnit): Comparison {
   const differences = [...now].flatMap(([key, value]) => then.has(key) ? [value - then.get(key)!] : []);
   const estimate = pairBootstrap(differences, mean);
   if (estimate === null) return { verdict: "unpaired", pairs: 0, difference: null, low: null, high: null };

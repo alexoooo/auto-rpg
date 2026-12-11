@@ -1,11 +1,14 @@
 import type { BuiltSegment } from "./build-body.ts";
-import { heldAt, type BodySpec, type ConfigurationName, type SegmentSpec } from "../spec/body.ts";
+import { carriedAt, type BodySpec, type ConfigurationName, type SegmentSpec } from "../spec/body.ts";
 import { deepFreeze } from "../../state.ts";
 import type { ColliderShape } from "../../physics/engine.ts";
 import type { StepHost } from "../step-host.ts";
 
 /** A segment's requested collision configuration. */
-export interface ConfigurationRequest { readonly segment: string; readonly configuration: ConfigurationName }
+export interface ConfigurationRequest {
+  readonly segment: string;
+  readonly configuration: ConfigurationName;
+}
 
 const NAMES = new WeakMap<SegmentSpec, readonly ConfigurationName[]>();
 
@@ -13,7 +16,8 @@ const NAMES = new WeakMap<SegmentSpec, readonly ConfigurationName[]>();
 export function configurationFaults(segment: SegmentSpec): string[] {
   const declared = segment.configurations;
   if (!declared) return [];
-  const faults: string[] = [], names = Object.keys(declared.shapes);
+  const faults: string[] = [];
+  const names = Object.keys(declared.shapes);
   const named = (name: unknown): name is string => typeof name === "string" && name.trim().length > 0;
   const known = (name: unknown): boolean => named(name) && Object.hasOwn(declared.shapes, name);
   for (const name of names) if (!named(name)) faults.push("a configuration needs a nonempty name");
@@ -57,7 +61,8 @@ export function configurationModel(segments: readonly SegmentSpec[]): Configurat
     const faults = configurationFaults(segment);
     if (faults.length) throw new Error(`${segment.name}: ${faults.join("; ")}`);
   }
-  return deepFreeze(segments.filter(segment => segment.configurations).map(segment => ({ segment: segment.name, configurations: configurationNames(segment) })));
+  const configured = segments.filter(segment => segment.configurations);
+  return deepFreeze(configured.map(segment => ({ segment: segment.name, configurations: configurationNames(segment) })));
 }
 
 /** The segment's command code, after checking its declared configurations. */
@@ -77,23 +82,27 @@ function configurationBlocked(world: StepHost, part: BuiltSegment, collider: Col
 /** Apply each declared segment configuration while retaining collider identity and mass properties. */
 export function createConfigurations(spec: BodySpec, segments: ReadonlyMap<string, BuiltSegment>, world: StepHost): Configurations {
   const parts = [...segments.values()].filter(part => part.configuration && part.poses).map(part => {
-    return { part, poses: part.poses!, holding: part.spec.configurations?.holding, held: heldAt(spec, part.spec.name) !== undefined };
+    return { part, poses: part.poses!, holding: part.spec.configurations?.holding, carried: carriedAt(spec, part.spec.name) !== undefined };
   });
   const state: Configurations["state"] = Object.fromEntries(parts.map(({ part }) => [part.spec.name, part.configuration!]));
   const model = configurationModel(parts.map(({ part }) => part.spec));
   const hook = parts.length === 0 ? null : world.prepare(() => {
-    for (const { part, poses, holding, held } of parts) {
+    for (const { part, poses, holding, carried } of parts) {
       const configuration = state[part.spec.name]!;
       const attached = part.body.gripping();
-      const desired = holding && held ? holding.configuration : holding && attached
+      const desired = holding && carried ? holding.configuration : holding && attached
         ? (configuration.requested === holding.release ? configuration.applied : holding.configuration) : configuration.requested;
       if (desired === configuration.applied) continue;
       const collider = poses[desired]!.collider;
       if (configurationBlocked(world, part, collider)) continue;
-      part.body.changeShape(0, collider); configuration.applied = desired;
+      part.body.changeShape(0, collider);
+      configuration.applied = desired;
     }
   });
   return { model, state,
-    requestOne(segment, configuration) { checkConfiguration(model, segment, configuration); state[segment]!.requested = configuration; },
+    requestOne(segment, configuration) {
+      checkConfiguration(model, segment, configuration);
+      state[segment]!.requested = configuration;
+    },
     dispose: () => hook?.dispose() };
 }

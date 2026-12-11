@@ -27,10 +27,14 @@ async function manifest(): Promise<ArtManifest> {
     if (!response.ok) throw new Error(`Art manifest could not load (${response.status})`);
     const value = await response.json() as ArtManifest;
     const { meshopt, ...ktx } = value.decoders;
-    Object.assign(KhronosTextureContainer2.URLConfig, Object.fromEntries(Object.entries(ktx).map(([key, uri]) => [key, publicAssetUrl(`/assets/generated/${uri}`)])));
+    const decoders = Object.fromEntries(Object.entries(ktx).map(([key, uri]) => [key, publicAssetUrl(`/assets/generated/${uri}`)]));
+    Object.assign(KhronosTextureContainer2.URLConfig, decoders);
     MeshoptCompression.Configuration.decoder.url = publicAssetUrl(`/assets/generated/${meshopt}`);
     return value;
-  }).catch(error => { loading = null; throw error; });
+  }).catch(error => {
+    loading = null;
+    throw error;
+  });
   return loading;
 }
 
@@ -47,7 +51,8 @@ export async function loadArtAssets(): Promise<ArtAssets> {
 
 /** The URL of character `model`'s art in `form`: as it is drawn in play, or with its animations. */
 export async function characterAssetUrl(model: string, form: "model" | "animated"): Promise<string> {
-  const value = await manifest(), asset = value.characters[model];
+  const value = await manifest();
+  const asset = value.characters[model];
   if (!asset) throw new Error(`Unknown character art: ${model}`);
   return publicAssetUrl(`/assets/generated/${asset[form].uri}`);
 }

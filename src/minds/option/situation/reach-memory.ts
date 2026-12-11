@@ -31,7 +31,8 @@ export function reachMemory(): ReachMemory {
     state,
     /** The grace at `now`'s focus, counted to `now`. */
     grace(now: Situation): number {
-      const focus = now.focus, latency = now.predictions.pressure.latency;
+      const focus = now.focus;
+      const latency = now.predictions.pressure.latency;
       if (!focus || !Number.isFinite(latency)) return latency;
       let kept = state[focus.id];
       if (!kept) kept = state[focus.id] = { grace: latency, at: now.time };

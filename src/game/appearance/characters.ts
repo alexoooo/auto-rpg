@@ -1,7 +1,11 @@
 export type CharacterId = "man" | "woman";
 export type WeaponId = "empty" | "sword" | "shield" | "sword-shield" | "bow";
 export type PoseId = "inspection" | "loop";
-export interface Loadout { boots: boolean; armour: boolean; weapon: WeaponId }
+export interface Loadout {
+  boots: boolean;
+  armour: boolean;
+  weapon: WeaponId
+}
 
 /** The Character Lab's characters, in the order the page counts them. `armour` is what the page calls each one's. */
 export const CHARACTERS = {
@@ -49,7 +53,10 @@ export function gripHand(weapon: WeaponId): "l" | "r" {
   switch (weapon) {
     case "empty": case "sword": case "sword-shield": return "r";
     case "shield": case "bow": return "l";
-    default: { const never: never = weapon; throw new Error(`Unknown weapon: ${String(never)}`); }
+    default: {
+      const never: never = weapon;
+      throw new Error(`Unknown weapon: ${String(never)}`);
+    }
   }
 }
 

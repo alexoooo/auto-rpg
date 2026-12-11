@@ -54,7 +54,8 @@ interface BindPart {
   readonly max: readonly number[];
 }
 const PARTS = bind as readonly BindPart[];
-const BUILD = "fist/fist", PREFIX = "left.golem.";
+const BUILD = "fist/fist";
+const PREFIX = "left.golem.";
 
 interface Part {
   readonly key: string;
@@ -84,7 +85,9 @@ function part(key: string): Part {
 /** `v` turned by the unit quaternion (x, y, z, w): v + 2w (q x v) + 2 q x (q x v). */
 function turn(q: readonly number[], v: Vec3): Vec3 {
   const [x, y, z, w] = q as [number, number, number, number];
-  const cx = y * v[2] - z * v[1], cy = z * v[0] - x * v[2], cz = x * v[1] - y * v[0];
+  const cx = y * v[2] - z * v[1];
+  const cy = z * v[0] - x * v[2];
+  const cz = x * v[1] - y * v[0];
   return [
     v[0] + 2 * (w * cx + y * cz - z * cy),
     v[1] + 2 * (w * cy + z * cx - x * cz),
@@ -94,9 +97,13 @@ function turn(q: readonly number[], v: Vec3): Vec3 {
 
 /** A part's end along its own y: +1 the end its y points to, -1 the other. */
 function end(p: Part, sign: 1 | -1, what: string): Quantity<Vec3> {
-  return derive("m", `${what}: ${p.key}'s ${sign > 0 ? "+y" : "-y"} end, its position plus its turn of its box's ${sign > 0 ? "max" : "min"} y`,
-    [p.position, p.rotation[0]!, p.rotation[1]!, p.rotation[2]!, p.rotation[3]!, sign > 0 ? p.max[1]! : p.min[1]!], (position, x, y, z, w, length) =>
-      add(position, turn([x, y, z, w], [0, length, 0])));
+  return derive(
+    "m",
+    `${what}: ${p.key}'s ${sign > 0 ? "+y" : "-y"} end, its position plus its turn of its box's ${sign > 0 ? "max" : "min"} y`,
+    [p.position, p.rotation[0]!, p.rotation[1]!, p.rotation[2]!, p.rotation[3]!, sign > 0 ? p.max[1]! : p.min[1]!],
+    (position, x, y, z, w, length) =>
+      add(position, turn([x, y, z, w], [0, length, 0])),
+  );
 }
 
 /** A number of the bones' measure, at its JSON pointer. */
@@ -121,37 +128,59 @@ function fittedSegment(name: string): FittedSegment {
   const at = `/segments/${name}`;
   return {
     centroid: measured(vec3(file.centroid), "m", `${at}/centroid`),
-    spread: { diagonal: measured(vec3(file.spread.diagonal), "m2", `${at}/spread/diagonal`), off: measured(vec3(file.spread.off), "m2", `${at}/spread/off`) },
+    spread: {
+      diagonal: measured(vec3(file.spread.diagonal), "m2", `${at}/spread/diagonal`),
+      off: measured(vec3(file.spread.off), "m2", `${at}/spread/off`),
+    },
     ...(HULLED.has(name) && { hull: corners(file.hull, `${at}/hull`) }),
   };
 }
 
 /** A foot's bones' extents, body frame. */
 function footExtents(side: Side): Extents {
-  const { min, max } = bones.feet[side], at = `/feet/${side}`;
+  const { min, max } = bones.feet[side];
+  const at = `/feet/${side}`;
   const axis = (k: 0 | 1 | 2) => ({ min: measured(min[k]!, "m", `${at}/min/${k}`), max: measured(max[k]!, "m", `${at}/max/${k}`) });
   return { x: axis(0), y: axis(1), z: axis(2) };
 }
 
 /** A hand's measure: the closed hand's hull, open or a fist, where it bears and where it strikes. */
 function hand(side: Side): HandFigure {
-  const file = bones.hands[side], at = `/hands/${side}`, hull = corners(file.hull, `${at}/hull`);
-  return { palm: { hull, centre: measured(vec3(file.palm), "m", `${at}/palm`) }, fist: { hull, strike: measured(vec3(file.strike), "m", `${at}/strike`) } };
+  const file = bones.hands[side];
+  const at = `/hands/${side}`;
+  const hull = corners(file.hull, `${at}/hull`);
+  return {
+    palm: { hull, centre: measured(vec3(file.palm), "m", `${at}/palm`) },
+    fist: { hull, strike: measured(vec3(file.strike), "m", `${at}/strike`) },
+  };
 }
 
 const placeholder = <V extends number | Vec3>(value: V, unit: "HP" | "1" | "%", where: string): Quantity<V> =>
   sourced(value, unit, "skeleton-placeholders", where);
 
 function limb(side: Side, feet: Extents): LimbFigure {
-  const legs = side === "left" ? "L" : "R", arm = side === "right" ? "primary" : "secondary";
-  const thigh = part(`legs.thigh${legs}`), shin = part(`legs.shin${legs}`);
-  const upperArm = part(`${arm}.upperArm`), rollRing = part(`${arm}.rollRing`), wrist = part(`${arm}.wrist`), fist = part(`${arm}.fist`);
-  const WJC = end(rollRing, -1, "WJC"), MET3 = end(wrist, -1, "MET3");
+  const legs = side === "left" ? "L" : "R";
+  const arm = side === "right" ? "primary" : "secondary";
+  const thigh = part(`legs.thigh${legs}`);
+  const shin = part(`legs.shin${legs}`);
+  const upperArm = part(`${arm}.upperArm`);
+  const rollRing = part(`${arm}.rollRing`);
+  const wrist = part(`${arm}.wrist`);
+  const fist = part(`${arm}.fist`);
+  const WJC = end(rollRing, -1, "WJC");
+  const MET3 = end(wrist, -1, "MET3");
   // Thumb up: toward the thumb on the right hand, toward the little finger (down) on the left.
-  const handRight = placeholder<Vec3>(side === "right" ? [0, 1, 0] : [0, -1, 0], "1", `the ${side} fist thumb up, as the bind's guard holds it`);
-  const footEnd = (toward: "front" | "back", what: string) => derive("m", `${what}: the foot bones' box, its middle across and up, its ${toward}`,
+  const handRight = placeholder<Vec3>(
+    side === "right" ? [0, 1, 0] : [0, -1, 0],
+    "1",
+    `the ${side} fist thumb up, as the bind's guard holds it`,
+  );
+  const footEnd = (toward: "front" | "back", what: string) => derive(
+    "m",
+    `${what}: the foot bones' box, its middle across and up, its ${toward}`,
     [feet.x.min, feet.x.max, feet.y.min, feet.y.max, toward === "front" ? feet.z.max : feet.z.min],
-    (x0, x1, y0, y1, z) => [(x0 + x1) / 2, (y0 + y1) / 2, z]);
+    (x0, x1, y0, y1, z) => [(x0 + x1) / 2, (y0 + y1) / 2, z],
+  );
   return {
     HJC: end(thigh, 1, "HJC"),
     KJC: end(thigh, -1, "KJC"),
@@ -175,8 +204,10 @@ function limb(side: Side, feet: Extents): LimbFigure {
 
 /** **The skeleton's figure**, at x1: the bind and the bones are authored at the game's size. */
 export function skeletonFigure(): HumanFigure {
-  const neck = part("head.neck"), head = part("head.head");
-  const CERV = end(neck, -1, "CERV"), VERT = end(head, 1, "VERT");
+  const neck = part("head.neck");
+  const head = part("head.head");
+  const CERV = end(neck, -1, "CERV");
+  const VERT = end(head, 1, "VERT");
   const feet = { left: footExtents("left"), right: footExtents("right") };
   const limbs = { left: limb("left", feet.left), right: limb("right", feet.right) };
   const MIDH = derive("m", "MIDH: between the hip joint centres", [limbs.left.HJC, limbs.right.HJC], (l, r) => midpoint(l, r));
@@ -235,7 +266,9 @@ export function skeletonMotors(spec: BodySpec): BodySpec {
     const unloaded = derive("rad/s", "the more powerful side's motor speed, either way",
       [samePower(speedPositive), samePower(speedNegative)], Math.max);
     const speed: ForceVelocitySpec = {
-      unloadedSpeed: ARM_JOINTS.has(joint.name) ? derive("rad/s", "an arm's motor speed at its factor", [unloaded, ARM_MOTOR_SPEED], (w, k) => w * k) : unloaded,
+      unloadedSpeed: ARM_JOINTS.has(joint.name)
+        ? derive("rad/s", "an arm's motor speed at its factor", [unloaded, ARM_MOTOR_SPEED], (w, k) => w * k)
+        : unloaded,
       curvature: MOTOR_CURVATURE, eccentricCeiling: MOTOR_ECCENTRIC_CEILING, eccentricSlopeRatio: speedPositive.eccentricSlopeRatio,
     };
     const muscle: MuscleSpec = { peakPositive: peak, peakNegative: peak, speedPositive: speed, speedNegative: speed };

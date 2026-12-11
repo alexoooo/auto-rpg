@@ -1,11 +1,11 @@
 import type { MindSurface, MindWiring } from "../../minds/catalog/controller.ts";
 import type { Refused } from "../../core/refusal.ts";
 import type { Rulebook } from "../../combat/rulebook.ts";
-import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
+import { isCommandedBody, type CommandedBody } from "../../minds/seat/hosted-body.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import type { Experiment } from "../../control/body.ts";
-import type { GameContext } from "../arena/context.ts";
+import type { GameContext } from "../context.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { createMind } from "../../minds/seat/create-mind.ts";
 import { clockSenses } from "../../core/world/senses.ts";
@@ -66,26 +66,44 @@ interface ActorOptions {
  * do not say, its actions and how far it has to go, is not given.
  */
 function intentOrders({ move, face, gait, walk, lower }: Intent, heading: number): Orders {
-  const kept = { face: { x: sin(face), z: cos(face) }, firm: true as const, ...(gait === undefined ? {} : { gait }), ...(walk ? { walk } : {}),
-    ...(lower === undefined ? {} : { lower }) };
+  const kept = {
+    face: { x: sin(face), z: cos(face) },
+    firm: true as const,
+    ...(gait === undefined ? {} : { gait }),
+    ...(walk ? { walk } : {}),
+    ...(lower === undefined ? {} : { lower }),
+  };
   if (move === null || move[0] === 0 && move[1] === 0) return { move: null, ...kept };
-  const [forward, right] = move, s = sin(heading), c = cos(heading);
+  const [forward, right] = move;
+  const s = sin(heading);
+  const c = cos(heading);
   return { move: directMovement(forward * s + right * c, forward * c - right * s), pace: hypot(forward, right), ...kept };
 }
 
-interface ScriptOrdersState { memory: object | null; time: number | null; orders: Orders | null }
+interface ScriptOrdersState {
+  memory: object | null;
+  time: number | null;
+  orders: Orders | null
+}
 
 /**
  * `script`'s orders for `made`'s mind on `body` (`intentOrders`): it decides, `watch` reading first,
  * once a step, on the step's first ask, from what the mind's skills see; any later ask that step is
  * given the same.
  */
-function scriptOrders(state: ScriptOrdersState, script: Script, watch: Watch | undefined, body: CommandedBody, world: World, skills: LabMind["skills"]): () => Orders {
-  const sight = sightOf(body, skills);
+function scriptOrders(
+  state: ScriptOrdersState,
+  script: Script,
+  watch: Watch | undefined,
+  body: CommandedBody,
+  world: World,
+  skills: LabMind["skills"],
+): () => Orders {
+  const sight = sightOf(body.commanded, skills);
   return () => {
-    if (state.orders === null || state.time !== body.view.time) {
-      const dt = state.time === null ? world.dt : body.view.time - state.time;
-      state.time = body.view.time;
+    if (state.orders === null || state.time !== body.commanded.view.time) {
+      const dt = state.time === null ? world.dt : body.commanded.view.time - state.time;
+      state.time = body.commanded.view.time;
       watch?.(sight, dt);
       state.orders = intentOrders(script.decide(sight, dt), skills.report.legs.heading);
     }
@@ -98,23 +116,43 @@ function scriptOrders(state: ScriptOrdersState, script: Script, watch: Watch | u
  * as a fight makes it (`createMind`), refused where it runs no skills the Lab can read, and given a
  * script only where it carries out orders (`treeObeys`).
  */
-export function labActor(context: GameContext, built: BuiltBody, world: World, { mind, assist, experiment, rules }: ActorOptions): Actor | Refused {
-  const GAME = context.catalog, { partOf, treeObeys } = GAME;
+export function labActor(
+  context: GameContext,
+  built: BuiltBody,
+  world: World,
+  { mind, assist, experiment, rules }: ActorOptions,
+): Actor | Refused {
+  const GAME = context.catalog;
+  const { partOf, treeObeys } = GAME;
   let input: Driving = {};
   const clock = clockSenses(world);
-  const wiring: MindWiring = { name: "lab", rules, orders: (senses) => input.orders?.(senses) ?? null, assist, ...(experiment ? { experiment } : {}),
-    senses: () => (input.senses ?? clock)(), contactIdentity: (other) => input.contactIdentity?.(other) ?? null };
-  const own = createMind(GAME, built, world, mind, wiring), skills = own.skills, report = own.report;
-  if (!skills || !report || !("view" in own.body)) {
+  const wiring: MindWiring = {
+    name: "lab",
+    rules,
+    orders: (senses) => input.orders?.(senses) ?? null,
+    assist,
+    ...(experiment ? { experiment } : {}),
+    senses: () => (input.senses ?? clock)(),
+    contactIdentity: (other) => input.contactIdentity?.(other) ?? null,
+  };
+  const own = createMind(GAME, built, world, mind, wiring);
+  const skills = own.skills;
+  const report = own.report;
+  const body = own.body;
+  if (!skills || !report || !isCommandedBody(body)) {
     own.body.dispose();
     return { refused: `${partOf(mind).label} runs no skills the Lab can read` };
   }
-  const made: LabMind = { state: own.state, skills, report }, body = own.body as CommandedBody;
+  const made: LabMind = { state: own.state, skills, report };
   const state: Actor["state"] = { body: body.state, mind: made.state, script: null };
   return {
     state, body, world,
     drive(script, driving = {}) {
-      if (!script) { state.script = null; input = driving; return made; }
+      if (!script) {
+        state.script = null;
+        input = driving;
+        return made;
+      }
       if (!treeObeys(mind)) return { refused: `${partOf(mind).label} carries out no orders, so the Lab cannot give it a script` };
       state.script = { memory: script.state ?? null, time: null, orders: null };
       input = { ...driving, orders: scriptOrders(state.script, script, driving.watch, body, world, skills) };

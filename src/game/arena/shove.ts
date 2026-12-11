@@ -48,14 +48,24 @@ export function shoveFaults(shove: Shove, built: BuiltBody): string[] {
  * second it came at into `state.at`; the hook that does it.
  */
 export function shoveOnCue(world: World, built: BuiltBody, shove: Shove, state: { at: number | null }, clock: () => number): Hook {
-  const segment = built.segments.get(shove.segment)!, limb = shove.limb ? built.segments.get(shove.limb.segment)! : null;
+  const segment = built.segments.get(shove.segment)!;
+  const limb = shove.limb ? built.segments.get(shove.limb.segment)! : null;
   const against = shove.limb ? built.segments.get(shove.limb.against)! : null;
-  const way = shove.degrees * Math.PI / 180, impulse = new Vector3(shove.impulse * sin(way), 0, shove.impulse * cos(way));
-  const point = new Vector3(), velocity = new Vector3(), other = new Vector3(), limit = shove.limb ? shove.limb.speed * shove.limb.speed : 0;
+  const way = shove.degrees * Math.PI / 180;
+  const impulse = new Vector3(shove.impulse * sin(way), 0, shove.impulse * cos(way));
+  const point = new Vector3();
+  const velocity = new Vector3();
+  const other = new Vector3();
+  const limit = shove.limb ? shove.limb.speed * shove.limb.speed : 0;
   return world.sense(() => {
     if (state.at !== null || clock() < shove.at) return;
-    if (limb && limb.body.linearVelocityToRef(velocity).subtractInPlace(against!.body.linearVelocityToRef(other)).lengthSquared() < limit) return;
-    const node = segment.body.pose, centre = segment.body.massProperties.centre;
+    if (limb) {
+      // The limb's segment's velocity against the other segment's, written into `velocity`.
+      const relative = limb.body.linearVelocityToRef(velocity).subtractInPlace(against!.body.linearVelocityToRef(other));
+      if (relative.lengthSquared() < limit) return;
+    }
+    const node = segment.body.pose;
+    const centre = segment.body.massProperties.centre;
     point.set(centre[0], centre[1], centre[2]).applyRotationQuaternionToRef(node.rotation, point).addInPlace(node.position);
     segment.body.applyImpulse(impulse, point);
     state.at = clock();

@@ -3,7 +3,7 @@
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
-import { readNow } from "../src/app/hub-record.ts";
+import { readNow } from "../src/app/hub/skill-task.ts";
 import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
 
 /**
@@ -14,10 +14,10 @@ import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
  * the hub and its reading). A defect it finds there it reports on the task (`report`). A code move
  * of these alone is the measuring changed, measured again and not judged; one that moves the
  * skill's code with them is judged as any other. Among them is what the hub's own modules read
- * their rules from: the record (`hub-record.ts`: `judge`), the look gate,
+ * their rules from: the record (`src/app/hub/`: `judge`), the look gate,
  * the fight record, and the walk the code's key is made by.
  */
-export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "src/app/hub-record.ts", "research/look.mjs", "research/look-gate.mjs", "research/rollouts.mjs",
+export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "src/app/hub/", "research/look.mjs", "research/look-gate.mjs", "research/rollouts.mjs",
   "research/rollout-pool.mjs", "research/rollout-worker.mjs", "research/option-fork-hook.mjs", "research/minds/record.mjs", ...FIGHTS,
   "scripts/closure.mjs", "scripts/fingerprint.mjs", "scripts/inventory.mjs"]);
 

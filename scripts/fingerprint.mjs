@@ -3,20 +3,28 @@ import { isRefused } from "../src/core/refusal.ts";
 import { rulebook } from "../src/combat/rulebook.ts";
 /**
  * A fingerprint of what the game does: fights in the arena and the crypt, the game's Mind against
- * itself at each range it fights at, the lab's run, a trial of each table reading, the generated levels, what a walk through one reveals, and the shader
+ * itself at each range it fights at, a crowd fight, a duel played back from what it recorded, the
+ * lab's run, a trial of each table reading, of each rung of the Strike drill that no cell reads and of a fight's
+ * strikes read as a drill's, the generated levels, what a walk through one reveals, and the shader
  * code the crypt's look writes from a level and a camera's bearing. A structural change, one that moves code
  * without changing what it computes, leaves every line as it was; read the output before the
  * change and compare after, on the same machine. It is not a test: a change that means to change
  * how a fight plays changes its lines, and says so.
  *
- *   node scripts/fingerprint.mjs [--full] [--fresh] [--workers 12] [--character] [--only <regex>] [--json <file>] [--compare <file> [--variation <skill/variation>]...] [--relay <steps>]
+ *   node scripts/fingerprint.mjs [--full] [--fresh] [--workers 12] [--character] [--only <regex>] [--trials <n>] [--json <file>] [--compare <file> [--variation <skill/variation>]...] [--relay <steps>]
  *
  * It plays a sample, a few minutes on eight lanes: every mind in one fight, each fight
  * `FIGHT_SECONDS` long, the mirror at every third gap, and a trial of the first reading of each
  * skill's drill on each body. `--full` plays every case it has instead (every mind with every
- * loadout, every gap, every reading of every cell), each fight 30 s long: over half an hour, for
+ * loadout, every gap, every reading of every cell, the Strike drill's rungs no cell reads, a
+ * fight's strikes read as the drill's), each fight 30 s long: over half an hour, for
  * a change whose reach the sample may not show. The two keep different records, and one is never
  * compared with the other.
+ *
+ * A table case plays one trial of its reading. `--trials` plays that many of each, spread evenly
+ * over the reading's trials with the first among them, for a change to how a trial is read or
+ * judged, whose reach one trial does not show: its line counts the outcomes they came to. A run of
+ * one count is never compared with a run of another.
  *
  * A run keeps each case's record by what the run reads of the repository (`KEPT`,
  * `implementationOf`), so a case already played on the same code and data is read back, not
@@ -65,12 +73,15 @@ import { CHARACTERS, WEAPONS, clipFor } from "../src/game/appearance/characters.
 import { controlCharacter, controlsFor, defaultControl, readControls, readMinds, LAB_MIND } from "../src/app/node/setup.ts";
 import { SERVO_SECONDS, commandsBody } from "../src/control/body.ts";
 import { stockBody } from "../src/app/stock-body.ts";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { standingDriver, standingSkills } from "../src/app/standing-skills.ts";
 import { MINDS, GAME } from "../src/app/catalog.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
-import { tableCells, buildBout } from "../src/app/node/evaluation.ts";
-import { drillTrials, playTrial, subjectOf } from "../research/drill-trials.mjs";
+import { tableCells, buildBout, buildTeamBout } from "../src/app/node/evaluation.ts";
+import { saveState } from "../src/core/state.ts";
+import { STAND_ORDERS } from "../src/minds/orders.ts";
+import { drillTrials, meanValue, playTrial, subjectOf } from "../research/drill-trials.mjs";
+import { readFought } from "../src/evaluation/strike/fought.ts";
 import { BODY_MODELS, HUMANOID_MODELS, modelSpec } from "../src/core/bodies/models.ts";
 import { createMind } from "../src/minds/seat/create-mind.ts";
 import { generateCryptDungeon } from "../src/game/dungeon/crypt-dungeon.ts";
@@ -78,7 +89,7 @@ import { CryptWeathering } from "../src/app/browser/dungeon/crypt-weathering.ts"
 import { generateLevel } from "../src/game/dungeon/level.ts";
 import { clearSegment, distance, findPath, reveal, walkable } from "../src/game/dungeon/map.ts";
 import { cutawayShader, REFERENCE_LOOK } from "../src/app/browser/dungeon/reference-look.ts";
-import { createDungeonRun, labActor } from "../src/app/node/game.ts";
+import { createDungeonRun, crowdFight, labActor } from "../src/app/node/game.ts";
 import { revealScenery } from "../src/app/browser/dungeon/scenery-visibility.ts";
 import { startLocomotion } from "../src/game/lab/locomotion-mode.ts";
 import { TRACKS, trackOf } from "../src/game/lab/track.ts";
@@ -101,11 +112,15 @@ Logger.LogLevels = Logger.NoneLogLevel;
 /** What the command was asked: read by the main thread, and by each worker, which is given the same arguments. */
 const { values: ASKED } = parseArgs({ options: {
   full: { type: "boolean" }, fresh: { type: "boolean" }, workers: { type: "string" }, character: { type: "boolean" }, only: { type: "string" }, json: { type: "string" }, compare: { type: "string" },
-  variation: { type: "string", multiple: true }, relay: { type: "string" },
+  trials: { type: "string" }, variation: { type: "string", multiple: true }, relay: { type: "string" },
 } });
 /** How many steps a relay's bout plays before a fresh one takes over (`--relay`); null where no relay is asked. */
 const RELAY = ASKED.relay === undefined ? null : Number(ASKED.relay);
 if (RELAY !== null && !(Number.isInteger(RELAY) && RELAY > 0)) throw new Error(`--relay takes a whole number of steps, not ${ASKED.relay}`);
+
+/** How many of its reading's trials a table case plays (`--trials`), one unless given. */
+const TRIALS = ASKED.trials === undefined ? 1 : Number(ASKED.trials);
+if (!(Number.isInteger(TRIALS) && TRIALS > 0)) throw new Error(`--trials takes a whole number of trials, not ${ASKED.trials}`);
 
 /** Whether the run plays every case, each fight at its full length (`--full`), and not the sample. */
 const FULL = ASKED.full === true;
@@ -263,6 +278,107 @@ async function arena(asked, { watch } = {}) {
 }
 
 /**
+ * A team bout (`TeamBout`) of `recipe` to its verdict, then 1 s more, when its bodies are given
+ * nothing more. Its record has every body's pose, the bout's state and the physics' bytes at the
+ * verdict and 1 s on, the verdict, and each body's life there with whether it is out.
+ */
+async function crowd(recipe) {
+  const { world, bout, dispose } = await buildTeamBout(recipe, { engine: BOUT_ENGINE });
+  try {
+    const trace = traceOf(bout.members.map((member) => member.built));
+    const step = () => { world.step(); trace.take(); };
+    const taken = () => ({
+      pose: trace.digest(), state: stateDigest(saveState(bout.state)),
+      physics: digestOf(createHash("sha256").update(world.physics.save())),
+    });
+    while (!bout.verdict) step();
+    const { winner, ending } = bout.verdict;
+    const lives = bout.members.map(({ id }) => `${id} ${bout.life(id).toFixed(3)}${bout.eliminated(id) ? " out" : ""}`).join(", ");
+    const verdict = `${winner ?? "draw"} by ${ending} at step ${world.steps}, lives ${lives}`;
+    const blows = bout.blows.length;
+    const then = taken();
+    for (let i = 0; i < world.hz; i++) step();
+    const later = taken();
+    return {
+      line: `${verdict}, blows ${blows}, pose ${then.pose}, 1 s on ${later.pose}`,
+      record: {
+        pose: `${then.pose} ${later.pose}`, state: `${then.state} ${later.state}`, physics: `${then.physics} ${later.physics}`,
+        verdict, blows, variations: variationsOf(bout.members),
+      },
+    };
+  } finally { dispose(); }
+}
+
+/**
+ * The duel the taped case plays: two Warriors, empty-handed, under end rules that read everything
+ * a duel keeps for them (wounds, a fall with a window to rise in, and a drain from the first step),
+ * so each side's life moves in what the other senses and the drain ends the bout at 2 s.
+ */
+const TAPED_RECIPE = {
+  left: "man", right: "man", loadouts: { left: { left: "empty", right: "empty" }, right: { left: "empty", right: "empty" } },
+  ends: [{ kind: "damage" }, { kind: "down" }, { kind: "drain", from: 0, over: 2 }], recoverySeconds: 1,
+};
+/**
+ * The orders the taped duel is given by hand, each before the step it names: the left stands and
+ * is then left to itself, the right is sent at it.
+ */
+const TAPED_ORDERS = [
+  { step: 0, side: "left", orders: STAND_ORDERS },
+  { step: 40, side: "right", orders: { face: null, foe: "left" } },
+  { step: 150, side: "left", orders: null },
+];
+
+/**
+ * One play of the taped duel to its verdict and half a second more: `order` is called before each
+ * step with the bout, to give it orders by hand. Its answer is the pose, the bout's state and the
+ * physics' bytes it ended on, the verdict, the orders the bout kept (`Duel.recording`) and each
+ * side's order sheets, where `hooks` asked for them.
+ */
+async function tapedPlay(hooks, order = () => {}) {
+  const { world, duel, dispose } = await buildBout(TAPED_RECIPE, { engine: BOUT_ENGINE, hooks });
+  try {
+    const trace = traceOf(SIDES.map((side) => duel.duelists[side].built));
+    const step = () => { order(duel); world.step(); trace.take(); };
+    while (!duel.verdict) step();
+    const { winner, ending } = duel.verdict;
+    const verdict = `${winner ?? "draw"} by ${ending} at step ${world.steps}`;
+    for (let i = 0; i < world.hz / 2; i++) step();
+    const { physics, state } = duel.save();
+    return {
+      pose: trace.digest(), state: stateDigest(state), physics: digestOf(createHash("sha256").update(physics)), verdict,
+      tape: duel.recording.tape, sheets: Object.fromEntries(SIDES.map((side) => [side, duel.duelists[side].sheets])),
+    };
+  } finally { dispose(); }
+}
+
+/**
+ * **A duel recorded and played back**: the taped duel played under orders given by hand
+ * (`TAPED_ORDERS`, `Duel.order`) with its order sheets written, then again in a fresh bout from
+ * the orders it kept (`Duel.play`), then again from its order sheets with no mind made
+ * (`DuelHooks.replay`). Each playback must end on the recorded bout's pose and verdict; the line
+ * says where one does not. Its record has the three poses, states and physics, in that order.
+ */
+async function taped() {
+  const recorded = await tapedPlay({ record: true }, (duel) => {
+    for (const { step, side, orders } of TAPED_ORDERS) if (step === duel.steps) duel.order(side, orders);
+  });
+  const byTape = await tapedPlay({}, (duel) => { if (duel.steps === 0) duel.play(recorded.tape); });
+  const bySheets = await tapedPlay({ replay: recorded.sheets });
+  const plays = [recorded, byTape, bySheets];
+  const same = (again) => again.pose === recorded.pose && again.verdict === recorded.verdict
+    ? "the same" : `ANOTHER, ${again.verdict}, pose ${again.pose}`;
+  const played = `from its tape ${same(byTape)}, from its sheets ${same(bySheets)}`;
+  return {
+    line: `${recorded.verdict}, orders ${recorded.tape.length}, pose ${recorded.pose}, ${played}`,
+    record: {
+      pose: plays.map((play) => play.pose).join(" "), state: plays.map((play) => play.state).join(" "),
+      physics: plays.map((play) => play.physics).join(" "), verdict: plays.map((play) => play.verdict).join("; "),
+      orders: digestOf(createHash("sha256").update(JSON.stringify(plays.map((play) => play.tape)))),
+    },
+  };
+}
+
+/**
  * `model` left standing for 11 s from as it is built: a humanoid under the command layers in
  * guard, the reptile under Option Mind with no orders.
  */
@@ -271,7 +387,7 @@ async function stand(model) {
   const minded = model === "reptile" ? createMind(GAME, stand.built, stand.world, MINDS["option-base"].config, { rules: rulebook("arena"), name: "stand", orders: () => null }) : null;
   const body = minded?.body ?? stockBody(stand.built, stand.world, { servoSeconds: SERVO_SECONDS });
   try {
-    if (!minded) { const skills = standingSkills(body); body.drive(standingDriver(skills), skills.release); }
+    if (!minded) { const skills = standingSkills(body.commanded); body.mind.drive(standingDriver(skills), skills.release); }
     const trace = traceOf([stand.built]);
     for (let i = 0; i < stand.seconds(11); i++) { stand.step(); trace.take(); }
     const pose = trace.digest();
@@ -510,35 +626,98 @@ const elsewhere = () => Object.entries(MINDS).filter(([id]) => WARRIOR_MINDS.eve
  */
 const MIRROR_CASES = range(25).map((i) => ({ gap: (6 + i) / 10, full: i % 3 !== 0 })).map(({ gap, full }) => ({ name: `mirror man, empty, ${gap} m`, full,
   run: () => arena({ left: "man", right: "man", gap, loadouts: both("empty") }) }));
+/**
+ * **A fight's strikes read as the Strike drill reads a trial's** (`readFought`): the Warrior
+ * against itself under the game's Mind, empty-handed, to its verdict. Its digest is every strike
+ * either side threw at a mark on the other, with its reading; its line counts their outcomes.
+ */
+async function fought() {
+  const built = await buildBout({ left: "man", right: "man", loadouts: both("empty"), capSeconds: FIGHT_SECONDS }, { engine: BOUT_ENGINE });
+  try {
+    const strikes = readFought(built);
+    while (!built.duel.verdict) { built.world.step(); strikes.afterStep(); }
+    const read = strikes.done(), outcomes = new Map();
+    for (const { reading } of read) outcomes.set(reading.outcome, (outcomes.get(reading.outcome) ?? 0) + 1);
+    const counted = [...outcomes].map(([outcome, count]) => `${outcome} ${count}, `).join("");
+    return `${read.length} strikes, ${counted}read ${digestOf(createHash("sha256").update(JSON.stringify(read)))}`;
+  } finally { built.dispose(); }
+}
 /** `cases` with every one but the first of each `keyOf` left to the full run (`full`). */
 const firstOfEach = (cases, keyOf) => {
   const met = new Set();
   return cases.map((one) => { const key = keyOf(one), full = met.has(key); met.add(key); return { ...one, full }; });
 };
+/** `count` of `items` spread evenly over them, the first among them; all of them where there are no more. */
+const spread = (items, count) => items.length <= count ? items : range(count).map((k) => items[Math.floor(k * items.length / count)]);
+/**
+ * `reading` played on `cell`'s body and loadout: `TRIALS` of its trials (`drillTrials`, `spread`),
+ * each played by its subject on the table's own engine (`playTrial`). Its digest is what the judge
+ * read of each and kept, in their order; its line counts the outcomes they came to.
+ */
+async function readingPlayed(cell, reading) {
+  const trials = spread(drillTrials({ ...cell, readings: [reading] }, "cell"), TRIALS);
+  if (!trials.length) return "no trial";
+  const hash = createHash("sha256"), played = [], outcomes = new Map();
+  for (const trial of trials) {
+    const one = await playTrial(trial, subjectOf(trial).value);
+    hash.update(JSON.stringify({ reading: one.reading, kept: one.kept, outcome: one.outcome }));
+    played.push(one);
+    outcomes.set(one.outcome, (outcomes.get(one.outcome) ?? 0) + 1);
+  }
+  const read = digestOf(hash), value = meanValue(played);
+  const named = trials.length === 1 ? `trial ${trials[0].name}` : `${trials.length} trials`;
+  const counted = [...outcomes].filter(([outcome]) => outcome !== null).map(([outcome, count]) => `${outcome} ${count}, `).join("");
+  return { line: `${named}, ${counted}value ${value}, read ${read}`, record: { pose: read, value } };
+}
 /**
  * A case for each reading of the table (`tableCells`), so that a change that moves what a cell
  * reads is named by a case, the cell to play again (`npm run evaluate -- table --fresh`): the
- * reading's first trial on the cell's body and loadout (`drillTrials`), played by its subject on
- * the table's own engine (`playTrial`), its digest what the judge read of it and kept. The sample
- * plays the first of each skill's drill on each body: its first loadout and its first protocol.
+ * reading's first trial on the cell's body and loadout, or as many as are asked for
+ * (`readingPlayed`). The sample plays the first of each skill's drill on each body: its first
+ * loadout and its first protocol.
  */
 const TABLE_CASES = firstOfEach(tableCells().flatMap((cell) => cell.readings.map((reading) => ({
   group: `${cell.body} ${cell.skill} ${reading.drill}`,
   name: `table ${cell.body} ${cell.skill} ${loadoutKey(cell.loadout)}, ${reading.drill}/${reading.protocol}`,
-  run: async () => {
-    const [trial] = drillTrials({ ...cell, readings: [reading] }, "cell");
-    if (!trial) return "no trial";
-    const played = await playTrial(trial, subjectOf(trial).value);
-    const read = digestOf(createHash("sha256").update(JSON.stringify({ reading: played.reading, kept: played.kept, outcome: played.outcome })));
-    return { line: `trial ${trial.name}, value ${played.value}, read ${read}`, record: { pose: read, value: played.value } };
-  },
+  run: () => readingPlayed(cell, reading),
 }))), (one) => one.group);
+/**
+ * A case for each rung of the Strike drill that no cell reads and that is read another way than a
+ * cell's rungs are: the hand let go and watched back to its guard, a strike asked of a body that
+ * is fighting, a target laid down, and a swing's motion. Each names the action the table's mind
+ * throws, what the Warrior's right hand holds, the rung, and the figure of its hit (`Reading.hit`);
+ * it is played as a cell's reading is (`readingPlayed`). The full run plays them.
+ */
+const RUNG_CASES = [
+  ["straight-punch", "empty", "letgo", "fist"], ["straight-punch", "empty", "letgo-punched", "fist"], ["straight-punch", "empty", "fight", "fist"],
+  ["low-kick", "empty", "lying", "foot"], ["club-blow", "club", "swing-motion", "energy"],
+].map(([action, held, protocol, hit]) => {
+  const loadout = rightHand(held), subject = `option-ranked/${action}${held === "empty" ? "" : `@${loadoutKey(loadout)}`}`;
+  return { name: `rung man ${action} ${loadoutKey(loadout)}, strike/${protocol}`, full: true,
+    run: () => readingPlayed({ body: "man", loadout, skill: action }, { drill: "strike", protocol, subject, judge: "strike", hit }) };
+});
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {
     const option = MINDS["option-base"].config, mind = { ...option,
       options: optionsOf(option, GAME.partLookup).filter((one) => !one.kind.startsWith("strike-") || one.kind === "strike-straight-punch") };
     return arena({ left: "man", right: "man", loadouts: both("empty"), minds: { left: mind, right: mind } });
   } },
+];
+/**
+ * **The crowd fights**: Warriors under the game's Mind, swords against clubs (`crowdFight`), a few
+ * a side and 2 s long, so that what a team bout computes is read by a case. In the first the two
+ * sides are even and a drain takes every life by 2 s: every body is out on one step, a draw. In
+ * the second two meet one and the clock stops it half drained: the fuller side wins at the cap.
+ */
+const crowdOf = (left, right, rest) => {
+  const recipe = crowdFight(0);
+  return { ...recipe, left: { ...recipe.left, count: left }, right: { ...recipe.right, count: right }, ...rest };
+};
+const CROWD_CASES = [
+  { name: "crowd man 2 v 2, sword v club, drained",
+    run: () => crowd(crowdOf(2, 2, { capSeconds: 3, ends: [{ kind: "damage" }, { kind: "drain", from: 0, over: 2 }] })) },
+  { name: "crowd man 2 v 1, sword v club, to the cap",
+    run: () => crowd(crowdOf(2, 1, { capSeconds: 2, ends: [{ kind: "damage" }, { kind: "drain", from: 0, over: 4 }] })) },
 ];
 /** The cases in the order they print, the long ones first so that the lanes stay full. One marked `full` is played by the full run alone. */
 const CASES = [
@@ -553,7 +732,11 @@ const CASES = [
   ...elsewhere(),
   ...MIRROR_CASES,
   ...DATA_CASES,
+  ...CROWD_CASES,
+  { name: "tape: man v man, empty, ordered", run: () => taped() },
   ...TABLE_CASES,
+  ...RUNG_CASES,
+  { name: "fought man v man, empty", full: true, run: () => fought() },
   { name: "bare: seeded nonzero network", run: () => arena(seededBareRecipe()) },
   ...entrantRecipes().map(({ name, recipe }) => ({ name, run: () => arena(recipe) })),
   ...[...HUMANOID_MODELS, "reptile"].map((model) => ({ name: `stand ${model}`, run: () => stand(model) })),
@@ -587,12 +770,14 @@ if (isMainThread) {
   console.log(`played ${played.length} cases in ${((Date.now() - from) / 1000).toFixed(0)} s`);
   if (played.length && file) await keep(file, { ...stored, ...Object.fromEntries(played.map((id) => [CASES[id].name, { line: lines[id].line, record: lines[id].record }])) });
   const cases = Object.fromEntries(chosen.map((id) => [CASES[id].name, lines[id].record]));
-  if (ASKED.json) await writeFile(ASKED.json, JSON.stringify({ harness: "Node, core world (src/core/world/world.ts), 120 Hz", engine: CORE_ENGINE, full: FULL, cases }, null, 1));
+  if (ASKED.json) await writeFile(ASKED.json, JSON.stringify({ harness: "Node, core world (src/core/world/world.ts), 120 Hz", engine: CORE_ENGINE, full: FULL, trials: TRIALS, cases }, null, 1));
   if (ASKED.compare) {
     const before = JSON.parse(await readFile(ASKED.compare, "utf8"));
     if (before.engine !== CORE_ENGINE) throw new Error(`${ASKED.compare} was taken on ${before.engine}, this on ${CORE_ENGINE}`);
     // A file that does not say was written when every run was the full one.
     if ((before.full ?? true) !== FULL) throw new Error(`${ASKED.compare} is a ${before.full ?? true ? "full run" : "sample"}'s and this is a ${FULL ? "full run" : "sample"}: their fights are not the same length, so take it again${FULL ? " with --full" : ""}`);
+    // A file that does not say played one trial of each reading.
+    if ((before.trials ?? 1) !== TRIALS) throw new Error(`${ASKED.compare} played ${before.trials ?? 1} of each reading's trials and this plays ${TRIALS}: take it again with --trials ${TRIALS}`);
     // The variations changed; a case runs one where its record says so before or after.
     const changed = new Set(ASKED.variation ?? []);
     const runs = (...records) => records.flatMap((record) => record?.variations ?? []).filter((one) => changed.has(one));
@@ -631,11 +816,11 @@ if (isMainThread) {
 /**
  * **The file that keeps this run's records**: named by what the run reads of the repository
  * (`implementationOf`: every module, data file and worker the cases load, and the solver), the
- * engine, Node's version and which run it is, so it is found again only by a run that would
- * compute the same.
+ * engine, Node's version, which run it is and how many trials of a reading it plays, so it is
+ * found again only by a run that would compute the same.
  */
 function keptFile() {
-  const read = JSON.stringify([implementationOf(["scripts/fingerprint.mjs"]), CORE_ENGINE, process.version, FULL]);
+  const read = JSON.stringify([implementationOf(["scripts/fingerprint.mjs"]), CORE_ENGINE, process.version, FULL, TRIALS]);
   return new URL(`${digestOf(createHash("sha256").update(read))}.json`, KEPT);
 }
 

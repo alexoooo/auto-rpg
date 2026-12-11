@@ -39,7 +39,10 @@ declare module "../../../core/data/store.ts" {
     "walk-run": SkillRecords<WalkRunRecord>;
     /** Every body's authored walk and run, set for its own leg with no learned corrections (the variation `authored`). */
     "walk-run/authored": SkillRecords<WalkRunRecord>;
-    /** Every body's `its-way` walk and run, its run searched apart from the walk and run's (`assets/skills/locomotion/walk-run/its-way.json`). */
+    /**
+     * Every body's `its-way` walk and run, its run searched apart from the walk and run's
+     * (`assets/skills/locomotion/walk-run/its-way.json`).
+     */
     "walk-run/its-way": SkillRecords<WalkRunRecord>;
   }
 }
@@ -52,19 +55,42 @@ declare module "../../../core/data/store.ts" {
  */
 interface WalkRunConfig extends Varied {
   readonly kind: "walk-run";
-  readonly tuning?: { readonly walk?: Partial<WalkRunSettings>; readonly run?: Partial<RunCycleSettings>; readonly braking?: Partial<RunCycleSettings>; readonly stride?: Partial<GaitTuning>;
-    readonly learned?: LearnedRunSettings; readonly envelope?: StanceEnvelope; readonly steered?: true; readonly alone?: true };
+  readonly tuning?: {
+    readonly walk?: Partial<WalkRunSettings>;
+    readonly run?: Partial<RunCycleSettings>;
+    readonly braking?: Partial<RunCycleSettings>;
+    readonly stride?: Partial<GaitTuning>;
+    readonly learned?: LearnedRunSettings;
+    readonly envelope?: StanceEnvelope;
+    readonly steered?: true;
+    readonly alone?: true;
+  };
 }
 
-/** The settings `config`'s research tuning sets over `base`, whether its actor is steered by a trainer, and whether it runs alone, with none. */
-const tunedOver = (base: WalkRunRecord, config: WalkRunConfig): WalkRunRecord & { readonly braking: RunCycleSettings; readonly steered: boolean; readonly alone: boolean } => {
+/**
+ * The settings `config`'s research tuning sets over `base`, whether its actor is steered by a
+ * trainer, and whether it runs alone, with none.
+ */
+const tunedOver = (
+  base: WalkRunRecord,
+  config: WalkRunConfig,
+): WalkRunRecord & { readonly braking: RunCycleSettings; readonly steered: boolean; readonly alone: boolean } => {
   const run = runCycleSettings(config.tuning?.run, base.run);
   const stride = config.tuning?.stride ? { ...(base.stride ?? STANCE_GAIT), ...config.tuning.stride } : base.stride;
   const learned = config.tuning?.learned ?? base.learned;
   const envelope = config.tuning?.envelope ?? base.envelope;
-  return { walk: { ...base.walk, ...config.tuning?.walk }, run,
-    braking: runCycleSettings(config.tuning?.braking, base.braking ?? run), ...(stride ? { stride } : {}),
-    ...(learned ? { learned } : {}), ...(envelope ? { envelope } : {}), ...(base.entry ? { entry: base.entry } : {}), ...(base.trim ? { trim: base.trim } : {}), steered: config.tuning?.steered === true, alone: config.tuning?.alone === true };
+  return {
+    walk: { ...base.walk, ...config.tuning?.walk },
+    run,
+    braking: runCycleSettings(config.tuning?.braking, base.braking ?? run),
+    ...(stride ? { stride } : {}),
+    ...(learned ? { learned } : {}),
+    ...(envelope ? { envelope } : {}),
+    ...(base.entry ? { entry: base.entry } : {}),
+    ...(base.trim ? { trim: base.trim } : {}),
+    steered: config.tuning?.steered === true,
+    alone: config.tuning?.alone === true,
+  };
 };
 
 /** The defaults every body takes scaled to its leg (`scaledGait`) where it has no record of its own. */
@@ -89,20 +115,35 @@ function walkRunRefusal(spec: BodySpec): string | null {
  * The records each variation reads, the first its body has a row in: the authored run and `its-way`
  * their own, `its-way` on a body with none the walk and run's, the others the walk and run's.
  */
-const RECORDS = { "walk-run": ["walk-run"], "quick-start": ["walk-run"], authored: ["walk-run/authored"], "its-way": ["walk-run/its-way", "walk-run"] } as const;
+const RECORDS = {
+  "walk-run": ["walk-run"],
+  "quick-start": ["walk-run"],
+  authored: ["walk-run/authored"],
+  "its-way": ["walk-run/its-way", "walk-run"],
+} as const;
 
 /**
  * The walk and run of the variation `variation` as `config` and its body's record of it set it
  * (`RECORDS`), `steps` laid over the stride its walk steps by, stopping as the variation `stopping`
  * was measured to (`measuredStops`).
  */
-function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS, steps: Partial<GaitTuning>, { onItsWay = false, stopping = variation }: { readonly onItsWay?: boolean; readonly stopping?: string } = {}) {
-  const recorded = RECORDS[variation].map((record) => dataOf(record)[body.built.spec.model]?.settings).find((settings) => settings !== undefined);
+function made(
+  body: Body,
+  config: WalkRunConfig,
+  variation: keyof typeof RECORDS,
+  steps: Partial<GaitTuning>,
+  { onItsWay = false, stopping = variation }: { readonly onItsWay?: boolean; readonly stopping?: string } = {},
+) {
+  const recorded = RECORDS[variation].map((record) => dataOf(record)[body.built.spec.model]?.settings)
+    .find((settings) => settings !== undefined);
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
-  // Alone, none of the learned settings: the entry and trim set with the actor are its, the authored run's its own (its record's `entry`).
+  // Alone, none of the learned settings: the entry and trim set with the actor are its, the
+  // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
-  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, onItsWay,
-    stops: measuredStops(body.built.spec, `walk-run/${stopping}`) });
+  const motion = walkRun(body, walk, run, {
+    braking, stride, steps, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, onItsWay,
+    stops: measuredStops(body.built.spec, `walk-run/${stopping}`),
+  });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
 }
@@ -132,25 +173,47 @@ const VARIATIONS = {
  */
 export const WALK_RUN_PART = deepFreeze<GaitPart<WalkRunConfig>>({
   // Two footprints, with the marks of their speed behind them.
-  icon: "M12 3.3a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM12 12.6a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8ZM19 7.8a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM19 17.1a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8ZM2 6h5v1.5H2ZM1 11.3h5v1.5H1ZM2 16.6h5v1.5H2Z",
+  icon: "M12 3.3a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM12 12.6a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8Z"
+    + "M19 7.8a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM19 17.1a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8Z"
+    + "M2 6h5v1.5H2ZM1 11.3h5v1.5H1ZM2 16.6h5v1.5H2Z",
   role: "gait", requires: [SUPPORT_REFERENCE], label: "Walk and run", travels: true, fields: [], slots: [], defaults: { kind: "walk-run" },
   // The quick start first: of two gaits priced alike, the first listed is walked; the authored run after the run.
-  gaits: [{ name: "quick-run", label: "Quick-start run", legs: { kind: "walk-run", variation: "quick-start" } }, { name: "run", label: "Run", legs: { kind: "walk-run" } },
+  gaits: [
+    { name: "quick-run", label: "Quick-start run", legs: { kind: "walk-run", variation: "quick-start" } },
+    { name: "run", label: "Run", legs: { kind: "walk-run" } },
     { name: "authored-run", label: "Authored run", legs: { kind: "walk-run", variation: "authored" } }],
   keys: { kind: true, variation: true, tuning: true },
   tuning: ["walk", "run", "braking", "stride", "learned", "envelope", "steered", "alone"],
-  ...varied({ skill: "walk-run", label: "walk and run", variations: VARIATIONS, of: (body, config) => [body.built.spec, config], fits: [walkRunRefusal] }),
+  ...varied({
+    skill: "walk-run",
+    label: "walk and run",
+    variations: VARIATIONS,
+    of: (body, config) => [body.built.spec, config],
+    fits: [walkRunRefusal],
+  }),
   faults: (config) => {
-    if (config.tuning !== undefined && (!config.tuning || typeof config.tuning !== "object" || Array.isArray(config.tuning))) return ["invalid walk and run tuning"];
-    if (config.tuning && Object.entries(config.tuning).some(([key, value]) => key === "steered" || key === "alone" ? value !== true : !value || typeof value !== "object" || Array.isArray(value))) return ["invalid walk and run tuning"];
+    if (config.tuning !== undefined && (!config.tuning || typeof config.tuning !== "object" || Array.isArray(config.tuning))) {
+      return ["invalid walk and run tuning"];
+    }
+    const wrong = ([key, value]: [string, unknown]): boolean =>
+      key === "steered" || key === "alone" ? value !== true : !value || typeof value !== "object" || Array.isArray(value);
+    if (config.tuning && Object.entries(config.tuning).some(wrong)) {
+      return ["invalid walk and run tuning"];
+    }
     const { walk, run, braking, stride, learned, envelope } = tunedOver(DEFAULTS, config);
     return [
       ...learned === undefined ? [] : learnedRunFaults(learned),
       ...(envelope === undefined || validStanceEnvelope(envelope) ? [] : ["invalid travel envelope"]),
       ...(stride === undefined || validGaitTuning(stride) ? [] : ["invalid travel stride settings"]),
       ...validRunCycle(braking) ? [] : ["a braking cycle needs the run cycle's complete valid settings"],
-      ...validWalkRun(walk) ? [] : ["a walk and run's walk gives only the walk's settings, each finite, its run, turns and leg positive, timed to its haste to the power 0, 1/2 or 1"],
-      ...validRunCycle(run) ? [] : ["a walk and run's run gives only the run's settings, each finite, its times and the cycle's positive and its shares of strength within (0, 1]"],
+      ...validWalkRun(walk) ? [] : [
+        "a walk and run's walk gives only the walk's settings, each finite, its run, turns and leg positive,"
+          + " timed to its haste to the power 0, 1/2 or 1",
+      ],
+      ...validRunCycle(run) ? [] : [
+        "a walk and run's run gives only the run's settings, each finite, its times and the cycle's positive"
+          + " and its shares of strength within (0, 1]",
+      ],
     ];
   },
   reads: (config) => [...RECORDS[(config.variation ?? "walk-run") as keyof typeof RECORDS] ?? ["walk-run"]],

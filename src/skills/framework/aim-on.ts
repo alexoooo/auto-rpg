@@ -9,7 +9,9 @@ import type { BodySense } from "../../core/bodies/senses.ts";
  * An aim at a body target: `find` is asked of the foe the target names and the segments of its
  * region, where the foe is sensed and has them; a point target is aimed at as it says.
  */
-export function aimOn(find: (view: BodyView, foe: BodySense, names: readonly string[], effector: string, ledger: readonly Ended[]) => Aimed | null): Aim {
+export function aimOn(
+  find: (view: BodyView, foe: BodySense, names: readonly string[], effector: string, ledger: readonly Ended[]) => Aimed | null,
+): Aim {
   return (view, target, effector, ledger = []) => {
     if (target.kind === "point") return { at: target.at, ...(target.direction ? { direction: target.direction } : {}) };
     const foe = sensedActionTarget(view, target);

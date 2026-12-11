@@ -44,30 +44,38 @@ export function createMindLog(): MindLog {
 
 /** What is said of the skills' report, by kind; null says nothing. The words are the report's own. */
 function said({ report }: Pick<Skills, "report">): Readonly<Record<string, string | null>> {
+  const actions = report.actions.map(action => `#${action.id} ${action.action} ${action.phase}/${action.stage}`);
+  const last = report.ledger.at(-1);
   return {
-    actions: report.actions.length ? report.actions.map(action => `#${action.id} ${action.action} ${action.phase}/${action.stage}`).join("; ") : null,
-    ended: report.ledger.length ? `${report.ledger.at(-1)!.action} #${report.ledger.at(-1)!.id} ${report.ledger.at(-1)!.ending.kind}` : null,
+    actions: actions.length ? actions.join("; ") : null,
+    ended: last ? `${last.action} #${last.id} ${last.ending.kind}` : null,
   };
 }
 
-/** Note in `log`, after each of `world`'s steps, each thing said of `skills`' report that is not what was last said of its kind, at the time `body`'s mind saw. */
+/**
+ * Note in `log`, after each of `world`'s steps, each thing said of `skills`' report that is not
+ * what was last said of its kind, at the time `body`'s mind saw.
+ */
 export function watchSkills(world: World, body: CommandedBody, skills: Pick<Skills, "report">, log: MindLog): Hook {
   const last: Record<string, string | null> = {};
   return world.afterStep(() => {
     for (const [kind, text] of Object.entries(said(skills))) {
       if (last[kind] === text) continue;
       last[kind] = text;
-      if (text !== null) log.note(body.view.time, text);
+      if (text !== null) log.note(body.commanded.view.time, text);
     }
   });
 }
 
-/** Note in `log` who has `body` (`PhysicalBody.holder`) whenever it is not who last had it, after each of `world`'s steps, at the time its mind saw. */
+/**
+ * Note in `log` who has `body` (`PhysicalBody.holder`) whenever it is not who last had it, after
+ * each of `world`'s steps, at the time its mind saw.
+ */
 export function watchHolder(world: World, body: CommandedBody, log: MindLog): Hook {
   let last = body.holder;
   return world.afterStep(() => {
     if (body.holder === last) return;
     last = body.holder;
-    log.note(body.view.time, `${last} has the body`);
+    log.note(body.commanded.view.time, `${last} has the body`);
   });
 }

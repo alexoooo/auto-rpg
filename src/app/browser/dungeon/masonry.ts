@@ -39,8 +39,17 @@ type BlockEnd = "bevel" | "square";
 /** One block, in its face's terms: `plane` is the collider face it sits on, `from` and `to` its span along that
  * face in world metres, `y0` and `y1` its course, `inset` how far its face stands back from the plane. */
 interface Block {
-  face: SideFace; plane: number; from: number; to: number; y0: number; y1: number;
-  inset: number; bevel: number; ends: readonly [BlockEnd, BlockEnd]; course: number; quoin: boolean;
+  face: SideFace;
+  plane: number;
+  from: number;
+  to: number;
+  y0: number;
+  y1: number;
+  inset: number;
+  bevel: number;
+  ends: readonly [BlockEnd, BlockEnd];
+  course: number;
+  quoin: boolean;
   /** The cell under the block's middle, which chunks it. */
   cell: Point;
 }
@@ -56,14 +65,20 @@ const SIDES: readonly SideFace[] = Object.freeze(["x+", "x-", "z+", "z-"]);
 
 /** A point on a face: `along` it, `y` up it, and `depth` into the rock behind it. */
 function facePoint(face: SideFace, plane: number, along: number, y: number, depth: number): [number, number, number] {
-  const { normal } = FACE[face], across = plane - depth * (normal[0] + normal[2]);
+  const { normal } = FACE[face];
+  const across = plane - depth * (normal[0] + normal[2]);
   return FACE[face].along === "z" ? [across, y, along] : [along, y, across];
 }
 
 /** A hash of integers to [0, 1): the same block gets the same draw however the level is walked. */
 function hash01(...values: number[]): number {
   let h = 0x9e3779b9;
-  for (const v of values) { h = Math.imul(h ^ (v | 0), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; }
+  for (const v of values) {
+    h = Math.imul(h ^ (v | 0), 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+  }
   return (h >>> 0) / 4294967296;
 }
 
@@ -72,7 +87,8 @@ function hash01(...values: number[]): number {
 function lay(length: number, head: number, tail: number, draw: (i: number) => number): number[] {
   const [least, most] = MASONRY.length;
   if (length <= head + tail + least * 0.6) return [length];
-  const middle = length - head - tail, count = Math.max(1, Math.round(middle / ((least + most) / 2)));
+  const middle = length - head - tail;
+  const count = Math.max(1, Math.round(middle / ((least + most) / 2)));
   const drawn = Array.from({ length: count }, (_, i) => least + (most - least) * draw(i));
   const scale = middle / drawn.reduce((a, b) => a + b, 0);
   return [...(head ? [head] : []), ...drawn.map(d => d * scale), ...(tail ? [tail] : [])];
@@ -88,19 +104,27 @@ function masonry(map: DungeonMap): Block[] {
   const sides = wallSurface(map).filter((q): q is { cell: Point; face: SideFace } => q.face !== "top");
   const has = new Set(sides.map(q => `${q.cell.x},${q.cell.z},${q.face}`));
   const blocks: Block[] = [];
-  const heights = [...Array.from({ length: MASONRY.courses + 1 }, (_, k) => k * (WALL_HEIGHT - MASONRY.coping) / MASONRY.courses), WALL_HEIGHT];
+  const courses = Array.from({ length: MASONRY.courses + 1 }, (_, k) => k * (WALL_HEIGHT - MASONRY.coping) / MASONRY.courses);
+  const heights = [...courses, WALL_HEIGHT];
   for (const face of SIDES) {
-    const { along, low, high } = FACE[face], key = (c: Point) => along === "z" ? c.x : c.z, at = (c: Point) => along === "z" ? c.z : c.x;
+    const { along, low, high } = FACE[face];
+    const key = (c: Point) => along === "z" ? c.x : c.z;
+    const at = (c: Point) => along === "z" ? c.z : c.x;
     const lines = new Map<number, Point[]>();
     for (const { cell } of sides.filter(q => q.face === face)) {
-      const line = lines.get(key(cell)); if (line) line.push(cell); else lines.set(key(cell), [cell]);
+      const line = lines.get(key(cell));
+      if (line) line.push(cell); else lines.set(key(cell), [cell]);
     }
     for (const cells of lines.values()) {
       cells.sort((a, b) => at(a) - at(b));
       for (let i = 0; i < cells.length;) {
-        let j = i; while (j + 1 < cells.length && at(cells[j + 1]) === at(cells[j]) + 1) j++;
-        const first = cells[i], last = cells[j], plane = FACE[face].plane(first);
-        const from = at(first) - 0.5, to = at(last) + 0.5;
+        let j = i;
+        while (j + 1 < cells.length && at(cells[j + 1]) === at(cells[j]) + 1) j++;
+        const first = cells[i];
+        const last = cells[j];
+        const plane = FACE[face].plane(first);
+        const from = at(first) - 0.5;
+        const to = at(last) + 0.5;
         const corner = [has.has(`${first.x},${first.z},${low}`), has.has(`${last.x},${last.z},${high}`)] as const;
         const arris: BlockEnd = along === "z" ? "bevel" : "square";
         for (let k = 0; k < heights.length - 1; k++) {
@@ -112,10 +136,13 @@ function masonry(map: DungeonMap): Block[] {
           lengths.forEach((length, n) => {
             const end = n === lengths.length - 1 ? to : start + length;
             const isQuoin = (n === 0 && corner[0]) || (n === lengths.length - 1 && corner[1]);
-            const middle = (start + end) / 2, cell = along === "z" ? { x: first.x, z: Math.round(middle) } : { x: Math.round(middle), z: first.z };
+            const middle = (start + end) / 2;
+            const cell = along === "z" ? { x: first.x, z: Math.round(middle) } : { x: Math.round(middle), z: first.z };
             blocks.push({
               face, plane, from: start, to: end, y0: heights[k], y1: heights[k + 1], course: k, quoin: isQuoin, cell,
-              inset: isQuoin || coping ? 0 : MASONRY.relief * hash01(map.seed, 7, SIDES.indexOf(face), plane * 2, Math.round(start * 64), k),
+              inset: isQuoin || coping
+                ? 0
+                : MASONRY.relief * hash01(map.seed, 7, SIDES.indexOf(face), plane * 2, Math.round(start * 64), k),
               bevel: coping ? MASONRY.copingBevel : MASONRY.bevel,
               ends: [n === 0 && corner[0] ? arris : "bevel", n === lengths.length - 1 && corner[1] ? arris : "bevel"],
             });
@@ -132,13 +159,22 @@ function masonry(map: DungeonMap): Block[] {
 type Corner = readonly [number, number, number];
 /** A quad to draw: four corners in order around it, the way it faces, and optionally its own UVs and a share of
  * its material's albedo (a vertex colour). */
-export interface Quad { cell: Point; corners: Corner[]; normal: Corner; uvs?: [number, number][]; shade?: number }
+export interface Quad {
+  cell: Point;
+  corners: Corner[];
+  normal: Corner;
+  uvs?: [number, number][];
+  shade?: number
+}
 
 /** The way a quad of four corners faces, turned to agree with `outward`. */
 function facing(corners: readonly Corner[], outward: Corner): Corner {
-  const [a, b, c, d] = corners, p = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], q = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
+  const [a, b, c, d] = corners;
+  const p = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const q = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
   let n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-  const length = hypot(n[0], n[1], n[2]); n = n.map(v => v / length);
+  const length = hypot(n[0], n[1], n[2]);
+  n = n.map(v => v / length);
   if (n[0] * outward[0] + n[1] * outward[1] + n[2] * outward[2] < 0) n = n.map(v => -v);
   return [n[0], n[1], n[2]];
 }
@@ -150,10 +186,12 @@ function facing(corners: readonly Corner[], outward: Corner): Corner {
  * same patch of the map.
  */
 function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[] {
-  const { face, plane, from, to, y0, y1, inset, bevel: b, ends, cell } = block, foot = block.course === 0 ? 0 : b;
+  const { face, plane, from, to, y0, y1, inset, bevel: b, ends, cell } = block;
+  const foot = block.course === 0 ? 0 : b;
   const [fa, ba] = ends[0] === "bevel" ? [from + b, from] : [from + b, from + b];
   const [fe, be] = ends[1] === "bevel" ? [to - b, to] : [to - b, to - b];
-  const u0 = hash01(seed, 11, Math.round(from * 64), Math.round(y0 * 64), Math.round(plane * 2)), v0 = hash01(seed, 13, Math.round(from * 64), Math.round(y0 * 64));
+  const u0 = hash01(seed, 11, Math.round(from * 64), Math.round(y0 * 64), Math.round(plane * 2));
+  const v0 = hash01(seed, 13, Math.round(from * 64), Math.round(y0 * 64));
   const p = (a: number, y: number, depth: number): Corner => facePoint(face, plane, a, y, depth);
   const uv = (a: number, y: number): [number, number] => [a / metresPerRepeat + u0, y / metresPerRepeat + v0];
   const out: Corner = FACE[face].normal;
@@ -161,15 +199,20 @@ function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[]
     const corners = points.map(([a, y, d]) => p(a, y, d));
     return { cell, corners, normal: facing(corners, hint), uvs: points.map(([a, y]) => uv(a, y)) };
   };
-  const up: Corner = [out[0], 1, out[2]], down: Corner = [out[0], -1, out[2]];
+  const up: Corner = [out[0], 1, out[2]];
+  const down: Corner = [out[0], -1, out[2]];
   const alongUnit = (s: number): Corner => FACE[face].along === "z" ? [out[0], 0, s] : [s, 0, out[2]];
   const quads = [
     quad([[fa, y0 + foot, inset], [fe, y0 + foot, inset], [fe, y1 - b, inset], [fa, y1 - b, inset]], out),
     quad([[fa, y1 - b, inset], [fe, y1 - b, inset], [be, y1, inset + b], [ba, y1, inset + b]], up),
   ];
   if (foot) quads.push(quad([[ba, y0, inset + b], [be, y0, inset + b], [fe, y0 + b, inset], [fa, y0 + b, inset]], down));
-  if (ends[0] === "bevel") quads.push(quad([[ba, y0, inset + b], [fa, y0 + foot, inset], [fa, y1 - b, inset], [ba, y1, inset + b]], alongUnit(-1)));
-  if (ends[1] === "bevel") quads.push(quad([[fe, y0 + foot, inset], [be, y0, inset + b], [be, y1, inset + b], [fe, y1 - b, inset]], alongUnit(1)));
+  if (ends[0] === "bevel") {
+    quads.push(quad([[ba, y0, inset + b], [fa, y0 + foot, inset], [fa, y1 - b, inset], [ba, y1, inset + b]], alongUnit(-1)));
+  }
+  if (ends[1] === "bevel") {
+    quads.push(quad([[fe, y0 + foot, inset], [be, y0, inset + b], [be, y1, inset + b], [fe, y1 - b, inset]], alongUnit(1)));
+  }
   return quads;
 }
 
@@ -177,12 +220,17 @@ function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[]
  * the end of a run that is not an outer corner it runs on by as much again, to meet the backing of the face that
  * turns there and close the rock behind the joint at the inner corner. */
 function backingQuads(cell: Point, face: SideFace, metresPerRepeat: number, has: (c: Point, f: WallFace) => boolean): Quad[] {
-  const { along, low, high } = FACE[face], step = (s: number): Point => along === "z" ? { x: cell.x, z: cell.z + s } : { x: cell.x + s, z: cell.z };
+  const { along, low, high } = FACE[face];
+  const step = (s: number): Point => along === "z" ? { x: cell.x, z: cell.z + s } : { x: cell.x + s, z: cell.z };
   const runsOn = (s: number, turn: WallFace) => !has(cell, turn) && !has(step(s), face) ? MASONRY.backing : 0;
-  const plane = FACE[face].plane(cell), centre = along === "z" ? cell.z : cell.x, d = MASONRY.backing;
-  const a0 = centre - 0.5 - runsOn(-1, low), a1 = centre + 0.5 + runsOn(1, high);
+  const plane = FACE[face].plane(cell);
+  const centre = along === "z" ? cell.z : cell.x;
+  const d = MASONRY.backing;
+  const a0 = centre - 0.5 - runsOn(-1, low);
+  const a1 = centre + 0.5 + runsOn(1, high);
   // It stops at the cap, which closes it: any higher and it would rise through the coping's bevel where a face turns.
-  const lid = WALL_HEIGHT - MASONRY.cap, points: [number, number][] = [[a0, 0], [a0, lid], [a1, lid], [a1, 0]];
+  const lid = WALL_HEIGHT - MASONRY.cap;
+  const points: [number, number][] = [[a0, 0], [a0, lid], [a1, lid], [a1, 0]];
   // The sill closes it at the floor, under the notch each joint's end bevels cut down to the bottom course's foot:
   // the floor's tiles stop at the face, and without it the camera would look down a joint to under the level. Where two
   // sills meet at a corner the face running along z takes the square they share, as it takes the arris.
@@ -201,9 +249,12 @@ function backingQuads(cell: Point, face: SideFace, metresPerRepeat: number, has:
  * the cap so that it does not show through the arris at an outer corner. The cap still covers the backing, which
  * stands further back. */
 function topQuads(cell: Point, sides: ReadonlySet<WallFace>): Quad[] {
-  const c = MASONRY.copingBevel, { x, z } = cell;
-  const x0 = x - 0.5 + (sides.has("x-") ? c : 0), x1 = x + 0.5 - (sides.has("x+") ? c : 0);
-  const z0 = z - 0.5 + (sides.has("z-") ? c : 0), z1 = z + 0.5 - (sides.has("z+") ? c : 0);
+  const c = MASONRY.copingBevel;
+  const { x, z } = cell;
+  const x0 = x - 0.5 + (sides.has("x-") ? c : 0);
+  const x1 = x + 0.5 - (sides.has("x+") ? c : 0);
+  const z0 = z - 0.5 + (sides.has("z-") ? c : 0);
+  const z1 = z + 0.5 - (sides.has("z+") ? c : 0);
   const lid = WALL_HEIGHT - MASONRY.cap;
   return [
     { cell, normal: [0, 1, 0], corners: [[x0, WALL_HEIGHT, z0], [x0, WALL_HEIGHT, z1], [x1, WALL_HEIGHT, z1], [x1, WALL_HEIGHT, z0]] },
@@ -215,9 +266,11 @@ function topQuads(cell: Point, sides: ReadonlySet<WallFace>): Quad[] {
 /** Everything the masonry draws on a level's walls: its blocks, the backing behind them, and each wall cell's top
  * and cap. Blocks come first, so that the backing behind them fails the depth test rather than being shaded. */
 export function masonryQuads(map: DungeonMap, metresPerRepeat: number): Quad[] {
-  const surface = wallSurface(map), faces = new Map<string, Set<WallFace>>();
+  const surface = wallSurface(map);
+  const faces = new Map<string, Set<WallFace>>();
   for (const { cell, face } of surface) {
-    const key = `${cell.x},${cell.z}`, set = faces.get(key);
+    const key = `${cell.x},${cell.z}`;
+    const set = faces.get(key);
     if (set) set.add(face); else faces.set(key, new Set([face]));
   }
   const has = (c: Point, f: WallFace) => faces.get(`${c.x},${c.z}`)?.has(f) ?? false;

@@ -1,6 +1,6 @@
 import { deepFreeze } from "../../core/state.ts";
 import { BACK_STEP_SECONDS } from "../../skills/locomotion/back-step/index.ts";
-import type { CommanderEntry, CommanderConfig } from "./kind.ts";
+import { commanderEntry, type CommanderConfig } from "./kind.ts";
 import { direction, distance } from "./goals.ts";
 import type { Orders } from "../orders.ts";
 import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from "./team.ts";
@@ -11,7 +11,8 @@ import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from
  * it is ordered the gait `back-step` for `seconds` s, then stands `rest` s before it may be again;
  * while ordered it, with its foe beyond `follow` m, it is ordered a walk toward it (none where 0).
  * Where it `fight`s the member is its own mind's but while it sways, and the sway is ordered
- * firm (`Orders.firm`), carried out before anything its mind would choose.
+ * firm (`Orders.firm`), carried out before anything its mind would choose; it does not where its
+ * config leaves `fight` out.
  */
 export interface SwayConfig extends CommanderConfig {
   readonly kind: "sway";
@@ -21,14 +22,21 @@ export interface SwayConfig extends CommanderConfig {
   readonly rest: number;
   readonly set: number;
   readonly follow: number;
-  readonly fight: boolean;
+  readonly fight?: boolean;
 }
 
 /** How far beyond its `set` range a member is ordered out of its carriage, m. */
 const SET_OFF = .5;
 
-/** A member's sway: waiting for its foe in range, ordered the back step, or standing its rest; since when, s; whether it is ordered its carriage. */
-interface Swaying { phase: "waiting" | "going" | "resting"; since: number; set: boolean }
+/**
+ * A member's sway: waiting for its foe in range, ordered the back step, or standing its rest; since
+ * when, s; whether it is ordered its carriage.
+ */
+interface Swaying {
+  phase: "waiting" | "going" | "resting";
+  since: number;
+  set: boolean
+}
 
 /**
  * **Swaying members**: what the back step's drill leads its defender by. Each faces the nearest
@@ -36,7 +44,7 @@ interface Swaying { phase: "waiting" | "going" | "resting"; since: number; set: 
  * the back step when that foe comes within `range` m (`SwayConfig`), so the sway is begun on the
  * foe's range before a punch. The gaits named are the member's own (`MoveConfig.gaits`).
  */
-function swayCommander(config: SwayConfig): Commander {
+function swayCommander(config: Required<SwayConfig>): Commander {
   const state = { targets: {} as Record<string, string | null>, members: {} as Record<string, Swaying> };
   return {
     state,
@@ -44,45 +52,75 @@ function swayCommander(config: SwayConfig): Commander {
     decide(view: TeamView): TeamDecision {
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        let foe: SensedBody | null = null, apart = Infinity;
+        let foe: SensedBody | null = null;
+        let apart = Infinity;
         for (const other of view.others) {
           if (!other.fighting) continue;
           const d = distance(member.at, other.at);
-          if (d < apart) { foe = other; apart = d; }
+          if (d < apart) {
+            foe = other;
+            apart = d;
+          }
         }
         state.targets[member.id] = foe?.id ?? null;
         const sway = state.members[member.id] ??= { phase: "waiting", since: view.time, set: false };
         if (!sway.set && apart <= config.set) sway.set = true;
         else if (sway.set && apart > config.set + SET_OFF) sway.set = false;
-        if (sway.phase === "waiting" && apart <= config.range && apart >= config.near) { sway.phase = "going"; sway.since = view.time; }
-        else if (sway.phase === "going" && view.time >= sway.since + config.seconds) { sway.phase = "resting"; sway.since = view.time; }
+        if (sway.phase === "waiting" && apart <= config.range && apart >= config.near) {
+          sway.phase = "going";
+          sway.since = view.time;
+        }
+        else if (sway.phase === "going" && view.time >= sway.since + config.seconds) {
+          sway.phase = "resting";
+          sway.since = view.time;
+        }
         else if (sway.phase === "resting" && view.time >= sway.since + config.rest) sway.phase = "waiting";
-        if (config.fight && sway.phase !== "going") { orders.set(member.id, { face: null }); continue; }
+        if (config.fight && sway.phase !== "going") {
+          orders.set(member.id, { face: null });
+          continue;
+        }
         const gait = sway.phase === "going" ? "back-step" : sway.set ? "set" : null;
-        const toward = foe ? direction(member.at, foe.at) : null, following = toward && sway.phase === "going" && config.follow > 0 && apart > config.follow;
-        orders.set(member.id, { move: following ? { kind: "direct", direction: toward } : null, face: toward, ...(gait ? { gait } : {}), ...(config.fight ? { firm: true } : {}) });
+        const toward = foe ? direction(member.at, foe.at) : null;
+        const following = toward && sway.phase === "going" && config.follow > 0 && apart > config.follow;
+        orders.set(member.id, {
+          move: following ? { kind: "direct", direction: toward } : null,
+          face: toward,
+          ...(gait ? { gait } : {}),
+          ...(config.fight ? { firm: true } : {}),
+        });
       }
       return { orders, looked: true };
     },
     idle() { return false; },
-    report(member: string): MemberReport { return { target: state.targets[member] ?? null, task: state.members[member]?.phase === "going" ? "swaying" : "standing", forced: false, selected: false }; },
+    report(member: string): MemberReport {
+      const task = state.members[member]?.phase === "going" ? "swaying" : "standing";
+      return { target: state.targets[member] ?? null, task, drill: null, forced: false, selected: false };
+    },
     get notice() { return ""; },
   };
 }
 
-/** The sway Commander's settings as the back step's drill reads best: in the carriage within 3 m, the sway at 1.05 m held as its gait is (`BACK_STEP_SECONDS`), 0.3 s between. */
-const SWAY_DEFAULTS = deepFreeze<SwayConfig>({ kind: "sway", range: 1.05, near: 0, seconds: BACK_STEP_SECONDS.held, rest: .3, set: 3, follow: 0, fight: false });
+/**
+ * The sway Commander's settings as the back step's drill reads best: in the carriage within 3 m,
+ * the sway at 1.05 m held as its gait is (`BACK_STEP_SECONDS`), 0.3 s between.
+ */
+const SWAY_DEFAULTS = deepFreeze<Required<SwayConfig>>({
+  kind: "sway", range: 1.05, near: 0, seconds: BACK_STEP_SECONDS.held, rest: .3, set: 3, follow: 0, fight: false,
+});
 
 /** The keys of a sway config that are numbers. */
 const SWAY_KEYS = ["range", "near", "seconds", "rest", "set", "follow"] as const;
 
 /** **Sway** (`swayCommander`): what the back step's evaluation leads its subject by. It leads no side of a Crypt run. */
-export const SWAY = deepFreeze<CommanderEntry>({
+/** Whether `value` is a number from 0 to 6, as each of a sway's numbers is (`SWAY_KEYS`). */
+const swayNumber = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 6;
+
+export const SWAY = commanderEntry<SwayConfig>({
   label: "Sway", sides: [], defaults: SWAY_DEFAULTS,
+  keys: { kind: true, range: true, near: true, seconds: true, rest: true, set: true, follow: true, fight: true },
   faults: (config) => [
-    ...Object.keys(config).filter((key) => key !== "kind" && key !== "fight" && !(SWAY_KEYS as readonly string[]).includes(key)).map((key) => `${key}: not a setting of sway`),
-    ...SWAY_KEYS.filter((key) => !(typeof config[key] === "number" && Number.isFinite(config[key]) && (config[key] as number) >= 0 && (config[key] as number) <= 6)).map((key) => `${key}: a number from 0 to 6`),
-    ...("fight" in config && typeof config.fight !== "boolean" ? ["fight: true or false"] : []),
+    ...SWAY_KEYS.filter((key) => !swayNumber(config[key])).map((key) => `${key}: a number from 0 to 6`),
+    ...config.fight === undefined || typeof config.fight === "boolean" ? [] : ["fight: true or false"],
   ],
-  create: (_host, config) => swayCommander({ ...SWAY_DEFAULTS, ...config } as SwayConfig),
+  create: (_host, config) => swayCommander({ ...SWAY_DEFAULTS, ...config }),
 });

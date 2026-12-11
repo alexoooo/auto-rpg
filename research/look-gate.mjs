@@ -38,12 +38,12 @@ const groupOf = (skill) => readdirSync(join(ROOT, "src", "skills")).find((one) =
  * (`src/skills/<group>/<skill>/`, `src/skills/<group>/shared/`, `assets/skills/<group>/<skill>/`, and
  * `assets/skills/<group>/<name>/` for each folder `<name>` of the shared code: a staged way up's
  * record is `staged/`'s), the variation and the settings looked at, the rate where it is not
- * the game's, and the variations its bodies hold beside it (`held`, a stance's walk), with their
+ * the game's, and the variations its bodies have beside it (`beside`, a stance's walk; kept as `held` in the hash, as looks were coded so), with their
  * skills' code and records. A change to any is another look.
  */
-export function lookCode(variation, tuning = null, hz = undefined, held = []) {
-  const hash = createHash("sha256").update(JSON.stringify({ variation, tuning, ...(hz === undefined ? {} : { hz }), ...(held.length ? { held } : {}) }));
-  for (const skill of [variation, ...held].map((one) => one.split("/")[0])) {
+export function lookCode(variation, tuning = null, hz = undefined, beside = []) {
+  const hash = createHash("sha256").update(JSON.stringify({ variation, tuning, ...(hz === undefined ? {} : { hz }), ...(beside.length ? { held: beside } : {}) }));
+  for (const skill of [variation, ...beside].map((one) => one.split("/")[0])) {
     const group = groupOf(skill);
     if (!group) throw new Error(`no skill ${skill} under src/skills`);
     const shared = join(ROOT, "src/skills", group, "shared");

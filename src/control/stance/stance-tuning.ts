@@ -93,11 +93,18 @@ export interface GaitTuning {
    * bend the plan's straight leg has not, and the strength the hip loses at speed.
    */
   readonly effort: number;
-  /** How far the swinging sole keeps from the bearing sole beyond the two soles' half-extents, m: the swing's path bows round that box (`swingBowToRef`), and a recovery's landing is kept off it (`clearOfBearer`). */
+  /**
+   * How far the swinging sole keeps from the bearing sole beyond the two soles' half-extents, m:
+   * the swing's path bows round that box (`swingBowToRef`), and a recovery's landing is kept off it
+   * (`clearOfBearer`).
+   */
   readonly clearance: number;
   /** How fast the walk's pace goes toward the one asked, m/s^2: a body does not reach a walk in one step. */
   readonly accel: number;
-  /** The most the walk lowers the hips below the goal's height for its steps, m: a longer step lands further from a lower hip (`walkHeight`). */
+  /**
+   * The most the walk lowers the hips below the goal's height for its steps, m: a longer step lands
+   * further from a lower hip (`walkHeight`).
+   */
   readonly crouch: number;
   /**
    * How long before a step lands, or a double support hands over, s, the pivot the plan falls
@@ -194,14 +201,29 @@ const STANCE_RECOVERY: RecoveryTuning = { margin: 0.01, seconds: 0.3, lift: 0.05
  * for more than its strength in a fast walk. The swing's path bows `clearance` clear of the bearing
  * sole, so a swinging foot does not meet the bearing foot at mid-swing and is not thrown up and short.
  */
-export const STANCE_GAIT: GaitTuning = Object.freeze({ seconds: 0.3, lift: 0.05, width: 0.2, longest: 0.8, reserve: 0.9, effort: 0.5, clearance: 0.03, accel: 2, crouch: 0.1, horizon: 0.1, transfer: 0.08,
-  preswing: Object.freeze({ knee: 0.61, seconds: 0.04 }) });
+export const STANCE_GAIT: GaitTuning = Object.freeze({
+  seconds: 0.3,
+  lift: 0.05,
+  width: 0.2,
+  longest: 0.8,
+  reserve: 0.9,
+  effort: 0.5,
+  clearance: 0.03,
+  accel: 2,
+  crouch: 0.1,
+  horizon: 0.1,
+  transfer: 0.08,
+  preswing: Object.freeze({ knee: 0.61, seconds: 0.04 }),
+});
 
 /** A complete stride has finite geometry, positive timing, and bounded strength and reach reserves. */
 export function validGaitTuning(value: unknown): value is GaitTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const gait = value as GaitTuning;
-  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart", "stepLength", "swingMost", "vaults", "steadyAfter", "steadyWithin"] as const;
+  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
+  const optional = [
+    "preswing", "startsToward", "fallsToStart", "stepLength", "swingMost", "vaults", "steadyAfter", "steadyWithin",
+  ] as const;
   if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(gait[key]))) return false;
   return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
@@ -209,7 +231,8 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
     && gait.reserve > 0 && gait.reserve <= 1 && gait.effort > 0 && gait.effort <= 1
     && gait.transfer >= 0
     && (gait.preswing !== null && typeof gait.preswing === "object" && !Array.isArray(gait.preswing)
-      && Object.keys(gait.preswing).every(key => key === "knee" || key === "seconds") && Number.isFinite(gait.preswing.knee) && gait.preswing.knee >= 0
+      && Object.keys(gait.preswing).every(key => key === "knee" || key === "seconds")
+      && Number.isFinite(gait.preswing.knee) && gait.preswing.knee >= 0
       && Number.isFinite(gait.preswing.seconds) && gait.preswing.seconds > 0)
     && (gait.startsToward === undefined || typeof gait.startsToward === "boolean")
     && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean")
@@ -217,7 +240,8 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
     && (gait.swingMost === undefined || Number.isFinite(gait.swingMost) && gait.swingMost > 0)
     && (gait.vaults === undefined || typeof gait.vaults === "boolean")
     && (gait.steadyAfter === undefined) === (gait.steadyWithin === undefined)
-    && (gait.steadyAfter === undefined || Number.isFinite(gait.steadyAfter) && gait.steadyAfter >= 0 && Number.isFinite(gait.steadyWithin) && gait.steadyWithin! > 0);
+    && (gait.steadyAfter === undefined
+      || Number.isFinite(gait.steadyAfter) && gait.steadyAfter >= 0 && Number.isFinite(gait.steadyWithin) && gait.steadyWithin! > 0);
 }
 
 /**

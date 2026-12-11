@@ -49,8 +49,10 @@ export interface LegsGoal {
 }
 
 /** Every field of a legs goal, in `LegsGoal`'s order. */
-export const LEGS_FIELDS = Object.freeze(["walk", "face", "facing", "footing", "destination", "carriage", "gait", "feet", "height", "heading",
-  "centre", "pose", "swing", "halt"] as const satisfies readonly (keyof LegsGoal)[]);
+export const LEGS_FIELDS = Object.freeze([
+  "walk", "face", "facing", "footing", "destination", "carriage", "gait", "feet", "height", "heading",
+  "centre", "pose", "swing", "halt",
+] as const satisfies readonly (keyof LegsGoal)[]);
 
 /** A legs goal's field's name (`LEGS_FIELDS`). */
 export type LegsField = typeof LEGS_FIELDS[number];
@@ -71,7 +73,9 @@ export interface LegsUnmet {
 export const ALL_MET: LegsUnmet = Object.freeze({ fields: Object.freeze([]), centre: 0, height: 0 });
 
 /** Each field's bit in a mask of fields (`fieldsOf`). */
-export const FIELD_BIT: Readonly<Record<LegsField, number>> = Object.freeze(Object.fromEntries(LEGS_FIELDS.map((field, k) => [field, 1 << k])) as Record<LegsField, number>);
+export const FIELD_BIT: Readonly<Record<LegsField, number>> = Object.freeze(
+  Object.fromEntries(LEGS_FIELDS.map((field, k) => [field, 1 << k])) as Record<LegsField, number>,
+);
 
 /** A list of fields made once a mask: what the legs report, a cache of frozen data, not a bout's state. */
 const LISTS = new Map<number, readonly LegsField[]>();

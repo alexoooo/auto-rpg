@@ -7,7 +7,14 @@ import type { Vec3 } from "../../quantity.ts";
 
 type Capsule = { kind: "capsule"; from: Vec3; to: Vec3; radius: number };
 type Box = { kind: "box"; centre: Vec3; axes: Vec3[]; half: Vec3 };
-type Hull = { kind: "hull"; points: Vec3[]; coordinates: Float64Array; faces: readonly (readonly [Vec3, Vec3, Vec3])[]; edges: readonly Vec3[]; planes: readonly { normal: Vec3; offset: number }[] };
+type Hull = {
+  kind: "hull";
+  points: Vec3[];
+  coordinates: Float64Array;
+  faces: readonly (readonly [Vec3, Vec3, Vec3])[];
+  edges: readonly Vec3[];
+  planes: readonly { normal: Vec3; offset: number }[];
+};
 type Solid = Capsule | Box | Hull;
 
 function hull(points: Vec3[]): Hull | Refused {
@@ -18,7 +25,14 @@ function hull(points: Vec3[]): Hull | Refused {
   for (const [a, b, c] of faces) for (const [u, v] of [[a, b], [b, c], [c, a]] as const)
     edges.set(`${Math.min(u, v)},${Math.max(u, v)}`, sub(points[v]!, points[u]!));
   const corners = vertices.map(i => points[i]!);
-  return { kind: "hull", points: corners, coordinates: Float64Array.from(corners.flat()), faces: faces.map(([a, b, c]) => [points[a]!, points[b]!, points[c]!] as const), edges: [...edges.values()], planes };
+  return {
+    kind: "hull",
+    points: corners,
+    coordinates: Float64Array.from(corners.flat()),
+    faces: faces.map(([a, b, c]) => [points[a]!, points[b]!, points[c]!] as const),
+    edges: [...edges.values()],
+    planes,
+  };
 }
 
 function solid(segment: SegmentSpec): Solid | Refused {
@@ -31,46 +45,70 @@ function solid(segment: SegmentSpec): Solid | Refused {
       const f = frameOf(segment);
       return { kind: "box", centre: shape.centre.value, axes: [f.x, f.y, f.z], half: scale(shape.size.value, .5) };
     }
-    default: { const never: never = shape; throw new Error(`unknown shape ${String(never)}`); }
+    default: {
+      const never: never = shape;
+      throw new Error(`unknown shape ${String(never)}`);
+    }
   }
 }
 
 function least(f: (t: number) => number): number {
-  let low = 0, high = 1;
+  let low = 0;
+  let high = 1;
   for (let i = 0; i < 100; i++) {
-    const a = low + (high - low) / 3, b = high - (high - low) / 3;
+    const a = low + (high - low) / 3;
+    const b = high - (high - low) / 3;
     if (f(a) <= f(b)) high = b; else low = a;
   }
   return Math.min(f(0), f(1), f((low + high) / 2));
 }
 
 function pointEdge(p: Vec3, a: Vec3, b: Vec3): number {
-  const ab = sub(b, a), squared = dot(ab, ab);
+  const ab = sub(b, a);
+  const squared = dot(ab, ab);
   const t = squared > 0 ? Math.max(0, Math.min(1, dot(sub(p, a), ab) / squared)) : 0;
   return length(sub(p, add(a, scale(ab, t))));
 }
 
 /** Closest points of two finite segments, including parallel and point segments. */
 function segmentDistance(a: Vec3, b: Vec3, c: Vec3, d: Vec3): number {
-  const u = sub(b, a), v = sub(d, c), w = sub(a, c);
-  const uu = dot(u, u), vv = dot(v, v), uv = dot(u, v), uw = dot(u, w), vw = dot(v, w);
+  const u = sub(b, a);
+  const v = sub(d, c);
+  const w = sub(a, c);
+  const uu = dot(u, u);
+  const vv = dot(v, v);
+  const uv = dot(u, v);
+  const uw = dot(u, w);
+  const vw = dot(v, w);
   if (uu === 0) return pointEdge(a, c, d);
   if (vv === 0) return pointEdge(c, a, b);
   const denominator = uu * vv - uv * uv;
   let s = denominator > 0 ? Math.max(0, Math.min(1, (uv * vw - uw * vv) / denominator)) : 0;
   let t = (uv * s + vw) / vv;
-  if (t < 0) { t = 0; s = Math.max(0, Math.min(1, -uw / uu)); }
-  else if (t > 1) { t = 1; s = Math.max(0, Math.min(1, (uv - uw) / uu)); }
+  if (t < 0) {
+    t = 0;
+    s = Math.max(0, Math.min(1, -uw / uu));
+  } else if (t > 1) {
+    t = 1;
+    s = Math.max(0, Math.min(1, (uv - uw) / uu));
+  }
   return length(sub(add(a, scale(u, s)), add(c, scale(v, t))));
 }
 
 function segmentHull(a: Vec3, b: Vec3, h: Hull): number {
   if (a.every((v, k) => v === b[k])) return pointHull(a, h);
-  let low = 0, high = 1;
+  let low = 0;
+  let high = 1;
   for (const plane of h.planes) {
-    const start = dot(plane.normal, a) - plane.offset, change = dot(plane.normal, sub(b, a));
-    if (change === 0) { if (start > 0) { low = 1; high = 0; break; } }
-    else if (change > 0) high = Math.min(high, -start / change);
+    const start = dot(plane.normal, a) - plane.offset;
+    const change = dot(plane.normal, sub(b, a));
+    if (change === 0) {
+      if (start > 0) {
+        low = 1;
+        high = 0;
+        break;
+      }
+    } else if (change > 0) high = Math.min(high, -start / change);
     else low = Math.max(low, -start / change);
   }
   if (low <= high) return 0;
@@ -85,8 +123,12 @@ function pointHull(p: Vec3, h: Hull): number {
   if (h.planes.every(plane => dot(plane.normal, p) <= plane.offset)) return 0;
   let closest = Infinity;
   for (const [a, b, c] of h.faces) {
-    const ab = sub(b, a), bc = sub(c, b), ca = sub(a, c), n = cross(ab, sub(c, a));
-    const squared = dot(n, n), signed = dot(sub(p, a), n);
+    const ab = sub(b, a);
+    const bc = sub(c, b);
+    const ca = sub(a, c);
+    const n = cross(ab, sub(c, a));
+    const squared = dot(n, n);
+    const signed = dot(sub(p, a), n);
     const projected = sub(p, scale(n, signed / squared));
     const inside = dot(cross(ab, sub(projected, a)), n) >= 0
       && dot(cross(bc, sub(projected, b)), n) >= 0 && dot(cross(ca, sub(projected, c)), n) >= 0;
@@ -101,20 +143,27 @@ const boxHull = (b: Box): Hull | Refused => hull(boxCorners(b.centre, b.axes, b.
 
 /** Project corners in their declared order, with the same dot arithmetic on contiguous coordinates. */
 function projectHull(hull: Hull, axis: Vec3, out: Float64Array, offset: number): void {
-  const points = hull.coordinates, ax = axis[0], ay = axis[1], az = axis[2];
-  let low = Infinity, high = -Infinity;
+  const points = hull.coordinates;
+  const ax = axis[0];
+  const ay = axis[1];
+  const az = axis[2];
+  let low = Infinity;
+  let high = -Infinity;
   for (let i = 0; i < points.length; i += 3) {
     const at = ax * points[i]! + ay * points[i + 1]! + az * points[i + 2]!;
-    low = Math.min(low, at); high = Math.max(high, at);
+    low = Math.min(low, at);
+    high = Math.max(high, at);
   }
-  out[offset] = low; out[offset + 1] = high;
+  out[offset] = low;
+  out[offset + 1] = high;
 }
 
 function clearance(a: Solid, b: Solid): number | Refused {
   if (a.kind === "box" && b.kind === "box") {
     const axes = [...a.axes, ...b.axes];
     for (const u of a.axes) for (const v of b.axes) {
-      const c = cross(u, v), n = length(c);
+      const c = cross(u, v);
+      const n = length(c);
       if (n > 1e-9) axes.push(scale(c, 1 / n));
     }
     const reach = (box: Box, axis: Vec3) => box.axes.reduce((s, edge, i) => s + Math.abs(dot(edge, axis)) * box.half[i]!, 0);
@@ -123,42 +172,54 @@ function clearance(a: Solid, b: Solid): number | Refused {
   if (a.kind === "hull" || b.kind === "hull") {
     if (a.kind === "capsule" && b.kind === "hull") return segmentHull(a.from, a.to, b) - a.radius;
     if (b.kind === "capsule") return clearance(b, a);
-    const x = a.kind === "box" ? boxHull(a) : a as Hull, y = b.kind === "box" ? boxHull(b) : b as Hull;
+    const x = a.kind === "box" ? boxHull(a) : a as Hull;
+    const y = b.kind === "box" ? boxHull(b) : b as Hull;
     if (isRefused(x)) return x;
     if (isRefused(y)) return y;
     let best = -Infinity;
     const projections = new Float64Array(4);
     const separated = (axis: Vec3): boolean => {
-      projectHull(x, axis, projections, 0); projectHull(y, axis, projections, 2);
+      projectHull(x, axis, projections, 0);
+      projectHull(y, axis, projections, 2);
       best = Math.max(best, projections[0]! - projections[3]!, projections[2]! - projections[1]!);
       return best > 0;
     };
     for (const plane of [...x.planes, ...y.planes]) if (separated(plane.normal)) return best;
     for (const u of x.edges) for (const v of y.edges) {
-      const c = cross(u, v), n = length(c);
+      const c = cross(u, v);
+      const n = length(c);
       if (n > 1e-9 * length(u) * length(v) && separated(scale(c, 1 / n))) return best;
     }
     return best;
   }
   if (a.kind === "box") return clearance(b, a);
   if (b.kind === "box") return least(t => {
-    const d = sub(along(a, t), b.centre), distance = b.axes.map((axis, i) => Math.max(0, Math.abs(dot(d, axis)) - b.half[i]!));
+    const d = sub(along(a, t), b.centre);
+    const distance = b.axes.map((axis, i) => Math.max(0, Math.abs(dot(d, axis)) - b.half[i]!));
     return Math.sqrt(distance.reduce((s, v) => s + v * v, 0));
   }) - a.radius;
-  const ab = sub(b.to, b.from), span = dot(ab, ab);
+  const ab = sub(b.to, b.from);
+  const span = dot(ab, ab);
   return least(t => {
-    const p = along(a, t), k = span === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, b.from), ab) / span));
+    const p = along(a, t);
+    const k = span === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, b.from), ab) / span));
     return length(sub(p, add(b.from, scale(ab, k))));
   }) - a.radius - b.radius;
 }
 
 /** Nonadjacent collision shapes that intersect in the reference pose, before any solver can move them. */
 export function bodyIntersections(spec: BodySpec): readonly string[] {
-  const parents = new Map(spec.joints.map(j => [j.child, j.parent])), faults: string[] = [];
+  const parents = new Map(spec.joints.map(j => [j.child, j.parent]));
+  const faults: string[] = [];
   const shapes: Solid[][] = [];
   for (const segment of spec.segments) {
     const own: Solid[] = [];
-    for (const shape of new Set([segment.shape, ...Object.values(segment.configurations?.shapes ?? {}), ...(segment.contacts ?? []).map(c => c.shape)])) {
+    const distinct = new Set([
+      segment.shape,
+      ...Object.values(segment.configurations?.shapes ?? {}),
+      ...(segment.contacts ?? []).map(c => c.shape),
+    ]);
+    for (const shape of distinct) {
       const made = solid({ ...segment, shape });
       if (isRefused(made)) return [`${segment.name}: ${made.refused}`];
       own.push(made);
@@ -166,14 +227,18 @@ export function bodyIntersections(spec: BodySpec): readonly string[] {
     shapes.push(own);
   }
   for (let i = 0; i < spec.segments.length; i++) for (let j = i + 1; j < spec.segments.length; j++) {
-    const a = spec.segments[i]!, b = spec.segments[j]!;
+    const a = spec.segments[i]!;
+    const b = spec.segments[j]!;
     if (parents.get(a.name) === b.name || parents.get(b.name) === a.name) continue;
     let intersects = false;
     for (const x of shapes[i]!) {
       for (const y of shapes[j]!) {
         const gap = clearance(x, y);
         if (isRefused(gap)) return [`${a.name}/${b.name}: ${gap.refused}`];
-        if (gap < -1e-9) { intersects = true; break; }
+        if (gap < -1e-9) {
+          intersects = true;
+          break;
+        }
       }
       if (intersects) break;
     }

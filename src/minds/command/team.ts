@@ -6,6 +6,7 @@ import type { ActionStatus, Ended } from "../../skills/framework/action.ts";
 import type { KitEntry, MenuEntry } from "../../skills/framework/menu.ts";
 import type { Prospect } from "../report.ts";
 import type { Command } from "./commands.ts";
+import type { DrillStatus } from "./drill.ts";
 
 /**
  * **A Commander** stands to a team as a Mind stands to a body: it knows what its members sense,
@@ -47,6 +48,8 @@ export interface MemberReport {
   readonly target: string | null;
   /** What it was told, or does untold, in a word or two for a person; "" where it has none. */
   readonly task: string;
+  /** Where its drill is with it, where its Commander is a drill (`DrillStatus`); null under any other. */
+  readonly drill: DrillStatus | null;
   /** Whether it walks a route its leader drew, past any foe. */
   readonly forced: boolean;
   /** Whether its leader's commands go to it. */
@@ -77,8 +80,8 @@ export interface MemberView {
   readonly at: GroundPoint;
   /** Whether it is in the fight. */
   readonly fighting: boolean;
-  /** Whether its body is held: fixed where it is, with nothing driving it. */
-  readonly held: boolean;
+  /** Whether its body is fixed where it is, with nothing driving it. */
+  readonly fixed: boolean;
   /** What is left of its pool: 1 whole, 0 spent. */
   readonly vitality: number;
   /** Its footprint's radius, m: what its routes keep clear by. */
@@ -89,11 +92,17 @@ export interface MemberView {
   readonly home: GroundPoint;
   /** Its Mind's navigation report, of whichever request it walks (`NavigationReport.request`); null where its Mind has none. */
   readonly navigation: NavigationReport | null;
-  /** The limits of each gait its legs go by (`SkillsLegs.gaits`), which the speed rule reads (`travelSpeed`); null where its Mind states none. */
+  /**
+   * The limits of each gait its legs go by (`SkillsLegs.gaits`), which the speed rule reads
+   * (`travelSpeed`); null where its Mind states none.
+   */
   readonly gaits: readonly GaitLimits[] | null;
   /** The way its legs face, radians from +z toward +x (`LegsReport.heading`); null where its Mind reports none. */
   readonly heading: number | null;
-  /** The actions its body has (`KitEntry`), those under way and those ended, as its Mind reports them (`MindReport`); null where its Mind reports none. */
+  /**
+   * The actions its body has (`KitEntry`), those under way and those ended, as its Mind reports
+   * them (`MindReport`); null where its Mind reports none.
+   */
   readonly kit: readonly KitEntry[] | null;
   readonly actions: readonly ActionStatus[] | null;
   readonly ended: readonly Ended[] | null;
@@ -140,9 +149,14 @@ export interface TeamLevel {
   passes(from: GroundPoint, to: GroundPoint, radius: number): boolean;
   /** Whether a body of `radius` has a route from `from` to `to`, doors opened on the way. */
   reaches(from: GroundPoint, to: GroundPoint, radius: number): boolean;
-  /** The nearest place on the edge of what the team has explored that a body of `radius` reaches from `from`, or the exit once seen; null when none. */
+  /**
+   * The nearest place on the edge of what the team has explored that a body of `radius` reaches
+   * from `from`, or the exit once seen; null when none.
+   */
   frontier(from: GroundPoint, radius: number): GroundPoint | null;
-  /** The first closed door a body of `radius` meets going from `from` to `to`, and where it stands to open it; null when none is in the way. */
+  /**
+   * The first closed door a body of `radius` meets going from `from` to `to`, and where it stands to open it; null when none is in the way.
+   */
   doorway(from: GroundPoint, to: GroundPoint, radius: number): { readonly door: number; readonly point: GroundPoint } | null;
   /** Whether door `door` is open. */
   open(door: number): boolean;

@@ -1,8 +1,7 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { ConfigFor } from "../../../parts/lookup.ts";
-import { optionApplies } from "../assembly/config.ts";
 import type { OptionContext } from "../contract/context.ts";
-import type { OptionPart } from "../contract/parts.ts";
+import type { OptionBody, OptionPart } from "../contract/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, slotOne, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
@@ -17,9 +16,16 @@ import { choosingSkill } from "./selection.ts";
 import { handSet } from "../../../core/hand-set.ts";
 
 /** A kind of option with no settings of its own, `kind`, labelled `label`, made by `make`. */
-function kind<K extends string>(kind: K, label: string, make: (given: OptionContext) => readonly Option[]): OptionPart<{ readonly kind: K }> {
-  return deepFreeze<OptionPart<{ readonly kind: K }>>({ role: "option", label, stands: false, fields: [], slots: [], defaults: { kind }, keys: { kind: true } as KeysOf<{ readonly kind: K }>,
-    fits: anyBody, faults: () => [], make: (_config: { readonly kind: K }, given: OptionContext) => make(given) });
+function kind<K extends string>(
+  kind: K,
+  label: string,
+  make: (given: OptionContext) => readonly Option[],
+): OptionPart<{ readonly kind: K }> {
+  return deepFreeze<OptionPart<{ readonly kind: K }>>({
+    role: "option", label, stands: false, fields: [], slots: [], defaults: { kind },
+    keys: { kind: true } as KeysOf<{ readonly kind: K }>,
+    fits: anyBody, faults: () => [], make: (_config: { readonly kind: K }, given: OptionContext) => make(given),
+  });
 }
 
 /** **Following the orders** a person gives (`followOrders`), by the gaits its body's legs go by (`gaitsOf`). */
@@ -27,7 +33,10 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
   given => given.parts.selected("navigation", given.spec).map(config => choosingSkill(
     followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk), config, "navigation"))), obeys: true });
 
-/** A walk's gait and planner, and how it slows into its site (`arrive`, `ARRIVE_FIELD`); omitted, every enabled gait and navigation is available to the chooser. */
+/**
+ * A walk's gait and planner, and how it slows into its site (`arrive`, `ARRIVE_FIELD`); omitted,
+ * every enabled gait and navigation is available to the chooser.
+ */
 export interface WalkConfig {
   readonly kind: "walk";
   readonly gait?: GaitName;
@@ -43,20 +52,28 @@ export interface WalkConfig {
  * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a
  * second, or braked only as its gait stops at a place moving as its site does (`stopping`).
  */
-const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">("arrive", "Slows into its site", "To close it in a second", () => [["stopping", "As its gait stops, at the site's pace"]]);
+const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
+  "arrive", "Slows into its site", "To close it in a second",
+  () => [["stopping", "As its gait stops, at the site's pace"]],
+);
 
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
-  role: "option", label: "Walk to a site", stands: false, fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices), ARRIVE_FIELD],
+  role: "option", label: "Walk to a site", stands: false,
+  fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD],
   slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk" },
-  keys: { kind: true, gait: true, navigation: true, arrive: true }, fits: anyBody, faults: (config: WalkConfig) => config.arrive === undefined || config.arrive === "stopping" ? [] : ["arrive: stopping or none"],
-  applicable: (config: WalkConfig, { parts, legs, spec }) => legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
+  keys: { kind: true, gait: true, navigation: true, arrive: true }, fits: anyBody,
+  faults: () => [],
+  applicable: (config: WalkConfig, { parts, legs, spec }) =>
+    legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
   skills: (config: WalkConfig) => config.navigation ? { navigation: config.navigation } : {},
   make: (config: WalkConfig, given: OptionContext) => {
     // A gait's walks by each navigator price alike, so share one model (`walkModel`).
     const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
       .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
-    return given.parts.selected("navigation", given.spec).filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
-      .flatMap(navigation => gaits.map(({ gait, model }) => choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive === "stopping"), navigation, "navigation")));
+    return given.parts.selected("navigation", given.spec)
+      .filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
+      .flatMap(navigation => gaits.map(({ gait, model }) =>
+        choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive === "stopping"), navigation, "navigation")));
   },
 });
 
@@ -68,7 +85,12 @@ const HELD_WITHIN = handSet({
 });
 
 /** **A place on the ground** to hold at: where it is, m, and how near its centre the body holds there. */
-interface PlaceConfig { readonly kind: "hold-at-place"; readonly x: number; readonly z: number; readonly within: number }
+interface PlaceConfig {
+  readonly kind: "hold-at-place";
+  readonly x: number;
+  readonly z: number;
+  readonly within: number
+}
 
 /** What is wrong with a place's config: a coordinate not finite, or a reach not above nothing. */
 const placeFaults = (config: PlaceConfig): readonly string[] => [
@@ -77,7 +99,8 @@ const placeFaults = (config: PlaceConfig): readonly string[] => [
 
 /** **Holding at a place on the ground** (`holdAt`), whatever the focus: a rest option at the place its config names, which is its site. */
 export const HOLD_AT_OPTION = deepFreeze<OptionPart<PlaceConfig>>({
-  role: "option", label: "Hold at a place", offered: false, stands: false, fields: [], slots: [], defaults: { kind: "hold-at-place", x: 0, z: 0, within: HELD_WITHIN },
+  role: "option", label: "Hold at a place", offered: false, stands: false, fields: [], slots: [],
+  defaults: { kind: "hold-at-place", x: 0, z: 0, within: HELD_WITHIN },
   keys: { kind: true, x: true, z: true, within: true }, fits: anyBody, faults: placeFaults,
   make: (config: PlaceConfig, given: OptionContext) => [holdAt(config.x, config.z, config.within, given.walk, given.falls)],
 });
@@ -89,10 +112,14 @@ export const COVER_OPTION = kind("covers", "Cover", given => given.guards.flatMa
 }));
 
 /** **The back step** (`backStepping`), where its body's steps' profiles measured it and its legs go by its gait (`goesBy`). */
-export const BACK_STEP_OPTION = kind("steps-back", "Back step", given => goesBy(given.parts, given.legs, given.spec, "back-step") ? backStepping(given) : []);
+export const BACK_STEP_OPTION = kind("steps-back", "Back step", given =>
+  goesBy(given.parts, given.legs, given.spec, "back-step") ? backStepping(given) : []);
 
 /** **Hold the position** (`hold`), a rest option. */
-export const HOLD_OPTION = deepFreeze({ ...kind("hold-position", "Hold the position", (given) => [hold(given.walk, given.falls)]), stands: true });
+export const HOLD_OPTION = deepFreeze({
+  ...kind("hold-position", "Hold the position", (given) => [hold(given.walk, given.falls)]),
+  stands: true,
+});
 
 /** Each enabled guard as its own rest option, explicitly selected by the mind. */
 export const GUARD_OPTION = deepFreeze({ ...kind("hands-at-guard", "Hands at guard", given => given.guards.map(config =>
@@ -100,18 +127,33 @@ export const GUARD_OPTION = deepFreeze({ ...kind("hands-at-guard", "Hands at gua
   stands: true });
 
 /**
+ * Construction and editors use the same static Option admission, independent of a fight's state: a
+ * config that stands for several (`OptionPart.each`) applies where one of them does.
+ */
+export function optionApplies(config: PartConfig, body: OptionBody): boolean {
+  const { spec, parts, options } = body;
+  const part = parts.of("option", config);
+  return (part.each?.(config, parts) ?? [config]).some((one) => part.fits(spec, one, parts) === null
+    && part.skills?.(one, spec, parts, options) !== null && (part.applicable?.(one, body) ?? true));
+}
+
+/**
  * The Options `configs` name, each kind's as `given.parts` finds it, made from `given`, in their
  * order; then the sites they name (`Sites`), each name once.
  */
-export function optionsOf(configs: readonly PartConfig[], given: Omit<OptionContext, "sites" | "options">): readonly Option[] {
-  const all: Site[] = [], names: string[] = [], made: Option[] = [];
+export function makeOptions(configs: readonly PartConfig[], given: Omit<OptionContext, "sites" | "options">): readonly Option[] {
+  const all: Site[] = [];
+  const names: string[] = [];
+  const made: Option[] = [];
   const body = { ...given, options: configs, sites: { all, names } };
   for (const config of configs) if (optionApplies(config, body)) made.push(...given.parts.of("option", config).make(config, body));
   for (const option of made) for (const site of option.sites ?? []) {
     if (names.includes(site.name)) throw new Error(`two sites are named ${site.name}`);
-    all.push(site); names.push(site.name);
+    all.push(site);
+    names.push(site.name);
   }
-  Object.freeze(all); Object.freeze(names);
+  Object.freeze(all);
+  Object.freeze(names);
   return made;
 }
 

@@ -17,6 +17,10 @@ function jointGap(spec: BodySpec, a: string, b: string): number {
     if (!joint) throw new Error(`a gait needs a joint ${name}`);
     return joint.centre.value;
   };
-  const p = centre(a), q = centre(b), x = p[0]! - q[0]!, y = p[1]! - q[1]!, z = p[2]! - q[2]!;
+  const p = centre(a);
+  const q = centre(b);
+  const x = p[0]! - q[0]!;
+  const y = p[1]! - q[1]!;
+  const z = p[2]! - q[2]!;
   return Math.sqrt(x * x + y * y + z * z);
 }

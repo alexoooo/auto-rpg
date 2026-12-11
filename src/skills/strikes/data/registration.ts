@@ -6,5 +6,6 @@ declare module "../../../core/data/store.ts" { interface DataOf { "strike-predic
 
 /** The predictors of the strikes, fitted to their drills' profiles (`research/skills/predictors.mjs`). */
 export const STRIKE_PREDICTORS_DATA = {
-  "strike-predictors": () => dataAsset(new URL("../../../../assets/skills/strikes/strike-predictors.json", import.meta.url)).then((data) => (data as { readonly predictors: unknown }).predictors),
+  "strike-predictors": () => dataAsset(new URL("../../../../assets/skills/strikes/strike-predictors.json", import.meta.url))
+    .then((data) => (data as { readonly predictors: unknown }).predictors),
 } satisfies DataLoaders;

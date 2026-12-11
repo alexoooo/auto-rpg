@@ -10,7 +10,9 @@ export interface GaitConfigs {}
 /** **An executor's config**, by registered kind: its settings and the name its actions call it by. */
 export interface ExecutorConfigs {}
 
-/** **An executor as a body's skills hold it** (`ExecutorPart`): its config, of any part of the role, and the name its actions call it by. */
+/**
+ * **An executor as a body's skills hold it** (`ExecutorPart`): its config, of any part of the role, and the name its actions call it by.
+ */
 export type ExecutorEntry = ConfigFor<"executor"> & { readonly name: string };
 
 /** **A registered aim's config**, by registered kind. */
@@ -47,7 +49,10 @@ declare module "../parts/lookup.ts" {
   }
 }
 
-/** **What a body's skills are made from** (`makeSkills`): its legs, its navigation, its guard, its executors and the actions they carry out, and its low support, each any part of its role. */
+/**
+ * **What a body's skills are made from** (`makeSkills`): its legs, its navigation, its guard, its
+ * executors and the actions they carry out, and its low support, each any part of its role.
+ */
 export interface SkillParts {
   readonly legs: ConfigFor<"locomotion">;
   readonly navigations: readonly ConfigFor<"navigation">[];

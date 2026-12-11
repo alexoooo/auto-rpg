@@ -67,7 +67,7 @@ async function fall(model, shove) {
   for (let step = 0; step < (2 + 4 + WATCH) * world.hz; step++) {
     const time = step / world.hz;
     if (limpAt === null) {
-      if (time >= 2 && (!shove || body.view.down)) { body.assist.withdraw(); body.setLevel("limp"); limpAt = step; }
+      if (time >= 2 && (!shove || body.commanded.view.down)) { body.assist.withdraw(); body.setLevel("limp"); limpAt = step; }
       else if (time >= 6) break;
       else if (push && time >= 2 && time < 2.25) root.body.applyImpulse(push, centreOfToRef(root, at));
     } else if (step - limpAt > WATCH * world.hz) break;
@@ -113,8 +113,8 @@ const count = Number(values.bodies), side = Math.ceil(Math.sqrt(count));
 const bodies = Array.from({ length: count }, (_, i) => {
   const built = buildBody(spec, world, { position: [3 * (i % side), 0, 3 * Math.floor(i / side)] });
   const body = stockBody(built, world, { servoSeconds: SERVO_SECONDS });
-  const skills = standingSkills(body);
-  body.drive(standingDriver(skills), skills.release);
+  const skills = standingSkills(body.commanded);
+  body.mind.drive(standingDriver(skills), skills.release);
   return { built, body };
 });
 const SECONDS = 5 * world.hz;

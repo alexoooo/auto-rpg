@@ -38,7 +38,12 @@ const GROUND = "ground";
  * `beside` are bodies another listener hears: a touch of one of `bodies` on one of them is heard
  * here, and their own touches with anything else are not.
  */
-export function hearTouches<B extends Heard>(world: World, bodies: readonly B[], heard: (cue: SoundCue, touch: Touch<B>) => void, beside: readonly B[] = []): { dispose(): void } {
+export function hearTouches<B extends Heard>(
+  world: World,
+  bodies: readonly B[],
+  heard: (cue: SoundCue, touch: Touch<B>) => void,
+  beside: readonly B[] = [],
+): { dispose(): void } {
   const place = new Map([...bodies, ...beside].map((body, i) => [body, i]));
   const watch: TouchWatch<B> = watchTouches(world, [...place.keys()], {
     reads: (body) => place.get(body)! < bodies.length,
@@ -47,7 +52,8 @@ export function hearTouches<B extends Heard>(world: World, bodies: readonly B[],
   }, (touch) => {
     const { of, on } = touch;
     const kind = voiceOf(substanceOf(of.body.built, of.segment), on ? substanceOf(on.body.built, on.segment) : "stone");
-    const cue = impactCue(`${of.body.id}:${on ? on.body.id : GROUND}`, kind, watch.priced(touch).energy, { x: touch.point[0], z: touch.point[2] });
+    const key = `${of.body.id}:${on ? on.body.id : GROUND}`;
+    const cue = impactCue(key, kind, watch.priced(touch).energy, { x: touch.point[0], z: touch.point[2] });
     if (cue) heard(cue, touch);
   });
   return { dispose: () => watch.dispose() };
@@ -69,7 +75,12 @@ export function airOf(built: BuiltBody): (at: Vector3) => number {
       .map(({ at }) => new Vector3(at[0] - centre[0], at[1] - centre[1], at[2] - centre[2]));
     return { segment, levers };
   });
-  const turn = new Quaternion(), velocity = new Vector3(), spin = new Vector3(), centre = new Vector3(), lever = new Vector3(), across = new Vector3();
+  const turn = new Quaternion();
+  const velocity = new Vector3();
+  const spin = new Vector3();
+  const centre = new Vector3();
+  const lever = new Vector3();
+  const across = new Vector3();
   return (at) => {
     let fastest = 0;
     at.setAll(0);
@@ -81,7 +92,10 @@ export function airOf(built: BuiltBody): (at: Vector3) => number {
       for (const from of levers) {
         from.applyRotationQuaternionToRef(turn, lever);
         const speed = Vector3.CrossToRef(spin, lever, across).addInPlace(velocity).length();
-        if (speed > fastest) { fastest = speed; centre.addToRef(lever, at); }
+        if (speed > fastest) {
+          fastest = speed;
+          centre.addToRef(lever, at);
+        }
       }
     }
     return fastest;

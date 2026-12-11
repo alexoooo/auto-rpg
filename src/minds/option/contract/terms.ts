@@ -6,7 +6,10 @@ import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { Situation } from "./situation.ts";
 
 /** A point on the ground, or a motion over it: x and z, m or m/s. */
-export interface Ground { readonly x: number; readonly z: number }
+export interface Ground {
+  readonly x: number;
+  readonly z: number
+}
 
 /**
  * **Where an Option leaves the body**: what of the situation it changes, each a percept by its name
@@ -15,7 +18,7 @@ export interface Ground { readonly x: number; readonly z: number }
  * reads it), what bears it (`posture`; down unless standing) and its velocity over the ground,
  * m/s (`velocity`); and, where it reckons it, the seconds before the focus's pressure reaches the
  * body there (`grace`, `Situation.grace`); and how it stands there (`stance`, `StanceNumbers`),
- * where its Option knows. What it does not name is as it was, the foe included (`placed`).
+ * where its Option knows. What it does not name is as it was, the foe included (`situationAfter`).
  */
 export interface Leaves {
   readonly where?: Footing;
@@ -79,12 +82,10 @@ export interface Terms {
 }
 
 /**
- * **What an Option is asked to price** besides the state: the target it runs at, by its place in
- * its `targets` (its first unless given), so a search prices each without aiming it (`Option.aim`);
- * and the chooser's horizon in seconds. An Option that runs as long as it is held (`Option.open`)
- * is priced over that time (as an instant unless given); a finite walk uses it to bound sampling.
+ * **What an Option is asked to price** besides the state and the target: the chooser's horizon in
+ * seconds. An Option that runs as long as it is held (`Option.open`) is priced over that time (as
+ * an instant unless given); a finite walk uses it to bound sampling.
  */
 export interface Ask {
-  readonly target?: number;
   readonly until?: number;
 }

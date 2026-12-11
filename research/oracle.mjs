@@ -31,7 +31,8 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { CAP_SECONDS, SIDES } from "../src/game/arena/duel.ts";
+import { SIDES } from "../src/game/arena/duel.ts";
+import { CAP_SECONDS } from "../src/game/arena/fight.ts";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
 import { buildBout } from "../src/app/node/evaluation.ts";
 import { BOUT_ENGINE, BOUT_HARNESS } from "./bout.mjs";

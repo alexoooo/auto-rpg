@@ -1,8 +1,9 @@
 import record from "../../hub/log.jsonl?raw";
-import type { Loadout } from "../core/bodies/items/held.ts";
-import { frontierOf, readRecord, type FrontierFighter } from "./hub-record.ts";
+import type { Loadout } from "../core/bodies/items/carried.ts";
+import { readRecord } from "./hub/facts.ts";
+import { frontierOf, type FrontierFighter } from "./hub/ratings.ts";
 
-export type { FrontierFighter } from "./hub-record.ts";
+export type { FrontierFighter } from "./hub/ratings.ts";
 
 let frontier: readonly FrontierFighter[] | null = null;
 

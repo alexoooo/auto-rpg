@@ -14,12 +14,18 @@ export function skinSlot(built: DrawnBody, changed: () => void = () => {}): Skin
   return {
     get meshes() { return state.view?.meshes ?? []; },
     async replace(loading, options) {
-      if (state.disposed) { await loading.catch(() => {}); return; }
+      if (state.disposed) {
+        await loading.catch(() => {});
+        return;
+      }
       const revision = ++state.revision;
       state.clothing = options.clothing;
       let dress: Dresser;
       try { dress = await loading; }
-      catch (error) { if (state.disposed || state.revision !== revision) return; throw error; }
+      catch (error) {
+        if (state.disposed || state.revision !== revision) return;
+        throw error;
+      }
       if (state.disposed || state.revision !== revision) return;
       const view = dress(built, { ...options, clothing: state.clothing });
       view.setEnabled(state.enabled);
@@ -28,11 +34,19 @@ export function skinSlot(built: DrawnBody, changed: () => void = () => {}): Skin
       previous?.dispose();
       changed();
     },
-    setEnabled(enabled) { state.enabled = enabled; state.view?.setEnabled(enabled); },
-    wear(clothing) { state.clothing = clothing; state.view?.wear(clothing); },
+    setEnabled(enabled) {
+      state.enabled = enabled;
+      state.view?.setEnabled(enabled);
+    },
+    wear(clothing) {
+      state.clothing = clothing;
+      state.view?.wear(clothing);
+    },
     dispose() {
-      state.disposed = true; state.revision++;
-      state.view?.dispose(); state.view = null;
+      state.disposed = true;
+      state.revision++;
+      state.view?.dispose();
+      state.view = null;
     },
   };
 }

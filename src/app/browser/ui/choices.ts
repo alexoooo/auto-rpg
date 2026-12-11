@@ -6,7 +6,10 @@ import type { StrikeChoice } from "../../../minds/command/commands.ts";
 import { partLabel } from "../../../game/part-label.ts";
 
 /** A skill's name as a person reads it: `straight-punch`, Straight punch. */
-const skillText = (skill: string): string => { const words = skill.replaceAll("-", " "); return words.charAt(0).toUpperCase() + words.slice(1); };
+const skillText = (skill: string): string => {
+  const words = skill.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 const regionText = (region: Region): string => region.kind === "mark" ? region.mark : partLabel(region.segment).toLowerCase();
 const limbText = (limb: string): string => partLabel(limb).toLowerCase();
 
@@ -18,7 +21,10 @@ function readinessText(readiness: Readiness): string {
     case "waiting": return `waiting: ${readiness.reason}`;
     case "blocked": return `refused: ${readiness.reason}`;
     case "beyond": return `beyond it: ${readiness.reason}`;
-    default: { const never: never = readiness; throw new Error(`unknown readiness ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = readiness;
+      throw new Error(`unknown readiness ${JSON.stringify(never)}`);
+    }
   }
 }
 
@@ -26,7 +32,7 @@ function readinessText(readiness: Readiness): string {
 const NEARNESS: Readonly<Record<Readiness["kind"], number>> = { ready: 0, position: 1, waiting: 2, blocked: 3, beyond: 4 };
 
 /** What a person picking a choice orders: an attack on a foe, naming what the choice names of how. */
-type PickedStrike = StrikeChoice & { readonly foe: string };
+export type PickedStrike = StrikeChoice & { readonly foe: string };
 
 /** One skill at one target (a foe's region, or the body itself), with each limb it may use. */
 interface Group {
@@ -55,7 +61,8 @@ const nearest = (group: Group): Readiness => group.entries.reduce((best, entry) 
 /** `group`'s readiness in words: one where every limb's reads alike, else each limb's. */
 function groupReadiness(group: Group): string {
   const texts = group.entries.map((entry) => readinessText(entry.readiness));
-  return texts.every((text) => text === texts[0]) ? texts[0]! : group.entries.map((entry, i) => `${limbText(entry.limb)} ${texts[i]}`).join("; ");
+  if (texts.every((text) => text === texts[0])) return texts[0]!;
+  return group.entries.map((entry, i) => `${limbText(entry.limb)} ${texts[i]}`).join("; ");
 }
 
 /** `group`'s skill and target in words, its foe named by `name`. */
@@ -72,14 +79,24 @@ const groupText = (group: Group, name: (foe: string) => string): string =>
  * `pick` with the attack and the entries it picks among.
  */
 export function choicePanel(name: (foe: string) => string, pick: (strike: PickedStrike, among: readonly MenuEntry[]) => void) {
-  const element = document.createElement("details"), summary = document.createElement("summary"), list = document.createElement("div");
-  element.className = "hud-choices"; summary.textContent = "Choices"; element.append(summary, list);
+  const element = document.createElement("details");
+  const summary = document.createElement("summary");
+  const list = document.createElement("div");
+  element.className = "hud-choices";
+  summary.textContent = "Choices";
+  element.append(summary, list);
   for (const type of ["pointerdown", "pointermove", "wheel"]) element.addEventListener(type, event => event.stopPropagation());
   summary.addEventListener("click", () => summary.blur());
-  let previous = "", restOpen = false;
+  let previous = "";
+  let restOpen = false;
   const line = (text: string) => Object.assign(document.createElement("p"), { textContent: text });
   return { element,
-    reset(): void { previous = ""; restOpen = false; list.replaceChildren(); element.open = false; },
+    reset(): void {
+      previous = "";
+      restOpen = false;
+      list.replaceChildren();
+      element.open = false;
+    },
     /** Show `choices`' menu while the list is open; a closed list asks none. */
     refresh(choices: () => readonly MenuEntry[] | null, { picks, opens }: { readonly picks: boolean; readonly opens: boolean }): void {
       if (opens) element.open = true;
@@ -89,39 +106,56 @@ export function choicePanel(name: (foe: string) => string, pick: (strike: Picked
       if (signature === previous) return;
       previous = signature;
       list.replaceChildren();
-      if (!menu) { list.append(line("Its mind reports no choices")); return; }
-      const groups = grouped(menu), open = groups.filter((group) => group.foe !== null && !refused(nearest(group)));
+      if (!menu) {
+        list.append(line("Its mind reports no choices"));
+        return;
+      }
+      const groups = grouped(menu);
+      const open = groups.filter((group) => group.foe !== null && !refused(nearest(group)));
       const rest = groups.filter((group) => !open.includes(group));
       if (picks) for (const foe of new Set(open.map((group) => group.foe!)))
         list.append(button(`Attack ${name(foe)} (its own choice)`, () => pick({ foe }, [])));
       for (const group of open) {
         const row = document.createElement("div");
-        row.className = "choice-row"; row.dataset.readiness = nearest(group).kind;
+        row.className = "choice-row";
+        row.dataset.readiness = nearest(group).kind;
         row.append(line(`${groupText(group, name)} — ${groupReadiness(group)}`));
         const limbs = group.entries.filter((entry) => orderable(entry) && !refused(entry.readiness));
         if (picks) {
           const buttons = document.createElement("div");
           buttons.className = "choice-limbs";
-          for (const entry of limbs) if (orderable(entry))
-            buttons.append(button(partLabel(entry.limb), () => pick({ foe: entry.foe, skill: entry.skill, limb: entry.limb, region: structuredClone(entry.region) }, [entry])));
-          if (limbs.length > 1) buttons.append(button("Either", () => pick({ foe: group.foe!, skill: group.skill, region: structuredClone(group.region!) }, limbs)));
+          for (const entry of limbs) {
+            if (!orderable(entry)) continue;
+            buttons.append(button(partLabel(entry.limb), () =>
+              pick({ foe: entry.foe, skill: entry.skill, limb: entry.limb, region: structuredClone(entry.region) }, [entry])));
+          }
+          if (limbs.length > 1) {
+            buttons.append(button("Either", () =>
+              pick({ foe: group.foe!, skill: group.skill, region: structuredClone(group.region!) }, limbs)));
+          }
           row.append(buttons);
         }
         list.append(row);
       }
       if (!open.length) {
         // Where every strike is refused for one reason, that reason is why none can start.
-        const why = groups.flatMap((group) => group.foe === null ? [] : group.entries.map((entry) => refused(entry.readiness) && "reason" in entry.readiness ? entry.readiness.reason : ""));
+        const reasonOf = (entry: MenuEntry) => refused(entry.readiness) && "reason" in entry.readiness ? entry.readiness.reason : "";
+        const why = groups.flatMap((group) => group.foe === null ? [] : group.entries.map((entry) => reasonOf(entry)));
         const reasons = new Set(why);
         list.append(line(`No strike can start now${reasons.size === 1 && why[0] ? `: ${why[0]}` : ""}`));
       }
       if (rest.length) {
-        const folded = document.createElement("details"), title = document.createElement("summary");
-        folded.className = "choice-rest"; folded.open = restOpen;
+        const folded = document.createElement("details");
+        const title = document.createElement("summary");
+        folded.className = "choice-rest";
+        folded.open = restOpen;
         title.textContent = `Not to pick now (${rest.length})`;
         title.addEventListener("click", () => title.blur());
         folded.addEventListener("toggle", () => { restOpen = folded.open; });
-        folded.append(title, ...rest.map((group) => line(`${groupText(group, name)} · ${group.entries.map((entry) => limbText(entry.limb)).join(", ")} — ${groupReadiness(group)}`)));
+        folded.append(title, ...rest.map((group) => {
+          const limbs = group.entries.map((entry) => limbText(entry.limb)).join(", ");
+          return line(`${groupText(group, name)} · ${limbs} — ${groupReadiness(group)}`);
+        }));
         list.append(folded);
       }
     },

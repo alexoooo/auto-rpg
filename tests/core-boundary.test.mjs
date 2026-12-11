@@ -10,6 +10,7 @@ import path from "node:path";
 import { moduleImports, parseSource, visitSyntax } from "../scripts/syntax.mjs";
 import { sourceCrossings, sourceFiles } from "../scripts/source-boundary.mjs";
 import { handSetScan, pricingSources, PRICING } from "../scripts/hand-set.mjs";
+import { PLAIN, plainListFaults, plainScan, plainSources } from "../scripts/plain-source.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CORE = "src/core/";
@@ -391,7 +392,7 @@ test("source imports follow responsibility, runtime and package ownership", () =
     ["src/skills/strikes/bonk/swing/steer.ts", `import { BONK_PART } from "../index.ts";`],
     ["src/skills/strikes/shared/reads.ts", `import { LOW_KICK_PART } from "../low-kick/index.ts";`],
     ["src/skills/strikes/low-kick/index.ts", `import { drive } from "../straight-punch/drive/drive.ts";`],
-    ["src/skills/strikes/straight-punch/index.ts", `import { drive } from "./drive/drive.ts"; import { face } from "../shared/held-face.ts";`],
+    ["src/skills/strikes/straight-punch/index.ts", `import { drive } from "./drive/drive.ts"; import { face } from "../shared/carried-face.ts";`],
     ["src/skills/strikes/straight-punch/drive/drive.ts", `import { steer } from "../../shared/steer.ts"; import { push } from "./push.ts";`],
     ["src/skills/locomotion/shared/gaits.ts", `import { WALK_RUN_PART } from "../walk-run/index.ts"; import { STANCE_LOWER } from "./locomotion.ts";`],
     ["src/skills/recovery/brace/brace/brace.ts", `import { regaining } from "../../regain/regain/regain.ts"; import { MODE } from "../../shared/modes.ts"; import { stanceOf } from "../../../locomotion/shared/locomotion.ts";`],
@@ -548,4 +549,61 @@ test("the code that prices a fight writes a number of its own only as a registry
       "src/minds/option/again.ts CLINCH is a registry entry's name twice",
     ],
   });
+});
+
+/**
+ * A reading of the source found about 4,000 of its 94,000 lines over 140 characters, several
+ * statements and several declarations sharing a line, a function's type written
+ * `ReturnType<typeof …>` 99 times and 128 casts through `unknown`: text nobody could read at a
+ * glance, which no type check, drill or bout refuses. A folder cleaned of them joins this scan's
+ * list (`PLAIN`) and is held clean from then on.
+ */
+test("a folder held plain keeps its lines short, one statement a line, one name a declaration and no cast through unknown", () => {
+  assert.deepEqual(plainListFaults(), []);
+  const files = plainSources();
+  assert.ok(PLAIN.every((root) => files.some(([file]) => file.startsWith(root))), "a plain folder was not found, so this test would pass on nothing");
+  assert.deepEqual(plainScan(files), []);
+  // The control: each fault is found, spelt as the source spells it, and what the rules allow is not.
+  const long = `    const reader = situationReader({ considers: config.considers ?? CONSIDERS, spec, hz, rate, delay: body.delay, rules: host.rules, exchange });`;
+  assert.ok(long.length > 140);
+  const probe = [
+    `import type { Body } from "../control/body.ts";`,
+    `let made: Body, mirror: ReturnType<typeof mirrorBody>;`,
+    long,
+    `const scope = constructionScope(); let complete = false;`,
+    `export class Probe {`,
+    `  get verdict(): number { return 1; } get blows(): number { return 2; }`,
+    `  step(input: Input): void {`,
+    `    switch (input.kind) {`,
+    `      case "command": run.command(input.command); return;`,
+    `      default: return;`,
+    `    }`,
+    `  }`,
+    `}`,
+    `const address = { seed } as unknown as Pick<LabAddress, "seed">;`,
+    `for (let i = 0, n = made.length; i < n; i++) if (made[i]) made[i]!.dispose();`,
+    `const { muscles, help } = driven;`,
+    `type Step = ReturnType<World["prepare"]>;`,
+    `const narrowed = made as unknown;`,
+  ].join("\r\n");
+  const file = "src/probe/probe.ts";
+  assert.deepEqual(plainScan([[file, probe]], {}), [
+    `${file}:2 one declaration of 2 names`,
+    `${file}:2 ReturnType<typeof …> in place of a declared type`,
+    `${file}:3 a line of ${long.length} characters`,
+    `${file}:4 two statements on one line`,
+    `${file}:6 two statements on one line`,
+    `${file}:9 two statements on one line`,
+    `${file}:14 a cast through unknown`,
+  ]);
+  // A kept file is let off a shape rule and never a cast.
+  assert.deepEqual(plainScan([[file, probe]], { [file]: { rules: ["line", "statement", "names"], why: "a probe" } }), [
+    `${file}:2 ReturnType<typeof …> in place of a declared type`,
+    `${file}:14 a cast through unknown`,
+  ]);
+  assert.deepEqual(plainListFaults(["src/core/"], { [file]: { rules: ["cast"], why: "" } }), [
+    `${file} is kept dense in no plain folder`,
+    `${file} is kept dense with no reason`,
+    `${file} cannot be let off "cast"`,
+  ]);
 });

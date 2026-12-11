@@ -36,10 +36,13 @@ function pathsOf(parts: PartLookup, root: PartConfig): (target: PartConfig, want
  */
 export function describeOptionMind(spec: BodySpec, config: OptionMindConfig, resolved: ResolvedConfig, parts: PartLookup): MindDescription {
   const named = skillsOf(parts, spec, resolved.options);
-  const components: ComponentDescription[] = [], pathOf = pathsOf(parts, config);
+  const components: ComponentDescription[] = [];
+  const pathOf = pathsOf(parts, config);
   /** Adds the component `owner` commands, once: its path the one `selected` has in the config, else `fallback`. */
   const component = (owner: string, role: Role, selected: PartConfig, fallback: ConfigPath | null = null): void => {
-    if (!components.some(component => component.owner === owner)) components.push({ owner, role, config: selected, path: pathOf(selected, role) ?? fallback });
+    if (!components.some(component => component.owner === owner)) {
+      components.push({ owner, role, config: selected, path: pathOf(selected, role) ?? fallback });
+    }
   };
 
   // Each Option, and what it names of the body's skills; its path the config's Option it is, or stands among (`OptionPart.each`).
@@ -70,6 +73,9 @@ export function describeOptionMind(spec: BodySpec, config: OptionMindConfig, res
   for (const support of named.supports) component(skillName(support), "support", support);
 
   const waysUp = waysUpIn(parts, spec, resolved.options);
-  const recovery = { techniques: waysUp, replace: (next: readonly ConfigFor<"technique">[]) => ({ ...config, options: withWaysUp(parts, resolved.options, next) }) };
+  const recovery = {
+    techniques: waysUp,
+    replace: (next: readonly ConfigFor<"technique">[]) => ({ ...config, options: withWaysUp(parts, resolved.options, next) }),
+  };
   return { executors: named.executors, actions, techniques: named.techniques, components, ...(waysUp.length ? { recovery } : {}) };
 }

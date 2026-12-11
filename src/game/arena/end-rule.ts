@@ -15,7 +15,10 @@ import type { DuelRecipe } from "./duel.ts";
 /** An end rule as a recipe names it: its kind (`END_RULES`) and its settings, plain data. */
 export interface EndRuleConfig { readonly kind: string }
 
-/** A side as an end rule reads it: its pool, its life (`Duel.life`), its body, and how long it has been down without a break, s (0 where the bout keeps no such count). */
+/**
+ * A side as an end rule reads it: its pool, its life (`Duel.life`), its body, and how long it has
+ * been down without a break, s (0 where the bout keeps no such count).
+ */
 interface EndContestant {
   readonly pool: Pool;
   readonly life: number;
@@ -50,13 +53,27 @@ export const GAME_ENDS: readonly EndRuleConfig[] = deepFreeze([{ kind: "damage" 
  * as a share (`EndRule.drained`), each rule under its defaults where its config names none.
  */
 export function drainOf(ends: readonly EndRuleConfig[]): (seconds: number) => number {
-  const rules = ends.map((config) => { const rule = endRuleOf(config); return [rule, { ...rule.defaults, ...config }] as const; });
-  return (seconds) => rules.reduce((sum, [rule, config]) => sum + (rule.drained?.(seconds, config) ?? 0), 0);
+  const rules = endRulesOf(ends);
+  return (seconds) => rules.reduce((sum, { rule, config }) => sum + (rule.drained?.(seconds, config) ?? 0), 0);
+}
+
+/** An end rule with the settings it runs under: the recipe's over the rule's defaults. */
+export interface ConfiguredEndRule {
+  readonly rule: EndRule;
+  readonly config: EndRuleConfig;
+}
+
+/** The end rules `ends` names, in its order, each with its settings (`ConfiguredEndRule`). */
+export function endRulesOf(ends: readonly EndRuleConfig[]): readonly ConfiguredEndRule[] {
+  return ends.map((config) => {
+    const rule = endRuleOf(config);
+    return { rule, config: { ...rule.defaults, ...config } };
+  });
 }
 
 /** The end rule of `config`'s kind; an error for a kind none is. */
 export function endRuleOf(config: EndRuleConfig): EndRule {
-  const rule = Object.hasOwn(END_RULES, config.kind) ? (END_RULES as unknown as Readonly<Record<string, EndRule>>)[config.kind] : undefined;
+  const rule = Object.hasOwn(END_RULES, config.kind) ? END_RULES[config.kind] : undefined;
   if (!rule) throw new Error(`no end rule ${JSON.stringify(config.kind)}: one of ${Object.keys(END_RULES).join(", ")}`);
   return rule;
 }
@@ -64,6 +81,6 @@ export function endRuleOf(config: EndRuleConfig): EndRule {
 /** What a person is told of `ending`: the bell's, or the text of the end rule that names it; the ending's own name for one none names. */
 export function endingText(ending: string): string {
   if (ending === "time") return "on life at the bell";
-  for (const rule of Object.values(END_RULES as unknown as Readonly<Record<string, EndRule>>)) if (Object.hasOwn(rule.endings, ending)) return rule.endings[ending]!;
+  for (const rule of Object.values(END_RULES)) if (Object.hasOwn(rule.endings, ending)) return rule.endings[ending]!;
   return `by ${ending}`;
 }

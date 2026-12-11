@@ -1,5 +1,5 @@
 import notes from "../../../../assets/minds/notes.json" with { type: "json" };
-import { loadoutKey, type Loadout } from "../../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../../core/bodies/items/carried.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 
 /** A note at each level of a mind: its own, by what its hand holds, by its character, and by both. */
@@ -17,7 +17,13 @@ export type NoteLevel = "mind" | "loadout" | "body" | "body-loadout";
 
 /** Every note `notes` gives mind `id` played by `model` carrying `loadout`, the most particular first. */
 export function notesOf(id: string, model: BodyModel, loadout: Loadout): readonly { readonly level: NoteLevel; readonly note: string }[] {
-  const mind = Object.hasOwn(MIND_NOTES, id) ? MIND_NOTES[id]! : {}, body = mind.bodies?.[model];
-  const levels: [NoteLevel, string | undefined][] = [["body-loadout", body?.loadouts?.[loadoutKey(loadout)]], ["body", body?.note], ["loadout", mind.loadouts?.[loadoutKey(loadout)]], ["mind", mind.note]];
+  const mind = Object.hasOwn(MIND_NOTES, id) ? MIND_NOTES[id]! : {};
+  const body = mind.bodies?.[model];
+  const levels: [NoteLevel, string | undefined][] = [
+    ["body-loadout", body?.loadouts?.[loadoutKey(loadout)]],
+    ["body", body?.note],
+    ["loadout", mind.loadouts?.[loadoutKey(loadout)]],
+    ["mind", mind.note],
+  ];
   return levels.flatMap(([level, note]) => note === undefined ? [] : [{ level, note }]);
 }

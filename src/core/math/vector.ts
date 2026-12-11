@@ -83,7 +83,9 @@ export class Vector3 {
   }
 
   subtractToRef<T extends Vector3>(other: Vector3, result: T): T {
-    const x = other.x, y = other.y, z = other.z;
+    const x = other.x;
+    const y = other.y;
+    const z = other.z;
     result.x = this.x - x;
     result.y = this.y - y;
     result.z = this.z - z;
@@ -139,8 +141,13 @@ export class Vector3 {
 
   /** This turned by `q`, written to `result`: v + w t + q × t, t = 2 q × v. */
   applyRotationQuaternionToRef<T extends Vector3>(q: Quaternion, result: T): T {
-    const vx = this.x, vy = this.y, vz = this.z;
-    const qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+    const vx = this.x;
+    const vy = this.y;
+    const vz = this.z;
+    const qx = q.x;
+    const qy = q.y;
+    const qz = q.z;
+    const qw = q.w;
     const tx = 2 * (qy * vz - qz * vy);
     const ty = 2 * (qz * vx - qx * vz);
     const tz = 2 * (qx * vy - qy * vx);
@@ -152,6 +159,22 @@ export class Vector3 {
 
   asArray(): [number, number, number] {
     return [this.x, this.y, this.z];
+  }
+
+  /** Write x, y and z into `array` from `index` on. */
+  toArray(array: Float64Array, index: number): this {
+    array[index] = this.x;
+    array[index + 1] = this.y;
+    array[index + 2] = this.z;
+    return this;
+  }
+
+  /** Take x, y and z from `array`, from `offset` on. */
+  fromArray(array: Float64Array, offset: number): this {
+    this.x = array[offset]!;
+    this.y = array[offset + 1]!;
+    this.z = array[offset + 2]!;
+    return this;
   }
 
   static Dot(left: Vector3, right: Vector3): number {
@@ -294,6 +317,24 @@ export class Quaternion {
     return [this.x, this.y, this.z, this.w];
   }
 
+  /** Write x, y, z and w into `array` from `index` on. */
+  toArray(array: Float64Array, index: number): this {
+    array[index] = this.x;
+    array[index + 1] = this.y;
+    array[index + 2] = this.z;
+    array[index + 3] = this.w;
+    return this;
+  }
+
+  /** Take x, y, z and w from `array`, from `index` on. */
+  fromArray(array: Float64Array, index: number): this {
+    this.x = array[index]!;
+    this.y = array[index + 1]!;
+    this.z = array[index + 2]!;
+    this.w = array[index + 3]!;
+    return this;
+  }
+
   static Identity(): Quaternion {
     return new Quaternion(0.0, 0.0, 0.0, 1.0);
   }
@@ -314,10 +355,18 @@ export class Quaternion {
    * (`Matrix.FromXYZAxesToRef`), then read as a rotation matrix (`Quaternion.FromRotationMatrixToRef`).
    */
   static RotationQuaternionFromAxis(axis1: Vector3, axis2: Vector3, axis3: Vector3): Quaternion {
-    const a1 = axis1.normalizeToRef(AXES[0]!), a2 = axis2.normalizeToRef(AXES[1]!), a3 = axis3.normalizeToRef(AXES[2]!);
-    const m11 = Math.fround(a1.x), m12 = Math.fround(a2.x), m13 = Math.fround(a3.x);
-    const m21 = Math.fround(a1.y), m22 = Math.fround(a2.y), m23 = Math.fround(a3.y);
-    const m31 = Math.fround(a1.z), m32 = Math.fround(a2.z), m33 = Math.fround(a3.z);
+    const a1 = axis1.normalizeToRef(AXES[0]!);
+    const a2 = axis2.normalizeToRef(AXES[1]!);
+    const a3 = axis3.normalizeToRef(AXES[2]!);
+    const m11 = Math.fround(a1.x);
+    const m12 = Math.fround(a2.x);
+    const m13 = Math.fround(a3.x);
+    const m21 = Math.fround(a1.y);
+    const m22 = Math.fround(a2.y);
+    const m23 = Math.fround(a3.y);
+    const m31 = Math.fround(a1.z);
+    const m32 = Math.fround(a2.z);
+    const m33 = Math.fround(a3.z);
     const result = new Quaternion(0.0, 0.0, 0.0, 0.0);
     const trace = m11 + m22 + m33;
     let s: number;

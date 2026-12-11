@@ -1,14 +1,25 @@
 /** A horizontal world point or direction, m for a point and dimensionless for a direction. */
-export interface GroundPoint { readonly x: number; readonly z: number }
+export interface GroundPoint {
+  readonly x: number;
+  readonly z: number
+}
 
 /** A movement objective shared by external orders and a body's own mind. Null requests a controlled stop. */
 export type MovementRequest =
   | { readonly kind: "direct"; readonly direction: GroundPoint }
   /**
-   * `by`, the body it is a place by: navigation does not keep off that body where it lies (`fallenSolids`); the points are the way round it.
-   * `drift`, how fast the place moves along the way to it, m/s (away more than none): the speed rule brakes to stop at it as it moves (`Going.drift`).
+   * `by`, the body it is a place by: navigation does not keep off that body where it lies
+   * (`fallenSolids`); the points are the way round it. `drift`, how fast the place moves along the
+   * way to it, m/s (away more than none): the speed rule brakes to stop at it as it moves
+   * (`Going.drift`).
    */
-  | { readonly kind: "place"; readonly points: readonly GroundPoint[]; readonly near: number; readonly by?: string; readonly drift?: number }
+  | {
+    readonly kind: "place";
+    readonly points: readonly GroundPoint[];
+    readonly near: number;
+    readonly by?: string;
+    readonly drift?: number;
+  }
   | { readonly kind: "range"; readonly focus: string; readonly near: number; readonly far: number; readonly side?: -1 | 0 | 1 };
 
 const point = (value: unknown): value is GroundPoint => typeof value === "object" && value !== null
@@ -40,9 +51,14 @@ export function sameMovement(a: MovementRequest | null, b: MovementRequest | nul
   const same = (p: GroundPoint, q: GroundPoint) => p.x === q.x && p.z === q.z;
   switch (a.kind) {
     case "direct": return b.kind === "direct" && same(a.direction, b.direction);
-    case "place": return b.kind === "place" && a.near === b.near && a.by === b.by && a.drift === b.drift && a.points.length === b.points.length && a.points.every((point, i) => same(point, b.points[i]!));
+    case "place":
+      return b.kind === "place" && a.near === b.near && a.by === b.by && a.drift === b.drift
+        && a.points.length === b.points.length && a.points.every((point, i) => same(point, b.points[i]!));
     case "range": return b.kind === "range" && a.focus === b.focus && a.near === b.near && a.far === b.far && a.side === b.side;
-    default: { const never: never = a; throw new Error(`unknown movement ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = a;
+      throw new Error(`unknown movement ${JSON.stringify(never)}`);
+    }
   }
 }
 
@@ -50,19 +66,41 @@ export function sameMovement(a: MovementRequest | null, b: MovementRequest | nul
 export function copyMovement(request: MovementRequest): MovementRequest {
   switch (request.kind) {
     case "direct": return { kind: "direct", direction: { x: request.direction.x, z: request.direction.z } };
-    case "place": return { kind: "place", points: request.points.map(point => ({ x: point.x, z: point.z })), near: request.near, ...(request.by === undefined ? {} : { by: request.by }), ...(request.drift === undefined ? {} : { drift: request.drift }) };
-    case "range": return { kind: "range", focus: request.focus, near: request.near, far: request.far, ...(request.side === undefined ? {} : { side: request.side }) };
-    default: { const never: never = request; throw new Error(`unknown movement ${JSON.stringify(never)}`); }
+    case "place":
+      return {
+        kind: "place",
+        points: request.points.map(point => ({ x: point.x, z: point.z })),
+        near: request.near,
+        ...(request.by === undefined ? {} : { by: request.by }),
+        ...(request.drift === undefined ? {} : { drift: request.drift }),
+      };
+    case "range":
+      return {
+        kind: "range",
+        focus: request.focus,
+        near: request.near,
+        far: request.far,
+        ...(request.side === undefined ? {} : { side: request.side }),
+      };
+    default: {
+      const never: never = request;
+      throw new Error(`unknown movement ${JSON.stringify(never)}`);
+    }
   }
 }
 
 /** A world direction remains independent of the body's facing. */
 export const directMovement = (x: number, z: number): MovementRequest => ({ kind: "direct", direction: { x, z } });
 
-/** How near a place a walk into an action's window counts as arrived, m, unless its asker says otherwise: about where a walk's last step lands. */
+/**
+ * How near a place a walk into an action's window counts as arrived, m, unless its asker says
+ * otherwise: about where a walk's last step lands.
+ */
 export const ARRIVED = .04;
 
-/** How far past where it arrived a body standing may sway and still stand there, m: its centre bobs that much as a walk's last steps land. */
+/**
+ * How far past where it arrived a body standing may sway and still stand there, m: its centre bobs that much as a walk's last steps land.
+ */
 export const SWAY = .03;
 
 /**

@@ -17,19 +17,39 @@ const mm = (value: number): number => Math.round(value * 1000) / 1000;
  * stagger), their spread across it (the width), and the centre's height over their mean. Null where
  * it has not two feet, a foot is not read, or it stands on the point.
  */
-export function stanceNumbers(spec: BodySpec, centre: Point, foot: (segment: string) => Point | undefined, toward: { readonly x: number; readonly z: number }): StanceNumbers | null {
-  const feet = stanceFeet(spec), leftEnd = feet.find((one) => one.side === "left"), rightEnd = feet.find((one) => one.side === "right");
+export function stanceNumbers(
+  spec: BodySpec,
+  centre: Point,
+  foot: (segment: string) => Point | undefined,
+  toward: { readonly x: number; readonly z: number },
+): StanceNumbers | null {
+  const feet = stanceFeet(spec);
+  const leftEnd = feet.find((one) => one.side === "left");
+  const rightEnd = feet.find((one) => one.side === "right");
   if (!leftEnd || !rightEnd) return null;
-  const left = foot(leftEnd.end.segment), right = foot(rightEnd.end.segment);
+  const left = foot(leftEnd.end.segment);
+  const right = foot(rightEnd.end.segment);
   if (!left || !right) return null;
-  const dx = toward.x - centre.x, dz = toward.z - centre.z, length = Math.sqrt(dx * dx + dz * dz);
+  const dx = toward.x - centre.x;
+  const dz = toward.z - centre.z;
+  const length = Math.sqrt(dx * dx + dz * dz);
   if (!(length > 0)) return null;
-  const ux = dx / length, uz = dz / length, sx = left.x - right.x, sz = left.z - right.z;
+  const ux = dx / length;
+  const uz = dz / length;
+  const sx = left.x - right.x;
+  const sz = left.z - right.z;
   return { stagger: mm(sx * ux + sz * uz), width: mm(Math.abs(sx * uz - sz * ux)), height: mm(centre.y - (left.y + right.y) / 2) };
 }
 
-/** **How a body stands, read from its own view** (`stanceNumbers`): its segments' poses and its stance's centre of mass; null where the view shows no segments. */
-export const ownStance = (spec: BodySpec, view: Pick<BodyView, "segments" | "stance">, toward: { readonly x: number; readonly z: number }): StanceNumbers | null =>
+/**
+ * **How a body stands, read from its own view** (`stanceNumbers`): its segments' poses and its
+ * stance's centre of mass; null where the view shows no segments.
+ */
+export const ownStance = (
+  spec: BodySpec,
+  view: Pick<BodyView, "segments" | "stance">,
+  toward: { readonly x: number; readonly z: number },
+): StanceNumbers | null =>
   stanceNumbers(spec, view.stance.centre, (segment) => view.segments?.[segment]?.position, toward);
 
 /**
@@ -37,13 +57,18 @@ export const ownStance = (spec: BodySpec, view: Pick<BodyView, "segments" | "sta
  * (`ownStance`), the other's as sensed (`sensedStance`), each absent where not read.
  */
 export function stancesOf(spec: BodySpec, view: Pick<BodyView, "segments" | "stance">, other: BodySense): Stances {
-  const own = ownStance(spec, view, other.centre), target = sensedStance(other, view.stance.centre);
+  const own = ownStance(spec, view, other.centre);
+  const target = sensedStance(other, view.stance.centre);
   return own && target ? { own, target } : own ? { own } : target ? { target } : {};
 }
 
 /** **`stances` from the other body's side**: its `own` the other's, its `target` this one's. */
-export const turned = (stances: Stances): Stances =>
-  stances.own && stances.target ? { own: stances.target, target: stances.own } : stances.own ? { target: stances.own } : stances.target ? { own: stances.target } : {};
+export const turned = (stances: Stances): Stances => {
+  if (stances.own && stances.target) return { own: stances.target, target: stances.own };
+  if (stances.own) return { target: stances.own };
+  if (stances.target) return { own: stances.target };
+  return {};
+};
 
 /** **How another body stands, as sensed** (`stanceNumbers`): its sensed segments' poses and centre of mass. */
 export const sensedStance = (other: BodySense, toward: { readonly x: number; readonly z: number }): StanceNumbers | null =>

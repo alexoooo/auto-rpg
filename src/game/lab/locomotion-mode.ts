@@ -1,6 +1,6 @@
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
-import { carried, paceRound, turnAt, type StanceEnvelope } from "../../control/stance/stance-envelope.ts";
+import { paceOfTurn, paceRound, turnAt, type StanceEnvelope } from "../../control/stance/stance-envelope.ts";
 import { NO_COVER, type Intent } from "../../skills/framework/intent.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Script } from "../../minds/decider.ts";
@@ -28,7 +28,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
  * with it: forward, on a course walked facing along it, and the fastest of its ways on one walked
  * facing one way, `fastestOf`), or the pace the lab asks (`LocomotionOptions.top`), which may be
  * past it: a locomotion skill takes a walk asked past what the body holds that way at the most it
- * holds (`heldPace`). Either
+ * holds (`envelopePace`). Either
  * way it is no faster than the body's turn carries it round each bend (`turnAt` and `paceRound`;
  * past the envelope's fastest walk, at the turn it held there), and a corner is taken at
  * `CORNER_PACE`.
@@ -145,13 +145,13 @@ function paceRoundTo(envelope: StanceEnvelope | null, radius: number, top: numbe
   if (!envelope) return Infinity;
   const within = paceRound(envelope, radius);
   if (top === undefined || top <= envelope.ways.forward.value) return within;
-  return Math.max(within, Math.min(top, carried(turnAt(envelope, top), radius)));
+  return Math.max(within, Math.min(top, paceOfTurn(turnAt(envelope, top), radius)));
 }
 
 /**
  * The fastest walk `envelope` holds, m/s: forward, for a walker facing the way it goes (`facing`
  * none), and the fastest of its ways for one facing one way, whose locomotion skill takes each way at
- * the most it holds (`heldPace`). With no envelope, none.
+ * the most it holds (`envelopePace`). With no envelope, none.
  */
 function fastestOf(envelope: StanceEnvelope | null, facing: number | undefined): number {
   if (!envelope) return 0;
@@ -177,8 +177,11 @@ interface TrackOptions {
  */
 interface CourseScript extends Script {
   /** What the script knows of the course at `time`, with the centre of mass at (x, z). */
-  frame(time: number, x: number, z: number): Omit<LocomotionFrame, "speed" | "time" | "heading" | "fallen" | "walking" | "gait" | "wind" | "gusts">;
+  frame(time: number, x: number, z: number): CourseFrame;
 }
+
+/** What a course's script says of a frame (`LocomotionFrame`): all but what the session reads of the body itself. */
+type CourseFrame = Omit<LocomotionFrame, "speed" | "time" | "heading" | "fallen" | "walking" | "gait" | "wind" | "gusts">;
 
 function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptions = {}): CourseScript {
   const turning = turn ?? Infinity;
@@ -189,7 +192,9 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
   return {
     state,
     decide({ view, report, legs: { envelope } }, dt): Intent {
-      const c = view.stance.centre, v = view.stance.velocity, fastest = Math.min(top ?? fastestOf(envelope, facing), most ?? Infinity);
+      const c = view.stance.centre;
+      const v = view.stance.velocity;
+      const fastest = Math.min(top ?? fastestOf(envelope, facing), most ?? Infinity);
       if (view.time > 0) {
         state.setOff ??= view.time;
         const s = track.nearest(c.x, c.z, state.along);
@@ -216,21 +221,25 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
         let bend = Infinity;
         const early = LEAD * Math.sqrt(v.x * v.x + v.z * v.z);
         for (let d = 0; d <= early + fastest * fastest / (2 * BRAKE); d += LOOK_STEP) {
-          const k = Math.abs(track.at(state.along + d).curvature), radius = k === 0 ? Infinity : 1 / k;
-          const at = Math.min(paceRoundTo(envelope, radius, top), carried(turning, radius));
+          const k = Math.abs(track.at(state.along + d).curvature);
+          const radius = k === 0 ? Infinity : 1 / k;
+          const at = Math.min(paceRoundTo(envelope, radius, top), paceOfTurn(turning, radius));
           bend = Math.min(bend, Math.sqrt(at * at + 2 * BRAKE * Math.max(0, d - early)));
         }
         const corner = Math.max(CORNER_PACE, Math.sqrt(2 * BRAKE * toCorner(track, state.along)));
         // Facing along the track, no faster than its turns carry it round the arc from its heading to the point it aims at.
         if (facing === undefined) {
-          const lag = Math.abs(wrap(toward - report.legs.heading)), reach = Math.sqrt((to.x - c.x) * (to.x - c.x) + (to.z - c.z) * (to.z - c.z));
+          const lag = Math.abs(wrap(toward - report.legs.heading));
+          const reach = Math.sqrt((to.x - c.x) * (to.x - c.x) + (to.z - c.z) * (to.z - c.z));
           const radius = radiusTo(lag, reach);
-          bend = Math.min(bend, paceRoundTo(envelope, radius, top), carried(turning, radius));
+          bend = Math.min(bend, paceRoundTo(envelope, radius, top), paceOfTurn(turning, radius));
         }
         state.bending = Math.min(bend, corner) < fastest;
         state.pace = Math.min(fastest, bend, corner);
         if (facing === undefined) {
-          state.face = turn === undefined ? toward : report.legs.heading + Math.max(-turn * dt, Math.min(turn * dt, wrap(toward - report.legs.heading)));
+          state.face = turn === undefined
+            ? toward
+            : report.legs.heading + Math.max(-turn * dt, Math.min(turn * dt, wrap(toward - report.legs.heading)));
           state.move = [state.pace, 0];
         } else {
           // Toward the point in the body's own frame: forward along its heading, and to its right.
@@ -241,15 +250,30 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
       return { move: facing === undefined ? [state.pace, 0] : state.move, face: state.face, guard: NO_COVER, actions: [] };
     },
     frame(time, x, z) {
-      const running = state.setOff === null ? 0 : time - state.setOff, on = track.at(state.along);
+      const running = state.setOff === null ? 0 : time - state.setOff;
+      const on = track.at(state.along);
       const pieces = state.onPiece.flatMap((on, i) => track.lengths[i]! > 0 ? [on.seconds > 0 ? on.metres / on.seconds : null] : []);
-      return { along: state.along, travelled: state.travelled, laps: state.laps, lastLap: state.lastLap, pace: state.pace, bending: state.bending, mean: running > 0 ? state.travelled / running : 0, pieces, aim: state.aim,
-        off: hypot(x - on.x, z - on.z), leg: null };
+      return {
+        along: state.along,
+        travelled: state.travelled,
+        laps: state.laps,
+        lastLap: state.lastLap,
+        pace: state.pace,
+        bending: state.bending,
+        mean: running > 0 ? state.travelled / running : 0,
+        pieces,
+        aim: state.aim,
+        off: hypot(x - on.x, z - on.z),
+        leg: null,
+      };
     },
   };
 }
 
-/** The radius of the arc from a heading `lag` rad off the way to a point `reach` m away to that point, m: a half turn or more, the arc of half the reach. */
+/**
+ * The radius of the arc from a heading `lag` rad off the way to a point `reach` m away to that
+ * point, m: a half turn or more, the arc of half the reach.
+ */
 function radiusTo(lag: number, reach: number): number {
   return lag === 0 ? Infinity : reach / (2 * (lag < Math.PI / 2 ? sin(lag) : 1));
 }
@@ -261,14 +285,30 @@ function radiusTo(lag: number, reach: number): number {
  * the straight distance from each place set off from to its destination, over the time spent walking.
  */
 function commandsScript(commands: Commands, { top }: { readonly top?: number } = {}): CourseScript {
-  const state = { course: commands.state ?? null, index: 0, reached: 0, lastLeg: null as number | null, legFrom: 0, done: 0, walked: 0, last: null as number | null,
-    pace: 0, bending: false, face: 0, standUntil: null as number | null, from: [0, 0] as [number, number], progress: 0 };
+  const state = {
+    course: commands.state ?? null,
+    index: 0,
+    reached: 0,
+    lastLeg: null as number | null,
+    legFrom: 0,
+    done: 0,
+    walked: 0,
+    last: null as number | null,
+    pace: 0,
+    bending: false,
+    face: 0,
+    standUntil: null as number | null,
+    from: [0, 0] as [number, number],
+    progress: 0,
+  };
   const stand = (): Intent => ({ move: null, face: state.face, guard: NO_COVER, actions: [] });
   return {
     state,
     decide({ view, report, legs: { envelope } }): Intent {
       if (view.time <= 0) return stand();
-      const c = view.stance.centre, v = view.stance.velocity, dt = state.last === null ? 0 : view.time - state.last;
+      const c = view.stance.centre;
+      const v = view.stance.velocity;
+      const dt = state.last === null ? 0 : view.time - state.last;
       state.last = view.time;
       if (state.standUntil !== null) {
         if (view.time < state.standUntil) return stand();
@@ -278,7 +318,10 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
         state.legFrom = view.time;
       }
       state.walked += dt;
-      const to = commands.at(state.index), dx = to.x - c.x, dz = to.z - c.z, d = Math.sqrt(dx * dx + dz * dz);
+      const to = commands.at(state.index);
+      const dx = to.x - c.x;
+      const dz = to.z - c.z;
+      const d = Math.sqrt(dx * dx + dz * dz);
       const length = hypot(to.x - state.from[0], to.z - state.from[1]);
       state.progress = Math.max(0, Math.min(length, length - d));
       if (d < ARRIVED) {
@@ -291,8 +334,10 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
         state.bending = false;
         return stand();
       }
-      const fastest = top ?? fastestOf(envelope, undefined), toward = atan2(dx, dz);
-      // Braking to arrive at the corner's pace, from `LEAD` early at the body's own speed; no faster than its turns carry it round to the destination.
+      const fastest = top ?? fastestOf(envelope, undefined);
+      const toward = atan2(dx, dz);
+      // Braking to arrive at the corner's pace, from `LEAD` early at the body's own speed; no
+      // faster than its turns carry it round to the destination.
       const early = LEAD * Math.sqrt(v.x * v.x + v.z * v.z);
       const arrive = Math.sqrt(CORNER_PACE * CORNER_PACE + 2 * BRAKE * Math.max(0, d - ARRIVED - early));
       const turning = paceRoundTo(envelope, radiusTo(Math.abs(wrap(toward - report.legs.heading)), d), top);
@@ -304,10 +349,25 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
     frame(_time, x, z) {
       const to = commands.at(state.index);
       // Off the straight from where it set off to the destination, m.
-      const ux = to.x - state.from[0], uz = to.z - state.from[1], length = hypot(ux, uz);
-      const off = length === 0 ? hypot(x - state.from[0], z - state.from[1]) : Math.abs((x - state.from[0]) * uz - (z - state.from[1]) * ux) / length;
-      return { along: state.progress, travelled: state.done + state.progress, laps: state.reached, lastLap: state.lastLeg, pace: state.pace, bending: state.bending,
-        mean: state.walked > 0 ? (state.done + state.progress) / state.walked : 0, pieces: [], aim: [to.x, to.z], off, leg: { from: state.from, to: [to.x, to.z], index: state.index } };
+      const ux = to.x - state.from[0];
+      const uz = to.z - state.from[1];
+      const length = hypot(ux, uz);
+      const off = length === 0
+        ? hypot(x - state.from[0], z - state.from[1])
+        : Math.abs((x - state.from[0]) * uz - (z - state.from[1]) * ux) / length;
+      return {
+        along: state.progress,
+        travelled: state.done + state.progress,
+        laps: state.reached,
+        lastLap: state.lastLeg,
+        pace: state.pace,
+        bending: state.bending,
+        mean: state.walked > 0 ? (state.done + state.progress) / state.walked : 0,
+        pieces: [],
+        aim: [to.x, to.z],
+        off,
+        leg: { from: state.from, to: [to.x, to.z], index: state.index },
+      };
     },
   };
 }
@@ -329,7 +389,11 @@ const isCommands = (course: Track | Commands): course is Commands => "area" in c
  * Run `actor`'s body, a human in its reference pose at the origin facing +z, round `course`: a
  * track, which starts there facing along it, or random commands.
  */
-export function startLocomotion(actor: Actor, course: Track | Commands, { top, facing, wind }: LocomotionOptions = {}): LocomotionSession | Refused {
+export function startLocomotion(
+  actor: Actor,
+  course: Track | Commands,
+  { top, facing, wind }: LocomotionOptions = {},
+): LocomotionSession | Refused {
   const { body, world } = actor;
   const script = isCommands(course) ? commandsScript(course, { top }) : trackScript(course, { top, facing });
   const driven = actor.drive(script);
@@ -339,16 +403,28 @@ export function startLocomotion(actor: Actor, course: Track | Commands, { top, f
   if (isRefused(blowing)) return blowing;
   const meter = startGaitMeter(body.built, world);
   const frame = (): LocomotionFrame => {
-    const s = body.view.stance, time = body.view.time;
+    const s = body.commanded.view.stance;
+    const time = body.commanded.view.time;
     return {
-      ...script.frame(time, s.centre.x, s.centre.z), time, heading: report.legs.heading, fallen: body.view.down, walking: report.legs.pace ?? 0,
-      speed: hypot(s.velocity.x, s.velocity.z), gait: meter.reading(), wind: blowing.state.force, gusts: blowing.state.count,
+      ...script.frame(time, s.centre.x, s.centre.z),
+      time,
+      heading: report.legs.heading,
+      fallen: body.commanded.view.down,
+      walking: report.legs.pace ?? 0,
+      speed: hypot(s.velocity.x, s.velocity.z),
+      gait: meter.reading(),
+      wind: blowing.state.force,
+      gusts: blowing.state.count,
     };
   };
   return {
     state: { actor: actor.state, gait: meter.state, wind: blowing.state }, body, frame,
     get wind() { return blowing.settings; },
     set wind(settings) { blowing.settings = settings; },
-    dispose: () => { meter.dispose(); blowing.dispose(); actor.dispose(); },
+    dispose: () => {
+      meter.dispose();
+      blowing.dispose();
+      actor.dispose();
+    },
   };
 }

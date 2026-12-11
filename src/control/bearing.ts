@@ -15,7 +15,10 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
  */
 import { Vector3 } from "../core/math/vector.ts";
 import type { BodyDynamics } from "../core/bodies/build/dynamics.ts";
-import { boundedLeastSquaresTo, boundedWork, fixedSolveTo, fixedWork, linearWork, solveLinearTo, type BoundedWork, type FixedWork, type LinearWork } from "../core/math/flat.ts";
+import {
+  boundedLeastSquaresTo, boundedWork, fixedSolveTo, fixedWork, linearWork, solveLinearTo,
+  type BoundedWork, type FixedWork, type LinearWork,
+} from "../core/math/flat.ts";
 import { solveLinear } from "../core/math/linalg.ts";
 import type { MuscleCommand, MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
@@ -109,7 +112,10 @@ interface LimbSolve {
   readonly y0: Float64Array;
   readonly Y: Float64Array;
   readonly fixed: FixedWork;
-  /** A free limb kept within its strength (`boundFree`): its torques at rest, its mass matrix and its inverse (by columns), the asked torques, their bounds. */
+  /**
+   * A free limb kept within its strength (`boundFree`): its torques at rest, its mass matrix and
+   * its inverse (by columns), the asked torques, their bounds.
+   */
   readonly rest: Float64Array;
   readonly M: Float64Array;
   readonly inverse: Float64Array;
@@ -139,7 +145,9 @@ interface BearingScratch {
   /** The ground's wrench as the bearing limbs' patches share it, in the bearing limbs' order, and what of it they cannot give. */
   readonly shares: { readonly force: Vector3; readonly moment: Vector3 }[];
   readonly missed: { readonly force: Vector3; readonly moment: Vector3 };
-  /** What the share works in, made for every limb bearing on a sole, and the bearing limbs, their patches and parts as it is handed them. */
+  /**
+   * What the share works in, made for every limb bearing on a sole, and the bearing limbs, their patches and parts as it is handed them.
+   */
   readonly wrench: GroundWrenchWork;
   readonly bearing: Limb[];
   readonly patches: Patch[];
@@ -190,6 +198,12 @@ interface Bearing {
   readonly scratch: BearingScratch;
 }
 
+/** **How a bearing solve shares the ground's wrench**: by the muscles' `effort` too, and the legs' `damping`. */
+interface BearingOptions {
+  readonly effort?: boolean;
+  readonly damping?: number;
+}
+
 /**
  * The solve of `limbs`, with `assist` giving what their patches miss, leaving what it finds in
  * `out`'s records. With `effort`, the ground's wrench is shared among the bearing limbs as the
@@ -197,7 +211,7 @@ interface Bearing {
  * What the solve works in is made at its first call: a body makes many solves it may never call.
  */
 export function makeBearing(assist: AssistReading | null, limbs: readonly Limb[],
-  out: Pick<Bearing, "root" | "helped" | "held" | "shortfall">, { effort = false, damping = LEG_DAMPING }: { readonly effort?: boolean; readonly damping?: number } = {}): Bearing {
+  out: Pick<Bearing, "root" | "helped" | "held" | "shortfall">, { effort = false, damping = LEG_DAMPING }: BearingOptions = {}): Bearing {
   let scratch: BearingScratch | null = null;
   return {
     assist, damping, limbs, root: out.root, helped: out.helped, held: out.held, shortfall: out.shortfall,
@@ -223,13 +237,23 @@ function bearingScratch(limbs: readonly Limb[], effort: boolean): BearingScratch
   };
 }
 
-/** The Jacobian of `channels` at `point`, world, into `out` (6 by the channels): a segment they carry's spin's rows, then the point's velocity's, a column a freedom. */
+/**
+ * The Jacobian of `channels` at `point`, world, into `out` (6 by the channels): a segment they
+ * carry's spin's rows, then the point's velocity's, a column a freedom.
+ */
 export function jacobianTo(channels: readonly number[], point: Vector3, driver: MuscleReading, out: Float64Array): Float64Array {
-  const dynamics = driver.dynamics, m = channels.length;
+  const dynamics = driver.dynamics;
+  const m = channels.length;
   for (let c = 0; c < m; c++) {
-    const i = channels[c]!, axis = dynamics.axis(i), pivot = dynamics.pivot(i);
-    const d0 = point.x - pivot[0], d1 = point.y - pivot[1], d2 = point.z - pivot[2];
-    out[c] = axis[0]; out[m + c] = axis[1]; out[2 * m + c] = axis[2];
+    const i = channels[c]!;
+    const axis = dynamics.axis(i);
+    const pivot = dynamics.pivot(i);
+    const d0 = point.x - pivot[0];
+    const d1 = point.y - pivot[1];
+    const d2 = point.z - pivot[2];
+    out[c] = axis[0];
+    out[m + c] = axis[1];
+    out[2 * m + c] = axis[2];
     out[3 * m + c] = axis[1] * d2 - axis[2] * d1;
     out[4 * m + c] = axis[2] * d0 - axis[0] * d2;
     out[5 * m + c] = axis[0] * d1 - axis[1] * d0;
@@ -242,7 +266,10 @@ export function jacobianTo(channels: readonly number[], point: Vector3, driver: 
  * and the least motion that gives the task what `toward` leaves of it. A posture asked so is a
  * task beneath the point's, in its null space (Siciliano and Slotine 1991). `rows` is `q` by `m`.
  */
-function nearSolveTo(solve: LimbSolve, rows: Float64Array, y: Float64Array, q: number, m: number, ahead: readonly number[], toward: readonly number[], x: Float64Array, damping: number): void {
+function nearSolveTo(
+  solve: LimbSolve, rows: Float64Array, y: Float64Array, q: number, m: number,
+  ahead: readonly number[], toward: readonly number[], x: Float64Array, damping: number,
+): void {
   const left = solve.column;
   for (let r = 0; r < q; r++) {
     let sum = y[r]!;
@@ -253,7 +280,10 @@ function nearSolveTo(solve: LimbSolve, rows: Float64Array, y: Float64Array, q: n
   for (let k = 0; k < m; k++) if (Number.isNaN(ahead[k]!)) x[k] = x[k]! + toward[k]!;
 }
 
-/** The rows `asked` of `from` (6 by `width`), into `out` (the rows asked by `width`): each the sum of its weighted rows, in the order written. */
+/**
+ * The rows `asked` of `from` (6 by `width`), into `out` (the rows asked by `width`): each the sum
+ * of its weighted rows, in the order written.
+ */
 export function keepRows(asked: readonly Row[], from: Float64Array, width: number, out: Float64Array): void {
   for (let a = 0; a < asked.length; a++) {
     const row = asked[a]!;
@@ -271,17 +301,30 @@ export function keepRows(asked: readonly Row[], from: Float64Array, width: numbe
  * limb's stem moves at.
  */
 function solveLimb(b: Bearing, index: number, muscles: MuscleReading, p0: readonly [number, number, number], asked: Float64Array): void {
-  const limb = b.limbs[index]!, solve = b.scratch.solves[index]!;
-  const { task, work } = limb, { at, ahead } = work, { lin, ang } = b.scratch, channels = limb.memory.channels, m = channels.length;
+  const limb = b.limbs[index]!;
+  const solve = b.scratch.solves[index]!;
+  const { task, work } = limb;
+  const { at, ahead } = work;
+  const { lin, ang } = b.scratch;
+  const channels = limb.memory.channels;
+  const m = channels.length;
   const { J, B, k0 } = solve;
   jacobianTo(channels, at, muscles, J);
   muscles.dynamics.driftToRef(limb.segment, at, lin, ang);
-  const r0 = at.x - p0[0], r1 = at.y - p0[1], r2 = at.z - p0[2];
-  k0[0] = task.angular.x - ang.x; k0[1] = task.angular.y - ang.y; k0[2] = task.angular.z - ang.z;
-  k0[3] = task.linear.x - lin.x; k0[4] = task.linear.y - lin.y; k0[5] = task.linear.z - lin.z;
+  const r0 = at.x - p0[0];
+  const r1 = at.y - p0[1];
+  const r2 = at.z - p0[2];
+  k0[0] = task.angular.x - ang.x;
+  k0[1] = task.angular.y - ang.y;
+  k0[2] = task.angular.z - ang.z;
+  k0[3] = task.linear.x - lin.x;
+  k0[4] = task.linear.y - lin.y;
+  k0[5] = task.linear.z - lin.z;
   if (limb.stem.length) {
     // What the stem's motion gives the point is known, and comes off what the chain is asked.
-    const S = jacobianTo(limb.stem, at, muscles, solve.S), stem = b.scratch.stems[index]!, s = limb.stem.length;
+    const S = jacobianTo(limb.stem, at, muscles, solve.S);
+    const stem = b.scratch.stems[index]!;
+    const s = limb.stem.length;
     for (let c = 0; c < s; c++) {
       stem[c] = asked[limb.stem[c]!]!;
       for (let row = 0; row < 6; row++) k0[row] = k0[row]! - S[row * s + c]! * stem[c]!;
@@ -290,16 +333,24 @@ function solveLimb(b: Bearing, index: number, muscles: MuscleReading, p0: readon
   // B a_root: the point's motion from the root's, its spin and a + alpha x r; (alpha x r)_i = -[r]x alpha.
   B.fill(0);
   for (let i = 0; i < 6; i++) B[i * 6 + i] = 1;
-  B[3 * 6 + 1] = r2; B[3 * 6 + 2] = -r1;
-  B[4 * 6 + 0] = -r2; B[4 * 6 + 2] = r0;
-  B[5 * 6 + 0] = r1; B[5 * 6 + 1] = -r0;
-  let rows = J, y = k0, Bs = B, q = 6;
+  B[3 * 6 + 1] = r2;
+  B[3 * 6 + 2] = -r1;
+  B[4 * 6 + 0] = -r2;
+  B[4 * 6 + 2] = r0;
+  B[5 * 6 + 0] = r1;
+  B[5 * 6 + 1] = -r0;
+  let rows = J;
+  let y = k0;
+  let Bs = B;
+  let q = 6;
   if (work.rows) {
     q = work.rows.length;
     keepRows(work.rows, J, m, solve.rowsJ);
     keepRows(work.rows, B, 6, solve.rowsB);
     keepRows(work.rows, k0, 1, solve.rowsK);
-    rows = solve.rowsJ; Bs = solve.rowsB; y = solve.rowsK;
+    rows = solve.rowsJ;
+    Bs = solve.rowsB;
+    y = solve.rowsK;
   }
   const { y0, Y, still, column, x } = solve;
   if (work.toward) nearSolveTo(solve, rows, y, q, m, ahead, work.toward, y0, b.damping);
@@ -324,7 +375,8 @@ function rootRows(b: Bearing, R: BodyDynamics["root"]): void {
   for (let l = 0; l < b.limbs.length; l++) {
     const limb = b.limbs[l]!;
     if (!limb.task.on) continue;
-    const { y0, Y } = solves[l]!, channels = limb.memory.channels;
+    const { y0, Y } = solves[l]!;
+    const channels = limb.memory.channels;
     for (let k = 0; k < channels.length; k++) {
       const i = channels[k]!;
       for (let r = 0; r < 6; r++) {
@@ -347,8 +399,11 @@ function rootRows(b: Bearing, R: BodyDynamics["root"]): void {
  * `w0`). `inLimb` marks the driven limbs' freedoms. Few steps hold one, and this reads as it is
  * written.
  */
-function heldFreedoms(b: Bearing, inLimb: Uint8Array, dynamics: BodyDynamics, work: ServoWork): void {
-  const { held } = b, { P, w0, solves } = b.scratch, R = dynamics.root, n = inLimb.length;
+function fixedFreedoms(b: Bearing, inLimb: Uint8Array, dynamics: BodyDynamics, work: ServoWork): void {
+  const { held } = b;
+  const { P, w0, solves } = b.scratch;
+  const R = dynamics.root;
+  const n = inLimb.length;
   const { mass, gravity: weight, bias } = dynamics;
   const F: number[] = [];
   for (let i = 0; i < n; i++) if (work.fixed[i] && !inLimb[i]) F.push(i);
@@ -391,15 +446,22 @@ function heldFreedoms(b: Bearing, inLimb: Uint8Array, dynamics: BodyDynamics, wo
  * centre's that gives the centre of mass its aim (the ground's force is M c'' less gravity's).
  */
 function rootAim(b: Bearing, aim: { readonly spin: Vector3; readonly centre: Vector3 }, R: BodyDynamics["root"]): Float64Array {
-  const a = aim.spin, root = b.root, { P, w0, P3, y3, x3, linear } = b.scratch;
-  root[0] = a.x; root[1] = a.y; root[2] = a.z;
+  const a = aim.spin;
+  const root = b.root;
+  const { P, w0, P3, y3, x3, linear } = b.scratch;
+  root[0] = a.x;
+  root[1] = a.y;
+  root[2] = a.z;
   for (let k = 0; k < 3; k++) {
-    const r = 3 + k, centre = k === 0 ? aim.centre.x : k === 1 ? aim.centre.y : aim.centre.z;
+    const r = 3 + k;
+    const centre = k === 0 ? aim.centre.x : k === 1 ? aim.centre.y : aim.centre.z;
     for (let c = 0; c < 3; c++) P3[k * 3 + c] = P[r * 6 + 3 + c]!;
     y3[k] = R.mass[3]![3]! * centre - R.gravity[r]! - w0[r]! - P[r * 6]! * a.x - P[r * 6 + 1]! * a.y - P[r * 6 + 2]! * a.z;
   }
   solveLinearTo(linear, P3, y3, 3, x3);
-  root[3] = x3[0]!; root[4] = x3[1]!; root[5] = x3[2]!;
+  root[3] = x3[0]!;
+  root[4] = x3[1]!;
+  root[5] = x3[2]!;
   return root;
 }
 
@@ -424,9 +486,14 @@ function bearingLimbs(b: Bearing): Limb[] {
  * `bearing`'s patches' shares of `force` and `moment` about `at` (`shareGroundWrench`), into the
  * scratch's `shares` and `missed`, weighing what they ask of the muscles where `effort` says it.
  */
-function shareAmong(b: Bearing, bearing: readonly Limb[], at: Vector3, force: Vector3, moment: Vector3, lever: number, effort?: ShareEffort): void {
+function shareAmong(
+  b: Bearing, bearing: readonly Limb[], at: Vector3, force: Vector3, moment: Vector3, lever: number, effort?: ShareEffort,
+): void {
   const { wrench, patches, parts, shares, missed } = b.scratch;
-  for (let k = 0; k < bearing.length; k++) { patches[k] = bearing[k]!.work.patch!; parts[k] = bearing[k]!.work.share; }
+  for (let k = 0; k < bearing.length; k++) {
+    patches[k] = bearing[k]!.work.patch!;
+    parts[k] = bearing[k]!.work.share;
+  }
   patches.length = bearing.length;
   parts.length = bearing.length;
   shareGroundWrench(wrench, patches, at, force, moment, GROUND_FRICTION, lever, shares, missed, parts, effort);
@@ -441,7 +508,8 @@ function shareAmong(b: Bearing, bearing: readonly Limb[], at: Vector3, force: Ve
  * way has no row.
  */
 function weighEffort(b: Bearing, muscles: MuscleReading, accel: Float64Array, bearing: readonly Limb[]): ShareEffort {
-  const effort = b.scratch.effort!, n = muscles.channels.length;
+  const effort = b.scratch.effort!;
+  const n = muscles.channels.length;
   if (b.scratch.rowed.length !== n) b.scratch.rowed = new Uint8Array(n);
   const rowed = b.scratch.rowed.fill(0);
   effort.count = 0;
@@ -458,18 +526,29 @@ function effortRow(b: Bearing, muscles: MuscleReading, accel: Float64Array, bear
   rowed[i] = 1;
   const strong = Math.sqrt(muscles.strength(i, 1) * muscles.strength(i, -1));
   if (!(strong > 0)) return;
-  const effort = b.scratch.effort!, { C, t0 } = effort, dynamics = muscles.dynamics, width = 6 * bearing.length;
-  const g = dynamics.root.gravity, weight = Math.sqrt(g[3]! * g[3]! + g[4]! * g[4]! + g[5]! * g[5]!);
-  const k = weight / strong, r = effort.count++, axis = dynamics.axis(i), pivot = dynamics.pivot(i);
+  const effort = b.scratch.effort!;
+  const { C, t0 } = effort;
+  const dynamics = muscles.dynamics;
+  const width = 6 * bearing.length;
+  const g = dynamics.root.gravity;
+  const weight = Math.sqrt(g[3]! * g[3]! + g[4]! * g[4]! + g[5]! * g[5]!);
+  const k = weight / strong;
+  const r = effort.count++;
+  const axis = dynamics.axis(i);
+  const pivot = dynamics.pivot(i);
   t0[r] = k * inverseTorque(dynamics, b.root, accel, muscles.channels.length, i);
   for (let s = 0; s < bearing.length; s++) {
-    const limb = bearing[s]!, at = r * width + 6 * s;
+    const limb = bearing[s]!;
+    const at = r * width + 6 * s;
     if (!limb.memory.channels.includes(i) && !limb.stem.includes(i)) {
       C.fill(0, at, at + 6);
       continue;
     }
-    // The wrench's carry along the freedom (`carried`): (axis x (x - pivot)) . force + axis . moment.
-    const x = patchPlace(limb.work.patch!), d0 = x.x - pivot[0], d1 = x.y - pivot[1], d2 = x.z - pivot[2];
+    // The wrench's carry along the freedom (`groundTorque`): (axis x (x - pivot)) . force + axis . moment.
+    const x = patchPlace(limb.work.patch!);
+    const d0 = x.x - pivot[0];
+    const d1 = x.y - pivot[1];
+    const d2 = x.z - pivot[2];
     C[at] = k * (axis[1] * d2 - axis[2] * d1);
     C[at + 1] = k * (axis[2] * d0 - axis[0] * d2);
     C[at + 2] = k * (axis[0] * d1 - axis[1] * d0);
@@ -485,7 +564,8 @@ function effortRow(b: Bearing, muscles: MuscleReading, accel: Float64Array, bear
  * the assist gives of the rest. With none bearing, the one no wrench makes.
  */
 function limitToPatches(b: Bearing, p0: readonly [number, number, number], lever: number): void {
-  const { assist, root, shortfall, helped } = b, { at, force, moment, missed, P, w0, W, given } = b.scratch;
+  const { assist, root, shortfall, helped } = b;
+  const { at, force, moment, missed, P, w0, W, given } = b.scratch;
   const bearing = bearingLimbs(b);
   for (let r = 0; r < 6; r++) {
     let sum = 0;
@@ -507,8 +587,12 @@ function limitToPatches(b: Bearing, p0: readonly [number, number, number], lever
       missed.moment.addInPlace(helped.moment);
     }
     if (missed.force.lengthSquared() + missed.moment.lengthSquared() > 1e-12) {
-      given[0] = W[0]! + missed.moment.x - w0[0]!; given[1] = W[1]! + missed.moment.y - w0[1]!; given[2] = W[2]! + missed.moment.z - w0[2]!;
-      given[3] = W[3]! + missed.force.x - w0[3]!; given[4] = W[4]! + missed.force.y - w0[4]!; given[5] = W[5]! + missed.force.z - w0[5]!;
+      given[0] = W[0]! + missed.moment.x - w0[0]!;
+      given[1] = W[1]! + missed.moment.y - w0[1]!;
+      given[2] = W[2]! + missed.moment.z - w0[2]!;
+      given[3] = W[3]! + missed.force.x - w0[3]!;
+      given[4] = W[4]! + missed.force.y - w0[4]!;
+      given[5] = W[5]! + missed.force.z - w0[5]!;
       solveLinearTo(b.scratch.linear, P, given, 6, root);
     }
   } else {
@@ -531,7 +615,11 @@ function limitToPatches(b: Bearing, p0: readonly [number, number, number], lever
  */
 export function carryRoot(b: Bearing, muscles: MuscleReading, work: ServoWork,
   aim: { readonly spin: Vector3; readonly centre: Vector3 }, lever: number): Float64Array {
-  const dynamics = muscles.dynamics, R = dynamics.root, p0 = R.centre, n = muscles.channels.length, { scratch } = b;
+  const dynamics = muscles.dynamics;
+  const R = dynamics.root;
+  const p0 = R.centre;
+  const n = muscles.channels.length;
+  const { scratch } = b;
   if (scratch.inLimb.length !== n) scratch.inLimb = new Uint8Array(n);
   const inLimb = scratch.inLimb.fill(0);
   for (let l = 0; l < b.limbs.length; l++) {
@@ -543,13 +631,17 @@ export function carryRoot(b: Bearing, muscles: MuscleReading, work: ServoWork,
   // The root's rows, W = P a_root + w0: the limbs' freedoms as their tasks have them, those held
   // at a torque as it moves them, and the rest at the servo's asks.
   rootRows(b, R);
-  heldFreedoms(b, inLimb, dynamics, work);
+  fixedFreedoms(b, inLimb, dynamics, work);
   const { w0 } = scratch;
-  for (let i = 0; i < n; i++) if (!inLimb[i] && !(work.fixed[i])) for (let r = 0; r < 6; r++) w0[r] = w0[r]! + R.coupling[r]![i]! * work.accel[i]!;
+  for (let i = 0; i < n; i++) {
+    if (inLimb[i] || work.fixed[i]) continue;
+    for (let r = 0; r < 6; r++) w0[r] = w0[r]! + R.coupling[r]![i]! * work.accel[i]!;
+  }
   const root = rootAim(b, aim, R);
   limitToPatches(b, p0, lever);
   for (let l = 0; l < b.limbs.length; l++) {
-    const { task } = b.limbs[l]!, { y0, Y } = scratch.solves[l]!;
+    const { task } = b.limbs[l]!;
+    const { y0, Y } = scratch.solves[l]!;
     if (!task.on) continue;
     for (let k = 0; k < b.limbs[l]!.memory.channels.length; k++) {
       let sum = 0;
@@ -591,9 +683,13 @@ export function limbMotion(b: Bearing, work: ServoWork, moved: Uint8Array): void
  * `accel` is every freedom's acceleration, which this limb's are written into, with its task's.
  */
 function boundFree(limb: Limb, solve: LimbSolve, muscles: MuscleReading, accel: Float64Array, root: Float64Array): void {
-  const { task } = limb, dynamics = muscles.dynamics, R = dynamics.root, n = muscles.channels.length;
+  const { task } = limb;
+  const dynamics = muscles.dynamics;
+  const R = dynamics.root;
+  const n = muscles.channels.length;
   const { mass, gravity: weight, bias } = dynamics;
-  const channels = limb.memory.channels, m = channels.length;
+  const channels = limb.memory.channels;
+  const m = channels.length;
   const { rest: still, M, asked, lo, hi } = solve;
   // Each freedom's torque with the limb's own accelerations at zero, and the limb's mass matrix.
   for (let a = 0; a < m; a++) {
@@ -612,7 +708,10 @@ function boundFree(limb: Limb, solve: LimbSolve, muscles: MuscleReading, accel: 
     lo[a] = -muscles.strength(channels[a]!, -1);
     hi[a] = muscles.strength(channels[a]!, 1);
   }
-  for (let a = 0; a < m; a++) if (!(asked[a]! >= lo[a]! && asked[a]! <= hi[a]!)) { within = false; break; }
+  for (let a = 0; a < m; a++) if (!(asked[a]! >= lo[a]! && asked[a]! <= hi[a]!)) {
+    within = false;
+    break;
+  }
   if (within) return;
   // The limb's task missed, weighed: its point's acceleration, and its segment's turn's at its
   // reach, for a torque's miss through M^-1 (`inverse` by columns: column c at c m).
@@ -666,17 +765,26 @@ function inverseTorque(dynamics: BodyDynamics, root: Float64Array, accel: Float6
 }
 
 /** The ground's wrench on `limb` (`share`, at its patch), carried along freedom `i`'s motion. */
-export function carried(dynamics: BodyDynamics, i: number, limb: Limb, share: { readonly force: Vector3; readonly moment: Vector3 }): number {
-  const m = dynamics.axis(i), p = dynamics.pivot(i), x = patchPlace(limb.work.patch!);
-  const d0 = x.x - p[0], d1 = x.y - p[1], d2 = x.z - p[2];
-  const s0 = m[1] * d2 - m[2] * d1, s1 = m[2] * d0 - m[0] * d2, s2 = m[0] * d1 - m[1] * d0;
+export function groundTorque(
+  dynamics: BodyDynamics, i: number, limb: Limb, share: { readonly force: Vector3; readonly moment: Vector3 },
+): number {
+  const m = dynamics.axis(i);
+  const p = dynamics.pivot(i);
+  const x = patchPlace(limb.work.patch!);
+  const d0 = x.x - p[0];
+  const d1 = x.y - p[1];
+  const d2 = x.z - p[2];
+  const s0 = m[1] * d2 - m[2] * d1;
+  const s1 = m[2] * d0 - m[0] * d2;
+  const s2 = m[0] * d1 - m[1] * d0;
   return m[0] * share.moment.x + m[1] * share.moment.y + m[2] * share.moment.z
     + s0 * share.force.x + s1 * share.force.y + s2 * share.force.z;
 }
 
 /** Freedom `i` given `torque` as a torque source. */
 export function give(muscles: MuscleReading, command: MuscleCommand, i: number, torque: number): void {
-  const sense = torque >= 0 ? 1 : -1, strength = muscles.strength(i, sense);
+  const sense = torque >= 0 ? 1 : -1;
+  const strength = muscles.strength(i, sense);
   command.velocity[i] = sense * Infinity;
   command.activation[i] = strength > 0 ? Math.min(1, Math.abs(torque) / strength) : 0;
 }
@@ -688,8 +796,10 @@ export function give(muscles: MuscleReading, command: MuscleCommand, i: number, 
  * the share of every bearing limb that hangs from them.
  */
 function limbTorques(b: Bearing, muscles: MuscleReading, command: MuscleCommand, accel: Float64Array, bearing: readonly Limb[]): void {
-  const { root, limbs } = b, { shares } = b.scratch;
-  const dynamics = muscles.dynamics, n = muscles.channels.length;
+  const { root, limbs } = b;
+  const { shares } = b.scratch;
+  const dynamics = muscles.dynamics;
+  const n = muscles.channels.length;
   let bearingAt = 0;
   for (const limb of limbs) {
     const { task } = limb;
@@ -699,7 +809,7 @@ function limbTorques(b: Bearing, muscles: MuscleReading, command: MuscleCommand,
     for (let k = 0; k < channels.length; k++) {
       const i = channels[k]!;
       let torque = inverseTorque(dynamics, root, accel, n, i);
-      if (share) torque -= carried(dynamics, i, limb, share);
+      if (share) torque -= groundTorque(dynamics, i, limb, share);
       give(muscles, command, i, torque);
     }
   }
@@ -709,7 +819,9 @@ function limbTorques(b: Bearing, muscles: MuscleReading, command: MuscleCommand,
     for (const i of limbs[l]!.stem) {
       if (stemmedBefore(limbs, l, i)) continue;
       let torque = inverseTorque(dynamics, root, accel, n, i);
-      for (let k = 0; k < bearing.length; k++) if (bearing[k]!.stem.includes(i)) torque -= carried(dynamics, i, bearing[k]!, shares[k]!);
+      for (let k = 0; k < bearing.length; k++) {
+        if (bearing[k]!.stem.includes(i)) torque -= groundTorque(dynamics, i, bearing[k]!, shares[k]!);
+      }
       give(muscles, command, i, torque);
     }
   }
@@ -727,9 +839,13 @@ function stemmedBefore(limbs: readonly Limb[], l: number, i: number): boolean {
  * patch's share of the ground's wrench. `bounded` keeps a free limb within its muscles' strength
  * (`boundFree`).
  */
-export function bearLimbs(b: Bearing, muscles: MuscleReading, control: BodyControl, work: ServoWork, lever: number, bounded: boolean): void {
-  const { assist, limbs, held, helped, root } = b, { at, force, moment, W, solves } = b.scratch;
-  const R = muscles.dynamics.root, n = muscles.channels.length;
+export function bearLimbs(
+  b: Bearing, muscles: MuscleReading, control: BodyControl, work: ServoWork, lever: number, bounded: boolean,
+): void {
+  const { assist, limbs, held, helped, root } = b;
+  const { at, force, moment, W, solves } = b.scratch;
+  const R = muscles.dynamics.root;
+  const n = muscles.channels.length;
   // Every freedom's acceleration: the limbs' from their tasks, the rest as the servo left them:
   // a stem's as it was asked (`limbMotion` marks it moved), the others' as solved.
   const accel = work.accel;
@@ -756,10 +872,16 @@ export function bearLimbs(b: Bearing, muscles: MuscleReading, control: BodyContr
     force.set(W[3]!, W[4]!, W[5]!);
     moment.set(W[0]!, W[1]!, W[2]!);
     // The ground is asked for the wrench less what the assist gives.
-    if (assist?.on) { force.subtractInPlace(helped.force); moment.subtractInPlace(helped.moment); }
+    if (assist?.on) {
+      force.subtractInPlace(helped.force);
+      moment.subtractInPlace(helped.moment);
+    }
     at.set(R.centre[0], R.centre[1], R.centre[2]);
     shareAmong(b, bearing, at, force, moment, lever, b.scratch.effort ? weighEffort(b, muscles, accel, bearing) : undefined);
   }
   limbTorques(b, muscles, control.muscles, accel, bearing);
-  if (assist?.on) { control.assist.force.copyFrom(helped.force); control.assist.moment.copyFrom(helped.moment); }
+  if (assist?.on) {
+    control.assist.force.copyFrom(helped.force);
+    control.assist.moment.copyFrom(helped.moment);
+  }
 }

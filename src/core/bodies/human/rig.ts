@@ -18,7 +18,10 @@ export const HUMAN_MODELS: readonly HumanModel[] = Object.freeze(["man", "woman"
 /** Whether `model` is a human's (`HUMAN_MODELS`). */
 export const isHumanModel = (model: string): model is HumanModel => (HUMAN_MODELS as readonly string[]).includes(model);
 
-interface RigBone { readonly head: readonly number[]; readonly tail: readonly number[] }
+interface RigBone {
+  readonly head: readonly number[];
+  readonly tail: readonly number[];
+}
 interface Rig { readonly bones: Readonly<Record<string, RigBone>> }
 
 const RIGS: Readonly<Record<HumanModel, { readonly rig: Rig; readonly source: SourceKey }>> = Object.freeze({
@@ -43,7 +46,12 @@ export function rigPoint(model: HumanModel, bone: string, end: "head" | "tail"):
     const { rig, source } = RIGS[model];
     const found = rig.bones[bone]?.[end];
     if (!found) throw new Error(`${model} has no bone ${bone}`);
-    point = derive("m", "Blender to the body frame", [sourced(vec3(found), "m", source, `/bones/${bone}/${end}`)], ([x, y, z]) => fromBlender(x, y, z));
+    point = derive(
+      "m",
+      "Blender to the body frame",
+      [sourced(vec3(found), "m", source, `/bones/${bone}/${end}`)],
+      ([x, y, z]) => fromBlender(x, y, z),
+    );
     cache.set(key, point);
   }
   return point;

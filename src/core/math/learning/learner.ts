@@ -27,8 +27,15 @@ export interface Learner {
   readonly trained: boolean;
 }
 
-/** A learner of `inputs` readings deciding every `interval` s that has asked nothing, running or not, its part's network `trained` or not. */
-export function learnerOf(inputs: number, interval: number, { running, trained }: { readonly running: boolean; readonly trained: boolean }): Learner {
+/**
+ * A learner of `inputs` readings deciding every `interval` s that has asked nothing, running or
+ * not, its part's network `trained` or not.
+ */
+export function learnerOf(
+  inputs: number,
+  interval: number,
+  { running, trained }: { readonly running: boolean; readonly trained: boolean },
+): Learner {
   if (!(interval > 0) || !Number.isFinite(interval)) throw new Error("a learner's decision interval is finite and positive");
   return { inputs: new Array<number>(inputs).fill(0), outputs: [], interval, decisions: 0, answered: 0, due: 0, running, trained };
 }
@@ -41,12 +48,16 @@ export const pending = (learner: Learner): boolean => learner.answered !== learn
 
 /** Its runs begin: its next step decides, and it holds no answer until its first request is answered. */
 export function start(learner: Learner): void {
-  learner.running = true; learner.due = 0; learner.answered = learner.decisions; learner.outputs.length = 0;
+  learner.running = true;
+  learner.due = 0;
+  learner.answered = learner.decisions;
+  learner.outputs.length = 0;
 }
 
 /** Its run ends: it asks nothing more; a pending request is dropped. */
 export function stop(learner: Learner): void {
-  learner.running = false; learner.answered = learner.decisions;
+  learner.running = false;
+  learner.answered = learner.decisions;
 }
 
 /** Its schedule begins again, keeping its answer: its next step decides. */
@@ -59,7 +70,10 @@ export function restart(learner: Learner): void {
  * step decides. While the learner runs a decision is a request, whose `inputs` the caller writes now.
  */
 export function ask(learner: Learner, dt: number): boolean {
-  if (learner.due > 0) { learner.due--; return false; }
+  if (learner.due > 0) {
+    learner.due--;
+    return false;
+  }
   learner.due = decisionSteps(learner, dt) - 1;
   if (learner.running) learner.decisions++;
   return true;

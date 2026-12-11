@@ -74,7 +74,11 @@ function dof(joint: string, f: Freedom, strength: Strength, speed: Speed): DofSp
 }
 
 type Axis = "x" | "y" | "z";
-interface Frame { readonly x: Quantity<Vec3>; readonly y: Quantity<Vec3>; readonly z: Quantity<Vec3> }
+interface Frame {
+  readonly x: Quantity<Vec3>;
+  readonly y: Quantity<Vec3>;
+  readonly z: Quantity<Vec3>;
+}
 
 /** A segment's frame axes (`segmentFrame`), each a quantity resting on the segment's ends. */
 function frame(segment: SegmentSpec): Frame {
@@ -107,8 +111,14 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
   const joint = (name: string, parent: string, child: string, centre: Quantity<Vec3>, freedoms: readonly Freedom[]): JointSpec =>
     ({ name, parent, child, centre, dofs: freedoms.map((f) => dof(name, f, strength, speed)) });
 
-  const head = get("head"), upperTrunk = get("upperTrunk"), middleTrunk = get("middleTrunk"), lowerTrunk = get("lowerTrunk");
-  const H = frame(head), U = frame(upperTrunk), M = frame(middleTrunk), L = frame(lowerTrunk);
+  const head = get("head");
+  const upperTrunk = get("upperTrunk");
+  const middleTrunk = get("middleTrunk");
+  const lowerTrunk = get("lowerTrunk");
+  const H = frame(head);
+  const U = frame(upperTrunk);
+  const M = frame(middleTrunk);
+  const L = frame(lowerTrunk);
 
   const spine = (name: string, parent: SegmentSpec, child: SegmentSpec, C: Frame, rows: {
     flexion: RangeRow; extension: RangeRow; right: RangeRow; left: RangeRow; turnRight: RangeRow; turnLeft: RangeRow;
@@ -117,8 +127,14 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
       reach: [rom(rows.flexion), rom(rows.extension)], exertions: ["trunkFlexion", "trunkExtension"] },
     { positive: "lateral flexion right", negative: "lateral flexion left", axis: C.z, bind: neutral(`${name} lateral flexion`),
       reach: [rom(rows.right), rom(rows.left)], exertions: ["trunkLateralFlexionRight", "trunkLateralFlexionLeft"] },
-    { positive: "rotation right", negative: "rotation left", axis: negated(C.y, `${child.name}'s frame y`), bind: neutral(`${name} rotation`),
-      reach: [rom(rows.turnRight), rom(rows.turnLeft)], exertions: ["trunkRotationRight", "trunkRotationLeft"] },
+    {
+      positive: "rotation right",
+      negative: "rotation left",
+      axis: negated(C.y, `${child.name}'s frame y`),
+      bind: neutral(`${name} rotation`),
+      reach: [rom(rows.turnRight), rom(rows.turnLeft)],
+      exertions: ["trunkRotationRight", "trunkRotationLeft"],
+    },
   ]);
 
   const joints: JointSpec[] = [
@@ -133,17 +149,35 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
     ]),
     spine("thoracic", middleTrunk, upperTrunk, U, { flexion: "thoracicFlexion", extension: "thoracicExtension",
       right: "thoracicLateralFlexion", left: "thoracicLateralFlexion", turnRight: "thoracicRotation", turnLeft: "thoracicRotation" }),
-    spine("lumbar", lowerTrunk, middleTrunk, M, { flexion: "lumbarFlexion", extension: "lumbarExtension",
-      right: "lumbarLateralFlexionRight", left: "lumbarLateralFlexionLeft", turnRight: "lumbarRotationRight", turnLeft: "lumbarRotationLeft" }),
+    spine("lumbar", lowerTrunk, middleTrunk, M, {
+      flexion: "lumbarFlexion",
+      extension: "lumbarExtension",
+      right: "lumbarLateralFlexionRight",
+      left: "lumbarLateralFlexionLeft",
+      turnRight: "lumbarRotationRight",
+      turnLeft: "lumbarRotationLeft",
+    }),
   ];
 
   for (const side of SIDES) {
     const s = sign(side);
-    const upperArm = get(segmentName("upperArm", side)), forearm = get(segmentName("forearm", side)), hand = get(segmentName("hand", side));
-    const thigh = get(segmentName("thigh", side)), shank = get(segmentName("shank", side)), foot = get(segmentName("foot", side));
-    const A = frame(upperArm), F = frame(forearm), Th = frame(thigh), S = frame(shank), Fo = frame(foot);
-    const dorsiflexed = derive("rad", "dorsiflexion in the reference pose: the foot's upward normal from the shank's upward line, about the foot's -x",
-      [Fo.x, S.y, Fo.z], (x, y, z) => angleAbout(scale(x, -1), scale(y, -1), scale(z, -1)));
+    const upperArm = get(segmentName("upperArm", side));
+    const forearm = get(segmentName("forearm", side));
+    const hand = get(segmentName("hand", side));
+    const thigh = get(segmentName("thigh", side));
+    const shank = get(segmentName("shank", side));
+    const foot = get(segmentName("foot", side));
+    const A = frame(upperArm);
+    const F = frame(forearm);
+    const Th = frame(thigh);
+    const S = frame(shank);
+    const Fo = frame(foot);
+    const dorsiflexed = derive(
+      "rad",
+      "dorsiflexion in the reference pose: the foot's upward normal from the shank's upward line, about the foot's -x",
+      [Fo.x, S.y, Fo.z],
+      (x, y, z) => angleAbout(scale(x, -1), scale(y, -1), scale(z, -1)),
+    );
     const handRight = hand.right;
     if (!handRight) throw new Error(`${model}'s ${hand.name} has no right of its own`);
 
@@ -159,17 +193,39 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
     joints.push(
       joint(`shoulder.${side}`, upperTrunk.name, upperArm.name, upperArm.proximal, [
         { positive: "flexion", negative: "extension", axis: negated(A.x, "the upper arm's frame x"),
-          bind: derive("rad", "shoulder flexion in the reference pose: the upper arm's line from the trunk's downward line, about the trunk's -x",
-            [U.x, U.y, upperArm.proximal, upperArm.distal], (x, y, p, d) => angleAbout(scale(x, -1), y, sub(d, p))),
+          bind: derive(
+            "rad",
+            "shoulder flexion in the reference pose: the upper arm's line from the trunk's downward line, about the trunk's -x",
+            [U.x, U.y, upperArm.proximal, upperArm.distal],
+            (x, y, p, d) => angleAbout(scale(x, -1), y, sub(d, p)),
+          ),
           reach: [rom("shoulderFlexion"), rom("shoulderExtension")], exertions: ["shoulderFlexion", "shoulderExtension"] },
         { positive: "abduction", negative: "adduction", axis: mirrored(negated(A.z, "the upper arm's frame z"), "the upper arm's -z", side),
-          bind: derive("rad", `shoulder abduction in the reference pose: the upper arm's line from the trunk's downward line, about the trunk's -z mirrored for the ${side} side`,
-            [U.z, U.y, upperArm.proximal, upperArm.distal], (z, y, p, d) => angleAbout(scale(z, -s), y, sub(d, p))),
-          reach: [rom("shoulderAbduction"), sourced(0, "deg", "reference-pose-assumptions", "shoulder adduction beyond the anatomical position: none, the trunk is in the way")],
+          bind: derive(
+            "rad",
+            "shoulder abduction in the reference pose: the upper arm's line from the trunk's downward line, "
+              + `about the trunk's -z mirrored for the ${side} side`,
+            [U.z, U.y, upperArm.proximal, upperArm.distal],
+            (z, y, p, d) => angleAbout(scale(z, -s), y, sub(d, p)),
+          ),
+          reach: [
+            rom("shoulderAbduction"),
+            sourced(
+              0,
+              "deg",
+              "reference-pose-assumptions",
+              "shoulder adduction beyond the anatomical position: none, the trunk is in the way",
+            ),
+          ],
           exertions: ["shoulderAbduction", "shoulderAdduction"] },
         { positive: "internal rotation", negative: "external rotation", axis: mirrored(A.y, "the upper arm's frame y", side),
-          bind: derive("rad", `shoulder internal rotation in the reference pose: the elbow's axis from the upper arm's -x, about its y mirrored for the ${side} side`,
-            [A.x, A.y, elbowAxis], (x, y, e) => angleAbout(scale(y, s), scale(x, -1), e)),
+          bind: derive(
+            "rad",
+            "shoulder internal rotation in the reference pose: the elbow's axis from the upper arm's -x, "
+              + `about its y mirrored for the ${side} side`,
+            [A.x, A.y, elbowAxis],
+            (x, y, e) => angleAbout(scale(y, s), scale(x, -1), e),
+          ),
           reach: [rom("shoulderInternalRotation"), rom("shoulderExternalRotation")],
           exertions: ["shoulderInternalRotation", "shoulderExternalRotation"] },
       ]),
@@ -185,17 +241,28 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
           bind: derive("rad", "wrist flexion in the reference pose: the third metacarpal's line from the forearm's, about the wrist's -x",
             [across, F.y, wrist, knuckle], (x, y, w, k) => angleAbout(scale(x, -1), y, sub(k, w))),
           reach: [rom("wristFlexion"), rom("wristExtension")], exertions: ["wristFlexion", "wristExtension"] },
-        { positive: "radial deviation", negative: "ulnar deviation", axis: mirrored(negated(palmar, "the wrist's z"), "the wrist's -z", side),
-          bind: derive("rad", `radial deviation in the reference pose: the third metacarpal's line from the forearm's, about the wrist's -z mirrored for the ${side} side`,
-            [palmar, F.y, wrist, knuckle], (z, y, w, k) => angleAbout(scale(z, -s), y, sub(k, w))),
+        { positive: "radial deviation", negative: "ulnar deviation",
+          axis: mirrored(negated(palmar, "the wrist's z"), "the wrist's -z", side),
+          bind: derive(
+            "rad",
+            "radial deviation in the reference pose: the third metacarpal's line from the forearm's, "
+              + `about the wrist's -z mirrored for the ${side} side`,
+            [palmar, F.y, wrist, knuckle],
+            (z, y, w, k) => angleAbout(scale(z, -s), y, sub(k, w)),
+          ),
           reach: [rom("wristRadialDeviation", side), rom("wristUlnarDeviation", side)],
           exertions: ["wristRadialDeviation", "wristUlnarDeviation"] },
         { positive: "pronation", negative: "supination", axis: mirrored(F.y, "the forearm's frame y", side),
           // The goniometer's zero is the thumb up with the elbow bent: the hand's right along the
           // way the elbow's flexion carries the wrist, mirrored, since a left hand's right is its
           // little finger's side.
-          bind: derive("rad", `pronation in the reference pose: the hand's right from the way elbow flexion carries the wrist, about the forearm's line, mirrored for the ${side} side`,
-            [F.y, elbowAxis, handRight], (y, e, r) => angleAbout(scale(y, s), scale(cross(e, y), s), r)),
+          bind: derive(
+            "rad",
+            "pronation in the reference pose: the hand's right from the way elbow flexion carries the wrist, "
+              + `about the forearm's line, mirrored for the ${side} side`,
+            [F.y, elbowAxis, handRight],
+            (y, e, r) => angleAbout(scale(y, s), scale(cross(e, y), s), r),
+          ),
           reach: [rom("forearmPronation"), rom("forearmSupination")], exertions: ["forearmPronation", "forearmSupination"] },
       ]),
       joint(`hip.${side}`, lowerTrunk.name, thigh.name, thigh.proximal, [
@@ -204,8 +271,13 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
             [L.x, L.y, thigh.proximal, thigh.distal], (x, y, p, d) => angleAbout(scale(x, -1), y, sub(d, p))),
           reach: [rom("hipFlexion"), rom("hipExtension")], exertions: ["hipFlexion", "hipExtension"] },
         { positive: "abduction", negative: "adduction", axis: mirrored(negated(Th.z, "the thigh's frame z"), "the thigh's -z", side),
-          bind: derive("rad", `hip abduction in the reference pose: the thigh's line from the pelvis's downward line, about the pelvis's -z mirrored for the ${side} side`,
-            [L.z, L.y, thigh.proximal, thigh.distal], (z, y, p, d) => angleAbout(scale(z, -s), y, sub(d, p))),
+          bind: derive(
+            "rad",
+            "hip abduction in the reference pose: the thigh's line from the pelvis's downward line, "
+              + `about the pelvis's -z mirrored for the ${side} side`,
+            [L.z, L.y, thigh.proximal, thigh.distal],
+            (z, y, p, d) => angleAbout(scale(z, -s), y, sub(d, p)),
+          ),
           reach: [rom("hipAbduction"), rom("hipAdduction")], exertions: ["hipAbduction", "hipAdduction"] },
         { positive: "internal rotation", negative: "external rotation", axis: mirrored(Th.y, "the thigh's frame y", side),
           bind: neutral("hip rotation"),
@@ -220,8 +292,18 @@ export function humanJoints(figure: HumanFigure, segments: readonly SegmentSpec[
       ]),
       joint(`ankle.${side}`, shank.name, foot.name, shank.distal, [
         { positive: "dorsiflexion", negative: "plantar flexion", axis: negated(Fo.x, "the foot's frame x"), bind: dorsiflexed,
-          reach: [foot.toes ? derive("rad", "the toed stop past the reference pose, from the anatomical position", [TOED_DORSIFLEXION, dorsiflexed], (stop, b) => stop + b)
-            : rom("ankleDorsiflexion"), rom("anklePlantarflexion")], exertions: ["ankleDorsiflexion", "anklePlantarflexion"] },
+          reach: [
+            foot.toes
+              ? derive(
+                "rad",
+                "the toed stop past the reference pose, from the anatomical position",
+                [TOED_DORSIFLEXION, dorsiflexed],
+                (stop, b) => stop + b,
+              )
+              : rom("ankleDorsiflexion"),
+            rom("anklePlantarflexion"),
+          ],
+          exertions: ["ankleDorsiflexion", "anklePlantarflexion"] },
         { positive: "inversion", negative: "eversion", axis: mirrored(negated(Fo.y, "the foot's frame y"), "the foot's -y", side),
           bind: neutral("foot roll"),
           reach: [rom("footInversion"), rom("footEversion")], exertions: ["footInversion", "footEversion"] },

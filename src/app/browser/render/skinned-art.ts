@@ -30,8 +30,18 @@ interface SkinnedLook {
 
 /** **Each skinned creature's art**; its source, licence and rebuild in `docs/art/rat.md` and `docs/art/reptile.md`. */
 export const SKINNED_LOOKS = Object.freeze({
-  rat: { model: "rat/rat.glb", colour: "rat/street_rat_diff_1k.jpg", normal: "rat/street_rat_nor_gl_1k.jpg", packed: "rat/street_rat_arm_1k.jpg" },
-  reptile: { model: "reptile/reptile.glb", colour: "reptile/grass_lizard_diff_1k.jpg", normal: "reptile/grass_lizard_nor_gl_1k.jpg", roughness: .55 },
+  rat: {
+    model: "rat/rat.glb",
+    colour: "rat/street_rat_diff_1k.jpg",
+    normal: "rat/street_rat_nor_gl_1k.jpg",
+    packed: "rat/street_rat_arm_1k.jpg",
+  },
+  reptile: {
+    model: "reptile/reptile.glb",
+    colour: "reptile/grass_lizard_diff_1k.jpg",
+    normal: "reptile/grass_lizard_nor_gl_1k.jpg",
+    roughness: .55,
+  },
 } satisfies Record<string, SkinnedLook>);
 
 /** A skinned creature's mesh: its vertices in the body frame at the reference pose, and up to four segments' weights on each. */
@@ -48,16 +58,25 @@ interface SkinnedArt {
   readonly art: ArtAssets;
 }
 
+/** A GLB mesh's primitive: the accessors of its attributes and of its indices. */
+interface Primitive {
+  attributes: { POSITION: number; NORMAL: number; TEXCOORD_0: number; JOINTS_0: number; WEIGHTS_0: number };
+  indices: number;
+}
+
 interface Asset {
   nodes: { name: string }[];
   skins: { joints: number[] }[];
-  meshes: { primitives: { attributes: { POSITION: number; NORMAL: number; TEXCOORD_0: number; JOINTS_0: number; WEIGHTS_0: number }; indices: number }[] }[];
+  meshes: { primitives: Primitive[] }[];
 }
 
 /** A skinned creature's art from its GLB's bytes. */
 async function parseSkinnedArt(buffer: ArrayBuffer, look: SkinnedLook, art: ArtAssets): Promise<SkinnedArt> {
-  const glb = await readGlb<Asset>(buffer, look.model), { json } = glb;
-  if (json.meshes.length !== 1 || json.meshes[0]!.primitives.length !== 1 || json.skins.length !== 1) throw new Error(`${look.model} is not one skinned primitive`);
+  const glb = await readGlb<Asset>(buffer, look.model);
+  const { json } = glb;
+  if (json.meshes.length !== 1 || json.meshes[0]!.primitives.length !== 1 || json.skins.length !== 1) {
+    throw new Error(`${look.model} is not one skinned primitive`);
+  }
   const { attributes, indices } = json.meshes[0]!.primitives[0]!;
   return {
     look, positions: glb.floats(attributes.POSITION), normals: glb.floats(attributes.NORMAL), uvs: glb.floats(attributes.TEXCOORD_0),
@@ -86,14 +105,16 @@ export function loadSkinnedArt(look: SkinnedLook): Promise<SkinnedArt> {
  * **A skinned creature as the world sees it**: one mesh skinned to the body's segments. Each bone
  * follows its segment: at the reference pose the mesh is the art as authored, and every bone is its
  * segment's achieved transform after its reference frame, so the surface bends at the joints instead
- * of parting, and opens where a part is cut off (`skinApart`). It reads the segments' transforms and nothing else, owns no collision and decides nothing.
+ * of parting, and opens where a part is cut off (`skinApart`). It reads the segments' transforms
+ * and nothing else, owns no collision and decides nothing.
  *
  * The GLB is read without a glTF loader (`readGlb`): one primitive whose bones are named by the segments, each at the
  * body frame's origin with an identity inverse bind, so before each render a bone is set to its segment's reference
  * frame inverted (`skinReference`) times the segment's achieved transform.
  */
 export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene): SkinView {
-  const prefix = `${built.spec.model}.skin.`, { look } = art;
+  const prefix = `${built.spec.model}.skin.`;
+  const { look } = art;
   const texture = (id: string, holds: "colour" | "data") => {
     const map = new Texture(art.art.texture(id), scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
     map.gammaSpace = holds === "colour";
@@ -138,20 +159,20 @@ export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene)
   const rows = art.bones.map((name, index) => {
     const segment = built.segments.get(name);
     if (!segment) throw new Error(`${built.spec.model} has no segment ${name} for ${look.model}'s bone`);
-    return { bone: new Bone(name, skeleton, null, Matrix.Identity(), null, null, index), segment, held: skinReference(built, name) };
+    return { bone: new Bone(name, skeleton, null, Matrix.Identity(), null, null, index), segment, onSegment: skinReference(built, name) };
   });
   mesh.skeleton = skeleton;
   mesh.numBoneInfluencers = 4;
   const part = skinApart(mesh, built, art.bones);
 
-  const carried = new Matrix();
+  const segmentPose = new Matrix();
   const update = () => {
     if (!mesh.isEnabled() || !mesh.isVisible) return;
     part();
-    for (const { bone, segment, held } of rows) {
+    for (const { bone, segment, onSegment } of rows) {
       const node = segment.node;
-      Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, carried);
-      held.multiplyToRef(carried, bone.getLocalMatrix());
+      Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, segmentPose);
+      onSegment.multiplyToRef(segmentPose, bone.getLocalMatrix());
       bone.markAsDirty();
     }
   };

@@ -1,7 +1,9 @@
 import type { Quantity, Vec3 } from "../../quantity.ts";
 import { add, cross, dot, normalize, orthogonalTo, scale, sub } from "./vec.ts";
 
-/** An end a body bears its weight on, by its name among its spec's ends (`BodySpec.ends`): a human's `foot.left`, `hand.right`, `shin.left`. */
+/**
+ * An end a body bears its weight on, by its name among its spec's ends (`BodySpec.ends`): a human's `foot.left`, `hand.right`, `shin.left`.
+ */
 export type BearingEnd = string;
 
 /**
@@ -83,7 +85,7 @@ export const standsOn = (end: BearingEndSpec): end is FootLimb | PawLimb => end.
  * an item are made of is `substance`: no rule of a fight reads it, and a sound does
  * (`src/game/audio/cues.ts`).
  *
- * **What a body holds is not its anatomy.** A segment states the body's own numbers; an item held
+ * **What a body holds is not its anatomy.** A segment states the body's own numbers; an item carried
  * in it (`held`) is stated beside it, and the builder makes the two one rigid body
  * (`src/core/bodies/build/rigid.ts`). What reads the anatomy -- the wounds' split, a segment table's
  * check -- reads the segment; what reads the rigid body -- the solver, the dynamics, the centre of
@@ -104,14 +106,14 @@ export interface BodySpec {
   readonly attributes: AttributeSpec;
   /** What its segments are made of, where they meet the world. */
   readonly substance: Substance;
-  /** Items held rigidly in a segment, such as a club in a hand; absent, nothing. */
-  readonly held?: readonly HeldSpec[];
+  /** Items carried rigidly in a segment, such as a club in a hand; absent, nothing. */
+  readonly held?: readonly CarriedSpec[];
   /**
-   * The skills its character holds (`SkillChoices`): each variation of a skill it may use, as
+   * The skills its character has (`SkillChoices`): each variation of a skill it may use, as
    * `skill/variation`. A skill none of whose variations it names, it does not have; absent, none.
    */
   readonly skills?: SkillChoices;
-  /** When the body is down: the rule every fight, page and mind reads it by (`uprightness`, `src/control/ground.ts`). */
+  /** When the body is down: the one rule it is read down by (`uprightness`, `src/control/ground.ts`). */
   readonly down: DownSpec;
   /** Where another body aims at it. */
   readonly marks: Marks;
@@ -167,35 +169,45 @@ interface EffectorSpec {
 export const pawsOf = (spec: BodySpec): readonly PawLimb[] => (spec.ends ?? []).filter((end): end is PawLimb => end.kind === "paw");
 
 /**
- * **A character's skills**: each variation of a skill it holds, as `skill/variation`
- * (`straight-punch/moving`: the skill a part's kind names, the variation one way of it). It may hold
+ * **A character's skills**: each variation of a skill it has, as `skill/variation`
+ * (`straight-punch/moving`: the skill a part's kind names, the variation one way of it). It may have
  * several variations of one skill; each is a skill of its own to its mind.
  */
 export type SkillChoices = readonly string[];
 
-/** Each spec's held variations by skill (`heldVariations`), found once a skill: a spec is immutable. */
-const HELD = new WeakMap<Pick<BodySpec, "skills">, Map<string, readonly string[]>>();
+/** The variations each spec has, by skill (`variationsItHas`), found once a skill: a spec is immutable. */
+const VARIATIONS_IT_HAS = new WeakMap<Pick<BodySpec, "skills">, Map<string, readonly string[]>>();
 
-/** **The variations of `skill` a body of `spec` holds** (`BodySpec.skills`), in its list's order. */
-export function heldVariations(spec: Pick<BodySpec, "skills">, skill: string): readonly string[] {
-  let bySkill = HELD.get(spec);
-  if (!bySkill) HELD.set(spec, bySkill = new Map());
-  let held = bySkill.get(skill);
-  if (!held) bySkill.set(skill, held = Object.freeze((spec.skills ?? []).flatMap((name) => name.startsWith(`${skill}/`) ? [name.slice(skill.length + 1)] : [])));
-  return held;
+/** **The variations of `skill` a body of `spec` has** (`BodySpec.skills`), in its list's order. */
+export function variationsItHas(spec: Pick<BodySpec, "skills">, skill: string): readonly string[] {
+  let bySkill = VARIATIONS_IT_HAS.get(spec);
+  if (!bySkill) VARIATIONS_IT_HAS.set(spec, bySkill = new Map());
+  let variations = bySkill.get(skill);
+  if (!variations) {
+    const named = (spec.skills ?? []).flatMap((name) => name.startsWith(`${skill}/`) ? [name.slice(skill.length + 1)] : []);
+    bySkill.set(skill, variations = Object.freeze(named));
+  }
+  return variations;
 }
 
 /** The skill a `skill/variation` names. */
 const skillOf = (name: string): string => name.slice(0, name.indexOf("/"));
 
 /**
- * **`skills` holding `chosen` in place of their skills' variations**: each skill `chosen` names
- * holds only the variations `chosen` names of it, where `skills` held its first; every other skill
- * as `skills` has it; a skill `skills` holds none of, last.
+ * **`skills` having `chosen` in place of their skills' variations**: each skill `chosen` names
+ * has only the variations `chosen` names of it, where `skills` had its first; every other skill
+ * as `skills` has it; a skill `skills` has none of, last.
  */
 export function withVariations(skills: SkillChoices, chosen: SkillChoices): SkillChoices {
-  const named = new Set(chosen.map(skillOf)), placed = new Set<string>(), out: string[] = [];
-  const place = (skill: string) => { if (!placed.has(skill)) { placed.add(skill); out.push(...chosen.filter((name) => skillOf(name) === skill)); } };
+  const named = new Set(chosen.map(skillOf));
+  const placed = new Set<string>();
+  const out: string[] = [];
+  const place = (skill: string) => {
+    if (!placed.has(skill)) {
+      placed.add(skill);
+      out.push(...chosen.filter((name) => skillOf(name) === skill));
+    }
+  };
   for (const name of skills) if (named.has(skillOf(name))) place(skillOf(name)); else out.push(name);
   for (const name of chosen) place(skillOf(name));
   return Object.freeze(out);
@@ -205,12 +217,12 @@ export function withVariations(skills: SkillChoices, chosen: SkillChoices): Skil
 export type Substance = "flesh" | "bone" | "wood" | "metal" | "stone";
 
 /**
- * **An item held rigidly in a segment**, as a club is in a closed hand: it moves with the segment
+ * **An item carried rigidly in a segment**, as a club is in a closed hand: it moves with the segment
  * as one rigid body. `origin`, `along` and `across` place the item's frame in the body frame, in
  * the reference pose, as a segment's ends and right place its frame (`segmentFrame`): y along
  * `along`, x `across` made square to it, z = x cross y.
  */
-export interface HeldSpec {
+export interface CarriedSpec {
   /** The segment that holds it. */
   readonly segment: string;
   readonly item: ItemSpec;
@@ -221,7 +233,7 @@ export interface HeldSpec {
 
 /**
  * **A rigid item, in its own frame**: metres, with its origin and axes its own, such as a club's
- * butt with y up its haft. Held (`HeldSpec`), its frame is placed in the body frame.
+ * butt with y up its haft. Carried (`CarriedSpec`), its frame is placed in the body frame.
  */
 export interface ItemSpec {
   readonly name: string;
@@ -364,7 +376,9 @@ export function segmentOf(spec: BodySpec, name: string): SegmentSpec | undefined
   let named = SEGMENTS.get(spec);
   if (!named) {
     const found = new Map<string, SegmentSpec>();
-    for (let i = 0; i < spec.segments.length; i++) if (!found.has(spec.segments[i]!.name)) found.set(spec.segments[i]!.name, spec.segments[i]!);
+    for (let i = 0; i < spec.segments.length; i++) {
+      if (!found.has(spec.segments[i]!.name)) found.set(spec.segments[i]!.name, spec.segments[i]!);
+    }
     SEGMENTS.set(spec, named = found);
   }
   return named.get(name);
@@ -383,9 +397,11 @@ export function bellyOf(spec: BodySpec): Vec3 {
   let belly = BELLIES.get(spec);
   if (!belly) {
     const carried = new Set(spec.joints.map((joint) => joint.child));
-    const root = spec.segments.find((segment) => !carried.has(segment.name)), high = segmentOf(spec, spec.marks.high);
+    const root = spec.segments.find((segment) => !carried.has(segment.name));
+    const high = segmentOf(spec, spec.marks.high);
     if (!root || !high) throw new Error(`${spec.model} has no root or no ${spec.marks.high} to tell its belly by`);
-    const up = high.centreOfMass.value[1] - root.centreOfMass.value[1], ahead = high.centreOfMass.value[2] - root.centreOfMass.value[2];
+    const up = high.centreOfMass.value[1] - root.centreOfMass.value[1];
+    const ahead = high.centreOfMass.value[2] - root.centreOfMass.value[2];
     // x cross y is z; x cross z is -y.
     const facing: Vec3 = Math.abs(up) >= Math.abs(ahead) ? [0, 0, Math.sign(up)] : [0, -Math.sign(ahead), 0];
     belly = Object.freeze(facing);
@@ -425,16 +441,17 @@ export interface ConfigurationSpec {
   readonly aim?: Readonly<Record<ConfigurationName, string>>;
 }
 
-/** **What `segment` of `spec` holds first** (`heldBy`); none where it holds nothing. */
-export const heldAt = (spec: BodySpec, segment: string): HeldSpec | undefined => spec.held?.find((held) => held.segment === segment);
+/** **What `segment` of `spec` holds first** (`carriedBy`); none where it holds nothing. */
+export const carriedAt = (spec: BodySpec, segment: string): CarriedSpec | undefined =>
+  spec.held?.find((carried) => carried.segment === segment);
 
 /** **What `segment` of `spec` holds** (`BodySpec.held`), in its order. */
-export const heldBy = (spec: BodySpec, segment: string): readonly HeldSpec[] =>
-  (spec.held ?? []).filter((held) => held.segment === segment);
+export const carriedBy = (spec: BodySpec, segment: string): readonly CarriedSpec[] =>
+  (spec.held ?? []).filter((carried) => carried.segment === segment);
 
 /** Equipment retains its compound envelope in its declared holding configuration. */
 export function configurationShapeAt(body: BodySpec, segment: SegmentSpec, configuration: ConfigurationName): ShapeSpec {
-  return configuration === segment.configurations?.holding?.configuration && heldAt(body, segment.name) !== undefined
+  return configuration === segment.configurations?.holding?.configuration && carriedAt(body, segment.name) !== undefined
     ? segment.shape : segment.configurations?.shapes[configuration] ?? segment.shape;
 }
 
@@ -464,10 +481,15 @@ export type BoundsSpec = { readonly [axis in "x" | "y" | "z"]?: { readonly min?:
 export interface FaceSpec {
   /**
    * A mechanism's direction and admitted normal cosine: body reference frame for anatomy, item
-   * frame for equipment. A held point states its `depth`, m, how far behind its tip it can go in
+   * frame for equipment. A carried point states its `depth`, m, how far behind its tip it can go in
    * (`pointWound`).
    */
-  readonly directed?: { readonly mechanism: "point" | "edge"; readonly direction: Quantity<Vec3>; readonly alignment: Quantity<number>; readonly depth?: Quantity<number> };
+  readonly directed?: {
+    readonly mechanism: "point" | "edge";
+    readonly direction: Quantity<Vec3>;
+    readonly alignment: Quantity<number>;
+    readonly depth?: Quantity<number>;
+  };
   /** Its coefficient of friction, where it grips better than the engine's default (`ContactMaterial.friction`). */
   readonly friction?: Quantity<number>;
 }
@@ -536,7 +558,8 @@ interface PassiveSpringSpec {
 }
 
 /** Whether this coordinate has a muscle actuator. */
-export const isMuscleDof = (dof: DofSpec): dof is RotationalDofSpec & { readonly muscle: MuscleSpec; readonly passive?: never } => dof.muscle !== undefined;
+export const isMuscleDof = (dof: DofSpec): dof is RotationalDofSpec & { readonly muscle: MuscleSpec; readonly passive?: never } =>
+  dof.muscle !== undefined;
 
 /**
  * The muscles acting on one freedom, lumped: what the joint can do, not which muscle does it. The

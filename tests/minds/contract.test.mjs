@@ -1,4 +1,5 @@
 import { BOUT_WORLD, buildBout, EVALUATIONS } from "../../src/app/node/evaluation.ts";
+import { mindWorkers } from "../../src/app/node/minds.ts";
 import { DEFAULT_ENGINE } from "../../src/core/physics/engines.ts";
 import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
@@ -16,7 +17,7 @@ import { embody } from "../../src/minds/seat/embodiment.ts";
 import { loadState, saveState } from "../../src/core/state.ts";
 import { freshEngine, coreStand } from "../harness/core-stand.mjs";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
-import { commandedMind } from "../../src/minds/scripted-mind.ts";
+import { createScriptedMind } from "../../src/minds/scripted-mind.ts";
 import { plainHandle } from "../../src/minds/mind.ts";
 import { standingSkills } from "../../src/app/standing-skills.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
@@ -69,11 +70,11 @@ test("a body's command is applied the world's delay after it is sent, none befor
     });
   }, { assist: { force: 10, moment: 10 } });
   // The body's own muscles and assist, not the mind's view of them, which a world with a delay keeps on a mirror a step behind.
-  const muscles = embodied.held.muscles, channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null);
+  const muscles = embodied.trusted.muscles, channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null);
   assert.ok(channel >= 0, "the fixture needs a channel without a tendon");
   // What the body was given on the step just taken: the activation its ceiling reads, the assist's push and the hand's pose asked.
   const given = () => ({ activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
-    push: embodied.held.assist.given.force.x, pose: built.configurations.state[tool.name].requested });
+    push: embodied.trusted.assist.given.force.x, pose: built.configurations.state[tool.name].requested });
   const expected = (k, since) => k - since < SHOWN_DELAY ? { activation: 0, push: 0, pose: null }
     : { activation: Math.round(1e9 * level(k - SHOWN_DELAY)) / 1e9, push: push(k - SHOWN_DELAY)[0], pose: poses[(k - SHOWN_DELAY) % 2] };
   // A hand keeps the pose it was last asked: where none is due, the reading names none if the hand holds the one it held as the steps began.
@@ -98,6 +99,65 @@ test("a body's command is applied the world's delay after it is sent, none befor
   assert.deepEqual(played(14, 5, 8), after);
   assert.deepEqual(after, wanted(14, 5, 8));
   embodied.dispose(); world.dispose();
+});
+
+/**
+ * Detect a commanding Mind's decision reaching the body on another step than its queue's wait and
+ * its rings' together give, or its muscles, its assist and its configuration requests arriving on
+ * different steps, at a world's delay of 1, 2 and 3. A decision waits the delay in the Mind's queue
+ * (`OwnBody.delay`) and then one step fewer in the body's rings (`keptSteps`); the two are counted
+ * apart here, so that a change to either shows as itself. An assist withdrawn gives nothing from
+ * then on, and the muscles and the requests keep their steps. The fights play at one delay, so
+ * their poses cannot show a line that is a step out at another.
+ */
+test("a commanding Mind's decision waits its queue, then its body's rings, and its muscles, assist and configuration arrive together", async () => {
+  for (const delay of [1, 2, 3]) {
+    const spec = modelSpec("man");
+    const world = createWorld(await freshEngine(), { actuation: "directional", delay });
+    const built = buildBody(spec, world, { position: [0, 1, 0], joints: poseAngles(spec, GUARD) });
+    // Held in place, every muscle's strength is the one at rest, so a ceiling reads the activation that set it.
+    for (const segment of built.segments.values()) segment.body.setFixed(true);
+    const hand = "hand.right";
+    const poses = built.configurations.model.find((entry) => entry.segment === hand).configurations.slice(0, 2);
+    const embodied = embody(built, world, (own) => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, world),
+      { assist: { force: 10, moment: 10 } });
+    const muscles = embodied.trusted.muscles;
+    const channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null && c.name.startsWith("elbow.left"));
+    assert.ok(channel >= 0, "the fixture needs an elbow channel without a tendon");
+    const name = muscles.channels[channel].name;
+    // Decision k is the k-th made. Each of its three parts names it: the push's level, the assist's force and the hand's pose.
+    const level = (k) => 0.05 + 0.1 * (k % 7);
+    const memory = { decisions: 0 };
+    const carried = [];
+    let step = 0;
+    embodied.made.mind.drive({ state: memory,
+      decide: () => memory.decisions++,
+      carry(_view, k) {
+        carried[k] = step;
+        return { posture: {}, stance: null, pushes: [{ channel: name, sense: 1, level: level(k) }],
+          assist: { force: new Vector3(k + 1, 0, 0), moment: new Vector3() }, configurations: { [hand]: poses[k % 2] } };
+      } });
+    const queue = delay;
+    const rings = delay - 1;
+    const first = built.configurations.state[hand].requested;
+    const play = (steps, assisted) => {
+      for (let i = 0; i < steps; i++, step++) {
+        world.step();
+        const due = step - queue - rings;
+        const given = { activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
+          push: embodied.trusted.assist.given.force.x, pose: built.configurations.state[hand].requested };
+        const wanted = due < 0 ? { activation: 0, push: 0, pose: first }
+          : { activation: Math.round(1e9 * level(due)) / 1e9, push: assisted ? due + 1 : 0, pose: poses[due % 2] };
+        assert.deepEqual(given, wanted, `at a delay of ${delay}, step ${step}`);
+      }
+    };
+    play(9, true);
+    assert.deepEqual(carried.slice(0, 5), [0, 1, 2, 3, 4].map((k) => k + queue), `at a delay of ${delay}, the queue's wait`);
+    embodied.trusted.assist.withdraw();
+    play(5, false);
+    embodied.dispose();
+    world.dispose();
+  }
 });
 
 /**
@@ -140,9 +200,9 @@ test("a fresh physics fork resets exactly the forces pending at its save", async
 test("a commanded Mind restores its driver's memory from its own state", async () => {
   const make = async () => {
     const stand = await coreStand(modelSpec("man"));
-    const embodied = embody(stand.built, stand.world, own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
-    const memory = { decisions: 0 }, skills = standingSkills(embodied.made.body);
-    embodied.made.drive({ state: { memory, skills: skills.state },
+    const embodied = embody(stand.built, stand.world, own => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
+    const memory = { decisions: 0 }, skills = standingSkills(embodied.made.mind.body);
+    embodied.made.mind.drive({ state: { memory, skills: skills.state },
       decide() { memory.decisions++; return standIntent(0); },
       carry: (view, intent, dt) => skills.command(view, intent, dt) }, skills.release);
     return { stand, embodied, memory, dispose() { embodied.dispose(); stand.dispose(); } };
@@ -334,6 +394,38 @@ test("a bout whose minds' menus are read every step plays as it does unread", as
 });
 
 /**
+ * A mind on a worker thread reads its body and its foe from the numbers the world writes for its
+ * mirror, while the world goes on. With the world writing every time into one array
+ * (`mirrorWriter.write` without its second), a mind apart read a foe's numbers half written and
+ * failed, and the same bout with its minds in the world's thread played every pose as before.
+ * Every other test and the fingerprint run minds in the world's thread, so nothing in the gate
+ * showed it. Every pose of a bare-handed Option Mind bout with its minds on two worker threads
+ * against the bout with them in the world's thread.
+ */
+test("a bout plays to the same poses with its minds on worker threads as in the world's thread", async () => {
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"), capSeconds: 4 };
+  // Every pose of the bout, its minds on `threads` worker threads, or in the world's thread where that is none.
+  const play = async (threads) => {
+    const place = threads > 0 ? mindWorkers(threads) : null;
+    try {
+      const bout = await buildBout(recipe, place ? { minds: place } : {});
+      const trace = traceOf(["left", "right"].map((side) => bout.duel.duelists[side].built));
+      try {
+        while (bout.duel.verdict === null) {
+          bout.world.step();
+          trace.take();
+        }
+        return { digest: trace.digest(), steps: bout.world.steps, blows: bout.duel.blows.length };
+      } finally { bout.dispose(); }
+    } finally { place?.dispose(); }
+  };
+  const here = await play(0);
+  const apart = await play(2);
+  assert.ok(here.blows > 0, "the fixture's minds must close and land a blow, so the bout turns on what each senses of the other");
+  assert.deepEqual(apart, here);
+});
+
+/**
  * Reproduce generalized recovery discovery treating a reposition as an ascent, suppressing its own
  * transitions and changing brace admission. Construct the real fallback alone at an uncovered
  * ready start and verify registered ascent declarations drive discovery/replacement, including an
@@ -357,7 +449,7 @@ test("a fallback recovery Option does not count its own transition as an ordinar
   assert.ok(option, "the fallback constructor must produce its transition Option");
   const ground = { settled: true, position: from, raw: from, side: "left", velocity: new Vector3(), spin: 0 };
   const now = { ground, sight: { view: { ground }, actions: { around: { heading: 0, placed: false, lower: 0, support: null, walk: null }, readiness: () => ({ kind: "ready" }) } } };
-  assert.deepEqual(option.entry(now), { kind: "ready" }, "a ready uncovered start must retain the fallback's own transition");
+  assert.deepEqual(option.entry(now, 0).readiness, { kind: "ready" }, "a ready uncovered start must retain the fallback's own transition");
   assert.deepEqual(waysUpIn(GAME.partLookup, spec, [fallback]), []);
   const ascent = { ...WAY_UP_OPTION, defaults: { kind: "fixture:ascent", skill: fallback.skill } };
   const catalog = catalogOf(() => ({ ...toolkitLists(), entrants: [{ name: "fixture", parts: [ascent], presets: {} }] }));

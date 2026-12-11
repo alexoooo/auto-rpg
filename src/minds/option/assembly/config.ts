@@ -4,8 +4,7 @@ import { stockGaits } from "../../../skills/locomotion/move/gaits.ts";
 import type { Carriage } from "../../../skills/locomotion/shared/locomotion.ts";
 import type { MindConfig } from "../../catalog/config.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
-import type { PartConfig } from "../../../parts/parts.ts";
-import type { OptionBody } from "../contract/parts.ts";
+
 import { FILLED, type Filled } from "../../../skills/assembly/filled.ts";
 import { partOffered } from "../../../parts/fields.ts";
 
@@ -29,12 +28,18 @@ export interface OptionMindConfig {
   readonly rethink?: number;
   /** How many foes besides its focus it weighs switching to at each decision, the nearest (`CONSIDERS`): `CONSIDERS` unless given. */
   readonly considers?: number;
-  /** An experiment's research tuning, which a link does not carry: `parts`, a part in place of what lies under its skills, by its place (`Filled`). */
+  /**
+   * An experiment's research tuning, which a link does not carry: `parts`, a part in place of what
+   * lies under its skills, by its place (`Filled`).
+   */
   readonly tuning?: { readonly parts?: Filled };
 }
 
 /** `config` on the legs `legs` (role `locomotion`) in place of those its body fits: an experiment's (`OptionMindConfig.tuning`). */
-export const withLegs = (config: OptionMindConfig, legs: ConfigFor<"locomotion">): OptionMindConfig => ({ ...config, tuning: { ...config.tuning, parts: { ...config.tuning?.parts, legs } } });
+export const withLegs = (config: OptionMindConfig, legs: ConfigFor<"locomotion">): OptionMindConfig => ({
+  ...config,
+  tuning: { ...config.tuning, parts: { ...config.tuning?.parts, legs } },
+});
 
 /** Whether `mind` is an Option Mind's config (`OptionMindConfig`), by its kind. */
 export const isOptionMind = (mind: MindConfig): mind is OptionMindConfig => mind.kind === "option";
@@ -50,7 +55,8 @@ export function optionMind(mind: MindConfig, doing: string): OptionMindConfig {
  * mind that is no Option Mind, or walks by legs other than Move, refused as `doing` it.
  */
 function onMove(mind: MindConfig, doing: string): { readonly config: OptionMindConfig; readonly move: MoveConfig } {
-  const config = optionMind(mind, doing), legs = config.tuning?.parts?.legs ?? GOING;
+  const config = optionMind(mind, doing);
+  const legs = config.tuning?.parts?.legs ?? GOING;
   if (legs.kind !== "move") throw new Error(`legs of kind ${legs.kind} are not ${doing}`);
   return { config, move: legs };
 }
@@ -62,7 +68,11 @@ function onMove(mind: MindConfig, doing: string): { readonly config: OptionMindC
  */
 export function inCarriage(parts: PartLookup, mind: MindConfig, carriage: Carriage): MindConfig {
   const { config, move } = onMove(mind, "held in a carriage");
-  return withLegs(config, { ...move, gaits: (move.gaits ?? stockGaits(parts)).map((gait) => gait.legs.kind === "stance-walk" ? { ...gait, legs: { ...gait.legs, carriage } } : gait) });
+  return withLegs(config, {
+    ...move,
+    gaits: (move.gaits ?? stockGaits(parts)).map((gait) =>
+      gait.legs.kind === "stance-walk" ? { ...gait, legs: { ...gait.legs, carriage } } : gait),
+  });
 }
 
 /**
@@ -80,15 +90,6 @@ export function standingOptions(mind: OptionMindConfig, parts: PartLookup): read
   return optionsOf(mind, parts).filter((option) => parts.of("option", option).stands);
 }
 
-/**
- * Construction and editors use the same static Option admission, independent of a fight's state: a
- * config that stands for several (`OptionPart.each`) applies where one of them does.
- */
-export function optionApplies(config: PartConfig, body: OptionBody): boolean {
-  const { spec, parts, options } = body, part = parts.of("option", config);
-  return (part.each?.(config, parts) ?? [config]).some((one) => part.fits(spec, one, parts) === null && part.skills?.(one, spec, parts, options) !== null
-    && (part.applicable?.(one, body) ?? true));
-}
 
 /** The chooser and predictions supplied where a config names none. */
 export interface OptionAssembly {
@@ -96,19 +97,30 @@ export interface OptionAssembly {
   readonly predictions: ConfigFor<"predictions">;
 }
 
-/** **A config with its Options and its assembly's defaults filled in** (`resolveConfig`): what the checks, the description and the build read. */
-export type ResolvedConfig = OptionMindConfig & { readonly options: readonly ConfigFor<"option">[]; readonly predictions: ConfigFor<"predictions"> };
+/**
+ * **A config with its Options and its assembly's defaults filled in** (`resolveConfig`): what the
+ * checks, the description and the plan read. It is frozen: its controller makes one a config and
+ * hands the same one to each of them.
+ */
+export type ResolvedConfig = OptionMindConfig & {
+  readonly options: readonly ConfigFor<"option">[];
+  readonly predictions: ConfigFor<"predictions">;
+};
 
 /** `config` with its Options resolved (`optionsOf`) and `assembly`'s predictions where it names none. */
-export const resolveConfig = (config: OptionMindConfig, assembly: OptionAssembly, parts: PartLookup): ResolvedConfig => ({ ...config, options: optionsOf(config, parts),
-  predictions: config.predictions ?? assembly.predictions });
+export function resolveConfig(config: OptionMindConfig, assembly: OptionAssembly, parts: PartLookup): ResolvedConfig {
+  const options = Object.freeze(optionsOf(config, parts));
+  return Object.freeze({ ...config, options, predictions: config.predictions ?? assembly.predictions });
+}
 
 /** Whether `value` is a record of settings: an object that is no array. */
-export const isSettings = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isSettings = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Repeated configured choices are one Option twice, independent of their implementation. */
 function optionsFaults(options: readonly ConfigFor<"option">[]): readonly string[] {
-  const seen = new Set<string>(), faults: string[] = [];
+  const seen = new Set<string>();
+  const faults: string[] = [];
   for (const option of options) {
     const key = recordingKey(option);
     if (seen.has(key)) faults.push(`options: duplicate ${option.kind}`);
@@ -117,7 +129,10 @@ function optionsFaults(options: readonly ConfigFor<"option">[]): readonly string
   return faults;
 }
 
-/** What is wrong with the parts `config` passes in under its skills (`tuning.parts`), each a sentence: a place it has not, or a part's own faults. */
+/**
+ * What is wrong with the parts `config` passes in under its skills (`tuning.parts`), each a
+ * sentence: a place it has not, or a part's own faults.
+ */
 function tunedFaults(config: OptionMindConfig): readonly string[] {
   if (config.tuning !== undefined && !isSettings(config.tuning)) return ["tuning: a record of research settings"];
   const given = config.tuning?.parts;
@@ -125,10 +140,11 @@ function tunedFaults(config: OptionMindConfig): readonly string[] {
   return Object.keys(given ?? {}).filter(place => !Object.hasOwn(FILLED, place)).map(place => `tuning: no place ${place} under its skills`);
 }
 
-/** **What is wrong with `config`**, each a sentence: duplicate choices, service settings, and a rate or a search period that is not positive. */
+/**
+ * **What is wrong with `config`**, each a sentence: duplicate choices, service settings, and a rate
+ * or a search period that is not positive.
+ */
 export function optionMindFaults(config: ResolvedConfig): readonly string[] {
-  const options = config.options, faults = [...optionsFaults(options), ...tunedFaults(config)];
-  if (config.rate !== undefined && !(Number.isFinite(config.rate) && config.rate > 0)) faults.push("rate: a positive number of times a second");
-  if (config.rethink !== undefined && !(Number.isFinite(config.rethink) && config.rethink > 0)) faults.push("rethink: a positive number of seconds");
-  return faults;
+  const options = config.options;
+  return [...optionsFaults(options), ...tunedFaults(config)];
 }

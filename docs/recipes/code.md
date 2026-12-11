@@ -45,6 +45,25 @@ of a test.
   General means every body and every Option through the same code: no seam, hardening or
   declaration for a consumer that does not exist. Nothing is kept for backwards compatibility,
   and third-party projects are not patched upstream.
+- **What a function makes is one named thing**: a class, or a plain record with a declared
+  interface. Not a literal of closures that forward to a class made a line above, and not a type
+  spelt `ReturnType<typeof …>`.
+- **An object is not widened** by `Object.assign`, a spread with getters or a cast, and a kind is
+  not learnt by looking for a member (`"view" in body`). What one kind has and another has not is
+  a required field that is null where it has none.
+- **Where calls are only right in one order, the order is written once**, in one caller, and each
+  call does one job. A flag that remembers which call came first is state with a name, and its
+  comment says who sets it and who clears it.
+- **A closure over more than a screen of locals is a class or several functions**, each named for
+  its one job.
+- **Source is plain**: one statement a line, one name a declaration, a line at most 140
+  characters. The step's dear path may keep its scalars, and says so. A folder cleaned so is held
+  so (`scripts/plain-source.mjs`, held by `tests/core-boundary.test.mjs`; run it on a folder to
+  read what is left in it).
+- **A name says what the thing is**: a function a verb and its object (`createScriptedMind`), a
+  value a noun. One word has one meaning in a layer.
+- **What is built in steps that can fail is built in a scope** (`scoped`, `scopedAsync`,
+  `src/core/construction.ts`): a throw or a returned refusal disposes what was made so far.
 - **Switch on a union with a `never` default.**
 - **An expected refusal is a returned value.** A throw is a defect; a catch only at a reporting
   boundary, keeping the error's message.
@@ -80,7 +99,8 @@ of a test.
   speed rewrite does the same operations in the same order, moves no fingerprint, and reads its
   time before and after ([step cost](../reference/step-cost.md)).
 - **The fingerprint reads a change bout by bout**: its fixed fights and scenes, a fight of every
-  mind, the game's Mind against itself over the ranges it fights at, and a trial of each skill's
+  mind, the game's Mind against itself over the ranges it fights at, two short crowd fights, a
+  duel played back from the orders it kept and from its order sheets, and a trial of each skill's
   drill on each body, each a case `--compare` names where it moved. That is its sample, sized to
   be run on every such change: fights of 6 s, a few minutes in all, and nothing played where the
   code and data are those of a run already kept. `--full` plays every loadout, 25 ranges and
@@ -124,7 +144,8 @@ of a test.
   ([the architecture](../architecture.md#evaluations)). What is under work plays and everything
   else is found; a row is played again when there is reason to believe it misleads a decision
   (`npm run evaluate -- <id> <subject> --fresh`).
-- **Comments say what the code is**, and why where not obvious. Name the construct, not a line
+- **Comments say what the code is**, and why where not obvious. A comment's first sentence says
+  what the thing is, and it is short (`src/minds/mind.ts`). Name the construct, not a line
   number. A comment about a code path is a hypothesis until the path has run. A comment in `src/`
   carries no date, commit hash, plan citation or "the owner": `tests/documents.test.mjs`.
 

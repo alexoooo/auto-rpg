@@ -3,7 +3,14 @@ import { segmentDistanceSquared } from "../../../../core/math/segment.ts";
 import type { BodyView, StepReading } from "../../../../control/body.ts";
 import { Vector3 } from "../../../../core/math/vector.ts";
 import { rigidOf } from "../../../../core/bodies/build/rigid.ts";
-import { frameOf, configurationShapeAt, type ConfigurationName, type BodySpec, type SegmentSpec, type ShapeSpec } from "../../../../core/bodies/spec/body.ts";
+import {
+  frameOf,
+  configurationShapeAt,
+  type ConfigurationName,
+  type BodySpec,
+  type SegmentSpec,
+  type ShapeSpec,
+} from "../../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../../core/quantity.ts";
 import { add, dot, scale, sub } from "../../../../core/bodies/spec/vec.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
@@ -11,8 +18,21 @@ import { blocks, SWEEP } from "./clear-step.ts";
 import type { BodySense } from "../../../../core/bodies/senses.ts";
 
 /** Immutable collider support points, including attached items, in the segment's local frame. */
-const LOCAL = new WeakMap<BodySpec, ReadonlyMap<string, readonly { readonly points: readonly Vec3[]; readonly radius: number }[]>>();
-const POSES = new WeakMap<BodySpec, ReadonlyMap<string, Readonly<Record<string, { readonly points: readonly Vec3[]; readonly radius: number }>>>>();
+/** A collider as points, in its segment's frame, and the radius it is swept with around them. */
+interface LocalShape {
+  readonly points: readonly Vec3[];
+  readonly radius: number;
+}
+
+/** A collider as points in the world, with the segment it is of. */
+interface WorldShape {
+  name: string;
+  points: Vec3[];
+  radius: number;
+}
+
+const LOCAL = new WeakMap<BodySpec, ReadonlyMap<string, readonly LocalShape[]>>();
+const POSES = new WeakMap<BodySpec, ReadonlyMap<string, Readonly<Record<string, LocalShape>>>>();
 
 function pointsOf(shape: ShapeSpec, segment: SegmentSpec): { points: readonly Vec3[]; radius: number } {
   switch (shape.kind) {
@@ -20,12 +40,19 @@ function pointsOf(shape: ShapeSpec, segment: SegmentSpec): { points: readonly Ve
     case "capsule": return { points: [shape.from.value, shape.to.value], radius: shape.radius.value };
     case "hull": return { points: shape.points.map(p => p.value), radius: 0 };
     case "box": {
-      const frame = frameOf(segment), points: Vec3[] = [];
+      const frame = frameOf(segment);
+      const points: Vec3[] = [];
       for (const x of [-1 / 2, 1 / 2]) for (const y of [-1 / 2, 1 / 2]) for (const z of [-1 / 2, 1 / 2])
-        points.push(add(shape.centre.value, add(scale(frame.x, x * shape.size.value[0]), add(scale(frame.y, y * shape.size.value[1]), scale(frame.z, z * shape.size.value[2])))));
+        points.push(add(shape.centre.value, add(
+          scale(frame.x, x * shape.size.value[0]),
+          add(scale(frame.y, y * shape.size.value[1]), scale(frame.z, z * shape.size.value[2])),
+        )));
       return { points, radius: 0 };
     }
-    default: { const never: never = shape; throw new Error(`unknown collider ${never}`); }
+    default: {
+      const never: never = shape;
+      throw new Error(`unknown collider ${never}`);
+    }
   }
 }
 
@@ -53,7 +80,7 @@ function clearanceOf(spec: BodySpec): number {
 }
 
 /** Each segment's colliders, with what it holds, in its own frame (`LOCAL`), and a hand's by its pose (`POSES`): found once a spec. */
-function localsOf(spec: BodySpec): NonNullable<ReturnType<typeof LOCAL.get>> {
+function localsOf(spec: BodySpec): ReadonlyMap<string, readonly LocalShape[]> {
   let locals = LOCAL.get(spec);
   if (!locals) {
     locals = new Map(spec.segments.map(segment => {
@@ -61,7 +88,8 @@ function localsOf(spec: BodySpec): NonNullable<ReturnType<typeof LOCAL.get>> {
       return [segment.name, rigidOf(spec, segment).shapes.map(shape => {
         const data = pointsOf(shape, segment);
         return Object.freeze({ radius: data.radius, points: Object.freeze(data.points.map(p => {
-          const d = sub(p, frame.origin); return [dot(d, frame.x), dot(d, frame.y), dot(d, frame.z)] as Vec3;
+          const d = sub(p, frame.origin);
+          return [dot(d, frame.x), dot(d, frame.y), dot(d, frame.z)] as Vec3;
         })) });
       })];
     }));
@@ -71,7 +99,8 @@ function localsOf(spec: BodySpec): NonNullable<ReturnType<typeof LOCAL.get>> {
       return [segment.name, Object.fromEntries((Object.keys(segment.configurations!.shapes) as ConfigurationName[]).map(pose => {
         const data = pointsOf(configurationShapeAt(spec, segment, pose), segment);
         return [pose, { radius: data.radius, points: data.points.map(p => {
-          const d = sub(p, frame.origin); return [dot(d, frame.x), dot(d, frame.y), dot(d, frame.z)] as Vec3;
+          const d = sub(p, frame.origin);
+          return [dot(d, frame.x), dot(d, frame.y), dot(d, frame.z)] as Vec3;
         }) }];
       }))];
     })));
@@ -80,9 +109,10 @@ function localsOf(spec: BodySpec): NonNullable<ReturnType<typeof LOCAL.get>> {
 }
 
 /** Detached current world bounds for body and held colliders; no visual geometry or engine handles. */
-function worldShapes(foe: BodySense) {
+function worldShapes(foe: BodySense): WorldShape[] {
   const locals = localsOf(foe.spec);
-  const scratch = new Vector3(), shapes: { name: string; points: Vec3[]; radius: number }[] = [];
+  const scratch = new Vector3();
+  const shapes: WorldShape[] = [];
   for (const [name, localsOf] of locals) {
     const sensed = foe.segments.get(name);
     if (!sensed) continue;
@@ -98,14 +128,19 @@ function worldShapes(foe: BodySense) {
   return shapes;
 }
 
-function boundsOf(shape: ReturnType<typeof worldShapes>[number]): SolidSense {
-  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+function boundsOf(shape: WorldShape): SolidSense {
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
   for (const at of shape.points) for (let k = 0; k < 3; k++) {
     low[k] = Math.min(low[k]!, at[k]! - shape.radius);
     high[k] = Math.max(high[k]!, at[k]! + shape.radius);
   }
-  return { name: shape.name, kind: "box", centre: low.map((v, k) => (v + high[k]!) / 2) as unknown as Vec3,
-    size: low.map((v, k) => high[k]! - v) as unknown as Vec3 };
+  return {
+    name: shape.name,
+    kind: "box",
+    centre: [(low[0]! + high[0]!) / 2, (low[1]! + high[1]!) / 2, (low[2]! + high[2]!) / 2],
+    size: [high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!],
+  };
 }
 
 /**
@@ -117,16 +152,24 @@ function boundsOf(shape: ReturnType<typeof worldShapes>[number]): SolidSense {
 export function sensedNearest(foe: BodySense, segments: readonly OwnSegment[], x: number, z: number, ax: number, az: number): number {
   let nearest = Infinity;
   for (let k = 0; k < segments.length; k++) {
-    const segment = segments[k]!, sensed = foe.segments.get(segment.name);
+    const segment = segments[k]!;
+    const sensed = foe.segments.get(segment.name);
     if (!sensed) continue;
-    const q = sensed.rotation, p = sensed.position;
+    const q = sensed.rotation;
+    const p = sensed.position;
     for (let m = 0; m < segment.shapes.length; m++) {
-      const shape = m === 0 ? segment.poses?.[sensed.configuration ?? ""] ?? segment.shapes[0]! : segment.shapes[m]!, points = shape.points;
+      const shape = m === 0 ? segment.poses?.[sensed.configuration ?? ""] ?? segment.shapes[0]! : segment.shapes[m]!;
+      const points = shape.points;
       for (let n = 0; n < points.length; n++) {
-        const vx = points[n]![0], vy = points[n]![1], vz = points[n]![2];
+        const vx = points[n]![0];
+        const vy = points[n]![1];
+        const vz = points[n]![2];
         // The point turned by the segment's quaternion: v + w t + q × t, t = 2 q × v; its ground part.
-        const tx = 2 * (q.y * vz - q.z * vy), ty = 2 * (q.z * vx - q.x * vz), tz = 2 * (q.x * vy - q.y * vx);
-        const wx = vx + q.w * tx + (q.y * tz - q.z * ty), wz = vz + q.w * tz + (q.x * ty - q.y * tx);
+        const tx = 2 * (q.y * vz - q.z * vy);
+        const ty = 2 * (q.z * vx - q.x * vz);
+        const tz = 2 * (q.x * vy - q.y * vx);
+        const wx = vx + q.w * tx + (q.y * tz - q.z * ty);
+        const wz = vz + q.w * tz + (q.x * ty - q.y * tx);
         nearest = Math.min(nearest, (p.x + wx - x) * ax + (p.z + wz - z) * az - shape.radius);
       }
     }
@@ -134,10 +177,12 @@ export function sensedNearest(foe: BodySense, segments: readonly OwnSegment[], x
   return nearest;
 }
 
-type LocalShape = { readonly points: readonly Vec3[]; readonly radius: number };
-
 /** A segment's own colliders (`localsOf`), what it holds left out, its first a hand's by its pose. */
-export interface OwnSegment { readonly name: string; readonly shapes: readonly LocalShape[]; readonly poses: Readonly<Record<string, LocalShape>> | undefined }
+export interface OwnSegment {
+  readonly name: string;
+  readonly shapes: readonly LocalShape[];
+  readonly poses: Readonly<Record<string, LocalShape>> | undefined
+}
 
 const OWN = new WeakMap<BodySpec, readonly OwnSegment[]>();
 
@@ -145,10 +190,14 @@ const OWN = new WeakMap<BodySpec, readonly OwnSegment[]>();
 export function ownShapesOf(spec: BodySpec): readonly OwnSegment[] {
   let own = OWN.get(spec);
   if (!own) {
-    const locals = localsOf(spec), poses = POSES.get(spec);
+    const locals = localsOf(spec);
+    const poses = POSES.get(spec);
     own = Object.freeze(spec.segments.map(segment => {
       const owners = rigidOf(spec, segment).owners;
-      return Object.freeze({ name: segment.name, shapes: Object.freeze((locals.get(segment.name) ?? []).filter((_, index) => owners[index]!.kind === "segment" || owners[index]!.kind === "region")),
+      return Object.freeze({
+        name: segment.name,
+        shapes: Object.freeze((locals.get(segment.name) ?? [])
+          .filter((_, index) => owners[index]!.kind === "segment" || owners[index]!.kind === "region")),
         poses: poses?.get(segment.name) });
     }));
     OWN.set(spec, own);
@@ -164,11 +213,15 @@ export function sensedBounds(foe: BodySense): readonly SolidSense[] {
 
 /** `foe`'s colliders where it is sensed, read once: for a caller that sweeps and bounds the same pose many times. */
 function sensedObstacle(foe: BodySense): SensedObstacle {
-  const shapes = worldShapes(foe), bounds = shapes.map(boundsOf);
+  const shapes = worldShapes(foe);
+  const bounds = shapes.map(boundsOf);
   return { bounds, clear: footClearanceOf(shapes, bounds) };
 }
 
-/** Each body's foes' colliders as read (`stepObstacle`), by its step reading: the stamp they were read at, and each foe's, with the time it was observed at. */
+/**
+ * Each body's foes' colliders as read (`stepObstacle`), by its step reading: the stamp they were
+ * read at, and each foe's, with the time it was observed at.
+ */
 const READ = new WeakMap<StepReading, { stamp: number; read: Map<BodySense, { time: number; obstacle: SensedObstacle }> }>();
 
 /**
@@ -181,7 +234,10 @@ export function stepObstacle(view: BodyView, foe: BodySense): SensedObstacle {
   const reading = view.reading;
   let kept = READ.get(reading);
   if (!kept) READ.set(reading, kept = { stamp: reading.stamp, read: new Map() });
-  if (kept.stamp !== reading.stamp) { kept.stamp = reading.stamp; kept.read.clear(); }
+  if (kept.stamp !== reading.stamp) {
+    kept.stamp = reading.stamp;
+    kept.read.clear();
+  }
   const found = kept.read.get(foe);
   if (found && found.time === foe.time) return found.obstacle;
   const obstacle = sensedObstacle(foe);
@@ -193,7 +249,7 @@ export function stepObstacle(view: BodyView, foe: BodySense): SensedObstacle {
  * The foot's sweep against `shapes`, a polyhedral one swept against its bounds in `bounds`
  * (`boundsOf`, found once) as `clearStep` sweeps one solid, in a work array made once.
  */
-function footClearanceOf(shapes: ReturnType<typeof worldShapes>, bounds: readonly SolidSense[]): FootClearance {
+function footClearanceOf(shapes: readonly WorldShape[], bounds: readonly SolidSense[]): FootClearance {
   const work = new Float64Array(SWEEP);
   return (from: Vec3, to: Vec3, radius: number): boolean => shapes.every((shape, i) => {
     if (!shape.radius) {
@@ -203,11 +259,16 @@ function footClearanceOf(shapes: ReturnType<typeof worldShapes>, bounds: readonl
       if (!(radius >= 0) || !Number.isFinite(radius)) throw new Error("invalid body clearance radius");
       return !blocks(work, box, from[0], from[1], from[2], to[0], to[1], to[2], radius);
     }
-    const a = shape.points[0]!, b = shape.points[shape.points.length - 1]!, r = radius + shape.radius;
+    const a = shape.points[0]!;
+    const b = shape.points[shape.points.length - 1]!;
+    const r = radius + shape.radius;
     const near = segmentDistanceSquared(from, to, a, b);
     if (near > r * r) return true;
-    const before = segmentDistanceSquared(from, from, a, b), after = segmentDistanceSquared(to, to, a, b);
-    const axis = sub(b, a), squared = dot(axis, axis), nearest = add(a, scale(axis, squared ? Math.max(0, Math.min(1, dot(sub(from, a), axis) / squared)) : 0));
+    const before = segmentDistanceSquared(from, from, a, b);
+    const after = segmentDistanceSquared(to, to, a, b);
+    const axis = sub(b, a);
+    const squared = dot(axis, axis);
+    const nearest = add(a, scale(axis, squared ? Math.max(0, Math.min(1, dot(sub(from, a), axis) / squared)) : 0));
     return before <= r * r && after > before && dot(sub(from, nearest), sub(to, from)) >= 0;
   });
 }

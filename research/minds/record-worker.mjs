@@ -65,7 +65,7 @@ async function playBout({ protocol, index, entrants, bank = null, explore = 0 })
     if (!reading) return;
     const side = sideOf(root), row = { side, t: duel.clock, reading, lines: edges.map(({ pair, step, runs, worth }) => {
       const where = likeliest(step.terms.outcomes)?.leaves.where ?? null;
-      return [optionOf(pair.option.name), Math.max(0, pair.target ?? 0), pair.option.kind, pair.option.open === true ? 1 : 0, step.terms.duration, step.terms.dealt, step.terms.taken, at.price(step, root), runs, worth,
+      return [optionOf(pair.option.name(pair.target)), Math.max(0, pair.target ?? 0), pair.option.kind, pair.option.open === true ? 1 : 0, step.terms.duration, step.terms.dealt, step.terms.taken, at.price(step, root), runs, worth,
         where?.x ?? null, where?.z ?? null, step.terms.own?.dealt ?? step.terms.dealt, step.terms.own?.taken ?? step.terms.taken];
     }), ran: null };
     roots.push(row); deciding[side].push(row);

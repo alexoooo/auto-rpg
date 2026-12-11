@@ -23,75 +23,94 @@ export interface Step {
 }
 
 /**
+ * **What an Option's entry answers** (`Option.entry`): whether it can begin or go on (`ready`,
+ * else `waiting` or `blocked`, and why), and the resources it would take from the set while it
+ * runs (`Resource`; `WHOLE`, all of them): what no other Option chosen beside it may hold.
+ */
+export interface Entry {
+  readonly readiness: Readiness;
+  readonly claims: readonly Resource[];
+}
+
+/**
  * **An Option**: a skill applied to a target, chosen by its chooser (`Chooser`) in a set of
  * Options whose claims do not overlap. It says where it can begin and whether it goes on (its
  * entry and its status), what running it from a state is expected to bring (its model: measured
- * where a profile prices it, else guessed by hand where its Mind has guesses), and what it asks of the skills each step. Begun,
- * it runs until it is over, out of its entry, or given up for a better one where it yields. What
- * it may say beside, where its kind has it to say, its mind reads of any Option alike.
+ * where a profile prices it, else guessed by hand where its Mind has guesses), and what it asks of
+ * the skills each step. Begun, it runs until it is over, out of its entry, or given up for a better
+ * one where it yields. Asked of a target, it answers for that target and keeps nothing of the
+ * asking: only `begin` says which target it runs at. Where its kind has nothing to say for a
+ * member, the member is null or false, so its mind reads any Option alike.
  */
 export interface Option {
-  readonly name: string;
-  /** What kind of course it is, as its maker names it (a strike, a walk, a hold, a back step, …): what its offers say they are (`Offer.kind`). */
+  /**
+   * What kind of course it is, as its maker names it (a strike, a walk, a hold, a back step, …):
+   * what its offers say they are (`Offer.kind`).
+   */
   readonly kind: string;
-  /** Its memory (`src/core/state.ts`), plain data. */
+  /** Its memory (`src/core/state.ts`), plain data: what it keeps while it runs and between runs. */
   readonly state: object;
-  /** The resources it takes from the set while it runs (`Resource`; `WHOLE`, all of them): what no other Option chosen beside it may hold. */
-  readonly claims: readonly Resource[];
+  /**
+   * The targets it may run at, by name, where it has a choice of them (a gait's destinations): its
+   * chooser prices it at each and runs it at the best. One with no choice has none, and is asked
+   * and run at target 0.
+   */
+  readonly targets: readonly string[];
+  /** Its name at `target` of its targets. */
+  name(target: number): string;
   /**
    * Whether it is a rest Option (`hold`, `guard`, `brace`): one worth no more than it does not take
    * its resource from it. A mark of its own: by rank the rest Options are last, the floor, and by
    * worth a rest Option wins a tie, so neither its rank nor its worth can say it.
    */
-  readonly rest?: true;
-  /**
-   * The targets it may run at, by name, where it has a choice of them (a gait's destinations): its
-   * chooser prices it at each (`aim`) and runs it at the best. One with none runs at its own.
-   */
-  readonly targets?: readonly string[];
-  /** Run it at its target at `index` of `targets` from now on: its name, entry, status and worth are there. */
-  aim?(index: number): void;
-  /** Its entry, now: `ready` to begin or go on, else `waiting` or `blocked`, and why. */
-  entry(now: Situation): Readiness;
+  readonly rest: boolean;
+  /** Its entry at `target`, now: whether it can begin or go on there, and what it would hold (`Entry`). */
+  entry(now: Situation, target: number): Entry;
   /**
    * Whether it is asked for firmly at `now` (a body's firm orders, `Orders.firm`): on offer, a
    * chooser takes it as it keeps a committed one, before it prices anything, so no worth decides
-   * it, and keeps it for as long as it is asked. No target is chosen for it (`aim`). Absent, never.
+   * it, and keeps it for as long as it is asked. No target is chosen for it. Null where it never is.
    */
-  bound?(now: Situation): boolean;
+  readonly bound: ((now: Situation) => boolean) | null;
   /** Where it is now, running (`Status`). */
   status(now: Situation): Status;
-  begin(now: Situation): void;
+  /** It runs at `target` from now: begun afresh, or sent there from another target while it runs. */
+  begin(now: Situation, target: number): void;
   /** It is over, run out or given up. */
   end(): void;
   /**
-   * **What running it from `at` is expected to bring** (`Terms`), at the state the body is in now
-   * or one an Option leaves it in (`placed`), asked as `ask` says; null where it is not on offer
-   * there. It reads the state's percepts, so it answers at a predicted state as it would there; at
-   * the state now its entry has the last word (`entry`).
+   * **What running it at `target` from `at` is expected to bring** (`Terms`), at the state the
+   * body is in now or one an Option leaves it in (`situationAfter`), asked as `ask` says; null where it is
+   * not on offer there. It reads the state's percepts, so it answers at a predicted state as it
+   * would there; at the state now its entry has the last word (`entry`).
    */
-  model(at: Situation, ask: Ask): Terms | null;
-  /** It runs as long as it is held, never over of itself (hold, guard, brace, the cover): priced over the seconds it is asked (`Ask.until`), and nothing after it. */
-  readonly open?: true;
+  model(at: Situation, target: number, ask: Ask): Terms | null;
+  /**
+   * Whether it runs as long as it is held, never over of itself (hold, guard, brace, the cover):
+   * priced over the seconds it is asked (`Ask.until`), and nothing after it.
+   */
+  readonly open: boolean;
   /**
    * **Its sites** (`Site`): the spots it would begin from, if not where the body stands, each a
    * target of every walk its mind has (`WALK_OPTION`), so the search reaches it there as well as
-   * where the body stands. Absent where it names none.
+   * where the body stands. Null where it names none.
    */
-  readonly sites?: readonly Site[];
+  readonly sites: readonly Site[] | null;
   /**
    * What its model reads for the body and its focus now, and where each reading comes from
    * (`Read`): its measured profile, saying whose rows they are and what has changed since they
-   * were measured; else its Mind's guess, saying why nothing measured reads. It says what its lookups find, not whether a trial of its profile
-   * reads at one state. Absent where it reads no profile.
+   * were measured; else its Mind's guess, saying why nothing measured reads. It says what its
+   * lookups find, not whether a trial of its profile reads at one state. It finds them by the
+   * focus's body, the posture the focus is in and how late the senses show it, and by nothing else
+   * of `now`: its Mind asks again only when one of those changes. Null where it reads no profile.
    */
-  reads?(now: Situation): readonly Read[];
+  readonly reads: ((now: Situation) => readonly Read[]) | null;
   /**
    * What it is expected to take of the focus a second, within its reach, as a share of the
    * focus's full life, begun afresh; 0 with no focus. Not at the range now: out of reach it reads
-   * what it would deal in reach. Absent where it deals nothing.
+   * what it would deal in reach. Null where it deals nothing.
    */
-  rate?(now: Situation): number;
+  readonly rate: ((now: Situation) => number) | null;
   /** What it asks this step, and what that holds. */
   step(now: Situation, dt: number): Step;
 }
@@ -107,7 +126,7 @@ export interface Site {
 
 /**
  * **The sites a mind's Options name** (`Option.sites`), in their order, and their names: filled
- * once every Option is made (`optionsOf`), so a walk made among them goes to each (`walkBy`).
+ * once every Option is made (`makeOptions`), so a walk made among them goes to each (`walkBy`).
  */
 export interface Sites {
   readonly all: readonly Site[];

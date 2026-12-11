@@ -33,15 +33,20 @@ const STATE_AT = PRIOR_STATE.map((name) => FEATURES.indexOf(name));
  * second, how far its end leaves the body from where it stands and from the foe (-1 where its model
  * says no end), and how many Options are on offer.
  */
-export const PRIOR_LINE = deepFreeze(["open", "seconds", "dealt", "taken", "price", "priceLessBest", "dealtRate", "takenRate", "moved", "endApart", "offers"]);
+export const PRIOR_LINE = deepFreeze([
+  "open", "seconds", "dealt", "taken", "price", "priceLessBest", "dealtRate", "takenRate", "moved", "endApart", "offers",
+]);
 
 /** Every feature the prior reads, by name, in `priorFeatures`' order: what its asset is checked against. */
 export const PRIOR_FEATURES = deepFreeze([...PRIOR_STATE, ...PRIOR_LINE]);
 
 /** **The features of each of `lines` on offer at the state `reading`** (`PRIOR_FEATURES`), one row an Option. */
 export function priorFeatures(reading: Reading, lines: readonly PriorLine[]): number[][] {
-  const all = featuresOf(reading), state = STATE_AT.map((k) => all[k]!), best = Math.max(...lines.map((line) => line.price));
-  const [x, z] = reading.at, [fx, fz] = reading.foeAt;
+  const all = featuresOf(reading);
+  const state = STATE_AT.map((k) => all[k]!);
+  const best = Math.max(...lines.map((line) => line.price));
+  const [x, z] = reading.at;
+  const [fx, fz] = reading.foeAt;
   return lines.map(({ open, seconds, dealt, taken, price, where }) => [...state,
     open ? 1 : 0, seconds, dealt, taken, price, price - best, seconds > 0 ? dealt / seconds : 0, seconds > 0 ? taken / seconds : 0,
     where ? hypot(where.x - x, where.z - z) : -1, where ? hypot(where.x - fx, where.z - fz) : -1, lines.length]);
@@ -49,7 +54,10 @@ export function priorFeatures(reading: Reading, lines: readonly PriorLine[]): nu
 
 /** **Each row's chance** under trees that score them (`priorFeatures`' rows): a softmax of the scores. */
 export function priorChances(model: Trees, rows: readonly (readonly number[])[]): number[] {
-  const scores = rows.map((row) => treesAt(model, row)), top = Math.max(...scores), raised = scores.map((s) => exp(s - top)), sum = raised.reduce((s, v) => s + v, 0);
+  const scores = rows.map((row) => treesAt(model, row));
+  const top = Math.max(...scores);
+  const raised = scores.map((s) => exp(s - top));
+  const sum = raised.reduce((s, v) => s + v, 0);
   return raised.map((v) => v / sum);
 }
 
@@ -93,7 +101,8 @@ export type PriorAt = (at: Situation, grace: number, offered: readonly Offered[]
  */
 export function actionPrior(value: unknown, target: PriorTarget, body: BodySpec): (root: Situation) => PriorAt | null {
   if (!validActionPrior(value)) throw new Error("action-prior: not a prior over today's features");
-  const model = value.targets[target], bodies = value.bodies;
+  const model = value.targets[target];
+  const bodies = value.bodies;
   const read: PriorAt = (at, grace, offered, lines) => {
     const reading = readingAt(at, grace, offered);
     return reading && priorChances(model, priorFeatures(reading, lines));

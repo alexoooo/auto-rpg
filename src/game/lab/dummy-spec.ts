@@ -18,7 +18,10 @@ function groupAs(attacker: BodySpec, part: string): Omit<WoundSpec, "hp"> {
     case "vital": return { vital: [part], whole: group.whole ? [part] : [], limbs: [] };
     case "trunk": return { vital: [], whole: [], limbs: [] };
     case "limb": return { vital: [], whole: [], limbs: [{ ...group.limb, segments: [part] }] };
-    default: { const never: never = group; throw new Error(`no group ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = group;
+      throw new Error(`no group ${JSON.stringify(never)}`);
+    }
   }
 }
 
@@ -46,7 +49,8 @@ export function dummySpec(attacker: BodySpec, part: string = attacker.marks.high
     return { refused: `${attacker.model}'s ${part} has no radius and no density a ball is made by` };
   const radius = made.shape.kind === "capsule" || made.shape.kind === "sphere"
     ? derive("m", `the attacker's ${part}'s ${made.shape.kind}'s radius`, [made.shape.radius], r => r)
-    : derive("m", `the ball that holds the attacker's ${part}'s mass at its density`, [made.mass, si(density!)], (m, rho) => ballRadius(m / rho));
+    : derive("m", `the ball that holds the attacker's ${part}'s mass at its density`, [made.mass, si(density!)],
+      (m, rho) => ballRadius(m / rho));
   const centre = derive("m", "the ball's centre, its frame's origin", [], (): Vec3 => [0, 0, 0]);
   return {
     model: `${attacker.model}.dummy`, substance: attacker.substance, mass,
@@ -54,7 +58,8 @@ export function dummySpec(attacker: BodySpec, part: string = attacker.marks.high
     segments: [{
       name: part, proximal: centre, mass, centreOfMass: centre,
       distal: derive("m", "the ball's top, its radius over its centre", [radius], (r): Vec3 => [0, r, 0]),
-      inertia: derive("kg m2", "a solid ball's moment about each axis", [mass, radius], (m, r): Vec3 => [ballMoment(m, r), ballMoment(m, r), ballMoment(m, r)]),
+      inertia: derive("kg m2", "a solid ball's moment about each axis", [mass, radius],
+        (m, r): Vec3 => [ballMoment(m, r), ballMoment(m, r), ballMoment(m, r)]),
       shape: { kind: "sphere", centre, radius },
       surface: { stiffness: derive("N/m", `the attacker's ${part}'s surface`, [made.surface.stiffness], k => k) },
     }],

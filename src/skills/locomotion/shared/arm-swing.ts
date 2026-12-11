@@ -18,26 +18,35 @@ import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
  * lag), so each arm is asked where the other side's sole will be then: a swinging sole along its
  * way to its landing, a bearing one where it is, from the centre of mass run on.
  */
-const ARM_REACH = 0.8, ARM_LEAD = 0.15;
+const ARM_REACH = 0.8;
+const ARM_LEAD = 0.15;
 
 /** What an arm swing is read from: the step under way, if any, how long it has swung, s, and whether its foot is off the ground. */
-interface Swinging {
+export interface Swinging {
   readonly step: SwingGoal | null;
   readonly swung: number;
   readonly off: boolean;
 }
 
-/** An arm swing (`ARM_REACH`), centred `back` rad behind the trunk's line: `pose(view, heading, swinging)` gives the shoulders' flexions. */
-export function armSwing(spec: BodySpec, gain: number, back = 0): (view: BodyView, heading: number, swinging: Swinging) => Pose {
-  const progress = new Vector3(), feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
+/** An arm swing as `armSwing` makes it: the shoulders' flexions for the body seen, its heading and the step under way. */
+export type ArmSwing = (view: BodyView, heading: number, swinging: Swinging) => Pose;
+
+/** An arm swing (`ARM_REACH`), centred `back` rad behind the trunk's line. */
+export function armSwing(spec: BodySpec, gain: number, back = 0): ArmSwing {
+  const progress = new Vector3();
+  const feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
   return (view, heading, { step, swung, off }) => {
-    const s = view.stance, fx = sin(heading), fz = cos(heading);
+    const s = view.stance;
+    const fx = sin(heading);
+    const fz = cos(heading);
     const eased = (t: number): number => swingProgressToRef(t, progress).x;
     const lead = (side: Side): number => {
       const sole = s.ends[feet[side]]!.middle;
-      let x = sole.x, z = sole.z;
+      let x = sole.x;
+      let z = sole.z;
       if (step && step.foot === feet[side] && off) {
-        const from = eased(Math.min(swung / step.seconds, 1)), to = eased(Math.min((swung + ARM_LEAD) / step.seconds, 1));
+        const from = eased(Math.min(swung / step.seconds, 1));
+        const to = eased(Math.min((swung + ARM_LEAD) / step.seconds, 1));
         const k = from < 1 ? (to - from) / (1 - from) : 0;
         x += (step.to[0] - x) * k;
         z += (step.to[1] - z) * k;

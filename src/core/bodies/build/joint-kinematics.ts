@@ -10,7 +10,9 @@ import { cross, dot, normalize, orthogonalTo } from "../spec/vec.ts";
  *
  * The engine's Z is X cross Y in Babylon's components.
  */
-function constraintAxes(dofs: readonly DofSpec[]): { readonly x: Vec3; readonly y: Vec3; readonly z: Vec3; readonly signs: readonly (1 | -1)[] } {
+function constraintAxes(
+  dofs: readonly DofSpec[],
+): { readonly x: Vec3; readonly y: Vec3; readonly z: Vec3; readonly signs: readonly (1 | -1)[] } {
   if (dofs.length < 1 || dofs.length > 3) throw new Error(`a joint has one to three freedoms, not ${dofs.length}`);
   for (let i = 0; i < dofs.length; i++) for (let j = i + 1; j < dofs.length; j++)
     if (Math.abs(dot(normalize(dofs[i]!.axis.value), normalize(dofs[j]!.axis.value))) > 1e-9)

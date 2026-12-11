@@ -1,6 +1,6 @@
 /**
  * **What a trial records of its bodies**, as numbers its tool writes: the body struck
- * (`struckNumbers`), what each holds (`heldNumbers`, `startHeld`), the velocity at the start
+ * (`struckNumbers`), what each carries (`carriedNumbers`, `startCarried`), the velocity at the start
  * (`startVelocity`) and how it exited (`trialExit`).
  */
 import type { BodySpec, ItemSpec } from "../../../core/bodies/spec/body.ts";
@@ -8,7 +8,7 @@ import { hypot } from "../../../core/math/real.ts";
 import { ARRIVED } from "../movement.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { handSet } from "../../../core/hand-set.ts";
-import type { BodyHeld, Exit, Held, ItemNumbers, StruckNumbers } from "./profile.ts";
+import type { BodyCarried, Exit, CarriedAtStart, ItemNumbers, StruckNumbers } from "./profile.ts";
 
 /** How many decimal places a trial's numbers are written at. */
 const PLACES = handSet({
@@ -35,8 +35,12 @@ export function trialExit(exit: { readonly range: number; readonly apart?: numbe
 }
 
 /** **A body of `spec` as a trial records it struck** (`StruckNumbers`), at the 4 places a trial is written at; found once a spec. */
-export const struckNumbers = remembered((spec: BodySpec): StruckNumbers => Object.freeze({ stature: asWritten(spec.stature.value), mass: asWritten(spec.mass.value),
-  steadiness: spec.attributes.steadiness.value, haste: spec.attributes.haste.value }));
+export const struckNumbers = remembered((spec: BodySpec): StruckNumbers => Object.freeze({
+  stature: asWritten(spec.stature.value),
+  mass: asWritten(spec.mass.value),
+  steadiness: spec.attributes.steadiness.value,
+  haste: spec.attributes.haste.value,
+}));
 
 /** The farthest any point of `shape` lies from its frame's origin, m. */
 function shapeReach(shape: ItemSpec["shapes"][number]): number {
@@ -45,7 +49,10 @@ function shapeReach(shape: ItemSpec["shapes"][number]): number {
     case "capsule": return Math.max(norm(shape.from.value), norm(shape.to.value)) + shape.radius.value;
     case "sphere": return norm(shape.centre.value) + shape.radius.value;
     case "hull": return Math.max(0, ...shape.points.map((point) => norm(point.value)));
-    default: { const never: never = shape; throw new Error(`no reach of a shape ${String((never as { kind: unknown }).kind)}`); }
+    default: {
+      const never: never = shape;
+      throw new Error(`no reach of a shape ${String((never as { kind: unknown }).kind)}`);
+    }
   }
 }
 
@@ -53,21 +60,24 @@ function shapeReach(shape: ItemSpec["shapes"][number]): number {
 const itemNumbers = remembered((item: ItemSpec): ItemNumbers => Object.freeze({ mass: asWritten(item.mass.value),
   reach: asWritten(Math.max(0, ...item.shapes.map(shapeReach), ...(item.contacts ?? []).map((contact) => shapeReach(contact.shape)))) }));
 
-/** **What a body of `spec` holds, as numbers** (`BodyHeld`); undefined where it holds nothing. Found once a spec. */
-export const heldNumbers = remembered((spec: Pick<BodySpec, "held">): BodyHeld | undefined => {
-  const held = spec.held ?? [];
-  return held.length ? Object.freeze(Object.fromEntries(held.map(({ segment, item }) => [segment, itemNumbers(item)]))) : undefined;
+/** **What a body of `spec` carries, as numbers** (`BodyCarried`); undefined where it holds nothing. Found once a spec. */
+export const carriedNumbers = remembered((spec: Pick<BodySpec, "held">): BodyCarried | undefined => {
+  const carried = spec.held ?? [];
+  return carried.length ? Object.freeze(Object.fromEntries(carried.map(({ segment, item }) => [segment, itemNumbers(item)]))) : undefined;
 });
 
-/** Whether two bodies hold alike (`BodyHeld`): the same segments, each item's numbers the same; holding nothing is undefined. */
-export function holdsAlike(a: BodyHeld | undefined, b: BodyHeld | undefined): boolean {
-  const as = Object.keys(a ?? {}), bs = Object.keys(b ?? {});
-  return as.length === bs.length && as.every((segment) => b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
+/** Whether two bodies carry alike (`BodyCarried`): the same segments, each item's numbers the same; holding nothing is undefined. */
+export function holdsAlike(a: BodyCarried | undefined, b: BodyCarried | undefined): boolean {
+  const as = Object.keys(a ?? {});
+  const bs = Object.keys(b ?? {});
+  return as.length === bs.length && as.every((segment) =>
+    b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
 }
 
-/** **What a trial of `own` against `target` records its bodies held** (`Start.held`); undefined where neither held anything. */
-export function startHeld(own: BodySpec, target: BodySpec | null): Held | undefined {
-  const mine = heldNumbers(own), its = target ? heldNumbers(target) : undefined;
+/** **What a trial of `own` against `target` records its bodies carried** (`Start.held`); undefined where neither carried anything. */
+export function startCarried(own: BodySpec, target: BodySpec | null): CarriedAtStart | undefined {
+  const mine = carriedNumbers(own);
+  const its = target ? carriedNumbers(target) : undefined;
   return mine || its ? { ...(mine ? { own: mine } : {}), ...(its ? { target: its } : {}) } : undefined;
 }
 
@@ -77,9 +87,13 @@ export function startHeld(own: BodySpec, target: BodySpec | null): Held | undefi
  * target), and across that line (positive to the body's right as it faces the target). The two
  * read the same from either body, each taken as the other's target.
  */
-export function startVelocity(to: { readonly x: number; readonly z: number }, relative: { readonly x: number; readonly z: number }): [number, number] {
+export function startVelocity(
+  to: { readonly x: number; readonly z: number },
+  relative: { readonly x: number; readonly z: number },
+): [number, number] {
   const length = hypot(to.x, to.z);
   if (length === 0) return [0, 0];
-  const ux = to.x / length, uz = to.z / length;
+  const ux = to.x / length;
+  const uz = to.z / length;
   return [relative.x * ux + relative.z * uz, relative.x * uz - relative.z * ux];
 }

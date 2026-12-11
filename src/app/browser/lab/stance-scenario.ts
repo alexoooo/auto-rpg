@@ -23,11 +23,24 @@ import { isRefused } from "../../../core/refusal.ts";
  * ten seconds are recorded (`history.ts`). A shove sounds as a hand on the body (`shoveSound`).
  */
 
+/**
+ * How long the recovery has had the body, whether it has let it go, and the help the body is
+ * given now with its ceiling, force and moment.
+ */
+interface RecoveryReading {
+  readonly seconds: number;
+  readonly released: boolean;
+  readonly force: number;
+  readonly moment: number;
+  readonly forceLimit: number;
+  readonly momentLimit: number;
+}
+
 /** What the history holds of each step: the readout, and where the marks were. */
 interface StanceMoment {
   readonly frame: StanceFrame;
   readonly controller: string;
-  readonly recovery: {readonly seconds: number;readonly released: boolean;readonly force: number;readonly moment: number;readonly forceLimit: number;readonly momentLimit: number};
+  readonly recovery: RecoveryReading;
   readonly centre: readonly [number, number];
   readonly capture: readonly [number, number];
   readonly place: readonly [number, number];
@@ -71,12 +84,15 @@ export function stanceScenario(scene: Scene): LabScenario {
 
   const shown = readings({
     controller: { name: "Controller" },
-    recovery: {name:"Recovery control time",unit:"s"}, assist: {name:"Delivered help / ceiling",unit:"N; N m"}, release: {name:"Recovery control"},
+    recovery: { name: "Recovery control time", unit: "s" },
+    assist: { name: "Delivered help / ceiling", unit: "N; N m" },
+    release: { name: "Recovery control" },
     phase: { name: "Doing" }, state: { name: "State" }, strides: { name: "Walking steps" }, recoveries: { name: "Catching steps" },
     speed: { name: "Speed", unit: "m/s" }, height: { name: "Height / goal", unit: "m" }, off: { name: "Off its place", unit: "cm" },
     heading: { name: "Heading" },
   });
-  let walkSpeed = 0.3, impulse = 30;
+  let walkSpeed = 0.3;
+  let impulse = 30;
   // The run the controls act on: the latest one started.
   let current: (ScenarioRun & { shove(impulse: number, degrees: number): void }) | null = null;
 
@@ -85,7 +101,14 @@ export function stanceScenario(scene: Scene): LabScenario {
     panels: {
       controls: [
         keyHints([{ keys: letters(WALK_KEYS), does: "or arrows walk" }, { keys: letters(TURN_KEYS), does: "turn once walking" }]),
-        slider("Walk, m/s", { least: 0.2, most: 8, step: 0.1, value: () => walkSpeed, set: (value) => { walkSpeed = value; }, shown: (value) => value.toFixed(1) }),
+        slider("Walk, m/s", {
+          least: 0.2,
+          most: 8,
+          step: 0.1,
+          value: () => walkSpeed,
+          set: (value) => { walkSpeed = value; },
+          shown: (value) => value.toFixed(1),
+        }),
         choice("Impulse, N s", IMPULSES.map((value) => ({ value, name: String(value) })), () => impulse, (value) => { impulse = value; }),
         actions("Shove", SHOVES, (degrees) => current?.shove(impulse, degrees)),
       ],
@@ -93,31 +116,51 @@ export function stanceScenario(scene: Scene): LabScenario {
     },
     timelineLabel: `The last ${HISTORY_SECONDS} seconds, one physics step a notch; dragging pauses. Arrow keys step once it has focus.`,
     start({ actor, puppet, changed, clock, heard }) {
-      const { world } = actor, { built } = actor.body;
+      const { world } = actor;
+      const { built } = actor.body;
       const shoved = shoveSound(built);
-      const stance = startStance(actor, (segment, impulse, at) => heard(shoved(segment, impulse, at))), capture = new Vector3();
+      const stance = startStance(actor, (segment, impulse, at) => heard(shoved(segment, impulse, at)));
+      const capture = new Vector3();
       if (isRefused(stance)) return stance;
-      const recovery = {start:null as number|null,seconds:0,active:false};
+      const recovery = { start: null as number | null, seconds: 0, active: false };
       const history = recordHistory(built, puppet, world, HISTORY_SECONDS, (): StanceMoment => {
-        const s = stance.body.view.stance;
+        const s = stance.body.commanded.view.stance;
         stance.capturePointToRef(capture);
-        const active=!commandsBody(actor.body);
-        if(active && !recovery.active)recovery.start=world.time-world.dt;
-        if(active && recovery.start!==null)recovery.seconds=world.time-recovery.start;
-        recovery.active=active;
-        const help=actor.body.assist;
-        return { frame: stance.frame(), controller: String(actor.body.holder),
-          recovery:{seconds:recovery.seconds,released:!active,force:help.given.force.length(),moment:help.given.moment.length(),forceLimit:help.most.force,momentLimit:help.most.moment}, centre: [s.centre.x, s.centre.z], capture: [capture.x, capture.z], place: [s.place.x, s.place.z] };
+        const active = !commandsBody(actor.body);
+        if (active && !recovery.active) recovery.start = world.time - world.dt;
+        if (active && recovery.start !== null) recovery.seconds = world.time - recovery.start;
+        recovery.active = active;
+        const help = actor.body.assist;
+        return {
+          frame: stance.frame(),
+          controller: String(actor.body.holder),
+          recovery: {
+            seconds: recovery.seconds,
+            released: !active,
+            force: help.given.force.length(),
+            moment: help.given.moment.length(),
+            forceLimit: help.most.force,
+            momentLimit: help.most.moment,
+          },
+          centre: [s.centre.x, s.centre.z],
+          capture: [capture.x, capture.z],
+          place: [s.place.x, s.place.z],
+        };
       });
       const player = createPlayer({ world, recording: history }, changed, clock);
       const run = {
         player,
         recording: () => ({ frames: history.frames, live: history.live() }),
         drive(held: ReadonlySet<string>): void {
-          let forward = 0, right = 0, turn = 0;
+          let forward = 0;
+          let right = 0;
+          let turn = 0;
           for (const code of held) {
             const walk = WALK_KEYS[code];
-            if (walk) { forward += walk[0]; right += walk[1]; }
+            if (walk) {
+              forward += walk[0];
+              right += walk[1];
+            }
             turn += TURN_KEYS[code] ?? 0;
           }
           forward = Math.sign(forward);
@@ -133,16 +176,20 @@ export function stanceScenario(scene: Scene): LabScenario {
           if (!moment) return null;
           const f = moment.frame;
           shown.write({
-            recovery:moment.recovery.seconds.toFixed(2),
-            assist:`${moment.recovery.force.toFixed(1)} / ${moment.recovery.forceLimit.toFixed(1)}; ${moment.recovery.moment.toFixed(1)} / ${moment.recovery.momentLimit.toFixed(1)}`,
-            release:moment.recovery.released ? "Released to host" : "Active",
+            recovery: moment.recovery.seconds.toFixed(2),
+            assist: `${moment.recovery.force.toFixed(1)} / ${moment.recovery.forceLimit.toFixed(1)}; `
+              + `${moment.recovery.moment.toFixed(1)} / ${moment.recovery.momentLimit.toFixed(1)}`,
+            release: moment.recovery.released ? "Released to host" : "Active",
             controller: moment.controller, phase: PHASE[f.phase], state: f.fallen ? "Down" : "Upright", strides: String(f.strides),
             recoveries: String(f.recoveries), speed: f.speed.toFixed(2), height: `${f.height.toFixed(3)} / ${f.goal.toFixed(3)}`,
             off: (100 * f.off).toFixed(1), heading: `${Math.round(f.heading * 180 / Math.PI)}°`,
           }, f.fallen ? ["state"] : []);
-          placeMark.position.x = moment.place[0]; placeMark.position.z = moment.place[1];
-          centreMark.position.x = moment.centre[0]; centreMark.position.z = moment.centre[1];
-          captureMark.position.x = moment.capture[0]; captureMark.position.z = moment.capture[1];
+          placeMark.position.x = moment.place[0];
+          placeMark.position.z = moment.place[1];
+          centreMark.position.x = moment.centre[0];
+          centreMark.position.z = moment.centre[1];
+          captureMark.position.x = moment.capture[0];
+          captureMark.position.z = moment.capture[1];
           headingMark.rotation.y = f.heading;
           headingMark.position.set(moment.centre[0] + 0.175 * sin(f.heading), 0.008, moment.centre[1] + 0.175 * cos(f.heading));
           return f.time;

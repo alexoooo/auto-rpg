@@ -12,7 +12,10 @@ export const futuristicRobot: RobotDesign = {
   },
   build({ name, segment, c, size, length, front, plate, bearing, orb, profile, pipe }) {
     if (name === "head") {
-      const w = size.x * .88, h = length * .88, d = size.z * .78, at = new Vector3(0, length * .54, 0);
+      const w = size.x * .88;
+      const h = length * .88;
+      const d = size.z * .78;
+      const at = new Vector3(0, length * .54, 0);
       bearing(new Vector3(0, length * .08, 0), w * .20, length * .26, "y", "frame");
       profile("plate", [[-h * .5, w * .35, d * .45, d * .12], [-h * .30, w * .73, d * .77, d * .05],
         [h * .10, w, d], [h * .36, w * .88, d * .86], [h * .5, w * .42, d * .42]], at);
@@ -21,7 +24,9 @@ export const futuristicRobot: RobotDesign = {
         at.add(new Vector3(w * .31, h * .10, d * .49))], h * .012);
       for (const side of [-1, 1]) orb("edge", new Vector3(w * .07, h * .25, d * .30), at.add(new Vector3(side * w * .45, 0, 0)));
     } else if (name.endsWith("Trunk")) {
-      const w = size.x * .94, h = length * .87, d = size.z * .87;
+      const w = size.x * .94;
+      const h = length * .87;
+      const d = size.z * .87;
       profile("frame", [[0, w * .30, d * .42], [length, w * .30, d * .42]], new Vector3(0, 0, c.z));
       if (name === "upperTrunk") {
         profile("plate", [[-h * .50, w * .74, d * .60], [-h * .32, w, d * .96], [h * .05, w * .91, d],
@@ -31,10 +36,13 @@ export const futuristicRobot: RobotDesign = {
           c.add(new Vector3(w * .34, -h * .20, z))], w * .019);
         pipe("light", [c.add(new Vector3(-w * .21, -h * .05, front * d * .50)), c.add(new Vector3(0, h * .17, front * d * .511)),
           c.add(new Vector3(w * .21, -h * .05, front * d * .50))], w * .009);
-        for (const side of [-1, 1]) orb("edge", new Vector3(w * .16, h * .60, d * .17), c.add(new Vector3(side * w * .28, 0, -front * d * .43)));
+        for (const side of [-1, 1]) {
+          orb("edge", new Vector3(w * .16, h * .60, d * .17), c.add(new Vector3(side * w * .28, 0, -front * d * .43)));
+        }
       } else if (name === "middleTrunk") {
         for (let row = 0; row < 3; row++) {
-          const y = h * (row - 1) * .28, width = w * (.43 + row * .07);
+          const y = h * (row - 1) * .28;
+          const width = w * (.43 + row * .07);
           profile("plate", [[y - h * .13, width * .76, d * .40], [y - h * .04, width, d * .63],
             [y + h * .13, width * .87, d * .47]], c);
         }
@@ -45,7 +53,9 @@ export const futuristicRobot: RobotDesign = {
           c.add(new Vector3(0, 0, front * d * .16)));
       }
     } else if (name.startsWith("foot.")) {
-      const up = Quaternion.RotationAxis(Vector3.Right(), -Math.PI / 2), h = size.z, d = size.y;
+      const up = Quaternion.RotationAxis(Vector3.Right(), -Math.PI / 2);
+      const h = size.z;
+      const d = size.y;
       profile("frame", [[-h * .48, size.x * .64, d * .89], [-h * .28, size.x * .88, d * .97]], c, up);
       profile("plate", [[-h * .28, size.x * .84, d * .94], [h * .05, size.x * .80, d * .78, -d * .035],
         [h * .43, size.x * .53, d * .40, -d * .16]], c, up);
@@ -53,7 +63,8 @@ export const futuristicRobot: RobotDesign = {
         c.add(new Vector3(0, d * .48, h * .17)), c.add(new Vector3(size.x * .28, d * .35, h * .17))], size.x * .017);
     } else if (name.startsWith("hand.")) {
       const { knuckles: k, across } = handLandmarks(segment);
-      const w = across * 2.5, r = size.z / 2;
+      const w = across * 2.5;
+      const r = size.z / 2;
       profile("plate", [[k.y * .10, w * .56, r], [k.y * .55, w, r * 1.6], [k.y * .86, w * .84, r]], new Vector3(k.x, 0, k.z));
       bearing(new Vector3(0, .005, 0), r * .65, r * 1.75, "y", "frame");
       const side = name.endsWith("right") ? 1 : -1;

@@ -42,7 +42,8 @@ interface ArenaWall {
 /** The parapet's sections, `ROOM.wallCount` of them round the floor, each a box `wallWidth` by `wallHeight` by `wallThickness`. */
 export function arenaWalls(): readonly ArenaWall[] {
   return Array.from({ length: ROOM.wallCount }, (_, index) => {
-    const turn = index * Math.PI * 2 / ROOM.wallCount, radius = ROOM.wallHalfExtent + ROOM.wallThickness / 2;
+    const turn = index * Math.PI * 2 / ROOM.wallCount;
+    const radius = ROOM.wallHalfExtent + ROOM.wallThickness / 2;
     return { index, collider: `room.wall.${index}.collider`, centre: [sin(turn) * radius, ROOM.wallHeight / 2, cos(turn) * radius], turn };
   });
 }

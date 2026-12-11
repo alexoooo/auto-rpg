@@ -4,13 +4,14 @@ import { supportHeight } from "../../../control/support-reference.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 
 import type { BodyView } from "../../../control/body.ts";
-import { heldPace, steeredPace, turnAt, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, steeredPace, turnAt, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
 import type { BearingEnd, BodySpec } from "../../../core/bodies/spec/body.ts";
 import { legPartsOf } from "./leg.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
 import { atan2, sin, cos, hypot } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
-import type { armSwing } from "./arm-swing.ts";
+import type { ArmSwing } from "./arm-swing.ts";
+import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { onStanceFeet, type SidedAsk, type StanceFeet } from "./stance-feet.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, setIn, type LegsField } from "../../framework/skill.ts";
@@ -26,7 +27,8 @@ import { type Side, SIDES } from "../../../core/bodies/bilateral.ts";
 export const STANCE_LOWER = 0.03;
 
 /** The legs' answers to whether they can carry the body: they can, or it is down. */
-const LEGS_READY: Readiness = Object.freeze({ kind: "ready" }), LEGS_DOWN: Readiness = Object.freeze({ kind: "blocked", reason: "body is down" });
+const LEGS_READY: Readiness = Object.freeze({ kind: "ready" });
+const LEGS_DOWN: Readiness = Object.freeze({ kind: "blocked", reason: "body is down" });
 
 /**
  * **Whether the legs can carry the body** now, as an executor's readiness answers (`Readiness`): not
@@ -53,12 +55,12 @@ export interface Carriage {
 }
 
 /** **A carriage on a body**: its `lower` in metres (`carriageOn`). */
-export type HeldCarriage = Carriage & { readonly lower: number };
+export type BodyCarriage = Carriage & { readonly lower: number };
 
 /** **The carriages**, by name: the square stance the body is built in. Another is one entry here. */
 export const CARRIAGES = deepFreeze({
   square: { width: null, stagger: 0, lead: "left", lower: STANCE_LOWER },
-} satisfies Readonly<Record<string, HeldCarriage>>);
+} satisfies Readonly<Record<string, BodyCarriage>>);
 
 /**
  * **The staggered carriage** (`Carriage`): the left foot 0.4 m ahead of the right, the soles
@@ -75,20 +77,28 @@ export const STAGGERED = deepFreeze({ lead: "left", width: .25, stagger: .4, low
  * left out: it moves the lowering by under a millimetre.
  */
 export function kneeLower([thigh, shank]: readonly [number, number], knee: number, stagger: number): number {
-  const reach = Math.sqrt(thigh * thigh + shank * shank + 2 * thigh * shank * cos(knee)), out = stagger / 2;
+  const reach = Math.sqrt(thigh * thigh + shank * shank + 2 * thigh * shank * cos(knee));
+  const out = stagger / 2;
   return thigh + shank - Math.sqrt(reach * reach - out * out);
 }
 
-/** `carriage` on a body of `spec` (`HeldCarriage`): its knees' lowering read on that body's legs (`kneeLower`). */
-export const carriageOn = (carriage: Carriage, spec: BodySpec): HeldCarriage =>
-  typeof carriage.lower === "number" ? carriage as HeldCarriage : { ...carriage, lower: kneeLower(legPartsOf(spec), carriage.lower.knee, carriage.stagger) };
+/** `carriage` on a body of `spec` (`BodyCarriage`): its knees' lowering read on that body's legs (`kneeLower`). */
+export const carriageOn = (carriage: Carriage, spec: BodySpec): BodyCarriage =>
+  typeof carriage.lower === "number"
+    ? { ...carriage, lower: carriage.lower }
+    : { ...carriage, lower: kneeLower(legPartsOf(spec), carriage.lower.knee, carriage.stagger) };
 
-/** Whether `carriage` can be held: a positive width, or none and no stagger; a stagger and lowering finite and not negative, or knees bent short of folded. */
+/**
+ * Whether `carriage` can be stood in: a positive width, or none and no stagger; a stagger and
+ * lowering finite and not negative, or knees bent short of folded.
+ */
 export const validCarriage = (carriage: Carriage): boolean =>
-  !!carriage && typeof carriage === "object" && !Array.isArray(carriage) && (carriage.width === null ? carriage.stagger === 0 : Number.isFinite(carriage.width) && carriage.width > 0)
+  !!carriage && typeof carriage === "object" && !Array.isArray(carriage)
+  && (carriage.width === null ? carriage.stagger === 0 : Number.isFinite(carriage.width) && carriage.width > 0)
   && Number.isFinite(carriage.stagger) && carriage.stagger >= 0 && validLower(carriage.lower)
   && (carriage.lead === "left" || carriage.lead === "right");
 
+/** Whether a carriage's `lower` is a lowering finite and not negative, or knees bent short of folded. */
 const validLower = (lower: Carriage["lower"]): boolean => typeof lower === "number" ? Number.isFinite(lower) && lower >= 0
   : !!lower && typeof lower === "object" && Number.isFinite(lower.knee) && lower.knee >= 0 && lower.knee < Math.PI;
 
@@ -103,7 +113,10 @@ const IDLE_SHIFT_SPEED = 0.1;
  */
 const IDLE_SETTLE = 1;
 
-/** How far a sole may be turned from the heading it stands at and still stand at it, rad: past it, an idle placement steps it round, and a turn on the spot's placement stands it within it. */
+/**
+ * How far a sole may be turned from the heading it stands at and still stand at it, rad: past it,
+ * an idle placement steps it round, and a turn on the spot's placement stands it within it.
+ */
 const TURNED_WITHIN = 0.2;
 
 /** Whether `turnStep` (`WalkOptions.turnStep`) is how far a step of a turn on the spot turns, rad: none, or more than none. */
@@ -141,7 +154,9 @@ export const STANCE_STOPPING = 0.5;
 export const STANCE_LAG = STANCE_GAIT.seconds + STANCE_GAIT.transfer;
 
 /** How a stance walk stops where its stops are not measured: after its lag, at `STANCE_STOPPING`, taken to stop on its place. */
-export const STANCE_STOPS: readonly GaitStop[] = deepFreeze([{ below: Infinity, lag: STANCE_LAG, rates: [{ stopping: STANCE_STOPPING, past: 0 }] }]);
+export const STANCE_STOPS: readonly GaitStop[] = deepFreeze([
+  { below: Infinity, lag: STANCE_LAG, rates: [{ stopping: STANCE_STOPPING, past: 0 }] },
+]);
 
 /**
  * **A body's legs, under the stance**: both feet bearing, the centre of mass held at a height
@@ -158,7 +173,13 @@ interface StanceLegs {
    * its reference height is read. The walk uses `walkHeading` when supplied; `heading` remains
    * the stance's turning target.
    */
-  goal(view: BodyView, heading: number, walk: readonly [forward: number, right: number] | null, height?: number, walkHeading?: number): StanceGoal | null;
+  goal(
+    view: BodyView,
+    heading: number,
+    walk: readonly [forward: number, right: number] | null,
+    height?: number,
+    walkHeading?: number,
+  ): StanceGoal | null;
 }
 
 interface LegsMemory {
@@ -167,7 +188,7 @@ interface LegsMemory {
   /** Rising: the height over the soles it was resumed at, m, and when, s of the world's clock; null at its height. */
   rising: { from: number; at: number } | null;
   /** The carriage held (`CARRIAGES`, or a configuration's). */
-  carriage: HeldCarriage;
+  carriage: BodyCarriage;
 }
 
 function stanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): StanceLegs {
@@ -178,7 +199,8 @@ function stanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): StanceLegs 
         if (view.time <= view.born) return null;
         state.reference = supportHeight(view);
       }
-      let height = asked ?? state.reference - state.carriage.lower, upright = asked === undefined && walk ? state.reference : undefined;
+      let height = asked ?? state.reference - state.carriage.lower;
+      let upright = asked === undefined && walk ? state.reference : undefined;
       const rising = state.rising;
       if (rising) {
         const u = (view.time - rising.at) / RISING_SECONDS;
@@ -221,7 +243,7 @@ interface WalkOptions {
    * step (`turnOnTheSpot`); none, standing it faces where it stands, and leaves the facing unmet.
    */
   readonly turnStep?: number;
-  readonly carriage?: HeldCarriage;
+  readonly carriage?: BodyCarriage;
   /**
    * The footing the body is built standing in (`standingFooting`): each sole's middle about their
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.
@@ -233,7 +255,7 @@ interface WalkOptions {
    * The arms' swing against the legs (`armSwing`) while its steps are lengthened as a person's
    * (`StanceReading.lengthened`): a stride's; none, and while its steps are short, the guard holds them.
    */
-  readonly arms?: ReturnType<typeof armSwing>;
+  readonly arms?: ArmSwing;
 }
 
 
@@ -257,7 +279,7 @@ export const stanceOf = (drive: LegsDrive): StanceGoal | null => drive.kind === 
  * holds with the body (`StanceEnvelope`, `Body.envelope`).
  *
  * - **The walk** is the intent's velocity (forward along the heading and to its right, m/s), its
- *   speed capped at the envelope's fastest walk that way (`heldPace`). None stands.
+ *   speed capped at the envelope's fastest walk that way (`envelopePace`). None stands.
  * - **The heading** turns toward the intent's facing only while the body walks, as the stance
  *   turns (each step lands its foot facing the heading; standing, a pelvis turned a quarter over
  *   planted feet falls), no faster than the envelope turns at the pace under way (`turnAt`): the
@@ -305,7 +327,10 @@ interface LocomotionState extends LegsMemory {
   placed: boolean;
   /** Where the carriage's feet stand, taken where the walk last stopped; null walking, or in a carriage of no width. */
   stood: Footing | null;
-  /** An idle placement: how long it has stood still, s; the footing it steps to, and its centre; and whether it is a step of a turn on the spot (`turnOnTheSpot`). */
+  /**
+   * An idle placement: how long it has stood still, s; the footing it steps to, and its centre; and
+   * whether it is a step of a turn on the spot (`turnOnTheSpot`).
+   */
   idle: { seconds: number; target: Footing | null; centre: [number, number] | null; turn: boolean };
   /** The centre and the height its last stance goal asked, world (x, z) and over the soles, m; null where it asked none. */
   asked: readonly [number, number] | null;
@@ -332,7 +357,20 @@ export function validTurnLimit(turnLimit?: number): boolean {
  * walk. Standing, placing a footing, resuming after recovery or a zero-speed ask starts the
  * interval again. Like `turnLimit`, it only lowers the envelope's turn.
  */
-export interface TurnStartup { readonly seconds: number; readonly limit: number }
+export interface TurnStartup {
+  readonly seconds: number;
+  readonly limit: number
+}
+
+/**
+ * The arms' pose from `arms` while the stance's steps are lengthened as a person's
+ * (`StanceReading.lengthened`), read from the step under way; null while the steps are short, and
+ * the guard holds the arms.
+ */
+function swingingArms(arms: ArmSwing, view: BodyView, heading: number): Pose | null {
+  const s = view.stance;
+  return s.lengthened ? arms(view, heading, { step: s.own, swung: s.swung, off: s.swung > 0 }) : null;
+}
 
 /** A startup interval and ceiling are finite and positive; omitted retains ordinary turning. */
 export function validTurnStartup(startup?: TurnStartup): boolean {
@@ -340,20 +378,51 @@ export function validTurnStartup(startup?: TurnStartup): boolean {
     && Number.isFinite(startup.limit) && startup.limit > 0);
 }
 
-export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (() => StanceEnvelope | null), { gait, turnLimit, turnStartup, turnStep, carriage = CARRIAGES.square, builtFooting, segments, stops = STANCE_STOPS, arms }: WalkOptions): StanceWalk {
+export function locomotion(
+  feet: StanceFeet,
+  limits: StanceEnvelope | null | (() => StanceEnvelope | null),
+  {
+    gait,
+    turnLimit,
+    turnStartup,
+    turnStep,
+    carriage = CARRIAGES.square,
+    builtFooting,
+    segments,
+    stops = STANCE_STOPS,
+    arms,
+  }: WalkOptions,
+): StanceWalk {
   const envelopeNow = (): StanceEnvelope | null => typeof limits === "function" ? limits() : limits;
   if (!validTurnLimit(turnLimit)) throw new Error("locomotion turn limit must be finite and positive");
   if (!validTurnStartup(turnStartup)) throw new Error("locomotion turn startup needs a finite positive interval and ceiling");
   if (!validTurnStep(turnStep)) throw new Error("locomotion turn step must be finite and positive");
   if (!validCarriage(carriage)) throw new Error("locomotion carriage needs a positive width or none, and a finite stagger and lowering");
-  const state: LocomotionState = { reference: null, rising: null, carriage, heading: 0, pace: 0, going: 0, placing: null, placed: false, stood: null, idle: { seconds: 0, target: null, centre: null, turn: false },
-    asked: null, askedHeight: null, unmet: { ...ALL_MET }, ...(turnStartup ? { walkTime: 0 } : {}) };
-  const names = Object.freeze(Object.keys(feet)), legs = stanceLegs(state, names);
+  const state: LocomotionState = {
+    reference: null,
+    rising: null,
+    carriage,
+    heading: 0,
+    pace: 0,
+    going: 0,
+    placing: null,
+    placed: false,
+    stood: null,
+    idle: { seconds: 0, target: null, centre: null, turn: false },
+    asked: null,
+    askedHeight: null,
+    unmet: { ...ALL_MET },
+    ...(turnStartup ? { walkTime: 0 } : {}),
+  };
+  const names = Object.freeze(Object.keys(feet));
+  const legs = stanceLegs(state, names);
   /** The stance's foot on each side, by name (`StanceFeet`). */
   const ends = { left: names.find((end) => feet[end] === "left")!, right: names.find((end) => feet[end] === "right")! };
   /** The middle of the sole on `side`, world, as the stance last read it (`StanceEnd.middle`). */
   const soleOf = (view: BodyView, side: Side) => view.stance.ends[ends[side]]!.middle;
-  const acrossScratch = new Vector3(), footTurn = new Quaternion(), footInverse = new Quaternion();
+  const acrossScratch = new Vector3();
+  const footTurn = new Quaternion();
+  const footInverse = new Quaternion();
   /** A sole's yaw relative to a heading (the legs' unless given), rad. Effectors report turns relative to the body frame. */
   const turned = (view: BodyView, side: Side, heading = state.heading): number => {
     const effector = view.effectors?.[segments[side]];
@@ -374,7 +443,7 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     const across = acrossScratch.set(1, 0, 0).applyRotationQuaternionToRef(view.root.rotation, acrossScratch);
     return atan2(-across.z, across.x);
   };
-  /** Until its first step the stance faces as the body was built. */
+  /** Turn the stance's heading to the way the body faces, until its first step: it faces as the body was built. */
   const born = (view: BodyView): void => { if (view.time <= view.born) state.heading = facing(view); };
   const place = (view: BodyView, footing: Footing, height?: number, near: number = PLACING.near, alignment?: number): StanceGoal | null => {
     born(view);
@@ -383,8 +452,11 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     if (turnStartup) state.walkTime = 0;
     const base = legs.goal(view, state.heading, null, height);
     if (!base) return null;
-    const s = view.stance, was = state.placing;
-    if (was && (apart(was.footing.left, footing.left) > PLACING.near || apart(was.footing.right, footing.right) > PLACING.near)) state.placing = null;
+    const s = view.stance;
+    const was = state.placing;
+    if (was && (apart(was.footing.left, footing.left) > PLACING.near || apart(was.footing.right, footing.right) > PLACING.near)) {
+      state.placing = null;
+    }
     const placing = state.placing ??= { footing, stepped: { left: false, right: false }, step: null, lifted: false };
     const error = (foot: Side): number => Math.max(apart([soleOf(view, foot).x, soleOf(view, foot).z], placing.footing[foot]),
       alignment === undefined ? 0 : turned(view, foot) * near / alignment);
@@ -396,7 +468,10 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
         placing.stepped[side] = error(side) <= near;
         placing.step = null;
         // The stance keeps an identical swing completed until its command is released.
-        if (!placing.stepped[side]) { state.placed = false; return { ...base, swing: null }; }
+        if (!placing.stepped[side]) {
+          state.placed = false;
+          return { ...base, swing: null };
+        }
       }
       if (placing.step) return { ...base, swing: placing.step };
     }
@@ -405,7 +480,10 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     if (s.phase !== "stand") return base;
     const off = (foot: Side): number => placing.stepped[foot] ? 0 : error(foot);
     const foot: Side = off("left") >= off("right") ? "left" : "right";
-    if (off(foot) <= near) { state.placed = true; return base; }
+    if (off(foot) <= near) {
+      state.placed = true;
+      return base;
+    }
     placing.step = { foot: ends[foot], to: placing.footing[foot], seconds: STANCE_GAIT.seconds, lift: STANCE_GAIT.lift, shift: true };
     placing.lifted = false;
     return { ...base, swing: placing.step };
@@ -418,7 +496,7 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     get reference() { return state.reference; },
     get placed() { return state.placed; },
     get unmet() { return state.unmet; },
-    ...(arms ? { arms: (view: BodyView) => view.stance.lengthened ? arms(view, state.heading, { step: view.stance.own, swung: view.stance.swung, off: view.stance.swung > 0 }) : null } : {}),
+    ...(arms ? { arms: (view: BodyView) => swingingArms(arms, view, state.heading) } : {}),
     resume(view, heading = facing(view)) {
       state.heading = heading;
       state.pace = 0;
@@ -427,42 +505,78 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
       state.placing = null;
       state.placed = false;
       state.stood = null;
-      state.idle.seconds = 0; state.idle.target = null; state.idle.centre = null; state.idle.turn = false;
+      state.idle.seconds = 0;
+      state.idle.target = null;
+      state.idle.centre = null;
+      state.idle.turn = false;
       state.asked = null;
       state.askedHeight = null;
-      state.unmet.fields = ALL_MET.fields; state.unmet.centre = 0; state.unmet.height = 0;
+      state.unmet.fields = ALL_MET.fields;
+      state.unmet.centre = 0;
+      state.unmet.height = 0;
       state.rising = { from: view.stance.centre.y - view.stance.support.y, at: view.time };
     },
     goal(view, given, dt) {
       // The goal's ends made the stance's feet; an end the stance does not stand on is unmet.
       const { goal, refused } = onStanceFeet(given, feet);
       // What the last goal asked, as the stance held it standing; and the gait by name, which the stance walk has none of.
-      const s = view.stance, asked = state.asked, height = state.askedHeight, unmet = state.unmet, standing = s.phase === "stand";
+      const s = view.stance;
+      const asked = state.asked;
+      const height = state.askedHeight;
+      const unmet = state.unmet;
+      const standing = s.phase === "stand";
       unmet.centre = asked && standing ? hypot(asked[0] - s.place.x, asked[1] - s.place.z) : 0;
       unmet.height = height !== null && standing ? Math.abs(height - s.plan.y) : 0;
       // A heading asked beside a walk is not carried out: the walk's steps turn the stance to its own.
-      const carriage = goal.carriage !== undefined && Object.hasOwn(CARRIAGES, goal.carriage) ? CARRIAGES[goal.carriage as keyof typeof CARRIAGES] : undefined;
-      const leaves = setIn(goal, FIELD_BIT.gait | (goal.walk && !goal.footing ? FIELD_BIT.heading : 0) | (turnStep === undefined ? FIELD_BIT.facing : 0)
+      const carriage = goal.carriage !== undefined && Object.hasOwn(CARRIAGES, goal.carriage)
+        ? CARRIAGES[goal.carriage as keyof typeof CARRIAGES]
+        : undefined;
+      const leaves = setIn(goal, FIELD_BIT.gait | (goal.walk && !goal.footing ? FIELD_BIT.heading : 0)
+        | (turnStep === undefined ? FIELD_BIT.facing : 0)
         | (goal.carriage !== undefined && carriage === undefined ? FIELD_BIT.carriage : 0));
       unmet.fields = fieldsOf(leaves | refused);
-      if (carriage !== undefined && carriage !== state.carriage) { state.carriage = carriage; state.stood = null; state.idle.target = null; state.idle.centre = null; state.idle.seconds = 0; state.idle.turn = false; state.placing = null; }
-      const held = state.carriage;
+      if (carriage !== undefined && carriage !== state.carriage) {
+        state.carriage = carriage;
+        state.stood = null;
+        state.idle.target = null;
+        state.idle.centre = null;
+        state.idle.seconds = 0;
+        state.idle.turn = false;
+        state.placing = null;
+      }
+      const current = state.carriage;
       let stance: StanceGoal | null;
       const settles = idleGoal(view, goal, dt);
-      if (settles) { stance = settles; state.stood = null; state.placed = false; }
-      else if (goal.footing) { state.stood = null; stance = place(view, goal.footing, goal.height); }
-      else if (goal.walk === null && held.width !== null && goal.feet === undefined && goal.pose === undefined && goal.swing === undefined && (state.stood || still(view))) {
-        // Stopped, the feet are set where the carriage stands them; no footing was asked, and the goal stands the body by no feet, pose or swing of its own.
-        state.stood ??= footingOf(view, held, held.width);
+      if (settles) {
+        stance = settles;
+        state.stood = null;
+        state.placed = false;
+      }
+      else if (goal.footing) {
+        state.stood = null;
+        stance = place(view, goal.footing, goal.height);
+      }
+      else if (goal.walk === null && current.width !== null && goal.feet === undefined && goal.pose === undefined
+        && goal.swing === undefined && (state.stood || still(view))) {
+        // Stopped, the feet are set where the carriage stands them; no footing was asked, and the
+        // goal stands the body by no feet, pose or swing of its own.
+        state.stood ??= footingOf(view, current, current.width);
         stance = place(view, state.stood, goal.height);
         // Set there and asked to face another way, it turns on the spot: the heading a step round, and the footing at it.
         const toward = state.placed ? turnOnTheSpot(state.heading, goal) : null;
-        if (toward !== null) { state.heading = toward; state.stood = footingOf(view, held, held.width); stance = place(view, state.stood, goal.height); }
+        if (toward !== null) {
+          state.heading = toward;
+          state.stood = footingOf(view, current, current.width);
+          stance = place(view, state.stood, goal.height);
+        }
         state.placed = false;
-      } else { state.stood = null; stance = walking(view, goal.walk, goal.face, dt, goal.height); }
+      } else {
+        state.stood = null;
+        stance = walking(view, goal.walk, goal.face, dt, goal.height);
+      }
       const stride = gait?.();
-      if (stance && (held.width !== null || stride)) stance = { ...stance,
-        gait: held.width === null ? stride! : stepsOf(held, held.width, stride) };
+      if (stance && (current.width !== null || stride)) stance = { ...stance,
+        gait: current.width === null ? stride! : stepsOf(current, current.width, stride) };
       // A turn on the spot's placement holds its own centre over the one asked (`idleGoal`).
       const asks = settles && state.idle.turn ? { ...goal, centre: undefined } : goal;
       const done = completed(stance, leaves & FIELD_BIT.heading ? { ...asks, heading: undefined } : asks);
@@ -479,41 +593,61 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
    * there, each step aimed within 0.05 rad.
    */
   function idleGoal(view: BodyView, goal: SidedAsk, dt: number): StanceGoal | null {
-    const idle = state.idle, s = view.stance;
+    const idle = state.idle;
+    const s = view.stance;
     // A turn on the spot, asked or under way, stands the body by its own placements over a centre asked.
     const turning = idle.turn && idle.target !== null || turnOnTheSpot(state.heading, goal) !== null;
     const free = state.carriage.width === null && !view.down && goal.footing === undefined
       && goal.feet === undefined && goal.height === undefined && goal.heading === undefined && (goal.centre === undefined || turning)
       && goal.pose === undefined && goal.swing === undefined && !goal.halt;
-    const reset = (): void => { if (idle.target) state.placing = null; idle.target = null; idle.centre = null; idle.seconds = 0; idle.turn = false; };
+    const reset = (): void => {
+      if (idle.target) state.placing = null;
+      idle.target = null;
+      idle.centre = null;
+      idle.seconds = 0;
+      idle.turn = false;
+    };
     // A settling placement stands its feet within a few centimetres and 0.05 rad; a turn's, within what it would step for.
     const boundedPlacement = (): StanceGoal | null => {
       const result = idle.turn ? place(view, idle.target!, undefined, builtFooting.length / 4, TURNED_WITHIN)
         : place(view, idle.target!, undefined, Math.min(PLACING.near, builtFooting.length / 8), 0.05);
       if (!result) return null;
       idle.centre ??= [s.plan.x, s.plan.z];
-      if (s.phase !== "stand") { idle.centre[0] = s.plan.x; idle.centre[1] = s.plan.z; }
+      if (s.phase !== "stand") {
+        idle.centre[0] = s.plan.x;
+        idle.centre[1] = s.plan.z;
+      }
       else if (state.placed) {
         // After landing, approach the new support centre rather than snapping the stand's goal
         // to it. The placement remains active until this final weight shift has settled.
-        const dx = s.support.x - idle.centre[0], dz = s.support.z - idle.centre[1], distance = hypot(dx, dz);
+        const dx = s.support.x - idle.centre[0];
+        const dz = s.support.z - idle.centre[1];
+        const distance = hypot(dx, dz);
         const share = distance > 0 ? Math.min(dt / STANCE_GAIT.seconds, IDLE_SHIFT_SPEED * dt / distance) : 0;
-        idle.centre[0] += share * dx; idle.centre[1] += share * dz;
+        idle.centre[0] += share * dx;
+        idle.centre[1] += share * dz;
       }
       const centre = [idle.centre[0], idle.centre[1]] as const;
       if (state.placed && still(view) && apart(centre, [s.support.x, s.support.z]) <= PLACING.near
         && apart([s.plan.x, s.plan.z], [s.support.x, s.support.z]) <= PLACING.near) reset();
       return { ...result, centre };
     };
-    if (!free) { reset(); return null; }
+    if (!free) {
+      reset();
+      return null;
+    }
     if (idle.target && s.own) {
       // A catch owns the step until it lands; the placement's own weight shift can lag its plan.
       // That tracking error alone does not cancel a step before its foot lifts.
-      reset(); return null;
+      reset();
+      return null;
     }
     if (goal.walk !== null) {
-      if (idle.target && s.phase === "swing" && state.placing?.step) return place(view, idle.target, undefined, Math.min(PLACING.near, builtFooting.length / 8), 0.05);
-      reset(); return null;
+      if (idle.target && s.phase === "swing" && state.placing?.step) {
+        return place(view, idle.target, undefined, Math.min(PLACING.near, builtFooting.length / 8), 0.05);
+      }
+      reset();
+      return null;
     }
     // A turn on the spot is read from the legs' heading, not the pelvis, which a strike twists and
     // which lags each placement; it goes on from each of its placements as its feet are set,
@@ -525,7 +659,10 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
       going = idle.turn;
       reset();
     }
-    if (state.rising || !(going ? s.phase === "stand" : still(view)) || names.some((end) => !s.ends[end]!.touching) || s.own) { idle.seconds = 0; return null; }
+    if (state.rising || !(going ? s.phase === "stand" : still(view)) || names.some((end) => !s.ends[end]!.touching) || s.own) {
+      idle.seconds = 0;
+      return null;
+    }
     // Asked to face another way, it turns on the spot at once: its placement made about the heading a step round.
     const toward = turnOnTheSpot(state.heading, goal);
     idle.seconds = toward === null ? Math.min(IDLE_SETTLE, idle.seconds + dt) : IDLE_SETTLE;
@@ -533,7 +670,11 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     // The footing is read about a planted sole, which sway never moves: the foot nearer the centre
     // of mass, turned within the tolerance, stays, and the other steps to the reference spacing
     // from it. Where neither is turned within it, about the soles' midpoint, and both step.
-    const h = toward ?? facing(view), rx = cos(h), rz = -sin(h), fx = sin(h), fz = cos(h);
+    const h = toward ?? facing(view);
+    const rx = cos(h);
+    const rz = -sin(h);
+    const fx = sin(h);
+    const fz = cos(h);
     const sole = (side: Side): readonly [number, number] => [soleOf(view, side).x, soleOf(view, side).z];
     const nearer = (side: Side): number => hypot(soleOf(view, side).x - s.centre.x, soleOf(view, side).z - s.centre.z);
     const level = SIDES.filter(side => turned(view, side, h) <= TURNED_WITHIN);
@@ -541,11 +682,14 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     const [ax, az] = stays ? builtFooting.offsets[stays] : [0, 0];
     const c = stays ? soleOf(view, stays) : s.support;
     const at = (side: Side): readonly [number, number] => {
-      const x = builtFooting.offsets[side][0] - ax, z = builtFooting.offsets[side][1] - az;
+      const x = builtFooting.offsets[side][0] - ax;
+      const z = builtFooting.offsets[side][1] - az;
       return [c.x + rx * x + fx * z, c.z + rz * x + fz * z];
     };
     const target = { left: at("left"), right: at("right") };
-    if (SIDES.every(side => apart(sole(side), target[side]) <= builtFooting.length / 4 && turned(view, side, h) <= TURNED_WITHIN)) return null;
+    if (SIDES.every(side => apart(sole(side), target[side]) <= builtFooting.length / 4 && turned(view, side, h) <= TURNED_WITHIN)) {
+      return null;
+    }
     // A catch can turn the pelvis: settle under its current facing rather than twisting back over planted feet.
     state.heading = h;
     idle.target = target;
@@ -573,11 +717,18 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     return view.time > view.born && s.phase === "stand" && hypot(s.velocity.x, s.velocity.z) < CARRIAGE_STILL;
   }
 
-  /** Where `held` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
-  function footingOf(view: BodyView, held: Carriage, width: number): Footing {
-    const c = view.stance.centre, h = state.heading, fx = sin(h), fz = cos(h), rx = cos(h), rz = -sin(h);
-    const ahead = (side: Side) => (side === held.lead ? held.stagger : -held.stagger) / 2, across = (side: Side) => side === "left" ? -width / 2 : width / 2;
-    const at = (side: Side): readonly [number, number] => [c.x + rx * across(side) + fx * ahead(side), c.z + rz * across(side) + fz * ahead(side)];
+  /** Where `carriage` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
+  function footingOf(view: BodyView, carriage: Carriage, width: number): Footing {
+    const c = view.stance.centre;
+    const h = state.heading;
+    const fx = sin(h);
+    const fz = cos(h);
+    const rx = cos(h);
+    const rz = -sin(h);
+    const ahead = (side: Side) => (side === carriage.lead ? carriage.stagger : -carriage.stagger) / 2;
+    const across = (side: Side) => side === "left" ? -width / 2 : width / 2;
+    const at = (side: Side): readonly [number, number] =>
+      [c.x + rx * across(side) + fx * ahead(side), c.z + rz * across(side) + fz * ahead(side)];
     return { left: at("left"), right: at("right") };
   }
 
@@ -589,16 +740,21 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     const walkHeading = state.heading;
     state.placing = null;
     state.placed = false;
-    if (!walk) { state.pace = 0; state.going = Math.max(0, state.going - STANCE_STOPPING * dt); if (turnStartup) state.walkTime = 0; }
+    if (!walk) {
+      state.pace = 0;
+      state.going = Math.max(0, state.going - STANCE_STOPPING * dt);
+      if (turnStartup) state.walkTime = 0;
+    }
     else if (view.time > view.born) {
       const turn = wrap(face - state.heading);
       const startupLimit = turnStartup && state.walkTime! < turnStartup.seconds ? turnStartup.limit : Infinity;
       if (envelope || turnLimit !== undefined || turnStartup) {
-        const rate = Math.min(envelope ? turnAt(envelope, Math.max(state.pace, state.going)) : Infinity, turnLimit ?? Infinity, startupLimit) * dt;
+        const turning = envelope ? turnAt(envelope, Math.max(state.pace, state.going)) : Infinity;
+        const rate = Math.min(turning, turnLimit ?? Infinity, startupLimit) * dt;
         state.heading += Math.max(-rate, Math.min(rate, turn));
       } else state.heading += turn;
       const speed = hypot(walk[0], walk[1]);
-      let most = envelope ? heldPace(envelope, walk[0], walk[1]) : Infinity;
+      let most = envelope ? envelopePace(envelope, walk[0], walk[1]) : Infinity;
       // A heading still to turn at a pace the envelope turns none at is walked at the fastest pace it turns at.
       if (envelope && wrap(face - state.heading) !== 0) most = Math.min(most, steeredPace(envelope, Math.min(speed, most)));
       if (speed > most) walk = [walk[0] * most / speed, walk[1] * most / speed];

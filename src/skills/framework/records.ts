@@ -24,7 +24,7 @@ export type SkillRecords<S> = Readonly<Record<string, SkillRecord<S>>>;
  * and, for a skill a network steers, the `network` played in place of its record's (an actor
  * trained and not yet written), never a setting.
  */
-interface Tuned<S> {
+export interface Tuned<S> {
   readonly tuning?: Partial<S> & { readonly network?: Network };
 }
 
@@ -33,8 +33,15 @@ interface Tuned<S> {
  * under `config`, or null: no record of its own among `bodies` and no whole research tuning in its
  * place (`whole`).
  */
-export function recordFault<T>(skill: string, bodies: readonly string[], whole: (tuning: T) => boolean): (spec: BodySpec, config: { readonly tuning?: T }) => string | null {
-  return (spec, config) => bodies.includes(spec.model) || config.tuning !== undefined && whole(config.tuning) ? null : `the ${skill} is not tuned for ${spec.model}`;
+export function recordFault<T>(
+  skill: string,
+  bodies: readonly string[],
+  whole: (tuning: T) => boolean,
+): (spec: BodySpec, config: { readonly tuning?: T }) => string | null {
+  return (spec, config) => {
+    const tuned = bodies.includes(spec.model) || config.tuning !== undefined && whole(config.tuning);
+    return tuned ? null : `the ${skill} is not tuned for ${spec.model}`;
+  };
 }
 
 /** The settings a skill throws on a body of `spec`: its record's among `records`, with `config`'s research tuning over them. */

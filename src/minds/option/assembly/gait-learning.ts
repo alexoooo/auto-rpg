@@ -13,11 +13,18 @@ import type { StanceTuning } from "../../../control/stance/stance-tuning.ts";
  * run), all at once, as a search over gaits' settings scores them in a drill. A gait Move has not is
  * refused; a setting the gait's part does not list is a fault where the tree is checked (`Part.tuning`).
  */
-export function withGaitTunings(parts: PartLookup, preset: OptionMindConfig, tunings: Readonly<Record<string, object>>): OptionMindConfig | Refused {
-  const stock = stockGaits(parts), unknown = Object.keys(tunings).filter((gait) => !stock.some((one) => one.name === gait));
+export function withGaitTunings(
+  parts: PartLookup,
+  preset: OptionMindConfig,
+  tunings: Readonly<Record<string, object>>,
+): OptionMindConfig | Refused {
+  const stock = stockGaits(parts);
+  const unknown = Object.keys(tunings).filter((gait) => !stock.some((one) => one.name === gait));
   if (unknown.length > 0) return { refused: `Move has no gait ${unknown.join(", ")}: ${stock.map((one) => one.name).join(", ")}` };
-  const gaits = stock.map((one): Gait => tunings[one.name] === undefined ? one
-    : { ...one, legs: { ...one.legs, tuning: { ...(one.legs as { readonly tuning?: object }).tuning, ...tunings[one.name] } } as ConfigFor<"gait"> });
+  const gaits = stock.map((one): Gait => tunings[one.name] === undefined ? one : {
+    ...one,
+    legs: { ...one.legs, tuning: { ...(one.legs as { readonly tuning?: object }).tuning, ...tunings[one.name] } } as ConfigFor<"gait">,
+  });
   return withLegs(preset, { ...GOING, gaits });
 }
 
@@ -26,16 +33,22 @@ export function withGaitTunings(parts: PartLookup, preset: OptionMindConfig, tun
  * stance, `tuning` over its body's calibration (`STANCE_BALANCE`), as a search over the stance's
  * settings scores it in a drill.
  */
-export const withStanceTuning = (preset: OptionMindConfig, tuning: StanceTuning): OptionMindConfig =>
-  ({ ...preset, tuning: { ...preset.tuning, parts: { ...preset.tuning?.parts, motor: { kind: "whole-body", balance: { kind: "stance", tuning } } } } });
+export const withStanceTuning = (preset: OptionMindConfig, tuning: StanceTuning): OptionMindConfig => ({
+  ...preset,
+  tuning: { ...preset.tuning, parts: { ...preset.tuning?.parts, motor: { kind: "whole-body", balance: { kind: "stance", tuning } } } },
+});
 
 /**
- * **A gait's training adapter**: `preset` on
- * Move's stock gaits, the one called `gait` in learning mode where `steered` (its research `tuning`
- * of `{ steered: true }`: its record's settings, its actor's learner answered by a trainer).
- * Refused for a mind that is no Option Mind or a gait Move has not.
+ * **A gait's training adapter**: `preset` on Move's stock gaits, the one called `gait` in
+ * learning mode where `steered` (its research `tuning` of `{ steered: true }`: its record's
+ * settings, its actor's learner answered by a trainer). Refused for a mind that is no Option Mind
+ * or a gait Move has not.
  */
-export function gaitLearningMind(parts: PartLookup, preset: MindConfig, request: { readonly gait: string; readonly steered?: true }): MindConfig | Refused {
+export function gaitLearningMind(
+  parts: PartLookup,
+  preset: MindConfig,
+  request: { readonly gait: string; readonly steered?: true },
+): MindConfig | Refused {
   if (preset.kind !== "option") return { refused: `${preset.kind} is not an Option Mind` };
   return withGaitTunings(parts, preset as OptionMindConfig, { [request.gait]: request.steered ? { steered: true } : {} });
 }

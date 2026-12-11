@@ -42,14 +42,20 @@ export interface PhasePressure {
   readonly models: readonly Trees[];
 }
 
-/** **Whether `value` is a measured pressure** (`PressureModel`) read by today's features, its horizons rising and each phase's trees one a horizon. */
+/**
+ * **Whether `value` is a measured pressure** (`PressureModel`) read by today's features, its
+ * horizons rising and each phase's trees one a horizon.
+ */
 export function validPressureModel(value: unknown): value is PressureModel {
   const model = value as Partial<PressureModel> | null;
   return !!model && validBodies(model.bodies) && model.bodies.length > 0
-    && Array.isArray(model.horizons) && model.horizons.length > 0 && model.horizons.every((h, i) => Number.isFinite(h) && h > (model.horizons![i - 1] ?? 0))
+    && Array.isArray(model.horizons) && model.horizons.length > 0
+    && model.horizons.every((h, i) => Number.isFinite(h) && h > (model.horizons![i - 1] ?? 0))
     && JSON.stringify(model.features) === JSON.stringify(PRESSURE_FEATURES)
-    && !!model.phases && typeof model.phases === "object" && Object.entries(model.phases).every(([phase, one]) => (phase === "any" || PHASES.includes(phase as FoePhase))
-      && !!one && Array.isArray(one.ranges) && one.ranges.length === 2 && Number.isFinite(one.ranges[0]) && Number.isFinite(one.ranges[1]) && one.ranges[0] <= one.ranges[1]
+    && !!model.phases && typeof model.phases === "object"
+    && Object.entries(model.phases).every(([phase, one]) => (phase === "any" || PHASES.includes(phase as FoePhase))
+      && !!one && Array.isArray(one.ranges) && one.ranges.length === 2
+      && Number.isFinite(one.ranges[0]) && Number.isFinite(one.ranges[1]) && one.ranges[0] <= one.ranges[1]
       && Array.isArray(one.models) && one.models.length === model.horizons!.length && one.models.every((trees) => validTrees(trees)));
 }
 
@@ -86,11 +92,13 @@ export interface PairPressure {
  * null where either body holds what none the model was fitted on held (`nearestBody`), and the
  * pairing is priced by its strikes' rate.
  */
-export const pairPressure = remembered((model: PressureModel) => remembered((striker: BodySpec) => remembered((struck: BodySpec): PairPressure | null => {
-  const mine = nearestBody(model.bodies, striker), theirs = nearestBody(model.bodies, struck);
-  return mine && theirs ? { model, striker: measuredBody(striker), struck: measuredBody(struck), curves: new Map(),
-    source: measuredFrom({ body: bodySide(mine, striker), target: bodySide(theirs, struck), pairing: true }) } : null;
-})));
+export const pairPressure = remembered((model: PressureModel) => remembered((striker: BodySpec) =>
+  remembered((struck: BodySpec): PairPressure | null => {
+    const mine = nearestBody(model.bodies, striker);
+    const theirs = nearestBody(model.bodies, struck);
+    return mine && theirs ? { model, striker: measuredBody(striker), struck: measuredBody(struck), curves: new Map(),
+      source: measuredFrom({ body: bodySide(mine, striker), target: bodySide(theirs, struck), pairing: true }) } : null;
+  })));
 
 /**
  * **`ys` at `seconds`**, one a horizon of `horizons`: through none at none, straight between
@@ -101,7 +109,8 @@ function alongHorizons(horizons: readonly number[], ys: readonly number[], secon
   let k = 0;
   while (k < horizons.length && horizons[k]! < seconds) k++;
   if (k === horizons.length) return ys[k - 1]!;
-  const h0 = k === 0 ? 0 : horizons[k - 1]!, y0 = k === 0 ? 0 : ys[k - 1]!;
+  const h0 = k === 0 ? 0 : horizons[k - 1]!;
+  const y0 = k === 0 ? 0 : ys[k - 1]!;
   return y0 + (ys[k]! - y0) * (seconds - h0) / (horizons[k]! - h0);
 }
 
@@ -112,12 +121,16 @@ function alongHorizons(horizons: readonly number[], ys: readonly number[], secon
  * at the rate of its last span. Null where the bouts held too few moments of the phase to fit it, or none at that range.
  */
 export function pressureCurve(pressure: PairPressure, phase: string | null, range: number): PressureCurve | null {
-  const at = Math.round(range * CURVE_GRAIN) / CURVE_GRAIN, key = `${phase ?? "any"} ${at}`, curves = pressure.curves;
+  const at = Math.round(range * CURVE_GRAIN) / CURVE_GRAIN;
+  const key = `${phase ?? "any"} ${at}`;
+  const curves = pressure.curves;
   if (curves.has(key)) return curves.get(key)!;
-  const { model } = pressure, seen = Object.hasOwn(model.phases, phase ?? "any") ? model.phases[phase ?? "any"]! : null;
+  const { model } = pressure;
+  const seen = Object.hasOwn(model.phases, phase ?? "any") ? model.phases[phase ?? "any"]! : null;
   let curve: PressureCurve | null = null;
   if (seen && at >= seen.ranges[0] && at <= seen.ranges[1]) {
-    const x = pressureFeatures(pressure.striker, pressure.struck, at), ys: number[] = [];
+    const x = pressureFeatures(pressure.striker, pressure.struck, at);
+    const ys: number[] = [];
     for (const [k, trees] of seen.models.entries()) ys.push(Math.max(treesAt(trees, x), k === 0 ? 0 : ys[k - 1]!));
     curve = curveThrough(model.horizons, ys);
   }
@@ -127,6 +140,8 @@ export function pressureCurve(pressure: PairPressure, phase: string | null, rang
 
 /** The curve through none at none and `ys` at each of `horizons`, rising, straight between, on past the last at its last span's rate. */
 function curveThrough(horizons: readonly number[], ys: readonly number[]): PressureCurve {
-  const last = horizons.length - 1, before = last === 0 ? 0 : horizons[last - 1]!, rate = (ys[last]! - (last === 0 ? 0 : ys[last - 1]!)) / (horizons[last]! - before);
+  const last = horizons.length - 1;
+  const before = last === 0 ? 0 : horizons[last - 1]!;
+  const rate = (ys[last]! - (last === 0 ? 0 : ys[last - 1]!)) / (horizons[last]! - before);
   return (seconds) => seconds >= horizons[last]! ? ys[last]! + rate * (seconds - horizons[last]!) : alongHorizons(horizons, ys, seconds);
 }

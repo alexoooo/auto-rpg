@@ -29,7 +29,10 @@ export interface MoveConfig extends Varied {
 /** **The gaits Move walks by** (`MoveConfig.gaits`): its own, else the stock ones among `parts` (`stockGaits`). */
 const gaitsOfMove = (config: MoveConfig, parts: PartLookup): readonly Gait[] => config.gaits ?? stockGaits(parts);
 
-/** The gaits `config` walks by, each once: `otherwise`'s first, then every other of its gaits, which a legs goal may name; a name none of them has left out. */
+/**
+ * The gaits `config` walks by, each once: `otherwise`'s first, then every other of its gaits, which
+ * a legs goal may name; a name none of them has left out.
+ */
 const gaitsOf = (config: MoveConfig, parts: PartLookup): readonly Gait[] => {
   const gaits = gaitsOfMove(config, parts);
   return [...new Set([config.otherwise, ...gaits.map((gait) => gait.name)])].flatMap((name) => gaitNamed(gaits, name) ?? []);
@@ -37,13 +40,17 @@ const gaitsOf = (config: MoveConfig, parts: PartLookup): readonly Gait[] => {
 
 /** What is wrong with `config`'s gaits: a name empty or twice, legs that name no kind, or `otherwise` naming a gait it does not have. */
 function gaitFaults(config: MoveConfig, parts: PartLookup): readonly string[] {
-  const gaits = gaitsOfMove(config, parts), faults: string[] = [];
+  const gaits = gaitsOfMove(config, parts);
+  const faults: string[] = [];
   if (config.gaits !== undefined && !Array.isArray(config.gaits)) faults.push("gaits: a list of named gait parts");
   if (faults.length) return faults;
   if (!Array.isArray(gaits) || gaits.length === 0) return ["move: a gait to walk by"];
   const names = new Set<string>();
   for (const gait of gaits) {
-    if (typeof gait?.name !== "string" || gait.name.length === 0) { faults.push("move: a gait with no name"); continue; }
+    if (typeof gait?.name !== "string" || gait.name.length === 0) {
+      faults.push("move: a gait with no name");
+      continue;
+    }
     if (names.has(gait.name)) faults.push(`move: two gaits called ${JSON.stringify(gait.name)}`);
     names.add(gait.name);
     if (typeof gait.legs?.kind !== "string") faults.push(`move: gait ${JSON.stringify(gait.name)}'s legs, a gait part's config`);
@@ -55,11 +62,15 @@ function gaitFaults(config: MoveConfig, parts: PartLookup): readonly string[] {
 /** Move's variations: move. */
 const VARIATIONS = {
   move(body: Body, config: MoveConfig, legs: Legs): Locomotion {
-    const walked = gaitsOf(config, legs.parts).filter(gait => legs.parts.of("gait", gait.legs).fits(body.built.spec, gait.legs, legs.parts) === null), names = walked.map((gait) => gait.name), built = new Map<string, Locomotion>();
+    const walked = gaitsOf(config, legs.parts)
+      .filter(gait => legs.parts.of("gait", gait.legs).fits(body.built.spec, gait.legs, legs.parts) === null);
+    const names = walked.map((gait) => gait.name);
+    const built = new Map<string, Locomotion>();
     // Made where nothing asked its fit first (a lab's legs of one gait alone): the refusal its fit gives, not a walk with no gait.
     if (walked.length === 0) throw new Error(`${body.built.spec.model} has no enabled gait to move by`);
     const gaits = walked.map((gait): MoveGait => {
-      const of: PartConfig = gait.legs, key = JSON.stringify(of);
+      const of: PartConfig = gait.legs;
+      const key = JSON.stringify(of);
       if (!built.has(key)) built.set(key, legs.make(body, of));
       return { name: gait.name, legs: built.get(key)! };
     });
@@ -74,15 +85,27 @@ const VARIATIONS = {
  */
 export const MOVE_PART = deepFreeze<LocomotionPart<MoveConfig>>({
   role: "locomotion", label: "Move", defaults: GOING, keys: { kind: true, variation: true, gaits: true, otherwise: true },
-  fields: [choice<MoveConfig, "otherwise">("otherwise", "Otherwise", gaitChoices)],
+  fields: [choice<MoveConfig, "otherwise">("otherwise", "Otherwise", gaitChoices, { checks: false })],
   slots: [],
   // A gait of its own list the body does not fit is passed over, as a stock one is: it walks by those that fit (`fits`).
-  children: config => Array.isArray(config.gaits) ? config.gaits.map((gait, i) => ({ path: ["gaits", i, "legs"], role: "gait", config: gait?.legs, picked: true as const })) : [],
+  children: config => Array.isArray(config.gaits)
+    ? config.gaits.map((gait, i) => ({ path: ["gaits", i, "legs"], role: "gait", config: gait?.legs, picked: true as const }))
+    : [],
   // The stock gaits' legs, where it names no gaits of its own.
   supplies: (config, parts) => config.gaits == null ? stockGaits(parts).map((gait) => ({ role: "gait" as const, config: gait.legs })) : [],
-  ...varied({ skill: "move", label: "move", variations: VARIATIONS, of: (body, config) => [body.built.spec, config], fits: [
-    (spec, config, parts) => gaitsOf(config, parts).some(gait => parts.of("gait", gait.legs).fits(spec, gait.legs, parts) === null) ? null : "has no enabled gait to move by"] }),
-  faults: gaitFaults, gaits: (config, _spec, parts) => gaitsOfMove(config, parts), asSkill: { group: "Travel", ends: ["standing"] },
+  ...varied({
+    skill: "move",
+    label: "move",
+    variations: VARIATIONS,
+    of: (body, config) => [body.built.spec, config],
+    fits: [
+      (spec, config, parts) => gaitsOf(config, parts).some(gait => parts.of("gait", gait.legs).fits(spec, gait.legs, parts) === null)
+        ? null : "has no enabled gait to move by",
+    ],
+  }),
+  faults: gaitFaults,
+  gaits: (config, _spec, parts) => gaitsOfMove(config, parts),
+  asSkill: { group: "Travel", ends: ["standing"] },
 });
 
 declare module "../../config.ts" {

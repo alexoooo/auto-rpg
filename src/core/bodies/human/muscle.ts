@@ -38,7 +38,9 @@ export function peakTorque(figure: HumanFigure, exertion: Exertion): Quantity<nu
   (torque, mass, muscle, muscleMass, menMass, menMuscle, menMuscleMass) =>
     torque * (mass * muscle / muscleMass) / (menMass * menMuscle / menMuscleMass));
   const inUse = IN_USE[exertion];
-  const used = inUse ? derive("N m", "the torque times what the exertion gives in use over its measured peak", [torque, inUse], (t, f) => t * f) : torque;
+  const used = inUse
+    ? derive("N m", "the torque times what the exertion gives in use over its measured peak", [torque, inUse], (t, f) => t * f)
+    : torque;
   const own = figure.exertions?.[exertion];
   const set = own ? derive("N m", "the torque times the figure's factor on the exertion", [used, own], (t, f) => t * f) : used;
   return figure.strength ? derive("N m", "the torque times the figure's strength", [set, figure.strength], (t, s) => t * s) : set;
@@ -46,8 +48,8 @@ export function peakTorque(figure: HumanFigure, exertion: Exertion): Quantity<nu
 
 /**
  * What a leg's exertions give in use over their measured peaks: set so the run reaches 3 to 4 m/s,
- * the values it is fastest and surest at. A person running uses the hip at all of its measured capacity and pushes the ankle past a straight-legged
- * push's peak.
+ * the values it is fastest and surest at. A person running uses the hip at all of its measured
+ * capacity and pushes the ankle past a straight-legged push's peak.
  */
 const HIP_IN_USE = sourced(2.49, "1", "run-body", "the hip's torque in use over its measured peak");
 const KNEE_IN_USE = sourced(1.58, "1", "run-body", "the knee's torque in use over its measured peak");

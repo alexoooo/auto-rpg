@@ -22,7 +22,7 @@ export interface CryptRoomPlan {
 const CRYPT_ODDS = Object.freeze({
   /** Outside every room, a cell's paving is first tried as a large slab below this draw. */
   largeSlab: .30,
-  /** Not a large slab, it is tried as a broken slab below this draw, and as a long one above it. */
+  /** The draw a cell that is not a large slab is tried against: a broken slab below it, a long one above it. */
   brokenSlab: .12,
   /** A slab that does not fit gives way to one cell: a fractured slab, or else plain paving. */
   fractured: .12,
@@ -75,7 +75,12 @@ const CRYPT_TORCH = Object.freeze({
 });
 
 /** A rock cell that floor touches, and the way its face looks: toward the floor cell that found it last. */
-interface WallFace { x: number; z: number; nx: number; nz: number }
+interface WallFace {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number
+}
 /** The rock cells that floor touches, in the order the floor first found each. */
 type WallFaces = Map<string, WallFace>;
 const faceKey = (x: number, z: number): string => `${x},${z}`;
@@ -109,7 +114,8 @@ function pavement(d: Dressing): void {
     if (!paved.has(z * size + x)) {
       const room = rooms.find(r => x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z);
       const type = d.archetypes.find(a => a.room === room?.id);
-      const roll = art(), turn = art() < .5 ? 0 : Math.PI / 2;
+      const roll = art();
+      const turn = art() < .5 ? 0 : Math.PI / 2;
       const largeSlab = type ? CRYPT_ROOM_LOOK[type.kind].largeSlab : CRYPT_ODDS.largeSlab;
       let piece = roll < largeSlab ? "slabs-large" : (roll-largeSlab)/(1-largeSlab) < CRYPT_ODDS.brokenSlab ? "slabs-broken" : "slabs-long";
       let [width, depth] = CRYPT_PAVING[piece];
@@ -131,7 +137,8 @@ function pavement(d: Dressing): void {
 
 /** Every rock cell that floor touches. A cell found again keeps its place in the order and takes the later face. */
 function wallFaces(map: DungeonMap): WallFaces {
-  const { size, floor } = map, faces: WallFaces = new Map();
+  const { size, floor } = map;
+  const faces: WallFaces = new Map();
   for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
     if (!floor[z * size + x]) continue;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -144,7 +151,8 @@ function wallFaces(map: DungeonMap): WallFaces {
 /** -1 or 1 where the wall turns toward the floor on that side of `face`, an inside corner; 0 where it runs on. */
 function cornerSide(map: DungeonMap, faces: WallFaces, face: WallFace): number {
   for (const sign of [-1, 1]) {
-    const x = face.x + face.nx + face.nz * sign, z = face.z + face.nz - face.nx * sign;
+    const x = face.x + face.nx + face.nz * sign;
+    const z = face.z + face.nz - face.nx * sign;
     if (!map.floor[z * map.size + x] && faces.has(faceKey(x, z))) return sign;
   }
   return 0;
@@ -153,14 +161,16 @@ function cornerSide(map: DungeonMap, faces: WallFaces, face: WallFace): number {
 /** Niches occupy three straight wall cells. The guard hall keeps an alcove on the entrance half of its left wall.
  * Returns the niches and the cells they took. */
 function niches(d: Dressing, faces: WallFaces): { niches: CryptPlacement[]; taken: Set<string> } {
-  const taken = new Set<string>(), placed: CryptPlacement[] = [];
+  const taken = new Set<string>();
+  const placed: CryptPlacement[] = [];
   const guard=d.map.rooms.find(r=>d.archetypes.some(a=>a.room===r.id&&a.kind==="guard"));
   const recessZ=guard ? Math.max(guard.min.z+2,guard.centre.z-4) : 0;
   const guardAlcove=(p:WallFace)=>!!guard&&p.x===guard.min.x-1&&p.z===recessZ;
   const ordered=[...faces.values()].sort((a,b)=>Number(guardAlcove(b))-Number(guardAlcove(a)));
   for (const face of ordered) {
     const {x,z,nx,nz}=face;
-    const alongX = nz, alongZ = -nx;
+    const alongX = nz;
+    const alongZ = -nx;
     const span = [-1, 0, 1].map(i => faces.get(faceKey(x + alongX * i, z + alongZ * i)));
     const straight = !span.some(p => !p || p.nx !== nx || p.nz !== nz || cornerSide(d.map, faces, p) !== 0 || taken.has(faceKey(p.x, p.z)));
     if (!straight || (!guardAlcove(face) && d.art() > (lookAt(d, x, z)?.niches ?? CRYPT_ODDS.corridorNiche))) continue;
@@ -177,8 +187,11 @@ function walls(d: Dressing, faces: WallFaces, taken: ReadonlySet<string>): void 
   for (const face of faces.values()) {
     const { x, z, nx, nz } = face;
     if (taken.has(faceKey(x, z))) continue;
-    const corner = cornerSide(d.map, faces, face), look = lookAt(d, x, z), turn = Math.atan2(nx, nz);
-    const detail = Math.abs(nx ? z : x) % CRYPT_DRESS.pierEvery === 0 ? "wall-pier" : art() < CRYPT_ODDS.panel ? "wall-panel" : "wall-repair";
+    const corner = cornerSide(d.map, faces, face);
+    const look = lookAt(d, x, z);
+    const turn = Math.atan2(nx, nz);
+    const pier = Math.abs(nx ? z : x) % CRYPT_DRESS.pierEvery === 0;
+    const detail = pier ? "wall-pier" : art() < CRYPT_ODDS.panel ? "wall-panel" : "wall-repair";
     put(d, corner < 0 ? "corner-left" : corner > 0 ? "corner-right" : art() < CRYPT_ODDS.detail ? detail : "wall", x, z, turn);
     if (art() < (look?.roots ?? CRYPT_ODDS.corridorRoots)) put(d, "roots", x, z, turn);
     if (look?.damp && art() < CRYPT_ODDS.floorRoots) put(d, "floor-roots", x + nx, z + nz, turn);
@@ -191,7 +204,8 @@ function nicheLitter(d: Dressing, placed: readonly CryptPlacement[]): void {
   const { art } = d;
   for (const niche of placed) {
     if (art() < (lookAt(d, niche.x, niche.z)?.roots ?? 0)) put(d, "roots", niche.x, niche.z, niche.turn);
-    const nx = Math.sin(niche.turn), nz = Math.cos(niche.turn);
+    const nx = Math.sin(niche.turn);
+    const nz = Math.cos(niche.turn);
     if (art() < (lookAt(d, niche.x, niche.z)?.scatter ?? 1)) {
       put(d, "scatter", niche.x + nx * CRYPT_DRESS.scatterOut, niche.z + nz * CRYPT_DRESS.scatterOut, niche.turn);
     }
@@ -206,18 +220,25 @@ function roomExtras(d: Dressing, faces: WallFaces): void {
     if (!type) continue;
     switch (type.kind) {
       case "guard":
-        for (const x of [room.centre.x - CRYPT_DRESS.bannerAside, room.centre.x + CRYPT_DRESS.bannerAside]) put(d, "banner", x, room.max.z + 1, Math.PI);
+        for (const x of [room.centre.x - CRYPT_DRESS.bannerAside, room.centre.x + CRYPT_DRESS.bannerAside]) {
+          put(d, "banner", x, room.max.z + 1, Math.PI);
+        }
         break;
       case "rootbound": {
         const look = CRYPT_ROOM_LOOK[type.kind];
         for (const face of faces.values()) {
-          if (lookAt(d, face.x, face.z) === look && d.art() < CRYPT_ODDS.rootboundRoots) put(d, "roots", face.x, face.z, Math.atan2(face.nx, face.nz));
+          if (lookAt(d, face.x, face.z) === look && d.art() < CRYPT_ODDS.rootboundRoots) {
+            put(d, "roots", face.x, face.z, Math.atan2(face.nx, face.nz));
+          }
         }
         break;
       }
       case "burial":
       case "chapel": break;
-      default: { const never: never = type.kind; throw new Error(`Unknown kind of crypt room: ${String(never)}`); }
+      default: {
+        const never: never = type.kind;
+        throw new Error(`Unknown kind of crypt room: ${String(never)}`);
+      }
     }
   }
 }
@@ -228,8 +249,10 @@ function torches(d: Dressing, faces: WallFaces): TorchPlacement[] {
   const all: TorchPlacement[] = [];
   for (const room of d.map.rooms) {
     const { min, max, centre } = room;
-    const type = d.archetypes.find(a => a.room === room.id), look = type ? CRYPT_ROOM_LOOK[type.kind] : undefined;
-    const candidates = [...faces.values()].filter(c => (c.x === min.x - 1 && c.nx===1 && c.z >= min.z && c.z <= max.z) || (c.z === max.z + 1 && c.nz===-1 && c.x >= min.x && c.x <= max.x));
+    const type = d.archetypes.find(a => a.room === room.id);
+    const look = type ? CRYPT_ROOM_LOOK[type.kind] : undefined;
+    const candidates = [...faces.values()].filter(c => (c.x === min.x - 1 && c.nx === 1 && c.z >= min.z && c.z <= max.z)
+      || (c.z === max.z + 1 && c.nz === -1 && c.x >= min.x && c.x <= max.x));
     const inNiche = (c: WallFace) => d.placements.some(p=>p.piece==="niche"&&p.x===c.x&&p.z===c.z);
     const fromMiddle = (c: WallFace) => (c.x === min.x - 1 ? Math.abs(c.z - centre.z) : Math.abs(c.x - centre.x) + CRYPT_TORCH.alongX)
       - (inNiche(c) ? max.z-min.z : 0);
@@ -256,7 +279,12 @@ function torches(d: Dressing, faces: WallFaces): TorchPlacement[] {
 
 /** Dresses a crypt's map from the masonry kit: its paving, its walls and niches, each room's extras and torches,
  * and the furniture it is handed. `art` is the decoration's own stream of draws. */
-export function dressCryptMap(map: DungeonMap, art: () => number, archetypes: CryptArchetype[], furniture: CryptPlacement[]): CryptRoomPlan {
+export function dressCryptMap(
+  map: DungeonMap,
+  art: () => number,
+  archetypes: CryptArchetype[],
+  furniture: CryptPlacement[],
+): CryptRoomPlan {
   const min = { x: Math.min(...map.rooms.map(r => r.min.x)), z: Math.min(...map.rooms.map(r => r.min.z)) };
   const max = { x: Math.max(...map.rooms.map(r => r.max.x)), z: Math.max(...map.rooms.map(r => r.max.z)) };
   const placements: CryptPlacement[] = [];

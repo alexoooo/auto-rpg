@@ -28,7 +28,11 @@ const MARKS = {
 };
 
 /** A place on the ground and how near it counts as there, m. */
-interface Place { readonly x: number; readonly z: number; readonly within: number }
+interface Place {
+  readonly x: number;
+  readonly z: number;
+  readonly within: number
+}
 
 /**
  * The place `mind`'s objective names, if it is one of reaching a place (`reach-place` in its
@@ -38,8 +42,8 @@ function placeOf(mind: MindConfig): Place | null {
   if (!isOptionMind(mind)) return null;
   const objective = "objective" in mind.chooser ? mind.chooser.objective : null;
   if (objective?.kind !== "reach-place") return null;
-  const held = mind.options?.find((option) => option.kind === "hold-at-place");
-  return { x: objective.x, z: objective.z, within: held?.within ?? HOLD_AT_OPTION.defaults.within };
+  const holdAt = mind.options?.find((option) => option.kind === "hold-at-place");
+  return { x: objective.x, z: objective.z, within: holdAt?.within ?? HOLD_AT_OPTION.defaults.within };
 }
 
 /** What the history holds of each step. */
@@ -65,16 +69,26 @@ export function reachScenario(scene: Scene): LabScenario {
     keys: new Set(),
     panels: { readout: [shown, legend([MARKS.place, MARKS.centre])] },
     timelineLabel: `The last ${HISTORY_SECONDS} seconds, one physics step a notch; dragging pauses.`,
-    mind(chosen) { played = chosen; return chosen; },
+    mind(chosen) {
+      played = chosen;
+      return chosen;
+    },
     start({ actor, puppet, changed, clock }) {
-      const { world } = actor, body = actor.body, place = played ? placeOf(played) : null;
+      const { world } = actor;
+      const body = actor.body;
+      const place = played ? placeOf(played) : null;
       const mind = actor.drive();
       if (isRefused(mind)) return mind;
       const placeMark = place ? groundDisc(scene, "lab.reach.place", place.within, MARKS.place.colour, 0.5, 0.006) : null;
-      if (placeMark && place) { placeMark.position.x = place.x; placeMark.position.z = place.z; placeMark.renderingGroupId = 1; }
+      if (placeMark && place) {
+        placeMark.position.x = place.x;
+        placeMark.position.z = place.z;
+        placeMark.renderingGroupId = 1;
+      }
       let reached: number | null = null;
       const history = recordHistory(body.built, puppet, world, HISTORY_SECONDS, (): ReachMoment => {
-        const stance = body.view.stance, centre = stance.centre;
+        const stance = body.commanded.view.stance;
+        const centre = stance.centre;
         if (place && reached === null && hypot(place.x - centre.x, place.z - centre.z) <= place.within) reached = world.time;
         return { time: world.time, doing: mind.report.engagement?.phase ?? "—", down: body.down, centre: [centre.x, centre.z],
           speed: hypot(stance.velocity.x, stance.velocity.z), reached };
@@ -88,9 +102,15 @@ export function reachScenario(scene: Scene): LabScenario {
           const moment = history.at(frame ?? history.live());
           if (!moment) return null;
           const off = place ? hypot(place.x - moment.centre[0], place.z - moment.centre[1]) : null;
-          shown.write({ doing: moment.doing, state: moment.down ? "Down" : "Upright", off: off === null ? "no place" : off.toFixed(2),
-            speed: moment.speed.toFixed(2), reached: moment.reached === null ? "not yet" : moment.reached.toFixed(2) }, moment.down ? ["state"] : []);
-          centreMark.position.x = moment.centre[0]; centreMark.position.z = moment.centre[1];
+          shown.write({
+            doing: moment.doing,
+            state: moment.down ? "Down" : "Upright",
+            off: off === null ? "no place" : off.toFixed(2),
+            speed: moment.speed.toFixed(2),
+            reached: moment.reached === null ? "not yet" : moment.reached.toFixed(2),
+          }, moment.down ? ["state"] : []);
+          centreMark.position.x = moment.centre[0];
+          centreMark.position.z = moment.centre[1];
           return moment.time;
         },
         closure: () => 0,

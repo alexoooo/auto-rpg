@@ -64,7 +64,7 @@ import { handSetEntries } from "../src/core/hand-set.ts";
 import { BODY_MODELS, modelSpec } from "../src/core/bodies/models.ts";
 import { armed, canHold } from "../src/core/bodies/human/grip.ts";
 import { shortSword } from "../src/core/bodies/items/sword.ts";
-import { EMPTY_LOADOUT, HELD } from "../src/core/bodies/items/held.ts";
+import { EMPTY_LOADOUT, CARRIED } from "../src/core/bodies/items/carried.ts";
 import { solidSenses } from "../src/core/bodies/object-senses.ts";
 import { DEFAULT_ENGINE, loadEngine } from "../src/core/physics/engines.ts";
 import { createWorld } from "../src/core/world/world.ts";
@@ -202,7 +202,7 @@ const farOff = (source) => source.kind !== "measured" ? 0 : Math.max(0, ...[sour
 function assets(minds) {
   const presets = new Map(Object.entries(MINDS).map(([id, preset]) => [digestOf(preset.config), id])), bodies = new Map(), skills = new Map(), NO_BODY = "is no body of the game today";
   // Each body holding each thing, under each preset of Options: a profile may be of a strike only some preset throws, or only with something in the hand.
-  for (const model of BODY_MODELS) for (const item of HELD.filter((one) => one === "empty" || canHold(modelSpec(model), "right"))) for (const preset of Object.values(MINDS).filter((one) => one.config.kind === "option")) {
+  for (const model of BODY_MODELS) for (const item of CARRIED.filter((one) => one === "empty" || canHold(modelSpec(model), "right"))) for (const preset of Object.values(MINDS).filter((one) => one.config.kind === "option")) {
     const { spec, mind } = gameBody(model, { left: "empty", right: item }, preset.config), { executors, actions } = strikesOf(spec, mind);
     bodies.set(model, specDigest(spec));
     for (const action of actions) for (const limb of action.effectors) {

@@ -6,7 +6,7 @@ import type { PhysicsEngine } from "../core/physics/engine.ts";
 import { DEFAULT_ENGINE, loadEngine, type EngineName } from "../core/physics/engines.ts";
 import { createWorld, type World } from "../core/world/world.ts";
 import type { MindPlace } from "../minds/seat/apart.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 import type { Catalog } from "../minds/catalog/catalog.ts";
 
 /** How a bout's world is built beside its recipe. */
@@ -33,6 +33,13 @@ export interface BuiltBout {
   dispose(): void;
 }
 
+/** A team bout's world and its bout (`buildTeamBout`). */
+interface BuiltTeamBout {
+  readonly world: World;
+  readonly bout: TeamBout;
+  dispose(): void;
+}
+
 export const createBout = perContext((context: GameContext) => {
   /** The keys of the mind data a bout of `recipe`'s minds load (`duelMinds`, `treeData`). */
   const duelKeys = (recipe: DuelRecipe) => {
@@ -41,21 +48,39 @@ export const createBout = perContext((context: GameContext) => {
   };
 
   /** A world with the arena's solids and `recipe`'s bout in it. */
-  async function buildBout(recipe: DuelRecipe, { engine: name = DEFAULT_ENGINE, physicsEngine, hz = 120, actuation, delay, minds, hooks = {} }: BoutOptions = {}): Promise<BuiltBout> {
-    const world = createWorld(physicsEngine ?? await loadEngine(name), { hz, actuation, ...(delay === undefined ? {} : { delay }), ...(minds ? { minds } : {}) });
+  async function buildBout(
+    recipe: DuelRecipe,
+    { engine: name = DEFAULT_ENGINE, physicsEngine, hz = 120, actuation, delay, minds, hooks = {} }: BoutOptions = {},
+  ): Promise<BuiltBout> {
+    const options = { hz, actuation, ...(delay === undefined ? {} : { delay }), ...(minds ? { minds } : {}) };
+    const world = createWorld(physicsEngine ?? await loadEngine(name), options);
     try {
       const solids = arenaSolids(recipe.level);
-      const fixed = addArenaSolids(world.physics, solids), colliders = new Map(solids.map((solid, k) => [solid.name, fixed[k].id]));
+      const fixed = addArenaSolids(world.physics, solids);
+      const colliders = new Map(solids.map((solid, k) => [solid.name, fixed[k].id]));
       const duel = new Duel(world, recipe, context, { solids, ...hooks });
-      return { catalog: context.catalog, world, duel, colliders, dispose() { duel.dispose(); world.dispose(); } };
-    } catch (error) { world.dispose(); throw error; }
+      return { catalog: context.catalog, world, duel, colliders, dispose() {
+        duel.dispose();
+        world.dispose();
+      } };
+    } catch (error) {
+      world.dispose();
+      throw error;
+    }
   }
 
-  /** The bout world kind: built by `buildBout`, handed its tape, both sides traced, played by the bout's clock, each side under its recipe's mind or else its model's (`defaultMind`), ended by its recipe's end rules or the game's (`GAME_ENDS`), a side led by its recipe's Commander where it names one. */
+  /**
+   * The bout world kind: built by `buildBout`, handed its tape, both sides traced, played by the
+   * bout's clock, each side under its recipe's mind or else its model's (`defaultMind`), ended by
+   * its recipe's end rules or the game's (`GAME_ENDS`), a side led by its recipe's Commander where
+   * it names one.
+   */
   const BOUT_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "bout" }>, BuiltBout> = {
     build: (world, options) => {
       if (world.timing !== undefined && !validBoutTiming(world.timing)) return Promise.resolve({ refused: "invalid recorded bout timing" });
-      if (world.timing && options?.hz !== undefined && options.hz !== world.timing.hz) return Promise.resolve({ refused: "a recorded bout's rate cannot be overridden" });
+      if (world.timing && options?.hz !== undefined && options.hz !== world.timing.hz) {
+        return Promise.resolve({ refused: "a recorded bout's rate cannot be overridden" });
+      }
       return buildBout(world.recipe, { engine: world.engine, ...world.timing ?? (options?.hz === undefined ? {} : { hz: options.hz }) });
     },
     loads: ({ recipe }) => ({ models: SIDES.map((side) => recipe[side]), keys: duelKeys(recipe) }),
@@ -68,14 +93,23 @@ export const createBout = perContext((context: GameContext) => {
   };
 
   /** A world with the arena's solids and `recipe`'s team bout in it. */
-  async function buildTeamBout(recipe: TeamRecipe, { engine: name = DEFAULT_ENGINE, physicsEngine, hz = 120, minds }: Omit<BoutOptions, "hooks" | "actuation"> = {}): Promise<{ readonly world: World; readonly bout: TeamBout; dispose(): void }> {
+  async function buildTeamBout(
+    recipe: TeamRecipe,
+    { engine: name = DEFAULT_ENGINE, physicsEngine, hz = 120, minds }: Omit<BoutOptions, "hooks" | "actuation"> = {},
+  ): Promise<BuiltTeamBout> {
     const world = createWorld(physicsEngine ?? await loadEngine(name), { hz, ...(minds ? { minds } : {}) });
     try {
       const solids = arenaSolids(recipe.level);
       addArenaSolids(world.physics, solids);
       const bout = new TeamBout(world, recipe, context, { solids });
-      return { world, bout, dispose() { bout.dispose(); world.dispose(); } };
-    } catch (error) { world.dispose(); throw error; }
+      return { world, bout, dispose() {
+        bout.dispose();
+        world.dispose();
+      } };
+    } catch (error) {
+      world.dispose();
+      throw error;
+    }
   }
 
   return { duelKeys, buildBout, BOUT_WORLD, buildTeamBout };

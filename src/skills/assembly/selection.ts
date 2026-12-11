@@ -10,7 +10,8 @@ export function controllerSelection<T, View = void>({ role, configs, controllers
   readonly resume?: (controller: T, view: View) => void;
   readonly enter?: (controller: T) => void;
 }) {
-  const names = configs.map(skillName), current = () => controllers[state.selected];
+  const names = configs.map(skillName);
+  const current = () => controllers[state.selected];
   return {
     current,
     select(name: string | undefined, view: View) {
@@ -22,7 +23,8 @@ export function controllerSelection<T, View = void>({ role, configs, controllers
       if (previous !== undefined) resume?.(previous, view);
       state.selected = index;
       const next = controllers[index]!;
-      resume?.(next, view); enter?.(next);
+      resume?.(next, view);
+      enter?.(next);
     },
   };
 }

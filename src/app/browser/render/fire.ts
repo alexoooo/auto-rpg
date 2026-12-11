@@ -87,33 +87,46 @@ export function flames(scene: Scene) {
   // Full-precision depth keeps a volume's intersection with nearby stone stable.
   const depth = scene.enableDepthRenderer(undefined, false, true, Texture.NEAREST_SAMPLINGMODE);
   // The depth renderer creates a fixed-size texture. Match it to the canvas as the arena resizes.
-  const depthMap = depth.getDepthMap(), engine = scene.getEngine();
+  const depthMap = depth.getDepthMap();
+  const engine = scene.getEngine();
   const resize = engine.onResizeObservable.add(() => {
-    const width = engine.getRenderWidth(true), height = engine.getRenderHeight(true), size = depthMap.getSize();
+    const width = engine.getRenderWidth(true);
+    const height = engine.getRenderHeight(true);
+    const size = depthMap.getSize();
     if (width > 0 && height > 0 && (width !== size.width || height !== size.height)) depthMap.resize({ width, height });
   });
   const material = new ShaderMaterial("volume.fire", scene, VOLUME_FIRE, {
-    attributes: ["position"], uniforms: ["worldViewProjection", "rayDirection", "eyePosition", "orthographic", "time", "phase", "fade", "tint", "screenSize", "depthValues"],
-    samplers: ["sceneDepth"], defines: depth.isPacked ? ["#define PACKED_DEPTH"] : [], needAlphaBlending: true,
+    attributes: ["position"],
+    uniforms: [
+      "worldViewProjection", "rayDirection", "eyePosition", "orthographic", "time", "phase", "fade", "tint", "screenSize", "depthValues",
+    ],
+    samplers: ["sceneDepth"],
+    defines: depth.isPacked ? ["#define PACKED_DEPTH"] : [],
+    needAlphaBlending: true,
   });
   material.setTexture("sceneDepth", depthMap);
   material.disableDepthWrite = true;
   material.setFloat("time",0);
   const fades = new Map<AbstractMesh, number>();
-  const tints = new Map<AbstractMesh, Color3>(), white=Color3.White();
+  const tints = new Map<AbstractMesh, Color3>();
+  const white=Color3.White();
   const state = { time: 0 };
-  const direction=new Vector3(),eye=new Vector3(),forward=Vector3.Forward();
+  const direction=new Vector3();
+  const eye=new Vector3();
+  const forward=Vector3.Forward();
   const binding = material.onBindObservable.add(mesh => {
     const camera = scene.activeCamera;
     if (!camera) return;
-    const engine = scene.getEngine(), ortho = camera.mode === Camera.ORTHOGRAPHIC_CAMERA;
+    const engine = scene.getEngine();
+    const ortho = camera.mode === Camera.ORTHOGRAPHIC_CAMERA;
     // Match the depth renderer's range in perspective and orthographic projections.
     const near = ortho ? (!engine.useReverseDepthBuffer && engine.isNDCHalfZRange ? 0 : 1)
       : (engine.useReverseDepthBuffer || !engine.isNDCHalfZRange ? camera.minZ : 0);
     const far = engine.useReverseDepthBuffer && engine.isNDCHalfZRange ? 0 : ortho ? 1 : camera.maxZ;
     material.getEffect()?.setFloat3("depthValues", near, near + far, engine.useReverseDepthBuffer ? -1 : 1);
     material.getEffect()?.setFloat2("screenSize", engine.getRenderWidth(), engine.getRenderHeight());
-    camera.getDirectionToRef(forward,direction); direction.divideInPlace(mesh.scaling);
+    camera.getDirectionToRef(forward,direction);
+    direction.divideInPlace(mesh.scaling);
     eye.copyFrom(camera.globalPosition).subtractInPlace(mesh.position).divideInPlace(mesh.scaling);
     material.getEffect()?.setVector3("rayDirection",direction);
     material.getEffect()?.setVector3("eyePosition",eye);
@@ -128,7 +141,8 @@ export function flames(scene: Scene) {
       const flame = MeshBuilder.CreateBox(name, { ...FLAME_VOLUME }, scene);
       flame.position.copyFrom(at);
       flame.scaling.set(size.width / FLAME_VOLUME.width, size.height / FLAME_VOLUME.height, size.depth / FLAME_VOLUME.depth);
-      flame.material = material; flame.isPickable = false;
+      flame.material = material;
+      flame.isPickable = false;
       return flame;
     },
     burn(seconds: number): number {
@@ -138,6 +152,9 @@ export function flames(scene: Scene) {
     },
     setTint(flame: AbstractMesh, color: Color3): void { tints.set(flame,color); },
     setFade(flame: AbstractMesh, fade: number): void { fades.set(flame, fade); },
-    dispose(): void { material.onBindObservable.remove(binding); engine.onResizeObservable.remove(resize); },
+    dispose(): void {
+      material.onBindObservable.remove(binding);
+      engine.onResizeObservable.remove(resize);
+    },
   };
 }

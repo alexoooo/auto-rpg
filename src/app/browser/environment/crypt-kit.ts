@@ -9,7 +9,11 @@ import type { KitPlacement } from "../../../game/environment/furniture.ts";
  * each placement clones the piece's geometry in game metres. Individual pieces retain their
  * collider identity; merged decorative geometry retains only its material identity.
  */
-export function assembleCryptKit(container: AssetContainer, placements: readonly KitPlacement[], { merge = true }: { readonly merge?: boolean } = {}): Mesh[] {
+export function assembleCryptKit(
+  container: AssetContainer,
+  placements: readonly KitPlacement[],
+  { merge = true }: { readonly merge?: boolean } = {},
+): Mesh[] {
   const root = container.meshes.find(mesh => mesh.name === "__root__");
   if (root) {
     root.rotationQuaternion = Quaternion.Identity();
@@ -17,7 +21,8 @@ export function assembleCryptKit(container: AssetContainer, placements: readonly
     root.computeWorldMatrix(true);
   }
   const sources = container.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh.getTotalVertices() > 0);
-  const byMaterial = new Map<string, Mesh[]>(), placedMeshes: Mesh[] = [];
+  const byMaterial = new Map<string, Mesh[]>();
+  const placedMeshes: Mesh[] = [];
   for (const [index, placement] of placements.entries()) {
     const pieces = sources.filter(mesh => mesh.name.startsWith(placement.piece + "__"));
     if (!pieces.length) throw new Error(`Missing crypt kit piece: ${placement.piece}`);
@@ -33,7 +38,10 @@ export function assembleCryptKit(container: AssetContainer, placements: readonly
       placedMeshes.push(placed);
       const material = source.name.split("__")[1]!;
       let group = byMaterial.get(material);
-      if (!group) { group = []; byMaterial.set(material, group); }
+      if (!group) {
+        group = [];
+        byMaterial.set(material, group);
+      }
       group.push(placed);
     }
   }

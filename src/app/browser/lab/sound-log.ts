@@ -43,7 +43,10 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
   const cues: { readonly time: number; readonly cue: SoundCue }[] = [];
   const slots = Math.round(seconds / dt);
   // The air's ring: a step's slot is its step's number, and holds its time, so one rolled past reads as not held.
-  const times = new Float64Array(slots).fill(NaN), speeds = new Float64Array(slots), xs = new Float64Array(slots), zs = new Float64Array(slots);
+  const times = new Float64Array(slots).fill(NaN);
+  const speeds = new Float64Array(slots);
+  const xs = new Float64Array(slots);
+  const zs = new Float64Array(slots);
   const slotOf = (time: number): number => ((Math.round(time / dt) % slots) + slots) % slots;
   return {
     note(time, cue) {
@@ -52,7 +55,10 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
     },
     air(time, speed, at) {
       const slot = slotOf(time);
-      times[slot] = time; speeds[slot] = speed; xs[slot] = at.x; zs[slot] = at.z;
+      times[slot] = time;
+      speeds[slot] = speed;
+      xs[slot] = at.x;
+      zs[slot] = at.z;
     },
     passed(last, now) {
       const from = Math.max(last, now - CATCH_UP_MS / 1000);
@@ -71,6 +77,13 @@ export const LAB_BODY = "body";
 /** What a body a scenario puts beside the lab's is keyed by. */
 const LAB_OTHER = "other";
 
+/** What `logSounds` makes: where an instrument's cue is logged, what logs another body's touches, and its end. */
+interface SoundLogging {
+  heard(cue: SoundCue | null): void;
+  hears(built: BuiltBody): { dispose(): void };
+  dispose(): void;
+}
+
 /**
  * Log what `body` sounds of in `world` into `log`: its touches (`hearTouches`) and, after every
  * step, its air (`airOf`), each at the time its mind saw at that step. `heard` logs a cue of an
@@ -78,13 +91,17 @@ const LAB_OTHER = "other";
  * touches of another body in the world, with the body and with the ground, until what it returns
  * is disposed.
  */
-export function logSounds(world: World, body: CommandedBody, log: SoundLog): { heard(cue: SoundCue | null): void; hears(built: BuiltBody): { dispose(): void }; dispose(): void } {
-  const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.view.time, cue); };
+export function logSounds(world: World, body: CommandedBody, log: SoundLog): SoundLogging {
+  const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
   const own = { id: LAB_BODY, built: body.built };
   const touches = hearTouches(world, [own], heard);
-  const air = airOf(body.built), at = new Vector3();
-  const airing = world.afterStep(() => log.air(body.view.time, air(at), at));
-  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() { touches.dispose(); airing.dispose(); } };
+  const air = airOf(body.built);
+  const at = new Vector3();
+  const airing = world.afterStep(() => log.air(body.commanded.view.time, air(at), at));
+  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() {
+    touches.dispose();
+    airing.dispose();
+  } };
 }
 
 /**

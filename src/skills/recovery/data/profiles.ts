@@ -22,8 +22,12 @@ const NO_DRILL = notPriced("no drill measured it");
 export function edgeExpected(technique: PartConfig, { spec, hz, delay, outcomes }: {
   readonly spec: BodySpec; readonly hz: number; readonly delay: number; readonly outcomes: OutcomeModel;
 }): { readonly expected: ((from: string) => Expected | null) | null; readonly source: Source } {
-  const act = outcomes.act("edges", measuredOn(spec, { skill: techniqueSkill(spec, technique), limb: null }, { hz, reaction: null, rate: hz, delay }));
+  const asked = { skill: techniqueSkill(spec, technique), limb: null };
+  const act = outcomes.act("edges", measuredOn(spec, asked, { hz, reaction: null, rate: hz, delay }));
   const read = act?.reading(null, spec);
   if (!act || !read) return { expected: null, source: NO_DRILL };
-  return { expected: (from) => act.reading(null, spec, groundStart(from))?.expect({ range: 0, phase: "clear" }, null) ?? null, source: staler(read.source(null), act.stale) };
+  return {
+    expected: (from) => act.reading(null, spec, groundStart(from))?.expect({ range: 0, phase: "clear" }, null) ?? null,
+    source: staler(read.source(null), act.stale),
+  };
 }

@@ -10,7 +10,7 @@ import type { Evaluation, Json, Subject } from "../evaluation.ts";
 import type { BuiltTechnique, LinkReading, TechniqueReading } from "../technique.ts";
 import { medianOf } from "../stats.ts";
 import { createRiseCases, DRILLED, EDGES, type RiseCondition } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** The drilled edge's reading: the last of the case's techniques. */
 const drilled = (reading: TechniqueReading): LinkReading => reading.links[reading.links.length - 1]!;
@@ -28,15 +28,41 @@ const riseOutcome = (reading: TechniqueReading) => {
 };
 
 /** The bands of the speed a body was begun at, m/s: still, slow, moving. */
-const BANDS: readonly { readonly name: string; readonly below: number }[] = [{ name: "under 0.1 m/s", below: .1 }, { name: "0.1 to 0.5 m/s", below: .5 }, { name: "0.5 m/s and over", below: Infinity }];
+const BANDS: readonly { readonly name: string; readonly below: number }[] = [
+  { name: "under 0.1 m/s", below: .1 },
+  { name: "0.1 to 0.5 m/s", below: .5 },
+  { name: "0.5 m/s and over", below: Infinity },
+];
+
+/**
+ * An edge's profile over trials (`profileOf`): its trials, those begun, those done, the median time
+ * of those done, s, the slowest and fastest speed begun at, m/s (null where none was begun), and
+ * how many of those begun ended each way, by the end's name.
+ */
+type Profile = {
+  readonly trials: number;
+  readonly begun: number;
+  readonly done: number;
+  readonly seconds: number | null;
+  readonly speed: readonly [number, number] | null;
+  readonly ends: { readonly [end: string]: number };
+};
 
 /** An edge's profile over trials: begun, done of those, the median time of those done, s, and the speeds begun at, m/s. */
-function profileOf(links: readonly LinkReading[]) {
-  const entered = links.filter((link) => link.entry !== null), finished = entered.filter((link) => link.end === "done");
+function profileOf(links: readonly LinkReading[]): Profile {
+  const entered = links.filter((link) => link.entry !== null);
+  const finished = entered.filter((link) => link.end === "done");
   const speeds = entered.map((link) => link.entry!.speed);
-  return { trials: links.length, begun: entered.length, done: finished.length, seconds: medianOf(finished.map((link) => link.seconds)),
+  const endNames = [...new Set(entered.map((link) => link.end))];
+  const ends = endNames.map((end): [string, number] => [end, entered.filter((link) => link.end === end).length]);
+  return {
+    trials: links.length,
+    begun: entered.length,
+    done: finished.length,
+    seconds: medianOf(finished.map((link) => link.seconds)),
     speed: speeds.length ? [Math.min(...speeds), Math.max(...speeds)] : null,
-    ends: Object.fromEntries([...new Set(entered.map((link) => link.end))].map((end) => [end, entered.filter((link) => link.end === end).length])) };
+    ends: Object.fromEntries(ends),
+  };
 }
 
 export const createRiseIndex = perContext((context: GameContext) => {
@@ -65,26 +91,57 @@ export const createRiseIndex = perContext((context: GameContext) => {
     figures: [
       { name: "done", unit: "share of trials begun", kind: "rate", better: "higher", of: (r) => done(r) },
       { name: "begun", unit: "share of trials", kind: "rate", better: "higher", of: (r) => begun(r) },
-      { name: "time", unit: "s from begun to done, the median", kind: "median", better: "lower", of: (r) => done(r) ? drilled(r).seconds : null },
-      { name: "speed begun at", unit: "m/s, the centre of mass's, the median", kind: "median", better: "higher", of: (r) => drilled(r).entry?.speed ?? null },
+      {
+        name: "time",
+        unit: "s from begun to done, the median",
+        kind: "median",
+        better: "lower",
+        of: (r) => done(r) ? drilled(r).seconds : null,
+      },
+      {
+        name: "speed begun at",
+        unit: "m/s, the centre of mass's, the median",
+        kind: "median",
+        better: "higher",
+        of: (r) => drilled(r).entry?.speed ?? null,
+      },
     ],
     /** Each edge's profile by body, and by the speed it was begun at. */
     summary({ subjects, cases }) {
       const f = (x: number | null, d = 2) => x === null ? "-" : x.toFixed(d);
       const profiles = subjects.map((subject) => {
         const mine = cases.filter((one) => one.subjects[0] === subject.id);
-        const bodyOf = (condition: RiseCondition) => `${condition.model}${condition.left || condition.held !== "empty" ? ` holding ${condition.left ?? "empty"},${condition.held}` : ""}`;
-        const byModel = [...new Set(mine.map((one) => bodyOf(one.condition)))].map((model) => ({ model, ...profileOf(mine.filter((one) => bodyOf(one.condition) === model).map((one) => drilled(one.reading))) }));
+        const bodyOf = (condition: RiseCondition) => {
+          if (!condition.left && condition.held === "empty") return condition.model;
+          return `${condition.model} holding ${condition.left ?? "empty"},${condition.held}`;
+        };
+        const byModel = [...new Set(mine.map((one) => bodyOf(one.condition)))].map((model) => {
+          const links = mine.filter((one) => bodyOf(one.condition) === model).map((one) => drilled(one.reading));
+          return { model, ...profileOf(links) };
+        });
         const begunLinks = mine.map((one) => drilled(one.reading)).filter((link) => link.entry !== null);
-        const bySpeed = BANDS.map((band, k) => ({ band: band.name, ...profileOf(begunLinks.filter((link) => link.entry!.speed < band.below && (k === 0 || link.entry!.speed >= BANDS[k - 1]!.below))) }));
+        const bySpeed = BANDS.map((band, k) => {
+          const inBand = (link: LinkReading) => link.entry!.speed < band.below && (k === 0 || link.entry!.speed >= BANDS[k - 1]!.below);
+          return { band: band.name, ...profileOf(begunLinks.filter(inBand)) };
+        });
         return { subject: subject.id, label: subject.label, byModel, bySpeed };
       });
-      const row = (name: string, p: ReturnType<typeof profileOf>) => `| ${name} | ${p.begun}/${p.trials} | ${p.done}/${p.begun} | ${f(p.seconds)} | ${p.speed ? `${f(p.speed[0])} to ${f(p.speed[1])}` : "-"} | ${Object.entries(p.ends).map(([end, n]) => `${end} ${n}`).join(", ") || "-"} |`;
+      const row = (name: string, p: Profile) => {
+        const speed = p.speed ? `${f(p.speed[0])} to ${f(p.speed[1])}` : "-";
+        const ends = Object.entries(p.ends).map(([end, n]) => `${end} ${n}`).join(", ") || "-";
+        return `| ${name} | ${p.begun}/${p.trials} | ${p.done}/${p.begun} | ${f(p.seconds)} | ${speed} | ${ends} |`;
+      };
       return {
-        lines: profiles.flatMap((p) => [`${p.label} (${p.subject}):`, "",
-          "| Body or speed begun at | Begun | Done | Time, s | Speed begun at, m/s | Ends |", "|---|---|---|---|---|---|",
-          ...p.byModel.map((one) => row(one.model, one)), ...p.bySpeed.filter((one) => one.trials > 0).map((one) => row(one.band, one)), ""]),
-        json: profiles as unknown as Json,
+        lines: profiles.flatMap((p) => [
+          `${p.label} (${p.subject}):`,
+          "",
+          "| Body or speed begun at | Begun | Done | Time, s | Speed begun at, m/s | Ends |",
+          "|---|---|---|---|---|---|",
+          ...p.byModel.map((one) => row(one.model, one)),
+          ...p.bySpeed.filter((one) => one.trials > 0).map((one) => row(one.band, one)),
+          "",
+        ]),
+        json: profiles,
       };
     },
   };

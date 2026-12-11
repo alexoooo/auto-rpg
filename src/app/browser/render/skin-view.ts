@@ -2,7 +2,10 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 
 /** Presentation only: clothing changes no physics; fingers follow the body's applied contact pose. */
-export interface Clothing { readonly boots: boolean; readonly armour: boolean }
+export interface Clothing {
+  readonly boots: boolean;
+  readonly armour: boolean
+}
 
 /** Inputs belonging to one dressed body, never to a cached asset. */
 export interface SkinOptions {

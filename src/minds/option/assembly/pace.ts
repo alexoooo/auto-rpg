@@ -2,8 +2,12 @@ import type { BodyView } from "../../../control/body.ts";
 import type { Senses } from "../../../core/bodies/senses.ts";
 import { sameOrders, type Orders } from "../../orders.ts";
 
-/** **How many control steps apart a mind looking `rate` times a second looks** at `hz`: the nearest whole number, at least 1; every step where it names no rate. */
-export const everyOf = (rate: number | undefined, hz: number): number => rate === undefined ? 1 : Math.max(1, Math.round(hz / rate));
+/**
+ * **How many control steps apart a mind looking `rate` times a second looks** at `hz`: the nearest
+ * whole number, at least 1; every step where it names no rate.
+ */
+export const everyOf = (rate: number | undefined, hz: number): number =>
+  rate === undefined ? 1 : Math.max(1, Math.round(hz / rate));
 
 /**
  * When an Option Mind decides again: every `every`th control step on its phase, and at once on
@@ -17,9 +21,14 @@ export class Pace {
   private readonly offset: number;
   private readonly orders: (senses: Senses) => Orders | null;
 
-  /** A pace of every `every`th step, on the steps `phase` of the way through each run of them (`BodyHost.phase`), reading its orders through `orders`. */
+  /**
+   * A pace of every `every`th step, on the steps `phase` of the way through each run of them
+   * (`BodyHost.phase`), reading its orders through `orders`.
+   */
   constructor(every: number, phase: number, orders: (senses: Senses) => Orders | null) {
-    if (!Number.isInteger(every) || every < 1 || !(phase >= 0 && phase < 1)) throw new Error(`a mind decides every whole number of steps on a phase in [0, 1), not every ${every} on ${phase}`);
+    if (!Number.isInteger(every) || every < 1 || !(phase >= 0 && phase < 1)) {
+      throw new Error(`a mind decides every whole number of steps on a phase in [0, 1), not every ${every} on ${phase}`);
+    }
     this.every = every;
     this.offset = Math.floor(phase * every);
     this.orders = orders;
@@ -33,8 +42,12 @@ export class Pace {
    */
   since(view: BodyView, dt: number, ended: number, next: number): number | null {
     if (this.every === 1) return dt;
-    const state = this.state, step = Math.round(view.time / dt), every = this.every, orders = this.orders(view.senses);
-    if (state.begun && !view.resumed && ((step - this.offset) % every + every) % every !== 0 && view.time < next && ended === state.ended && sameOrders(orders, state.orders)) return null;
+    const state = this.state;
+    const step = Math.round(view.time / dt);
+    const every = this.every;
+    const orders = this.orders(view.senses);
+    if (state.begun && !view.resumed && ((step - this.offset) % every + every) % every !== 0
+      && view.time < next && ended === state.ended && sameOrders(orders, state.orders)) return null;
     const since = state.begun ? (step - state.decided) * dt : dt;
     state.decided = step;
     // The orders are copied: their provider may hand the same object again with other words in it.

@@ -1,7 +1,7 @@
 import { ENTRANTS } from "../src/app/entrants.ts";
 import { modelRefusal } from "../src/app/catalog.ts";
 import { BODY_MODELS } from "../src/core/bodies/models.ts";
-import { allLoadouts } from "../src/core/bodies/items/held.ts";
+import { allLoadouts } from "../src/core/bodies/items/carried.ts";
 
 /** Every manifest, including hidden presets, on a compatible body, bare hands preferred. */
 export function entrantRecipes() {

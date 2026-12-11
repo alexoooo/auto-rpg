@@ -13,10 +13,16 @@ type Dimension = "time" | "length" | "speed" | "per-length" | "per-speed" | "rat
 /** Each setting's dimension, the walk and run's and the run's. */
 const DIMENSION: { readonly [K in keyof WalkRunSettings | keyof RunCycleSettings]: Dimension } = Object.freeze({
   settle: "time", pelvis: "time", contact: "time", gainSide: "time", wait: "time",
-  width: "length", leg: "length", run: "speed", gainsFrom: "speed", ahead: "speed", paceGain: "per-length", swingGain: "per-speed", cadenceGain: "per-speed",
-  turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed", cvAnkleSide: "per-speed", leanGain: "per-speed",
-  lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same", swerve: "same", hasted: "same", blend: "same", short: "same", leanMost: "same",
-  bank: "same", period: "same", place: "same", placeAhead: "time", pitchPlace: "length", pitchLead: "time", pitchLean: "same", travels: "same", placeGain: "time", stepBrake: "speed", flies: "same", armPaths: "time", elbowSwing: "same", ankleBear: "same", strideSpeed: "same", armBack: "same", accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
+  width: "length", leg: "length", run: "speed", gainsFrom: "speed", ahead: "speed", paceGain: "per-length", swingGain: "per-speed",
+  cadenceGain: "per-speed",
+  turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
+  cvAnkleSide: "per-speed", leanGain: "per-speed",
+  lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same", swerve: "same", hasted: "same", blend: "same",
+  short: "same", leanMost: "same",
+  bank: "same", period: "same", place: "same", placeAhead: "time", pitchPlace: "length", pitchLead: "time", pitchLean: "same",
+  travels: "same", placeGain: "time", stepBrake: "speed", flies: "same", armPaths: "time", elbowSwing: "same", ankleBear: "same",
+  strideSpeed: "same", armBack: "same",
+  accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
 });
 
 /**
@@ -33,7 +39,10 @@ function factor(dimension: Dimension, k: number, root: number, quick: number): n
     case "per-speed": return 1 / root / quick;
     case "rate": return 1 / root * quick;
     case "same": return 1;
-    default: { const never: never = dimension; throw new Error(`no dimension ${String(never)}`); }
+    default: {
+      const never: never = dimension;
+      throw new Error(`no dimension ${String(never)}`);
+    }
   }
 }
 
@@ -44,7 +53,8 @@ function factor(dimension: Dimension, k: number, root: number, quick: number): n
 export function scaledGait<T extends Partial<Record<keyof typeof DIMENSION, number>>>(settings: T, k: number, quick = 1): T {
   if (k === 1 && quick === 1) return settings;
   const root = Math.sqrt(k);
-  return Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, value * factor(DIMENSION[key as keyof typeof DIMENSION], k, root, quick)])) as T;
+  return Object.fromEntries(Object.entries(settings).map(([key, value]) =>
+    [key, value * factor(DIMENSION[key as keyof typeof DIMENSION], k, root, quick)])) as T;
 }
 
 /** A stride on another leg: lengths follow the leg, times its pendulum time and haste. */
@@ -56,7 +66,9 @@ export function scaledStride(stride: GaitTuning, k: number, quick = 1): GaitTuni
     transfer: stride.transfer * time, preswing: { ...stride.preswing, seconds: stride.preswing.seconds * time } };
 }
 
-/** How many times as quick the gait of a body hasted `haste` times a person (`hasteOver`) is, timed by `hasted` (`WalkRunSettings.hasted`). */
+/**
+ * How many times as quick the gait of a body hasted `haste` times a person (`hasteOver`) is, timed by `hasted` (`WalkRunSettings.hasted`).
+ */
 export function quickness(haste: number, hasted: number): number {
   if (hasted === 0) return 1;
   if (hasted === 0.5) return Math.sqrt(haste);

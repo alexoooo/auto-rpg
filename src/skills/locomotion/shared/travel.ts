@@ -1,6 +1,6 @@
 import type { GaitLimits, GaitStop } from "../../framework/locomotion-part.ts";
 import type { GroundPoint } from "../../framework/movement.ts";
-import { heldWay, turnAt } from "../../../control/stance/stance-envelope.ts";
+import { gaitPace, turnAt } from "../../../control/stance/stance-envelope.ts";
 import { hypot } from "../../../core/math/real.ts";
 
 /** How near a corner of its way a body counts it passed at the least, m: about where a walk's step lands past it. */
@@ -19,14 +19,24 @@ export function cornerRoom(halfTurn: number, next: number): number {
   return Math.min(room, next);
 }
 
-/** How near a route's corner `at`, from `before` and on to `after`, a body counts it passed, m: where it turns onto the next leg (`cornerRoom`), `WAYPOINT` at the least. */
+/**
+ * How near a route's corner `at`, from `before` and on to `after`, a body counts it passed, m:
+ * where it turns onto the next leg (`cornerRoom`), `WAYPOINT` at the least.
+ */
 export function passedWithin(before: GroundPoint, at: GroundPoint, after: GroundPoint): number {
   return Math.max(WAYPOINT, cornerRoom(halfTurnOf(before, at, after), hypot(after.x - at.x, after.z - at.z)));
 }
 
-/** The tangent of half the angle a way turns at `at`, from `before` on to `after`: 0 where a leg has no length, Infinity turned right back. */
+/**
+ * The tangent of half the angle a way turns at `at`, from `before` on to `after`: 0 where a leg has no length, Infinity turned right back.
+ */
 function halfTurnOf(before: GroundPoint, at: GroundPoint, after: GroundPoint): number {
-  const ax = at.x - before.x, az = at.z - before.z, bx = after.x - at.x, bz = after.z - at.z, la = hypot(ax, az), lb = hypot(bx, bz);
+  const ax = at.x - before.x;
+  const az = at.z - before.z;
+  const bx = after.x - at.x;
+  const bz = after.z - at.z;
+  const la = hypot(ax, az);
+  const lb = hypot(bx, bz);
   const sum = la * lb + ax * bx + az * bz;
   return la === 0 || lb === 0 ? 0 : sum > 0 ? Math.abs(ax * bz - az * bx) / sum : Infinity;
 }
@@ -52,9 +62,11 @@ function cornerSpeed(gait: GaitLimits, halfTurn: number, room: number): number {
   if (envelope.turns.length === 0) return 0;
   // A speed turns at the rate of the slowest speed of the table at or above it, past the table at its
   // last (`turnAt`): the fastest speed of each band that turns enough, the fastest of the bands.
-  let best = 0, below = -Infinity;
+  let best = 0;
+  let below = -Infinity;
   for (let k = 0; k < envelope.turns.length; k++) {
-    const { speed, turn } = envelope.turns[k]!, most = Math.min(speed.value, room * turn.value / halfTurn);
+    const { speed, turn } = envelope.turns[k]!;
+    const most = Math.min(speed.value, room * turn.value / halfTurn);
     if (most > below) best = Math.max(best, most);
     below = speed.value;
   }
@@ -88,9 +100,13 @@ export function stoppingWithin(stop: GaitStop, near: number): number {
  */
 function slowFrom(gait: GaitLimits, distance: number, on: number, near: number, end = 0): number {
   if (distance === Infinity) return Infinity;
-  let speed = end, below = 0;
+  let speed = end;
+  let below = 0;
   for (const stop of gait.stops) {
-    const most = Math.min(stop.below, Math.sqrt(end * end + 2 * stoppingWithin(stop, near) * Math.max(0, distance - Math.max(0, on) * stop.lag)));
+    const most = Math.min(
+      stop.below,
+      Math.sqrt(end * end + 2 * stoppingWithin(stop, near) * Math.max(0, distance - Math.max(0, on) * stop.lag)),
+    );
     if (below === 0 || most > below) speed = Math.max(speed, most);
     below = stop.below;
   }
@@ -120,8 +136,8 @@ export interface Going {
 /**
  * **The speed rule**: how fast the body going (`Going`) goes, m/s, the least of
  *
- * - the gait's top speed the way it is going, relative to where it faces, or along its heading for one that turns onto it (`heldWay` on its
- *   envelope; none stated, no bound);
+ * - the gait's top speed the way it is going, relative to where it faces, or along its heading for a
+ *   gait that turns onto its way (`gaitPace` on its envelope; none stated, no bound);
  * - the speed it stops from in the m it has left, coming no farther past than it stands near its
  *   end, by how its gait stops (`Locomotion.stops`, `slowFrom`); its end moving (`drift`), the
  *   speed it stops from against it, and its end's;
@@ -130,8 +146,9 @@ export interface Going {
  * - its ceiling, the goal's own.
  */
 export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ceiling, near, drift = 0 }: Readonly<Going>): number {
-  const envelope = gait.envelope, stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, on - drift, near) + drift);
-  let speed = Math.min(ceiling, envelope ? heldWay(envelope, way[0], way[1], gait.turnsOnto) : Infinity, stop);
+  const envelope = gait.envelope;
+  const stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, on - drift, near) + drift);
+  let speed = Math.min(ceiling, envelope ? gaitPace(envelope, way[0], way[1], gait.turnsOnto) : Infinity, stop);
   for (let k = 0; k < corners.length; k++) {
     const corner = corners[k]!;
     if (!(corner.distance > gone)) continue;
@@ -141,12 +158,19 @@ export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ce
   return speed;
 }
 
-/** Each corner of the way from `from` through `way`: how far along the way it is, the tangent of half its turn, and how far before it the body turns (`cornerRoom`). */
+/**
+ * Each corner of the way from `from` through `way`: how far along the way it is, the tangent of
+ * half its turn, and how far before it the body turns (`cornerRoom`).
+ */
 export function cornersOf(from: GroundPoint, way: readonly GroundPoint[]): Corner[] {
   const corners: Corner[] = [];
   let to = way.length ? hypot(way[0]!.x - from.x, way[0]!.z - from.z) : 0;
   for (let k = 0; k + 1 < way.length; k++) {
-    const before = k === 0 ? from : way[k - 1]!, at = way[k]!, after = way[k + 1]!, halfTurn = halfTurnOf(before, at, after), next = hypot(after.x - at.x, after.z - at.z);
+    const before = k === 0 ? from : way[k - 1]!;
+    const at = way[k]!;
+    const after = way[k + 1]!;
+    const halfTurn = halfTurnOf(before, at, after);
+    const next = hypot(after.x - at.x, after.z - at.z);
     corners.push({ distance: to, halfTurn, room: cornerRoom(halfTurn, next) });
     to += next;
   }
@@ -168,14 +192,24 @@ export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, ne
   readonly from: GroundPoint; readonly way: readonly GroundPoint[]; readonly frame: (x: number, z: number) => readonly [number, number];
   readonly on: number; readonly ceiling: number; readonly near: number;
 }): number[] {
-  const corners = cornersOf(from, way), seconds: number[] = [];
-  let total = 0, at = from;
-  for (const point of way) { total += hypot(point.x - at.x, point.z - at.z); at = point; }
-  let gone = 0, speed = on;
+  const corners = cornersOf(from, way);
+  const seconds: number[] = [];
+  let total = 0;
+  let at = from;
+  for (const point of way) {
+    total += hypot(point.x - at.x, point.z - at.z);
+    at = point;
+  }
+  let gone = 0;
+  let speed = on;
   const going: Going = { way: [1, 0], left: total, corners, gone: 0, on, ceiling, near };
   at = from;
   for (const point of way) {
-    const x = point.x - at.x, z = point.z - at.z, length = hypot(x, z), pieces = Math.max(1, Math.ceil(length / PIECE)), step = length / pieces;
+    const x = point.x - at.x;
+    const z = point.z - at.z;
+    const length = hypot(x, z);
+    const pieces = Math.max(1, Math.ceil(length / PIECE));
+    const step = length / pieces;
     going.way = length > 0 ? frame(x / length, z / length) : [1, 0] as const;
     let time = 0;
     for (let i = 0; i < pieces; i++) {
@@ -183,12 +217,15 @@ export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, ne
       // A piece is crossed at the mean of the speed it is entered at and the speed asked at its middle:
       // near the end the speed asked comes to 0, and the body brakes across the piece from what it had.
       const entered = speed;
-      going.left = total - middle; going.gone = middle; going.on = speed;
+      going.left = total - middle;
+      going.gone = middle;
+      going.on = speed;
       speed = travelSpeed(gait, going);
       time += entered + speed > 0 ? 2 * step / (entered + speed) : Infinity;
     }
     seconds.push(length > 0 ? time : 0);
-    gone += length; at = point;
+    gone += length;
+    at = point;
   }
   return seconds;
 }

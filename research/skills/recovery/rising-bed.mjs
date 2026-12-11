@@ -5,7 +5,7 @@
 import { pathToFileURL } from "node:url";
 import { appendFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { loadoutKey } from "../../../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../../../src/core/bodies/items/carried.ts";
 import { HUMANOID_MODELS, modelSpec } from "../../../src/core/bodies/models.ts";
 import { TECHNIQUES } from "../../../src/app/registration/techniques.ts";
 import { isWayUp } from "../../../src/skills/recovery/shared/technique.ts";

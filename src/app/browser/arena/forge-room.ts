@@ -49,11 +49,17 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
     if (refused.length) throw new Error(refused.join("\n"));
     const block = forge.kit.get("masonry")!;
     const box = block.getBoundingInfo().boundingBox;
-    const p = block.getVerticesData("position")!, n = block.getVerticesData("normal")!;
-    const uv = block.getVerticesData("uv")!, idx = block.getIndices()!;
-    const positions: number[] = [], normals: number[] = [], uvs: number[] = [], indices: number[] = [];
+    const p = block.getVerticesData("position")!;
+    const n = block.getVerticesData("normal")!;
+    const uv = block.getVerticesData("uv")!;
+    const idx = block.getIndices()!;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
     const { courses, columns, joint } = FORGE_MASONRY;
-    const spacing = ROOM.wallWidth / columns, height = ROOM.wallHeight / courses;
+    const spacing = ROOM.wallWidth / columns;
+    const height = ROOM.wallHeight / courses;
     // A column either side of the wall's own: every other course is shifted half a block, and its ends are cut.
     for (let row = 0; row < courses; row++) for (let column = -1; column <= columns; column++) {
       const left = Math.max(-ROOM.wallWidth / 2, -ROOM.wallWidth / 2 + (column + (row % 2) / 2) * spacing);
@@ -68,10 +74,14 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
         positions.push(...Vector3.FromArray(p, i).subtract(box.center).multiply(scale).add(centre).asArray());
         normals.push(...Vector3.FromArray(n, i).divide(scale).normalize().asArray());
       }
-      uvs.push(...uv); indices.push(...Array.from(idx, i => i + offset));
+      uvs.push(...uv);
+      indices.push(...Array.from(idx, i => i + offset));
     }
     const geometry = new VertexData();
-    geometry.positions = positions; geometry.normals = normals; geometry.uvs = uvs; geometry.indices = indices;
+    geometry.positions = positions;
+    geometry.normals = normals;
+    geometry.uvs = uvs;
+    geometry.indices = indices;
     geometry.applyToMesh(wall);
     for (let index = 0; index < ROOM.wallCount; index++) {
       const mesh = scene.getMeshByName(`room.wall.${index}`)!;
@@ -114,7 +124,9 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
     const flame = fire.create(`forge.torch.${i}`, post.position.add(new Vector3(0, (height + FORGE_FIRE.height) / 2, 0)), FORGE_FIRE);
     if (lit.includes(i)) {
       const light = new PointLight(`forge.torchlight.${i}`, flame.position, scene);
-      light.diffuse = new Color3(...FORGE_FIRE.colour); light.intensity = FORGE_FIRE.mean; light.range = FORGE_FIRE.range;
+      light.diffuse = new Color3(...FORGE_FIRE.colour);
+      light.intensity = FORGE_FIRE.mean;
+      light.range = FORGE_FIRE.range;
       lights.push(light);
     }
   }
@@ -130,15 +142,28 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
 export function paintArenaBanners(scene: Scene, forge: ForgeStyle): void {
   const texture = new DynamicTexture("arena banner seal", { width: 256, height: 512 }, scene, true);
   const ctx = texture.getContext();
-  ctx.fillStyle = "#641914"; ctx.fillRect(0, 0, 256, 512);
+  ctx.fillStyle = "#641914";
+  ctx.fillRect(0, 0, 256, 512);
   const shade = ctx.createLinearGradient(0, 0, 256, 0);
-  shade.addColorStop(0, "#110806aa"); shade.addColorStop(.45, "#a0472622"); shade.addColorStop(1, "#0b0606bb");
-  ctx.fillStyle = shade; ctx.fillRect(0, 0, 256, 512);
-  ctx.strokeStyle = "#b69a61"; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(128, 206, 70, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(128, 83); ctx.lineTo(128, 357);
-  ctx.moveTo(107, 111); ctx.lineTo(128, 80); ctx.lineTo(149, 111);
-  ctx.moveTo(45, 206); ctx.lineTo(211, 206); ctx.stroke();
+  shade.addColorStop(0, "#110806aa");
+  shade.addColorStop(.45, "#a0472622");
+  shade.addColorStop(1, "#0b0606bb");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 256, 512);
+  ctx.strokeStyle = "#b69a61";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(128, 206, 70, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(128, 83);
+  ctx.lineTo(128, 357);
+  ctx.moveTo(107, 111);
+  ctx.lineTo(128, 80);
+  ctx.lineTo(149, 111);
+  ctx.moveTo(45, 206);
+  ctx.lineTo(211, 206);
+  ctx.stroke();
   ctx.globalAlpha = .17;
   for (let index = 0; index < 900; index++) {
     ctx.fillStyle = index % 2 ? "#170907" : "#c49167";

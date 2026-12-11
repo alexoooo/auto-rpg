@@ -94,7 +94,10 @@ export interface Engagement {
   readonly foe?: string;
   readonly lost?: boolean;
   readonly details?: readonly EngagementDetail[];
-  /** What its last decision read to price the fight, and where each reading comes from (`Read`), where it reads any: an Option Mind's Options' readings, then its focus's, named as the foe's. */
+  /**
+   * What its last decision read to price the fight, and where each reading comes from (`Read`),
+   * where it reads any: an Option Mind's Options' readings, then its focus's, named as the foe's.
+   */
   readonly reads?: readonly Read[];
   readonly offers?: readonly Offer[];
   readonly candidates?: readonly EngagementCandidate[];
@@ -104,7 +107,8 @@ export interface Engagement {
 /** Snapshot a live engagement's getters. Keep the previous snapshot while every published field is the same. */
 export function engagementSnapshot(live: Engagement | null, previous: Engagement | null): Engagement | null {
   if (!live || live === previous) return live;
-  const next = { ...live }, keys = Object.keys(next) as (keyof Engagement)[];
+  const next = { ...live };
+  const keys = Object.keys(next) as (keyof Engagement)[];
   if (previous && keys.length === Object.keys(previous).length &&
     keys.every(key => Object.hasOwn(previous, key) && Object.is(next[key], previous[key]))) return previous;
   return next;

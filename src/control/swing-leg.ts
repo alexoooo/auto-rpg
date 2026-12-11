@@ -43,20 +43,34 @@ export interface SwingLeg {
    * across them about that centre, kg m^2; the foot's mass and its centre from the ankle in the
    * reference pose, ahead and up, m.
    */
-  readonly links: { readonly thigh: SwingLink; readonly shank: SwingLink; readonly foot: { readonly mass: number; readonly ahead: number; readonly up: number } };
+  readonly links: {
+    readonly thigh: SwingLink;
+    readonly shank: SwingLink;
+    readonly foot: { readonly mass: number; readonly ahead: number; readonly up: number };
+  };
 }
 
 /** A link of a swing leg (`SwingLeg.links`). */
-interface SwingLink { readonly mass: number; readonly centre: number; readonly across: number }
+interface SwingLink {
+  readonly mass: number;
+  readonly centre: number;
+  readonly across: number
+}
 
 /** `chain`'s leg (hip, knee, ankle) as a swing leg, from its specs in the reference pose and its hip's strength now. */
 export function swingLegOf(chain: readonly ReadJoint[]): SwingLeg {
   const [hip, knee, ankle] = chain;
-  const h = hip!.spec.centre.value, k = knee!.spec.centre.value, a = ankle!.spec.centre.value;
-  const ux = a[0] - h[0], uy = a[1] - h[1], uz = a[2] - h[2], length = hypot(ux, uy, uz);
+  const h = hip!.spec.centre.value;
+  const k = knee!.spec.centre.value;
+  const a = ankle!.spec.centre.value;
+  const ux = a[0] - h[0];
+  const uy = a[1] - h[1];
+  const uz = a[2] - h[2];
+  const length = hypot(ux, uy, uz);
   const along = (p: readonly number[]) => ((p[0]! - h[0]) * ux + (p[1]! - h[1]) * uy + (p[2]! - h[2]) * uz) / length;
   const parts = chain.map((joint) => joint.child);
-  let mass = 0, moment = 0;
+  let mass = 0;
+  let moment = 0;
   for (const part of parts) {
     const m = part.spec.mass.value;
     mass += m;
@@ -65,7 +79,9 @@ export function swingLegOf(chain: readonly ReadJoint[]): SwingLeg {
   const centre = moment / mass;
   let inertia = 0;
   for (const part of parts) {
-    const m = part.spec.mass.value, d = along(part.spec.centreOfMass.value) - centre, i = part.spec.inertia.value;
+    const m = part.spec.mass.value;
+    const d = along(part.spec.centreOfMass.value) - centre;
+    const i = part.spec.inertia.value;
     // The segment's own inertia across the leg: of its principal moments, the largest (a long
     // segment's two across it are alike and the largest).
     inertia += Math.max(i[0], i[1], i[2]) + m * d * d;
@@ -75,18 +91,34 @@ export function swingLegOf(chain: readonly ReadJoint[]): SwingLeg {
   const [flexion, abduction] = hip!.spec.dofs;
   const lean = (range: number, bind: number) => Math.min(Math.max(range + bind, 0), Math.PI / 2);
   const link = (part: (typeof parts)[number], p: readonly number[], q: readonly number[]): SwingLink => {
-    const c = part.spec.centreOfMass.value, i = part.spec.inertia.value, dx = q[0]! - p[0]!, dy = q[1]! - p[1]!, dz = q[2]! - p[2]!;
-    return { mass: part.spec.mass.value, centre: ((c[0] - p[0]!) * dx + (c[1] - p[1]!) * dy + (c[2] - p[2]!) * dz) / hypot(dx, dy, dz), across: Math.max(i[0], i[1], i[2]) };
+    const c = part.spec.centreOfMass.value;
+    const i = part.spec.inertia.value;
+    const dx = q[0]! - p[0]!;
+    const dy = q[1]! - p[1]!;
+    const dz = q[2]! - p[2]!;
+    return {
+      mass: part.spec.mass.value,
+      centre: ((c[0] - p[0]!) * dx + (c[1] - p[1]!) * dy + (c[2] - p[2]!) * dz) / hypot(dx, dy, dz),
+      across: Math.max(i[0], i[1], i[2]),
+    };
   };
-  const foot = parts[2]!.spec, fc = foot.centreOfMass.value;
+  const foot = parts[2]!.spec;
+  const fc = foot.centreOfMass.value;
   return {
-    length, thigh: hypot(k[0] - h[0], k[1] - h[1], k[2] - h[2]), shank: hypot(a[0] - k[0], a[1] - k[1], a[2] - k[2]), aboutHip: inertia + mass * centre * centre,
+    length,
+    thigh: hypot(k[0] - h[0], k[1] - h[1], k[2] - h[2]),
+    shank: hypot(a[0] - k[0], a[1] - k[1], a[2] - k[2]),
+    aboutHip: inertia + mass * centre * centre,
     torque: hip!.strength(0) * Math.min(flexion!.muscle?.peakPositive.value ?? 0, flexion!.muscle?.peakNegative.value ?? 0),
     range: {
       ahead: lean(flexion!.max.value, flexion!.bind.value), behind: lean(-flexion!.min.value, -flexion!.bind.value),
       out: lean(abduction!.max.value, abduction!.bind.value), in: lean(-abduction!.min.value, -abduction!.bind.value),
     },
-    links: { thigh: link(parts[0]!, h, k), shank: link(parts[1]!, k, a), foot: { mass: foot.mass.value, ahead: fc[2] - a[2], up: fc[1] - a[1] } },
+    links: {
+      thigh: link(parts[0]!, h, k),
+      shank: link(parts[1]!, k, a),
+      foot: { mass: foot.mass.value, ahead: fc[2] - a[2], up: fc[1] - a[1] },
+    },
   };
 }
 
@@ -104,7 +136,8 @@ function reachAt(leg: SwingLeg, range: number, bends: boolean, hip: number, long
   if (hip >= long) return 0;
   if (acos(hip / long) <= range) return Math.sqrt(long * long - hip * hip);
   if (!bends) return long * sin(range);
-  const drop = hip - leg.thigh * cos(range), span = leg.shank * leg.shank - drop * drop;
+  const drop = hip - leg.thigh * cos(range);
+  const span = leg.shank * leg.shank - drop * drop;
   return leg.thigh * sin(range) + Math.sqrt(Math.max(span, 0));
 }
 
@@ -119,7 +152,10 @@ export function swingSeconds(leg: SwingLeg, pace: number, transfer: number, effo
   return (k + Math.sqrt(k * k + 4 * k * transfer)) / 2;
 }
 
-/** The least time, s, a single swing of `way` m needs of `leg`, as `swingSeconds` reckons it: T^2 = SWING_PEAK way aboutHip / (length effort torque). */
+/**
+ * The least time, s, a single swing of `way` m needs of `leg`, as `swingSeconds` reckons it: T^2 =
+ * SWING_PEAK way aboutHip / (length effort torque).
+ */
 export function swingWaySeconds(leg: SwingLeg, way: number, effort: number): number {
   return Math.sqrt(SWING_PEAK * way * leg.aboutHip / (leg.length * effort * leg.torque));
 }
@@ -130,8 +166,11 @@ export function swingWaySeconds(leg: SwingLeg, way: number, effort: number): num
  * from it, `sign` +1 the right leg: the ankle `back` behind the sole's middle, the hip at `hip`
  * (x, z) from the centre, world, where the body carries it (`FootMemory.hip`).
  */
-function ankleFromHip(dx: number, dz: number, cx: number, cz: number, hip: Vector3, rx: number, rz: number, sign: number, back: number): [number, number] {
-  const hx = dx + back * rz - cx - hip.x, hz = dz - back * rx - cz - hip.z;
+function ankleFromHip(
+  dx: number, dz: number, cx: number, cz: number, hip: Vector3, rx: number, rz: number, sign: number, back: number,
+): [number, number] {
+  const hx = dx + back * rz - cx - hip.x;
+  const hz = dz - back * rx - cz - hip.z;
   return [-hx * rz + hz * rx, sign * (hx * rx + hz * rz)];
 }
 
@@ -144,10 +183,16 @@ function ankleFromHip(dx: number, dz: number, cx: number, cz: number, hip: Vecto
  * the line). What the foot lands turned by (`SwingGoal.lean`). With the hip above the ankle the
  * lean is within a half turn, which the landing's turn asks (`rotationOfToRef`); below it, none.
  */
-export function landingLean(leg: SwingLeg, dx: number, dz: number, cx: number, cz: number, at: Vector3, rx: number, rz: number, sign: number, hip: number, back: number): [number, number] {
+export function landingLean(
+  leg: SwingLeg, dx: number, dz: number, cx: number, cz: number, at: Vector3,
+  rx: number, rz: number, sign: number, hip: number, back: number,
+): [number, number] {
   // Hips not above the ankle (the body down, or no plan) lean nothing: the foot lands flat.
   if (!(hip > 0)) return [0, 0];
-  const [ahead, out] = ankleFromHip(dx, dz, cx, cz, at, rx, rz, sign, back), line = hypot(hip, ahead, out), t = leg.thigh, s = leg.shank;
+  const [ahead, out] = ankleFromHip(dx, dz, cx, cz, at, rx, rz, sign, back);
+  const line = hypot(hip, ahead, out);
+  const t = leg.thigh;
+  const s = leg.shank;
   const knee = line < t + s && line > Math.abs(t - s) ? acos((t * t + s * s - line * line) / (2 * t * s)) : Math.PI;
   const bent = knee < Math.PI ? asin(Math.min(t * sin(knee) / line, 1)) : 0;
   return [atan2(ahead, hip) - bent, atan2(out, hip)];
@@ -188,32 +233,61 @@ function shareOfReach(leg: SwingLeg, ahead: number, out: number, hip: number, lo
  * carries it, the centre at (`cx`, `cz`) from the bearing sole's middle as the foot lands (midway
  * between the soles in a steady walk), with its ankle, `back` behind that sole's middle along the
  * facing, within the leg's reach with the hip `hip` over it and the leg no longer than `long`
- * (`shareOfReach`, the hip fallen to the leg's reach if it `falls`). The share of the hip's way to the ankle within it, 1 if all of it. The
- * bearing leg's sole is its own, at (0, 0), where the body's centre has gone ahead of it by the
- * landing.
+ * (`shareOfReach`, the hip fallen to the leg's reach if it `falls`). The share of the hip's way
+ * to the ankle within it, 1 if all of it. The bearing leg's sole is its own, at (0, 0), where the
+ * body's centre has gone ahead of it by the landing.
  */
-export function withinReach(leg: SwingLeg, dx: number, dz: number, cx: number, cz: number, at: Vector3, rx: number, rz: number, sign: number, hip: number, long: number, back: number, falls = false): number {
+export function withinReach(
+  leg: SwingLeg, dx: number, dz: number, cx: number, cz: number, at: Vector3,
+  rx: number, rz: number, sign: number, hip: number, long: number, back: number, falls = false,
+): number {
   const [ahead, out] = ankleFromHip(dx, dz, cx, cz, at, rx, rz, sign, back);
   return shareOfReach(leg, ahead, out, hip, long, true, falls);
 }
 
 /**
+ * **What `reachableSole` is asked**: the `leg` and the sole asked of it, the body's centre, the
+ * hip where the body carries it (`at`), the pelvis's right (`rx`, `rz`) and the leg's side of it
+ * (`sign`), the hips' height `hip`, the leg's `long` reach and its ankle `back`, as
+ * `withinReach` takes them; the share of the reach it keeps within (`reserve`); whether the knee
+ * `bends` behind for it; and whether the hip `falls` to the leg's reach (`shareOfReach`).
+ */
+interface SoleReach {
+  readonly leg: SwingLeg;
+  readonly dx: number;
+  readonly dz: number;
+  readonly cx: number;
+  readonly cz: number;
+  readonly at: Vector3;
+  readonly rx: number;
+  readonly rz: number;
+  readonly sign: number;
+  readonly hip: number;
+  readonly long: number;
+  readonly back: number;
+  readonly reserve: number;
+  readonly bends: boolean;
+  readonly falls?: boolean;
+}
+
+/**
  * Where `leg` lands a sole asked at (`dx`, `dz`) from the bearing sole's middle, world, the rest as
- * `withinReach` (the hip fallen to the leg's reach if it `falls`), and whether it lands it there: there, if its ankle is within `reserve` of the
- * leg's reach from its hip, its knee bending behind for it if it `bends`; else with the ankle drawn in toward the hip along the hip's way to it
- * by the share the leg reaches. A step out of reach shortens toward under the hip, where the leg
+ * `withinReach` (the hip fallen to the leg's reach if it `falls`), and whether it lands it there:
+ * there, if its ankle is within `reserve` of the leg's reach from its hip, its knee bending behind
+ * for it if it `bends`; else with the ankle drawn in toward the hip along the hip's way to it by
+ * the share the leg reaches. A step out of reach shortens toward under the hip, where the leg
  * hangs, and keeps its way from it: drawn toward the bearing sole instead, a long step back or
  * ahead loses its width too, and the body it is to catch falls past the landing to the side.
  */
-export function reachableSole({ leg, dx, dz, cx, cz, at, rx, rz, sign, hip, long, back, reserve, bends, falls = false }: {
-  readonly leg: SwingLeg; readonly dx: number; readonly dz: number; readonly cx: number; readonly cz: number; readonly at: Vector3; readonly rx: number; readonly rz: number;
-  readonly sign: number; readonly hip: number; readonly long: number; readonly back: number; readonly reserve: number; readonly bends: boolean; readonly falls?: boolean;
-}): [number, number, boolean] {
+export function reachableSole(
+  { leg, dx, dz, cx, cz, at, rx, rz, sign, hip, long, back, reserve, bends, falls = false }: SoleReach,
+): [number, number, boolean] {
   const [ahead, out] = ankleFromHip(dx, dz, cx, cz, at, rx, rz, sign, back);
   const share = shareOfReach(leg, ahead / reserve, out / reserve, hip, long, bends, falls);
   if (share >= 1) return [dx, dz, true];
   // The hip's way to the ankle, world (`ankleFromHip`), drawn in by the share.
-  const hx = dx + back * rz - cx - at.x, hz = dz - back * rx - cz - at.z;
+  const hx = dx + back * rz - cx - at.x;
+  const hz = dz - back * rx - cz - at.z;
   return [dx - (1 - share) * hx, dz - (1 - share) * hz, false];
 }
 
@@ -223,10 +297,17 @@ const INTERVALS = 8;
  * The time, s, a leg's pose is differenced over for its links' velocities, and the time its
  * angular momentum is differenced over for its rate now: numeric settings.
  */
-const DELTA = 1e-3, NOW = 5e-3;
+const DELTA = 1e-3;
+const NOW = 5e-3;
 
-/** What `swingShiftToRef` works in: a leg's pose at a time and `DELTA` after, and its angular momentum at each of the samples and at `NOW`. Carries nothing between calls. */
-export interface SwingShiftWork { readonly pose: Float64Array; readonly momentum: Float64Array }
+/**
+ * What `swingShiftToRef` works in: a leg's pose at a time and `DELTA` after, and its angular
+ * momentum at each of the samples and at `NOW`. Carries nothing between calls.
+ */
+export interface SwingShiftWork {
+  readonly pose: Float64Array;
+  readonly momentum: Float64Array
+}
 
 /** A `SwingShiftWork`. */
 export const makeSwingShiftWork = (): SwingShiftWork => ({ pose: new Float64Array(18), momentum: new Float64Array(3 * (INTERVALS + 2)) });
@@ -253,78 +334,164 @@ export const makeSwingShiftWork = (): SwingShiftWork => ({ pose: new Float64Arra
  * `w` is the pendulum's rate, `weight` the body's weight, N. `progress`, `point`, `rate`, `accel`
  * and `work` carry nothing between calls.
  */
-export function swingShiftToRef(leg: SwingLeg, ankle: number, back: number, heading: number, hip: Vector3, centre: Vector3, swing: SwingGoal, bow: SwingBow,
-  from: Vector3, time: number, place: Vector3, plan: Vector3, velocity: Vector3, w: number, weight: number, progress: Vector3, point: Vector3, rate: Vector3,
-  accel: Vector3, work: SwingShiftWork, out: SwingShift): void {
-  const T = swing.seconds, left = Math.max(T - time, 0), h = INTERVALS, dt = left / h, { pose, momentum: L } = work;
-  const fx = sin(heading), fz = cos(heading), { thigh, shank, foot } = leg.links;
+export function swingShiftToRef(
+  leg: SwingLeg, ankle: number, back: number, heading: number, hip: Vector3, centre: Vector3, swing: SwingGoal, bow: SwingBow,
+  from: Vector3, time: number, place: Vector3, plan: Vector3, velocity: Vector3, w: number, weight: number,
+  progress: Vector3, point: Vector3, rate: Vector3, accel: Vector3, work: SwingShiftWork, out: SwingShift,
+): void {
+  const T = swing.seconds;
+  const left = Math.max(T - time, 0);
+  const h = INTERVALS;
+  const dt = left / h;
+  const { pose, momentum: L } = work;
+  const fx = sin(heading);
+  const fz = cos(heading);
+  const { thigh, shank, foot } = leg.links;
   // The leg's hip, knee and ankle s after now, into pose at o.
   const poseAt = (s: number, o: number): void => {
     const tau = Math.min(1, (time + s) / T);
     swingProgressToRef(tau, progress);
     swingPathToRef(from, swing.to, swing.lift, bow, tau, T, progress.x, progress.y / T, progress.z / (T * T), point, rate, accel, progress);
-    const ch = cosh(w * s), sh = sinh(w * s);
-    const Hx = hip.x + place.x + (plan.x - place.x) * ch + velocity.x / w * sh - plan.x, Hy = hip.y;
+    const ch = cosh(w * s);
+    const sh = sinh(w * s);
+    const Hx = hip.x + place.x + (plan.x - place.x) * ch + velocity.x / w * sh - plan.x;
+    const Hy = hip.y;
     const Hz = hip.z + place.z + (plan.z - place.z) * ch + velocity.z / w * sh - plan.z;
-    const Ax = point.x - back * fx, Ay = point.y + ankle, Az = point.z - back * fz;
-    const dx = Ax - Hx, dy = Ay - Hy, dz = Az - Hz, l = Math.sqrt(dx * dx + dy * dy + dz * dz), t = leg.thigh, k = leg.shank;
-    let Kx: number, Ky: number, Kz: number;
-    if (l >= t + k) { Kx = Hx + dx * t / (t + k); Ky = Hy + dy * t / (t + k); Kz = Hz + dz * t / (t + k); }
+    const Ax = point.x - back * fx;
+    const Ay = point.y + ankle;
+    const Az = point.z - back * fz;
+    const dx = Ax - Hx;
+    const dy = Ay - Hy;
+    const dz = Az - Hz;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const t = leg.thigh;
+    const k = leg.shank;
+    let Kx: number;
+    let Ky: number;
+    let Kz: number;
+    if (l >= t + k) {
+      Kx = Hx + dx * t / (t + k);
+      Ky = Hy + dy * t / (t + k);
+      Kz = Hz + dz * t / (t + k);
+    }
     else {
       // The knee a along the hip's line to the ankle and b off it, toward the facing.
-      const a = (t * t - k * k + l * l) / (2 * l), b = Math.sqrt(Math.max(t * t - a * a, 0));
-      const ux = dx / l, uy = dy / l, uz = dz / l, along = fx * ux + fz * uz;
-      let nx = fx - along * ux, ny = -along * uy, nz = fz - along * uz;
+      const a = (t * t - k * k + l * l) / (2 * l);
+      const b = Math.sqrt(Math.max(t * t - a * a, 0));
+      const ux = dx / l;
+      const uy = dy / l;
+      const uz = dz / l;
+      const along = fx * ux + fz * uz;
+      let nx = fx - along * ux;
+      let ny = -along * uy;
+      let nz = fz - along * uz;
       const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (nl > 0) { nx /= nl; ny /= nl; nz /= nl; }
-      Kx = Hx + ux * a + nx * b; Ky = Hy + uy * a + ny * b; Kz = Hz + uz * a + nz * b;
+      if (nl > 0) {
+        nx /= nl;
+        ny /= nl;
+        nz /= nl;
+      }
+      Kx = Hx + ux * a + nx * b;
+      Ky = Hy + uy * a + ny * b;
+      Kz = Hz + uz * a + nz * b;
     }
-    pose[o] = Hx; pose[o + 1] = Hy; pose[o + 2] = Hz; pose[o + 3] = Kx; pose[o + 4] = Ky; pose[o + 5] = Kz; pose[o + 6] = Ax; pose[o + 7] = Ay; pose[o + 8] = Az;
+    pose[o] = Hx;
+    pose[o + 1] = Hy;
+    pose[o + 2] = Hz;
+    pose[o + 3] = Kx;
+    pose[o + 4] = Ky;
+    pose[o + 5] = Kz;
+    pose[o + 6] = Ax;
+    pose[o + 7] = Ay;
+    pose[o + 8] = Az;
   };
   // The leg's angular momentum about the body's centre of mass s after now, into L at o.
   const momentumAt = (s: number, o: number): void => {
     poseAt(s, 0);
     poseAt(s + DELTA, 9);
-    const ch = cosh(w * s), sh = sinh(w * s);
-    const Cx = place.x + (plan.x - place.x) * ch + velocity.x / w * sh, Cz = place.z + (plan.z - place.z) * ch + velocity.z / w * sh;
-    const Vx = (plan.x - place.x) * w * sh + velocity.x * ch, Vz = (plan.z - place.z) * w * sh + velocity.z * ch;
-    let lx = 0, ly = 0, lz = 0;
+    const ch = cosh(w * s);
+    const sh = sinh(w * s);
+    const Cx = place.x + (plan.x - place.x) * ch + velocity.x / w * sh;
+    const Cz = place.z + (plan.z - place.z) * ch + velocity.z / w * sh;
+    const Vx = (plan.x - place.x) * w * sh + velocity.x * ch;
+    const Vz = (plan.z - place.z) * w * sh + velocity.z * ch;
+    let lx = 0;
+    let ly = 0;
+    let lz = 0;
     // A mass m at the share f of the way from pose point i to j and (ox, oy, oz) on, its place
     // from the centre of mass and its velocity from the centre's.
     const mass = (m: number, i: number, j: number, f: number, ox: number, oy: number, oz: number): void => {
-      const px = pose[i]! + (pose[j]! - pose[i]!) * f + ox, py = pose[i + 1]! + (pose[j + 1]! - pose[i + 1]!) * f + oy, pz = pose[i + 2]! + (pose[j + 2]! - pose[i + 2]!) * f + oz;
-      const qx = pose[9 + i]! + (pose[9 + j]! - pose[9 + i]!) * f + ox, qy = pose[10 + i]! + (pose[10 + j]! - pose[10 + i]!) * f + oy, qz = pose[11 + i]! + (pose[11 + j]! - pose[11 + i]!) * f + oz;
-      const rx = px - Cx, ry = py - centre.y, rz = pz - Cz, vx = (qx - px) / DELTA - Vx, vy = (qy - py) / DELTA, vz = (qz - pz) / DELTA - Vz;
-      lx += m * (ry * vz - rz * vy); ly += m * (rz * vx - rx * vz); lz += m * (rx * vy - ry * vx);
+      const px = pose[i]! + (pose[j]! - pose[i]!) * f + ox;
+      const py = pose[i + 1]! + (pose[j + 1]! - pose[i + 1]!) * f + oy;
+      const pz = pose[i + 2]! + (pose[j + 2]! - pose[i + 2]!) * f + oz;
+      const qx = pose[9 + i]! + (pose[9 + j]! - pose[9 + i]!) * f + ox;
+      const qy = pose[10 + i]! + (pose[10 + j]! - pose[10 + i]!) * f + oy;
+      const qz = pose[11 + i]! + (pose[11 + j]! - pose[11 + i]!) * f + oz;
+      const rx = px - Cx;
+      const ry = py - centre.y;
+      const rz = pz - Cz;
+      const vx = (qx - px) / DELTA - Vx;
+      const vy = (qy - py) / DELTA;
+      const vz = (qz - pz) / DELTA - Vz;
+      lx += m * (ry * vz - rz * vy);
+      ly += m * (rz * vx - rx * vz);
+      lz += m * (rx * vy - ry * vx);
     };
     // A link's spin across it, from pose point i to j: u x u' of its direction u.
     const spin = (across: number, i: number, j: number): void => {
-      const ax = pose[j]! - pose[i]!, ay = pose[j + 1]! - pose[i + 1]!, az = pose[j + 2]! - pose[i + 2]!, al = Math.sqrt(ax * ax + ay * ay + az * az);
-      const bx = pose[9 + j]! - pose[9 + i]!, by = pose[10 + j]! - pose[10 + i]!, bz = pose[11 + j]! - pose[11 + i]!, bl = Math.sqrt(bx * bx + by * by + bz * bz);
-      const u0 = ax / al, u1 = ay / al, u2 = az / al, d0 = (bx / bl - u0) / DELTA, d1 = (by / bl - u1) / DELTA, d2 = (bz / bl - u2) / DELTA;
-      lx += across * (u1 * d2 - u2 * d1); ly += across * (u2 * d0 - u0 * d2); lz += across * (u0 * d1 - u1 * d0);
+      const ax = pose[j]! - pose[i]!;
+      const ay = pose[j + 1]! - pose[i + 1]!;
+      const az = pose[j + 2]! - pose[i + 2]!;
+      const al = Math.sqrt(ax * ax + ay * ay + az * az);
+      const bx = pose[9 + j]! - pose[9 + i]!;
+      const by = pose[10 + j]! - pose[10 + i]!;
+      const bz = pose[11 + j]! - pose[11 + i]!;
+      const bl = Math.sqrt(bx * bx + by * by + bz * bz);
+      const u0 = ax / al;
+      const u1 = ay / al;
+      const u2 = az / al;
+      const d0 = (bx / bl - u0) / DELTA;
+      const d1 = (by / bl - u1) / DELTA;
+      const d2 = (bz / bl - u2) / DELTA;
+      lx += across * (u1 * d2 - u2 * d1);
+      ly += across * (u2 * d0 - u0 * d2);
+      lz += across * (u0 * d1 - u1 * d0);
     };
     mass(thigh.mass, 0, 3, thigh.centre / leg.thigh, 0, 0, 0);
     mass(shank.mass, 3, 6, shank.centre / leg.shank, 0, 0, 0);
     mass(foot.mass, 6, 6, 0, fx * foot.ahead, foot.up, fz * foot.ahead);
     spin(thigh.across, 0, 3);
     spin(shank.across, 3, 6);
-    L[o] = lx; L[o + 1] = ly; L[o + 2] = lz;
+    L[o] = lx;
+    L[o + 1] = ly;
+    L[o + 2] = lz;
   };
   for (let k = 0; k <= h; k++) momentumAt(k * dt, 3 * k);
   const n = 3 * (h + 1);
   momentumAt(NOW, n);
-  out.now[0] = -(L[n + 2]! - L[2]!) / NOW / weight; out.now[1] = (L[n]! - L[0]!) / NOW / weight;
-  let ex = 0, ez = 0, cx = 0, cz = 0;
+  out.now[0] = -(L[n + 2]! - L[2]!) / NOW / weight;
+  out.now[1] = (L[n]! - L[0]!) / NOW / weight;
+  let ex = 0;
+  let ez = 0;
+  let cx = 0;
+  let cz = 0;
   for (let k = 0; k <= h; k++) {
     // Simpson's weights 1, 4, 2, 4, ..., 1 over dt / 3.
-    const sw = (k === 0 || k === h ? 1 : k % 2 === 1 ? 4 : 2) * dt / 3, e = exp(w * (left - k * dt)), c = cosh(w * (left - k * dt));
-    ex += sw * e * L[3 * k]!; ez += sw * e * L[3 * k + 2]!;
-    cx += sw * c * L[3 * k]!; cz += sw * c * L[3 * k + 2]!;
+    const sw = (k === 0 || k === h ? 1 : k % 2 === 1 ? 4 : 2) * dt / 3;
+    const e = exp(w * (left - k * dt));
+    const c = cosh(w * (left - k * dt));
+    ex += sw * e * L[3 * k]!;
+    ez += sw * e * L[3 * k + 2]!;
+    cx += sw * c * L[3 * k]!;
+    cz += sw * c * L[3 * k + 2]!;
   }
-  const grow = exp(w * left), sh = sinh(w * left), e = 3 * h;
-  out.capture[0] = -w * (L[e + 2]! - grow * L[2]! + w * ez) / weight; out.capture[1] = w * (L[e]! - grow * L[0]! + w * ex) / weight;
-  out.centre[0] = -w * (w * cz - sh * L[2]!) / weight; out.centre[1] = w * (w * cx - sh * L[0]!) / weight;
+  const grow = exp(w * left);
+  const sh = sinh(w * left);
+  const e = 3 * h;
+  out.capture[0] = -w * (L[e + 2]! - grow * L[2]! + w * ez) / weight;
+  out.capture[1] = w * (L[e]! - grow * L[0]! + w * ex) / weight;
+  out.centre[0] = -w * (w * cz - sh * L[2]!) / weight;
+  out.centre[1] = w * (w * cx - sh * L[0]!) / weight;
 }
 
 /** What `swingShiftToRef` finds, each x then z. */

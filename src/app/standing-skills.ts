@@ -11,12 +11,25 @@ import { locomotion } from "../skills/locomotion/shared/locomotion.ts";
 import { stockClearance } from "../skills/locomotion/shared/navigation/clear-step.ts";
 
 /** Continuous locomotion and the guard, with no action, for stock standing probes. */
-export const standingSkills = (body: Body): Skills =>
-  skillSet(body, { legs: locomotion(stanceFeetOf(body.built.spec), body.envelope, { segments: stanceSegmentsOf(body.built.spec), builtFooting: standingFooting(body.built) }), navigation: null, clearance: stockClearance(body.built.spec), spot: windowSpotFinder, guard: guardSkill(body.built.spec), executors: [], actions: [] });
+export const standingSkills = (body: Body): Skills => skillSet(body, {
+  legs: locomotion(stanceFeetOf(body.built.spec), body.envelope, {
+    segments: stanceSegmentsOf(body.built.spec),
+    builtFooting: standingFooting(body.built),
+  }),
+  navigation: null,
+  clearance: stockClearance(body.built.spec),
+  spot: windowSpotFinder,
+  guard: guardSkill(body.built.spec),
+  executors: [],
+  actions: [],
+});
 
 /** A driver that has `skills` carry out an order to stand, decided anew each step. */
 export const standingDriver = (skills: Skills): SplitDriver<Intent> => ({
   state: { skills: skills.state },
-  decide(view) { if (view.resumed) skills.resume(view); return standIntent(0); },
+  decide(view) {
+    if (view.resumed) skills.resume(view);
+    return standIntent(0);
+  },
   carry: (view, intent, dt) => skills.command(view, intent, dt),
 });

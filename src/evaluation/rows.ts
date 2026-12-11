@@ -20,7 +20,8 @@ export interface RowOrigin {
 export type KeptRow = Row & { readonly from: RowOrigin };
 
 /** Whether `row` was played on `commit` with no build input changed: a row of that commit's code. */
-export const playedOn = (row: KeptRow, commit: string | null): boolean => commit !== null && row.from.commit === commit && !row.from.changed;
+export const playedOn = (row: KeptRow, commit: string | null): boolean =>
+  commit !== null && row.from.commit === commit && !row.from.changed;
 
 /** A row is a complete finite reading or a named fault, with its trace, its elapsed time and its origin explicit. */
 function requireRow(row: KeptRow, name: string): void {
@@ -44,12 +45,18 @@ function requireRow(row: KeptRow, name: string): void {
  * input changed stop the run, naming both: a play that does not repeat.
  */
 export function indexRows(sources: readonly { readonly name: string; readonly rows: readonly KeptRow[] }[]): Map<string, KeptRow> {
-  const newest = new Map<string, KeptRow>(), repeated = new Map<string, { readonly name: string; readonly read: string }>();
+  const newest = new Map<string, KeptRow>();
+  const repeated = new Map<string, { readonly name: string; readonly read: string }>();
   for (const { name, rows } of sources) for (const row of rows) {
     requireRow(row, name);
     if (row.from.commit !== null && !row.from.changed) {
-      const play = `${row.key} ${row.from.commit}`, read = recordingKey([row.reading, row.digest, row.fault, row.played]), had = repeated.get(play);
-      if (had && had.read !== read) throw new Error(`case ${row.key} reads differently in ${had.name} and ${name}, both played on ${row.from.commit} with no build input changed`);
+      const play = `${row.key} ${row.from.commit}`;
+      const read = recordingKey([row.reading, row.digest, row.fault, row.played]);
+      const had = repeated.get(play);
+      if (had && had.read !== read) {
+        throw new Error(`case ${row.key} reads differently in ${had.name} and ${name}, `
+          + `both played on ${row.from.commit} with no build input changed`);
+      }
       repeated.set(play, { name, read });
     }
     const had = newest.get(row.key);
@@ -60,5 +67,5 @@ export function indexRows(sources: readonly { readonly name: string; readonly ro
 }
 
 /** The oldest of `rows` by when it was played, or null for none: what a report of rows from several commits names. */
-export const oldestOf = (rows: readonly KeptRow[]): KeptRow | null =>
-  rows.reduce<KeptRow | null>((oldest, row) => oldest === null || Date.parse(row.from.date) < Date.parse(oldest.from.date) ? row : oldest, null);
+export const oldestOf = (rows: readonly KeptRow[]): KeptRow | null => rows.reduce<KeptRow | null>(
+  (oldest, row) => oldest === null || Date.parse(row.from.date) < Date.parse(oldest.from.date) ? row : oldest, null);

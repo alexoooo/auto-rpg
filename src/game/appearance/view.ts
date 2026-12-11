@@ -18,7 +18,11 @@ const DEFAULT_VIEW: ViewSettings = Object.freeze({ view: "world", camera: "free"
  * Read the common presentation choices, retaining the caller's defaults for absent or invalid
  * values; a camera is valid where it is one of `cameras`, those the screen offers.
  */
-export function readViewSettings(search: string, defaults: ViewSettings = DEFAULT_VIEW, cameras: readonly CameraMode[] = CAMERA_MODES): ViewSettings {
+export function readViewSettings(
+  search: string,
+  defaults: ViewSettings = DEFAULT_VIEW,
+  cameras: readonly CameraMode[] = CAMERA_MODES,
+): ViewSettings {
   const query = new URLSearchParams(search);
   return {
     view: VIEW_MODES.find(value => value === query.get("view")) ?? defaults.view,
@@ -30,6 +34,8 @@ export function readViewSettings(search: string, defaults: ViewSettings = DEFAUL
 /** Write the common presentation choices while preserving the screen's other address fields. */
 export function viewSearch(search: string, view: ViewSettings): string {
   const query = new URLSearchParams(search);
-  query.set("view", view.view); query.set("camera", view.camera); query.set("projection", view.projection);
+  query.set("view", view.view);
+  query.set("camera", view.camera);
+  query.set("projection", view.projection);
   return `?${query.toString().replace(/%2C/g, ",")}`;
 }

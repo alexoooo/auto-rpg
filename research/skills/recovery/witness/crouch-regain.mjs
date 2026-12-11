@@ -52,7 +52,7 @@ import { buildBody } from "../../../../src/core/bodies/build/build-body.ts";
 import { loadEngine } from "../../../../src/core/physics/engines.ts";
 import { humanoidSpec } from "../../../../src/core/bodies/human/spec.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { armedWith } from "../../../../src/core/bodies/items/held.ts";
+import { armedWith } from "../../../../src/core/bodies/items/carried.ts";
 import { guardPosture } from "../../../../src/skills/guard/shared/guard.ts";
 import { createWorld } from "../../../../src/core/world/world.ts";
 import { recoveryMeasurement } from "../../../../src/game/lab/recovery-measurement.ts";
@@ -100,14 +100,14 @@ export async function regain({ model = "man", held = "empty", seed, variant = {}
       think() { pending.think(); regaining.step(pending.control, own.dt); },
     });
   }]);
-  body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: [footOn(spec, "left"), footOn(spec, "right")], centre: null, height: view.standing - .03, heading: 0 } }));
+  body.mind.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: [footOn(spec, "left"), footOn(spec, "right")], centre: null, height: view.standing - .03, heading: 0 } }));
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));
   const rows = [];
   let quiet = 0, verified = null, fell = false, climbed = null;
   try {
     while (world.time < CAP && (verified === null || world.time - verified < 1)) {
       world.step();
-      const m = measure(), o = m.observation, height = o.centre[1] / body.view.standing;
+      const m = measure(), o = m.observation, height = o.centre[1] / body.commanded.view.standing;
       if (verified === null) { quiet = m.ready ? quiet + world.dt : 0; if (quiet + 1e-9 >= STAND_CHECK.quiet) verified = world.time; }
       else if (o.down) fell = true;
       if (climbed === null && height >= .95) climbed = world.time;

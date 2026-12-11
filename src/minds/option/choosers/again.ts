@@ -5,11 +5,13 @@ import { ARRIVED } from "../../../skills/framework/movement.ts";
 import type { Leaves, Terms } from "../contract/terms.ts";
 import type { Pair, Reach } from "./space.ts";
 
-/** **What an Option run again from a leaf reads of a search** (`space`): its horizon, how it weighs life by when it comes, its models, the states it makes, its price and its leaves. */
+/**
+ * **What an Option run again from a leaf reads of a search** (`SearchSpace`): its horizon, how it
+ * weighs life by when it comes, its models, the states it makes, its price and its leaves.
+ */
 export interface Rerun {
   readonly horizon: number;
-  dealtWeight(from: number, span: number): number;
-  takenWeight(from: number, span: number): number;
+  weight(side: "dealt" | "taken", from: number, span: number): number;
   modelAt(pair: Pair, at: Situation): Terms | null;
   child(at: Situation, leaves: Leaves, seconds: number): Situation;
   price(tally: Tally, end: Situation): number;
@@ -25,27 +27,46 @@ export interface Rerun {
  * as many tries as it is expected to, then held where it went (`leaf`, an open Option). -Infinity
  * where no outcome stays, or a try takes no time.
  */
-export function again({ horizon, dealtWeight, takenWeight, modelAt, child, price, leaf }: Rerun, pair: Pair, at: Situation, from: Tally): number {
-  const { dealt, taken, orders, seconds } = from, terms = modelAt(pair, at)!, duration = terms.duration;
+export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): number {
+  const { dealt, taken, orders, seconds } = from;
+  const horizon = search.horizon;
+  const terms = search.modelAt(pair, at)!;
+  const duration = terms.duration;
   if (!(duration > 0) || seconds >= horizon) return -Infinity;
-  let stay = 0, there: Situation | null = null;
+  let stay = 0;
+  let there: Situation | null = null;
   for (let i = 0; i < terms.outcomes.length; i++) {
-    const end = child(at, terms.outcomes[i]!.leaves, duration);
-    if (end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) { stay += terms.outcomes[i]!.chance; there = end; }
+    const end = search.child(at, terms.outcomes[i]!.leaves, duration);
+    if (end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) {
+      stay += terms.outcomes[i]!.chance;
+      there = end;
+    }
   }
   if (!there) return -Infinity;
   // Of `full` whole tries, the chance all stay (`through`), and the tries the body is expected to run where one leaves (`run`).
-  const tries = (horizon - seconds) / duration, full = Math.floor(tries), through = full === 0 ? 1 : stay === 0 ? 0 : exp(full * log(stay)), left = 1 - through;
+  const tries = (horizon - seconds) / duration;
+  const full = Math.floor(tries);
+  const through = full === 0 ? 1 : stay === 0 ? 0 : exp(full * log(stay));
+  const left = 1 - through;
   const o = orders + Math.min(1, tries) * terms.orders;
-  const whole = takenWeight(seconds, horizon - seconds), wholeDealt = dealtWeight(seconds, horizon - seconds);
-  let worth = through * price({ dealt: dealt + wholeDealt * tries * terms.dealt, taken: taken + whole * tries * terms.taken, orders: o, seconds: horizon }, there);
+  const whole = search.weight("taken", seconds, horizon - seconds);
+  const wholeDealt = search.weight("dealt", seconds, horizon - seconds);
+  const stayed: Tally = {
+    dealt: dealt + wholeDealt * tries * terms.dealt, taken: taken + whole * tries * terms.taken, orders: o, seconds: horizon,
+  };
+  let worth = through * search.price(stayed, there);
   if (left > 0) {
-    const run = (1 - (full + 1) * through + full * through * stay) / ((1 - stay) * left), part = takenWeight(seconds, run * duration);
-    const ran: Tally = { dealt: dealt + dealtWeight(seconds, run * duration) * run * terms.dealt, taken: taken + part * run * terms.taken, orders: o, seconds: seconds + run * duration };
+    const run = (1 - (full + 1) * through + full * through * stay) / ((1 - stay) * left);
+    const part = search.weight("taken", seconds, run * duration);
+    const ran: Tally = {
+      dealt: dealt + search.weight("dealt", seconds, run * duration) * run * terms.dealt, taken: taken + part * run * terms.taken,
+      orders: o, seconds: seconds + run * duration,
+    };
     for (let i = 0; i < terms.outcomes.length; i++) {
-      const outcome = terms.outcomes[i]!, end = child(at, outcome.leaves, duration);
+      const outcome = terms.outcomes[i]!;
+      const end = search.child(at, outcome.leaves, duration);
       if (end === there || end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) continue;
-      worth += left * outcome.chance / (1 - stay) * leaf(end, "held", ran);
+      worth += left * outcome.chance / (1 - stay) * search.leaf(end, "held", ran);
     }
   }
   return worth;

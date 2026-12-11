@@ -9,7 +9,11 @@ import type { CaseWorld, Evaluation, Json } from "../../../evaluation/evaluation
 import { NO_RESULTS, caseName, type Results } from "../../../evaluation/results.ts";
 import { casesOf } from "../../../evaluation/run.ts";
 
-const FILES: Readonly<Record<string, string>> = import.meta.glob<string>("../../../../assets/evaluations/*.json", { query: "?url", import: "default", eager: true });
+const FILES: Readonly<Record<string, string>> = import.meta.glob<string>("../../../../assets/evaluations/*.json", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
 
 /** Each results file's address, by its evaluation's id. */
 const URLS = new Map(Object.entries(FILES).map(([path, url]) => [path.split("/").at(-1)!.replace(/\.json$/, ""), url]));

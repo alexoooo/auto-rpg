@@ -16,7 +16,8 @@ export type PairedLimb = "hand" | "foot";
 export const pairedSegment = (limb: PairedLimb, side: Side): string => `${limb}.${side}`;
 
 /** Whether `segment` is a hand or a foot of a bilateral body (`pairedSegment`). */
-export const isPaired = (segment: string): boolean => SIDES.some((side) => segment === pairedSegment("hand", side) || segment === pairedSegment("foot", side));
+export const isPaired = (segment: string): boolean =>
+  SIDES.some((side) => segment === pairedSegment("hand", side) || segment === pairedSegment("foot", side));
 
 /** **The sides `spec` has `limb` on**, left first. */
 export const sidesWith = (spec: BodySpec, limb: PairedLimb): readonly Side[] =>

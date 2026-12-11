@@ -1,16 +1,24 @@
 import type { BuiltBody, BuiltSegment } from "../../core/bodies/build/build-body.ts";
 import { woundedIn, type LandedBlow } from "../../combat/blows.ts";
-import { heldBy, type Substance } from "../../core/bodies/spec/body.ts";
+import { carriedBy, type Substance } from "../../core/bodies/spec/body.ts";
 import { hypot, square } from "../../core/math/real.ts";
 
 /** The voices a touch has: on bone, on flesh, and on hard equipment. */
 export type SoundKind = "bone" | "body" | "shield";
-export interface SoundPoint { x: number; z: number }
+export interface SoundPoint {
+  x: number;
+  z: number
+}
 /**
  * A sound to play: the pair it is of (`key`), its voice, how loud from 0 to 1, and where. Its
  * voice is a touch's, or `debris`: what a blow took off, scattering (`debrisCues`).
  */
-export interface SoundCue { key: string; kind: SoundKind | "debris"; strength: number; point: SoundPoint }
+export interface SoundCue {
+  key: string;
+  kind: SoundKind | "debris";
+  strength: number;
+  point: SoundPoint
+}
 /**
  * How loud a touch is: its strength is the square root of its energy over `joules`, J, capped at 1,
  * and one weaker than `floor` makes no sound. `joules` is a hard fall's landing, which a club blow
@@ -51,7 +59,10 @@ export function voiceOf(a: Substance, b: Substance): SoundKind {
     case "wood":
     case "metal": return "shield";
     case "stone": throw new Error("stone on stone has no voice: nothing fixed meets something fixed");
-    default: { const never: never = softer; throw new Error(`no voice for a thing of ${String(never)}`); }
+    default: {
+      const never: never = softer;
+      throw new Error(`no voice for a thing of ${String(never)}`);
+    }
   }
 }
 
@@ -60,9 +71,9 @@ export function voiceOf(a: Substance, b: Substance): SoundKind {
  * body, and sound as the item whichever of them met), and else what its body is made of.
  */
 export function substanceOf(built: BuiltBody, segment: BuiltSegment): Substance {
-  const [held] = heldBy(built.spec, segment.spec.name);
-  const substance = held ? held.item.substance : built.spec.substance;
-  if (!SOFTNESS.includes(substance)) throw new Error(`${held ? held.item.name : built.spec.model} does not say what it is made of`);
+  const [carried] = carriedBy(built.spec, segment.spec.name);
+  const substance = carried ? carried.item.substance : built.spec.substance;
+  if (!SOFTNESS.includes(substance)) throw new Error(`${carried ? carried.item.name : built.spec.model} does not say what it is made of`);
   return substance;
 }
 
@@ -90,7 +101,8 @@ export function swishStrength(speed: number): number {
 export function debrisCues(blow: LandedBlow): SoundCue[] {
   if (blow.kind === "load") return [];
   return woundedIn(blow).flatMap((side) => {
-    const cue = side.wound.cut.length ? impactCue(`${side.fighter}:debris`, "debris", side.share * blow.energy, { x: blow.point[0], z: blow.point[2] }) : null;
+    if (!side.wound.cut.length) return [];
+    const cue = impactCue(`${side.fighter}:debris`, "debris", side.share * blow.energy, { x: blow.point[0], z: blow.point[2] });
     return cue ? [cue] : [];
   });
 }
@@ -120,13 +132,22 @@ export class CueInbox {
   }
   clear(): void { this.pending.clear(); }
 }
+
+/** Who hears a sound: where they stand, the way they face, and whether they are in a dungeon. */
+interface SoundListener {
+  readonly listener: SoundPoint;
+  readonly toward: SoundPoint;
+  readonly dungeon: boolean;
+}
+
 /**
  * Where a sound at `point` is heard by a `listener` facing `toward` (`PLACEMENT`): its pan, how far
  * to the side it is over `panMetres`, held within `panMost`; and its gain, which in a `dungeon` falls
  * with distance to nothing at `reach`, and in an arena is whole.
  */
-export function soundPlacement(point: SoundPoint, { listener, toward, dungeon }: { readonly listener: SoundPoint; readonly toward: SoundPoint; readonly dungeon: boolean }) {
-  const dx = point.x - listener.x, dz = point.z - listener.z;
+export function soundPlacement(point: SoundPoint, { listener, toward, dungeon }: SoundListener) {
+  const dx = point.x - listener.x;
+  const dz = point.z - listener.z;
   const length = hypot(toward.x, toward.z) || 1;
   return { pan: Math.max(-PLACEMENT.panMost, Math.min(PLACEMENT.panMost, (-dx * toward.z + dz * toward.x) / length / PLACEMENT.panMetres)),
     gain: dungeon ? square(Math.max(0, 1 - hypot(dx, dz) / PLACEMENT.reach)) : 1 };

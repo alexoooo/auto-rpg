@@ -20,7 +20,7 @@ import { recordingIdentity, requireRecordingIdentity, type RecordingIdentity } f
 import type { Catalog } from "../minds/catalog/catalog.ts";
 
 /** **What a fight enlists a body with**: who it is, its body, where it stands, and what drives it. */
-interface Enlistment extends Pick<MindWiring, "name" | "orders" | "contactIdentity" | "seed" | "phase" | "experiment"> {
+export interface Enlistment extends Pick<MindWiring, "name" | "orders" | "contactIdentity" | "seed" | "phase" | "experiment"> {
   readonly id: string;
   readonly side: string;
   /** Its body, with what it holds (`armedWith`). */
@@ -66,16 +66,30 @@ export interface Combatant extends Fighter {
 }
 
 /** The complete recording grant can be checked before a body or a world hook is installed. */
-export function combatantRecordingIdentity(world: Pick<World, "hz" | "actuation" | "delay"> & {
-  readonly physics: Pick<World["physics"], "engine" | "revision" | "gravity">;
-}, enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rules" | "steadiness" | "percent" | "recording">): RecordingIdentity {
-  const { id, side, spec, rules } = enlisting, heading = enlisting.heading ?? 0;
+export function combatantRecordingIdentity(
+  world: Pick<World, "hz" | "actuation" | "delay"> & {
+    readonly physics: Pick<World["physics"], "engine" | "revision" | "gravity">;
+  },
+  enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rules" | "steadiness" | "percent" | "recording">,
+): RecordingIdentity {
+  const { id, side, spec, rules } = enlisting;
+  const heading = enlisting.heading ?? 0;
   if (!Number.isFinite(heading)) throw new Error("invalid combatant heading");
   const assist = steadinessCeiling(enlisting.steadiness ?? spec.attributes.steadiness.value, enlisting.percent ?? steadinessPercent(rules));
   return recordingIdentity(enlisting.recording?.build ?? "", "muscle-sheets/1", {
-    context: enlisting.recording?.context, id, side, at: enlisting.at, heading, assist,
+    context: enlisting.recording?.context,
+    id,
+    side,
+    at: enlisting.at,
+    heading,
+    assist,
     body: JSON.parse(JSON.stringify(spec, (key, value: unknown) => key === "provenance" ? undefined : value)) as unknown,
-    engine: world.physics.engine, revision: world.physics.revision, hz: world.hz, gravity: world.physics.gravity, actuation: world.actuation, delay: world.delay,
+    engine: world.physics.engine,
+    revision: world.physics.revision,
+    hz: world.hz,
+    gravity: world.physics.gravity,
+    actuation: world.actuation,
+    delay: world.delay,
   });
 }
 
@@ -94,32 +108,42 @@ export function enlist(world: World, enlisting: Enlistment): Combatant {
   if (enlisting.replay) requireRecordingIdentity(enlisting.replay.identity, identity!);
   const built = buildBody(spec, world, { position: enlisting.at, joints: builtAngles(enlisting.catalog, spec, mind),
     ...(heading ? { rotation: [0, sin(heading / 2), 0, cos(heading / 2)] as const } : {}) });
-  let completed = false, carried = false;
+  let completed = false;
+  let carried = false;
   try {
   const pool = createPool(spec, rules);
   // The mind is made after the senses carry its body; it is asked whether the body is down from the first step.
   let minded: Minded | null = null;
   const sensed = { id, side, built, out: enlisting.out, down: () => minded?.body.down ?? false,
     life: enlisting.life ? () => enlisting.life!(pool) : () => pool.bar() };
-  let source: readonly SolidSense[] | undefined, granted: readonly SolidSense[] | undefined;
+  let source: readonly SolidSense[] | undefined;
+  let granted: readonly SolidSense[] | undefined;
   if (enlisting.solids) Object.defineProperty(sensed, "solids", { enumerable: true, get() {
     const current = typeof enlisting.solids === "function" ? enlisting.solids() : enlisting.solids;
-    if (current !== source) { source = current; granted = current ? solidSenses(current) : undefined; }
+    if (current !== source) {
+      source = current;
+      granted = current ? solidSenses(current) : undefined;
+    }
     return granted;
   } });
   const senses = enlisting.senses.add(sensed);
   carried = true;
   const sheets = enlisting.replay ?? (enlisting.record ? sheetLog(identity!) : null);
-  minded = enlisting.replay ? { kind: "replay", body: replayedBody(built, world, enlisting.replay, { identity: identity!, senses, assist }), state: {} } : createMind(enlisting.catalog, built, world, mind, {
-    name: enlisting.name, senses, assist, orders: enlisting.orders, rules,
-    ...(enlisting.contactIdentity ? { contactIdentity: enlisting.contactIdentity } : {}),
-    ...(enlisting.seed !== undefined ? { seed: enlisting.seed } : {}),
-    ...(enlisting.phase !== undefined ? { phase: enlisting.phase } : {}),
-    ...(enlisting.experiment ? { experiment: enlisting.experiment } : {}),
-  }, sheets ?? undefined);
+  minded = enlisting.replay
+    ? { kind: "replay", body: replayedBody(built, world, enlisting.replay, { identity: identity!, senses, assist }), state: {} }
+    : createMind(enlisting.catalog, built, world, mind, {
+      name: enlisting.name, senses, assist, orders: enlisting.orders, rules,
+      ...(enlisting.contactIdentity ? { contactIdentity: enlisting.contactIdentity } : {}),
+      ...(enlisting.seed !== undefined ? { seed: enlisting.seed } : {}),
+      ...(enlisting.phase !== undefined ? { phase: enlisting.phase } : {}),
+      ...(enlisting.experiment ? { experiment: enlisting.experiment } : {}),
+    }, sheets ?? undefined);
   completed = true;
   return { id, side, built, pool, minded, mind, senses, body: minded.body, muscles: minded.body.muscles, sheets };
   } finally {
-    if (!completed) { if (carried) enlisting.senses.remove(id); built.dispose(); }
+    if (!completed) {
+      if (carried) enlisting.senses.remove(id);
+      built.dispose();
+    }
   }
 }

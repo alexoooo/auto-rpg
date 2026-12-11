@@ -35,26 +35,36 @@ function refusal(world: CaseWorld): string | null {
   if (world.kind !== "bout") return "the Arena opens bout cases only";
   if (!isEngineName(world.engine)) return `its engine ${String(world.engine)} is not one this build has`;
   if (world.timing !== undefined && !validBoutTiming(world.timing)) return "its timing is invalid";
-  if (!BODY_MODELS.includes(world.recipe.left) || !BODY_MODELS.includes(world.recipe.right)) return "its recipe names a character this build does not have";
-  if (!world.tape.every((entry, k, tape) => isOrdersEntry(entry) && (k === 0 || entry.step >= tape[k - 1]!.step))) return "its tape has invalid or unordered orders";
+  const { left, right } = world.recipe;
+  if (!BODY_MODELS.includes(left) || !BODY_MODELS.includes(right)) return "its recipe names a character this build does not have";
+  const ordered = world.tape.every((entry, k, tape) => isOrdersEntry(entry) && (k === 0 || entry.step >= tape[k - 1]!.step));
+  if (!ordered) return "its tape has invalid or unordered orders";
   return null;
 }
 
-/** `reel`'s trials, in its order; a refusal naming the first case that is missing or cannot be played, or where they need more than one engine or level. */
+/**
+ * `reel`'s trials, in its order; a refusal naming the first case that is missing or cannot be
+ * played, or where they need more than one engine or level.
+ */
 export async function reelTrials(reel: LinkedReel): Promise<Trial[] | Refused> {
   const evaluation = Object.hasOwn(EVALUATIONS, reel.evaluation) ? EVALUATIONS[reel.evaluation]! : null;
   if (!evaluation) return { refused: `the reel's evaluation ${reel.evaluation} is not one this build has` };
-  const results = await resultsOf(reel.evaluation), result = resultOf(results, reel.protocol, reel.subject);
+  const results = await resultsOf(reel.evaluation);
+  const result = resultOf(results, reel.protocol, reel.subject);
   if (!result) return { refused: `${reel.evaluation} keeps no result of ${reel.subject} on ${reel.protocol}` };
   const cases = casesNow(evaluation, reel.protocol, reel.subject);
   if (isRefused(cases)) return cases;
-  const names = results.cases[result.cases ?? ""] ?? [], trials: Trial[] = [];
+  const names = results.cases[result.cases ?? ""] ?? [];
+  const trials: Trial[] = [];
   for (const name of reel.cases) {
-    const found = cases.get(name), row = result.trials?.[names.indexOf(name)] ?? null;
+    const found = cases.get(name);
+    const row = result.trials?.[names.indexOf(name)] ?? null;
     if (!found) return { refused: `this build makes no case ${name} of ${reel.subject} on ${reel.evaluation} ${reel.protocol}` };
     const refused = refusal(found.world);
     if (refused !== null) return { refused: `the case ${name} cannot be played: ${refused}` };
-    trials.push({ world: found.world as BoutWorld, played: row?.[0] ?? null, commit: result.commit, outcome: row ? result.outcomes?.[row[1]!]?.label ?? null : null, condition: conditionText(found.condition) });
+    const outcome = row ? result.outcomes?.[row[1]!]?.label ?? null : null;
+    const condition = conditionText(found.condition);
+    trials.push({ world: found.world as BoutWorld, played: row?.[0] ?? null, commit: result.commit, outcome, condition });
   }
   if (!trials.length) return { refused: "the reel names no case" };
   // The Arena builds its engine and level once, for every trial it plays.

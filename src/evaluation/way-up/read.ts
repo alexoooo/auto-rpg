@@ -3,6 +3,7 @@
  * the attempts at the way up its riser ranks first (`WayUpReading.way`), each reaching where it goes
  * or not, and their value, the seconds an attempt costs.
  */
+import type { Json } from "../evaluation.ts";
 import type { WayUpReading } from "./cases.ts";
 
 /**
@@ -18,18 +19,36 @@ export const ATTEMPT_CAP = 16;
  * `STUCK`); null for a fall not made (no takeover). A fall made with no attempt at it never reached
  * a posture it begins from.
  */
-export interface WayUpAttempts { readonly attempts: number; readonly reached: number; readonly reachedSeconds: number; readonly obstructed: number }
+export interface WayUpAttempts {
+  readonly attempts: number;
+  readonly reached: number;
+  readonly reachedSeconds: number;
+  readonly obstructed: number;
+}
 
-/** An attempt as a fall's reading records it: its ground action (`controller`, the technique's name) or technique, how it ended and its seconds. */
-type Attempt = { readonly technique?: string; readonly controller?: string; readonly end?: string; readonly seconds: number };
+/**
+ * An attempt as a fall's reading records it: its ground action (`controller`, the technique's name)
+ * or technique, how it ended and its seconds.
+ */
+type Attempt = {
+  readonly technique?: string;
+  readonly controller?: string;
+  readonly end?: string;
+  readonly seconds: number;
+};
 
 /** **`reading`'s attempts at its way up** (`WayUpAttempts`); null for a fall not made. */
 export function wayUpAttempts(reading: Pick<WayUpReading, "takeover" | "attempts" | "way">): WayUpAttempts | null {
   if (reading.takeover === null) return null;
-  const mine = (reading.attempts as unknown as readonly Attempt[]).filter((attempt) => (attempt.technique ?? attempt.controller) === reading.way);
+  const attempts = reading.attempts as readonly (Attempt & Json)[];
+  const mine = attempts.filter((attempt) => (attempt.technique ?? attempt.controller) === reading.way);
   const reached = mine.filter((attempt) => attempt.end === "done");
-  return { attempts: mine.length, reached: reached.length, reachedSeconds: reached.reduce((sum, attempt) => sum + attempt.seconds, 0),
-    obstructed: mine.filter((attempt) => attempt.end === "obstructed").length };
+  return {
+    attempts: mine.length,
+    reached: reached.length,
+    reachedSeconds: reached.reduce((sum, attempt) => sum + attempt.seconds, 0),
+    obstructed: mine.filter((attempt) => attempt.end === "obstructed").length,
+  };
 }
 
 /**

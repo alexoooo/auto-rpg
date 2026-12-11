@@ -1,7 +1,7 @@
 /**
  * **A bout's lapses**: what a bout shows of how its bodies carry themselves and finish, apart from
  * who won, read as it plays (`hub/play.mjs`) and kept with each bout (`Bout.lapses`,
- * `src/app/hub-record.ts`). Reading them changes no bout: nothing here writes to the duel.
+ * `src/app/hub/facts.ts`). Reading them changes no bout: nothing here writes to the duel.
  *
  * Each side's, so far:
  * - **its falls**: each time it went down, when, whether a blow or a clash met it in the `BEFORE`
@@ -113,7 +113,8 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * from its physics: its centre of mass, whether it is down and its root's turn, with no stance.
  */
 function shown(one) {
-  const { view } = one.me.body;
+  // The view is the commanded body's (`PhysicalBody.commanded`), none where no Mind commands it.
+  const view = one.me.body.commanded?.view;
   if (view) return { centre: view.stance.centre, down: view.down, rotation: view.root.rotation, stance: view.stance };
   const built = one.me.built, parts = [...built.segments.values()];
   one.read ??= { parts, mass: massOf(parts), root: rootSegment(built), upright: uprightness(built), centre: new Vector3(), work: new Vector3() };
@@ -168,7 +169,8 @@ export function watchLapses(duel) {
       const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       // How each stands toward the other (`ownStance`, the Mind's own reading), kept a while: a strike is read as its striker stood when it began.
       sides.forEach((one, k) => {
-        const stance = seen[k].stance && one.me.body.view ? ownStance(one.me.built.spec, one.me.body.view, seen[1 - k].centre) : null;
+        const view = one.me.body.commanded?.view;
+        const stance = seen[k].stance && view ? ownStance(one.me.built.spec, view, seen[1 - k].centre) : null;
         one.stood.push([now, stance ? [stance.stagger, stance.width, stance.height] : null]);
         while (one.stood[0][0] < now - STOOD) one.stood.shift();
       });

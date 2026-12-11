@@ -28,7 +28,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { casesOf } from "../src/evaluation/run.ts";
@@ -36,7 +36,7 @@ import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { baselineOf, caseName, withBaseline } from "../src/evaluation/results.ts";
 import { TABLE_BODIES, TABLE_LOADOUTS } from "../src/evaluation/table/cells.ts";
 import { TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
-import { casesOn, compareValues, FALL_PRICE, outcomeCounts, resultTrials, unitOf, valueOf } from "../src/evaluation/table/judge.ts";
+import { casesOn, compareValues, FALL_PRICE, JUDGES, outcomeCounts, resultTrials, valueOf } from "../src/evaluation/table/judge.ts";
 import { resultsOf, writeResults } from "./evaluation-results.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -151,7 +151,7 @@ function byField(field, cases, trials) {
  * first change.
  */
 function valueCell(cell, evidence, rise, by, replaced) {
-  const unit = unitOf(cell.readings[0].judge), pooled = { now: new Map(), then: new Map() }, counted = [];
+  const unit = JUDGES[cell.readings[0].judge].unit, pooled = { now: new Map(), then: new Map() }, counted = [];
   let state = null;
   const lines = cell.readings.map((reading) => {
     const found = evidence.get(evidenceKey(reading)), { cases, names, on } = onCell(cell, reading, found);
@@ -235,7 +235,7 @@ export function main() {
   if (values.baseline) keepBaselines(cells, evidence);
   const judged = cells.map((cell) => ({ cell, ...valueCell(cell, evidence, FALL_PRICE, values.by, replaced) }));
   const skills = TABLE_SKILLS.map((skill) => skill.name).filter((name) => judged.some(({ cell }) => cell.skill === name));
-  console.log(`| Body | Loadout | ${skills.map((name) => `${name}, ${unitOf(judged.find(({ cell }) => cell.skill === name).cell.readings[0].judge).unit}`).join(" | ")} |`);
+  console.log(`| Body | Loadout | ${skills.map((name) => `${name}, ${JUDGES[judged.find(({ cell }) => cell.skill === name).cell.readings[0].judge].unit.unit}`).join(" | ")} |`);
   console.log(`|---|---|${skills.map(() => "---").join("|")}|`);
   for (const body of TABLE_BODIES) for (const loadout of TABLE_LOADOUTS) {
     const row = judged.filter(({ cell }) => cell.body === body && loadoutKey(cell.loadout) === loadoutKey(loadout));

@@ -21,10 +21,13 @@ const NEARLY_ONE = 0.999999;
 
 /** The turn `amount` of the way from `from` to `to` along the shorter arc of the two, into `result`. */
 export function turnBetweenToRef(from: Quaternion, to: Quaternion, amount: number, result: Quaternion): Quaternion {
-  const along = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w, cosine = Math.abs(along);
-  let near = 1 - amount, far = amount;
+  const along = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w;
+  const cosine = Math.abs(along);
+  let near = 1 - amount;
+  let far = amount;
   if (!(cosine > NEARLY_ONE)) {
-    const arc = acos(cosine), bySine = 1 / sin(arc);
+    const arc = acos(cosine);
+    const bySine = 1 / sin(arc);
     near = sin((1 - amount) * arc) * bySine;
     far = sin(amount * arc) * bySine;
   }
@@ -43,6 +46,7 @@ export function spinBetweenToRef(from: Quaternion, to: Quaternion, seconds: numb
   to.multiplyToRef(Quaternion.InverseToRef(from, inverse), error);
   if (error.w < 0) error.scaleInPlace(-1);
   // A turn under 1e-12 has no axis to divide by: a numeric setting.
-  const half = hypot(error.x, error.y, error.z), angle = 2 * atan2(half, error.w);
+  const half = hypot(error.x, error.y, error.z);
+  const angle = 2 * atan2(half, error.w);
   return result.set(error.x, error.y, error.z).scaleInPlace(half > 1e-12 ? angle / half / seconds : 0);
 }

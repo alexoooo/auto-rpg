@@ -12,10 +12,10 @@ import type { WorldConnection } from "./serve.ts";
 /**
  * The fewest frames in a page's ring (`FrameRing`). A page draws only from the newest half of its
  * ring, and lets the older go, as when a hidden tab draws nothing; the ring is made large enough
- * that this half holds the frames its play can reach (`LEADS_HELD` leads), so the worker writes
+ * that this half holds the frames its play can reach (`LEADS_KEPT` leads), so the worker writes
  * over no frame a page may still draw.
  */
-const FRAMES_HELD = 256;
+const FRAMES_KEPT = 256;
 
 /**
  * **How a page plays its world**: the worker runs `lead` seconds ahead of the moment drawn, and
@@ -40,7 +40,7 @@ export function readPlayback(search: string, defaults: Playback = PLAYBACK): Pla
 }
 
 /** The longest a page lets the moment drawn fall behind the newest frame before it skips to `lead` behind it, in leads. */
-const LEADS_HELD = 4;
+const LEADS_KEPT = 4;
 
 /** The two frames to draw between, and how far from the first to the second, 0 to 1: a page's own copies, good until it asks again. */
 export interface Between {
@@ -76,9 +76,9 @@ export interface WorldLink<Card = unknown> {
   between(now: number): Between;
   /** Whether the moment shown is the newest frame and no frame is on its way: a held world then has nothing more to show. */
   caughtUp(): boolean;
-  /** Since the last call: the steps sent, the worker's time for them, ms, and the steps of world time drawn (`between`). */
+  /** The steps sent since the last call, the worker's time for them, ms, and the steps of world time drawn (`between`). */
   received(): { readonly steps: number; readonly ms: number; readonly drawn: number };
-  /** Called with each piece of news as it arrives, with its frame or between frames, and with a fault's message. */
+  /** Tell `listener` each piece of news as it arrives, with its frame or between frames, and each fault's message. */
   listen(listener: { readonly news?: (news: StageNews) => void; readonly fault?: (message: string) => void }): void;
   dispose(): void;
 }
@@ -86,13 +86,24 @@ export interface WorldLink<Card = unknown> {
 type WorldStart = Extract<ToWorker, { readonly kind: "team" | "duel" | "crypt" }>;
 const makeWorker = () => new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
 
+/** The worker that builds the Arena's worlds (`arenaWorldWorker`). */
+export interface ArenaWorld {
+  /** Builds the world `start` names, played as `playback` says; resolved once it is built. */
+  open<Card>(start: WorldStart, playback?: Playback): Promise<WorldLink<Card>>;
+  /** Asks the worker to load `keys` for `side` ahead of its bout: those it has not been asked for yet. */
+  warm(side: ArenaSeat, keys: readonly DataKey[]): void;
+}
+
 /** A screen owns the engine and data. Each world has its own port, so late frames belong only to that bout. */
-export function arenaWorldWorker(signal: AbortSignal) {
+export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
   signal.throwIfAborted();
   const prepared = new Map<ArenaSeat, Set<DataKey>>();
   const create = () => {
     const worker = makeWorker();
-    worker.addEventListener("error", () => { worker.terminate(); if (current === worker) current = null; }, { once: true });
+    worker.addEventListener("error", () => {
+      worker.terminate();
+      if (current === worker) current = null;
+    }, { once: true });
     worker.postMessage({ kind: "arena" } satisfies WorldConnection);
     prepared.clear();
     return worker;
@@ -102,7 +113,8 @@ export function arenaWorldWorker(signal: AbortSignal) {
   const warm = (side: ArenaSeat, keys: readonly DataKey[]) => {
     signal.throwIfAborted();
     const worker = current ??= create();
-    const known = prepared.get(side), missing = keys.filter(key => !known?.has(key));
+    const known = prepared.get(side);
+    const missing = keys.filter(key => !known?.has(key));
     if (!missing.length) return;
     prepared.set(side, new Set([...(known ?? []), ...missing]));
     worker.postMessage({ kind: "warm", side, keys: missing } satisfies WorldConnection);
@@ -113,14 +125,21 @@ export function arenaWorldWorker(signal: AbortSignal) {
     const { port1, port2 } = new MessageChannel();
     try {
       worker.postMessage({ kind: "connect", port: port2 } satisfies WorldConnection, [port2]);
-    } catch (error) { port1.close(); port2.close(); throw error; }
+    } catch (error) {
+      port1.close();
+      port2.close();
+      throw error;
+    }
     port1.start();
     return linkWorld<Card>({ port: port1, worker, close() {
       try { port1.postMessage({ kind: "stop" } satisfies ToWorker); }
       finally { port1.close(); }
     } }, start, signal, playback).catch(error => {
       // A failed engine initialization is cached in this worker. Retry in a fresh one.
-      if (current === worker) { current = null; worker.terminate(); }
+      if (current === worker) {
+        current = null;
+        worker.terminate();
+      }
       throw error;
     });
   };
@@ -136,7 +155,11 @@ export function openWorld<Card>(start: WorldStart, signal: AbortSignal, playback
 
 interface WorldPort {
   postMessage(message: ToWorker): void;
-  addEventListener(type: "message" | "messageerror", listener: (event: MessageEvent<FromWorker>) => void, options: AddEventListenerOptions): void;
+  addEventListener(
+    type: "message" | "messageerror",
+    listener: (event: MessageEvent<FromWorker>) => void,
+    options: AddEventListenerOptions,
+  ): void;
 }
 
 function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldPort; close(): void },
@@ -147,7 +170,10 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
   /** News that came before anything listened, told to each listener as it listens. */
   const early: StageNews[] = [];
   const tell = (news: StageNews) => {
-    if (!listeners.length) { early.push(news); return; }
+    if (!listeners.length) {
+      early.push(news);
+      return;
+    }
     for (const listener of listeners) listener.news?.(news);
   };
   /** News not yet told: each with the time of the step it came with. */
@@ -171,12 +197,13 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
   const clock = { shown: 0, last: -1, flowing: false, holding: false, played: 0, at: 0 };
   /** The frames counted as arrived (`received`): every one but the first, which came as the world was built. */
   let counted = 1;
-  /** The ring of frames, made as the world is built, and the frames older than its newest `held` let go. */
-  let frames: FrameRing | null = null, held = 0;
-  /** Let go of the frames older than the newest `held`: the moment shown moves up to the oldest kept, and the news up to it is told. */
+  /** The ring of frames, made as the world is built, and the frames older than its newest `kept` let go. */
+  let frames: FrameRing | null = null;
+  let kept = 0;
+  /** Let go of the frames older than the newest `kept`: the moment shown moves up to the oldest kept, and the news up to it is told. */
   const letGo = (ring: FrameRing) => {
     const n = ring.written();
-    if (n > held) clock.shown = Math.max(clock.shown, ring.slot(n - held)[0]!);
+    if (n > kept) clock.shown = Math.max(clock.shown, ring.slot(n - kept)[0]!);
     tellUpTo(clock.shown);
   };
   const stepped = new Map<number, { resolve(): void; reject(reason: unknown): void }>();
@@ -192,7 +219,8 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
       close();
       for (const pending of stepped.values()) pending.reject(reason);
       for (const pending of taped.values()) pending.reject(reason);
-      stepped.clear(); taped.clear();
+      stepped.clear();
+      taped.clear();
       if (!link) reject(reason);
     };
     const fail = (message: string) => {
@@ -218,11 +246,13 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
       if (closed) return;
       switch (data.kind) {
         case "ready": {
-          const { offsets, length } = frameLayout(data.roster), lead = Math.max(playback.lead, 1 / data.hz);
-          const slots = Math.max(FRAMES_HELD, 2 * (Math.ceil(LEADS_HELD * lead * data.hz) + 2));
+          const { offsets, length } = frameLayout(data.roster);
+          const lead = Math.max(playback.lead, 1 / data.hz);
+          const slots = Math.max(FRAMES_KEPT, 2 * (Math.ceil(LEADS_KEPT * lead * data.hz) + 2));
           const ring = frames = frameRing(length, slots);
-          held = Math.floor(slots / 2);
-          ring.next().set(data.frame); ring.publish();
+          kept = Math.floor(slots / 2);
+          ring.next().set(data.frame);
+          ring.publish();
           clock.shown = data.frame[0]!;
           if (ring.shared) send({ kind: "frames", buffer: ring.buffer as SharedArrayBuffer, slots });
           const view = { from: new Float64Array(length), to: new Float64Array(length), share: 1 };
@@ -231,25 +261,37 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
             hz: data.hz, roster: data.roster as readonly RosterBody<Card>[], offsets,
             get newest() { return newest(); },
             run: (running) => {
-              clock.flowing = running; clock.holding = !running;
+              clock.flowing = running;
+              clock.holding = !running;
               send({ kind: "run", running, ahead: lead });
             },
             step: (steps) => new Promise((done, refused) => {
-              if (closed) { refused(closed.reason); return; }
+              if (closed) {
+                refused(closed.reason);
+                return;
+              }
               const id = request++;
-              stepped.set(id, { resolve() { clock.shown = newest()[0]!; tellUpTo(clock.shown); done(); }, reject: refused });
+              stepped.set(id, { resolve() {
+                clock.shown = newest()[0]!;
+                tellUpTo(clock.shown);
+                done();
+              }, reject: refused });
               send({ kind: "step", steps, request: id });
             }),
             input: (input) => send({ kind: "input", input }),
             tape: () => new Promise((done, refused) => {
-              if (closed) { refused(closed.reason); return; }
+              if (closed) {
+                refused(closed.reason);
+                return;
+              }
               const id = request++;
-              taped.set(id, { resolve: done, reject: refused }); send({ kind: "tape", request: id });
+              taped.set(id, { resolve: done, reject: refused });
+              send({ kind: "tape", request: id });
             }),
             burden: (ms) => send({ kind: "burden", ms }),
             between(now) {
               letGo(ring);
-              between(ring, held, clock, now, lead, view);
+              between(ring, kept, clock, now, lead, view);
               tellUpTo(clock.shown);
               return view;
             },
@@ -260,24 +302,29 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
               let ms = 0;
               for (let k = Math.max(counted, n - slots + 1); k < n; k++) ms += ring.slot(k)[3]!;
               const out = { steps: n - counted, ms, drawn: clock.played * data.hz };
-              counted = n; clock.played = 0;
+              counted = n;
+              clock.played = 0;
               return out;
             },
-            listen(listener) { listeners.push(listener); for (const news of early) listener.news?.(news); },
+            listen(listener) {
+              listeners.push(listener);
+              for (const news of early) listener.news?.(news);
+            },
             dispose() { end(new Error("the world's worker was disposed")); },
           };
           resolve(link);
           return;
         }
         case "frame":
-          frames!.next().set(data.frame); frames!.publish();
+          frames!.next().set(data.frame);
+          frames!.publish();
           return;
         case "held":
           clock.holding = false;
           return;
         case "news":
           if (data.news.held) clock.flowing = false;
-          // The moment shown cannot be before the oldest frame held, nor its news untold, even where nothing draws.
+          // The moment shown cannot be before the oldest frame kept, nor its news untold, even where nothing draws.
           if (frames) letGo(frames);
           tellAt(data.at, data.news);
           return;
@@ -308,22 +355,22 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
 
 /**
  * The moment to show at `now`: skipped to `lead` behind the newest frame where it has fallen
- * `LEADS_HELD` leads behind, carried on at the rate `playRate` gives, and held between the oldest
- * frame of the newest `held` and the newest; what it played is added to `clock.played`. The two
+ * `LEADS_KEPT` leads behind, carried on at the rate `playRate` gives, and held between the oldest
+ * frame of the newest `kept` and the newest; what it played is added to `clock.played`. The two
  * frames it falls between are copied into `view`, again should the worker write over one meanwhile.
  */
-function between(frames: FrameRing, held: number, clock: { shown: number; last: number; flowing: boolean; played: number; at: number },
+function between(frames: FrameRing, kept: number, clock: { shown: number; last: number; flowing: boolean; played: number; at: number },
   now: number, lead: number, view: { from: Float64Array; to: Float64Array; share: number }): void {
   const newest = frames.slot(frames.written() - 1)[0]!;
   const real = clock.last < 0 ? 0 : Math.min(0.1, (now - clock.last) / 1000);
   clock.last = now;
-  if (newest - clock.shown > LEADS_HELD * lead) clock.shown = newest - lead;
+  if (newest - clock.shown > LEADS_KEPT * lead) clock.shown = newest - lead;
   const start = clock.shown;
   clock.shown = Math.min(newest, clock.shown + real * playRate(newest - clock.shown, lead, clock.flowing));
   clock.played += Math.max(0, clock.shown - start);
   for (;;) {
     const n = frames.written();
-    clock.at = Math.max(clock.at, n - held);
+    clock.at = Math.max(clock.at, n - kept);
     clock.shown = Math.max(clock.shown, frames.slot(clock.at)[0]!);
     while (clock.at < n - 2 && frames.slot(clock.at + 1)[0]! <= clock.shown) clock.at++;
     view.from.set(frames.slot(clock.at));
@@ -335,11 +382,13 @@ function between(frames: FrameRing, held: number, clock: { shown: number; last: 
   view.share = span > 0 ? Math.min(1, (clock.shown - view.from[0]!) / span) : 1;
 }
 
-/** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second held past its lead. */
-const SLOWEST = .1, FASTEST = 1.5, CATCH_UP = .5;
+/** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second kept past its lead. */
+const SLOWEST = .1;
+const FASTEST = 1.5;
+const CATCH_UP = .5;
 
 /**
- * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames held
+ * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames kept
  * past the moment shown:
  * - a held world (`flowing` false): at real time, to its last frame;
  * - from a third of the lead up to the lead: at real time, so a step that comes late does not show;
@@ -355,9 +404,12 @@ function playRate(ahead: number, lead: number, flowing: boolean): number {
 
 const work = { from: new Quaternion(), to: new Quaternion() };
 
-/** Pose `puppet`, the body at `offset` in a frame, between `at`'s two frames; its hands, toes and attachment as the later frame has them. */
+/**
+ * Pose `puppet`, the body at `offset` in a frame, between `at`'s two frames; its hands, toes and attachment as the later frame has them.
+ */
 export function posePuppet(puppet: Puppet, offset: number, at: Between): void {
-  const { from, to, share } = at, keep = 1 - share;
+  const { from, to, share } = at;
+  const keep = 1 - share;
   let k = offset + BODY_HEAD;
   for (const segment of puppet.segments.values()) {
     const node = segment.node;
@@ -375,7 +427,8 @@ export function posePuppet(puppet: Puppet, offset: number, at: Between): void {
 
 /** The body at `offset`: its life, whether it is down and out, from the later frame, and its centre between the two. */
 export function bodyBetween(offset: number, at: Between, centre: { set(x: number, y: number, z: number): unknown }) {
-  const { from, to, share } = at, keep = 1 - share;
+  const { from, to, share } = at;
+  const keep = 1 - share;
   centre.set(from[offset + 3]! * keep + to[offset + 3]! * share, from[offset + 4]! * keep + to[offset + 4]! * share,
     from[offset + 5]! * keep + to[offset + 5]! * share);
   return { life: to[offset]!, down: to[offset + 1]! === 1, out: to[offset + 2]! === 1 };

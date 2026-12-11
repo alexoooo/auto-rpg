@@ -5,7 +5,10 @@ import type { PartConfig } from "../../../parts/parts.ts";
 import { recordingKey } from "../../../core/world/recording.ts";
 import { selectsVariation, skillName, type Varied } from "../../../skills/framework/variations.ts";
 
-/** **The skills a body builds of its Options** (`skillsOf`): its executors and their actions, its ground techniques, its low support and its navigation, each once. */
+/**
+ * **The skills a body builds of its Options** (`skillsOf`): its executors and their actions, its
+ * ground techniques, its low support and its navigation, each once.
+ */
 export interface OptionSkills {
   readonly executors: readonly ExecutorEntry[];
   readonly actions: readonly ActionConfig[];
@@ -23,16 +26,24 @@ export interface OptionSkills {
  * does not fit names none.
  */
 export function skillsOf(parts: PartLookup, spec: BodySpec, options: readonly PartConfig[]): OptionSkills {
-  const executors: ExecutorEntry[] = [], actions: ActionConfig[] = [], techniques: ConfigFor<"technique">[] = [];
+  const executors: ExecutorEntry[] = [];
+  const actions: ActionConfig[] = [];
+  const techniques: ConfigFor<"technique">[] = [];
   const supports = [...parts.selected("support", spec)];
-  const navigations = [...parts.selected("navigation", spec)], overridden = new Map<string, string>();
+  const navigations = [...parts.selected("navigation", spec)];
+  const overridden = new Map<string, string>();
   const faults: string[] = [];
   const configure = <T extends PartConfig>(configs: T[], selected: T & Varied): void => {
     for (const [i, config] of configs.entries()) {
       if (!selectsVariation(selected, config)) continue;
-      const next = { ...config, ...selected }, name = skillName(next), key = recordingKey(next);
+      const next = { ...config, ...selected };
+      const name = skillName(next);
+      const key = recordingKey(next);
       if (overridden.has(name) && overridden.get(name) !== key) faults.push(`options: conflicting skill ${name}`);
-      else { configs[i] = next; overridden.set(name, key); }
+      else {
+        configs[i] = next;
+        overridden.set(name, key);
+      }
     }
   };
   const add = <T extends { readonly name?: string; readonly kind?: string }>(values: T[], next: T, key: string, label: string): void => {

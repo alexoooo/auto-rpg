@@ -36,7 +36,8 @@ export function slotsOf(units: readonly Unit[], counterpart: ReadonlyMap<string,
   const contests = units.filter((unit) => unit[0].subjects.length === 2);
   const at = new Map(contests.map((unit) => [recordingKey([...seatsOf(unit), unit[0].condition]), unit]));
   const slots = contests.flatMap((unit): Slot[] => {
-    const [subject, member] = seatsOf(unit), baseline = counterpart.get(subject);
+    const [subject, member] = seatsOf(unit);
+    const baseline = counterpart.get(subject);
     if (baseline === undefined || !panel.includes(member)) return [];
     const theirs = at.get(recordingKey([baseline, member, unit[0].condition]));
     return theirs ? [{ subject, baseline, member, condition: unit[0].condition, mine: unit, theirs }] : [];
@@ -51,7 +52,8 @@ function pairValue(unit: Unit, subject: string, figure: Figure<BoutReading>, row
     const row = rows.get(one.key);
     if (!row) return undefined;
     if (row.fault) return null;
-    const side: Side = one.subjects[0] === subject ? "left" : "right", value = figure.of(row.reading as BoutReading, side);
+    const side: Side = one.subjects[0] === subject ? "left" : "right";
+    const value = figure.of(row.reading as BoutReading, side);
     if (value === null) return null;
     values.push(typeof value === "boolean" ? (value ? 1 : 0) : value);
   }
@@ -70,8 +72,8 @@ interface Compared {
   readonly difference: Estimate | null;
 }
 
-/** The difference of the verdict's figure where one thing is held: a member, a condition. */
-interface Held {
+/** The difference of the verdict's figure where one thing is fixed: a member, a condition. */
+interface Fixed {
   readonly by: string;
   readonly pairs: number;
   readonly subject: number;
@@ -95,8 +97,8 @@ interface PanelReport {
   readonly faults: number;
   readonly settled: Settled;
   readonly figures: readonly Compared[];
-  readonly members: readonly Held[];
-  readonly conditions: readonly Held[];
+  readonly members: readonly Fixed[];
+  readonly conditions: readonly Fixed[];
   /** The pairs where the subject does worst, worst first. */
   readonly worst: readonly Matchup[];
   /** The share of each side's bouts that are stalemates (`isStalemate`). */
@@ -115,16 +117,25 @@ const turned = (figure: Figure<BoutReading>, value: number): number => figure.be
  * The verdict by `rule` on `slots` (in their order) from `rows`: read up to the first slot with a
  * row missing, a slot with a fault on either side left out; with the slots read and those kept.
  */
-export function verdictOf(slots: readonly Slot[], rows: ReadonlyMap<string, Row>, figures: readonly Figure<BoutReading>[], rule: SettleRule): { read: number; clean: Slot[]; settled: Settled } {
+export function verdictOf(
+  slots: readonly Slot[],
+  rows: ReadonlyMap<string, Row>,
+  figures: readonly Figure<BoutReading>[],
+  rule: SettleRule,
+): { read: number; clean: Slot[]; settled: Settled } {
   const figure = figures.find((one) => one.name === rule.figure);
   if (!figure) throw new Error(`no figure ${rule.figure} to settle on`);
-  const clean: Slot[] = [], differences: number[] = [];
+  const clean: Slot[] = [];
+  const differences: number[] = [];
   let read = 0;
   for (; read < slots.length; read++) {
-    const { mine, theirs, subject, baseline } = slots[read], a = pairValue(mine, subject, figure, rows), b = pairValue(theirs, baseline, figure, rows);
+    const { mine, theirs, subject, baseline } = slots[read];
+    const a = pairValue(mine, subject, figure, rows);
+    const b = pairValue(theirs, baseline, figure, rows);
     if (a === undefined || b === undefined) break;
     if (a === null || b === null) continue;
-    clean.push(slots[read]); differences.push(turned(figure, a - b));
+    clean.push(slots[read]);
+    differences.push(turned(figure, a - b));
   }
   return { read, clean, settled: settle(differences, rule) };
 }
@@ -135,11 +146,19 @@ export function verdictOf(slots: readonly Slot[], rows: ReadonlyMap<string, Row>
  * and every figure over the slots read; a figure is turned so higher is better before it is
  * compared.
  */
-export function panelReport(slots: readonly Slot[], headToHead: readonly Unit[], rows: ReadonlyMap<string, Row>, figures: readonly Figure<BoutReading>[], rule: SettleRule): PanelReport {
-  const { read, clean, settled } = verdictOf(slots, rows, figures, rule), verdictFigure = figures.find((one) => one.name === rule.figure)!;
-  const valuesOf = (figure: Figure<BoutReading>) => clean.map((slot) => [pairValue(slot.mine, slot.subject, figure, rows)!, pairValue(slot.theirs, slot.baseline, figure, rows)!] as const);
+export function panelReport(
+  slots: readonly Slot[],
+  headToHead: readonly Unit[],
+  rows: ReadonlyMap<string, Row>,
+  figures: readonly Figure<BoutReading>[],
+  rule: SettleRule,
+): PanelReport {
+  const { read, clean, settled } = verdictOf(slots, rows, figures, rule);
+  const verdictFigure = figures.find((one) => one.name === rule.figure)!;
+  const valuesOf = (figure: Figure<BoutReading>) => clean.map((slot) =>
+    [pairValue(slot.mine, slot.subject, figure, rows)!, pairValue(slot.theirs, slot.baseline, figure, rows)!] as const);
   const verdictValues = valuesOf(verdictFigure);
-  const held = (key: (slot: Slot) => string): Held[] => [...new Set(clean.map(key))].map((by) => {
+  const fixed = (key: (slot: Slot) => string): Fixed[] => [...new Set(clean.map(key))].map((by) => {
     const these = verdictValues.filter((_, k) => key(clean[k]) === by);
     return { by, pairs: these.length, subject: mean(these.map(([mine]) => mine)), baseline: mean(these.map(([, theirs]) => theirs)) };
   });
@@ -150,18 +169,36 @@ export function panelReport(slots: readonly Slot[], headToHead: readonly Unit[],
     read, of: slots.length, faults: read - clean.length, settled,
     figures: figures.map((figure) => {
       const values = valuesOf(figure);
-      return { figure: figure.name, unit: figure.unit,
-        subject: pairBootstrap(values.map(([mine]) => mine), mean), baseline: pairBootstrap(values.map(([, theirs]) => theirs), mean),
-        difference: pairBootstrap(values.map(([mine, theirs]) => mine - theirs), mean) };
+      return {
+        figure: figure.name,
+        unit: figure.unit,
+        subject: pairBootstrap(values.map(([mine]) => mine), mean),
+        baseline: pairBootstrap(values.map(([, theirs]) => theirs), mean),
+        difference: pairBootstrap(values.map(([mine, theirs]) => mine - theirs), mean),
+      };
     }),
-    members: held((slot) => slot.member),
-    conditions: held((slot) => recordingKey(slot.condition)),
-    worst: clean.map((slot, k) => ({ subject: slot.subject, member: slot.member, condition: slot.condition, mine: verdictValues[k][0], theirs: verdictValues[k][1] }))
-      .sort((a, b) => turned(verdictFigure, a.mine) - turned(verdictFigure, b.mine)).slice(0, WORST),
+    members: fixed((slot) => slot.member),
+    conditions: fixed((slot) => recordingKey(slot.condition)),
+    worst: clean.map((slot, k) => ({
+      subject: slot.subject,
+      member: slot.member,
+      condition: slot.condition,
+      mine: verdictValues[k][0],
+      theirs: verdictValues[k][1],
+    })).sort((a, b) => turned(verdictFigure, a.mine) - turned(verdictFigure, b.mine)).slice(0, WORST),
     stalemates: { subject: stalemate(bouts("mine")), baseline: stalemate(bouts("theirs")) },
     headToHead: figures.map((figure) => ({ figure: figure.name, pairs: whole.length,
       value: pairBootstrap(whole.map((unit) => pairValue(unit, seatsOf(unit)[0], figure, rows)!), mean) })),
   };
+}
+
+/** One figure's change in a battery's comparison: the mean of its paired differences, and how many pairs it is over. */
+interface FigureChange {
+  readonly figure: string;
+  readonly unit: string;
+  readonly better: "higher" | "lower";
+  readonly pairs: number;
+  readonly difference: Estimate | null;
 }
 
 /** A battery's change: each figure's mean paired difference, a subject less its baseline, over the conditions both played. */
@@ -169,7 +206,7 @@ interface BatteryComparison {
   readonly conditions: number;
   /** The conditions only one of the two played. */
   readonly only: { readonly subject: number; readonly baseline: number };
-  readonly figures: readonly { readonly figure: string; readonly unit: string; readonly better: "higher" | "lower"; readonly pairs: number; readonly difference: Estimate | null }[];
+  readonly figures: readonly FigureChange[];
 }
 
 /**
@@ -178,8 +215,11 @@ interface BatteryComparison {
  * by resampling the conditions; and the conditions one alone played.
  */
 export function batteryComparison(table: Table, subject: string, baseline: string, figures: readonly Figure[]): BatteryComparison {
-  const readings = (id: string) => new Map(table.cases.filter((one) => one.subjects[0] === id).map((one) => [recordingKey(one.condition), one.reading]));
-  const mine = readings(subject), theirs = readings(baseline), shared = [...mine.keys()].filter((key) => theirs.has(key));
+  const readings = (id: string) => new Map(table.cases.filter((one) => one.subjects[0] === id)
+    .map((one) => [recordingKey(one.condition), one.reading]));
+  const mine = readings(subject);
+  const theirs = readings(baseline);
+  const shared = [...mine.keys()].filter((key) => theirs.has(key));
   return {
     conditions: shared.length, only: { subject: mine.size - shared.length, baseline: theirs.size - shared.length },
     figures: figures.map((figure) => {
@@ -188,10 +228,17 @@ export function batteryComparison(table: Table, subject: string, baseline: strin
         return one === null ? null : typeof one === "boolean" ? (one ? 1 : 0) : one;
       };
       const differences = shared.flatMap((key) => {
-        const a = value(mine.get(key)!), b = value(theirs.get(key)!);
+        const a = value(mine.get(key)!);
+        const b = value(theirs.get(key)!);
         return a === null || b === null ? [] : [a - b];
       });
-      return { figure: figure.name, unit: figure.unit, better: figure.better, pairs: differences.length, difference: pairBootstrap(differences, mean) };
+      return {
+        figure: figure.name,
+        unit: figure.unit,
+        better: figure.better,
+        pairs: differences.length,
+        difference: pairBootstrap(differences, mean),
+      };
     }),
   };
 }

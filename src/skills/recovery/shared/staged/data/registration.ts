@@ -10,7 +10,8 @@ import { dataAsset } from "../../../../../core/data/asset.ts";
 function stagedRecords(load: () => Promise<unknown>): DataLoader {
   return Object.assign(load, {
     identity(data: unknown, body: string) {
-      const record = bodyRecord(data, body), calibration = stanceCalibration(body);
+      const record = bodyRecord(data, body);
+      const calibration = stanceCalibration(body);
       return calibration === undefined ? record : { record, calibration };
     },
   });

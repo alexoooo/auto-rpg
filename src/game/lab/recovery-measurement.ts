@@ -31,10 +31,15 @@ interface FootContacts {
  * its `observation` is the body's whole detached observation (`observe`), made only when it is read.
  */
 export function recoveryMeasurement(built: BuiltBody, observe: () => BodyObservation) {
-  const feet = footStatesOf(built), root = built.segments.get("lowerTrunk")!;
-  const inverseRoot = Quaternion.Inverse(root.rest), turn = new Quaternion(), up = new Vector3(), velocity = new Vector3();
+  const feet = footStatesOf(built);
+  const root = built.segments.get("lowerTrunk")!;
+  const inverseRoot = Quaternion.Inverse(root.rest);
+  const turn = new Quaternion();
+  const up = new Vector3();
+  const velocity = new Vector3();
   const footUps = feet.map(f => Vector3.UpReadOnly.applyRotationQuaternionToRef(Quaternion.Inverse(f.segment.rest),new Vector3()));
-  const physical = physicalReading(built), segments = [...built.segments.values()];
+  const physical = physicalReading(built);
+  const segments = [...built.segments.values()];
   const footOf = new Map<object, FootContacts>();
   const reads: FootContacts[] = feet.map((f) => {
     const read = { touched: false, fixed: [], fixedCount: 0, points: [], pointCount: 0, corners: [], sole: { corners: [] } };
@@ -44,13 +49,18 @@ export function recoveryMeasurement(built: BuiltBody, observe: () => BodyObserva
   const soles = reads.map(r => r.sole);
   // Quiet, upright two-foot support is the recovery-to-host acceptance condition.
   const settings = { slow: .1, minUpNormal: .9 };
-  // What the sink reads now: a foot's contacts (null for another segment), the collider of the manifold whose points it keeps (NaN for none), and whether another segment is loaded on something fixed.
+  // What the sink reads now: a foot's contacts (null for another segment), the collider of the
+  // manifold whose points it keeps (NaN for none), and whether another segment is loaded on
+  // something fixed.
   const now = { foot: null as FootContacts | null, at: Number.NaN, other: false };
   const sink: ContactSink = {
     contact(_other, fixed, impulse, _px, _py, _pz, _nx, ny) {
       if (fixed === null || !(impulse > 0)) return;
       const foot = now.foot;
-      if (!foot) { now.other = true; return; }
+      if (!foot) {
+        now.other = true;
+        return;
+      }
       if (!(Math.abs(ny) >= settings.minUpNormal)) return;
       foot.touched = true;
       foot.fixed[foot.fixedCount++] = fixed;
@@ -62,7 +72,10 @@ export function recoveryMeasurement(built: BuiltBody, observe: () => BodyObserva
     point(x, y, z, distance) {
       const foot = now.foot;
       if (!foot || Number.isNaN(now.at) || !(distance <= 0)) return;
-      foot.points[foot.pointCount++] = now.at; foot.points[foot.pointCount++] = x; foot.points[foot.pointCount++] = y; foot.points[foot.pointCount++] = z;
+      foot.points[foot.pointCount++] = now.at;
+      foot.points[foot.pointCount++] = x;
+      foot.points[foot.pointCount++] = y;
+      foot.points[foot.pointCount++] = z;
     },
   };
   const reading = {
@@ -86,7 +99,12 @@ export function recoveryMeasurement(built: BuiltBody, observe: () => BodyObserva
   const ready = (): boolean => {
     if (reading.down) return false;
     now.other = false;
-    for (let i = 0; i < reads.length; i++) { const read = reads[i]!; read.touched = false; read.fixedCount = 0; read.pointCount = 0; }
+    for (let i = 0; i < reads.length; i++) {
+      const read = reads[i]!;
+      read.touched = false;
+      read.fixedCount = 0;
+      read.pointCount = 0;
+    }
     for (let i = 0; i < segments.length; i++) {
       const body = segments[i]!.body;
       now.foot = footOf.get(body) ?? null;
@@ -100,7 +118,8 @@ export function recoveryMeasurement(built: BuiltBody, observe: () => BodyObserva
       segments[i]!.body.linearVelocityToRef(velocity);
       if (0 + velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z >= settings.slow * settings.slow) return false;
     }
-    const { x, z } = reading.centre, nearest = withinSupport(soles, x, z);
+    const { x, z } = reading.centre;
+    const nearest = withinSupport(soles, x, z);
     return nearest[0] === x && nearest[1] === z;
   };
   return () => {

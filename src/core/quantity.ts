@@ -93,13 +93,13 @@ export function derive<const I extends readonly Quantity[], V extends Value>(
   unit: Unit, rule: string, inputs: I, compute: (...values: ValuesOf<I>) => V,
   admit?: (...values: ValuesOf<I>) => string | null,
 ): Quantity<V> {
-  const value = compute(...(inputs.map((input) => input.value) as unknown as ValuesOf<I>));
+  const value = compute(...(inputs.map((input) => input.value) as ValuesOf<I>));
   finite(value, rule);
   return Object.freeze({
     value: frozen(value), unit,
     provenance: Object.freeze(Object.defineProperties({ kind: "derived", rule, inputs: Object.freeze([...inputs]) } as Derived, {
-      compute: { value: compute as unknown as Derived["compute"], enumerable: false },
-      ...(admit ? { admit: { value: admit as unknown as Derived["admit"], enumerable: false } } : {}),
+      compute: { value: compute, enumerable: false },
+      ...(admit ? { admit: { value: admit, enumerable: false } } : {}),
     })),
   });
 }

@@ -56,7 +56,7 @@ async function boutRow({ a, b, gap, cap }) {
     let close = 0, standing = 0;
     while (!duel.verdict) {
       world.step();
-      const views = [L.body.view, R.body.view];
+      const views = [L.body.commanded.view, R.body.commanded.view];
       for (let i = 0; i < 2; i++) {
         if (views[i].down) { down[i] += world.dt; if (!was[i]) falls[i]++; }
         was[i] = views[i].down;

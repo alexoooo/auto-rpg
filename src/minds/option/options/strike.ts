@@ -1,6 +1,8 @@
 import { sameRegion, type Spot } from "../../../skills/framework/menu.ts";
 import type { Readiness, Resource, TargetRef, Window } from "../../../skills/framework/action.ts";
-import { heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side } from "../../../skills/intent/action-window.ts";
+import {
+  heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side,
+} from "../../../skills/intent/action-window.ts";
 import { orderAllows, orderedTargets } from "../../orders.ts";
 import type { ActionConfig, ExecutorEntry } from "../../../skills/config.ts";
 import { measuredOn, strikeSkill } from "../../../skills/framework/profile/lookup.ts";
@@ -12,7 +14,7 @@ import type { ActOutcomes } from "../../../skills/framework/outcomes.ts";
 import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
 import type { Falling, GuessedStrike, Guesses } from "../contract/predictors.ts";
-import { asking, blocked, READY, standing } from "./readiness.ts";
+import { asking, blocked, NOTHING, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -51,8 +53,13 @@ interface StrikeMeasure {
  * limb by a body of `spec` at `hz` whose mind looks `rate` times a second (its world's unless given) and
  * whose command is `delay` steps late, asked of `outcomes`.
  */
-export const strikeMeasure = ({ spec, outcomes, hz, rate = hz, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "hz" | "rate" | "delay" | "falls">, executors: readonly ExecutorEntry[], action: ActionConfig): StrikeMeasure => {
-  const measured = measuredOn(spec, { skill: strikeSkill(spec, executors, action), limb: action.effectors[0] ?? null }, { hz, reaction: null, rate, delay });
+export const strikeMeasure = (
+  { spec, outcomes, hz, rate = hz, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "hz" | "rate" | "delay" | "falls">,
+  executors: readonly ExecutorEntry[],
+  action: ActionConfig,
+): StrikeMeasure => {
+  const skill = { skill: strikeSkill(spec, executors, action), limb: action.effectors[0] ?? null };
+  const measured = measuredOn(spec, skill, { hz, reaction: null, rate, delay });
   return { spec, measured, act: outcomes.act("strikes", measured), falls };
 };
 
@@ -62,14 +69,20 @@ export const strikeMeasure = ({ spec, outcomes, hz, rate = hz, delay, falls }: P
  * cell of its profile takes at the focus's phase from any start (`ProfileReading.peak`) where its
  * model reads its profile now, else its guess's (`Guesses.strike`), 0 with neither.
  */
-type StrikeOption = Option & Required<Pick<Option, "reads" | "rate" | "sites">>;
+type StrikeOption = Option & { readonly [K in "reads" | "rate" | "sites"]: NonNullable<Option[K]> };
 
 /**
  * **A strike's site as last read with the body up**, for the focus `focus` standing at `foe` (x, z):
  * a body down reads no window, so its site there is this spot moved as its focus has moved since,
  * and where it is in the window (`place`), as it was.
  */
-interface Stood { readonly focus: string; readonly spot: Spot; readonly place: [number, number] | null; readonly foe: readonly [number, number]; readonly through: number }
+interface Stood {
+  readonly focus: string;
+  readonly spot: Spot;
+  readonly place: [number, number] | null;
+  readonly foe: readonly [number, number];
+  readonly through: number
+}
 
 /**
  * **A posture of a foe a strike may be withheld to**: standing, or lying, by the foe's own body's
@@ -86,7 +99,15 @@ const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => pos
  * outcome model, what its Mind guesses where nothing is measured, its name, and the one posture of
  * the foe it is withheld to, null none (`FoePosture`).
  */
-interface Striking { readonly action: ActionConfig; readonly walk: Walker; readonly throws: number; readonly measure: StrikeMeasure; readonly guesses: Guesses; readonly name: string; readonly foe: FoePosture | null }
+interface Striking {
+  readonly action: ActionConfig;
+  readonly walk: Walker;
+  readonly throws: number;
+  readonly measure: StrikeMeasure;
+  readonly guesses: Guesses;
+  readonly name: string;
+  readonly foe: FoePosture | null
+}
 
 /**
  * **Strike**: `action` at the focus with the first of its limbs that is ready, named `name`, on
@@ -134,9 +155,17 @@ interface Striking { readonly action: ActionConfig; readonly walk: Walker; reado
  */
 export function strike({ action, walk, throws, measure, guesses, name, foe }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
-    // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what time, for what focus, and where in its window (`placeInWindow`);
-    // and the spot last read with the body up (`Stood`).
-    sides: SIDES.map(() => ({ beside: heldBeside(), time: NaN, focus: null as string | null, spot: null as Spot | null, place: null as [number, number] | null, stood: null as Stood | null })),
+    // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
+    // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
+    // the body up (`Stood`).
+    sides: SIDES.map(() => ({
+      beside: heldBeside(),
+      time: NaN,
+      focus: null as string | null,
+      spot: null as Spot | null,
+      place: null as [number, number] | null,
+      stood: null as Stood | null,
+    })),
     // Where in its window its blow under way was asked (`placeInWindow`), null with none.
     place: null as [number, number] | null,
     // Whether its blow leaves the legs to a walk (`onTheWay`), null until it is first read.
@@ -145,7 +174,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
   /** Where its reading comes from where its outcome model answers nothing of it: its Mind's guess, else nothing. */
   const NEVER_MEASURED = standIn(guesses, "strike", "no fight measured it");
   /** What its outcome model answers against the body of `now`'s focus, the body standing as `postures`; null where it answers nothing. */
-  const readingOf = (now: Situation, postures?: Postures): ProfileReading | null => act?.reading(now.focus?.spec ?? null, measure.spec, postures) ?? null;
+  const readingOf = (now: Situation, postures?: Postures): ProfileReading | null =>
+    act?.reading(now.focus?.spec ?? null, measure.spec, postures) ?? null;
   /**
    * Where `reading` comes from at `now`: its source against the focus's body, with what has
    * changed since what it reads was measured (`ProfileReading.stale`). It was found without the senses'
@@ -154,17 +184,24 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
    * source with it, keyed by the reading's source and what has changed. None of the four changes
    * through a search, so pricing makes no new source.
    */
-  const changed = remembered((reading: ProfileReading) => remembered((reaction: number | null): readonly Change[] => reading.stale({ ...measured, reaction })));
+  const changed = remembered((reading: ProfileReading) =>
+    remembered((reaction: number | null): readonly Change[] => reading.stale({ ...measured, reaction })));
   const staled = remembered((source: Source) => remembered((stale: readonly Change[]): Source => staler(source, stale)));
-  const sourceAt = (now: Situation, reading: ProfileReading): Source => staled(reading.source(now.focus?.spec ?? null))(changed(reading)(now.reaction));
+  const sourceAt = (now: Situation, reading: ProfileReading): Source =>
+    staled(reading.source(now.focus?.spec ?? null))(changed(reading)(now.reaction));
   /**
    * Where each answer of its price comes from (`Terms.from`), by the source of what it reads: its
    * seconds, what it deals and where it leaves the body are that reading's, and what it takes
    * meanwhile is the focus's pressure. Made once a source.
    */
-  const fromOf = remembered((source: Source): TermSources => Object.freeze({ duration: source, dealt: source, taken: PRESSED, leaves: source }));
-  /** Its outcome model's reading against the focus's body as the two stand at `now`, the body standing; null with no focus, or where it answers nothing so. */
-  const readingAt = (now: Situation): ProfileReading | null => now.focus ? readingOf(now, { own: "standing", target: now.foePosture }) : null;
+  const fromOf = remembered((source: Source): TermSources =>
+    Object.freeze({ duration: source, dealt: source, taken: PRESSED, leaves: source }));
+  /**
+   * Its outcome model's reading against the focus's body as the two stand at `now`, the body
+   * standing; null with no focus, or where it answers nothing so.
+   */
+  const readingAt = (now: Situation): ProfileReading | null =>
+    now.focus ? readingOf(now, { own: "standing", target: now.foePosture }) : null;
   /**
    * What `reading` (`readingAt` of `now`) expects begun where the body stands now, as it moves
    * (`startOf`), at `place` in its window (`placeInWindow`; its middle unless given) and at the
@@ -173,20 +210,36 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
    * where none prices it. A search calls it for every state it prices, so it takes its arguments
    * by place and no argument object is made.
    */
-  const expected = (now: Situation, reading: ProfileReading | null, place?: readonly [number, number] | null, progress?: number): Expected | null => {
+  const expected = (
+    now: Situation,
+    reading: ProfileReading | null,
+    place?: readonly [number, number] | null,
+    progress?: number,
+  ): Expected | null => {
     const focus = now.focus;
     if (!reading || !focus) return null;
     const height = heightOf(now);
-    const start: StartAsked & { readonly progress?: number } = { range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), stance: now.stances,
-      ...(place ? { window: place } : {}), ...(height === null ? {} : { height }), ...(progress === undefined ? {} : { progress }) };
+    const start: StartAsked & { readonly progress?: number } = {
+      range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), stance: now.stances,
+      ...(place ? { window: place } : {}), ...(height === null ? {} : { height }), ...(progress === undefined ? {} : { progress }),
+    };
     return reading.expect(start, focus.spec);
   };
-  /** How high the window of its limb offered at `now` (`offer`) has its target over the body's lower sole, m (`Start.height`); null where it offers none. */
+  /**
+   * How high the window of its limb offered at `now` (`offer`) has its target over the body's lower
+   * sole, m (`Start.height`); null where it offers none.
+   */
   const heightOf = (now: Situation): number | null => {
-    const offered = offer(now), window = (offered.ready ?? offered.placed)?.readiness;
-    return window && (window.kind === "ready" || window.kind === "position") && window.window ? windowHeight(window.window, now.sight.view) : null;
+    const offered = offer(now);
+    const window = (offered.ready ?? offered.placed)?.readiness;
+    return window && (window.kind === "ready" || window.kind === "position") && window.window
+      ? windowHeight(window.window, now.sight.view)
+      : null;
   };
-  /** Where it may strike the situation's focus: each of its regions the focus has, as orders put them (`orderedTargets`); none at a focus in a posture it is withheld from (`inPosture`). */
+  /**
+   * Where it may strike the situation's focus: each of its regions the focus has, as orders put
+   * them (`orderedTargets`); none at a focus in a posture it is withheld from (`inPosture`).
+   */
   const targetsOf = (now: Situation): readonly TargetRef[] => {
     const focus = now.focus;
     return focus && action.regions && inPosture(focus, foe) ? orderedTargets(now.orders ?? null, focus, action.regions) : [];
@@ -200,33 +253,50 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
    * what the skill strikes (`beyond`).
    */
   const scan = (now: Situation, target: TargetRef): { ready: Limb | null; placed: Limb | null; beyond: boolean } => {
-    let placed: Limb | null = null, read = 0, beyond = 0;
+    let placed: Limb | null = null;
+    let read = 0;
+    let beyond = 0;
     for (const limb of action.effectors) {
       if (target.kind === "body" && !orderAllows(now.orders ?? null, target.body, action.executor, limb)) continue;
       const ready = readiness(now, limb, target);
       if (ready.kind === "ready") return { ready: { limb, readiness: ready }, placed: null, beyond: false };
       if (ready.kind === "position") placed ??= { limb, readiness: ready };
-      read++; if (ready.kind === "beyond") beyond++;
+      read++;
+      if (ready.kind === "beyond") beyond++;
     }
     return { ready: null, placed, beyond: read > 0 && beyond === read };
   };
   /**
    * What its entry reads of its limbs at its target, once a step for each focus: the first of its
-   * targets (`targetsOf`) its skill strikes (none `beyond`), else the first; the chooser weighs every foe's situation in a step, each with its own focus.
-   * It is kept against the body's reading of that step (`StepReading`), so it is no state: a time
-   * comes round again in a bout put back to a save, and what was read at it before is stale.
+   * targets (`targetsOf`) its skill strikes (none `beyond`), else the first; the chooser weighs
+   * every foe's situation in a step, each with its own focus. It is kept against the body's reading
+   * of that step (`StepReading`), so it is no state: a time comes round again in a bout put back to
+   * a save, and what was read at it before is stale.
    */
-  const offers = new Map<string | null, { stamp: number; time: number; target: TargetRef | null; ready: Limb | null; placed: Limb | null }>();
+  const offers = new Map<string | null, {
+    stamp: number;
+    time: number;
+    target: TargetRef | null;
+    ready: Limb | null;
+    placed: Limb | null;
+  }>();
   const offer = (now: Situation) => {
-    const focus = now.focus?.id ?? null, stamp = now.sight.view.reading.stamp;
+    const focus = now.focus?.id ?? null;
+    const stamp = now.sight.view.reading.stamp;
     let offered = offers.get(focus);
     if (!offered) offers.set(focus, offered = { stamp: -1, time: NaN, target: null, ready: null, placed: null });
     if (offered.stamp === stamp && offered.time === now.time) return offered;
-    offered.stamp = stamp; offered.time = now.time; offered.target = null; offered.ready = null; offered.placed = null;
+    offered.stamp = stamp;
+    offered.time = now.time;
+    offered.target = null;
+    offered.ready = null;
+    offered.placed = null;
     for (const target of targetsOf(now)) {
       const scanned = scan(now, target);
       if (offered.target !== null && scanned.beyond) continue;
-      offered.target = target; offered.ready = scanned.ready; offered.placed = scanned.placed;
+      offered.target = target;
+      offered.ready = scanned.ready;
+      offered.placed = scanned.placed;
       if (!scanned.beyond) break;
     }
     return offered;
@@ -234,27 +304,37 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
   /** Where it strikes the situation's focus now (`offer`), null where nowhere. */
   const targetOf = (now: Situation): TargetRef | null => offer(now).target;
   const live = (now: Situation) => state.id === null ? undefined : now.sight.report.actions.find((a) => a.id === state.id);
-  const UNFIT = blocked("no focus to strike"), UNAIMED = blocked("the focus has none of its regions"), UNREADY = blocked("no limb in its entry");
+  const UNFIT = blocked("no focus to strike");
+  const UNAIMED = blocked("the focus has none of its regions");
+  const UNREADY = blocked("no limb in its entry");
   /** Whether the focus and its blow under way leave it a target to strike. */
   const unfit = (now: Situation): boolean => !now.focus || state.target !== null && state.target.body !== now.focus.id;
-  /**
-   * What it claims (`Option.claims`), as its entry last read it: what its blow needs with the limb it strikes with. A reading,
-   * not memory: every entry reads it again, and the list is the actions' own, which a load writing into `state` would overwrite.
-   */
-  const claimed = { claims: Object.freeze([]) as readonly Resource[] };
-  const claim = (now: Situation, limb: string | undefined): void => { if (limb !== undefined) claimed.claims = now.sight.actions.needs(action.name, limb); };
-  const entry = (now: Situation): Readiness => {
-    const running = live(now);
-    if (running) { claim(now, running.effector); return READY; }
+  /** Whether it can begin or go on now (`Entry.readiness`). */
+  const readinessAt = (now: Situation): Readiness => {
+    if (live(now)) return READY;
     if (unfit(now)) return UNFIT;
-    const { target, ready, placed } = offer(now);
-    if (target === null) return UNAIMED;
-    claim(now, ready?.limb ?? placed?.limb);
-    return ready?.readiness ?? UNREADY;
+    const { target, ready } = offer(now);
+    return target === null ? UNAIMED : ready?.readiness ?? UNREADY;
+  };
+  /**
+   * The limb it strikes with now: its blow under way's; else the first ready, else the first with
+   * a window to walk to; else its first, where it has a limb at all.
+   */
+  const limbAt = (now: Situation): string | undefined => {
+    const running = live(now);
+    if (running) return running.effector;
+    const offered = unfit(now) ? null : offer(now);
+    return offered?.ready?.limb ?? offered?.placed?.limb ?? action.effectors[0];
+  };
+  /** What it would hold now (`Entry.claims`): what its blow needs with the limb it strikes with (`limbAt`), the actions' own list. */
+  const claimsAt = (now: Situation): readonly Resource[] => {
+    const limb = limbAt(now);
+    return limb === undefined ? NOTHING : now.sight.actions.needs(action.name, limb);
   };
   /** Whether firm orders at the focus ask for it at `now` (`Option.bound`). */
   const bound = (now: Situation): boolean => {
-    const orders = now.orders, focus = now.focus;
+    const orders = now.orders;
+    const focus = now.focus;
     if (!orders?.firm || !focus || orders.foe !== focus.id) return false;
     const running = live(now);
     if (!running) return offer(now).ready !== null;
@@ -269,21 +349,35 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
    * else its guess's. Null where no profile prices it there and its Mind has no guess.
    */
   const priceOf = (at: Situation, place: readonly [number, number] | null): Terms | null => {
-    const running = live(at), under = running !== undefined && running.phase !== "release";
-    const progress = under && state.began !== null ? at.time - state.began : 0, met = under && running.contacts.lastTarget !== null;
-    const preparing = running?.phase === "prepare", reading = readingAt(at), read = expected(at, reading, running ? state.place : place, preparing ? progress : undefined);
+    const running = live(at);
+    const under = running !== undefined && running.phase !== "release";
+    const progress = under && state.began !== null ? at.time - state.began : 0;
+    const met = under && running.contacts.lastTarget !== null;
+    const preparing = running?.phase === "prepare";
+    const reading = readingAt(at);
+    const read = expected(at, reading, running ? state.place : place, preparing ? progress : undefined);
     const e = read ?? guesses.strike(at, guessed, progress) ?? null;
     if (!e) return null;
     const duration = Math.max(0, e.seconds + e.recovers - progress);
-    const terms: { -readonly [K in keyof Terms]: Terms[K] } = { duration, dealt: met ? 0 : e.dealt, taken: at.predictions.danger.life + threatened(at, duration), orders: 0,
-      outcomes: exitOutcomes(at, e.exit, e.down, measure.falls.lands(at)), from: fromOf(read && reading ? sourceAt(at, reading) : NEVER_MEASURED) };
+    const terms: { -readonly [K in keyof Terms]: Terms[K] } = {
+      duration,
+      dealt: met ? 0 : e.dealt,
+      taken: at.predictions.danger.life + threatened(at, duration),
+      orders: 0,
+      outcomes: exitOutcomes(at, e.exit, e.down, measure.falls.lands(at)),
+      from: fromOf(read && reading ? sourceAt(at, reading) : NEVER_MEASURED),
+    };
     if (preparing && e.letGo) terms.letGo = e.letGo;
     return terms;
   };
   /** What its guess reads of it (`GuessedStrike`). */
   const guessed: GuessedStrike = { action, throws, target: targetOf };
-  /** Whether its blow leaves the legs to a walk: what it needs with its first limb names no legs (`SkillsActions.needs`), read once, its skill's for good. */
-  const onTheWay = (at: Situation): boolean => state.leaves ??= action.effectors.length > 0 && !claimsLegs(at.sight.actions.needs(action.name, action.effectors[0]!));
+  /**
+   * Whether its blow leaves the legs to a walk: what it needs with its first limb names no legs
+   * (`SkillsActions.needs`), read once, its skill's for good.
+   */
+  const onTheWay = (at: Situation): boolean =>
+    state.leaves ??= action.effectors.length > 0 && !claimsLegs(at.sight.actions.needs(action.name, action.effectors[0]!));
   /**
    * Its site on `side` (`Site`): where no limb is ready, the spot on that side in the window of the
    * first limb that has one (`windowSpot`), read once a step for each focus; none with a limb ready
@@ -296,17 +390,29 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     spot(at) {
       const running = live(at) !== undefined;
       if (unfit(at) || running && !onTheWay(at)) return null;
-      const kept = state.sides[k]!, foe = at.focus, focus = foe?.id ?? null;
+      const kept = state.sides[k]!;
+      const foe = at.focus;
+      const focus = foe?.id ?? null;
       if (kept.time !== at.time || kept.focus !== focus) {
-        kept.time = at.time; kept.focus = focus;
+        kept.time = at.time;
+        kept.focus = focus;
         if (at.sight.view.down || running) {
           const stood = kept.stood?.focus === focus ? kept.stood : null;
-          kept.spot = stood && foe ? { x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1], face: stood.spot.face, near: stood.spot.near,
-            ...(stood.spot.facing === undefined ? {} : { facing: stood.spot.facing }) } : null;
+          kept.spot = stood && foe ? {
+            x: stood.spot.x + foe.centre.x - stood.foe[0],
+            z: stood.spot.z + foe.centre.z - stood.foe[1],
+            face: stood.spot.face,
+            near: stood.spot.near,
+            ...(stood.spot.facing === undefined ? {} : { facing: stood.spot.facing }),
+          } : null;
           // Its blow live, the walk is sent its window's `through` past the spot toward the focus, so the body travels into the blow.
           if (kept.spot && foe && stood && stood.through > 0 && running && !at.sight.view.down) {
-            const dx = foe.centre.x - kept.spot.x, dz = foe.centre.z - kept.spot.z, apart = hypot(dx, dz);
-            if (apart > 0) kept.spot = { ...kept.spot, x: kept.spot.x + dx / apart * stood.through, z: kept.spot.z + dz / apart * stood.through };
+            const dx = foe.centre.x - kept.spot.x;
+            const dz = foe.centre.z - kept.spot.z;
+            const apart = hypot(dx, dz);
+            if (apart > 0) {
+              kept.spot = { ...kept.spot, x: kept.spot.x + dx / apart * stood.through, z: kept.spot.z + dz / apart * stood.through };
+            }
           }
           kept.place = stood ? stood.place : null;
         } else {
@@ -315,20 +421,37 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
             : onTheWay(at) && ready.readiness.kind === "ready" ? ready.readiness.window ?? null : null;
           kept.spot = window ? windowSpot(at.sight.view, window, at.sight.report.legs.heading, side, kept.beside) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
-          if (kept.spot && foe) kept.stood = { focus: foe.id, spot: { x: kept.spot.x, z: kept.spot.z, face: kept.spot.face, near: kept.spot.near, ...(kept.spot.facing === undefined ? {} : { facing: kept.spot.facing }) },
-            place: kept.place, foe: [foe.centre.x, foe.centre.z], through: window?.through ?? 0 };
+          if (kept.spot && foe) {
+            kept.stood = {
+              focus: foe.id,
+              spot: {
+                x: kept.spot.x, z: kept.spot.z, face: kept.spot.face, near: kept.spot.near,
+                ...(kept.spot.facing === undefined ? {} : { facing: kept.spot.facing }),
+              },
+              place: kept.place,
+              foe: [foe.centre.x, foe.centre.z],
+              through: window?.through ?? 0,
+            };
+          }
         }
       }
       return kept.spot;
     },
   });
   const sites = SIDES.map(siteOn);
-  /** Where in the window of its limb ready the body stands now (`placeInWindow`), as its limbs are; null where none is ready, or its readiness names no window. */
+  /**
+   * Where in the window of its limb ready the body stands now (`placeInWindow`), as its limbs are;
+   * null where none is ready, or its readiness names no window.
+   */
   const placeOf = (now: Situation): [number, number] | null => {
-    const ready = offer(now).ready?.readiness, where = now.where;
+    const ready = offer(now).ready?.readiness;
+    const where = now.where;
     return ready?.kind === "ready" && ready.window ? placeInWindow(ready.window, where.x, where.z, where.face) : null;
   };
-  /** Where the body stands for it now, ready or not: the window of its limb ready, else of the first limb that has one; null where a blow of its own is under way or none has one. */
+  /**
+   * Where the body stands for it now, ready or not: the window of its limb ready, else of the first
+   * limb that has one; null where a blow of its own is under way or none has one.
+   */
   const windowAny = (now: Situation): Window | null => {
     if (live(now) || unfit(now)) return null;
     const { ready, placed } = offer(now);
@@ -340,29 +463,50 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
    * a site is where it begins, though the window it was read in moves with each stride.
    */
   const atSite = (at: Situation) => {
-    const focus = at.focus?.id ?? null, where = at.where;
+    const focus = at.focus?.id ?? null;
+    const where = at.where;
     return state.sides.find((kept) => kept.time === at.time && kept.focus === focus && kept.spot !== null
       && kept.spot.x === where.x && kept.spot.z === where.z && kept.spot.face === where.face);
   };
   return {
-    name, kind: "strike", get claims() { return claimed.claims; }, state,
-    entry, bound,
-    status: (now) => { if (state.over) return "over"; const phase = live(now)?.phase; return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields"; },
+    ...PLAIN_OPTION, name: () => name, kind: "strike", state,
+    entry: (now) => ({ readiness: readinessAt(now), claims: claimsAt(now) }),
+    bound,
+    status: (now) => {
+      if (state.over) return "over";
+      const phase = live(now)?.phase;
+      return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields";
+    },
     sites,
-    begin(now) { state.target = targetOf(now); state.id = null; state.since = now.time; state.over = false; state.began = null; state.place = null; },
-    end() { state.id = null; state.target = null; state.began = null; state.place = null; },
+    begin(now) {
+      state.target = targetOf(now);
+      state.id = null;
+      state.since = now.time;
+      state.over = false;
+      state.began = null;
+      state.place = null;
+    },
+    end() {
+      state.id = null;
+      state.target = null;
+      state.began = null;
+      state.place = null;
+    },
     reads(now) {
       const reading = readingOf(now);
       return [{ what: name, source: reading ? sourceAt(now, reading) : NEVER_MEASURED }];
     },
     model(at) {
       if (!at.focus || !standing(at)) return null;
-      const where = at.where, centre = at.sight.view.stance.centre;
-      if (where.x === centre.x && where.z === centre.z) return entry(at).kind === "ready" ? priceOf(at, placeOf(at)) : null;
+      const where = at.where;
+      const centre = at.sight.view.stance.centre;
+      if (where.x === centre.x && where.z === centre.z) return readinessAt(at).kind === "ready" ? priceOf(at, placeOf(at)) : null;
       const site = atSite(at);
       if (site) return priceOf(at, site.place);
       const window = windowAny(at);
-      return window && windowHolds(window, where.x, where.z, where.face) ? priceOf(at, placeInWindow(window, where.x, where.z, where.face)) : null;
+      return window && windowHolds(window, where.x, where.z, where.face)
+        ? priceOf(at, placeInWindow(window, where.x, where.z, where.face))
+        : null;
     },
     rate(now) {
       const focus = now.focus;
@@ -372,19 +516,38 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       const guess = guesses.strike(now, guessed, 0) ?? null;
       return guess && guess.seconds > 0 ? guess.dealt / guess.seconds : 0;
     },
-    step(now) { const asked = walk.kept(now, ask(now), now.focus?.id ?? null); return { asked, holds: asking(now, asked) }; },
+    step(now) {
+      const asked = walk.kept(now, ask(now), now.focus?.id ?? null);
+      return { asked, holds: asking(now, asked) };
+    },
   };
   /** What it asks this step: its blow, asked once a limb is ready and continued until it is over. */
   function ask(now: Situation): Asked {
-    const face = walk.facing(now), still = { move: null, face, actions: [] };
+    const face = walk.facing(now);
+    const still = { move: null, face, actions: [] };
     const running = live(now);
     // Kept at its exit, it strikes again: the blow under way is let go, and the next is asked once a limb is ready.
-    if (running?.phase === "release") { state.id = null; state.since = now.time; state.began = null; state.place = null; return still; }
+    if (running?.phase === "release") {
+      state.id = null;
+      state.since = now.time;
+      state.began = null;
+      state.place = null;
+      return still;
+    }
     if (running) state.began ??= now.time;
-    if (running) return { ...still, actions: [{ id: running.id, action: running.action, effector: running.effector, target: structuredClone(running.target) }] };
-    if (state.id !== null || !state.target || now.time - state.since >= PATIENCE) { state.over = true; return still; }
+    if (running) {
+      const target = structuredClone(running.target);
+      return { ...still, actions: [{ id: running.id, action: running.action, effector: running.effector, target }] };
+    }
+    if (state.id !== null || !state.target || now.time - state.since >= PATIENCE) {
+      state.over = true;
+      return still;
+    }
     const chosen = scan(now, state.target).ready;
-    if (!chosen) { state.over = true; return still; }
+    if (!chosen) {
+      state.over = true;
+      return still;
+    }
     state.place = placeOf(now);
     state.id = now.sight.actions.instance();
     return { ...still, actions: [{ id: state.id, action: action.name, effector: chosen.limb, target: structuredClone(state.target) }] };

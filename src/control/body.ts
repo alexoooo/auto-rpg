@@ -1,12 +1,10 @@
-import type { StanceGoal, StanceReading } from "./stance/goal.ts";
+import type { StanceReading } from "./stance/goal.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
 import type { ContactIdentity } from "../core/bodies/contact-identity.ts";
 import type { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import type { Frame } from "./kinematics.ts";
-import type { EffectorGoal, FreedomPath, MotorUnmet, MusclePush, PointTask } from "./motor.ts";
-import type { SupportGoal } from "./supported-motor.ts";
-import type { Pose } from "../core/bodies/spec/pose.ts";
+import type { Carrying, MotorCommand, MotorUnmet } from "./motor.ts";
 import type { StanceTuning } from "./stance/stance-tuning.ts";
 import type { StanceEnvelope } from "./stance/stance-envelope.ts";
 
@@ -15,21 +13,18 @@ import type { BodyLevel, MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { MotorMaker } from "./motor-part.ts";
 
 import type { EffectorContact, EffectorFeedback } from "./effector-feedback.ts";
-import type { ConfigurationName } from "../core/bodies/spec/body.ts";
+import type { BodySpec, ConfigurationName } from "../core/bodies/spec/body.ts";
 import type { GroundReading } from "./ground-reading.ts";
 import type { ReadBody } from "../core/bodies/read-body.ts";
 
 /**
- * **A body, commanded and seen**: the body under the command layers (`commandLayers`,
- * `src/minds/motor-layers.ts`), any mind's to build on its own body. Its muscles are under motor
- * control, commanded by goals and read through a view: whatever works at this level -- a mind's
- * skills, the lab's routine, a test -- sees the view and hands back a command (`BodyCommand`). A
- * mind may drive muscles itself instead (`Mind`, `src/minds/mind.ts`).
+ * **A body, commanded and seen**: its muscles under motor control, commanded by goals and read
+ * through a view. Whatever works at this level -- a skill, a routine, a test -- sees the view and
+ * hands back a command (`BodyCommand`); a mind may drive the muscles itself instead.
  *
- * Each control step the Mind that owns the layers has them read the view and gives the command
- * now due to motor control (`CommandingMind`, `src/minds/commanding-mind.ts`), all before the
- * solver step, so a command acts in the step it was made for. While that Mind has given its body
- * to another, the view is read all the same and the other writes the muscles.
+ * Each control step the view is read and the command now due is given to motor control, all
+ * before the solver step, so a command acts in the step it was made for. While the body is held
+ * by another, the view is read all the same and the other writes the muscles.
  */
 export interface Body {
   readonly dt: number;
@@ -49,7 +44,10 @@ export interface Body {
   readonly assist: AssistReading;
   /** The steps between a decision and motor control carrying it out (`OwnBody.delay`). */
   readonly delay: number;
-  /** What a contact with another physics body is read as (`OwnBody.contactIdentity`), where the body is told; a skill that reads a touch of its own reads it so. */
+  /**
+   * What a contact with another physics body is read as (`OwnBody.contactIdentity`), where the body
+   * is told; a skill that reads a touch of its own reads it so.
+   */
   readonly contactIdentity?: ContactIdentity;
   /** Observe completed physics intervals after effector feedback is sampled, at full level under any holder (`CommandLayers.observe`). */
   afterPhysics(listener: (step: number, time: number) => void): () => void;
@@ -58,45 +56,20 @@ export interface Body {
 /** The command layers' ownership label (`MindHandle.name`), shared by them and their readers (`commandsBody`). */
 export const COMMAND = "command";
 
-/** Whether the command layers currently drive this body, rather than a sub-mind or nobody. */
+/** Whether the command layers currently drive this body, rather than another holder or nobody. */
 export function commandsBody(body: { readonly holder: string; readonly level: BodyLevel }): boolean {
   return body.level === "full" && body.holder === COMMAND;
 }
 
 /**
- * **A command is goals**: a posture for the freedoms nothing else owns, places for the effectors,
- * and the freedoms pushed flat out.
+ * **A command is goals**: what its motor is asked (`MotorCommand`: a posture for the freedoms
+ * nothing else owns, places for the effectors, the freedoms pushed flat out), and what the
+ * command layers take themselves.
  */
-export interface BodyCommand {
+export interface BodyCommand extends MotorCommand {
   readonly assist?: BodyControl["assist"];
   /** A coarse contact configuration, by the hand's segment; omitted hands retain their pending request. */
   readonly configurations?: Readonly<Partial<Record<string, ConfigurationName>>>;
-  /** Angles by channel; a freedom not named is held at its reference angle. */
-  readonly posture: Pose;
-  /**
-   * For each effector (`BodySpec.effectors`), by its segment, where named points of its rigid body
-   * go (body frame, `BodyView.root`) and in what time (`EffectorGoal`); one not named, or null,
-   * gives its chain to the posture. A goal equal to the one before keeps its path, as does one that
-   * follows it (`EffectorGoal.follows`); another starts a new one from where the points are. A
-   * foot the stance bears on cannot also reach.
-   */
-  readonly effectors?: Readonly<Record<string, EffectorGoal | null>>;
-  /** Freedoms driven by their muscles alone, whatever else would own them. */
-  readonly pushes: readonly MusclePush[];
-  /**
-   * Effectors' points driven at an acceleration, or turned, while the body stands (`PointTask`): an effector
-   * driven so has no goal and its chain no push.
-   */
-  readonly points?: readonly PointTask[];
-  /** Stand on the ground so (`stance.ts`), or null to leave the legs to the posture. */
-  readonly stance: StanceGoal | null;
-  /**
-   * Hold the body over the ends it bears on so (`SupportGoal`), for a motor that carries a support
-   * (`MotorControl.carries`) in place of a stance; absent or null, none.
-   */
-  readonly support?: SupportGoal | null;
-  /** Freedoms carried along paths (`FreedomPath`), by channel, for a motor that carries them; a freedom named here is not the posture's. */
-  readonly paths?: Readonly<Record<string, FreedomPath>>;
   /**
    * With no stance, the centre of mass's height over the ground, m, at which the body is held low
    * on purpose (a kneel): it is down only once that far under it as under its standing height
@@ -105,7 +78,66 @@ export interface BodyCommand {
   readonly held?: number;
 }
 
+/** Whether `command`'s stance bears on `segment`: one of the ends its feet name (`BodySpec.ends`) is that segment's. */
+function bearsOn(command: BodyCommand, spec: BodySpec, segment: string): boolean {
+  const feet = command.stance?.feet;
+  if (!feet) return false;
+  return (spec.ends ?? []).some((end) => end.segment === segment && feet.includes(end.name));
+}
+
+/**
+ * Refuses, with the reason, a command that `motor` cannot carry out on the body of `spec`: a
+ * goal for an effector the body has not, a segment two goals own, a push or a driven point that
+ * is not a number, and a goal the motor does not carry (`MotorControl.carries`).
+ */
+export function checkCommand(command: BodyCommand, motor: Carrying<"effectors">, spec: BodySpec): void {
+  for (const [segment, goal] of Object.entries(command.effectors ?? {})) {
+    if (!motor.effectors.some((model) => model.segment === segment)) throw new Error(`no effector ${segment}`);
+    if (goal && bearsOn(command, spec, segment)) throw new Error(`two controllers own ${segment}`);
+  }
+  // A motor asked a speed or level that is not a number would leave its body's island to the
+  // engine, which gives it up. An unbounded speed is directional (`MusclePush`).
+  for (const push of command.pushes) {
+    if (!Number.isFinite(push.level) || Number.isNaN(push.speed)) {
+      throw new Error(`a push on ${push.channel} needs a finite level and a speed`);
+    }
+  }
+  const refused = uncarried(command, motor);
+  if (refused) throw new Error(`the command layers' motor carries no ${refused}`);
+  for (const task of command.points ?? []) {
+    if (command.effectors?.[task.segment]) throw new Error(`two controllers own ${task.segment}`);
+    const chain = motor.effectors.find((model) => model.segment === task.segment)?.channels ?? [];
+    if (command.pushes.some((push) => chain.includes(push.channel))) {
+      throw new Error(`a push on ${task.segment}'s chain while its point is driven`);
+    }
+    if (bearsOn(command, spec, task.segment)) throw new Error(`two controllers own ${task.segment}`);
+    if (!task.accel && !task.spin) throw new Error(`a point driven on ${task.segment} needs an acceleration or a spin`);
+    const numbers = [...task.accel ?? [], ...task.spin ?? []];
+    if (!numbers.every(Number.isFinite)) throw new Error(`a point driven on ${task.segment} needs a finite acceleration and spin`);
+  }
+}
+
+/** The first goal `command` asks that `motor` does not carry, in the words of its refusal, or null where it carries them all. */
+function uncarried(command: BodyCommand, motor: Carrying<"effectors">): string | null {
+  const carried = motor.carries;
+  if (command.points?.length && !carried.includes("points")) return "driven points";
+  if (command.stance && !carried.includes("stance")) return "a stance";
+  if (command.support && !carried.includes("support")) return "a support";
+  if (command.paths && Object.keys(command.paths).length && !carried.includes("paths")) return "freedoms' paths";
+  return null;
+}
+
 /** **What a body shows the mind that commands it**, read at the start of each control step from the step before. */
+/**
+ * **An effector as a body sees it** (`BodyView.effectors`): its named points and its turn, in the
+ * body frame, and its trusted detached touch where the body reads it.
+ */
+export interface EffectorView {
+  readonly points: Readonly<Record<string, Vector3>>;
+  readonly rotation: Quaternion;
+  readonly feedback?: EffectorFeedback;
+}
+
 export interface BodyView {
   /** Every segment's current physical pose, world coordinates. */
   readonly segments: Readonly<Record<string, { readonly position: Vector3; readonly rotation: Quaternion;
@@ -115,7 +147,7 @@ export interface BodyView {
    * turn, in the body frame where its goal is set, with its trusted detached touch when the body
    * reads it (`LayerOptions.feedback`).
    */
-  readonly effectors: Readonly<Record<string, { readonly points: Readonly<Record<string, Vector3>>; readonly rotation: Quaternion; readonly feedback?: EffectorFeedback }>>;
+  readonly effectors: Readonly<Record<string, EffectorView>>;
   /** Each configurable segment: its applied configuration and the one last requested. */
   readonly configurations: Readonly<Record<string, { readonly applied: ConfigurationName; readonly requested: ConfigurationName }>>;
   /** Seconds of the world's clock. */
@@ -139,7 +171,10 @@ export interface BodyView {
    * `intoFrameToRef`.
    */
   readonly root: Frame;
-  /** The head's centre of mass, world, the segment another body aims high at (`BodySpec.marks`): where a strike's reach is measured from (`placedReach`, `src/skills/reach/arm-reach.ts`). */
+  /**
+   * The head's centre of mass, world, the segment another body aims high at (`BodySpec.marks`):
+   * where a strike's reach is measured from (`placedReach`, `src/skills/reach/arm-reach.ts`).
+   */
   readonly head: Vector3;
   /** The centre of mass, the stance's support, and what the stance last asked (`StanceReading`). */
   readonly stance: StanceReading;
@@ -153,7 +188,7 @@ export interface BodyView {
   /** Whether the body is down (`uprightness`, `src/control/ground.ts`): true while it is, false once it is up again. */
   readonly down: boolean;
   /**
-   * Current physical ground support while down, released to a sub-mind, or, once down, while the
+   * Current physical ground support while down, released to another holder, or, once down, while the
    * command asks no stance (an action that holds the legs and asks none, `ActionClaim.legs`); null
    * while the host stands.
    */
@@ -167,7 +202,7 @@ export interface BodyView {
 /**
  * **What a body's readings are kept by**: an answer every caller shares while what it was read
  * from stands (a foe's colliders, `stepObstacle`; an opening, `SURFACE_AIM`), kept by its reader
- * against this reading's stamp (`commandLayers`). It carries nothing from one step to the next, so
+ * against this reading's stamp (`BodyViewReader.moved`). It carries nothing from one step to the next, so
  * it is no state.
  */
 export interface StepReading {
@@ -191,7 +226,7 @@ export interface PointMotion {
  */
 export const SERVO_SECONDS = 0.1;
 
-/** **What the command layers are made with** (`commandLayers`), beside the body and its clock. */
+/** **What the command layers are made with** (`CommandLayers`), beside the body and its clock. */
 export interface LayerOptions {
   /** Read each effector's external contacts and striking-point motion into the body's view. */
   readonly feedback?: boolean;

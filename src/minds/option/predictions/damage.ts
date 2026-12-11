@@ -1,4 +1,4 @@
-import { heldAt, type BodySpec, segmentOf } from "../../../core/bodies/spec/body.ts";
+import { carriedAt, type BodySpec, segmentOf } from "../../../core/bodies/spec/body.ts";
 import { impactEnergy, joltEnergy } from "../../../combat/impact.ts";
 import { lifeFactor } from "../../../combat/pool.ts";
 import { joltDamage, sideDamage, type Rulebook } from "../../../combat/rulebook.ts";
@@ -22,7 +22,8 @@ function strikingMass(spec: BodySpec, limb: string): number {
   if (known !== undefined) return known;
   const effector = spec.effectors?.find((e) => e.segment === limb);
   let total = 0;
-  if (effector) for (let at: string | undefined = effector.segment; at !== undefined && at !== effector.base; at = spec.joints.find((joint) => joint.child === at)?.parent) {
+  if (effector) for (let at: string | undefined = effector.segment; at !== undefined && at !== effector.base;
+    at = spec.joints.find((joint) => joint.child === at)?.parent) {
     const name = at;
     total += segmentOf(spec, name)?.mass.value ?? 0;
     for (const item of spec.held ?? []) if (item.segment === name) total += item.item.mass.value;
@@ -45,7 +46,8 @@ export function limbReach(spec: BodySpec, limb: string): number {
   if (!reaches) REACHES.set(spec, reaches = new Map());
   const known = reaches.get(limb);
   if (known !== undefined) return known;
-  const effector = spec.effectors?.find((e) => e.segment === limb), segment = segmentOf(spec, limb);
+  const effector = spec.effectors?.find((e) => e.segment === limb);
+  const segment = segmentOf(spec, limb);
   let reach = 0;
   if (effector && segment) {
     const joints: Vec3[] = [];
@@ -57,9 +59,14 @@ export function limbReach(spec: BodySpec, limb: string): number {
     }
     const point = rigidPoints(spec, segment).get(effectorAim(spec, limb))?.value;
     if (point && joints.length) {
-      let length = distance(joints[joints.length - 1]!, point), mass = 0, ahead = 0;
+      let length = distance(joints[joints.length - 1]!, point);
+      let mass = 0;
+      let ahead = 0;
       for (let i = 1; i < joints.length; i++) length += distance(joints[i - 1]!, joints[i]!);
-      for (const one of spec.segments) { mass += one.mass.value; ahead += one.mass.value * one.centreOfMass.value[2]; }
+      for (const one of spec.segments) {
+        mass += one.mass.value;
+        ahead += one.mass.value * one.centreOfMass.value[2];
+      }
       reach = Math.max(0, joints[0]![2] - ahead / mass + length);
     }
   }
@@ -70,7 +77,10 @@ export function limbReach(spec: BodySpec, limb: string): number {
 /** The mass of `spec`'s segment `at`, kg; the body's with no such segment. */
 const segmentMass = (spec: BodySpec, at: string): number => segmentOf(spec, at)?.mass.value ?? spec.mass.value;
 
-/** The energy of a blow of `limb` of `striker` on `struck`'s segment `at`, J: as the rules price an impact (`impactEnergy`), closing at `closing` m/s. */
+/**
+ * The energy of a blow of `limb` of `striker` on `struck`'s segment `at`, J: as the rules price an
+ * impact (`impactEnergy`), closing at `closing` m/s.
+ */
 function blowEnergy(striker: BodySpec, limb: string, struck: BodySpec, at: string, closing: number): number {
   const mass = strikingMass(striker, limb);
   return mass > 0 ? impactEnergy(mass, segmentMass(struck, at), closing) : 0;
@@ -78,7 +88,7 @@ function blowEnergy(striker: BodySpec, limb: string, struck: BodySpec, at: strin
 
 /** How stiff the face `limb` of `spec` strikes with is, N/m: the limb's own, or null for an item it holds, which is rigid. */
 function strikingStiffness(spec: BodySpec, limb: string): number | null {
-  return heldAt(spec, limb) ? null : segmentOf(spec, limb)?.surface.stiffness.value ?? null;
+  return carriedAt(spec, limb) ? null : segmentOf(spec, limb)?.surface.stiffness.value ?? null;
 }
 
 /**
@@ -91,10 +101,19 @@ function strikingStiffness(spec: BodySpec, limb: string): number | null {
  * priced as its blunt impact, the limb's own model. A search asks it at every state a strike is
  * priced by hand, so it takes its arguments by place.
  */
-export function blowLife(rules: Rulebook, striker: BodySpec, limb: string, struck: BodySpec, closing: number, at = struck.marks.high): number {
+export function blowLife(
+  rules: Rulebook,
+  striker: BodySpec,
+  limb: string,
+  struck: BodySpec,
+  closing: number,
+  at = struck.marks.high,
+): number {
   const face = segmentOf(struck, at)?.surface?.stiffness.value ?? null;
   const share = secondShare(strikingStiffness(striker, limb), face);
-  const jolt = struck.wounds.brain?.includes(at) ? joltEnergy(strikingMass(striker, limb), segmentMass(struck, at), closing, segmentMass(struck, at)) : 0;
+  const jolt = struck.wounds.brain?.includes(at)
+    ? joltEnergy(strikingMass(striker, limb), segmentMass(struck, at), closing, segmentMass(struck, at))
+    : 0;
   return (sideDamage(rules, "blunt", blowEnergy(striker, limb, struck, at, closing), share, 0) + joltDamage(rules, jolt))
     * lifeFactor(rules, struck, at) / struck.wounds.hp.value;
 }

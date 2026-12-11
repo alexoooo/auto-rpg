@@ -23,7 +23,10 @@ export type Saved = unknown;
 const TAG = "~";
 type Typed = Float64Array | Float32Array | Int32Array | Uint8Array;
 const isTyped = (value: unknown): value is Typed => ArrayBuffer.isView(value) && !(value instanceof DataView);
-const isPlain = (value: object): boolean => { const p: unknown = Object.getPrototypeOf(value); return p === Object.prototype || p === null; };
+const isPlain = (value: object): boolean => {
+  const p: unknown = Object.getPrototypeOf(value);
+  return p === Object.prototype || p === null;
+};
 const isKey = (key: unknown): boolean => typeof key === "string" || typeof key === "number";
 
 /**
@@ -37,7 +40,10 @@ export function saveState(root: object): Saved {
     if (typeof value === "function" || typeof value === "symbol") throw new Error(`${path} is a ${typeof value}, which is not state`);
     if (value === null || typeof value !== "object") return value;
     if (made.has(value)) return made.get(value);
-    const keep = <T>(out: T): T => { made.set(value, out); return out; };
+    const keep = <T>(out: T): T => {
+      made.set(value, out);
+      return out;
+    };
     if (value instanceof Vector3) return keep({ [TAG]: "vector", at: [value.x, value.y, value.z] });
     if (value instanceof Quaternion) return keep({ [TAG]: "turn", at: [value.x, value.y, value.z, value.w] });
     if (isTyped(value)) return keep(value.slice());
@@ -79,28 +85,55 @@ export function saveState(root: object): Saved {
  * hangs on an object of `except` is left out.
  */
 export function stateShape(root: object, except: readonly object[] = []): string {
-  let a = 0x811c9dc5, b = 0x9e3779b9;
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
   const put = (text: string): void => {
-    for (let i = 0; i < text.length; i++) { const code = text.charCodeAt(i); a = Math.imul(a ^ code, 0x01000193); b = Math.imul(b ^ code, 0x85ebca6b) + 0x9e3779b9 | 0; }
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      a = Math.imul(a ^ code, 0x01000193);
+      b = Math.imul(b ^ code, 0x85ebca6b) + 0x9e3779b9 | 0;
+    }
     a = Math.imul(a ^ 0x1f, 0x01000193);
   };
-  const seen = new Map<object, number>(), out = new Set(except);
+  const seen = new Map<object, number>();
+  const out = new Set(except);
   const walk = (value: unknown): void => {
-    if (value === null || typeof value !== "object") { put(value === null ? "null" : typeof value); return; }
-    if (out.has(value)) { put("out"); return; }
+    if (value === null || typeof value !== "object") {
+      put(value === null ? "null" : typeof value);
+      return;
+    }
+    if (out.has(value)) {
+      put("out");
+      return;
+    }
     const met = seen.get(value);
-    if (met !== undefined) { put(`@${met}`); return; }
+    if (met !== undefined) {
+      put(`@${met}`);
+      return;
+    }
     seen.set(value, seen.size);
     if (value instanceof Vector3) put("vector");
     else if (value instanceof Quaternion) put("turn");
     else if (isTyped(value)) put(`${value.constructor.name}${value.length}`);
-    else if (Array.isArray(value)) { put(`[${value.length}`); for (const item of value) walk(item); }
-    else if (value instanceof Map) { put(`map${value.size}`); for (const [key, item] of value) { put(String(key)); walk(item); } }
-    else if (value instanceof Set) { put(`set${value.size}`); for (const key of value) put(String(key)); }
-    else {
+    else if (Array.isArray(value)) {
+      put(`[${value.length}`);
+      for (const item of value) walk(item);
+    } else if (value instanceof Map) {
+      put(`map${value.size}`);
+      for (const [key, item] of value) {
+        put(String(key));
+        walk(item);
+      }
+    } else if (value instanceof Set) {
+      put(`set${value.size}`);
+      for (const key of value) put(String(key));
+    } else {
       const keys = Object.keys(value).sort();
       put(`{${keys.length}`);
-      for (const key of keys) { put(key); walk((value as Record<string, unknown>)[key]); }
+      for (const key of keys) {
+        put(key);
+        walk((value as Record<string, unknown>)[key]);
+      }
     }
   };
   walk(root);
@@ -114,7 +147,9 @@ export function stateShape(root: object, except: readonly object[] = []): string
  * `kept` stays as it is, whatever was saved in its slot: a part of the state that does not load.
  */
 export function loadState(live: object, saved: Saved, kept: readonly object[] = []): void {
-  const made = new Map<object, unknown>(), filled = new Set<object>(), stays = new Set(kept);
+  const made = new Map<object, unknown>();
+  const filled = new Set<object>();
+  const stays = new Set(kept);
   const usable = (was: unknown): was is object => typeof was === "object" && was !== null && !filled.has(was) && !Object.isFrozen(was);
   const fill = (was: unknown, value: unknown): unknown => {
     if (typeof was === "object" && was !== null && stays.has(was)) {
@@ -123,7 +158,11 @@ export function loadState(live: object, saved: Saved, kept: readonly object[] = 
     }
     if (value === null || typeof value !== "object") return value;
     if (made.has(value)) return made.get(value);
-    const keep = <T extends object>(out: T): T => { made.set(value, out); filled.add(out); return out; };
+    const keep = <T extends object>(out: T): T => {
+      made.set(value, out);
+      filled.add(out);
+      return out;
+    };
     const tag = isPlain(value) ? (value as Record<string, unknown>)[TAG] : undefined;
     if (tag === "vector") {
       const [x, y, z] = (value as { at: [number, number, number] }).at;
@@ -134,18 +173,23 @@ export function loadState(live: object, saved: Saved, kept: readonly object[] = 
       return keep(usable(was) && was instanceof Quaternion ? was.set(x, y, z, w) : new Quaternion(x, y, z, w));
     }
     if (isTyped(value)) {
-      if (usable(was) && isTyped(was) && was.constructor === value.constructor && was.length === value.length) { was.set(value); return keep(was); }
+      if (usable(was) && isTyped(was) && was.constructor === value.constructor && was.length === value.length) {
+        was.set(value);
+        return keep(was);
+      }
       return keep(value.slice());
     }
     if (Array.isArray(value)) {
-      const list = keep(usable(was) && Array.isArray(was) ? was as unknown[] : []), old = list.slice();
+      const list = keep(usable(was) && Array.isArray(was) ? was as unknown[] : []);
+      const old = list.slice();
       list.length = value.length;
       for (let i = 0; i < list.length; i++) if (!Object.hasOwn(value, i)) delete list[i];
       value.forEach((item, i) => { list[i] = fill(old[i], item); });
       return list;
     }
     if (value instanceof Map) {
-      const map = keep(usable(was) && was instanceof Map ? was as Map<unknown, unknown> : new Map<unknown, unknown>()), old = new Map(map);
+      const map = keep(usable(was) && was instanceof Map ? was as Map<unknown, unknown> : new Map<unknown, unknown>());
+      const old = new Map(map);
       map.clear();
       for (const [key, item] of value) map.set(key, fill(old.get(key), item));
       return map;
@@ -159,7 +203,8 @@ export function loadState(live: object, saved: Saved, kept: readonly object[] = 
     const escaped = tag === "record" ? value as { nullPrototype: boolean; entries: Record<string, unknown> } : null;
     const entries = escaped?.entries ?? value;
     const prototype = escaped?.nullPrototype ? null : Object.prototype;
-    const record = keep(usable(was) && Object.getPrototypeOf(was) === prototype ? was as Record<string, unknown> : Object.create(prototype) as Record<string, unknown>);
+    const fits = usable(was) && Object.getPrototypeOf(was) === prototype;
+    const record = keep(fits ? was as Record<string, unknown> : Object.create(prototype) as Record<string, unknown>);
     for (const key of Object.keys(record)) if (!Object.hasOwn(entries, key)) delete record[key];
     for (const [key, item] of Object.entries(entries)) Object.defineProperty(record, key, {
       value: fill(Object.hasOwn(record, key) ? record[key] : undefined, item), enumerable: true, configurable: true, writable: true,
@@ -179,7 +224,9 @@ export function deepFreeze<T>(value: T): T {
   const seen = new Set<object>();
   const freeze = (item: unknown): void => {
     if (typeof item !== "object" || item === null || FROZEN.has(item) || seen.has(item)) return;
-    if (item instanceof Map || item instanceof Set || ArrayBuffer.isView(item)) throw new Error("a constant uses immutable records and arrays, not mutable containers");
+    if (item instanceof Map || item instanceof Set || ArrayBuffer.isView(item)) {
+      throw new Error("a constant uses immutable records and arrays, not mutable containers");
+    }
     seen.add(item);
     // Own enumerable values, as `Object.values` reads them, without an array of them: a published value is frozen at each answer.
     if (Array.isArray(item)) for (let i = 0; i < item.length; i++) freeze(item[i]);

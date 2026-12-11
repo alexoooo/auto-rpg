@@ -1,4 +1,4 @@
-import { interval, leafMasks, WORD_BITS } from "./leaf-masks.ts";
+import { interval, leafMasks, WORD_BITS, type LeafMasks } from "./leaf-masks.ts";
 
 /**
  * **Boosted trees** (`research/minds/boosted-trees.mjs`), as the fitted value keeps them
@@ -6,7 +6,10 @@ import { interval, leafMasks, WORD_BITS } from "./leaf-masks.ts";
  * `[worth]` ends it, `[feature, threshold, below, above]` goes to the node at `below` where the
  * feature is at most the threshold, else at `above`.
  */
-export interface Trees { readonly base: number; readonly trees: readonly (readonly (readonly number[])[])[] }
+export interface Trees {
+  readonly base: number;
+  readonly trees: readonly (readonly (readonly number[])[])[]
+}
 
 /** Whether `t` is boosted trees. */
 export const validTrees = (t: Trees | undefined): boolean => !!t && Number.isFinite(t.base) && Array.isArray(t.trees);
@@ -34,18 +37,27 @@ function laid(model: Trees): Laid {
 }
 
 function layout(trees: Trees["trees"]): Laid {
-  let splits = 0, ends = 0;
+  let splits = 0;
+  let ends = 0;
   const refs = trees.map(nodes => Int32Array.from(nodes, node => node.length > 1 ? splits++ : ~ends++));
-  const roots = new Int32Array(trees.length), feature = new Int32Array(splits), threshold = new Float64Array(splits);
-  const children = new Int32Array(2 * splits), leaves = new Float64Array(ends);
+  const roots = new Int32Array(trees.length);
+  const feature = new Int32Array(splits);
+  const threshold = new Float64Array(splits);
+  const children = new Int32Array(2 * splits);
+  const leaves = new Float64Array(ends);
   trees.forEach((nodes, t) => {
     const ref = refs[t]!;
     roots[t] = ref[0]!;
     nodes.forEach((node, i) => {
       const k = ref[i]!;
-      if (k < 0) { leaves[~k] = node[0]!; return; }
-      feature[k] = node[0]!; threshold[k] = node[1]!;
-      children[2 * k] = ref[node[2]!]!; children[2 * k + 1] = ref[node[3]!]!;
+      if (k < 0) {
+        leaves[~k] = node[0]!;
+        return;
+      }
+      feature[k] = node[0]!;
+      threshold[k] = node[1]!;
+      children[2 * k] = ref[node[2]!]!;
+      children[2 * k + 1] = ref[node[3]!]!;
     });
   });
   return { roots, feature, threshold, children, leaves };
@@ -69,16 +81,21 @@ function sumTrees(model: Trees, { roots, feature, threshold, children, leaves }:
 /** Forests that read the same feature vector. Give each distinct split test one result, then
  * walk only the requested forests, accumulating their leaves in the original order. */
 export function sharedTrees(models: readonly Trees[]) {
-  const byFeature = new Map<number, Map<number, number>>(), features: number[] = [], thresholds: number[] = [];
+  const byFeature = new Map<number, Map<number, number>>();
+  const features: number[] = [];
+  const thresholds: number[] = [];
   const forests = models.map(model => {
     const { roots, children, leaves, feature, threshold } = laid(model);
     const tests = feature.map((f, k) => {
       let cuts = byFeature.get(f);
       if (!cuts) byFeature.set(f, cuts = new Map());
-      const value = threshold[k]!, known = cuts.get(value);
+      const value = threshold[k]!;
+      const known = cuts.get(value);
       if (known !== undefined) return known;
       const index = features.length;
-      features.push(f); thresholds.push(value); cuts.set(value, index);
+      features.push(f);
+      thresholds.push(value);
+      cuts.set(value, index);
       return index;
     });
     return { base: model.base, roots, children, leaves, tests };
@@ -115,23 +132,27 @@ export function moveTrees(models: readonly Trees[], shared: number): (x: readonl
   });
   const cuts: Set<number>[] = [];
   for (const tree of trees) for (const node of tree) if (node.length > 1) {
-    const feature = node[0]!, threshold = node[1]!;
+    const feature = node[0]!;
+    const threshold = node[1]!;
     if (feature >= 0 && !Number.isNaN(threshold)) (cuts[feature] ??= new Set()).add(threshold);
   }
 
   // Byte zero takes the upper branch for a NaN threshold. The other bytes are in feature order.
   let size = 1;
   const fields = cuts.flatMap((cuts, feature) => {
-    const thresholds = [...cuts].sort((a, b) => a - b), offset = size;
+    const thresholds = [...cuts].sort((a, b) => a - b);
+    const offset = size;
     size += thresholds.length;
     return [{ feature, thresholds, offset, bin: -1 }];
   });
-  const moving = fields.filter(field => field.feature >= shared), fixed = fields.filter(field => field.feature < shared);
+  const moving = fields.filter(field => field.feature >= shared);
+  const fixed = fields.filter(field => field.feature < shared);
   const table = leafMasks(trees, fields, Uint32Array);
   const reader = table ? moveLeaves(table, fields, fixed.length) : moveBranches(trees, fields, moving[0]?.offset ?? size, size);
   /** Change only the branch tests between the old bin and the new one. */
   function classify(field: typeof fields[number], x: readonly number[]): boolean {
-    const { thresholds, offset } = field, bin = interval(thresholds, x[field.feature]!);
+    const { thresholds, offset } = field;
+    const bin = interval(thresholds, x[field.feature]!);
     if (bin === field.bin) return false;
     const last = Math.max(0, field.bin);
     reader.upper?.fill(bin > last ? 1 : 0, offset + Math.min(last, bin), offset + Math.max(last, bin));
@@ -151,7 +172,10 @@ export function moveTrees(models: readonly Trees[], shared: number): (x: readonl
       previous = x;
     }
     let key = 0;
-    for (const field of moving) { classify(field, x); key = key * (field.thresholds.length + 1) + field.bin; }
+    for (const field of moving) {
+      classify(field, x);
+      key = key * (field.thresholds.length + 1) + field.bin;
+    }
     const known = repeats?.get(key);
     if (known) return known;
     reader.move?.();
@@ -169,7 +193,8 @@ function moveBranches(trees: Trees["trees"], fields: readonly { feature: number;
   const upper = new Uint8Array(size);
   upper[0] = 1;
   for (let k = 0; k < test.length; k++) {
-    const field = byFeature.get(test[k]!), threshold = value[k]!;
+    const field = byFeature.get(test[k]!);
+    const threshold = value[k]!;
     test[k] = Number.isNaN(threshold) ? 0 : field!.offset + interval(field!.thresholds, threshold);
   }
 
@@ -197,15 +222,17 @@ function moveBranches(trees: Trees["trees"], fields: readonly { feature: number;
 
 /** A situation rules out leaves once for all candidate moves. Each move intersects its own
  * feature rows with those survivors. Exactly one bit remains per tree. */
-function moveLeaves(table: NonNullable<ReturnType<typeof leafMasks>>, fields: readonly { bin: number }[], fixed: number) {
+function moveLeaves(table: LeafMasks, fields: readonly { bin: number }[], fixed: number) {
   const { rows, all, values, stride } = table;
-  const situation = new Uint32Array(all.length), move = new Uint32Array(all.length);
+  const situation = new Uint32Array(all.length);
+  const move = new Uint32Array(all.length);
   function intersect(out: Uint32Array, initial: Uint16Array | Uint32Array, first: number, end: number) {
     let source = initial;
     // Read two feature rows per pass to keep the intermediate intersection in a register.
     let i = first;
     for (; i + 1 < end; i += 2) {
-      const a = rows[i]![fields[i]!.bin]!, b = rows[i + 1]![fields[i + 1]!.bin]!;
+      const a = rows[i]![fields[i]!.bin]!;
+      const b = rows[i + 1]![fields[i + 1]!.bin]!;
       for (let t = 0; t < out.length; t++) out[t] = source[t]! & a[t]! & b[t]!;
       source = out;
     }

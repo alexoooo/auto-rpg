@@ -22,16 +22,35 @@ const byMessage = (batch: Batch): boolean => {
   return false;
 };
 
-/** A fresh bout's channel and shared buffers on an initialized mind worker: its counters, the box for its replies and the box for the world's batches. */
-export interface MindWorkerStart { readonly kind: "start"; readonly port: MessagePort; readonly control: Int32Array; readonly box: SharedArrayBuffer; readonly asks: SharedArrayBuffer }
+/**
+ * A fresh bout's channel and shared buffers on an initialized mind worker: its counters, the box
+ * for its replies and the box for the world's batches.
+ */
+export interface MindWorkerStart {
+  readonly kind: "start";
+  readonly port: MessagePort;
+  readonly control: Int32Array;
+  readonly box: SharedArrayBuffer;
+  readonly asks: SharedArrayBuffer
+}
 export type MindWorkerRequest = MindWorkerStart | { readonly kind: "warm"; readonly keys: readonly DataKey[] };
 export interface MindWorkerReady { readonly kind: "ready" }
+
+/** The started mind workers (`startMindWorkers`): their modules and loaded data live until disposal. */
+export interface MindWorkers {
+  /** Has the worker at `index` load the data `keys` before it gets a fighter. */
+  warm(index: number, keys: readonly DataKey[]): void;
+  /** Seats a new fight on the same workers. */
+  open(): MindPlace;
+  /** Ends every worker. */
+  dispose(): void;
+}
 
 /**
  * Start the module workers before the world can block waiting for a mind. Their modules and
  * loaded data live until disposal. Each call to `open` seats a new fight on the same workers.
  */
-export async function startMindWorkers(threads: number) {
+export async function startMindWorkers(threads: number): Promise<MindWorkers> {
   if (!(Number.isInteger(threads) && threads >= 1)) throw new Error(`minds run on a whole number of threads, one or more, not ${threads}`);
   const workers: Worker[] = [];
   const ready: Promise<void>[] = [];
@@ -40,10 +59,20 @@ export async function startMindWorkers(threads: number) {
       const worker = new Worker(new URL("./mind.worker.ts", import.meta.url), { type: "module" });
       workers.push(worker);
       ready.push(new Promise((resolve, reject) => {
-        const clean = () => { worker.removeEventListener("message", initialized); worker.removeEventListener("error", failed); };
-        const initialized = (event: MessageEvent<MindWorkerReady>) => { if (event.data.kind === "ready") { clean(); resolve(); } };
-        const failed = (event: ErrorEvent) => { clean(); reject(new Error(event.message || "a minds' worker failed to start")); };
-        worker.addEventListener("message", initialized); worker.addEventListener("error", failed);
+        const clean = () => {
+          worker.removeEventListener("message", initialized);
+          worker.removeEventListener("error", failed);
+        };
+        const initialized = (event: MessageEvent<MindWorkerReady>) => { if (event.data.kind === "ready") {
+          clean();
+          resolve();
+        } };
+        const failed = (event: ErrorEvent) => {
+          clean();
+          reject(new Error(event.message || "a minds' worker failed to start"));
+        };
+        worker.addEventListener("message", initialized);
+        worker.addEventListener("error", failed);
       }));
     }
     await Promise.all(ready);
@@ -73,10 +102,19 @@ export async function startMindWorkers(threads: number) {
  * that it came by message, so the thread wakes on the count, not on a message.
  */
 function connectMind(worker: Worker): ThreadLink {
-  const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS)), box = replyBox(BOX_BYTES), asks = replyBox(ASKS_BYTES);
+  const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS));
+  const box = replyBox(BOX_BYTES);
+  const asks = replyBox(ASKS_BYTES);
   const { port1, port2 } = new MessageChannel();
-  try { worker.postMessage({ kind: "start", port: port2, control, box: box.buffer, asks: asks.buffer } satisfies MindWorkerStart, [port2]); }
-  catch (error) { port1.close(); port2.close(); throw error; }
+  try {
+    const start: MindWorkerStart = { kind: "start", port: port2, control, box: box.buffer, asks: asks.buffer };
+    worker.postMessage(start, [port2]);
+  }
+  catch (error) {
+    port1.close();
+    port2.close();
+    throw error;
+  }
   // Make room for a blocked writer without decoding its reports on the motor's critical path.
   const received: string[] = [];
   const drain = () => { for (let text = box.take(); text !== null; text = box.take()) received.push(text); };
@@ -85,7 +123,10 @@ function connectMind(worker: Worker): ThreadLink {
     post(batch) {
       // Drain the last replies before retiring the port so a full box cannot hold its worker across Replay.
       if (batch.stop) waitPast(control, DONE, batch.seq - 2, waiting);
-      if (byMessage(batch)) { port1.postMessage(batch); asks.put(BY_MESSAGE); }
+      if (byMessage(batch)) {
+        port1.postMessage(batch);
+        asks.put(BY_MESSAGE);
+      }
       else asks.put(encodeExact(batch));
       Atomics.store(control, POSTED, batch.seq);
       Atomics.notify(control, POSTED);
@@ -95,7 +136,10 @@ function connectMind(worker: Worker): ThreadLink {
       waitPast(control, ANSWERED, steps - 1, waiting);
       return Atomics.load(control, FAILED) === 0;
     },
-    *replies() { drain(); for (const text of received.splice(0)) yield decodeExact(text) as Reply; },
+    *replies() {
+      drain();
+      for (const text of received.splice(0)) yield decodeExact(text) as Reply;
+    },
     stop: () => port1.close(),
   };
 }
@@ -106,7 +150,10 @@ export async function browserMindWorkers(threads: number): Promise<MindPlace> {
   try {
     const place = workers.open();
     return { ...place, dispose() { try { place.dispose(); } finally { workers.dispose(); } } };
-  } catch (error) { workers.dispose(); throw error; }
+  } catch (error) {
+    workers.dispose();
+    throw error;
+  }
 }
 
 /** How many minds' threads a page's world runs: its machine's processors less the page's and the world's, at most 4, at least 1. */
@@ -117,4 +164,7 @@ const mindThreadCount = (): number => Math.max(1, Math.min(4, (globalThis.naviga
  * where the page is cross-origin isolated and so may share memory; else in the world's own thread
  * (none), the same bout. Its fight disposes it.
  */
-export const pageMinds = (): Promise<MindPlace> | undefined => globalThis.crossOriginIsolated === true ? browserMindWorkers(mindThreadCount()) : undefined;
+export const pageMinds = (): Promise<MindPlace> | undefined => {
+  if (globalThis.crossOriginIsolated !== true) return undefined;
+  return browserMindWorkers(mindThreadCount());
+};

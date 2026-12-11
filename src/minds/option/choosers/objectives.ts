@@ -46,7 +46,11 @@ const AGGRESSION = handSet({
 });
 
 /** **The few terms' config**: its aggression (`AGGRESSION` unless given), and its initiative (`initiativeWeight`; none unless given). */
-export interface FewTermsConfig { readonly kind: "few-terms"; readonly aggression?: number; readonly initiative?: number }
+export interface FewTermsConfig {
+  readonly kind: "few-terms";
+  readonly aggression?: number;
+  readonly initiative?: number
+}
 
 /**
  * **The few terms' settings**, each a number a person sets, written as none where it is what a
@@ -56,8 +60,8 @@ export interface FewTermsConfig { readonly kind: "few-terms"; readonly aggressio
  * horizon almost none.
  */
 const SETTING_FIELDS = [
-  number<FewTermsConfig, "aggression">("aggression", "Aggression", 1, 5, .1, "×", AGGRESSION),
-  number<FewTermsConfig, "initiative">("initiative", "Initiative", 0, .6, .01, "/s", 0),
+  number<FewTermsConfig, "aggression">("aggression", "Aggression", { least: 1, most: 5, step: .1, unit: "×", preset: AGGRESSION }),
+  number<FewTermsConfig, "initiative">("initiative", "Initiative", { least: 0, most: .6, step: .01, unit: "/s", preset: 0 }),
 ];
 
 /**
@@ -72,9 +76,14 @@ const SETTING_FIELDS = [
  * wait whenever a trade loses on average, and a bout once led would stand to the bell.
  */
 function fewTermsWorth(path: Path, now: Situation, obedience: Obedience, aggression: number): number {
-  const named = now.orders?.foe !== undefined && now.orders.foe === now.focus?.id, obeying = now.orders?.firm ? FIRST : obedience;
-  const dealt = aggression * path.dealt * (named ? 1 + obeying.foe : 1), late = now.lateness, lead = now.lead, bell = atBell(lead);
-  return obeying.metre * path.orders + (1 - late) * (dealt - path.taken) + late * (atBell(lead + dealt) - bell + atBell(lead - path.taken) - bell);
+  const named = now.orders?.foe !== undefined && now.orders.foe === now.focus?.id;
+  const obeying = now.orders?.firm ? FIRST : obedience;
+  const dealt = aggression * path.dealt * (named ? 1 + obeying.foe : 1);
+  const late = now.lateness;
+  const lead = now.lead;
+  const bell = atBell(lead);
+  return obeying.metre * path.orders + (1 - late) * (dealt - path.taken)
+    + late * (atBell(lead + dealt) - bell + atBell(lead - path.taken) - bell);
 }
 
 /**
@@ -91,25 +100,32 @@ function initiativeWeight(initiative: number): NonNullable<Objective["weigh"]> {
   return (side, from, span, horizon) => side === "taken" ? 1 : 1 / meanDecay(0, horizon) * meanDecay(from, span);
 }
 
-/** **The few terms** (`fewTermsWorth`) at `aggression` and `initiative` (none at 0, `initiativeWeight`): combat's objective, the lives a path trades, its orders and the lead at the verdict. A cache, made once a pair: an objective is made of those two numbers alone. */
+/**
+ * **The few terms** (`fewTermsWorth`) at `aggression` and `initiative` (none at 0,
+ * `initiativeWeight`): combat's objective, the lives a path trades, its orders and the lead at the
+ * verdict. A cache, made once a pair: an objective is made of those two numbers alone.
+ */
 const FEW_TERMS = new Map<string, Objective>();
 function fewTerms(aggression: number, initiative: number): Objective {
   const key = `${aggression} ${initiative}`;
   let made = FEW_TERMS.get(key);
-  if (!made) FEW_TERMS.set(key, made = Object.freeze({ name: "few terms", worth: (path: Path, now: Situation, obedience: Obedience) => fewTermsWorth(path, now, obedience, aggression),
-    ...initiative > 0 ? { weigh: initiativeWeight(initiative) } : {} }));
+  if (!made) {
+    made = Object.freeze({
+      name: "few terms",
+      worth: (path: Path, now: Situation, obedience: Obedience) => fewTermsWorth(path, now, obedience, aggression),
+      ...initiative > 0 ? { weigh: initiativeWeight(initiative) } : {},
+    });
+    FEW_TERMS.set(key, made);
+  }
   return made;
 }
 
 /** **The few terms** (`fewTerms`) as a part of role `objective`: what a chooser that values options prices them by. */
 export const FEW_TERMS_PART = deepFreeze<ObjectivePart<FewTermsConfig>>({
-  role: "objective", label: "Combat", fields: SETTING_FIELDS, slots: [], defaults: { kind: "few-terms" }, keys: { kind: true, aggression: true, initiative: true },
+  role: "objective", label: "Combat", fields: SETTING_FIELDS, slots: [], defaults: { kind: "few-terms" },
+  keys: { kind: true, aggression: true, initiative: true },
   fits: anyBody,
-  // A field reads a setting left out as what that means, so only a number given and out of its range is a fault.
-  faults: (config: FewTermsConfig) => SETTING_FIELDS.flatMap(({ key, least, most, unit, read }) => {
-    const value = Number(read(config));
-    return value >= least && value <= most ? [] : [`${key}: a number from ${least} to ${most} ${unit}`];
-  }),
+  faults: () => [],
   make: (config: FewTermsConfig) => fewTerms(config.aggression ?? AGGRESSION, config.initiative ?? 0),
 });
 
@@ -120,12 +136,17 @@ export const FEW_TERMS_PART = deepFreeze<ObjectivePart<FewTermsConfig>>({
  */
 const REACH = handSet({
   name: "REACH", sort: "own",
-  says: "Reaching a place with no foe to fight: lying down costs as much as standing this many metres further off, and a second as this many.",
+  says: "Reaching a place with no foe to fight: lying down costs as much as standing this many metres further off,"
+    + " and a second as this many.",
   value: { down: 10, second: .1 },
 });
 
 /** **A place on the ground to reach**: where it is, m. */
-interface ReachConfig { readonly kind: "reach-place"; readonly x: number; readonly z: number }
+interface ReachConfig {
+  readonly kind: "reach-place";
+  readonly x: number;
+  readonly z: number
+}
 
 /**
  * **Reaching a place** (`ReachConfig`), with no foe to fight: a path worth how near the place it
@@ -136,7 +157,8 @@ function reachPlace(config: ReachConfig): Objective {
   return deepFreeze({
     name: "reach a place",
     worth: (path: Path): number => {
-      const end = path.end, at = end.where;
+      const end = path.end;
+      const at = end.where;
       return -hypot(config.x - at.x, config.z - at.z) - (end.down ? REACH.down : 0) - REACH.second * path.seconds;
     },
   });

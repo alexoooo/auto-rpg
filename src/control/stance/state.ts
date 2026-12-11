@@ -32,7 +32,10 @@ interface StanceState {
   pose: StanceGoal["pose"] | null;
   /** The foot of the last step of a walk, while it steps on without standing between. */
   stride: Side | null;
-  /** The walk the stance's step under way is for, if it is a walk's: the pace it was planned at (`reachablePace`), which `pace` goes on from. */
+  /**
+   * The walk the stance's step under way is for, if it is a walk's: the pace it was planned at
+   * (`reachablePace`), which `pace` goes on from.
+   */
   striding: readonly [number, number] | null;
   /** Each channel the last command drove, 1, or 0. */
   owned: Uint8Array;
@@ -43,17 +46,26 @@ interface StanceState {
   /** The walk's pace, world (x, z), m/s: toward the goal's at the gait's acceleration, toward none standing. */
   readonly pace: [number, number];
   /**
-   * The walk asked as it came within `GaitTuning.steadyWithin` of where it is held, world (x, z), m/s, NaN asking none; how long it has held there, s; and the body's
-   * velocity over the ground smoothed over a step, world (x, z), m/s, NaN standing (`steadyGait`).
+   * The walk asked as it came within `GaitTuning.steadyWithin` of where it is held, world (x, z),
+   * m/s, NaN asking none; how long it has held there, s; and the body's velocity over the ground
+   * smoothed over a step, world (x, z), m/s, NaN standing (`steadyGait`).
    */
   readonly steady: { readonly from: [number, number]; held: number; readonly going: [number, number] };
-  /** How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing. */
+  /**
+   * How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing.
+   */
   crouch: number;
-  /** The step under way: its swing, the time since its foot left the ground, where, how and how fast the foot left it, and the turn asked of it now. */
+  /**
+   * The step under way: its swing, the time since its foot left the ground, where, how and how fast
+   * the foot left it, and the turn asked of it now.
+   */
   readonly step: {
     swing: SwingGoal | null;
     lifted: boolean;
-    /** Whether the pivot the plan falls about has been chosen in the step's phase under way (`planAcross`): within the horizon of the phase's end it is held. */
+    /**
+     * Whether the pivot the plan falls about has been chosen in the step's phase under way
+     * (`planAcross`): within the horizon of the phase's end it is held.
+     */
     pivoted: boolean;
     time: number;
     /** Whether its sole has met the ground from `LANDS_FROM` of its time: the step has landed (`SwingGoal.early`). */
@@ -74,7 +86,10 @@ interface StanceState {
     readonly from: Vector3;
     readonly turn: Quaternion;
     readonly lift: Quaternion;
-    /** How far the sole's lowest corner lay below its middle under the turn asked at the last command, m (`soleDrop`), for the path's rate (`swingFoot`). */
+    /**
+     * How far the sole's lowest corner lay below its middle under the turn asked at the last
+     * command, m (`soleDrop`), for the path's rate (`swingFoot`).
+     */
     drop: number;
     /** The swing leg's reaction on the plan, as the last command found it (`swingShiftToRef`). */
     readonly shift: SwingShift;
@@ -123,11 +138,17 @@ interface StanceScratch {
   readonly level: Quaternion;
   readonly whole: Quaternion;
   readonly wholeAxis: Vector3;
-  /** A swing foot's turn held within its ankle's range from the shank as it is, its turn relative to the shank, body frame, and an inverse's work (`ankleTurnToRef`). */
+  /**
+   * A swing foot's turn held within its ankle's range from the shank as it is, its turn relative to
+   * the shank, body frame, and an inverse's work (`ankleTurnToRef`).
+   */
   readonly ankleHeld: Quaternion;
   readonly ankleRelative: Quaternion;
   readonly ankleInverse: Quaternion;
-  /** A swing's progress at a time: the share of the way, and its rates per share of the swing's time and per its square (`swingProgressToRef`). */
+  /**
+   * A swing's progress at a time: the share of the way, and its rates per share of the swing's time
+   * and per its square (`swingProgressToRef`).
+   */
   readonly progress: Vector3;
   /** The body's velocity with what its angular momentum brings it (`carriedVelocity`). */
   readonly carried: Vector3;
@@ -158,14 +179,19 @@ export interface Stance {
   readonly names: readonly BearingEnd[];
   /** Each foot's leg as the solve takes it, in the feet's order: its task is the state's. */
   readonly limbs: readonly Limb[];
-  /** The asks as the whole-body solve takes them (`StanceControl.ask`): the root's acceleration into `state.aim.root`, and `state.helped` and the reading's shortfall. */
+  /**
+   * The asks as the whole-body solve takes them (`StanceControl.ask`): the root's acceleration into
+   * `state.aim.root`, and `state.helped` and the reading's shortfall.
+   */
   readonly ask: WholeBodyAsk;
   /**
    * How far apart the soles' middles stand as the body was built, m: its own stance, which a walk's
    * end returns to (`settleStep`).
    */
   readonly rest: number;
-  /** The centre of mass's height over the hip joints' centres as the body was built, m: what a goal's height over the soles leaves the hips. */
+  /**
+   * The centre of mass's height over the hip joints' centres as the body was built, m: what a goal's height over the soles leaves the hips.
+   */
   readonly rise: number;
   readonly state: StanceState;
   readonly scratch: StanceScratch;
@@ -175,21 +201,64 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
   const refused = soleRefusal(built.spec);
   if (refused) throw new Error(`${built.spec.model}: the stance ${refused}`);
   const feet = footStatesOf(built, tuning.supportInset ?? SUPPORT_INSET);
-  const segments = [...built.segments.values()], total = massOf(segments);
-  // The rigid bodies' masses and centres, what a held item adds included, as the goal's height reads them (`standingHeight`).
+  const segments = [...built.segments.values()];
+  const total = massOf(segments);
+  // The rigid bodies' masses and centres, what a carried item adds included, as the goal's height reads them (`standingHeight`).
   const rise = segments.reduce((sum, part) => sum + part.rigid.mass * part.rigid.centre[1], 0) / total
     - feet.reduce((sum, foot) => sum + foot.chain[0]!.spec.centre.value[1], 0) / feet.length;
-  const pace: [number, number] = [0, 0], resolved = resolveStance(tuning);
+  const pace: [number, number] = [0, 0];
+  const resolved = resolveStance(tuning);
   const state: StanceState = {
-    dt: NaN, gait: resolved.gait, pose: null, stride: null, striding: null, owned: new Uint8Array(0), last: null, pace, crouch: 0, steady: { from: [NaN, NaN], held: 0, going: [NaN, NaN] },
-    step: { swing: null, lifted: false, pivoted: false, time: 0, met: false, held: 0, off: Infinity, catching: false, recovering: false, facing: null, from: new Vector3(), turn: new Quaternion(), lift: new Quaternion(), drop: 0,
-      shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] } },
+    dt: NaN,
+    gait: resolved.gait,
+    pose: null,
+    stride: null,
+    striding: null,
+    owned: new Uint8Array(0),
+    last: null,
+    pace,
+    crouch: 0,
+    steady: { from: [NaN, NaN], held: 0, going: [NaN, NaN] },
+    step: {
+      swing: null,
+      lifted: false,
+      pivoted: false,
+      time: 0,
+      met: false,
+      held: 0,
+      off: Infinity,
+      catching: false,
+      recovering: false,
+      facing: null,
+      from: new Vector3(),
+      turn: new Quaternion(),
+      lift: new Quaternion(),
+      drop: 0,
+      shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] },
+    },
     plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3() },
-    reading: { centre: new Vector3(), velocity: new Vector3(), momentum: new Vector3(), support: new Vector3(), place: new Vector3(),
-      plan: new Vector3(), planVelocity: new Vector3(),
-      facing: 0, phase: "stand", own: null, recoveries: 0, strides: 0, lengthened: false, swung: 0, pace,
+    reading: {
+      centre: new Vector3(),
+      velocity: new Vector3(),
+      momentum: new Vector3(),
+      support: new Vector3(),
+      place: new Vector3(),
+      plan: new Vector3(),
+      planVelocity: new Vector3(),
+      facing: 0,
+      phase: "stand",
+      own: null,
+      recoveries: 0,
+      strides: 0,
+      lengthened: false,
+      swung: 0,
+      pace,
       shortfall: { force: new Vector3(), moment: new Vector3() },
-      ends: Object.fromEntries(feet.map((foot) => [foot.name, { middle: foot.middle, touching: false, asked: { at: new Vector3(), force: new Vector3(), moment: new Vector3() } }])) },
+      ends: Object.fromEntries(feet.map((foot) => {
+        const asked = { at: new Vector3(), force: new Vector3(), moment: new Vector3() };
+        return [foot.name, { middle: foot.middle, touching: false, asked }];
+      })),
+    },
     aim: { on: false, spin: new Vector3(), centre: new Vector3(), root: new Float64Array(6) },
     helped: { force: new Vector3(), moment: new Vector3() },
     tasks: feet.map((foot): LimbTask => ({ on: false, bearing: false, linear: new Vector3(), angular: new Vector3(),
@@ -207,10 +276,30 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
       asked: feet.map((foot) => state.reading.ends[foot.name]!.asked) },
     state,
     scratch: {
-      path: new Vector3(), along: new Vector3(), sole: new Vector3(), v: new Vector3(),
-      target: new Quaternion(), pelvisSpin: new Vector3(), turn: new Vector3(),
-      p: new Vector3(), hipAt: new Vector3(), ankleAt: new Vector3(), kneeAt: new Vector3(), shank: new Quaternion(),
-      footTurn: new Quaternion(), level: new Quaternion(), whole: new Quaternion(), wholeAxis: new Vector3(), ankleHeld: new Quaternion(), ankleRelative: new Quaternion(), ankleInverse: new Quaternion(), progress: new Vector3(), carried: new Vector3(), shiftWork: makeSwingShiftWork(), bow: { aside: [0, 0], at: 0.5 }, accel: new Vector3(),
+      path: new Vector3(),
+      along: new Vector3(),
+      sole: new Vector3(),
+      v: new Vector3(),
+      target: new Quaternion(),
+      pelvisSpin: new Vector3(),
+      turn: new Vector3(),
+      p: new Vector3(),
+      hipAt: new Vector3(),
+      ankleAt: new Vector3(),
+      kneeAt: new Vector3(),
+      shank: new Quaternion(),
+      footTurn: new Quaternion(),
+      level: new Quaternion(),
+      whole: new Quaternion(),
+      wholeAxis: new Vector3(),
+      ankleHeld: new Quaternion(),
+      ankleRelative: new Quaternion(),
+      ankleInverse: new Quaternion(),
+      progress: new Vector3(),
+      carried: new Vector3(),
+      shiftWork: makeSwingShiftWork(),
+      bow: { aside: [0, 0], at: 0.5 },
+      accel: new Vector3(),
     },
   };
 }

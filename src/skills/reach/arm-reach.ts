@@ -31,7 +31,10 @@ function armOf(spec: BodySpec, hand: Side, aim: string): Arm {
   };
   const point = rigidPoints(spec, segment(`hand.${hand}`)).get(aim);
   if (!point) throw new Error(`${spec.model}'s ${hand} hand has no point ${aim} to strike with`);
-  const shoulder = joint("shoulder"), elbow = joint("elbow"), wrist = joint("wrist"), head = segment("head").centreOfMass.value;
+  const shoulder = joint("shoulder");
+  const elbow = joint("elbow");
+  const wrist = joint("wrist");
+  const head = segment("head").centreOfMass.value;
   return {
     length: distance(shoulder, elbow) + distance(elbow, wrist) + distance(wrist, point.value),
     shoulder: sub(shoulder, head),
@@ -52,7 +55,9 @@ function aimedArm(spec: BodySpec, hand: Side, aim: string | undefined): Arm {
   if (!arms) AIMED.set(spec, arms = { left: new Map(), right: new Map() });
   const known = arms[hand].get(aim);
   if (known) return known;
-  const arm = armOf(spec, hand, aim ?? aimOf(spec, hand)); arms[hand].set(aim, arm); return arm;
+  const arm = armOf(spec, hand, aim ?? aimOf(spec, hand));
+  arms[hand].set(aim, arm);
+  return arm;
 }
 
 /** `hand`'s shoulder from the head's centre of mass in the reference pose, body frame (x across, y up, z ahead), m. */
@@ -68,7 +73,8 @@ export function shoulderFromHead(spec: BodySpec, hand: Side): Vec3 {
  * over the shoulder; and never nearer than the toes: a body does not stand on what it strikes.
  */
 export function placedReach(spec: BodySpec, hand: Side, up: number, aim?: string): number {
-  const { length, shoulder, toes } = aimedArm(spec, hand, aim), rise = up - shoulder[1];
+  const { length, shoulder, toes } = aimedArm(spec, hand, aim);
+  const rise = up - shoulder[1];
   const flat = length * length - shoulder[0] * shoulder[0] - rise * rise;
   return Math.max(toes, shoulder[2] + (flat > 0 ? Math.sqrt(flat) : 0));
 }

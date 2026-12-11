@@ -11,7 +11,7 @@ export type ConfigPath = readonly (string | number)[];
  * its slots (`Part.children`), which is given a slot of its own here, named by where it is, so
  * that every place reads alike.
  */
-export interface Held {
+export interface Place {
   readonly slot: Slot;
   /** Where the place is in the part's config. */
   readonly path: ConfigPath;
@@ -20,22 +20,30 @@ export interface Held {
 }
 
 /** What `config` has under `slot`'s key, as it is and unchecked. */
-export const slotValue = (config: PartConfig, slot: Slot): unknown => (config as unknown as Record<string, unknown>)[slot.key];
+export const slotValue = (config: PartConfig, slot: Slot): unknown => (config as PartConfig & Record<string, unknown>)[slot.key];
 
-/** **Every place `config` of `part` holds other parts** (`Held`): its slots, in order, then what it declares outside them. */
-export function heldBy(part: Part, config: PartConfig): readonly Held[] {
-  const slots = part.slots.map((slot): Held => {
+/** **Every place `config` of `part` holds other parts** (`Place`): its slots, in order, then what it declares outside them. */
+export function placesOf(part: Part, config: PartConfig): readonly Place[] {
+  const slots = part.slots.map((slot): Place => {
     const value = slotValue(config, slot);
-    return { slot, path: [slot.key], parts: slot.many ? (value == null && slot.optional ? [] : Array.isArray(value) ? value : [value]) : value == null ? [] : [value] };
+    const none = value == null;
+    if (!slot.many) return { slot, path: [slot.key], parts: none ? [] : [value] };
+    const listed = none && slot.optional ? [] : Array.isArray(value) ? value : [value];
+    return { slot, path: [slot.key], parts: listed };
   });
-  const declared = (part.children?.(config) ?? []).map((child): Held => {
+  const declared = (part.children?.(config) ?? []).map((child): Place => {
     const key = child.path.join(".");
-    return { slot: { key, label: key, role: child.role, many: false, optional: child.picked === true, ...(child.picked ? { skills: true } : {}) }, path: child.path, parts: [child.config] };
+    const picked = child.picked ? { skills: true } : {};
+    const slot: Slot = { key, label: key, role: child.role, many: false, optional: child.picked === true, ...picked };
+    return { slot, path: child.path, parts: [child.config] };
   });
   return [...slots, ...declared];
 }
 
-/** **What each empty slot of `config` runs**, as a part says it (`Part.supplies`): for each of `slots` that `config` holds nothing in, the part `defaults` has under the slot's key. */
+/**
+ * **What each empty slot of `config` runs**, as a part says it (`Part.supplies`): for each of
+ * `slots` that `config` holds nothing in, the part `defaults` has under the slot's key.
+ */
 export function whenEmpty(slots: readonly Slot[], config: PartConfig, defaults: Readonly<Record<string, PartConfig>>): readonly Supplied[] {
   return slots.flatMap((slot) => {
     const one = defaults[slot.key];
@@ -43,18 +51,41 @@ export function whenEmpty(slots: readonly Slot[], config: PartConfig, defaults: 
   });
 }
 
-/** **What `slot` of `part` runs where a config like `config` holds nothing in it** (`Supplied.slot`), in order; none where it runs nothing. */
+/**
+ * **What `slot` of `part` runs where a config like `config` holds nothing in it** (`Supplied.slot`), in order; none where it runs nothing.
+ */
 export function emptyRuns(parts: PartLookup, part: Part, config: PartConfig, slot: Slot): readonly PartConfig[] {
   return (part.supplies?.({ ...config, [slot.key]: null }, parts) ?? []).filter((one) => one.slot === slot.key).map((one) => one.config);
 }
 
 /**
- * **Whether a part is left out on a body of `spec`**: a skill it holds (`Slot.skills`) is one the
+ * **How a part is held**, which says what a body it does not fit (`Part.fits`) makes of it. One
+ * its holder's config names (`said`) refuses that body. A skill in a slot of one (`Slot.skills`)
+ * is left out on it with its holder (`leftOut`). One its holder picks among by the body (`picked`:
+ * a skill in an optional slot, or a picked child, `Child.picked`) is passed over alone. One its
+ * holder runs though its config does not say it (`supplied`, `Part.supplies`) is its holder's to
+ * answer for.
+ */
+export type Holding = "said" | "skill" | "picked" | "supplied";
+
+/** How a part in `slot` is held (`Holding`); the root, in none, is said. */
+export function slotHolding(slot: Slot | undefined): Holding {
+  if (!slot?.skills) return "said";
+  return slot.optional ? "picked" : "skill";
+}
+
+/** How the part a walk has come to is held (`Holding`): by its slot, or supplied where its config does not say it. */
+export function holdingOf(at: PartAt): Holding {
+  return at.path === null ? "supplied" : slotHolding(at.slot);
+}
+
+/**
+ * **Whether a part is left out on a body of `spec`**: a skill it holds (`Holding`) is one the
  * body cannot use (`Part.fits`). It is left out with all it holds, and that is no refusal of the
  * tree it is in.
  */
 export function leftOut(parts: PartLookup, part: Part, config: PartConfig, spec: BodySpec): boolean {
-  return heldBy(part, config).some(({ slot, parts: held }) => slot.skills === true && !slot.optional && held.some((child) => {
+  return placesOf(part, config).some(({ slot, parts: placed }) => slotHolding(slot) === "skill" && placed.some((child) => {
     const skill: Part | null = parts.find(slot.role, child);
     return skill !== null && skill.fits(spec, child as PartConfig, parts) !== null;
   }));
@@ -73,9 +104,14 @@ export interface PartAt {
   readonly slot?: Slot;
   readonly part: Part;
   readonly config: PartConfig;
-  /** Where it is in the root's config; null where the config does not say it: a part supplies it (`Part.supplies`), or something above it. */
+  /**
+   * Where it is in the root's config; null where the config does not say it: a part supplies it (`Part.supplies`), or something above it.
+   */
   readonly path: ConfigPath | null;
-  /** Where it is, as a fault names it: its path with dots (`options.0.skill`), one a part supplies named by its slot or its role (`implicit gait`); empty at the root. */
+  /**
+   * Where it is, as a fault names it: its path with dots (`options.0.skill`), one a part supplies
+   * named by its slot or its role (`implicit gait`); empty at the root.
+   */
   readonly at: string;
 }
 
@@ -84,7 +120,7 @@ export type Walk = void | "skip" | "stop";
 
 /**
  * **Visits every part of the tree `config` roots**, whatever its role, each before what it holds:
- * what its slots hold, in order, what it declares outside them (`heldBy`), then what it runs that
+ * what its slots hold, in order, what it declares outside them (`placesOf`), then what it runs that
  * its config does not say (`Part.supplies`), each of those with a null path, and all below it. A
  * visit that reads only what the config says skips a null path. What a slot holds that is no part
  * of the slot's role is passed over: the tree's faults say so (`treeFaults`).
@@ -94,15 +130,20 @@ export function eachPart(parts: PartLookup, config: PartConfig, visit: (at: Part
     const said = visit({ part, config, path, at, slot });
     if (said === "stop") return true;
     if (said === "skip") return false;
-    for (const { slot, path: place, parts: held } of heldBy(part, config)) {
-      const below = at ? `${at}.${slot.key}` : slot.key, under = path === null ? null : [...path, ...place];
-      for (const [i, child] of held.entries()) {
+    for (const { slot, path: place, parts: placed } of placesOf(part, config)) {
+      const below = at ? `${at}.${slot.key}` : slot.key;
+      const under = path === null ? null : [...path, ...place];
+      for (const [i, child] of placed.entries()) {
         const found: Part | null = parts.find(slot.role, child);
-        if (found && walk(found, child as PartConfig, under && slot.many ? [...under, i] : under, slot.many ? `${below}.${i}` : below, slot)) return true;
+        if (!found) continue;
+        const childPath = under && slot.many ? [...under, i] : under;
+        const childAt = slot.many ? `${below}.${i}` : below;
+        if (walk(found, child as PartConfig, childPath, childAt, slot)) return true;
       }
     }
     for (const one of part.supplies?.(config, parts) ?? []) {
-      const found: Part | null = parts.find(one.role, one.config), key = one.slot ?? `implicit ${one.role}`;
+      const found: Part | null = parts.find(one.role, one.config);
+      const key = one.slot ?? `implicit ${one.role}`;
       if (found && walk(found, one.config, null, at ? `${at}.${key}` : key)) return true;
     }
     return false;
@@ -118,8 +159,12 @@ export function eachPart(parts: PartLookup, config: PartConfig, visit: (at: Part
  */
 export function partRequirements(parts: PartLookup, config: PartConfig, spec: BodySpec): readonly Requirement[] {
   const found = new Set<Requirement>();
-  eachPart(parts, config, ({ part, config, path, slot }) => {
-    if (leftOut(parts, part, config, spec) || (path === null || slot?.skills && slot.optional) && part.fits(spec, config, parts) !== null) return "skip";
+  eachPart(parts, config, (at) => {
+    const { part, config } = at;
+    if (leftOut(parts, part, config, spec)) return "skip";
+    const holding = holdingOf(at);
+    const chosen = holding === "picked" || holding === "supplied";
+    if (chosen && part.fits(spec, config, parts) !== null) return "skip";
     for (const requirement of part.requires ?? []) found.add(requirement);
     return undefined;
   });
@@ -135,34 +180,67 @@ function unknownSettings(part: Part, config: PartConfig): readonly string[] {
   const known: unknown = part.keys;
   if (typeof known !== "object" || known === null) return [`${part.label} states none of its keys (Part.keys)`];
   const given = (config as { tuning?: unknown }).tuning;
+  const tuned = part.tuning && typeof given === "object" && given !== null;
+  const strayTuning = tuned ? Object.keys(given).filter((key) => !tuning.includes(key)) : [];
   return [
     ...Object.keys(config).filter((key) => !Object.hasOwn(known as object, key)).map((key) => `${part.label} has no setting ${key}`),
-    ...(part.tuning && typeof given === "object" && given !== null ? Object.keys(given).filter((key) => !tuning.includes(key)).map((key) => `${part.label} has no tuning ${key}`) : []),
+    ...strayTuning.map((key) => `${part.label} has no tuning ${key}`),
   ];
+}
+
+/** What is wrong with each setting of `config` on its own (`PartField.fault`), each a sentence prefixed with its key. */
+export function settingFaults(part: Part, config: PartConfig, parts: PartLookup): readonly string[] {
+  return part.fields.flatMap((field) => {
+    const fault = field.fault(config, parts);
+    return fault === null ? [] : [`${field.key}: ${fault}`];
+  });
+}
+
+/** What `treeValidation` finds: whether every place in the tree holds parts of its role, and each fault. */
+export interface TreeValidation {
+  readonly formed: boolean;
+  readonly faults: readonly string[];
 }
 
 /**
  * **What is wrong with the tree `config` roots**, each a sentence prefixed with where it is under
- * `at` (`options.0: `): a part's own faults first, then each place it holds parts. What is no
+ * `at` (`options.0: `): a part's own faults first (a key it has no setting for, each setting's
+ * check, `settingFaults`, then its part's), then each place it holds parts. What is no
  * part, a part of another role, or nothing where one is needed is a fault, and the tree is then
  * not `formed`: a part's own faults (`Part.faults`) are read only once every place below it holds
  * parts of its role, so its checks may read them.
  */
-export function treeValidation(parts: PartLookup, config: PartConfig, at: string): { readonly formed: boolean; readonly faults: readonly string[] } {
+export function treeValidation(parts: PartLookup, config: PartConfig, at: string): TreeValidation {
   const where = (fault: string, path = at) => path ? `${path}: ${fault}` : fault;
   const kind = (value: unknown) => `no part of kind ${JSON.stringify((value as { kind?: unknown } | null)?.kind)}`;
   const part = parts.any(config);
   if (!part) return { formed: false, faults: [where(kind(config))] };
   const below: string[] = [];
   let formed = true;
-  for (const { slot, parts: held } of heldBy(part, config)) {
-    const value = slotValue(config, slot), path = at ? `${at}.${slot.key}` : slot.key;
-    if (slot.many && !(value == null && slot.optional) && !Array.isArray(value)) { formed = false; below.push(where(`a list of ${slot.role} parts`, path)); continue; }
-    if (!slot.many && held.length === 0 && !slot.optional) { formed = false; below.push(where(`a ${slot.role} part is needed`, path)); continue; }
-    held.forEach((child, i) => {
-      const here = slot.many ? `${path}.${i}` : path, found = parts.any(child);
-      if (!found) { formed = false; below.push(where(kind(child), here)); }
-      else if (found.role !== slot.role) { formed = false; below.push(where(`a ${found.role} part cannot go where a ${slot.role} part goes`, here)); }
+  for (const { slot, parts: placed } of placesOf(part, config)) {
+    const value = slotValue(config, slot);
+    const path = at ? `${at}.${slot.key}` : slot.key;
+    if (slot.many && !(value == null && slot.optional) && !Array.isArray(value)) {
+      formed = false;
+      below.push(where(`a list of ${slot.role} parts`, path));
+      continue;
+    }
+    if (!slot.many && placed.length === 0 && !slot.optional) {
+      formed = false;
+      below.push(where(`a ${slot.role} part is needed`, path));
+      continue;
+    }
+    placed.forEach((child, i) => {
+      const here = slot.many ? `${path}.${i}` : path;
+      const found = parts.any(child);
+      if (!found) {
+        formed = false;
+        below.push(where(kind(child), here));
+      }
+      else if (found.role !== slot.role) {
+        formed = false;
+        below.push(where(`a ${found.role} part cannot go where a ${slot.role} part goes`, here));
+      }
       else {
         const checked = treeValidation(parts, child as PartConfig, here);
         formed = formed && checked.formed;
@@ -170,8 +248,12 @@ export function treeValidation(parts: PartLookup, config: PartConfig, at: string
       }
     });
   }
-  return { formed, faults: [...unknownSettings(part, config).map((fault) => where(fault)),
-    ...(formed ? part.faults(config, parts).map((fault) => where(fault)) : []), ...below] };
+  const own = [
+    ...unknownSettings(part, config),
+    ...settingFaults(part, config, parts),
+    ...(formed ? part.faults(config, parts) : []),
+  ];
+  return { formed, faults: [...own.map((fault) => where(fault)), ...below] };
 }
 
 /**
@@ -183,11 +265,17 @@ export function treeValidation(parts: PartLookup, config: PartConfig, at: string
  */
 export function fitRefusal(parts: PartLookup, spec: BodySpec, config: PartConfig, at = ""): string | null {
   let refusal: string | null = null;
-  eachPart(parts, config, ({ part, config: one, path, at: below, slot }) => {
-    if (path === null) return "skip";
-    const own = part.fits(spec, one, parts), where = at && below ? `${at}.${below}` : at || below;
-    if (slot?.skills && slot.optional && own !== null) return "skip";
-    if (own !== null) { refusal = where ? `${where}: ${own}` : own; return "stop"; }
+  eachPart(parts, config, (here) => {
+    const { part, config: one, at: below } = here;
+    const holding = holdingOf(here);
+    if (holding === "supplied") return "skip";
+    const own = part.fits(spec, one, parts);
+    const where = at && below ? `${at}.${below}` : at || below;
+    if (holding === "picked" && own !== null) return "skip";
+    if (own !== null) {
+      refusal = where ? `${where}: ${own}` : own;
+      return "stop";
+    }
     return leftOut(parts, part, one, spec) ? "skip" : undefined;
   });
   return refusal;
@@ -196,7 +284,8 @@ export function fitRefusal(parts: PartLookup, spec: BodySpec, config: PartConfig
 /** **The tree `config` roots with every part's `tuning` left out**, a copy: what a person's settings are, and what a link carries. */
 export function withoutTuning<C extends PartConfig>(parts: PartLookup, config: C): C {
   const { tuning: _, ...rest } = config as C & { tuning?: unknown };
-  const part = partOf(parts, config), stripped = (value: unknown): unknown => parts.any(value) ? withoutTuning(parts, value as PartConfig) : value;
+  const part = partOf(parts, config);
+  const stripped = (value: unknown): unknown => parts.any(value) ? withoutTuning(parts, value as PartConfig) : value;
   let out: Record<string, unknown> = rest;
   for (const slot of part.slots) {
     const value = out[slot.key];
@@ -205,7 +294,8 @@ export function withoutTuning<C extends PartConfig>(parts: PartLookup, config: C
   }
   const stripAt = (value: unknown, path: ConfigPath, index: number): unknown => {
     if (!value || typeof value !== "object" || !Object.hasOwn(value, path[index]!)) return value;
-    const key = path[index]!, before = (value as Record<string | number, unknown>)[key];
+    const key = path[index]!;
+    const before = (value as Record<string | number, unknown>)[key];
     const next = index + 1 === path.length ? stripped(before) : stripAt(before, path, index + 1);
     if (next === before) return value;
     return Array.isArray(value) ? value.map((child, i) => i === key ? next : child) : { ...value, [key]: next };
@@ -225,28 +315,38 @@ export function withoutTuning<C extends PartConfig>(parts: PartLookup, config: C
 export function replacedAt<C extends PartConfig>(parts: PartLookup, config: C, path: string, value: unknown): C {
   const steps = path.split(".");
   /** What a step in a config of `part` may be: its slots and stated keys, beside its kind. */
-  const keysOf = (part: Part): string[] => [...new Set([...part.slots.map((slot) => slot.key), ...Object.keys(part.keys ?? {})])].filter((key) => key !== "kind");
+  const keysOf = (part: Part): string[] => {
+    const keys = new Set([...part.slots.map((slot) => slot.key), ...Object.keys(part.keys ?? {})]);
+    return [...keys].filter((key) => key !== "kind");
+  };
   /** What `at`, a config of `part`, holds at `key`: what it says, or where it holds nothing what its part runs there (`emptyRuns`). */
-  const heldAt = (part: Part | null, at: PartConfig & Record<string, unknown>, key: string): unknown => {
+  const placedAt = (part: Part | null, at: PartConfig & Record<string, unknown>, key: string): unknown => {
     const slot = part?.slots.find((one) => one.key === key);
     if (at[key] != null || !slot) return at[key];
     const runs = emptyRuns(parts, part!, at, slot);
     return slot.many ? runs : runs[0];
   };
   const walk = (at: unknown, k: number, holder: string): unknown => {
-    const step = steps[k]!, last = k === steps.length - 1;
+    const step = steps[k]!;
+    const last = k === steps.length - 1;
     if (Array.isArray(at)) {
       const i = /^\d+$/.test(step) ? Number(step) : at.findIndex((one) => one?.name === step || one?.kind === step);
-      if (i < 0 || i >= at.length) throw new Error(`${holder} has no entry ${step}: ${at.map((one, j) => one?.name ?? one?.kind ?? j).join(", ")}`);
+      if (i < 0 || i >= at.length) {
+        const entries = at.map((one, j) => one?.name ?? one?.kind ?? j).join(", ");
+        throw new Error(`${holder} has no entry ${step}: ${entries}`);
+      }
       const copy = [...at];
       if (last && value === null) copy.splice(i, 1);
       else copy[i] = last ? value : walk(at[i], k + 1, `${holder}.${step}`);
       return copy;
     }
     if (typeof at !== "object" || at === null) throw new Error(`${holder} holds nothing to read ${step} in`);
-    const part = parts.any(at), open = part ? keysOf(part) : Object.keys(at);
+    const part = parts.any(at);
+    const open = part ? keysOf(part) : Object.keys(at);
     if (!open.includes(step)) throw new Error(`${holder} has no slot or setting ${step}: ${open.join(", ")}`);
-    return { ...at, [step]: last ? value : walk(heldAt(part ?? null, at as PartConfig & Record<string, unknown>, step), k + 1, `${holder}.${step}`) };
+    if (last) return { ...at, [step]: value };
+    const below = placedAt(part ?? null, at as PartConfig & Record<string, unknown>, step);
+    return { ...at, [step]: walk(below, k + 1, `${holder}.${step}`) };
   };
   return walk(config, 0, config.kind) as C;
 }

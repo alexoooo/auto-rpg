@@ -10,7 +10,10 @@ import type { SupportGoal } from "../../control/supported-motor.ts";
 import type { MusclePush } from "../../control/motor.ts";
 import type { BodyControl } from "../../core/bodies/body-control.ts";
 
-/** The gaits' legs of any registered kind (`GAIT_PARTS`), as a lookup finds them (`legsOf`, `filled.ts`): how Move makes the gaits it chooses among. */
+/**
+ * The gaits' legs of any registered kind (`GAIT_PARTS`), as a lookup finds them (`legsOf`,
+ * `filled.ts`): how Move makes the gaits it chooses among.
+ */
 export interface Legs {
   make(body: Body, config: PartConfig): Locomotion;
   /** The lookup the legs were made with, for the parts their config names (Move's rules). */
@@ -29,7 +32,11 @@ export interface LocomotionPart<C extends PartConfig = PartConfig> extends Part<
   /** The legs' skill of `config` for `body`; `legs` makes its gaits' legs. */
   make(body: Body, config: C, legs: Legs): Locomotion;
   /** The gaits legs of `config` go by, by name (`LegsGoal.gait`), which a walk names; none for legs that go by no gait by name. */
-  gaits?(config: C, spec: BodySpec, parts: PartLookup): readonly { readonly name: GaitName; readonly label: string; readonly legs: PartConfig }[];
+  gaits?(
+    config: C,
+    spec: BodySpec,
+    parts: PartLookup,
+  ): readonly { readonly name: GaitName; readonly label: string; readonly legs: PartConfig }[];
 }
 
 /**
@@ -114,7 +121,7 @@ export interface Locomotion extends Skill {
   /**
    * Whether it goes only along its heading, turning onto a way asked off it rather than walking
    * across it, as a run does: what it holds a way is then its envelope's along the heading
-   * (`heldWay`). Absent or false, the way across as asked.
+   * (`gaitPace`). Absent or false, the way across as asked.
    */
   readonly turnsOnto?: boolean;
   /** Whether the feet have been placed at the footing last asked; absent, legs that place no feet. */
@@ -146,7 +153,15 @@ export interface Locomotion extends Skill {
 export type LegsDrive =
   | { readonly kind: "stance"; readonly goal: StanceGoal | null }
   | { readonly kind: "support"; readonly goal: SupportGoal | null }
-  | { readonly kind: "drive"; readonly posture: Pose; readonly pushes: readonly MusclePush[]; readonly held?: number; readonly assist?: BodyControl["assist"]; readonly configurations?: BodyCommand["configurations"]; readonly paths?: BodyCommand["paths"] };
+  | {
+    readonly kind: "drive";
+    readonly posture: Pose;
+    readonly pushes: readonly MusclePush[];
+    readonly held?: number;
+    readonly assist?: BodyControl["assist"];
+    readonly configurations?: BodyCommand["configurations"];
+    readonly paths?: BodyCommand["paths"];
+  };
 
 /**
  * **How a gait stops from the speeds of one stretch** (`Locomotion.stops`): up to `below` m/s

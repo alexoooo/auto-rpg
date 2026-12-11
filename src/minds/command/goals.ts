@@ -34,7 +34,7 @@ export function lyingSince(since: Record<string, number>, view: TeamView): void 
 export const worthFighting = (foe: SensedBody, since: Readonly<Record<string, number>>, time: number): boolean =>
   foe.fighting && !(foe.down && time - (since[foe.id] ?? time) >= PASS_OVER_DOWN);
 
-/** The room a goal is given beyond a body's footprint, m: about what a club held at its side reaches out. */
+/** The room a goal is given beyond a body's footprint, m: about what a club carried at its side reaches out. */
 const ROOM = 0.4;
 
 /**
@@ -53,7 +53,8 @@ export function roomy(level: TeamLevel, goal: GroundPoint | null, radius: number
 
 /** The unit step on the ground from `from` toward `to`. */
 export const direction = (from: GroundPoint, to: GroundPoint): GroundPoint => {
-  const d = Math.max(0.001, distance(from, to)); return { x: (to.x - from.x) / d, z: (to.z - from.z) / d };
+  const d = Math.max(0.001, distance(from, to));
+  return { x: (to.x - from.x) / d, z: (to.z - from.z) / d };
 };
 
 /** A sensed opponent is approached to a band; no request routes through its centre. */
@@ -78,9 +79,16 @@ function placeOf(view: TeamView, id: string): GroundPoint | null {
 }
 
 /** The door a member is on its way to open, for which request (as JSON), and where it stands to open it. */
-export interface Opening { readonly door: number; readonly point: GroundPoint; readonly request: string }
+export interface Opening {
+  readonly door: number;
+  readonly point: GroundPoint;
+  readonly request: string
+}
 
-/** What a member remembers of its way through doors: the door it is opening, and, where it walks a drawn route, its order and how far along it has come. */
+/**
+ * What a member remembers of its way through doors: the door it is opening, and, where it walks a
+ * drawn route, its order and how far along it has come.
+ */
 interface DoorMemory {
   opening: Opening | null;
   routeStart?: number;
@@ -92,8 +100,13 @@ interface DoorMemory {
  * the place before that door: the door opens as a body comes near it, and the request resumes. A
  * drawn route resumes from the point the door was met on the way to.
  */
-export function throughDoors(memory: DoorMemory, member: MemberView, request: MovementRequest | null, view: TeamView, level: TeamLevel): MovementRequest | null {
-  if (!request || request.kind === "direct") { memory.opening = null; return request; }
+export function throughDoors(
+  memory: DoorMemory, member: MemberView, request: MovementRequest | null, view: TeamView, level: TeamLevel,
+): MovementRequest | null {
+  if (!request || request.kind === "direct") {
+    memory.opening = null;
+    return request;
+  }
   const key = JSON.stringify(request);
   if (memory.opening) {
     if (memory.opening.request !== key || level.open(memory.opening.door)) memory.opening = null;

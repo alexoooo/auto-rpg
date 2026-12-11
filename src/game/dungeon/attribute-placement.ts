@@ -2,7 +2,12 @@ import type { Refused } from "../../core/refusal.ts";
 import { distance, findPath, walkable, type DungeonMap, type Point } from "./map.ts";
 
 /** Fit a configured encounter near its authored spawn, retaining its room and reachable floor. */
-export function configuredSpawn(map: DungeonMap, desired: Point, radius: number, taken: readonly (Point & { radius: number })[]): Point | Refused {
+export function configuredSpawn(
+  map: DungeonMap,
+  desired: Point,
+  radius: number,
+  taken: readonly (Point & { radius: number })[],
+): Point | Refused {
   const room = map.rooms.find(r => desired.x >= r.min.x && desired.x <= r.max.x && desired.z >= r.min.z && desired.z <= r.max.z);
   const fits = (p: Point) => walkable(map, p, radius, true) && taken.every(other => distance(p, other) >= radius + other.radius)
     && findPath(map, map.start, p, radius).length > 0;

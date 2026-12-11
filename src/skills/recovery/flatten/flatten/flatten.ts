@@ -15,7 +15,9 @@ const LAYING = deepFreeze({ within: .35, top: 2, activation: .35 });
 
 /** Repositioning proves anatomical arm clearance independently of filtered self-contacts. */
 export function flatten(own: OwnBody, _view: BodyView): TechniqueRun {
-  const drive = poseDrive(own.muscles), clear = armClearance(own.built), clock = phaseClock();
+  const drive = poseDrive(own.muscles);
+  const clear = armClearance(own.built);
+  const clock = phaseClock();
   const trunk = trunkOf(own.spec);
   const state = { ended: null as TechniqueEnd | null, clock: clock.state };
   const reached = (g: GroundReading, to: Position) => (to === "front" || to === "back") && g.lie === to
@@ -24,7 +26,10 @@ export function flatten(own: OwnBody, _view: BodyView): TechniqueRun {
     state, phase: "flatten", yields: true,
     admits: g => g.height < .8 && g.spin < 8,
     reached,
-    begin() { state.ended = null; clock.reset(); },
+    begin() {
+      state.ended = null;
+      clock.reset();
+    },
     end() { state.ended = "interrupted"; },
     step(g, _senses, control, dt) {
       if (state.ended) return state.ended;

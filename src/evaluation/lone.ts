@@ -1,5 +1,5 @@
 import { isRefused, type Refused } from "../core/refusal.ts";
-import { constructionScope } from "../core/construction.ts";
+import { scopedAsync } from "../core/construction.ts";
 /**
  * **A lone body as a case**: one character under one mind, standing at the open stage's centre with
  * the arena's solids and no one else, for its reader to read: what a mind does alone (stands, walks
@@ -12,19 +12,19 @@ import { addArenaSolids } from "../game/arena/solids.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
 import { enlist, type Combatant } from "../game/combatant.ts";
 import { loadEngine } from "../core/physics/engines.ts";
-import { EMPTY_LOADOUT, type Loadout } from "../core/bodies/items/held.ts";
+import { EMPTY_LOADOUT, type Loadout } from "../core/bodies/items/carried.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import type { Orders } from "../minds/orders.ts";
 import { cos, sin } from "../core/math/real.ts";
-import { createSenses } from "../core/world/senses.ts";
+import { createSenses, type SensesHub } from "../core/world/senses.ts";
 import { modelHoldingChecked, type BodyModel } from "../core/bodies/models.ts";
 import type { SkillChoices } from "../core/bodies/spec/body.ts";
 import { rulebook } from "../combat/rulebook.ts";
-import { createWorld, type World } from "../core/world/world.ts";
+import { createWorld, loadWorld, type World, type WorldSave } from "../core/world/world.ts";
 import type { CaseWorld, WorldKind } from "./evaluation.ts";
 import { labGusts, startWind } from "../game/lab/wind.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
-import { saveState, loadState, type Saved } from "../core/state.ts";
+import { type GameContext, perContext } from "../game/context.ts";
+import { saveState } from "../core/state.ts";
 
 /**
  * A cue of a lone body's script, `at` s into the case: the orders it is given from then on (none
@@ -68,8 +68,8 @@ export interface BuiltLone {
   readonly world: World;
   readonly state: object;
   readonly body: Combatant;
-  /** Refresh perception and body views after the world's physics and state are restored. */
-  loaded(): void;
+  /** The world's senses hub, which a load shows again (`loadWorld`). */
+  readonly senses: SensesHub;
   dispose(): void;
 }
 
@@ -81,28 +81,52 @@ export const createLone = perContext((context: GameContext) => {
    * played: each cue's orders from the step it falls on, and its
    * shove before that step; at `hz` steps a second where given (a confirmation's finer rate), else the game's.
    */
-  async function buildLone(lone: LoneCase, engine: CaseWorld["engine"], { hz }: { readonly hz?: number } = {}): Promise<BuiltLone | Refused> {
+  async function buildLone(
+    lone: LoneCase,
+    engine: CaseWorld["engine"],
+    { hz }: { readonly hz?: number } = {},
+  ): Promise<BuiltLone | Refused> {
     if (lone.heading !== undefined && !Number.isFinite(lone.heading)) return { refused: "a lone body's heading must be finite" };
-    if (lone.floorSize !== undefined && (!Number.isFinite(lone.floorSize) || lone.floorSize <= 0)) return { refused: "an open floor needs a finite positive side" };
+    if (lone.floorSize !== undefined && (!Number.isFinite(lone.floorSize) || lone.floorSize <= 0)) {
+      return { refused: "an open floor needs a finite positive side" };
+    }
     const spec = modelHoldingChecked(lone.model, lone.loadout ?? EMPTY_LOADOUT, lone.character, lone.skills);
     if (isRefused(spec)) return spec;
-    if ((lone.script ?? []).some(cue => cue.shove) && !spec.segments.some(segment => segment.name === "middleTrunk")) return { refused: "a shove needs a middle trunk" };
-    const scope = constructionScope(); let complete = false;
-    try {
+    if ((lone.script ?? []).some(cue => cue.shove) && !spec.segments.some(segment => segment.name === "middleTrunk")) {
+      return { refused: "a shove needs a middle trunk" };
+    }
+    return scopedAsync(async (scope) => {
       const world = scope.own(createWorld(await loadEngine(engine), hz === undefined ? {} : { hz }));
       if (lone.floorSize === undefined) addArenaSolids(world.physics);
       else world.physics.addFixedBox([0, -0.5, 0], [lone.floorSize, 1, lone.floorSize]);
-      const cues = [...(lone.script ?? [])].map((cue) => ({ ...cue, step: Math.round(cue.at * world.hz) })).sort((a, b) => a.step - b.step);
+      const cues = [...(lone.script ?? [])].map((cue) => ({ ...cue, step: Math.round(cue.at * world.hz) }))
+        .sort((a, b) => a.step - b.step);
       const state = { orders: null as Orders | null, next: 0, steps: 0 };
       const senses = scope.own(createSenses(world));
-      const body = enlist(world, { id: "lone", side: "lone", name: "lone", spec, rules: rulebook("arena"),
-        mind: lone.mind, catalog: GAME, at: [0, 0, 0], ...(lone.heading !== undefined ? { heading: lone.heading } : {}), senses, out: () => false, orders: () => state.orders, ...(lone.steadiness !== undefined ? { steadiness: lone.steadiness } : {}),
-        ...(lone.seed !== undefined ? { seed: lone.seed } : {}) });
-      scope.own(body.body); scope.own(body.built);
+      const body = enlist(world, {
+        id: "lone",
+        side: "lone",
+        name: "lone",
+        spec,
+        rules: rulebook("arena"),
+        mind: lone.mind,
+        catalog: GAME,
+        at: [0, 0, 0],
+        ...(lone.heading !== undefined ? { heading: lone.heading } : {}),
+        senses,
+        out: () => false,
+        orders: () => state.orders,
+        ...(lone.steadiness !== undefined ? { steadiness: lone.steadiness } : {}),
+        ...(lone.seed !== undefined ? { seed: lone.seed } : {}),
+      });
+      scope.own(body.body);
+      scope.own(body.built);
       const wind = lone.gusts ? startWind(body.built, world, labGusts(lone.model), lone.seed ?? 1) : null;
       if (isRefused(wind)) return wind;
       scope.own(wind);
-      const trunk = body.built.segments.get("middleTrunk"), point = new Vector3(), impulse = new Vector3();
+      const trunk = body.built.segments.get("middleTrunk");
+      const point = new Vector3();
+      const impulse = new Vector3();
       // First in every step: the cues that fall on it, before the mind reads its orders.
       world.sense(() => {
         for (; state.next < cues.length && cues[state.next]!.step <= state.steps; state.next++) {
@@ -110,17 +134,30 @@ export const createLone = perContext((context: GameContext) => {
           if (cue.orders !== undefined) state.orders = cue.orders;
           if (cue.shove) {
             if (!trunk) throw new Error("a shove needs a middle trunk");
-            const way = cue.shove.degrees * Math.PI / 180, pose = trunk.body.pose, centre = trunk.body.massProperties.centre;
+            const way = cue.shove.degrees * Math.PI / 180;
+            const pose = trunk.body.pose;
+            const centre = trunk.body.massProperties.centre;
             point.set(centre[0], centre[1], centre[2]).applyRotationQuaternionToRef(pose.rotation, point).addInPlace(pose.position);
             trunk.body.applyImpulse(impulse.set(cue.shove.impulse * sin(way), 0, cue.shove.impulse * cos(way)), point);
           }
         }
         state.steps++;
       });
-      complete = true;
-      return { world, body, state: { world: world.state, script: state, body: body.body.state, mind: body.minded.state, senses: senses.state, wind: wind?.state ?? null },
-        loaded() { senses.show(); world.loaded(); }, dispose: scope.dispose };
-    } finally { if (!complete) scope.dispose(); }
+      return {
+        world,
+        body,
+        state: {
+          world: world.state,
+          script: state,
+          body: body.body.state,
+          mind: body.minded.state,
+          senses: senses.state,
+          wind: wind?.state ?? null,
+        },
+        senses,
+        dispose: scope.dispose,
+      };
+    });
   }
 
   /** The lone-body world kind: built by `buildLone`, its one body traced, played by the world's clock. */
@@ -130,13 +167,8 @@ export const createLone = perContext((context: GameContext) => {
     traced: (built) => [built.body.built],
     clock: (built) => built.world.time,
     hosted: (built) => [built.body.minded],
-    save: built => ({ physics: built.world.physics.save(), state: saveState(built.state) }),
-    load: (built, saved) => {
-      const snapshot = saved as { readonly physics: ReturnType<World["physics"]["save"]>; readonly state: Saved };
-      built.world.physics.load(snapshot.physics);
-      loadState(built.state, snapshot.state);
-      built.loaded();
-    },
+    save: (built): WorldSave => ({ physics: built.world.physics.save(), state: saveState(built.state) }),
+    load: (built, saved) => loadWorld(built.world, saved as WorldSave, { root: built.state, senses: built.senses, kept: [] }),
   };
 
   return { LONE_WORLD };

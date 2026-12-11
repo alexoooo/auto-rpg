@@ -28,32 +28,38 @@ interface LabCameraRig {
 
 export function labCameraRig(camera: ArcRotateCamera): LabCameraRig {
   const free = { x: camera.angularSensibilityX, y: camera.angularSensibilityY, pan: camera.panningSensibility };
-  let mode: CameraMode = "free", projection: Projection = "orthographic";
+  let mode: CameraMode = "free";
+  let projection: Projection = "orthographic";
   const angles = { azimuth: -Math.PI / 2 - camera.alpha, pitch: Math.PI / 2 - camera.beta, facing: { x: 0, z: 1 } };
   const target = new Vector3();
   return {
     choose(to, drawn) {
       mode = to;
       projection = drawn;
-      // Held, the pointer neither turns nor pans; the wheel still zooms.
-      const held = mode !== "free";
-      camera.angularSensibilityX = held ? Infinity : free.x;
-      camera.angularSensibilityY = held ? Infinity : free.y;
-      camera.panningSensibility = held ? 0 : free.pan;
+      // Fixed, the pointer neither turns nor pans; the wheel still zooms.
+      const fixed = mode !== "free";
+      camera.angularSensibilityX = fixed ? Infinity : free.x;
+      camera.angularSensibilityY = fixed ? Infinity : free.y;
+      camera.panningSensibility = fixed ? 0 : free.pan;
     },
     follow(position, rotation, rest, dt, aspect) {
       target.set(position.x, VIEW_CAMERA.lookHeight, position.z);
       camera.target = Vector3.Lerp(camera.target, target, VIEW_CAMERA.follow);
       if (mode !== "free") {
-        angles.azimuth = -Math.PI / 2 - camera.alpha; angles.pitch = Math.PI / 2 - camera.beta;
+        angles.azimuth = -Math.PI / 2 - camera.alpha;
+        angles.pitch = Math.PI / 2 - camera.beta;
         followCameraAngles(mode, angles, { rotation, rest }, dt);
-        camera.alpha = -Math.PI / 2 - angles.azimuth; camera.beta = Math.PI / 2 - angles.pitch;
+        camera.alpha = -Math.PI / 2 - angles.azimuth;
+        camera.beta = Math.PI / 2 - angles.pitch;
       }
       const flat = mode === "isometric" && projection === "orthographic";
       camera.mode = flat ? Camera.ORTHOGRAPHIC_CAMERA : Camera.PERSPECTIVE_CAMERA;
       if (flat) {
         const e = orthoExtents(camera.radius, camera.fov, aspect);
-        camera.orthoTop = e.top; camera.orthoBottom = e.bottom; camera.orthoLeft = e.left; camera.orthoRight = e.right;
+        camera.orthoTop = e.top;
+        camera.orthoBottom = e.bottom;
+        camera.orthoLeft = e.left;
+        camera.orthoRight = e.right;
       }
     },
   };

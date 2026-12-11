@@ -1,7 +1,7 @@
 import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
-import { runAttributes } from "./run-attributes.ts";
-import { runLoadouts } from "./run-loadouts.ts";
-import { runMinds } from "./run-minds.ts";
+import { runAttributes, type RunAttributes } from "./run-attributes.ts";
+import { runLoadouts, type RunLoadouts } from "./run-loadouts.ts";
+import { runMinds, type RunMinds } from "./run-minds.ts";
 import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/kind.ts";
@@ -36,44 +36,86 @@ export function usesReferenceLook(scenario: DungeonScenario): boolean {
   }
 }
 
+/** The Dungeon's start panel: what a person chose before the run (`dungeonSetup`). */
+export interface DungeonSetup {
+  readonly heroChoices: HTMLElement;
+  readonly seedInput: HTMLInputElement;
+  /** The value of the input checked in `group`. */
+  choice(group: HTMLElement): string;
+  readonly attributePanel: RunAttributes;
+  readonly loadoutPanel: RunLoadouts;
+  readonly mindPanel: RunMinds;
+  readonly scenario: HTMLFieldSetElement;
+  readonly quality: HTMLSelectElement;
+  readonly partyCommander: HTMLSelectElement;
+  readonly enemyCommander: HTMLSelectElement;
+  /** `url` with each side's Commander, and none where it is the default (the picker's first). */
+  writeCommanders(url: URL): void;
+  /** The name a hero of `model` goes by. */
+  heroLabel(model: BodyModel): string;
+  /** The companions the hero takes, by model. */
+  readonly selectedCompanions: BodyModel[];
+}
+
 /** The Dungeon's setup owns its choices without constructing a renderer or world. */
-function dungeonSetup(context: ScreenContext) {
+function dungeonSetup(context: ScreenContext): DungeonSetup {
   const location = context.address;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
-  const heroChoices = need("hero-choices"), seedInput = need<HTMLInputElement>("seed");
+  const heroChoices = need("hero-choices");
+  const seedInput = need<HTMLInputElement>("seed");
   const companionCount = need<HTMLFieldSetElement>("companions");
   const choice = (group: HTMLElement): string => group.querySelector<HTMLInputElement>("input:checked")!.value;
   const setupQuery = new URLSearchParams(location.search);
   const linkedSeed = setupQuery.get("seed");
   seedInput.value = linkedSeed !== null && isSeedText(linkedSeed) ? linkedSeed : String(randomSeed());
-  /** The heroes a person can lead, in the order companions are drawn from: each is a body, and each carries what its model holds (`ModelInfo.held`). */
-  const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [{ model: "man", label: modelLabel("man") }, { model: "woman", label: modelLabel("woman") }];
+  /**
+   * The heroes a person can lead, in the order companions are drawn from: each is a body, and each
+   * carries what its model holds (`modelInfo`'s `carried`).
+   */
+  const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [
+    { model: "man", label: modelLabel("man") },
+    { model: "woman", label: modelLabel("woman") },
+  ];
   /** The companions for a hero: the next heroes on the list after the hero's own, in turn. */
   const companionModels = (hero: BodyModel, count: number): BodyModel[] => {
     const at = Math.max(0, HEROES.findIndex(h => h.model === hero));
     return Array.from({ length: count }, (_, i) => HEROES[(at + 1 + i) % HEROES.length].model);
   };
   for (const hero of HEROES) {
-    const label = document.createElement("label"), input = document.createElement("input"), name = document.createElement("span");
-    input.type = "radio"; input.name = "hero"; input.value = hero.model; input.checked = hero.model === (setupQuery.get("hero") ?? "man");
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const name = document.createElement("span");
+    input.type = "radio";
+    input.name = "hero";
+    input.value = hero.model;
+    input.checked = hero.model === (setupQuery.get("hero") ?? "man");
     name.textContent = hero.label;
     label.append(input, name);
     const art = characterNamed(modelCharacter(hero.model)).portrait;
     if (art) {
       const portrait = document.createElement("img");
       portrait.src = publicAssetUrl(art);
-      portrait.alt = ""; portrait.width = 512; portrait.height = 768; portrait.decoding = "async";
+      portrait.alt = "";
+      portrait.width = 512;
+      portrait.height = 768;
+      portrait.decoding = "async";
       label.append(portrait);
     }
     heroChoices.append(label);
   }
   const heroLabel = (model: BodyModel) => HEROES.find(h => h.model === model)?.label ?? model;
-  if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;
-  const linkedCompanions = (setupQuery.get("companions") ?? "").split(",").filter((value): value is BodyModel => HEROES.some(h => h.model === value)).slice(0, MOST_COMPANIONS);
+  if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) {
+    heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;
+  }
+  const linkedCompanions = (setupQuery.get("companions") ?? "")
+    .split(",")
+    .filter((value): value is BodyModel => HEROES.some(h => h.model === value))
+    .slice(0, MOST_COMPANIONS);
   companionCount.querySelector<HTMLInputElement>(`input[value="${linkedCompanions.length}"]`)!.checked = true;
   let selectedCompanions = linkedCompanions;
   const attributeHolder = document.createElement("div");
-  attributeHolder.id = "party-attributes"; need("party-minds").before(attributeHolder);
+  attributeHolder.id = "party-attributes";
+  need("party-minds").before(attributeHolder);
   const attributePanel = runAttributes(attributeHolder, location.search);
   const loadoutPanel = runLoadouts(need("party-loadout-list"), location.search);
   /** The party's rows made again: its companions drawn anew for the hero and their count, or the roster kept. */
@@ -90,7 +132,8 @@ function dungeonSetup(context: ScreenContext) {
   const mindPanel = runMinds(need("party-mind-list"), [...HEROES.map(h => ({ side: "party" as const, model: h.model })),
     ...ENCOUNTER_MODELS.map((model) => ({ side: "enemy" as const, model }))], location.search);
 
-  const scenario = need<HTMLFieldSetElement>("dungeon-scene"), quality = need<HTMLSelectElement>("dungeon-quality");
+  const scenario = need<HTMLFieldSetElement>("dungeon-scene");
+  const quality = need<HTMLSelectElement>("dungeon-quality");
   const requestedScene = new URLSearchParams(location.search).get("scene");
   const initialScene = requestedScene === "reference" || requestedScene === "random-crypt" ? requestedScene : "generated";
   scenario.querySelector<HTMLInputElement>(`input[value="${initialScene}"]`)!.checked = true;
@@ -103,15 +146,20 @@ function dungeonSetup(context: ScreenContext) {
   chooseScenario();
   // Each side's Commander, offered from every one that leads that side (`COMMANDERS`, `CommanderEntry.sides`), by kind as the
   // address carries it (`?party=`, `?enemies=`): the first offered unless it names another, and a kind it cannot take is said.
-  const partyCommander = need<HTMLSelectElement>("party-commander"), enemyCommander = need<HTMLSelectElement>("enemy-commander");
+  const partyCommander = need<HTMLSelectElement>("party-commander");
+  const enemyCommander = need<HTMLSelectElement>("enemy-commander");
   const unknownCommanders: string[] = [];
   for (const [select, key, side] of [[partyCommander, "party", "party"], [enemyCommander, "enemies", "enemies"]] as const) {
     select.replaceChildren(...Object.entries(COMMANDERS).filter(([, entry]) => (entry as CommanderEntry).sides.includes(side))
       .map(([kind, entry]) => Object.assign(document.createElement("option"), { value: kind, textContent: entry.label })));
     const kind = setupQuery.get(key);
     if (kind === null) continue;
-    if ([...select.options].some((option) => option.value === kind)) select.value = kind;
-    else unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${select.selectedOptions[0]?.textContent ?? "none"} does.`);
+    if ([...select.options].some((option) => option.value === kind)) {
+      select.value = kind;
+      continue;
+    }
+    const leader = select.selectedOptions[0]?.textContent ?? "none";
+    unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${leader} does.`);
   }
   if (unknownCommanders.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unknownCommanders.join(" ") });
   /** `url` with each side's Commander, and none where it is the default (the picker's first). */
@@ -140,18 +188,22 @@ function dungeonSetup(context: ScreenContext) {
     get selectedCompanions() { return selectedCompanions; } };
 }
 
-export type DungeonSetup = ReturnType<typeof dungeonSetup>;
-
 /** The 3D runtime is acquired on Start and kept for this screen's retries. */
 export function bootDungeonSetup(context: ScreenContext): void {
   const setup = dungeonSetup(context);
   const start = find<HTMLButtonElement>("start", context.root);
-  let play: (() => void) | null = null, loading = false;
-  start.disabled = false; start.textContent = "Start";
+  let play: (() => void) | null = null;
+  let loading = false;
+  start.disabled = false;
+  start.textContent = "Start";
   start.addEventListener("click", async () => {
     if (loading) return;
-    if (play) { play(); return; }
-    loading = true; start.disabled = true;
+    if (play) {
+      play();
+      return;
+    }
+    loading = true;
+    start.disabled = true;
     try {
       play = await context.loading("Preparing your expedition", async () => {
         const { bootDungeon } = await import("./main.ts");
@@ -163,7 +215,8 @@ export function bootDungeonSetup(context: ScreenContext): void {
     } catch (error) {
       if (context.signal.aborted) return;
       const note = find("setup-error", context.root);
-      note.hidden = false; note.textContent = String(error);
+      note.hidden = false;
+      note.textContent = String(error);
       console.error(error);
     } finally {
       loading = false;

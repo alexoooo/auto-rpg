@@ -15,10 +15,13 @@ import type { PlayerLead } from "../../../game/player-input.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type RunStatus } from "../../../game/dungeon/run.ts";
 import type { DungeonSurfaces } from "./stone.ts";
-import { buildDungeonWorld } from "./world.ts";
-import { damageFlashes } from "../render/damage-flashes.ts";
+import { buildDungeonWorld, type DungeonWorld } from "./world.ts";
+import { damageFlashes, type DamageFlashes } from "../render/damage-flashes.ts";
 
-/** A body of a run as its page draws it: who it is, its spec and mind as the worker built it, its puppet once built, and the latest news of it. */
+/**
+ * A body of a run as its page draws it: who it is, its spec and mind as the worker built it, its
+ * puppet once built, and the latest news of it.
+ */
 export interface ViewActor {
   readonly id: string;
   readonly name: string;
@@ -58,7 +61,7 @@ const unbuilt = (frame: Float64Array, offset: number): boolean => {
 export class RunView {
   readonly map: DungeonMap;
   /** The level drawn: its floor, walls and doors, with no colliders. */
-  readonly level: ReturnType<typeof buildDungeonWorld>;
+  readonly level: DungeonWorld;
   readonly actors: ViewActor[];
   readonly hero: ViewActor;
   /** The bodies one person orders: the hero first, then the companions. */
@@ -94,7 +97,7 @@ export class RunView {
   private readonly scene: Scene;
   private readonly built: (actor: ViewActor) => void;
   private readonly heard: (cue: SoundCue) => void;
-  private readonly flashes: ReturnType<typeof damageFlashes>;
+  private readonly flashes: DamageFlashes;
 
   /**
    * The run `link` steps, on `map` drawn with `visuals`, its bodies' specs from `specs` (`PreparedDungeonCharacters.specs`) and
@@ -106,7 +109,10 @@ export class RunView {
     readonly mind: (card: CryptCard) => MindConfig; readonly lead: PlayerLead; readonly toward: Point;
     readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
   }) {
-    this.scene = scene; this.link = link; this.built = options.built; this.heard = options.heard;
+    this.scene = scene;
+    this.link = link;
+    this.built = options.built;
+    this.heard = options.heard;
     this.flashes = damageFlashes(scene);
     this.map = options.map;
     this.level = buildDungeonWorld(scene, this.map, options.visuals);
@@ -117,7 +123,19 @@ export class RunView {
       const actor: ViewActor = {
         id: card.id, name: actorName(card.model), model: card.model, side: card.side,
         spec: options.specs.get(card.id)!, mind: options.mind(card), offset: link.offsets[k]!,
-        news: { id: card.id, built: false, alive: true, limp: false, held: false, vitality: 1, feet: { x: 0, z: 0 }, target: null, task: "", forced: false, route: null },
+        news: {
+          id: card.id,
+          built: false,
+          alive: true,
+          limp: false,
+          fixed: false,
+          vitality: 1,
+          feet: { x: 0, z: 0 },
+          target: null,
+          task: "",
+          forced: false,
+          route: null,
+        },
         puppet: null, centre: new Vector3(), meshes: [],
         get alive() { return this.news.alive; }, get vitality() { return this.news.vitality; },
         feet() { return this.puppet && !this.news.limp ? { x: this.centre.x, z: this.centre.z } : this.news.feet; },
@@ -132,7 +150,10 @@ export class RunView {
       this.flashes.add(news.hits ?? []);
       if (news.crypt) this.hear(news.crypt);
     },
-      fault: (message) => { this.fault = message; console.error(`The crypt's world failed: ${message}`); } });
+      fault: (message) => {
+        this.fault = message;
+        console.error(`The crypt's world failed: ${message}`);
+      } });
   }
 
   /** The party member the camera follows: the hero while it stands, then the first companion that does. */
@@ -147,7 +168,10 @@ export class RunView {
   /** Take the run's news: the bodies built since are drawn, each as its puppet is made. */
   private hear(news: CryptNews): void {
     if (this.disposed) return;
-    this.clock = news.clock; this.status = news.status; this.notice = news.notice; this.leaderId = news.leader;
+    this.clock = news.clock;
+    this.status = news.status;
+    this.notice = news.notice;
+    this.leaderId = news.leader;
     this.selected = new Set(news.selected);
     for (const cell of news.explored) this.explored.add(cell);
     if (news.visible) this.visible = new Set(news.visible);
@@ -160,7 +184,10 @@ export class RunView {
       actor.news = said;
       if (!said.built || actor.puppet) return;
       const puppet = actor.puppet = puppetBody(actor.spec, this.scene);
-      if ([...puppet.segments.keys()].join() !== this.link.roster[k]!.segments.join()) throw new Error(`the page draws ${actor.id} with other segments than its world built`);
+      const drawn = [...puppet.segments.keys()].join();
+      if (drawn !== this.link.roster[k]!.segments.join()) {
+        throw new Error(`the page draws ${actor.id} with other segments than its world built`);
+      }
       const newest = this.link.newest;
       posePuppet(puppet, actor.offset, { from: newest, to: newest, share: 1 });
       bodyBetween(actor.offset, { from: newest, to: newest, share: 1 }, actor.centre);
@@ -191,7 +218,7 @@ export class RunView {
   /** The frames to draw between at `now`, ms on `performance.now()`'s clock (`WorldLink.between`). */
   between(now: number): Between { return this.link.between(now); }
 
-  /** Since the last call, the steps the worker has sent, its time for them, ms, and the steps drawn (`WorldLink.received`). */
+  /** The steps the worker has sent since the last call, its time for them, ms, and the steps drawn (`WorldLink.received`). */
   received(): ReturnType<WorldLink["received"]> { return this.link.received(); }
 
   /** How fast the world plays: world seconds a real second, 1 in real time. */
@@ -203,7 +230,10 @@ export class RunView {
    */
   select(ids: readonly string[] | null): void {
     this.send();
-    this.selected = new Set(ids === null ? this.party.map((member) => member.id) : ids.filter((id) => this.party.some((member) => member.id === id)));
+    const chosen = ids === null
+      ? this.party.map((member) => member.id)
+      : ids.filter((id) => this.party.some((member) => member.id === id));
+    this.selected = new Set(chosen);
     this.link.input({ kind: "select", ids });
   }
 
@@ -222,8 +252,12 @@ export class RunView {
 
   /** Send the lead when it changes. */
   send(): void {
-    const lead = this.lead, text = JSON.stringify(lead);
-    if (text !== this.sentLead) { this.sentLead = text; this.link.input({ kind: "lead", lead }); }
+    const lead = this.lead;
+    const text = JSON.stringify(lead);
+    if (text !== this.sentLead) {
+      this.sentLead = text;
+      this.link.input({ kind: "lead", lead });
+    }
   }
 
   /** The fog from what the party sees and has seen, and each body shown where the party sees it. */

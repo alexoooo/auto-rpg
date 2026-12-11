@@ -17,7 +17,8 @@ export class CryptWeathering extends MaterialPluginBase {
         soil=vec3(${soil.join(',')});strength=${strength.toFixed(2)};
         traffic=1.0-smoothstep(0.5,1.8,min(abs(p.x-${r.centre.x.toFixed(1)}),abs(p.y-${r.centre.z.toFixed(1)})));
       }`;
-    }).join('\n');this._enable(true);
+    }).join('\n');
+    this._enable(true);
   }
   override getClassName(){return "CryptWeathering";}
   override getCustomCode(shaderType: string){return shaderType==='fragment'?{

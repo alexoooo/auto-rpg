@@ -23,7 +23,7 @@ import type { Hand, Mark } from "../strike/read.ts";
 import { readStand, type StandReading } from "./read.ts";
 import { createDrillOpponents, opposed } from "../drill-opponents.ts";
 import { createStrikeCases, loadoutsOf, striker, type StrikeSubject } from "../strike/cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { SIDES } from "../../core/bodies/bilateral.ts";
 
 /** Where on the trunk a shove meets the body: its lower, middle or upper trunk's centre of mass. */
@@ -32,8 +32,17 @@ type Height = "low" | "middle" | "high";
 /** The segment each height names. */
 const SEGMENT: Readonly<Record<Height, string>> = deepFreeze({ low: "lowerTrunk", middle: "middleTrunk", high: "upperTrunk" });
 
-/** One trial's conditions, the shove's size last: the strip's columns (`Evaluation.outcome`). `hand` is the striking hand's, on rung 2 alone. */
-export type StandCondition = { readonly model: BodyModel; readonly hand?: Hand; readonly height: Height; readonly way: number; readonly impulse: number };
+/**
+ * One trial's conditions, the shove's size last: the strip's columns (`Evaluation.outcome`). `hand`
+ * is the striking hand's, on rung 2 alone.
+ */
+export type StandCondition = {
+  readonly model: BodyModel;
+  readonly hand?: Hand;
+  readonly height: Height;
+  readonly way: number;
+  readonly impulse: number;
+};
 
 /**
  * A rung: what the subject does when shoved (`state`), its bodies, the shoves' ways (degrees, the
@@ -68,17 +77,59 @@ export interface StandRung {
 /** Each way a body is shoved, 45 degrees apart. */
 const WAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 
-const GUARD: StandRung = deepFreeze({ state: "guard", models: ["man"] as BodyModel[], ways: WAYS, heights: ["low", "middle", "high"] as Height[],
-  impulses: [8, 30, 55, 60], gap: 2.5, at: 2, watch: 5, seconds: 8, aim: "still", within: .05, window: .5 });
+const GUARD: StandRung = deepFreeze({
+  state: "guard",
+  models: ["man"] as BodyModel[],
+  ways: WAYS,
+  heights: ["low", "middle", "high"] as Height[],
+  impulses: [8, 30, 55, 60],
+  gap: 2.5,
+  at: 2,
+  watch: 5,
+  seconds: 8,
+  aim: "still",
+  within: .05,
+  window: .5,
+});
 
 /** Walking in from 6 m at 0.5 m/s, shoved 2 s after it may set off, long before the strike it walks to. */
-const WALKING: StandRung = deepFreeze({ state: "walking", models: ["man"] as BodyModel[], ways: [0, 90, 180, 270], heights: ["low", "middle", "high"] as Height[],
-  impulses: [20, 40], gap: 6, at: 2.5, after: .5, pace: .5, watch: 5, seconds: 8, aim: "before", within: .1, window: .5 });
+const WALKING: StandRung = deepFreeze({
+  state: "walking",
+  models: ["man"] as BodyModel[],
+  ways: [0, 90, 180, 270],
+  heights: ["low", "middle", "high"] as Height[],
+  impulses: [20, 40],
+  gap: 6,
+  at: 2.5,
+  after: .5,
+  pace: .5,
+  watch: 5,
+  seconds: 8,
+  aim: "before",
+  within: .1,
+  window: .5,
+});
 
 /** The Strike drill's still rung at 1 m, the middle mark, shoved once the striking hand flies from the chest at 2.5 m/s. */
-const STRIKING: StandRung = deepFreeze({ state: "striking", models: ["man"] as BodyModel[], ways: [0, 90, 180, 270], heights: ["middle"] as Height[],
-  impulses: [20, 40], hands: [...SIDES] as Hand[], mark: "middle", gap: 1, at: .5, limb: 2.5, after: .5, pace: 1, watch: 5, seconds: 12,
-  aim: "still", within: .05, window: .5 });
+const STRIKING: StandRung = deepFreeze({
+  state: "striking",
+  models: ["man"] as BodyModel[],
+  ways: [0, 90, 180, 270],
+  heights: ["middle"] as Height[],
+  impulses: [20, 40],
+  hands: [...SIDES] as Hand[],
+  mark: "middle",
+  gap: 1,
+  at: .5,
+  limb: 2.5,
+  after: .5,
+  pace: 1,
+  watch: 5,
+  seconds: 12,
+  aim: "still",
+  within: .05,
+  window: .5,
+});
 
 /** The Commander that leads a standing subject: stand facing the foe, and strike nothing. */
 const STANDING = deepFreeze({ kind: "stand" });
@@ -88,8 +139,17 @@ const FOE = "drill-stand";
 
 /** The shove of `condition` on `rung`, the subject facing +x: its way, the subject's own, as the world's, from +z toward +x. */
 function shoveOf(rung: StandRung, condition: StandCondition): Shove {
-  return { side: "left", segment: SEGMENT[condition.height], impulse: condition.impulse, degrees: 90 + condition.way, at: rung.at,
-    ...(rung.limb === undefined || condition.hand === undefined ? {} : { limb: { segment: `hand.${condition.hand}`, against: "upperTrunk", speed: rung.limb } }) };
+  const limb: Pick<Shove, "limb"> = rung.limb === undefined || condition.hand === undefined
+    ? {}
+    : { limb: { segment: `hand.${condition.hand}`, against: "upperTrunk", speed: rung.limb } };
+  return {
+    side: "left",
+    segment: SEGMENT[condition.height],
+    impulse: condition.impulse,
+    degrees: 90 + condition.way,
+    at: rung.at,
+    ...limb,
+  };
 }
 
 export const createStandCases = perContext((context: GameContext) => {
@@ -98,26 +158,47 @@ export const createStandCases = perContext((context: GameContext) => {
 
   function standCases(rung: StandRung): Cases<StandCondition, StandReading> {
     const conditions: StandCondition[] = [];
-    for (const model of rung.models) for (const hand of rung.hands ?? [undefined]) for (const height of rung.heights) for (const way of rung.ways) for (const impulse of rung.impulses)
-      conditions.push({ model, ...(hand === undefined ? {} : { hand }), height, way, impulse });
+    for (const model of rung.models) {
+      for (const hand of rung.hands ?? [undefined]) {
+        for (const height of rung.heights) {
+          for (const way of rung.ways) {
+            for (const impulse of rung.impulses) conditions.push({ model, ...(hand === undefined ? {} : { hand }), height, way, impulse });
+          }
+        }
+      }
+    }
     return {
       arity: 1,
-      play: rung as unknown as Json,
+      play: rung as StandRung & Json,
       conditions,
       seconds: rung.seconds,
       faults: (value, { model }, subject) => faultsOf(value, model, subject),
       world: ([value], condition, engine, [seat]) => {
-        const subject = value as unknown as StrikeSubject, { model, hand } = condition;
+        const subject = value as StrikeSubject & Json;
+        const { model, hand } = condition;
         // The striker's own Commander: the stand, or the drill's, walking it in or striking.
-        const led = rung.state === "guard" ? { mind: subject.mind, commander: STANDING }
-          : striker(subject, `hand.${hand ?? "right"}`, rung.mark ?? "middle", { after: rung.after ?? 0, ...(rung.pace === undefined ? {} : { pace: rung.pace }) });
+        const led = rung.state === "guard"
+          ? { mind: subject.mind, commander: STANDING }
+          : striker(subject, `hand.${hand ?? "right"}`, rung.mark ?? "middle", {
+            after: rung.after ?? 0,
+            ...(rung.pace === undefined ? {} : { pace: rung.pace }),
+          });
         return { kind: "bout", engine, tape: [],
-          // A drill, not a fight: nothing ends it but its reader.
-          recipe: { left: model, right: "man", capSeconds: rung.seconds + 1, recoverySeconds: null, entry: [], ends: [], ...sideCharacters({ left: model, right: "man" }, { left: seat }),
+          recipe: {
+            left: model,
+            right: "man",
+            capSeconds: rung.seconds + 1,
+            recoverySeconds: null,
+            // A drill, not a fight: nothing ends it but its reader.
+            entry: [],
+            ends: [],
+            ...sideCharacters({ left: model, right: "man" }, { left: seat }),
             ...loadoutsOf(subject),
             // Along +x, as the open stage's spawns are: a body facing +x has its right toward -z.
             start: { left: { at: [-rung.gap / 2, 0], heading: Math.PI / 2 }, right: { at: [rung.gap / 2, 0], heading: -Math.PI / 2 } },
-            ...opposed(led, opponentOf(FOE)!), shove: shoveOf(rung, condition) } };
+            ...opposed(led, opponentOf(FOE)!),
+            shove: shoveOf(rung, condition),
+          } };
       },
       read: (built, condition) => readStand(built, condition, rung),
     };
@@ -125,7 +206,9 @@ export const createStandCases = perContext((context: GameContext) => {
 
   /** Every protocol the Stand drill may be played on, by name: its rungs. */
   const STAND_CASES: Readonly<Record<string, Cases<StandCondition, StandReading>>> = Object.freeze({
-    guard: standCases(GUARD), walking: standCases(WALKING), striking: standCases(STRIKING),
+    guard: standCases(GUARD),
+    walking: standCases(WALKING),
+    striking: standCases(STRIKING),
   });
 
   return { STAND_CASES };

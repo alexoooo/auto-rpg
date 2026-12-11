@@ -2,7 +2,7 @@ import type { FromWorker, ToWorker, WorldInput } from "../../worker/protocol.ts"
 import { teamStage, type Stage } from "../../worker/stage.ts";
 import { duelStage } from "../../worker/duel-stage.ts";
 import { cryptStage } from "../../worker/crypt-stage.ts";
-import { pageMinds, startMindWorkers } from "./minds.ts";
+import { pageMinds, startMindWorkers, type MindWorkers } from "./minds.ts";
 import { ARENA_SEATS, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { CONTEXT } from "../context.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
@@ -11,17 +11,24 @@ import { frameLayout } from "../../worker/frame.ts";
 import { frameRing, type FrameRing } from "../../worker/frame-ring.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 
-export type WorldConnection = { kind: "connect"; port: MessagePort } | { kind: "arena" } | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
+export type WorldConnection =
+  | { kind: "connect"; port: MessagePort }
+  | { kind: "arena" }
+  | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
 
 // The Arena's world worker owns its nested workers until the screen closes. Every duel opens fresh seats on them.
-let arenaPool: ReturnType<typeof startMindWorkers> | undefined;
+let arenaPool: Promise<MindWorkers> | undefined;
 function arenaWorkers() {
   if (!globalThis.crossOriginIsolated) return undefined;
-  return arenaPool ??= startMindWorkers(ARENA_SEATS.length).catch(error => { arenaPool = undefined; throw error; });
+  return arenaPool ??= startMindWorkers(ARENA_SEATS.length).catch(error => {
+    arenaPool = undefined;
+    throw error;
+  });
 }
 
 /** Yield to input after a 30 Hz frame's work. Keep up to a second of active play due after a hitch. */
-const PASS_MS = 1000 / 30, MAX_BACKLOG_MS = 1000;
+const PASS_MS = 1000 / 30;
+const MAX_BACKLOG_MS = 1000;
 
 /** How long the speed a frame reports is read over, ms. */
 const SPEED_WINDOW_MS = 500;
@@ -43,11 +50,17 @@ export interface Port {
  * (`StageNews.held`) stops the world until the page runs it again. `close` releases this connection.
  */
 export function serve(port: Port, close: () => void): void {
-  let stage: Stage<unknown, WorldInput> | null = null, running = false, ahead = 0, burden = 0, lastStepDue = 0;
+  let stage: Stage<unknown, WorldInput> | null = null;
+  let running = false;
+  let ahead = 0;
+  let burden = 0;
+  let lastStepDue = 0;
   /** The page's ring of frames, where it shares one; the time of the newest frame, s, which news between steps is told at. */
-  let ring: FrameRing | null = null, latest = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let immediate: MessageChannel | undefined, generation = 0;
+  let ring: FrameRing | null = null;
+  let latest = 0;
+  let timer: number | undefined;
+  let immediate: MessageChannel | undefined;
+  let generation = 0;
   let stopped = false;
   const marks: { real: number; world: number }[] = [];
   const fault = (error: unknown) => {
@@ -60,7 +73,8 @@ export function serve(port: Port, close: () => void): void {
     const started = performance.now();
     built.step();
     while (performance.now() - started < burden) { /* The burden: a step made slow on purpose. */ }
-    const now = performance.now(), frame = built.frame(ring?.next());
+    const now = performance.now();
+    const frame = built.frame(ring?.next());
     marks.push({ real: now, world: frame[0]! });
     while (now - marks[0]!.real > SPEED_WINDOW_MS) marks.shift();
     const span = now - marks[0]!.real;
@@ -79,7 +93,8 @@ export function serve(port: Port, close: () => void): void {
   const pass = () => {
     timer = undefined;
     if (!stage || !running || stage.over()) return;
-    const interval = 1000 / stage.hz, started = performance.now();
+    const interval = 1000 / stage.hz;
+    const started = performance.now();
     lastStepDue = Math.max(lastStepDue, started - Math.max(MAX_BACKLOG_MS, interval));
     let now = started;
     try {
@@ -89,7 +104,10 @@ export function serve(port: Port, close: () => void): void {
         now = performance.now();
         if (now - started >= PASS_MS) break;
       }
-    } catch (error) { fault(error); return; }
+    } catch (error) {
+      fault(error);
+      return;
+    }
     // Work and frame delivery count toward the next deadline, including in a pass that yields.
     if (stage.over()) return;
     const delay = lastStepDue + interval - now;
@@ -107,14 +125,22 @@ export function serve(port: Port, close: () => void): void {
     generation++;
     clearTimeout(timer);
     // The page's lead is owed at once: the steps it asks to run ahead are due already.
-    lastStepDue = performance.now() - ahead * 1000; marks.length = 0;
+    lastStepDue = performance.now() - ahead * 1000;
+    marks.length = 0;
     timer = setTimeout(pass, 0);
   };
   const build = (building: Promise<Stage<unknown, WorldInput> | Refused>) => building.then((built) => {
-    if (stopped) { if (!isRefused(built)) built.dispose(); return; }
-    if (isRefused(built)) { fault(built.refused); return; }
+    if (stopped) {
+      if (!isRefused(built)) built.dispose();
+      return;
+    }
+    if (isRefused(built)) {
+      fault(built.refused);
+      return;
+    }
     stage = built;
-    const frame = built.frame(), news = built.news();
+    const frame = built.frame();
+    const news = built.news();
     latest = frame[0]!;
     port.postMessage({ kind: "ready", hz: built.hz, roster: built.roster, frame }, [frame.buffer]);
     if (news) port.postMessage({ kind: "news", news, at: latest }, []);
@@ -162,12 +188,19 @@ export function serve(port: Port, close: () => void): void {
         port.postMessage({ kind: "tape", tape: stage?.tape() ?? [], request: data.request }, []);
         return;
       case "run":
-        running = data.running; ahead = data.ahead;
+        running = data.running;
+        ahead = data.ahead;
         if (running) resume();
-        else { clearTimeout(timer); port.postMessage({ kind: "held" }, []); }
+        else {
+          clearTimeout(timer);
+          port.postMessage({ kind: "held" }, []);
+        }
         return;
       case "step":
-        try { for (let k = 0; k < data.steps && stage && !stage.over(); k++) if (step(stage)) break; } catch (error) { fault(error); return; }
+        try { for (let k = 0; k < data.steps && stage && !stage.over(); k++) if (step(stage)) break; } catch (error) {
+          fault(error);
+          return;
+        }
         port.postMessage({ kind: "stepped", request: data.request }, []);
         return;
       case "burden":
@@ -175,7 +208,8 @@ export function serve(port: Port, close: () => void): void {
         return;
       case "stop":
         stopped = true;
-        immediate?.port1.close(); immediate?.port2.close();
+        immediate?.port1.close();
+        immediate?.port2.close();
         running = false;
         clearTimeout(timer);
         stage?.dispose();

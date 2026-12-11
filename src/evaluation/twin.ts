@@ -16,8 +16,10 @@ const tidy = (value: number): number => Math.round(value * 1e4) / 1e4;
  * last half its spacing from the one before past it, in order; `points` itself where it lists one.
  */
 export function between(points: readonly number[]): number[] {
-  const sorted = [...new Set(points)].sort((a, b) => a - b), last = sorted.length - 1;
-  return sorted.length < 2 ? sorted : sorted.map((point, k) => tidy(k < last ? (point + sorted[k + 1]!) / 2 : point + (point - sorted[k - 1]!) / 2));
+  const sorted = [...new Set(points)].sort((a, b) => a - b);
+  const last = sorted.length - 1;
+  if (sorted.length < 2) return sorted;
+  return sorted.map((point, k) => tidy(k < last ? (point + sorted[k + 1]!) / 2 : point + (point - sorted[k - 1]!) / 2));
 }
 
 /** `ways`, degrees spread evenly round the circle, each turned half their spacing. */

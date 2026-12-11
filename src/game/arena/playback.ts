@@ -1,5 +1,6 @@
 import { levelsOf } from "../levels.ts";
-import { SIDES, type Duel, type Verdict } from "./duel.ts";
+import { SIDES, type Duel } from "./duel.ts";
+import type { Verdict } from "./fight.ts";
 
 /** Seconds of physical aftermath shown before the Arena holds its final view. */
 const AFTERMATH_SECONDS = 3;
@@ -12,9 +13,13 @@ const AFTERMATH_LEVELS = Object.freeze({ wake: 0, rest: 0, company: 0, clear: 0,
  * stopped. Whoever steps the bout stops where it is `done`.
  */
 export function arenaPlayback(duel: Duel, until = Infinity) {
-  const { world } = duel, state = { verdict: null as Verdict | null };
+  const { world } = duel;
+  const state = { verdict: null as Verdict | null };
   const settle = () => {
-    if (!duel.verdict) { state.verdict = null; return; }
+    if (!duel.verdict) {
+      state.verdict = null;
+      return;
+    }
     if (state.verdict === duel.verdict) return;
     state.verdict = duel.verdict;
     const { winner, ending } = state.verdict;
@@ -27,7 +32,11 @@ export function arenaPlayback(duel: Duel, until = Infinity) {
   };
   const hook = world.sense(settle);
   /** The steps left to play: to `until`, or to the end of the verdict's aftermath. */
-  const left = () => Math.round(Math.min(until - duel.clock, duel.verdict ? duel.verdict.time + AFTERMATH_SECONDS - duel.clock : Infinity) * world.hz);
+  const left = () => {
+    const toUntil = until - duel.clock;
+    const toAftermathEnd = duel.verdict ? duel.verdict.time + AFTERMATH_SECONDS - duel.clock : Infinity;
+    return Math.round(Math.min(toUntil, toAftermathEnd) * world.hz);
+  };
   return {
     /** Whether nothing is left to play. */
     get done(): boolean { return left() <= 0; },

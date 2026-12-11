@@ -88,7 +88,7 @@ Each step's output is the next step's input. A step that fails goes back to step
   Fights decide, and each cheaper reading is held to them: over every change measured, the
   task's page says how often its cell and its first runs told the change the way its fights then
   did, told it the other way, or told nothing where the fights did (`foretold`,
-  `src/app/hub-record.ts`; a reading tells a change where it moved past twice its error). A
+  `src/app/hub/skill-task.ts`; a reading tells a change where it moved past twice its error). A
   reading is one to try changes on only as far as it agrees.
   A look keeps each trial's value by its name (`each` in `look.json`), and the hub sets a change's
   look beside its baseline's trial by trial, a probe's too (`drillSaid`, `hub/skill.mjs`; the
@@ -121,7 +121,7 @@ Each step's output is the next step's input. A step that fails goes back to step
   punch won 65.4% of 1760 mirror bouts on a look a fresh looker said no to.
 - **A drill's count gates only what works on that drill**: how many of its drill's scripted
   trials pass told none of the head punch's 31 changes or the low kick's 12 as their fights then
-  did (`foretold`, `src/app/hub-record.ts`), so no write of a record and no fit of a predictor
+  did (`foretold`, `src/app/hub/skill-task.ts`), so no write of a record and no fit of a predictor
   waits on a count, nor on what its look's verdict says; a strike's fights say what it brings. An
   install of a learned actor still sets its authored part alone beside it on the drill's trials
   (`installShares`): the one reading that plays both over the same trials.
@@ -164,7 +164,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
   against its task's panel: the frontier's strongest fighters as the task opened (`strongest`,
-  `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
+  `src/app/hub/ratings.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
   alone: its code is measured again against it, its trial and finish run again). The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
@@ -252,7 +252,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   bases carried themselves (`carriage`, `carriageOf`, `hub/lapses.mjs`): falls, those with
   nothing touching, stubs, seconds backward and changes of pick, a bout with its error. They
   judge nothing, but where the owner has set a task's trade.
-- **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub-record.ts`;
+- **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub/facts.ts`;
   `POST /tasks/<id>/trade { by: "owner", cost, note }`). Its fight gate asks only that it fight no
   worse; its mirror and trial, that it lose no more than `cost` a bout by more than twice its
   error; and its finish, that too, and that its holders fall with nothing touching and stub less
@@ -370,7 +370,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
   held only the trunk punch), so its fights are where it is read.
 - **A bar the owner sets is its task's, read on its finish's bouts** (`Bar`,
-  `src/app/hub-record.ts`; `barOf`, `hub/finish.mjs`). A task opened with one (`bar: { against,
+  `src/app/hub/facts.ts`; `barOf`, `hub/finish.mjs`). A task opened with one (`bar: { against,
   within, share }`, its `note` the owner's words for it) asks that its fighters holding the skill
   beat that fighter of the record within so many seconds of the bout, in at least that share of
   their bouts against it. The bar's opponent is a fighter proposed in the ratings task like any

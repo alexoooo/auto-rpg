@@ -29,17 +29,26 @@ interface RunHearing {
   dispose(): void;
 }
 
+/** A built body of the run as its hearing keeps it: its actor's id, its body, the actor, and its air (`airOf`). */
+interface HeardActor {
+  readonly id: string;
+  readonly built: BuiltBody;
+  readonly actor: DungeonActor;
+  readonly air: (at: Vector3) => number;
+}
+
 /** Hear `run`: `heard` is given the cue of each touch of a body the party sees. */
 export function hearRun(run: DungeonRun, heard: (cue: SoundCue) => void): RunHearing {
   const seen = (point: SoundPoint): boolean => run.visible.has(cellKey(run.map, point));
-  let bodies: { readonly id: string; readonly built: BuiltBody; readonly actor: DungeonActor; readonly air: (at: Vector3) => number }[] = [];
+  let bodies: HeardActor[] = [];
   let touches: { dispose(): void } | null = null;
   const listen = (): void => {
     let built = 0;
     for (const actor of run.actors) if (actor.fighter) built++;
     if (built === bodies.length) return;
     touches?.dispose();
-    bodies = run.actors.flatMap((actor) => actor.fighter ? [{ id: actor.id, built: actor.fighter.built, actor, air: airOf(actor.fighter.built) }] : []);
+    bodies = run.actors.flatMap((actor) =>
+      actor.fighter ? [{ id: actor.id, built: actor.fighter.built, actor, air: airOf(actor.fighter.built) }] : []);
     touches = hearTouches(run.world, bodies, (cue, touch) => { if (seen(touch.of.body.actor.feet())) heard(cue); });
   };
   listen();
@@ -53,6 +62,11 @@ export function hearRun(run: DungeonRun, heard: (cue: SoundCue) => void): RunHea
         given(id, air(at), at);
       }
     },
-    dispose() { listening.dispose(); touches?.dispose(); touches = null; bodies = []; },
+    dispose() {
+      listening.dispose();
+      touches?.dispose();
+      touches = null;
+      bodies = [];
+    },
   };
 }

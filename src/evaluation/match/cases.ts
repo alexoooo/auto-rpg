@@ -2,9 +2,9 @@
  * **The standard match's cases**: two minds over one fixed set of arena bouts, each mind on each
  * side. Bouts are the same to the bit on every machine (`src/core/math/real.ts`).
  */
-import { CAP_SECONDS } from "../../game/arena/duel.ts";
+import { CAP_SECONDS } from "../../game/arena/fight.ts";
 import type { ArenaLevel } from "../../game/arena/levels.ts";
-import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { BODY_MODELS, modelHoldingChecked, type BodyModel } from "../../core/bodies/models.ts";
@@ -14,7 +14,7 @@ import { readBout, type BoutReading } from "../contest.ts";
 import { mindOf, seatBody, sideCharacters, type Cases, type Json, type Subject } from "../evaluation.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import { drawnGap, WARRIOR_GAPS } from "../scorecard/cases.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 
 /**
  * What a match plays: the body pairings (`pairingsOf`), each loadout, and each level at each of its
@@ -32,7 +32,10 @@ const MATCH = Object.freeze({
 
 /** Sword and buckler on both levels, the court round its columns at its nearer and farther gaps. */
 const SWORD_AND_BUCKLER = Object.freeze({ ...MATCH,
-  levels: Object.freeze([Object.freeze({ level: "open" as ArenaLevel, gaps: Object.freeze([3, 4.5]) }), Object.freeze({ level: "obstacle-court" as ArenaLevel, gaps: Object.freeze([4, 6]) })]),
+  levels: Object.freeze([
+    Object.freeze({ level: "open" as ArenaLevel, gaps: Object.freeze([3, 4.5]) }),
+    Object.freeze({ level: "obstacle-court" as ArenaLevel, gaps: Object.freeze([4, 6]) }),
+  ]),
   loadouts: Object.freeze(REPRESENTATIVE.filter((loadout) => loadoutKey(loadout) === "buckler,sword")),
 });
 
@@ -48,8 +51,9 @@ const WARRIOR_DRAWN = warriorOn([3, 4, 5, 6, 7, 8]);
 
 /** The Warrior empty-handed on itself at the scorecard's 24 gaps on each of `draws`, a draw shifting them 0.5 cm more. */
 function warriorOn(draws: readonly number[]) {
+  const gaps = Object.freeze(draws.flatMap((draw) => WARRIOR_GAPS.map((gap) => drawnGap(gap, draw))));
   return Object.freeze({ ...MATCH,
-    levels: Object.freeze([Object.freeze({ level: "open" as ArenaLevel, gaps: Object.freeze(draws.flatMap((draw) => WARRIOR_GAPS.map((gap) => drawnGap(gap, draw)))) })]),
+    levels: Object.freeze([Object.freeze({ level: "open" as ArenaLevel, gaps })]),
     bodies: Object.freeze(["man"] as BodyModel[]),
     loadouts: Object.freeze(REPRESENTATIVE.filter((loadout) => loadoutKey(loadout) === "empty,empty")),
   });
@@ -71,7 +75,13 @@ export function pairingsOf(bodies: readonly BodyModel[]): (readonly [BodyModel, 
 }
 
 /** One bout's conditions: the left's body, the right's, both sides' loadout, the level and the gap, m. */
-export type MatchCondition = { readonly left: BodyModel; readonly right: BodyModel; readonly loadout: Loadout; readonly level: ArenaLevel; readonly gap: number };
+export type MatchCondition = {
+  readonly left: BodyModel;
+  readonly right: BodyModel;
+  readonly loadout: Loadout;
+  readonly level: ArenaLevel;
+  readonly gap: number;
+};
 
 export const createMatchCases = perContext((context: GameContext) => {
   const { controllers: CONTROLLERS } = context.catalog;
@@ -82,25 +92,36 @@ export const createMatchCases = perContext((context: GameContext) => {
    * and allow its named calibration.
    */
   function faultsOf(value: Json, condition: MatchCondition, subject?: Subject): readonly string[] {
-    const kind = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as { kind?: unknown }).kind : undefined;
-    if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
+    const record = typeof value === "object" && value !== null && !Array.isArray(value);
+    const kind = record ? (value as { kind?: unknown }).kind : undefined;
+    if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) {
+      return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
+    }
     const { loadout } = condition;
     return [...new Set([condition.left, condition.right])].flatMap((body) => {
-      if (!presetFitsModel(subject ?? {}, body)) return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${body} is unavailable`];
-      const held = modelHoldingChecked(body, loadout);
-      if (isRefused(held)) return [`${body} carrying ${loadoutKey(loadout)}: ${held.refused}`];
-      return mindFaults(mindOf(value), seatBody(body, loadout, subject), { entry: FIGHT_ENTRY }).map((fault) => `${body} carrying ${loadoutKey(loadout)}: ${fault}`);
+      if (!presetFitsModel(subject ?? {}, body)) {
+        return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${body} is unavailable`];
+      }
+      const carrying = modelHoldingChecked(body, loadout);
+      if (isRefused(carrying)) return [`${body} carrying ${loadoutKey(loadout)}: ${carrying.refused}`];
+      const faults = mindFaults(mindOf(value), seatBody(body, loadout, subject), { entry: FIGHT_ENTRY });
+      return faults.map((fault) => `${body} carrying ${loadoutKey(loadout)}: ${fault}`);
     });
   }
 
   /** The match on `protocol`: its conditions in the order each body pairing (`pairingsOf`), loadout, level, gap. */
   function matchCases(protocol: Protocol): Cases<MatchCondition, BoutReading> {
     const conditions: MatchCondition[] = [];
-    for (const [left, right] of pairingsOf(protocol.bodies)) for (const loadout of protocol.loadouts)
-      for (const { level, gaps } of protocol.levels) for (const gap of gaps) conditions.push({ left, right, loadout, level, gap });
+    for (const [left, right] of pairingsOf(protocol.bodies)) {
+      for (const loadout of protocol.loadouts) {
+        for (const { level, gaps } of protocol.levels) {
+          for (const gap of gaps) conditions.push({ left, right, loadout, level, gap });
+        }
+      }
+    }
     return {
       arity: 2,
-      play: protocol as unknown as Json,
+      play: protocol,
       conditions,
       seconds: protocol.capSeconds,
       faults: faultsOf,
@@ -116,7 +137,10 @@ export const createMatchCases = perContext((context: GameContext) => {
 
   /** Every protocol a match may be played on, by name. */
   const MATCH_CASES: Readonly<Record<string, Cases<MatchCondition, BoutReading>>> = Object.freeze({
-    standard: matchCases(MATCH), "sword-and-buckler": matchCases(SWORD_AND_BUCKLER), warrior: matchCases(WARRIOR), "warrior-drawn": matchCases(WARRIOR_DRAWN),
+    standard: matchCases(MATCH),
+    "sword-and-buckler": matchCases(SWORD_AND_BUCKLER),
+    warrior: matchCases(WARRIOR),
+    "warrior-drawn": matchCases(WARRIOR_DRAWN),
   });
 
   return { MATCH_CASES };

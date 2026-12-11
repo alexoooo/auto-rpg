@@ -20,7 +20,8 @@ export const VIEW_CAMERA = Object.freeze({ turnSeconds: .3, lookHeight: 1, follo
 
 /** The angle `from` approaches `to` by over `dt`, turning the short way round. */
 function easeAngle(from: number, to: number, dt: number, seconds: number): number {
-  const d = to - from, short = d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
+  const d = to - from;
+  const short = d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
   return from + short * (1 - Math.exp(-dt / seconds));
 }
 
@@ -30,7 +31,8 @@ const AHEAD = new Vector3(0, 0, 1);
  * facing +z. A pelvis turned onto its side keeps `last`.
  */
 function facingOf(rotation: Quaternion, rest: Quaternion, last: { x: number; z: number }): { x: number; z: number } {
-  const turn = rotation.multiply(Quaternion.Inverse(rest)), ahead = new Vector3();
+  const turn = rotation.multiply(Quaternion.Inverse(rest));
+  const ahead = new Vector3();
   AHEAD.applyRotationQuaternionToRef(turn, ahead);
   return horizontalForward(ahead.x, ahead.z, last.x, last.z);
 }
@@ -47,10 +49,16 @@ function horizontalForward(x: number, z: number, fallbackX: number, fallbackZ: n
   return { x: 0, z: 1 };
 }
 
-export interface CameraFacing { readonly rotation: Quaternion; readonly rest: Quaternion }
+export interface CameraFacing {
+  readonly rotation: Quaternion;
+  readonly rest: Quaternion
+}
 
 /** A line on the ground from one body to another, m: Side stands beside it and holds both its ends in the frame. */
-export interface CameraSpan { readonly x: number; readonly z: number }
+export interface CameraSpan {
+  readonly x: number;
+  readonly z: number
+}
 
 /**
  * The common camera modes turn toward the isometric diagonal, behind the body's facing, or beside
@@ -78,7 +86,10 @@ export function followCameraAngles(mode: CameraMode,
       state.azimuth = easeAngle(state.azimuth, Math.atan2(state.facing.x, state.facing.z) - Math.PI / 2, dt, VIEW_CAMERA.turnSeconds);
       state.pitch += (Math.PI / 2 - SIDE_BETA - state.pitch) * approach;
       break;
-    default: { const never: never = mode; throw new Error(`no camera ${never}`); }
+    default: {
+      const never: never = mode;
+      throw new Error(`no camera ${never}`);
+    }
   }
 }
 

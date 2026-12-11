@@ -1,4 +1,4 @@
-import { heldVariation, varied, type Fits, type VariedConfig, type Variations } from "./variations.ts";
+import { variationItHas, varied, type Fits, type VariedConfig, type Variations } from "./variations.ts";
 import type { BodyView } from "../../control/body.ts";
 import type { EffectorGoal, PointTask } from "../../control/motor.ts";
 import type { Pose } from "../../core/bodies/spec/pose.ts";
@@ -8,16 +8,16 @@ import type { Intent } from "./intent.ts";
 import type { Skill } from "./skill.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
 
-/** A guard service declares the effectors it covers with and the goals it writes for free effectors. */
 /**
- * The arms hanging: each upper arm by the trunk, the elbow a little bent: the arms lowered's guard,
- * and an arm swinging at a walk (`armSwing`).
+ * The arms hanging: each upper arm by the trunk, the elbow a little bent. It is the arms lowered's
+ * guard, and the rest of an arm swinging at a walk (`armSwing`).
  */
 export const ARMS_HANGING: Pose = Object.freeze({
   "shoulder.right flexion": 0, "shoulder.right abduction": -0.5, "elbow.right flexion": -0.6,
   "shoulder.left flexion": 0, "shoulder.left abduction": -0.5, "elbow.left flexion": -0.6,
 });
 
+/** A guard service declares the effectors it covers with and the goals it writes for free effectors. */
 export interface GuardSkill extends Skill {
   /** The declared effector segments it guards with; the arbiter asks about each free effector. */
   readonly effectors: readonly string[];
@@ -49,7 +49,7 @@ export interface GuardPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly keys: KeysOf<C>;
   /** The hands of a body of `spec` it covers a blow with where its mind asks it (`Intent.guard`); none where absent. */
   covers?(spec: BodySpec, config: C): readonly string[];
-  /** The segments of `spec` whose held item it covers with: a declared use of what they hold (`Controller.supportedEquipment`). */
+  /** The segments of `spec` whose carried item it covers with: a declared use of what they hold (`Controller.supportedEquipment`). */
   supportedEquipment?(spec: BodySpec, config: C): readonly string[];
   /** The arms' rest a body of `spec` holds under `config`, before any skill is made: what it is built in. */
   posture(spec: BodySpec, config: C): Pose;
@@ -62,7 +62,7 @@ export type GuardVariation<C extends PartConfig> = Pick<GuardPart<C>, "posture" 
 
 /**
  * **A guard's part over its `variations`** (`varied`): their names, its `fits` and its `make`, and
- * its `posture`, the posture of the variation its body runs (`heldVariation`).
+ * its `posture`, the posture of the variation its body runs (`variationItHas`).
  */
 export function guardVariations<C extends VariedConfig>({ skill, label, variations, fits }: {
   readonly skill: string; readonly label: string; readonly variations: Variations<GuardVariation<C>>; readonly fits: readonly Fits<C>[];
@@ -70,7 +70,7 @@ export function guardVariations<C extends VariedConfig>({ skill, label, variatio
   const makers = Object.fromEntries(Object.entries(variations).map(([name, one]) => [name, one.make]));
   return {
     ...varied({ skill, label, variations: makers, of: (built: ReadBody, config: C) => [built.spec, config], fits }),
-    posture: (spec, config) => heldVariation(spec, skill, config, variations).posture(spec, config),
+    posture: (spec, config) => variationItHas(spec, skill, config, variations).posture(spec, config),
   };
 }
 

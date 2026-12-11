@@ -43,6 +43,10 @@ export type Command =
  * point and fight only what comes to it (`hold`), or go after a member (`follow`). A go given to
  * several at once names them (`together`), one list shared by their orders.
  */
-export type TeamOrder = { readonly kind: "idle" } | { readonly kind: "move"; readonly destination: GroundPoint; readonly together?: readonly string[] }
-  | { readonly kind: "lock"; readonly target: string } & StrikeChoice | { readonly kind: "force"; readonly route: DrawnRoute; readonly together?: readonly string[] }
-  | { readonly kind: "hold"; readonly at: GroundPoint } | { readonly kind: "follow"; readonly member: string };
+export type TeamOrder =
+  | { readonly kind: "idle" }
+  | { readonly kind: "move"; readonly destination: GroundPoint; readonly together?: readonly string[] }
+  | { readonly kind: "lock"; readonly target: string } & StrikeChoice
+  | { readonly kind: "force"; readonly route: DrawnRoute; readonly together?: readonly string[] }
+  | { readonly kind: "hold"; readonly at: GroundPoint }
+  | { readonly kind: "follow"; readonly member: string };

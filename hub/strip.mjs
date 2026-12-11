@@ -69,7 +69,7 @@ const LEG_FREEDOMS = /^(hip|knee|ankle)\.(left|right) (flexion|dorsiflexion)$/;
  * flexion of its hips, knees and ankles, rad.
  */
 const carriageOf = (one) => {
-  const view = one.body.view, { velocity, facing, ends = {}, centre, support } = view.stance, height = centre.y - support.y;
+  const view = one.body.commanded.view, { velocity, facing, ends = {}, centre, support } = view.stance, height = centre.y - support.y;
   const ahead = (view.head.x - support.x) * Math.sin(facing) + (view.head.z - support.z) * Math.cos(facing);
   return { speed: r(Math.hypot(velocity.x, velocity.z)), facing: r(facing), feet: Object.keys(ends).filter((end) => ends[end].touching),
     height: r(height), ...(view.standing === null ? {} : { under: r(view.standing - height) }), lean: r(Math.atan2(ahead, view.head.y - support.y)),
@@ -94,18 +94,18 @@ try {
     world.step();
     for (; read < duel.blows.length; read++) { const blow = duel.blows[read]; blow.sides.forEach((struck, k) => {
       const by = blow.sides[1 - k], s = cast.findIndex((one) => one.id === struck.fighter);
-      if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.view.down, by: by.item ?? by.segment,
+      if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.commanded.view.down, by: by.item ?? by.segment,
         doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total), ...(blow.kind === "impact" ? { joules: +blow.energy.toFixed(1), closing: +blow.closing.toFixed(2) } : {}) });
     }); }
   };
   for (let k = 0; k < count && !duel.verdict; k++) {
     while (!duel.verdict && duel.clock < from + k * every) step();
-    const [a, b] = cast.map((one) => one.body.view.stance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
+    const [a, b] = cast.map((one) => one.body.commanded.view.stance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
     heading ??= apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0];
     const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
     panels.push([...ticks(origin, heading), ...drawBodies(shapes, { origin, heading })]);
     frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2), blows: wounds,
-      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.view.down, ...carriageOf(cast[s]), doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
+      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.commanded.view.down, ...carriageOf(cast[s]), doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
     wounds = [];
   }
   mkdirSync(out, { recursive: true });

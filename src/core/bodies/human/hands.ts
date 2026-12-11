@@ -33,8 +33,14 @@ export function humanHands(model: HumanModel): Readonly<Record<Side, HandFigure>
     const at = (point: readonly number[], path: string): Quantity<Vec3> => sourced(vec3(point), "m", source, `/${side}/${path}`);
     const { palm, fist } = file[side];
     return Object.freeze({
-      palm: Object.freeze({ hull: Object.freeze(palm.hull.map((p, i) => at(p, `palm/hull/${i}`))), centre: at(palm.patch.centre, "palm/patch/centre") }),
-      fist: Object.freeze({ hull: Object.freeze(fist.hull.map((p, i) => at(p, `fist/hull/${i}`))), strike: at(fist.strike, "fist/strike") }),
+      palm: Object.freeze({
+        hull: Object.freeze(palm.hull.map((p, i) => at(p, `palm/hull/${i}`))),
+        centre: at(palm.patch.centre, "palm/patch/centre"),
+      }),
+      fist: Object.freeze({
+        hull: Object.freeze(fist.hull.map((p, i) => at(p, `fist/hull/${i}`))),
+        strike: at(fist.strike, "fist/strike"),
+      }),
     });
   };
   return Object.freeze({ left: hand("left"), right: hand("right") });

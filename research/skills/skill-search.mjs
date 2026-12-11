@@ -76,7 +76,7 @@ import { moveValue } from "./locomotion/move-drill.mjs";
 import { stockGaits } from "../../src/skills/locomotion/move/gaits.ts";
 import { partLookup } from "../../src/app/catalog.ts";
 import { hasActor } from "../look-gate.mjs";
-import { FALL_PRICE, unitOf } from "../../src/evaluation/table/judge.ts";
+import { FALL_PRICE, JUDGES } from "../../src/evaluation/table/judge.ts";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
@@ -172,7 +172,7 @@ const runTrial = (variation) => async (settings, trial, hz) => {
   const value = runValueOf(trial, settings, hasActor(trial.condition.model, variation));
   if (!offered(trial, value)) return { score: null, outcome: null, down: false };
   const played = await playTrial(trial, value, { hz });
-  return { score: played.value === null ? null : unitOf(trial.judge.judge).better === "higher" ? played.value : -played.value, outcome: played.outcome,
+  return { score: played.value === null ? null : JUDGES[trial.judge.judge].unit.better === "higher" ? played.value : -played.value, outcome: played.outcome,
     down: played.reading?.fellAt !== null && played.reading?.fellAt !== undefined };
 };
 

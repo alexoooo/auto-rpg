@@ -1,0 +1,295 @@
+/**
+ * **The ratings worked out from the hub's record** (`facts.ts`): every fighter played and its
+ * bouts, the ratings fitted to them and their history, each fighter's compute, the frontier of
+ * rating against compute, and the fighters a submission or a skill task plays.
+ */
+import { bradleyTerry } from "../../evaluation/rating.ts";
+import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
+import { randomStream, seedOf } from "../../core/math/random.ts";
+import { MINDS, skillsFor } from "../catalog.ts";
+import { COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried } from "./facts.ts";
+
+/** The facts of fighters that played: a fighter the game refused has no games. */
+const played = (events: readonly HubEvent[]): Tried[] => events.filter((e): e is Tried => e.type === "tried" && e.games !== undefined);
+
+/** Every fighter played, by id, and every bout between two of them. */
+export function pool(events: readonly HubEvent[]) {
+  const fighters = new Map<string, Configuration>();
+  const games: { a: string; b: string; won: number; drawn: number; lost: number }[] = [];
+  for (const tried of played(events)) {
+    fighters.set(tried.fighter, tried.configuration);
+    for (const [opponent, [won, drawn, lost]] of Object.entries(tried.games!)) {
+      games.push({ a: tried.fighter, b: opponent, won, drawn, lost });
+    }
+  }
+  return { fighters, games };
+}
+
+/**
+ * **The variations being developed**, each as its body and variation: those whose last skill task
+ * has not closed done (`Ended.met`). A fighter holding one is that task's reading (the fighters
+ * its trial and its finish give the skill to), not a fighter of the record: it is not rated
+ * (`fielded`), so it is on no frontier and on no task's panel, and a skill is developed against
+ * the configurations there were before it. Once its task closes done, its holders are rated like
+ * any other. The head punch's first task rated its holders as it went: ten fighters holding a
+ * punch its bouts did not show to help, four of them the highest-rated.
+ */
+export function developing(events: readonly HubEvent[]): Set<string> {
+  const of = new Map<string, string>();
+  const open = new Set<string>();
+  for (const e of events) {
+    if (e.type === "skill-task") open.add(of.set(e.task, `${e.body} ${e.variation}`).get(e.task)!);
+    else if ((e.type === "closed" || e.type === "reopened") && of.has(e.task)) {
+      const closedDone = e.type === "closed" && e.met;
+      open[closedDone ? "delete" : "add"](of.get(e.task)!);
+    }
+  }
+  return open;
+}
+
+/**
+ * The plays of the record's fighters, those holding no variation being developed (`developing`),
+ * each without its bouts against the others.
+ */
+function fielded(events: readonly HubEvent[]): Tried[] {
+  const unfinished = developing(events);
+  const all = played(events);
+  const holdsUnfinished = (c: Configuration) => c.skills.some((variation) => unfinished.has(`${c.body} ${variation}`));
+  const out = new Set(all.filter(({ configuration }) => holdsUnfinished(configuration)).map((tried) => tried.fighter));
+  if (!out.size) return all;
+  return all.filter((tried) => !out.has(tried.fighter)).map((tried) => ({
+    ...tried,
+    games: Object.fromEntries(Object.entries(tried.games!).filter(([opponent]) => !out.has(opponent))),
+  }));
+}
+
+/** Each fighter's rating, fitted to every bout between the record's fighters (`fielded`; `bradleyTerry`, mean 1000), by id. */
+export function ratingsOf(events: readonly HubEvent[]): Map<string, number> {
+  const { fighters, games } = pool(fielded(events));
+  const names = [...fighters.keys()];
+  const index = new Map(names.map((name, i) => [name, i]));
+  const scored = games.flatMap((g) => ([[1, g.won], [0.5, g.drawn], [0, g.lost]] as const)
+    .flatMap(([score, count]) => Array.from({ length: count }, () => ({ i: index.get(g.a)!, j: index.get(g.b)!, score }))));
+  const elos = names.length ? bradleyTerry(names.length, scored, { mean: 1000 }) : [];
+  return new Map(names.map((name, i) => [name, Math.round(elos[i]!)]));
+}
+
+/**
+ * The ratings over time: after each fighter played, its rating and its opponents', as every bout to
+ * then fits them; and at the last play, every fighter's whose rating moved since its own last point,
+ * so each fighter's last point is its rating now (`ratingsOf`).
+ */
+export function ratingHistory(events: readonly HubEvent[]): { fighter: string; at: string; elo: number }[] {
+  const tries = fielded(events).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const points = [];
+  const last = new Map<string, number>();
+  for (let k = 0; k < tries.length; k++) {
+    const tried = tries[k]!;
+    const elos = ratingsOf(tries.slice(0, k + 1));
+    for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) {
+      points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
+      last.set(fighter, elos.get(fighter)!);
+    }
+  }
+  const now = ratingsOf(tries);
+  const at = tries.at(-1)?.at;
+  for (const [fighter, elo] of now) if (last.get(fighter) !== elo) points.push({ fighter, at: at!, elo });
+  return points;
+}
+
+/** Each fighter's compute, the mean of its readings by `COMPUTE_METHOD`, by id. */
+export function computeOf(events: readonly HubEvent[]): Map<string, number> {
+  const readings = new Map<string, number[]>();
+  for (const e of events) {
+    if (e.type === "compute" && e.method === COMPUTE_METHOD) readings.set(e.fighter, [...readings.get(e.fighter) ?? [], e.compute]);
+  }
+  return new Map([...readings].map(([fighter, all]) => [fighter, all.reduce((a, b) => a + b) / all.length]));
+}
+
+/**
+ * **A fighter in words**, from the game's own names: its body's character (unless `body` is false),
+ * its mind preset's label, what it holds where its hands are not empty, the physique and attributes
+ * set, and the skills it holds beyond or lacks against its character's, among those offered.
+ */
+export function describe(c: Configuration, { body = true } = {}): string {
+  const model = c.body as BodyModel;
+  const character = characterNamed(modelCharacter(model));
+  const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
+  const offers = skillsFor(modelHolding(model, loadout));
+  const named = (entry: string) => {
+    const [skill, variation] = entry.split("/");
+    const offer = offers.find((o) => o.skill === skill);
+    return `${offer?.label ?? skill}${variation === skill || offer?.variations.length === 1 ? "" : ` (${variation})`}`;
+  };
+  const offered = new Set(offers.flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
+  const usual = character.skills.filter((s) => offered.has(s));
+  const set = (values: Readonly<Record<string, number>>) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
+  return [
+    ...body ? [character.label] : [],
+    MINDS[c.mind]?.label ?? c.mind,
+    ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
+    ...set(c.physique),
+    ...set(c.attributes),
+    ...c.skills.filter((s) => !usual.includes(s)).map((s) => `+ ${named(s)}`),
+    ...usual.filter((s) => !c.skills.includes(s)).map((s) => `− ${named(s)}`),
+  ].join(" · ");
+}
+
+/** A fighter on the frontier: what it is beside its body, its rating and its compute. */
+export interface FrontierFighter {
+  readonly fighter: string;
+  readonly label: string;
+  readonly rating: number;
+  readonly compute: number;
+  readonly configuration: Configuration;
+}
+
+/** Each body, physique and loadout apart: the frontier's default `group`. */
+const sameBody = (c: Configuration) => JSON.stringify([c.body, c.physique, c.loadout]);
+
+/** Every fighter both rated and read, as the frontier holds one. */
+function rated(events: readonly HubEvent[]): FrontierFighter[] {
+  const elo = ratingsOf(events);
+  const cost = computeOf(events);
+  return [...pool(events).fighters].filter(([id]) => elo.has(id) && cost.has(id))
+    .map(([id, configuration]) => ({
+      fighter: id,
+      label: describe(configuration, { body: false }),
+      rating: elo.get(id)!,
+      compute: cost.get(id)!,
+      configuration,
+    }));
+}
+
+/**
+ * **The frontier**: every fighter rated and read no other of its `group` is both stronger and
+ * cheaper than, the cheapest first; by default each body, physique and loadout apart.
+ */
+export function frontierOf(events: readonly HubEvent[], group = sameBody): FrontierFighter[] {
+  const all = rated(events);
+  const on = new Set<FrontierFighter>();
+  // A fighter is on it when it rates higher than every cheaper fighter of its group and no fighter of its compute rates higher.
+  for (const block of computeBlocks(all, group)) {
+    if (block.top > block.cheaperBest) {
+      for (const e of block.fighters) if (e.rating === block.top) on.add(e);
+    }
+  }
+  return all.filter((e) => on.has(e)).sort((a, b) => a.compute - b.compute);
+}
+
+/**
+ * The fighters of each `group` by equal compute, cheapest first, each block with its best rating
+ * (`top`) and the best of every cheaper fighter of its group (`cheaperBest`, -Infinity with none):
+ * one sort and one pass, so the frontier's work grows as N log N, not N².
+ */
+function computeBlocks(all: readonly FrontierFighter[], group: (c: Configuration) => string) {
+  const groups = new Map<string, FrontierFighter[]>();
+  const blocks: { fighters: FrontierFighter[]; top: number; cheaperBest: number }[] = [];
+  for (const e of all) {
+    const key = group(e.configuration);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(e);
+  }
+  for (const members of groups.values()) {
+    const sorted = [...members].sort((a, b) => a.compute - b.compute);
+    let cheaperBest = -Infinity;
+    for (let i = 0; i < sorted.length;) {
+      let j = i;
+      while (j < sorted.length && sorted[j]!.compute === sorted[i]!.compute) j++;
+      const fighters = sorted.slice(i, j);
+      const top = Math.max(...fighters.map((e) => e.rating));
+      blocks.push({ fighters, top, cheaperBest });
+      cheaperBest = Math.max(cheaperBest, top);
+      i = j;
+    }
+  }
+  return blocks;
+}
+
+/**
+ * How many frontier fighters a submission plays at most (`panelOf`), and how many fighters a skill
+ * task is judged on and against (`strongest`).
+ */
+export const PANEL_SIZE = 6;
+
+/**
+ * **The fighters a skill task on `body` is judged on and against**, fixed as it opens: the
+ * `size` highest-rated of the frontier (`frontierOf`, every body's), the strongest first. Two
+ * have a place among them whatever their rating, the last of the others giving theirs: `body`'s
+ * own highest-rated of the frontier, so the skill has a fighter to be read on, and the opponent
+ * of the task's bar (`against`, `Bar`), so a skill held to a bar is read against the fighter the
+ * bar names from its first measure. The bar's opponent is fought and never read on, so it is not
+ * the body's own; it is the one fighter here the rules below do not choose (`barRefusal` checks
+ * it as the task opens), and it comes last where it is not of the frontier. The frontier, because its fighters differ in
+ * kind, each the strongest at what it costs: the highest-rated of every fighter were six of one
+ * Mind a setting apart (the head punch's, 1100 to 1109, two of them the same fights), a skill
+ * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
+ * fighter, a body lying limp, its lowest-rated, and none said not to fight back (`Limp`): a skill
+ * that hits a body lying still reads as helping. Only those the game plays now: the record keeps
+ * a fighter whose Mind preset has since left the game, rated and on the frontier, and a fight
+ * reading that names one fails whole (the head punch's, on `option-imitator-forked`). None holds
+ * the task's variation: a fighter holding a variation being developed is not rated
+ * (`developing`), so what a skill adds is read on a fighter given it, against opponents that
+ * stay as they are while it changes. Fixed, because
+ * every trial and finish adds bouts the ratings are fitted to again: read from them each time, a
+ * task's opponents would change under it, and a change could not be set beside the code it
+ * changed.
+ */
+export function strongest(events: readonly HubEvent[], body: string, against: string | null = null, size = PANEL_SIZE): string[] {
+  const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
+  const front = frontierOf(events)
+    .filter((e) => MINDS[e.configuration.mind] && !limp.has(e.fighter))
+    .sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter));
+  const ranked = front.map((e) => e.fighter);
+  const own = front.find((e) => e.configuration.body === body && e.fighter !== against)?.fighter;
+  const seated = [against, own].filter((one): one is string => typeof one === "string");
+  const others = ranked.filter((id) => !seated.includes(id)).slice(0, Math.max(0, size - seated.length));
+  return [...ranked.filter((id) => others.includes(id) || seated.includes(id)), ...seated.filter((id) => !ranked.includes(id))];
+}
+
+/**
+ * **Why `against` cannot be the opponent of a bar** on a task on `variation`, or null where it
+ * can. It is asked what a panel's fighters are (`strongest`), all but a place on the frontier: a
+ * fighter of the record, of a Mind the game plays now, not said not to fight back, not holding
+ * the variation, and with an entrant's name (`entrantOf`), so the task's fights are read against it.
+ */
+export function barRefusal(events: readonly HubEvent[], against: string, variation: string): string | null {
+  const foe = pool(events).fighters.get(against);
+  if (!foe) return `${against} is no fighter of the record: propose it in the ratings task first`;
+  if (!MINDS[foe.mind]) return `${against} is of a Mind the game no longer plays (${foe.mind})`;
+  if (events.some((e) => e.type === "limp" && e.fighter === against)) return `${against} is said not to fight back`;
+  if (foe.skills.includes(variation)) {
+    return `${against} holds ${variation}: a skill is read against fighters that stay as they are while it changes`;
+  }
+  if (!entrantOf(foe)) return `${against} has no entrant's name, so no fight could be read against it`;
+  return null;
+}
+
+/**
+ * **The fighters a submission `id` plays**, out of `front` (`frontierOf`, cheapest first), in the
+ * frontier's order. Where the frontier holds `size` others or fewer, it plays all of them.
+ * Otherwise it plays `size` of them drawn at random, with `id` as the seed: the same fighter
+ * submitted again draws the same ones, and different fighters draw different ones, so over many
+ * submissions every frontier fighter gets played. This keeps a submission's bouts fixed however
+ * large the frontier grows.
+ */
+export function panelOf(front: readonly FrontierFighter[], id: string, size = PANEL_SIZE): string[] {
+  const ids = front.map((e) => e.fighter).filter((fighter) => fighter !== id);
+  const draw = randomStream(seedOf(0, id));
+  while (ids.length > size) ids.splice(Math.floor(draw.next() * ids.length), 1);
+  return ids;
+}
+
+/**
+ * **How far below the frontier** each fighter rated and read stands, by id: the most rating any
+ * other of its `group` (`frontierOf`'s) at no more compute holds over it, or 0. On the frontier, 0.
+ */
+export function belowFrontier(events: readonly HubEvent[], group = sameBody): Map<string, number> {
+  const all = rated(events);
+  const below = new Map<FrontierFighter, number>();
+  for (const { fighters, top, cheaperBest } of computeBlocks(all, group)) {
+    for (const e of fighters) below.set(e, Math.max(0, top - e.rating, cheaperBest - e.rating));
+  }
+  return new Map(all.map((e) => [e.fighter, below.get(e)!]));
+}

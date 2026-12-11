@@ -75,7 +75,7 @@ not assumed: By tree for certain, By worth to be checked.
 - [ ] Add the decision's delay to the commanding Mind as a config field, in seconds and rounded to
   steps like `rate` and `rethink`, offered in the Mind editor; 0 unless set. Decisions made and
   not yet in effect are dropped where the queue's are dropped today: when the body goes limp or
-  is taken (`interrupt`, `CommandLayers.forget`). Orders given by a person are read when a
+  is taken (`interrupt`, `CommandLayers.dropDecisions`). Orders given by a person are read when a
   decision is made, so they too act k steps later.
 - [ ] A save holds the decisions not yet in effect, with their steps, so a fork, a Replay and the
   hub's fork runner pick up the same fight. In one thread they are known when they are made.

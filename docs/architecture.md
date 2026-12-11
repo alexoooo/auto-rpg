@@ -36,13 +36,15 @@ are ranked too, general below specific.
 
 Every module outside `node/` or `browser/` is runtime-neutral, including what it imports.
 `src/app/node/` reads build identity and hosts Node workers; `src/app/browser/` owns DOM, rendering,
-input and browser workers. Gameplay and evaluations receive the `GameContext` (catalog, Commander
-registry, build identity, default mind) as an argument. Registrations of motors, balances, gaits,
-guards, executors, techniques and Commanders live in `src/app/registration/`.
+input and browser workers. Gameplay and evaluations receive the `GameContext` (`src/game/context.ts`:
+catalog, Commander registry, build identity, techniques, default mind and why a model is refused a
+mind) as an argument, and what they make of it is made once a context (`perContext`). Registrations of
+motors, balances, gaits, guards, executors, techniques and Commanders live in
+`src/app/registration/`.
 
 Shared libraries never import entrants; application composition imports their public manifests.
 A skill's variation
-(`src/skills/<area>/<skill>/<variation>/`) imports its own folder, the area's shared code
+(`src/skills/<area>/<skill>/<variation>/`) imports its own folder, the areas' shared code
 (`<area>/shared/`) and code outside the areas, never another variation or skill; only its own
 skill's code imports it, and shared code imports no skill's.
 
@@ -71,10 +73,10 @@ names a body for everything measured on it.
 - **Models** (`BODY_MODELS`, `modelSpec`, `src/core/bodies/models.ts`): the humans are built in
   `src/core/bodies/human/spec.ts`, the quadrupeds in `src/core/bodies/quadruped/spec.ts`.
 - **A character** (`CharacterConfig`, `resolveCharacter`) is a model plus its attributes and its
-  skills: a list of each variation of a skill it holds, `skill/variation`, several of one skill
+  skills: a list of each variation of a skill it has, `skill/variation`, several of one skill
   if it likes. The characters are `assets/characters/characters.json`; each model has its own.
-  Each variation held is a skill of its own to its mind.
-- **Items** (`src/core/bodies/items/`): `HELD` is what a hand may hold; `armedWith` and
+  Each variation it has is a skill of its own to its mind.
+- **Items** (`src/core/bodies/items/`): `CARRIED` is what a hand may carry; `armedWith` and
   `withLoadout` arm a body. An item's frame is y along the grip or blade, x across, z out.
 - **Every number in a spec is a `Quantity`** (`src/core/quantity.ts`): a value, a unit and its
   origin, a leaf `sourced` from an entry of `SOURCES` (`src/core/sources.ts`), anything else
@@ -84,7 +86,10 @@ names a body for everything measured on it.
   joints demand.
 - **Muscles** (`driveMuscles`, `src/core/bodies/muscle/driver.ts`) turn each freedom's activation
   and speed into a motor target and torque ceilings: activation times the peak torque that way
-  times the joint's strength times Hill's force-velocity factor.
+  times the joint's strength times Hill's force-velocity factor. The driver is three pieces over
+  one memory: the joints' readings (`JointReadings`), the muscle law (`MuscleLaw`) and the body's
+  level (`BodyLevels`). What a control reads of it is `MuscleReading`; `MuscleDriver` adds the
+  command, the memory and the level.
 - **A body runs at a level** (`BodyLevel`): `full` (mind stepped, motors driven), `limp` (motors
   released, no mind), `held` (released, every segment fixed). The level is the rules'
   ([Rules and wounds](#rules-and-wounds)).
@@ -109,26 +114,38 @@ whole-world save and in-place load, refused by a world built otherwise.
   that imports one. A new engine runs the core's tests by `CORE_ENGINE=<name> npm test`; how
   Rapier was chosen: [the bake-off's report](../research/physics-bakeoff/REPORT.md).
 - `rapier.ts` implements it, its wasm loaded once a realm (`rapierModule`), its solver
-  conditioning named `SOLVER`.
+  conditioning named `SOLVER`. Beside it are what a step does not run: a save's layout, the
+  digest that names the world it was made in and a load's checks (`rapier-save.ts`), and
+  whether a collider can take another shape where it is (`rapier-shape.ts`).
 
 ## Motor control
 
 Motor control (`src/control/`) turns a `BodyCommand` (a posture, effector goals, timed pushes,
 driven points, a stance goal) into muscle commands.
 
-- **The command layers** (`commandLayers`) are what a mind builds on its own body, read each step
-  through a `BodyView` (`src/control/body.ts`); they are independent of skills and of whatever decides.
+- **The command layers** (`CommandLayers`, `src/minds/motor-layers.ts`) are what a mind builds
+  on its own body, read each step through a `BodyView` (`src/control/body.ts`); they are
+  independent of skills and of whatever decides. They are three pieces and the calls that join
+  them: the motor, the reader of the view (`BodyViewReader`, `src/control/body-view.ts`) and the
+  queue of decisions waiting the command's delay (`DecisionQueue`,
+  `src/minds/decision-queue.ts`). A command is checked before it is obeyed (`checkCommand`).
+  The order of the layers' calls in a step is written once, in `CommandingMind`.
 - **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve
-  (`motorControl`, `solve.ts`): the bearing solve and the servo in one weighted least-squares
+  (`motorControl`, `motor.ts`; its problem `solveBody`, `solve.ts`): the bearing solve and the servo in one weighted least-squares
   problem. A body on paws has the paw support (`pawMotor`, `src/control/quadruped/paw-motor.ts`).
-- **Effector goals** (`EffectorGoal`, `kinematics.ts`): named points of an effector follow
+  A motor is given a step's whole command at once (`MotorControl.step`, `MotorCommand`, which a
+  `BodyCommand` extends) and says which goals it carries (`carries`); whoever gives the command
+  refuses a goal the motor does not carry. A skill that holds the body with a motor of its own (a
+  way up's regain) steps it the same way.
+- **Effector goals** (`EffectorGoal`, `effector-tracker.ts`): named points of an effector follow
   minimum-jerk paths to places in the root's frame.
 - **Balance** is a part of role `balance` (`BALANCES`); the game's is the stance
   (`STANCE_BALANCE`, `src/skills/locomotion/stance/`): the centre of mass kept inside the support
   by forces the ground can give, steps placed from the capture point. It is a skill a character
   holds in a variation (`stance`). How its walk steps is a gait's (`GaitTuning`): each way of
-  moving the legs is a gait (`src/skills/locomotion/move/gaits.ts`: braced, footwork, run), a
-  body walks by those whose variation its character holds. Option Mind builds one walk Option
+  moving the legs is a gait, named by the legs' part that walks it (`GaitPart.gaits`: braced,
+  footwork, run and others), and a body walks by those whose variation its character has
+  (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk Option
   for each enabled gait and navigator combination. Walks using the same gait share its movement model.
 - **The assist** (`Assist`, `src/core/bodies/assist.ts`) is a force at the root and a moment that no muscle gives:
   asked by the mind, shortened to the body's ceiling, metered. The ceiling is the character's
@@ -153,7 +170,9 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Tuned per body**: a skill that reads a record has its settings as its body's record
   (`SkillRecord`), read as mind data by model from `assets/skills/` (`dataOf`). A body with no
   record does not use the skill. A strike variation's settings are
-  `assets/skills/strikes/<skill>/<variation>.json`.
+  `assets/skills/strikes/<skill>/<variation>.json`. A hand's strike says what is its own in one
+  call (`strikeSkill`, `strikes/shared/strike-skill.ts`), which makes its part; its config is a
+  `StrikeConfig`.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone
   (`LegsUnmet`). `move` goes by the gait its goal names, else by its config's `otherwise`;
   `stance-walk` walks within the stance's envelope; `walk-run` hands over to a run cycle fitted
@@ -187,7 +206,7 @@ A body is a different type to each holder:
 | `ReadBody` | `src/core/bodies/read-body.ts` | a mind and its skills | the built body's readings alone; nothing in it moves a body |
 | `OwnBody` | `src/core/bodies/own-body.ts` | a mind's maker | what a mind is made with: the spec, the readings, the muscles' and assist's reading side, the first senses |
 | `Body` | `src/control/body.ts` | a mind's skills, a skill or a script | the body under motor control: a view to read; the Mind that owns its command layers hands them each command (`CommandingMind`, `src/minds/commanding-mind.ts`) |
-| `PhysicalBody` | `src/minds/seat/physical-body.ts` | a fight | the body whatever its mind: the built body, whether it is down, who has it, its level, its saved state, its disposal |
+| `PhysicalBody` | `src/minds/seat/physical-body.ts` | a fight | the body whatever its mind: the built body, whether it is down, who has it, its level, its saved state, its disposal, and the body under its mind's command layers where there is one (`commanded`, else null; `isCommandedBody`, `CommandedBody`, `hosted-body.ts`). One class makes it for every mind (`SeatedBody`); a scripted body adds its Mind (`HostedBody.mind`) |
 
 - **Made by its config.** A `MindConfig` is plain data tagged by kind; `createMind`
   (`src/minds/seat/create-mind.ts`) makes it by the kind's `Controller` found in a `Catalog`
@@ -217,10 +236,13 @@ through the command layers: each step it reads the senses into the layers and qu
 decides, and when a decision comes due, after the command's delay (`World.delay`), it turns the decision into
 a body command and has the motor carry it out. A subclass says what it decides (`decide`), how a
 decision becomes a command (`carry`) and what it lets go of when its body is taken from it
-(`released`). `OptionMind` (`option-mind.ts`) is one subclass: each decision it reads its
-situation, chooses among its Options by what they are predicted to bring, and asks its skills to
-carry out what the chosen Options ask. The scripted Mind (`src/minds/scripted-mind.ts`) is the
-other.
+(`released`) or it is shut down (`shutDown`). `OptionMind` (`option-mind.ts`) is one subclass:
+each decision it reads its situation, chooses among its Options by what they are predicted to
+bring, and asks its skills to carry out what the chosen Options ask. `ScriptedMind`
+(`src/minds/scripted-mind.ts`, made by `createScriptedMind`) is the other: its deciding is a
+driver registered from outside (`drive`). Both get their handle from one function
+(`commandingHandle`), and `isCommanding` tells a handle whose Mind has a body under the command
+layers (`CommandingMind.body`).
 
 **Five ideas**, the first four interfaces in `contract/`, which imports nothing from the rest of
 the folder, and the fifth the skills' own:
@@ -228,7 +250,7 @@ the folder, and the fifth the skills' own:
 | Idea | Interface | Says |
 | --- | --- | --- |
 | What I know | `Situation` (`situation.ts`) | the body's knowledge at one moment, real or imagined |
-| What I can do | `Option` (`option.ts`) | a skill applied to a target: whether it can be played here (`Readiness`), the resources it claims, what it is predicted to bring (its model, `Terms`: duration, what it deals and takes, the ways it ends), and what it asks of the skills each step |
+| What I can do | `Option` (`option.ts`) | a skill applied to one of its `targets`, each asked by its index (`entry`, `name`, `model`, `begin`): whether it can be played there (`Readiness`), the resources it claims, what it is predicted to bring (its model, `Terms`: duration, what it deals and takes, the ways it ends), and what it asks of the skills each step |
 | What I cannot see from my own Options | `ExchangePredictor`, `ValuePredictor` (`predictors.ts`) | what the foe and the body do to each other; what a state is worth where a line stops |
 | How I pick | `Chooser` (`chooser.ts`) | picks Options, reading the future only through the two rows above |
 | How I act | `Skills` (`src/skills/framework/skills.ts`) | turns what the chosen Options ask into a body command |
@@ -237,17 +259,14 @@ the folder, and the fifth the skills' own:
 
 | Folder | Holds |
 | --- | --- |
-| `contract/` | the interfaces above, and the roles a Mind's parts have (`parts.ts`) |
+| `contract/` | the interfaces above, the roles a Mind's parts have (`parts.ts`), and how often a chooser rethinks unless its config says (`RETHINK`) |
 | `situation/` | what reads the body's situation each decision (`reader.ts`, `percepts.ts`), the state an Option is imagined to leave (`imagined.ts`), and what the reader remembers of reach and of rising |
-| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
+| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), how a walk is priced as starting (`walk-start.ts`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
 | `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`), and what Options share: readiness, outcomes, limbs |
-| `choosers/` | the three chooser parts (`parts.ts`), the one policy over a search's prices (`chooser.ts`), the searches, the leaves, the objectives |
-| `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `build.ts` (what makes the running Mind) |
+| `choosers/` | the four chooser parts (`parts.ts`), the one policy over a search's prices (`Selection`, `select-set.ts`, made by `chooser.ts`), the searches (`SearchSpace`, `space.ts`), the leaves, the objectives |
+| `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `plan.ts` (what a Mind is built from on one body, `OptionMindPlan`), `build.ts` (what makes the running Mind from a plan) |
 
-Each folder imports from those above it in the table, and `contract/` from none. Three imports
-run the other way: `options/kinds.ts` reads `assembly/config.ts` (`optionApplies`),
-`predictions/part.ts` reads `options/walk.ts` (`WALK_STARTS`), and
-`predictions/exchange/pressure.ts` reads `choosers/select-set.ts` (`RETHINK`).
+Each folder imports from those above it in the table, and `contract/` from none.
 
 **Its memory is one tree.** A part that remembers has a `state`, one plain object it makes and
 owns; the Option Mind's constructor points its own `state` at its parts' (`OptionMindState`), and
@@ -311,11 +330,15 @@ one solver step and the clock; the post-physics observations
 (`World.afterPhysics`); the after-step hooks (`World.afterStep`: blows, readings). A page advances
 by real time (`World.advance`).
 
-- **State.** Bouts serialize their registered state roots through `saveState` and restore them
-  through `loadState` (`src/core/state.ts`). Durable simulation values must be reachable from
-  those roots; runtime links and derived caches are rebuilt from the restored values.
+- **State.** Bouts serialize their registered state roots through `saveState`
+  (`src/core/state.ts`). A world is put back by `loadWorld` (`world.ts`), which writes the order
+  of a load once: the physics, the state roots (`loadState`), the senses shown again, then the
+  load hooks (`World.onLoad`). Durable simulation values must be reachable from those roots;
+  runtime links and derived caches are rebuilt from the restored values.
 - **The command delay.** What a mind sends is applied `World.delay` steps later (`COMMAND_DELAY`,
   one step in the game), through a ring that is state, so a bout forks with commands in flight.
+  A body has one ring (`CommandRing`): a slot holds all a step sends, the muscles' command, the
+  assist's ask and the configuration requests, so the three keep the same step at any delay.
   Each mind reads a mirror of its body (`mirrorBody`).
 - **Minds apart.** Given a place for minds (`World.minds`), minds run on other threads and a bout
   is the same step for step, but not saved or forked.
@@ -341,8 +364,10 @@ A bout (`Duel`, `src/game/arena/duel.ts`) is built from a recipe (`DuelRecipe`),
 minds, loadouts, seed, end rules and the rest. A bout is deterministic: a recipe plays the same to
 the bit in Node and in the page (`buildBout`, `src/evaluation/bout.ts`).
 
-- **Verdict**: a side is out by the first end rule that puts it out (`END_RULES`, the game's
-  `GAME_ENDS`). Both on one step is a draw; at the cap the fuller life wins.
+- **Verdict** (`Fight`, `src/game/arena/fight.ts`, which a duel and a team bout, `TeamBout`, each
+  have): a body is out by the first end rule that puts it out (`END_RULES`, the game's
+  `GAME_ENDS`), and a side is beaten when every body of it is out. Both on one step is a draw; at
+  the cap the side with more life wins.
 - **Tape** (`Duel.tape`): every order with its step; recipe and tape are the whole bout
   (`Duel.play`). **Order sheets** (`SheetLog`) replay a bout with no mind (`replayedBody`).
 - **Save** (`Duel.save`, `Duel.load`) loads into a bout of the same recipe less its minds and the
@@ -370,7 +395,7 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   none. `--fresh` plays a named subject's cases again. `--write` keeps the run's results in
   `assets/evaluations/<id>.json` (`results.ts`), from rows of the commit it names alone.
 - **A subject's variations**: a subject name may end in one or more `+<skill>/<variation>`
-  (`option+straight-punch/moving`); its bodies' characters then hold those variations in place
+  (`option+straight-punch/moving`); its bodies' characters then have those variations in place
   of their own. Two variations of one skill are read against each other as two subjects on the
   same cases, one the other's `--previous`.
 - **Drills**: a drill's trials pass or fail, its rungs its protocols. A drill's struck target
@@ -382,7 +407,7 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   plays the panel selected by `--against default` or repeated `--against <id>`, with Bradley-Terry
   ratings from `rating.ts`), `unseen`.
 - **The table** (`src/evaluation/table/`): the drills' Option Mind (`option-ranked`) on every body
-  by loadout by skill, each trial valued in the game's terms (`trialValue`), a fall at a fixed
+  by loadout by skill, each trial valued in the game's terms by its judge (`JUDGES`), a fall at a fixed
   price (`FALL_PRICE`), a cell compared with its baseline paired by condition
   ([the table](reference/the-table.md)).
 - **Falls** (`fall.ts`): one body felled on one bed (`buildFall`); each way up is read on the

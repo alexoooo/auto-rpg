@@ -13,6 +13,9 @@ export function contactResponse(feedback: EffectorFeedback | undefined, foe: str
     case "world": return "world";
     case "object": return target.id === foe ? "target" : "incidental";
     case "body": return target.body !== foe ? "incidental" : target.guard ? "block" : "target";
-    default: { const never: never = target; throw new Error(`unknown contact target ${never}`); }
+    default: {
+      const never: never = target;
+      throw new Error(`unknown contact target ${never}`);
+    }
   }
 }

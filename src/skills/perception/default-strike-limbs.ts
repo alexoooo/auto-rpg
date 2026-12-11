@@ -11,7 +11,10 @@ export function defaultStrikeLimbs(spec: BodySpec): readonly string[] {
   let limbs = LIMBS.get(spec);
   if (!limbs) {
     const paws = pawsOf(spec).map((paw) => paw.segment);
-    LIMBS.set(spec, limbs = Object.freeze((spec.effectors ?? []).filter((effector) => !paws.includes(effector.segment)).map((effector) => effector.segment)));
+    limbs = Object.freeze((spec.effectors ?? [])
+      .filter((effector) => !paws.includes(effector.segment))
+      .map((effector) => effector.segment));
+    LIMBS.set(spec, limbs);
   }
   return limbs;
 }

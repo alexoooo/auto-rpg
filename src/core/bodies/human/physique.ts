@@ -53,8 +53,10 @@ function factor(physique: Physique, attribute: keyof Physique): Quantity<number>
  */
 export function physiqueFigure(figure: HumanFigure, physique?: Physique): HumanFigure | Refused {
   if (!physique) return figure;
-  const size = factor(physique, "size"), weight = factor(physique, "weight");
-  const strength = factor(physique, "strength"), speed = factor(physique, "speed");
+  const size = factor(physique, "size");
+  const weight = factor(physique, "weight");
+  const strength = factor(physique, "strength");
+  const speed = factor(physique, "speed");
   const breadth = weight && derive("1", "the square root of the weight: the breadth of a segment as long and as dense", [weight],
     (w) => Math.sqrt(w));
   const sized = figure.muscled ?? figure.mass;
@@ -62,15 +64,25 @@ export function physiqueFigure(figure: HumanFigure, physique?: Physique): HumanF
   const mass = size || weight ? derive("kg", "the mass times the size cubed and the weight", [figure.mass, size ?? one, weight ?? one],
     (m, s, w) => m * s * s * s * w) : figure.mass;
   const { CERV, XYPH, OMPH, MIDH } = figure.trunk;
-  const trunkAxis: Record<TrunkSegment, readonly [Quantity<Vec3>, Quantity<Vec3>]> = { upper: [CERV, XYPH], middle: [XYPH, OMPH], lower: [OMPH, MIDH] };
+  const trunkAxis: Record<TrunkSegment, readonly [Quantity<Vec3>, Quantity<Vec3>]> = {
+    upper: [CERV, XYPH],
+    middle: [XYPH, OMPH],
+    lower: [OMPH, MIDH],
+  };
   const trunkHull = (segment: TrunkSegment) => broadHull(figure.hulls[segment], trunkAxis[segment], breadth!).corners;
   const hulls = breadth ? { upper: trunkHull("upper"), middle: trunkHull("middle"), lower: trunkHull("lower") } : figure.hulls;
   const extent = (points: readonly Quantity<Vec3>[]) => derive("m", "the trunk's widest distance from its midline", points,
     (...p: Vec3[]) => Math.max(...p.map(v => Math.abs(v[0]))));
   let invalid: string | null = null;
   const widest = figure.widest && Object.fromEntries(Object.entries(figure.widest).map(([row, original]) => {
-    const room = breadth && row === "upperArm" ? derive("m", "the arm's room less the trunk's added breadth",
-      [original!, extent([...figure.hulls.middle, ...figure.hulls.lower]), extent([...hulls.middle, ...hulls.lower])], (r, before, after) => r + before - after) : original!;
+    const room = breadth && row === "upperArm"
+      ? derive(
+        "m",
+        "the arm's room less the trunk's added breadth",
+        [original!, extent([...figure.hulls.middle, ...figure.hulls.lower]), extent([...hulls.middle, ...hulls.lower])],
+        (r, before, after) => r + before - after,
+      )
+      : original!;
     if (!(room.value > 0)) invalid ??= `${figure.model}: Weight leaves no clearance beside the trunk for ${row}`;
     return [row, size ? derive("m", "the widest room times the size", [room, size], (r, s) => r * s) : room];
   }));
@@ -91,7 +103,9 @@ export function physiqueFigure(figure: HumanFigure, physique?: Physique): HumanF
         [side, broadHand(figure.hands![side], [figure.limbs[side].WJC, figure.limbs[side].DAC3], breadth)])) as HumanFigure["hands"] }),
     }),
     ...(widest && { widest: { ...widest, ...(breadth && widest.upperArm && !widest.forearm ? { forearm: widest.upperArm } : {}) } }),
-    ...(strength && { strength: figure.strength ? derive("1", "the strength times the physique's", [figure.strength, strength], (a, b) => a * b) : strength }),
+    ...(strength && {
+      strength: figure.strength ? derive("1", "the strength times the physique's", [figure.strength, strength], (a, b) => a * b) : strength,
+    }),
     ...(speed && { speed: figure.speed ? derive("1", "the speed times the physique's", [figure.speed, speed], (a, b) => a * b) : speed }),
   };
 }
@@ -103,12 +117,18 @@ const one = sourced(1, "1", "physique", "an attribute left out");
  * `points` broadened by `breadth` about the line along `axis` (proximal to distal) through their
  * centroid, and the same map, which carries a point on their surface to the broadened surface.
  */
-export function broadHull(points: readonly Quantity<Vec3>[], [proximal, distal]: readonly [Quantity<Vec3>, Quantity<Vec3>], breadth: Quantity<number>) {
+export function broadHull(
+  points: readonly Quantity<Vec3>[],
+  [proximal, distal]: readonly [Quantity<Vec3>, Quantity<Vec3>],
+  breadth: Quantity<number>,
+) {
   const centroid = derive("m", "the mean of the hull's corners", points, (...corners: Vec3[]) =>
     scale(corners.reduce((sum, c) => add(sum, c), [0, 0, 0] as Vec3), 1 / corners.length));
   const map = (point: Quantity<Vec3>) => derive("m", "broadened about the line along the segment through the hull's centroid",
     [point, centroid, proximal, distal, breadth], (p, c, a, b, k) => {
-      const along = normalize(sub(b, a)), offset = sub(p, c), axial = scale(along, dot(offset, along));
+      const along = normalize(sub(b, a));
+      const offset = sub(p, c);
+      const axial = scale(along, dot(offset, along));
       return add(add(c, axial), scale(sub(offset, axial), k));
     });
   return { corners: points.map(map), map };
@@ -116,15 +136,26 @@ export function broadHull(points: readonly Quantity<Vec3>[], [proximal, distal]:
 
 /** A foot's box broadened by `breadth` across, about its middle, and up from its sole; as long as before. */
 function broadFoot(foot: Extents, breadth: Quantity<number>): Extents {
-  const across = (low: Quantity<number>, high: Quantity<number>, end: "min" | "max") => derive("m",
-    `the ${end} across, broadened about the middle`, [low, high, breadth], (l, h, k) => (l + h) / 2 + (end === "min" ? l - h : h - l) / 2 * k);
+  const across = (low: Quantity<number>, high: Quantity<number>, end: "min" | "max") => derive(
+    "m",
+    `the ${end} across, broadened about the middle`,
+    [low, high, breadth],
+    (l, h, k) => (l + h) / 2 + (end === "min" ? l - h : h - l) / 2 * k,
+  );
   const x: Extent = { min: across(foot.x.min, foot.x.max, "min"), max: across(foot.x.min, foot.x.max, "max") };
-  const y: Extent = { min: foot.y.min, max: derive("m", "the top, broadened up from the sole", [foot.y.min, foot.y.max, breadth], (l, h, k) => l + (h - l) * k) };
+  const y: Extent = {
+    min: foot.y.min,
+    max: derive("m", "the top, broadened up from the sole", [foot.y.min, foot.y.max, breadth], (l, h, k) => l + (h - l) * k),
+  };
   return { x, y, z: foot.z };
 }
 
 /** A hand's hulls broadened by `breadth` along `axis`, with the point each pose bears or strikes at. */
 function broadHand(hand: HandFigure, axis: readonly [Quantity<Vec3>, Quantity<Vec3>], breadth: Quantity<number>): HandFigure {
-  const palm = broadHull(hand.palm.hull, axis, breadth), fist = broadHull(hand.fist.hull, axis, breadth);
-  return { palm: { hull: palm.corners, centre: palm.map(hand.palm.centre) }, fist: { hull: fist.corners, strike: fist.map(hand.fist.strike) } };
+  const palm = broadHull(hand.palm.hull, axis, breadth);
+  const fist = broadHull(hand.fist.hull, axis, breadth);
+  return {
+    palm: { hull: palm.corners, centre: palm.map(hand.palm.centre) },
+    fist: { hull: fist.corners, strike: fist.map(hand.fist.strike) },
+  };
 }

@@ -23,12 +23,13 @@ export function boxCorners(centre: Vec3, axes: readonly Vec3[], half: Vec3): Vec
 export function capsuleRadius(volume: number, length: number): number {
   const invalid = capsuleError(volume, length);
   if (invalid) throw new Error(invalid);
-  const held = (r: number) => Math.PI * r * r * length - (2 / 3) * Math.PI * r * r * r;
-  let low = 0, high = length / 2;
+  const volumeAt = (r: number) => Math.PI * r * r * length - (2 / 3) * Math.PI * r * r * r;
+  let low = 0;
+  let high = length / 2;
   while (high - low > Number.EPSILON * high) {
     const mid = (low + high) / 2;
     if (mid === low || mid === high) break;
-    if (held(mid) < volume) low = mid; else high = mid;
+    if (volumeAt(mid) < volume) low = mid; else high = mid;
   }
   return (low + high) / 2;
 }
@@ -36,8 +37,8 @@ export function capsuleRadius(volume: number, length: number): number {
 /** Why a capsule cannot hold `volume` within its overall `length`; null for supported geometry. */
 export function capsuleError(volume: number, length: number): string | null {
   const radius = length / 2;
-  const held = Math.PI * radius * radius * length - (2 / 3) * Math.PI * radius * radius * radius;
-  return !(Number.isFinite(volume) && Number.isFinite(length) && volume > 0 && length > 0) || held < volume
+  const most = Math.PI * radius * radius * length - (2 / 3) * Math.PI * radius * radius * radius;
+  return !(Number.isFinite(volume) && Number.isFinite(length) && volume > 0 && length > 0) || most < volume
     ? `no capsule ${length} m long holds ${volume} m3` : null;
 }
 

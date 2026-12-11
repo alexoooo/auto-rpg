@@ -11,8 +11,13 @@ import type { Obedience, ObedienceLevel } from "../contract/objective.ts";
  */
 export const OBEDIENCE = handSet<readonly (readonly [value: ObedienceLevel, name: string, worth: Obedience])[]>({
   name: "OBEDIENCE", sort: "preference", field: "obedience",
-  says: "At each level of obedience a player picks: what a metre walked as ordered is worth, in life, and how much more a named foe's life is.",
-  value: [["own", "Own judgement", { metre: 1 / 60, foe: 1 / 3 }], ["steady", "Steady", { metre: .075, foe: 1.5 }], ["orders", "Orders first", { metre: 1 / 3, foe: 20 / 3 }]],
+  says: "At each level of obedience a player picks: what a metre walked as ordered is worth, in life,"
+    + " and how much more a named foe's life is.",
+  value: [
+    ["own", "Own judgement", { metre: 1 / 60, foe: 1 / 3 }],
+    ["steady", "Steady", { metre: .075, foe: 1.5 }],
+    ["orders", "Orders first", { metre: 1 / 3, foe: 20 / 3 }],
+  ],
 });
 
 /** The steady level: the valued chooser's own. */

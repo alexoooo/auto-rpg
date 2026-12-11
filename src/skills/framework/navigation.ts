@@ -32,7 +32,11 @@ type Turn = Point & { readonly w: number };
 export interface NavigationSight {
   readonly view: {
     readonly time: number;
-    readonly stance: { readonly centre: Point; readonly velocity: { readonly x: number; readonly z: number }; readonly support?: { readonly y: number } };
+    readonly stance: {
+      readonly centre: Point;
+      readonly velocity: { readonly x: number; readonly z: number };
+      readonly support?: { readonly y: number };
+    };
     readonly senses: Pick<Senses, "solids" | "others" | "side">;
     readonly segments?: Readonly<Record<string, { readonly position: Point; readonly rotation: Turn }>>;
     readonly configurations?: Readonly<Record<string, { readonly applied: string }>>;
@@ -61,7 +65,9 @@ export interface NavigationStep {
  * the body stands in. Replacing the navigator replaces both for every planner.
  */
 export interface Clearance {
-  /** `move` (forward, right, m/s) for a body heading `heading`, or the nearest to it that keeps clear of the solids sensed; null to stand. */
+  /**
+   * `move` (forward, right, m/s) for a body heading `heading`, or the nearest to it that keeps clear of the solids sensed; null to stand.
+   */
   keepClear(view: BodyView, heading: number, move: readonly [number, number] | null): readonly [number, number] | null;
   /** The ground direction out of a solid's clearance the body stands in, or null where it stands in none. */
   exit(view: BodyView): readonly [number, number] | null;
@@ -73,8 +79,12 @@ export interface Clearance {
  * `dt` s, and whether the legs are `available` to walk.
  */
 export interface NavigationAsk {
-  readonly sight: NavigationSight; readonly request: MovementRequest | null; readonly gait: GaitLimits;
-  readonly ceiling: number; readonly dt: number; readonly available: boolean;
+  readonly sight: NavigationSight;
+  readonly request: MovementRequest | null;
+  readonly gait: GaitLimits;
+  readonly ceiling: number;
+  readonly dt: number;
+  readonly available: boolean;
 }
 
 /**

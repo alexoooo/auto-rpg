@@ -75,7 +75,8 @@ interface Wind {
 
 /** The level force of `gusts` at `time`, N, world (x, z), at `strength` N each at its peak. */
 function gustForce(gusts: readonly Gust[], time: number, strength: number): [number, number] {
-  let x = 0, z = 0;
+  let x = 0;
+  let z = 0;
   for (const gust of gusts) {
     const t = time - gust.from;
     if (t < 0 || t > GUST_SECONDS) continue;
@@ -113,7 +114,10 @@ function windState(seed: number): WindState {
 export function startWind(built: BuiltBody, world: World, settings: WindSettings, seed: number): Wind | Refused {
   const trunk = built.segments.get("upperTrunk");
   if (!trunk) return { refused: `${built.spec.model} has no upper trunk for the wind` };
-  const state = { ...windState(seed), settings }, turn = new Quaternion(), at = new Vector3(), impulse = new Vector3();
+  const state = { ...windState(seed), settings };
+  const turn = new Quaternion();
+  const at = new Vector3();
+  const impulse = new Vector3();
   const wind: Wind = {
     state,
     get settings() { return state.settings; },
@@ -124,7 +128,8 @@ export function startWind(built: BuiltBody, world: World, settings: WindSettings
     const [fx, fz] = blow(state, wind.settings, world.time, world.dt);
     if (fx === 0 && fz === 0) return;
     trunk.pose.rotation.multiplyToRef(Quaternion.Inverse(trunk.rest), turn);
-    const com = trunk.rigid.centre, o = trunk.frame.origin;
+    const com = trunk.rigid.centre;
+    const o = trunk.frame.origin;
     at.set(com[0] - o[0], com[1] - o[1], com[2] - o[2]).applyRotationQuaternionToRef(turn, at).addInPlace(trunk.pose.position);
     trunk.body.applyImpulse(impulse.set(fx * world.dt, 0, fz * world.dt), at);
   });
@@ -132,4 +137,5 @@ export function startWind(built: BuiltBody, world: World, settings: WindSettings
 }
 
 /** A gust's force, N, as its slider reads it: with its share of a body of `weight`, N, once one is loaded. */
-export const gustText = (strength: number, weight: number): string => weight > 0 ? `${strength} N, ${Math.round(100 * strength / weight)} %` : `${strength} N`;
+export const gustText = (strength: number, weight: number): string =>
+  weight > 0 ? `${strength} N, ${Math.round(100 * strength / weight)} %` : `${strength} N`;

@@ -10,7 +10,8 @@ export interface ShapeReading {
   readonly within: readonly [number, number];
 }
 
-export type ShapeName = "flight" | "double support" | "lean" | "landing ahead" | "landing lead" | "stance knee" | "counter-swing" | "step time";
+export type ShapeName =
+  "flight" | "double support" | "lean" | "landing ahead" | "landing lead" | "stance knee" | "counter-swing" | "step time";
 
 /** A motion's shape: the paces it is read at, m/s, its low and high (a run cell's slow trials walk, and are no run), and its readings. */
 export interface MotionShape {
@@ -46,7 +47,10 @@ export const SHAPES: Readonly<Record<string, MotionShape>> = {
     { name: "lean", says: "the trunk's lean forward, deg", within: [-5, 10] },
     { name: "landing ahead", says: "how far ahead of its centre of mass a sole's middle lands, m", within: [.05, .45] },
     { name: "stance knee", says: "the most the knee bends on a foot's stance, deg", within: [5, 30] },
-    { name: "counter-swing", says: "how its hands swing about their shoulders against the opposite feet, 1 opposite them", within: [.2, 1] },
+    {
+      name: "counter-swing", says: "how its hands swing about their shoulders against the opposite feet, 1 opposite them",
+      within: [.2, 1],
+    },
     { name: "step time", says: "the time from one foot's landing to the next, s", within: [.45, .85] },
   ] },
   run: { pace: [2.5, Infinity], readings: [
@@ -55,7 +59,10 @@ export const SHAPES: Readonly<Record<string, MotionShape>> = {
     { name: "lean", says: "the trunk's lean forward, deg", within: [5, 20] },
     { name: "landing lead", says: "how far ahead of its centre of mass a sole's middle lands over its speed, s", within: [0, .09] },
     { name: "stance knee", says: "the most the knee bends on a foot's stance, deg", within: [20, 45] },
-    { name: "counter-swing", says: "how its hands swing about their shoulders against the opposite feet, 1 opposite them", within: [.3, 1] },
+    {
+      name: "counter-swing", says: "how its hands swing about their shoulders against the opposite feet, 1 opposite them",
+      within: [.3, 1],
+    },
     { name: "step time", says: "the time from one foot's landing to the next, s", within: [.3, .4] },
   ] },
 };
