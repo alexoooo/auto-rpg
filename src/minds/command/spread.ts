@@ -27,12 +27,17 @@ interface Attacker {
 export function spread(attackers: readonly Attacker[]): Map<string, SensedBody> {
   const nearest = (attacker: Attacker) => attacker.seen.reduce((best, foe) => Math.min(best, distance(attacker.at, foe.at)), Infinity);
   const order = attackers.map((attacker, i) => ({ attacker, i, near: nearest(attacker) })).sort((a, b) => a.near - b.near || a.i - b.i);
-  const load = new Map<string, number>(), given = new Map<string, SensedBody>();
+  const load = new Map<string, number>();
+  const given = new Map<string, SensedBody>();
   for (const { attacker } of order) {
-    let chosen: SensedBody | null = null, best = Infinity;
+    let chosen: SensedBody | null = null;
+    let best = Infinity;
     for (const foe of attacker.seen) {
       const cost = distance(attacker.at, foe.at) + SPREAD.load * (load.get(foe.id) ?? 0) - (foe.id === attacker.current ? SPREAD.keep : 0);
-      if (cost < best) { best = cost; chosen = foe; }
+      if (cost < best) {
+        best = cost;
+        chosen = foe;
+      }
     }
     if (!chosen) continue;
     given.set(attacker.id, chosen);
@@ -52,12 +57,18 @@ export const bearingOf = (from: GroundPoint, to: GroundPoint): number => atan2(t
  * is given none: it goes straight in.
  */
 export function bearings(at: GroundPoint, attackers: readonly { readonly id: string; readonly at: GroundPoint }[]): Map<string, number> {
-  const given = new Map<string, number>(), n = attackers.length;
+  const given = new Map<string, number>();
+  const n = attackers.length;
   if (n < 2) return given;
-  const round = attackers.map((attacker, i) => ({ id: attacker.id, i, bearing: bearingOf(at, attacker.at) })).sort((a, b) => a.bearing - b.bearing || a.i - b.i);
+  const round = attackers.map((attacker, i) => ({ id: attacker.id, i, bearing: bearingOf(at, attacker.at) }))
+    .sort((a, b) => a.bearing - b.bearing || a.i - b.i);
   const share = 2 * Math.PI / n;
-  let s = 0, c = 0;
-  round.forEach(({ bearing }, k) => { s += sin(bearing - k * share); c += cos(bearing - k * share); });
+  let s = 0;
+  let c = 0;
+  round.forEach(({ bearing }, k) => {
+    s += sin(bearing - k * share);
+    c += cos(bearing - k * share);
+  });
   const base = atan2(s, c);
   round.forEach(({ id }, k) => given.set(id, base + k * share));
   return given;

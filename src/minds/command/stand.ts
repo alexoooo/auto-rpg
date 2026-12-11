@@ -16,11 +16,15 @@ function standCommander(): Commander {
     decide(view: TeamView): TeamDecision {
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        let foe: SensedBody | null = null, apart = Infinity;
+        let foe: SensedBody | null = null;
+        let apart = Infinity;
         for (const other of view.others) {
           if (!other.fighting) continue;
           const d = distance(member.at, other.at);
-          if (d < apart) { foe = other; apart = d; }
+          if (d < apart) {
+            foe = other;
+            apart = d;
+          }
         }
         state.targets[member.id] = foe?.id ?? null;
         orders.set(member.id, { move: null, face: foe ? direction(member.at, foe.at) : null, firm: true });

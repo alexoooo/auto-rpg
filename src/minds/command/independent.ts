@@ -34,14 +34,22 @@ function independentCommander(host: TeamHost): Commander {
     if (!foes.length) return;
     for (const member of view.members) {
       const mind = memory(member.id);
-      if (!member.fighting || member.held) { mind.target = null; continue; }
-      let seen = -1, best = Infinity;
+      if (!member.fighting || member.held) {
+        mind.target = null;
+        continue;
+      }
+      let seen = -1;
+      let best = Infinity;
       for (let i = 0; i < foes.length; i++) {
         const d = distance(member.at, foes[i].at);
-        if (d < best && level.sees(member.at, foes[i].at, SIGHT_METRES)) { best = d; seen = i; }
+        if (d < best && level.sees(member.at, foes[i].at, SIGHT_METRES)) {
+          best = d;
+          seen = i;
+        }
       }
       if (seen >= 0) {
-        mind.lastSeen = { x: foes[seen].at.x, z: foes[seen].at.z }; mind.alertedUntil = view.time + ALERT_SECONDS;
+        mind.lastSeen = { x: foes[seen].at.x, z: foes[seen].at.z };
+        mind.alertedUntil = view.time + ALERT_SECONDS;
         mind.target = foes[seen].id;
       } else mind.target = null;
     }
@@ -63,11 +71,18 @@ function independentCommander(host: TeamHost): Commander {
       if (view.look) look(view);
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        if (!member.fighting || member.held) { orders.set(member.id, STAND_ORDERS); continue; }
+        if (!member.fighting || member.held) {
+          orders.set(member.id, STAND_ORDERS);
+          continue;
+        }
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(mind, member.home, member.reach, view.time), view, level);
         const target = mind.target === null ? null : view.others.find(other => other.id === mind.target) ?? null;
-        orders.set(member.id, { move, face: target ? direction(member.at, target.at) : null, ...(target?.fighting ? { foe: target.id } : {}) });
+        orders.set(member.id, {
+          move,
+          face: target ? direction(member.at, target.at) : null,
+          ...(target?.fighting ? { foe: target.id } : {}),
+        });
       }
       return { orders, looked: view.look };
     },

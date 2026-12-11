@@ -6,7 +6,9 @@ export type CommanderRegistry = Readonly<Record<string, CommanderEntry>>;
 
 export function commanderOf(entries: CommanderRegistry, kind: string): CommanderEntry | undefined {
   const entry: CommanderEntry | undefined = Object.hasOwn(entries, kind) ? entries[kind] : undefined;
-  if (entry && entry.defaults.kind !== kind) throw new Error(`the Commanders list names ${JSON.stringify(entry.defaults.kind)} ${JSON.stringify(kind)}`);
+  if (entry && entry.defaults.kind !== kind) {
+    throw new Error(`the Commanders list names ${JSON.stringify(entry.defaults.kind)} ${JSON.stringify(kind)}`);
+  }
   return entry;
 }
 

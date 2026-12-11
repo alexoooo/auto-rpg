@@ -28,8 +28,15 @@ export interface SwayConfig extends CommanderConfig {
 /** How far beyond its `set` range a member is ordered out of its carriage, m. */
 const SET_OFF = .5;
 
-/** A member's sway: waiting for its foe in range, ordered the back step, or standing its rest; since when, s; whether it is ordered its carriage. */
-interface Swaying { phase: "waiting" | "going" | "resting"; since: number; set: boolean }
+/**
+ * A member's sway: waiting for its foe in range, ordered the back step, or standing its rest; since
+ * when, s; whether it is ordered its carriage.
+ */
+interface Swaying {
+  phase: "waiting" | "going" | "resting";
+  since: number;
+  set: boolean
+}
 
 /**
  * **Swaying members**: what the back step's drill leads its defender by. Each faces the nearest
@@ -45,23 +52,42 @@ function swayCommander(config: Required<SwayConfig>): Commander {
     decide(view: TeamView): TeamDecision {
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        let foe: SensedBody | null = null, apart = Infinity;
+        let foe: SensedBody | null = null;
+        let apart = Infinity;
         for (const other of view.others) {
           if (!other.fighting) continue;
           const d = distance(member.at, other.at);
-          if (d < apart) { foe = other; apart = d; }
+          if (d < apart) {
+            foe = other;
+            apart = d;
+          }
         }
         state.targets[member.id] = foe?.id ?? null;
         const sway = state.members[member.id] ??= { phase: "waiting", since: view.time, set: false };
         if (!sway.set && apart <= config.set) sway.set = true;
         else if (sway.set && apart > config.set + SET_OFF) sway.set = false;
-        if (sway.phase === "waiting" && apart <= config.range && apart >= config.near) { sway.phase = "going"; sway.since = view.time; }
-        else if (sway.phase === "going" && view.time >= sway.since + config.seconds) { sway.phase = "resting"; sway.since = view.time; }
+        if (sway.phase === "waiting" && apart <= config.range && apart >= config.near) {
+          sway.phase = "going";
+          sway.since = view.time;
+        }
+        else if (sway.phase === "going" && view.time >= sway.since + config.seconds) {
+          sway.phase = "resting";
+          sway.since = view.time;
+        }
         else if (sway.phase === "resting" && view.time >= sway.since + config.rest) sway.phase = "waiting";
-        if (config.fight && sway.phase !== "going") { orders.set(member.id, { face: null }); continue; }
+        if (config.fight && sway.phase !== "going") {
+          orders.set(member.id, { face: null });
+          continue;
+        }
         const gait = sway.phase === "going" ? "back-step" : sway.set ? "set" : null;
-        const toward = foe ? direction(member.at, foe.at) : null, following = toward && sway.phase === "going" && config.follow > 0 && apart > config.follow;
-        orders.set(member.id, { move: following ? { kind: "direct", direction: toward } : null, face: toward, ...(gait ? { gait } : {}), ...(config.fight ? { firm: true } : {}) });
+        const toward = foe ? direction(member.at, foe.at) : null;
+        const following = toward && sway.phase === "going" && config.follow > 0 && apart > config.follow;
+        orders.set(member.id, {
+          move: following ? { kind: "direct", direction: toward } : null,
+          face: toward,
+          ...(gait ? { gait } : {}),
+          ...(config.fight ? { firm: true } : {}),
+        });
       }
       return { orders, looked: true };
     },
@@ -74,7 +100,10 @@ function swayCommander(config: Required<SwayConfig>): Commander {
   };
 }
 
-/** The sway Commander's settings as the back step's drill reads best: in the carriage within 3 m, the sway at 1.05 m held as its gait is (`BACK_STEP_SECONDS`), 0.3 s between. */
+/**
+ * The sway Commander's settings as the back step's drill reads best: in the carriage within 3 m,
+ * the sway at 1.05 m held as its gait is (`BACK_STEP_SECONDS`), 0.3 s between.
+ */
 const SWAY_DEFAULTS = deepFreeze<Required<SwayConfig>>({
   kind: "sway", range: 1.05, near: 0, seconds: BACK_STEP_SECONDS.held, rest: .3, set: 3, follow: 0, fight: false,
 });

@@ -2,9 +2,11 @@ import { commanderEntry } from "./kind.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import { directMovement, placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
-import { travelSpeed } from "../../skills/locomotion/shared/travel.ts";
+import { travelSpeed, type Going } from "../../skills/locomotion/shared/travel.ts";
 import type { Command, DrawnRoute, StrikeChoice, TeamOrder } from "./commands.ts";
-import { ARRIVAL, approach, arrived, direction, distance, lyingSince, reportOf, throughDoors, worthFighting, type Opening } from "./goals.ts";
+import {
+  ARRIVAL, approach, arrived, direction, distance, lyingSince, reportOf, throughDoors, worthFighting, type Opening,
+} from "./goals.ts";
 import type { Commander, MemberReport, MemberView, TeamDecision, TeamHost, TeamView } from "./team.ts";
 
 /** How far behind the leader an unposted member trails before it walks after it, m: clear of the 1.8 m the leader attacks from. */
@@ -28,6 +30,17 @@ const SLOTS = Object.freeze({ apart: 1.3, rings: [1.4, 2.8] });
 const CROWDED = Object.freeze({ metres: 2.5, headway: 0.1, seconds: 3 });
 
 const IDLE: TeamOrder = Object.freeze({ kind: "idle" });
+
+/** Going straight ahead on open ground, with nothing to stop for: where a gait's top speed is read (`travelSpeed`). */
+const UNHINDERED: Readonly<Going> = Object.freeze<Going>({
+  way: [1, 0],
+  left: Infinity,
+  corners: [],
+  gone: 0,
+  on: 0,
+  ceiling: Infinity,
+  near: 0,
+});
 
 /** What `of` names of how to strike, and nothing it leaves out. */
 const choiceOf = (of: StrikeChoice): StrikeChoice => ({ ...(of.skill === undefined ? {} : { skill: of.skill }),
@@ -78,18 +91,33 @@ export interface PartyConfig {
  * reset.
  */
 function partyCommander(host: TeamHost, config: PartyConfig): Commander {
-  const { level } = host, picks = config.picks ?? true;
+  const { level } = host;
+  const picks = config.picks ?? true;
   // Whom the person's commands go to (`selected`), by id: null, everybody, until the person selects.
   // When each foe lying down went down, by id (`lyingSince`).
   const state = { members: {} as Record<string, Memory>, leader: null as string | null, notice: "", selected: null as string[] | null,
     down: {} as Record<string, number> };
-  const memory = (id: string): Memory => state.members[id] ??=
-    { target: null, lastSeen: null, order: IDLE, routeStart: 0, opening: null, post: null, replan: false, facing: null, end: null, headway: null };
+  const memory = (id: string): Memory => state.members[id] ??= {
+    target: null,
+    lastSeen: null,
+    order: IDLE,
+    routeStart: 0,
+    opening: null,
+    post: null,
+    replan: false,
+    facing: null,
+    end: null,
+    headway: null,
+  };
 
   /** The members the person's commands go to, in the team's order. */
-  const chosen = (view: TeamView): MemberView[] => view.members.filter(member => state.selected === null || state.selected.includes(member.id));
+  const chosen = (view: TeamView): MemberView[] =>
+    view.members.filter(member => state.selected === null || state.selected.includes(member.id));
   /** The member the keys steer: the one selected, or the leader where several are. */
-  const steered = (view: TeamView): MemberView => { const selected = chosen(view); return selected.length === 1 ? selected[0]! : view.members[0]!; };
+  const steered = (view: TeamView): MemberView => {
+    const selected = chosen(view);
+    return selected.length === 1 ? selected[0]! : view.members[0]!;
+  };
   /**
    * The ceiling of a member on `order`, m/s: of those sent with it (`together`) and going there still,
    * the slowest's top speed by the fastest of its gaits (`travelSpeed`); none where it goes alone, or
@@ -98,12 +126,14 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
   const ceiling = (view: TeamView, order: TeamOrder): number | undefined => {
     const sent = order.kind === "move" || order.kind === "force" ? order.together : undefined;
     if (!sent) return undefined;
-    let pace = Infinity, going = 0;
+    let pace = Infinity;
+    let going = 0;
     for (const member of view.members) {
-      const mind = memory(member.id), its = mind.order;
+      const mind = memory(member.id);
+      const its = mind.order;
       if (!member.fighting || (its.kind !== "move" && its.kind !== "force") || its.together !== sent) continue;
       going++;
-      if (member.gaits?.length) pace = Math.min(pace, Math.max(...member.gaits.map((gait) => travelSpeed(gait, { way: [1, 0], left: Infinity, corners: [], gone: 0, on: 0, ceiling: Infinity, near: 0 }))));
+      if (member.gaits?.length) pace = Math.min(pace, Math.max(...member.gaits.map((gait) => travelSpeed(gait, UNHINDERED))));
     }
     return going > 1 && Number.isFinite(pace) ? pace : undefined;
   };
@@ -121,7 +151,8 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       if (free(at) && level.fits(at, radius) && level.passes(point, at, radius)) chosen = at;
     }
     const given = chosen ?? { x: point.x, z: point.z };
-    taken.push(given); return given;
+    taken.push(given);
+    return given;
   };
 
   /**
@@ -130,11 +161,17 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
    * goes deepest, so that none comes in through a slot already stood in. Ties go in the team's order.
    */
   const slotsFor = (point: GroundPoint, members: readonly MemberView[]): Map<string, GroundPoint> => {
-    const radius = members.reduce((most, member) => Math.max(most, member.radius), 0), taken: GroundPoint[] = [];
+    const radius = members.reduce((most, member) => Math.max(most, member.radius), 0);
+    const taken: GroundPoint[] = [];
     const places = members.map(() => slot(point, radius, taken));
-    let cx = 0, cz = 0;
-    for (const member of members) { cx += member.at.x / members.length; cz += member.at.z / members.length; }
-    const from = { x: cx, z: cz }, byDepth = places.map((_, i) => i).sort((a, b) => distance(places[b]!, from) - distance(places[a]!, from) || a - b);
+    let cx = 0;
+    let cz = 0;
+    for (const member of members) {
+      cx += member.at.x / members.length;
+      cz += member.at.z / members.length;
+    }
+    const from = { x: cx, z: cz };
+    const byDepth = places.map((_, i) => i).sort((a, b) => distance(places[b]!, from) - distance(places[a]!, from) || a - b);
     const byNear = members.map((_, i) => i).sort((a, b) => distance(members[a]!.at, point) - distance(members[b]!.at, point) || a - b);
     const given = new Map<string, GroundPoint>();
     byNear.forEach((member, k) => given.set(members[member]!.id, places[byDepth[k]!]!));
@@ -146,9 +183,16 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
    * slot, a companion already standing near it, and no nearer the slot for a while.
    */
   const crowded = (view: TeamView, member: MemberView, mind: Memory, order: TeamOrder & { kind: "move" }): boolean => {
-    const off = distance(member.at, order.destination), sent = order.together;
-    if (!sent || off > CROWDED.metres) { mind.headway = null; return false; }
-    if (!mind.headway || off < mind.headway.nearest - CROWDED.headway) { mind.headway = { nearest: off, since: view.time }; return false; }
+    const off = distance(member.at, order.destination);
+    const sent = order.together;
+    if (!sent || off > CROWDED.metres) {
+      mind.headway = null;
+      return false;
+    }
+    if (!mind.headway || off < mind.headway.nearest - CROWDED.headway) {
+      mind.headway = { nearest: off, since: view.time };
+      return false;
+    }
     if (view.time - mind.headway.since < CROWDED.seconds) return false;
     return view.members.some(other => other.id !== member.id && other.fighting && sent.includes(other.id)
       && memory(other.id).order.kind !== "move" && distance(other.at, member.at) <= CROWDED.metres);
@@ -162,20 +206,35 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
   const picking = (view: TeamView, member: MemberView, order: TeamOrder): boolean =>
     picks && (order.kind === "idle" || order.kind === "hold") && !(view.lead?.keys && member.id === steered(view).id);
 
-  /** Which foe `member` fights: the one its order locks, or, where it is picking (`picking`), the nearest it can see within `PARTY_SIGHT.pick` that is worth fighting (`worthFighting`). */
+  /**
+   * Which foe `member` fights: the one its order locks, or, where it is picking (`picking`), the
+   * nearest it can see within `PARTY_SIGHT.pick` that is worth fighting (`worthFighting`).
+   */
   const choose = (view: TeamView, member: MemberView): void => {
-    const mind = memory(member.id), order = mind.order, at = member.at;
+    const mind = memory(member.id);
+    const order = mind.order;
+    const at = member.at;
     if (order.kind === "lock") {
       const locked = view.others.find(other => other.id === order.target);
       if (locked?.fighting && level.sees(at, locked.at, PARTY_SIGHT.locked)) {
-        mind.target = locked.id; mind.lastSeen = { x: locked.at.x, z: locked.at.z }; return;
+        mind.target = locked.id;
+        mind.lastSeen = { x: locked.at.x, z: locked.at.z };
+        return;
       }
       // Pursue the last observed position, never a hidden moving body.
       if (locked?.fighting && mind.lastSeen && distance(at, mind.lastSeen) > ARRIVAL.lastSeen &&
-        level.reaches(at, mind.lastSeen, member.radius)) { mind.target = null; return; }
-      mind.order = IDLE; mind.replan = true; mind.lastSeen = null;
+        level.reaches(at, mind.lastSeen, member.radius)) {
+          mind.target = null;
+          return;
+        }
+      mind.order = IDLE;
+      mind.replan = true;
+      mind.lastSeen = null;
     }
-    if (!picking(view, member, mind.order)) { mind.target = null; return; }
+    if (!picking(view, member, mind.order)) {
+      mind.target = null;
+      return;
+    }
     const candidates = view.others.filter(foe => worthFighting(foe, state.down, view.time) && level.sees(at, foe.at, PARTY_SIGHT.pick))
       .sort((a, b) => distance(a.at, at) - distance(b.at, at));
     mind.target = candidates.some(foe => foe.id === mind.target) ? mind.target : candidates[0]?.id ?? null;
@@ -186,7 +245,10 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
    * foe's band, after whom it follows, its post, or after its leader.
    */
   const movement = (view: TeamView, member: MemberView, mind: Memory): MovementRequest | null => {
-    const lead = view.lead, order = mind.order, leader = view.members[0]!, leads = member.id === leader.id;
+    const lead = view.lead;
+    const order = mind.order;
+    const leader = view.members[0]!;
+    const leads = member.id === leader.id;
     if (lead?.keys && member.id === steered(view).id) {
       // Steered, it drops where it was going; a companion keeps to where the keys leave it.
       if (order.kind !== "idle" && order.kind !== "lock") mind.order = IDLE;
@@ -194,11 +256,13 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       return lead.keys.x || lead.keys.z ? directMovement(lead.keys.x, lead.keys.z) : null;
     }
     if (order.kind === "force") {
-      const points = order.route.points, last = points.at(-1);
+      const points = order.route.points;
+      const last = points.at(-1);
       if (!last) return null;
       const end = mind.end ?? last;
       if (!order.route.drawing && arrived(member, end, ARRIVAL.point)) {
-        mind.order = IDLE; if (!leads) mind.post = { ...end };
+        mind.order = IDLE;
+        if (!leads) mind.post = { ...end };
         return null;
       }
       const past = end.x === last.x && end.z === last.z ? [] : [{ ...end }];
@@ -206,15 +270,19 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     }
     if (order.kind === "hold") return placeMovement(order.at, ARRIVAL.post);
     if (mind.target) return approach(mind.target, member.reach);
-    if (order.kind === "follow") return view.members.find(other => other.id === order.member)?.fighting ? approach(order.member, TRAIL_METRES) : null;
+    if (order.kind === "follow") {
+      return view.members.find(other => other.id === order.member)?.fighting ? approach(order.member, TRAIL_METRES) : null;
+    }
     if (order.kind === "lock" && mind.lastSeen) return placeMovement(mind.lastSeen, ARRIVAL.lastSeen);
     if (order.kind === "move") {
       if (arrived(member, order.destination, ARRIVAL.point)) {
-        mind.order = IDLE; if (!leads) mind.post = { ...order.destination };
+        mind.order = IDLE;
+        if (!leads) mind.post = { ...order.destination };
         return null;
       }
       if (crowded(view, member, mind, order)) {
-        mind.order = IDLE; if (!leads) mind.post = { x: member.at.x, z: member.at.z };
+        mind.order = IDLE;
+        if (!leads) mind.post = { x: member.at.x, z: member.at.z };
         return null;
       }
       return placeMovement(order.destination, ARRIVAL.point);
@@ -233,21 +301,29 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       case "force": return order.route.points.length ? "force-moving" : post ? "holding" : leads ? "standing" : "with you";
       case "hold": return "holding fast";
       case "follow": return "following";
-      default: { const unknown: never = order; throw new Error(`no task for ${JSON.stringify(unknown)}`); }
+      default: {
+        const unknown: never = order;
+        throw new Error(`no task for ${JSON.stringify(unknown)}`);
+      }
     }
   };
 
   /** `member` given `order`, and `post`, in place of what it was doing: it plans afresh. */
   const ordered = (member: MemberView, order: TeamOrder, post: GroundPoint | null = null): Memory => {
     const mind = memory(member.id);
-    mind.order = order; mind.post = post; mind.end = null; mind.headway = null; mind.replan = true;
+    mind.order = order;
+    mind.post = post;
+    mind.end = null;
+    mind.headway = null;
+    mind.replan = true;
     state.notice = "";
     return mind;
   };
 
   /** The way `from` turned by `turn` radians, from +z toward +x. */
   const turned = (from: GroundPoint, turn: number): GroundPoint => {
-    const c = cos(turn), s = sin(turn);
+    const c = cos(turn);
+    const s = sin(turn);
     return { x: from.x * c + from.z * s, z: from.z * c - from.x * s };
   };
 
@@ -255,7 +331,8 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     state,
     hear(command: Command, view: TeamView) {
       state.leader ??= view.members[0]?.id ?? null;
-      const members = chosen(view), leader = view.members[0]?.id;
+      const members = chosen(view);
+      const leader = view.members[0]?.id;
       switch (command.kind) {
         case "select":
           state.selected = view.members.filter(member => command.members.includes(member.id)).map(member => member.id);
@@ -293,9 +370,14 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
           for (const member of members) if (member.id !== leader) ordered(member, IDLE).facing = null;
           return;
         case "follow":
-          for (const member of members) if (member.id !== command.member) ordered(member, { kind: "follow", member: command.member }).facing = null;
+          for (const member of members) {
+            if (member.id !== command.member) ordered(member, { kind: "follow", member: command.member }).facing = null;
+          }
           return;
-        default: { const unknown: never = command; throw new Error(`no command ${JSON.stringify(unknown)}`); }
+        default: {
+          const unknown: never = command;
+          throw new Error(`no command ${JSON.stringify(unknown)}`);
+        }
       }
     },
     decide(view: TeamView): TeamDecision {
@@ -305,7 +387,11 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       for (const member of view.members) {
         const mind = memory(member.id);
         if (!mind.replan) continue;
-        mind.replan = false; mind.target = null; mind.lastSeen = null; mind.opening = null; mind.routeStart = 0;
+        mind.replan = false;
+        mind.target = null;
+        mind.lastSeen = null;
+        mind.opening = null;
+        mind.routeStart = 0;
         replanned = true;
         if (mind.order.kind === "idle" && member.id === view.members[0]!.id) state.notice = "";
       }
@@ -319,27 +405,41 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       // A drawn route, once drawn, has its end shared out as slots, in the team's order, among those sent along it.
       const ends = new Map<DrawnRoute, GroundPoint[]>();
       for (const member of view.members) {
-        const mind = memory(member.id), order = mind.order;
+        const mind = memory(member.id);
+        const order = mind.order;
         if (order.kind !== "force" || order.route.drawing || !order.route.points.length) continue;
         const taken = ends.get(order.route) ?? [];
         ends.set(order.route, taken);
         if (mind.end) taken.push(mind.end);
       }
       for (const member of view.members) {
-        const mind = memory(member.id), order = mind.order, taken = order.kind === "force" ? ends.get(order.route) : undefined;
+        const mind = memory(member.id);
+        const order = mind.order;
+        const taken = order.kind === "force" ? ends.get(order.route) : undefined;
         if (order.kind === "force" && taken && !mind.end) mind.end = slot(order.route.points.at(-1)!, member.radius, taken);
       }
-      const orders = new Map<string, Orders>(), steer = steered(view).id, lead = view.lead;
+      const orders = new Map<string, Orders>();
+      const steer = steered(view).id;
+      const lead = view.lead;
       for (const member of view.members) {
-        if (!member.fighting || member.held) { orders.set(member.id, STAND_ORDERS); continue; }
+        if (!member.fighting || member.held) {
+          orders.set(member.id, STAND_ORDERS);
+          continue;
+        }
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(view, member, mind), view, level);
         const target = mind.target === null ? null : view.others.find(other => other.id === mind.target) ?? null;
         // A member fighting faces its foe.
         const face = target ? direction(member.at, target.at) : mind.facing;
-        const order = mind.order, pace = ceiling(view, order);
-        orders.set(member.id, { move, face, ...(pace === undefined ? {} : { pace }), ...(member.id === steer && lead?.walk && move ? { walk: true as const } : {}),
-          ...(target?.fighting ? { foe: target.id, ...(order.kind === "lock" && order.target === target.id ? choiceOf(order) : {}) } : {}) });
+        const order = mind.order;
+        const pace = ceiling(view, order);
+        orders.set(member.id, {
+          move,
+          face,
+          ...(pace === undefined ? {} : { pace }),
+          ...(member.id === steer && lead?.walk && move ? { walk: true as const } : {}),
+          ...(target?.fighting ? { foe: target.id, ...(order.kind === "lock" && order.target === target.id ? choiceOf(order) : {}) } : {}),
+        });
         if (move?.kind === "place") {
           if (mind.opening) state.notice = "Approaching door";
           else if (reportOf(member, move)?.status === "unreachable") state.notice = "Destination unreachable";
@@ -350,7 +450,8 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     },
     idle: () => false,
     report(member: string): MemberReport {
-      const mind = state.members[member], order = mind?.order ?? IDLE;
+      const mind = state.members[member];
+      const order = mind?.order ?? IDLE;
       return { target: mind?.target ?? null, task: task(order, { post: mind?.post ?? null, leads: member === state.leader }), drill: null,
         forced: order.kind === "force",
         selected: state.selected === null || state.selected.includes(member) };
