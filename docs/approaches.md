@@ -293,6 +293,11 @@ to 5/6 (`34f7eb6ed`). Not yet working: the last kick read in fights left its kic
 65.7 % of its drives, a stander still goes down beside a lying body, and a third of the head
 punch's runs end on an arm or on nothing.
 
+Deleted (the owner, 2026-12-11: "we never had punching a downed foe"): the support fold the
+straight punch, head punch and sword thrust struck from, lowering the stance and folding the
+trunk, and the `support` role it alone filled (`9f98eb96e`); its code is at `b33960dee`. A
+strike's asked height is carried by balance alone.
+
 ### The straight punch
 
 - **Works: a strike made apart from the legs.** The owner (2026-11-16): "this is the first time
