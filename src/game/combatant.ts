@@ -66,17 +66,30 @@ export interface Combatant extends Fighter {
 }
 
 /** The complete recording grant can be checked before a body or a world hook is installed. */
-export function combatantRecordingIdentity(world: Pick<World, "hz" | "actuation" | "delay"> & {
-  readonly physics: Pick<World["physics"], "engine" | "revision" | "gravity">;
-}, enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rules" | "steadiness" | "percent" | "recording">): RecordingIdentity {
+export function combatantRecordingIdentity(
+  world: Pick<World, "hz" | "actuation" | "delay"> & {
+    readonly physics: Pick<World["physics"], "engine" | "revision" | "gravity">;
+  },
+  enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rules" | "steadiness" | "percent" | "recording">,
+): RecordingIdentity {
   const { id, side, spec, rules } = enlisting;
   const heading = enlisting.heading ?? 0;
   if (!Number.isFinite(heading)) throw new Error("invalid combatant heading");
   const assist = steadinessCeiling(enlisting.steadiness ?? spec.attributes.steadiness.value, enlisting.percent ?? steadinessPercent(rules));
   return recordingIdentity(enlisting.recording?.build ?? "", "muscle-sheets/1", {
-    context: enlisting.recording?.context, id, side, at: enlisting.at, heading, assist,
+    context: enlisting.recording?.context,
+    id,
+    side,
+    at: enlisting.at,
+    heading,
+    assist,
     body: JSON.parse(JSON.stringify(spec, (key, value: unknown) => key === "provenance" ? undefined : value)) as unknown,
-    engine: world.physics.engine, revision: world.physics.revision, hz: world.hz, gravity: world.physics.gravity, actuation: world.actuation, delay: world.delay,
+    engine: world.physics.engine,
+    revision: world.physics.revision,
+    hz: world.hz,
+    gravity: world.physics.gravity,
+    actuation: world.actuation,
+    delay: world.delay,
   });
 }
 
@@ -116,13 +129,15 @@ export function enlist(world: World, enlisting: Enlistment): Combatant {
   const senses = enlisting.senses.add(sensed);
   carried = true;
   const sheets = enlisting.replay ?? (enlisting.record ? sheetLog(identity!) : null);
-  minded = enlisting.replay ? { kind: "replay", body: replayedBody(built, world, enlisting.replay, { identity: identity!, senses, assist }), state: {} } : createMind(enlisting.catalog, built, world, mind, {
-    name: enlisting.name, senses, assist, orders: enlisting.orders, rules,
-    ...(enlisting.contactIdentity ? { contactIdentity: enlisting.contactIdentity } : {}),
-    ...(enlisting.seed !== undefined ? { seed: enlisting.seed } : {}),
-    ...(enlisting.phase !== undefined ? { phase: enlisting.phase } : {}),
-    ...(enlisting.experiment ? { experiment: enlisting.experiment } : {}),
-  }, sheets ?? undefined);
+  minded = enlisting.replay
+    ? { kind: "replay", body: replayedBody(built, world, enlisting.replay, { identity: identity!, senses, assist }), state: {} }
+    : createMind(enlisting.catalog, built, world, mind, {
+      name: enlisting.name, senses, assist, orders: enlisting.orders, rules,
+      ...(enlisting.contactIdentity ? { contactIdentity: enlisting.contactIdentity } : {}),
+      ...(enlisting.seed !== undefined ? { seed: enlisting.seed } : {}),
+      ...(enlisting.phase !== undefined ? { phase: enlisting.phase } : {}),
+      ...(enlisting.experiment ? { experiment: enlisting.experiment } : {}),
+    }, sheets ?? undefined);
   completed = true;
   return { id, side, built, pool, minded, mind, senses, body: minded.body, muscles: minded.body.muscles, sheets };
   } finally {

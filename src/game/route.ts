@@ -14,7 +14,9 @@ export const MENU_HREF = "./";
 /** The screen `?play=` names; without one, the menu. */
 export function routeFor(search: string): Route {
   const play = new URLSearchParams(search).get(PLAY_PARAM);
-  return play === "arena" || play === "crowd" || play === "dungeon" || play === "lab" || play === "ratings" || play === "tools" ? play : "menu";
+  return play === "arena" || play === "crowd" || play === "dungeon" || play === "lab" || play === "ratings" || play === "tools"
+    ? play
+    : "menu";
 }
 
 /**

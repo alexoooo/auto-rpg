@@ -38,7 +38,12 @@ export function perContext<T>(make: (context: GameContext) => T): (context: Game
 }
 
 /** Why a mind cannot run on this body or satisfy the scenario's entry rules. */
-function mindFaults(context: GameContext, config: MindConfig, spec: BodySpec, { entry = [] }: { readonly entry?: readonly EntryRule[] } = {}): readonly string[] {
+function mindFaults(
+  context: GameContext,
+  config: MindConfig,
+  spec: BodySpec,
+  { entry = [] }: { readonly entry?: readonly EntryRule[] } = {},
+): readonly string[] {
   const faults = context.catalog.treeFaults(config);
   if (faults.length > 0) return faults;
   const refused = context.catalog.stageRefusal(spec, config, entry);
