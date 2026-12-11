@@ -61,22 +61,34 @@ shows nothing moved but what the step names. What a step leaves that nothing use
 setting, a script, an asset, a test) is deleted in that step: no dead code stays. Every step that
 reshapes a save lands with the others that do, so the banks are played again once.
 
-1. **Balance**: `stance` renamed `balance`, its `upright` setting gone to step 2.
-2. **The walk's records**: `stance-walk` becomes the walk, its variations records of settings:
-   braced, staggered, strides, and `upright` (strides' settings carried at the body's own height).
-   Footwork and quick-start, each braced with one start setting, go: braced takes quick-start's
-   lean before the first lift (`fallsToStart`), which the frontier's fighters hold, so they move as
-   they did; footwork's first step on the nearer foot (`startsToward`), held by none, goes with it.
-   A fighter that held `stance/upright` holds the upright walk. The fingerprint moves only the
-   cases that walked braced without the lean.
-3. **The run and the handover**: walk-run's own walk becomes a walk record (the travel walk),
-   walk-run becomes the run, and the handover moves out of it into the shared layer, one for every
-   walk. The run's quick-start (its walk's lean, now the walk record's) and `authored` (the run
-   with its learned corrections off, held by no fighter) go. Nothing else moves.
+0. **The dead swept first**: every locomotion type, setting, script, asset and test that nothing
+   uses today is deleted, found by what imports and reads it, before anything is renamed.
+1. **Balance**: `stance` renamed `balance`, its `upright` setting gone to step 2. Balance leaves
+   the skill list: a fighter never selects it.
+2. **The walk's records**: `stance-walk` becomes `walk`, its variations records of settings, each
+   named for what it is:
+   - `square`, today's braced: the feet side by side, at standing height, now with quick-start's
+     lean before the first lift (`fallsToStart`), which the frontier's fighters hold, so they move
+     as they did;
+   - `staggered`, as it is: one foot ahead, lower;
+   - `boxer`, today's strides: staggered feet on a boxer's guard knee, steps lengthening to a
+     person's stride;
+   - `upright`, today's `stance/upright` over strides: the boxer's steps at the body's own height.
 
-After it: balance, internal; the walk, braced, staggered, strides, upright and the travel walk; the
-run, run and its-way. Strides, upright and its-way are in development: each skill task ends with
-one of what it was built to beat, so the run task leaves one run and one upright walk to travel.
+   Footwork and quick-start, each braced with one start setting, go; footwork's first step on the
+   nearer foot (`startsToward`), held by none, goes with it. The fingerprint moves only the cases
+   that walked braced without the lean.
+3. **The run and the handover**: walk-run's own walk becomes the walk record `travel`, `walk-run`
+   becomes `run`, and the handover moves out of it into the shared layer, one for every walk. Its
+   versions: `run`, today's default, and `run-new`, today's its-way (it runs only on a way a run
+   can take, with its own arms, lean and placing). The run's quick-start (its walk's lean, now the
+   record's) and `authored` (the run with its learned corrections off, held by no fighter) go.
+   Nothing else moves.
+
+After it: balance, internal; the walk's `square`, `staggered`, `boxer`, `upright` and `travel`; the
+run's `run` and `run-new`. `boxer`, `upright` and `run-new` are in development: each skill task
+ends with one of what it was built to beat, so the run task leaves one run and one walk to travel
+in, and no name says "new".
 4. **The legs' and the motor's insides**, each on the allocation ceilings (arithmetic every bout
    runs), a step that touches the paw motor naming the test that covers it:
    - **The legs say what they can do in one record**: `Locomotion`'s nine optionals one required
@@ -129,7 +141,7 @@ The tasks as they stand now, the bars first:
 
 - Which pickable walks go: braced, staggered, strides and the rest, each with its rating gap to the
   frontier and whether it is a lead.
-- The names, once the framework stands: balance, walk, run, and each walk record's.
+- Any name above that reads wrong.
 
 ## Beside it
 
