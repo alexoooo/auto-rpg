@@ -51,17 +51,24 @@ import { ARRIVAL } from "../../minds/command/goals.ts";
 import { ARRIVED, placeMovement } from "../../skills/framework/movement.ts";
 
 /** When a trial's first order comes, and how long a walk or a turn's leg lasts, s. */
-export const START = 1, WALK = 4;
+export const START = 1;
+export const WALK = 4;
 
 /** How long a run lasts, the standing shove's time, and how long after a stop the walked body is shoved, s. */
-const RUN = 6, SHOVE = 2, SETTLE = 2;
+const RUN = 6;
+const SHOVE = 2;
+const SETTLE = 2;
 
 /**
  * The run's bar: how long a run is given to come up to speed, and how long it is then held, s; the
  * pace a turning run is asked, m/s, and how fast its way turns, rad/s; and the pace a run is
  * stopped from, m/s.
  */
-export const RUN_UP = 3, HOLD = 10, TURNING_PACE = 2, TURN_RATE = 1, STOPPING_PACE = 3;
+export const RUN_UP = 3;
+export const HOLD = 10;
+export const TURNING_PACE = 2;
+export const TURN_RATE = 1;
+export const STOPPING_PACE = 3;
 
 /** The pace a run is started from while walking, m/s. */
 const WALKING_PACE = 1;
@@ -97,7 +104,10 @@ export type LocomotionCondition = Held & (
 /** What a trial may name beside its kind: what its body holds, the lab's gusts, and its seed. */
 type Held = { readonly loadout?: Loadout; readonly gusts?: true; readonly seed?: number };
 
-/** The screen: each body, the walk four ways at a slow and a brisk pace, a run, a turn each way, shoves eight ways at three sizes, and a shove four ways after a walk. */
+/**
+ * The screen: each body, the walk four ways at a slow and a brisk pace, a run, a turn each way,
+ * shoves eight ways at three sizes, and a shove four ways after a walk.
+ */
 const SCREEN = deepFreeze({
   models: ["man", "woman"] as BodyModel[],
   ways: [0, 90, 180, 270], paces: [.3, .7], turns: [90, 270],
@@ -113,8 +123,14 @@ type Protocol = typeof SCREEN & { readonly fastest?: true };
  * the diagonals among them, each way's walks up to the fastest the body holds that way
  * (`fastest`), and its walks again in the lab's gusts.
  */
-const EVERY = deepFreeze({ ...SCREEN, models: ["man", "woman", "skeleton"] as BodyModel[], ways: [0, 45, 90, 135, 180, 225, 270, 315],
-  fastest: true as const, loadouts: REPRESENTATIVE as Loadout[], gusts: true });
+const EVERY = deepFreeze({
+  ...SCREEN,
+  models: ["man", "woman", "skeleton"] as BodyModel[],
+  ways: [0, 45, 90, 135, 180, 225, 270, 315],
+  fastest: true as const,
+  loadouts: REPRESENTATIVE as Loadout[],
+  gusts: true,
+});
 
 /**
  * **The walk's training twin** (`src/evaluation/twin.ts`): `EVERY`'s trials drawn at other points,
@@ -122,17 +138,34 @@ const EVERY = deepFreeze({ ...SCREEN, models: ["man", "woman", "skeleton"] as Bo
  * (each way's fastest walk read at its own way), its paces and impulses drawn between, as many, its turns
  * aside half as far, and the next seed.
  */
-const EVERY_TWIN = deepFreeze({ ...EVERY, ways: turned(EVERY.ways), paces: between(EVERY.paces), turns: EVERY.turns.map((way) => way < 180 ? way / 2 : 360 - (360 - way) / 2),
-  shoves: { ways: turned(EVERY.shoves.ways), impulses: between(EVERY.shoves.impulses) }, walked: { ...EVERY.walked, ways: turned(EVERY.walked.ways) }, seed: 2 });
+const EVERY_TWIN = deepFreeze({
+  ...EVERY,
+  ways: turned(EVERY.ways),
+  paces: between(EVERY.paces),
+  turns: EVERY.turns.map((way) => way < 180 ? way / 2 : 360 - (360 - way) / 2),
+  shoves: { ways: turned(EVERY.shoves.ways), impulses: between(EVERY.shoves.impulses) },
+  walked: { ...EVERY.walked, ways: turned(EVERY.walked.ways) },
+  seed: 2,
+});
 
 /**
  * **The screen on the four-legged**, the rat's: its trials eight ways, at a slow walk and at the
  * pace its trot holds aside and back (0.17 m/s), where it steps about a foe's reach.
  */
-const QUADRUPEDS = deepFreeze({ ...SCREEN, models: ["rat"] as BodyModel[], ways: [0, 45, 90, 135, 180, 225, 270, 315], paces: [.1, .17] });
+const QUADRUPEDS = deepFreeze({
+  ...SCREEN,
+  models: ["rat"] as BodyModel[],
+  ways: [0, 45, 90, 135, 180, 225, 270, 315],
+  paces: [.1, .17],
+});
 
 /** The run's bar on the Warrior and the Rogue in every rated loadout: each run trial in calm air and the lab's gusts, seeds 1 to 4. */
-const RUN_BAR = deepFreeze({ models: ["man", "woman"] as BodyModel[], loadouts: REPRESENTATIVE as Loadout[], seeds: [1, 2, 3, 4], airs: [false, true] });
+const RUN_BAR = deepFreeze({
+  models: ["man", "woman"] as BodyModel[],
+  loadouts: REPRESENTATIVE as Loadout[],
+  seeds: [1, 2, 3, 4],
+  airs: [false, true],
+});
 
 /** **The run's bar's training twin**: its trials on the next seeds (`later`), research's to tune on. */
 const RUN_TWIN = deepFreeze({ ...RUN_BAR, seeds: later(RUN_BAR.seeds) });
@@ -142,14 +175,22 @@ const RUN_TWIN = deepFreeze({ ...RUN_BAR, seeds: later(RUN_BAR.seeds) });
  * of eight ways, at the screen's slow and brisk pace, the facing held. What a fight asks of the
  * legs between its blows.
  */
-const STEP = deepFreeze({ models: ["man", "woman", "skeleton"] as BodyModel[], loadouts: REPRESENTATIVE as Loadout[],
-  ways: [0, 45, 90, 135, 180, 225, 270, 315], distances: [.2, .4], paces: SCREEN.paces });
+const STEP = deepFreeze({
+  models: ["man", "woman", "skeleton"] as BodyModel[],
+  loadouts: REPRESENTATIVE as Loadout[],
+  ways: [0, 45, 90, 135, 180, 225, 270, 315],
+  distances: [.2, .4],
+  paces: SCREEN.paces,
+});
 
 /** Facing forward, +z. */
 const FORWARD = deepFreeze({ x: 0, z: 1 });
 
 /** The ground direction `degrees` from +z toward +x. */
-const toward = (degrees: number) => { const way = degrees * Math.PI / 180; return { x: sin(way), z: cos(way) }; };
+const toward = (degrees: number) => {
+  const way = degrees * Math.PI / 180;
+  return { x: sin(way), z: cos(way) };
+};
 
 const STOP: Orders = deepFreeze({ move: null, face: FORWARD });
 
@@ -160,45 +201,93 @@ const placed = (points: readonly { readonly x: number; readonly z: number }[]): 
 /** The script `condition` gives its body, and when its last cue comes, s: for a place held to the end, when it is to have come there. */
 export function scriptOf(condition: LocomotionCondition): { readonly cues: readonly LoneCue[]; readonly last: number } {
   switch (condition.kind) {
-    case "walk": return { last: START + WALK, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: toward(condition.way) }, pace: condition.pace, face: FORWARD } }, { at: START + WALK, orders: STOP }] };
-    case "run": return { last: START + RUN, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: FORWARD }, face: null } }, { at: START + RUN, orders: STOP }] };
-    case "turn": return { last: START + 2 * WALK, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: FORWARD }, face: null } },
-      { at: START + WALK, orders: { move: { kind: "direct", direction: toward(condition.way) }, face: null } }, { at: START + 2 * WALK, orders: STOP }] };
-    case "shove": return { last: SHOVE, cues: [{ at: 0, orders: STOP }, { at: SHOVE, shove: { impulse: condition.impulse, degrees: condition.way } }] };
-    case "shoved-walk": return { last: START + WALK + SETTLE, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: FORWARD }, pace: condition.pace, face: FORWARD } }, { at: START + WALK, orders: STOP },
-      { at: START + WALK + SETTLE, shove: { impulse: condition.impulse, degrees: condition.way } }] };
-    case "run-held": return { last: START + RUN_UP + HOLD, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: FORWARD }, gait: "run", face: null } }, { at: START + RUN_UP + HOLD, orders: STOP }] };
+    case "walk": {
+      const walk: Orders = { move: { kind: "direct", direction: toward(condition.way) }, pace: condition.pace, face: FORWARD };
+      return { last: START + WALK, cues: [{ at: START, orders: walk }, { at: START + WALK, orders: STOP }] };
+    }
+    case "run": {
+      const run: Orders = { move: { kind: "direct", direction: FORWARD }, face: null };
+      return { last: START + RUN, cues: [{ at: START, orders: run }, { at: START + RUN, orders: STOP }] };
+    }
+    case "turn": {
+      const ahead: Orders = { move: { kind: "direct", direction: FORWARD }, face: null };
+      const aside: Orders = { move: { kind: "direct", direction: toward(condition.way) }, face: null };
+      return { last: START + 2 * WALK, cues: [
+        { at: START, orders: ahead },
+        { at: START + WALK, orders: aside },
+        { at: START + 2 * WALK, orders: STOP },
+      ] };
+    }
+    case "shove": {
+      const shove = { impulse: condition.impulse, degrees: condition.way };
+      return { last: SHOVE, cues: [{ at: 0, orders: STOP }, { at: SHOVE, shove }] };
+    }
+    case "shoved-walk": {
+      const walk: Orders = { move: { kind: "direct", direction: FORWARD }, pace: condition.pace, face: FORWARD };
+      return { last: START + WALK + SETTLE, cues: [
+        { at: START, orders: walk },
+        { at: START + WALK, orders: STOP },
+        { at: START + WALK + SETTLE, shove: { impulse: condition.impulse, degrees: condition.way } },
+      ] };
+    }
+    case "run-held": {
+      const run: Orders = { move: { kind: "direct", direction: FORWARD }, gait: "run", face: null };
+      return { last: START + RUN_UP + HOLD, cues: [{ at: START, orders: run }, { at: START + RUN_UP + HOLD, orders: STOP }] };
+    }
     case "run-turn": {
-      const cues: LoneCue[] = [{ at: START, orders: { move: { kind: "direct", direction: FORWARD }, pace: TURNING_PACE, gait: "run", face: null } }];
+      const run: Orders = { move: { kind: "direct", direction: FORWARD }, pace: TURNING_PACE, gait: "run", face: null };
+      const cues: LoneCue[] = [{ at: START, orders: run }];
       for (let k = 1; k * CUE <= TURNING; k++) {
         const angle = condition.way * TURN_RATE * k * CUE;
-        cues.push({ at: START + RUN_UP + k * CUE, orders: { move: { kind: "direct", direction: { x: sin(angle), z: cos(angle) } }, pace: TURNING_PACE, gait: "run", face: null } });
+        const turning: Orders = {
+          move: { kind: "direct", direction: { x: sin(angle), z: cos(angle) } },
+          pace: TURNING_PACE,
+          gait: "run",
+          face: null,
+        };
+        cues.push({ at: START + RUN_UP + k * CUE, orders: turning });
       }
       cues.push({ at: START + RUN_UP + TURNING, orders: STOP });
       return { last: START + RUN_UP + TURNING, cues };
     }
-    case "run-stop": return { last: START + RUN_UP + SETTLE, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: FORWARD }, pace: STOPPING_PACE, gait: "run", face: null } }, { at: START + RUN_UP + SETTLE, orders: STOP }] };
-    case "run-route": return { last: START + RUN_UP + (COURSE.leg + COURSE.aside) / STOPPING_PACE, cues: [
-      { at: START, orders: placed([{ x: 0, z: COURSE.leg }, { x: condition.way * COURSE.aside, z: COURSE.leg }]) }] };
-    case "run-moved": return { last: START + RUN_UP + (COURSE.ahead + COURSE.aside) / STOPPING_PACE, cues: [
-      { at: START, orders: placed([{ x: 0, z: COURSE.ahead }]) }, { at: START + RUN_UP, orders: placed([{ x: condition.way * COURSE.aside, z: COURSE.ahead }]) }] };
-    case "walk-run": return { last: START + 2 * RUN_UP + SETTLE, cues: [
-      { at: START, orders: { move: { kind: "direct", direction: FORWARD }, pace: WALKING_PACE, face: FORWARD } },
-      { at: START + RUN_UP, orders: { move: { kind: "direct", direction: FORWARD }, gait: "run", face: null } }, { at: START + 2 * RUN_UP + SETTLE, orders: STOP }] };
+    case "run-stop": {
+      const run: Orders = { move: { kind: "direct", direction: FORWARD }, pace: STOPPING_PACE, gait: "run", face: null };
+      return { last: START + RUN_UP + SETTLE, cues: [{ at: START, orders: run }, { at: START + RUN_UP + SETTLE, orders: STOP }] };
+    }
+    case "run-route": {
+      const route = placed([{ x: 0, z: COURSE.leg }, { x: condition.way * COURSE.aside, z: COURSE.leg }]);
+      return { last: START + RUN_UP + (COURSE.leg + COURSE.aside) / STOPPING_PACE, cues: [{ at: START, orders: route }] };
+    }
+    case "run-moved": {
+      const ahead = placed([{ x: 0, z: COURSE.ahead }]);
+      const moved = placed([{ x: condition.way * COURSE.aside, z: COURSE.ahead }]);
+      return { last: START + RUN_UP + (COURSE.ahead + COURSE.aside) / STOPPING_PACE, cues: [
+        { at: START, orders: ahead },
+        { at: START + RUN_UP, orders: moved },
+      ] };
+    }
+    case "walk-run": {
+      const walk: Orders = { move: { kind: "direct", direction: FORWARD }, pace: WALKING_PACE, face: FORWARD };
+      const run: Orders = { move: { kind: "direct", direction: FORWARD }, gait: "run", face: null };
+      return { last: START + 2 * RUN_UP + SETTLE, cues: [
+        { at: START, orders: walk },
+        { at: START + RUN_UP, orders: run },
+        { at: START + 2 * RUN_UP + SETTLE, orders: STOP },
+      ] };
+    }
     case "step": {
-      const way = toward(condition.way), orders: Orders = { move: placeMovement({ x: condition.distance * way.x, z: condition.distance * way.z }, ARRIVED), pace: condition.pace, face: FORWARD };
+      const way = toward(condition.way);
+      const place = placeMovement({ x: condition.distance * way.x, z: condition.distance * way.z }, ARRIVED);
+      const orders: Orders = { move: place, pace: condition.pace, face: FORWARD };
       const cues: LoneCue[] = [];
       for (let k = 0; k * CUE < WALK; k++) cues.push({ at: START + k * CUE, orders });
       cues.push({ at: START + WALK, orders: STOP });
       return { last: START + WALK, cues };
     }
-    default: { const never: never = condition; throw new Error(`no locomotion trial ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = condition;
+      throw new Error(`no locomotion trial ${JSON.stringify(never)}`);
+    }
   }
 }
 
@@ -223,7 +312,8 @@ const shoveOf = (model: BodyModel, impulse: number): number =>
 function pacesOf(protocol: Protocol, model: BodyModel, loadout: Loadout | undefined, way: number): readonly number[] {
   const envelope = protocol.fastest ? stanceEnvelopeOf(modelHolding(model, loadout ?? EMPTY_LOADOUT)) : null;
   if (!envelope) return protocol.paces;
-  const angle = way * Math.PI / 180, fastest = Math.floor(heldPace(envelope, cos(angle), sin(angle)) * 100) / 100;
+  const angle = way * Math.PI / 180;
+  const fastest = Math.floor(heldPace(envelope, cos(angle), sin(angle)) * 100) / 100;
   return fastest > 0 ? [...protocol.paces.filter((pace) => pace < fastest), fastest] : protocol.paces;
 }
 
@@ -235,48 +325,77 @@ function conditionsOf(protocol: Protocol): LocomotionCondition[] {
 /** The screen's trials of `protocol` on each of its bodies, each naming `held`. */
 function screenOf(protocol: Protocol, held: Held): LocomotionCondition[] {
   return protocol.models.flatMap((model): LocomotionCondition[] => [
-    ...protocol.ways.flatMap((way) => pacesOf(protocol, model, held.loadout, way).map((pace) => ({ kind: "walk" as const, model, way, pace }))),
+    ...protocol.ways.flatMap((way) =>
+      pacesOf(protocol, model, held.loadout, way).map((pace) => ({ kind: "walk" as const, model, way, pace }))),
     { kind: "run" as const, model },
     ...protocol.turns.map((way) => ({ kind: "turn" as const, model, way })),
-    ...protocol.shoves.impulses.flatMap((impulse) => protocol.shoves.ways.map((way) => ({ kind: "shove" as const, model, way, impulse: shoveOf(model, impulse) }))),
-    ...protocol.walked.ways.map((way) => ({ kind: "shoved-walk" as const, model, way, impulse: shoveOf(model, protocol.walked.impulse), pace: protocol.walked.pace })),
+    ...protocol.shoves.impulses.flatMap((impulse) =>
+      protocol.shoves.ways.map((way) => ({ kind: "shove" as const, model, way, impulse: shoveOf(model, impulse) }))),
+    ...protocol.walked.ways.map((way) => ({
+      kind: "shoved-walk" as const,
+      model,
+      way,
+      impulse: shoveOf(model, protocol.walked.impulse),
+      pace: protocol.walked.pace,
+    })),
   ].map((condition) => ({ ...condition, ...held })));
 }
 
-/** The walk on every body in every loadout (`EVERY`): the screen's trials holding each, then its walks in the gusts; each on the protocol's seed where it names one. */
-const everyOf = (protocol: typeof EVERY & { readonly seed?: number }): LocomotionCondition[] => protocol.loadouts.flatMap((loadout) => {
-  const seeded = protocol.seed === undefined ? {} : { seed: protocol.seed };
-  return [...screenOf(protocol, { loadout, ...seeded }),
-    ...screenOf(protocol, { loadout, gusts: true, ...seeded }).filter((condition) => condition.kind === "walk")];
-});
+/**
+ * The walk on every body in every loadout (`EVERY`): the screen's trials holding each, then its
+ * walks in the gusts; each on the protocol's seed where it names one.
+ */
+const everyOf = (protocol: typeof EVERY & { readonly seed?: number }): LocomotionCondition[] =>
+  protocol.loadouts.flatMap((loadout) => {
+    const seeded = protocol.seed === undefined ? {} : { seed: protocol.seed };
+    return [...screenOf(protocol, { loadout, ...seeded }),
+      ...screenOf(protocol, { loadout, gusts: true, ...seeded }).filter((condition) => condition.kind === "walk")];
+  });
 
 /** The run's bar's trials (`RUN_BAR`): each body and loadout, each run trial, in each air and seed. */
-const runsOf = (protocol: typeof RUN_BAR): LocomotionCondition[] => protocol.models.flatMap((model) => protocol.loadouts.flatMap((loadout) =>
-  protocol.airs.flatMap((gusts) => protocol.seeds.flatMap((seed): LocomotionCondition[] => {
+const runsOf = (protocol: typeof RUN_BAR): LocomotionCondition[] => protocol.models.flatMap((model) =>
+  protocol.loadouts.flatMap((loadout) => protocol.airs.flatMap((gusts) => protocol.seeds.flatMap((seed): LocomotionCondition[] => {
     const held: Held = { loadout, seed, ...(gusts ? { gusts: true as const } : {}) };
-    return [{ kind: "run-held", model, ...held }, { kind: "run-turn", model, way: 1, ...held }, { kind: "run-turn", model, way: -1, ...held }, { kind: "run-stop", model, ...held },
-      { kind: "run-route", model, way: 1, ...held }, { kind: "run-route", model, way: -1, ...held },
-      { kind: "run-moved", model, way: 1, ...held }, { kind: "run-moved", model, way: -1, ...held }, { kind: "walk-run", model, ...held }];
+    return [
+      { kind: "run-held", model, ...held },
+      { kind: "run-turn", model, way: 1, ...held },
+      { kind: "run-turn", model, way: -1, ...held },
+      { kind: "run-stop", model, ...held },
+      { kind: "run-route", model, way: 1, ...held },
+      { kind: "run-route", model, way: -1, ...held },
+      { kind: "run-moved", model, way: 1, ...held },
+      { kind: "run-moved", model, way: -1, ...held },
+      { kind: "walk-run", model, ...held },
+    ];
   }))));
 
 /** The short step's trials (`STEP`): each body and loadout, each way, distance and pace. */
-const stepsOf = (protocol: typeof STEP): LocomotionCondition[] => protocol.models.flatMap((model) => protocol.loadouts.flatMap((loadout) =>
-  protocol.ways.flatMap((way) => protocol.distances.flatMap((distance) => protocol.paces.map((pace): LocomotionCondition => ({ kind: "step", model, way, distance, pace, loadout }))))));
+const stepsOf = (protocol: typeof STEP): LocomotionCondition[] => protocol.models.flatMap((model) =>
+  protocol.loadouts.flatMap((loadout) => protocol.ways.flatMap((way) => protocol.distances.flatMap((distance) =>
+    protocol.paces.map((pace): LocomotionCondition => ({ kind: "step", model, way, distance, pace, loadout }))))));
 
 /** How long a trial of `conditions` plays at most: its last cue and `AFTER`, s. */
-const longest = (conditions: readonly LocomotionCondition[]) => Math.max(...conditions.map((condition) => scriptOf(condition).last)) + AFTER;
+const longest = (conditions: readonly LocomotionCondition[]) =>
+  Math.max(...conditions.map((condition) => scriptOf(condition).last)) + AFTER;
 
 export const createLocomotionCases = perContext((context: GameContext) => {
   const { controllers: CONTROLLERS } = context.catalog;
 
   /** Why `value` cannot walk `model`: not a mind, or a named calibration that keeps it off that body. */
   function faultsOf(value: Json, model: BodyModel, subject?: Subject): readonly string[] {
-    const kind = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as { kind?: unknown }).kind : undefined;
-    if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
-    return presetFitsModel(subject ?? {}, model) ? [] : [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
+    const record = typeof value === "object" && value !== null && !Array.isArray(value);
+    const kind = record ? (value as { kind?: unknown }).kind : undefined;
+    if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) {
+      return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
+    }
+    if (presetFitsModel(subject ?? {}, model)) return [];
+    return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
   }
 
-  function locomotionCases(play: Json, conditions: readonly LocomotionCondition[]): Cases<LocomotionCondition, LocomotionReading, BuiltLone> {
+  function locomotionCases(
+    play: Json,
+    conditions: readonly LocomotionCondition[],
+  ): Cases<LocomotionCondition, LocomotionReading, BuiltLone> {
     return {
       arity: 1,
       play,
@@ -287,20 +406,21 @@ export const createLocomotionCases = perContext((context: GameContext) => {
         lone: { model: condition.model, mind: mindOf(mind), script: scriptOf(condition).cues, floorSize: OPEN_FLOOR,
           ...seatCharacter(condition.model, seat),
           ...(condition.loadout && loadoutKey(condition.loadout) !== "empty,empty" ? { loadout: condition.loadout } : {}),
-          ...(condition.gusts ? { gusts: true as const } : {}), ...(condition.seed !== undefined ? { seed: condition.seed } : {}) } }),
+          ...(condition.gusts ? { gusts: true as const } : {}),
+          ...(condition.seed !== undefined ? { seed: condition.seed } : {}) } }),
       read: (built, condition) => readLocomotion(built, condition),
     };
   }
 
   /** Every protocol the drill may be played on, by name. */
   const LOCOMOTION_CASES: Readonly<Record<string, Cases<LocomotionCondition, LocomotionReading, BuiltLone>>> = Object.freeze({
-    screen: locomotionCases(SCREEN as unknown as Json, conditionsOf(SCREEN)),
-    every: { ...locomotionCases(EVERY as unknown as Json, everyOf(EVERY)), twin: "every-twin" },
-    "every-twin": locomotionCases(EVERY_TWIN as unknown as Json, everyOf(EVERY_TWIN)),
-    run: { ...locomotionCases(RUN_BAR as unknown as Json, runsOf(RUN_BAR)), twin: "run-twin" },
-    "run-twin": locomotionCases(RUN_TWIN as unknown as Json, runsOf(RUN_TWIN)),
-    step: locomotionCases(STEP as unknown as Json, stepsOf(STEP)),
-    quadrupeds: locomotionCases(QUADRUPEDS as unknown as Json, conditionsOf(QUADRUPEDS)),
+    screen: locomotionCases(SCREEN, conditionsOf(SCREEN)),
+    every: { ...locomotionCases(EVERY, everyOf(EVERY)), twin: "every-twin" },
+    "every-twin": locomotionCases(EVERY_TWIN, everyOf(EVERY_TWIN)),
+    run: { ...locomotionCases(RUN_BAR, runsOf(RUN_BAR)), twin: "run-twin" },
+    "run-twin": locomotionCases(RUN_TWIN, runsOf(RUN_TWIN)),
+    step: locomotionCases(STEP, stepsOf(STEP)),
+    quadrupeds: locomotionCases(QUADRUPEDS, conditionsOf(QUADRUPEDS)),
   });
 
   return { LOCOMOTION_CASES };
