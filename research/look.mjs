@@ -43,10 +43,17 @@ import { unitOf } from "../src/evaluation/table/judge.ts";
 import { meanShape, SHAPES, shapeAgainst } from "../src/evaluation/shape.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-/** The most panels a strip has; a strip with more keeps each change of stage and spaces the rest. */
+/** The most panels a strip has; a strip with more keeps each change of stage and spaces the rest in runs (`RUN`). */
 const PANELS = 14;
 /** How often a frame is drawn while the skill acts, s, and after it ends. */
 const EVERY = 0.1, AFTER = [0.3, 1];
+/**
+ * The frames a strip shows in a row where it spaces them: a frame alone shows a pose, frames in a
+ * row its motion. Spaced one by one, strides' 0.5 m/s walk was drawn every 0.817 s against its
+ * 0.70 s step, each frame 0.12 s later in the step than the last, the four covering half of one
+ * step at the feet passing, and its looker saw "feet nearly together" whatever its stride.
+ */
+const RUN = 3;
 
 /**
  * The subject's value of `trial` as `variation` (a move drill's, its bodies holding it: `heldBy`),
@@ -123,7 +130,8 @@ async function strip(trial, value, names, hz, whole) {
   });
   if (frames.length <= PANELS) return frames;
   const keys = frames.filter((f) => f.key), rest = frames.filter((f) => !f.key), room = Math.max(0, PANELS - keys.length);
-  const spaced = rest.filter((_, k) => room > 0 && k % Math.ceil(rest.length / room) === 0);
+  const runs = Math.max(1, Math.floor(room / RUN)), gap = rest.length / runs;
+  const spaced = room > 0 ? Array.from({ length: runs }, (_, r) => rest.slice(Math.floor(r * gap), Math.floor(r * gap) + RUN)).flat().slice(0, room) : [];
   return [...keys, ...spaced].sort((a, b) => a.time - b.time).slice(0, PANELS);
 }
 
