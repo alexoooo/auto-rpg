@@ -21,12 +21,17 @@ const HOLD_SECONDS = 0.1;
  */
 export function holdUp(built: ReadBody): (hand: string, dt: number) => PointTask | null {
   const hands = new Map(bodyEffectors(built).flatMap((effector) => {
-    const name = effector.model.segment, segment = built.segments.get(name), held = heldAt(built.spec, name);
+    const name = effector.model.segment;
+    const segment = built.segments.get(name);
+    const held = heldAt(built.spec, name);
     if (!segment || !held) return [];
-    const [x, y, z] = held.along.value, size = Math.sqrt(x * x + y * y + z * z);
+    const [x, y, z] = held.along.value;
+    const size = Math.sqrt(x * x + y * y + z * z);
     return [[name, { segment, point: effector.model.point, along: new Vector3(x / size, y / size, z / size) }] as const];
   }));
-  const turn = new Quaternion(), line = new Vector3(), spin = new Vector3();
+  const turn = new Quaternion();
+  const line = new Vector3();
+  const spin = new Vector3();
   return (name, dt) => {
     const hand = hands.get(name);
     if (!hand) return null;
@@ -34,7 +39,11 @@ export function holdUp(built: ReadBody): (hand: string, dt: number) => PointTask
     hand.segment.body.angularVelocityToRef(spin);
     // The turn that brings the line up: about line x up, by the angle between them.
     const gain = damping(1 / HOLD_SECONDS, dt);
-    const ax = -line.z, az = line.x, across = Math.sqrt(ax * ax + az * az), angle = atan2(across, line.y), k = across > 0 ? gain.error * angle / across : 0;
+    const ax = -line.z;
+    const az = line.x;
+    const across = Math.sqrt(ax * ax + az * az);
+    const angle = atan2(across, line.y);
+    const k = across > 0 ? gain.error * angle / across : 0;
     return { segment: name, point: hand.point, accel: null,
       spin: [k * ax - gain.rate * spin.x, -gain.rate * spin.y, k * az - gain.rate * spin.z] };
   };

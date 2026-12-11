@@ -28,7 +28,8 @@ function coverFaults(config: CoverGuardConfig): readonly string[] {
   const tuning = config.tuning;
   return tuning === undefined || !!tuning && typeof tuning === "object" && !Array.isArray(tuning)
     && Object.keys(tuning).every(key => key === "covering" || key === "hold")
-    && (tuning.hold === undefined || typeof tuning.hold === "boolean") && validCovering(tuning.covering === undefined ? GUARD_COVER : tuning.covering)
+    && (tuning.hold === undefined || typeof tuning.hold === "boolean")
+    && validCovering(tuning.covering === undefined ? GUARD_COVER : tuning.covering)
     ? [] : ["invalid guard tuning"];
 }
 
@@ -62,12 +63,29 @@ export const COVER_GUARD: GuardPart<CoverGuardConfig> = {
   // A shield.
   icon: "M12 2l8 3v6c0 5-3.4 9-8 11c-4.6-2-8-6-8-11V5Z",
   covers: (spec) => handsOf(spec),
-  role: "guard", label: "Guard and cover", fields: [], slots: [], defaults: { kind: "cover-guard" }, keys: { kind: true, variation: true, tuning: true },
-  tuning: ["covering", "hold"], faults: coverFaults,
+  role: "guard",
+  label: "Guard and cover",
+  fields: [],
+  slots: [],
+  defaults: { kind: "cover-guard" },
+  keys: { kind: true, variation: true, tuning: true },
+  tuning: ["covering", "hold"],
+  faults: coverFaults,
   supportedEquipment: (spec) => (spec.held ?? []).filter(({ item }) => item.cover !== undefined).map(({ segment }) => segment),
-  asSkill: { group: "Guard", ends: ["standing"] }, ...guardVariations({ skill: "cover-guard", label: "guard and cover", variations: VARIATIONS, fits: [coverFit,
-    fitsWhen((spec: BodySpec) => handsOf(spec).length > 0, "needs a hand that covers: one with knuckles, or holding an item that says how it covers"),
-    (spec: BodySpec) => wardingHands(spec).length > 0 ? soleRefusal(spec) : null] }),
+  asSkill: { group: "Guard", ends: ["standing"] },
+  ...guardVariations({
+    skill: "cover-guard",
+    label: "guard and cover",
+    variations: VARIATIONS,
+    fits: [
+      coverFit,
+      fitsWhen(
+        (spec: BodySpec) => handsOf(spec).length > 0,
+        "needs a hand that covers: one with knuckles, or holding an item that says how it covers",
+      ),
+      (spec: BodySpec) => wardingHands(spec).length > 0 ? soleRefusal(spec) : null,
+    ],
+  }),
 };
 
 declare module "../../config.ts" {
