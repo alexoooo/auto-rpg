@@ -11,7 +11,9 @@ import { loadEngine } from "../core/physics/engines.ts";
 import { withLoadout, type Held } from "../core/bodies/items/held.ts";
 import { filledOf, motorAndGuardOf } from "../skills/assembly/filled.ts";
 import { guardConfigs } from "../skills/assembly/guards.ts";
-import { poseDrive, type TechniqueEnd, type TechniqueName, type TechniquePart, type TechniqueRun } from "../skills/recovery/shared/technique.ts";
+import {
+  poseDrive, type TechniqueEnd, type TechniqueName, type TechniquePart, type TechniqueRun,
+} from "../skills/recovery/shared/technique.ts";
 import type { GroundReading } from "../control/ground-reading.ts";
 import { stanceFeet } from "../control/support.ts";
 import { cos, sin } from "../core/math/real.ts";
@@ -22,6 +24,7 @@ import { createWorld, type World } from "../core/world/world.ts";
 import { groundPlacement, type GROUND_POSTURES } from "../game/lab/ground-starts.ts";
 import type { LabAddress } from "../game/lab/scenarios.ts";
 import type { CaseWorld, Json, Reader, WorldKind } from "./evaluation.ts";
+import type { FallPlacement } from "./fall.ts";
 import type { PartConfig } from "../parts/parts.ts";
 import { type GameContext, perContext } from "../game/context.ts";
 
@@ -37,7 +40,9 @@ export interface TechniqueCase {
   readonly held: Held;
   readonly left?: Held;
   readonly seed: number;
-  readonly start: { readonly kind: "placed"; readonly posture: (typeof GROUND_POSTURES)[number] } | { readonly kind: "shoved"; readonly degrees: number };
+  readonly start:
+    | { readonly kind: "placed"; readonly posture: (typeof GROUND_POSTURES)[number] }
+    | { readonly kind: "shoved"; readonly degrees: number };
   readonly chain: readonly TechniqueName[];
   readonly configs?: Readonly<Partial<Record<TechniqueName, PartConfig>>>;
 }
@@ -64,7 +69,10 @@ export type LinkReading = {
   readonly technique: string;
   readonly end: LinkEnd;
   readonly seconds: number;
-  /** As it was begun: the raw position, the centre of mass's speed, m/s, the pelvis's spin, rad/s, and how long it waited for its entry, s; null where it was not. */
+  /**
+   * As it was begun: the raw position, the centre of mass's speed, m/s, the pelvis's spin, rad/s,
+   * and how long it waited for its entry, s; null where it was not.
+   */
   readonly entry: { readonly position: string; readonly speed: number; readonly spin: number; readonly waited: number } | null;
   /** The settled position at its end; where it ended not done, where the body came to rest (`TECHNIQUE_LIMITS.rest`). */
   readonly position: string;
@@ -91,15 +99,20 @@ const techniqueSpec = (one: Pick<TechniqueCase, "model" | "held" | "left">): Bod
   withLoadout(modelSpec(one.model), { left: one.left ?? "empty", right: one.held });
 
 /** Where a case's body is built, or why its start is refused, a sentence. */
-export function techniquePlacement(one: TechniqueCase): ReturnType<typeof groundPlacement> {
+export function techniquePlacement(one: TechniqueCase): FallPlacement {
   const ground = one.start.kind === "placed" ? { start: "placed", posture: one.start.posture } : { start: "shoved", posture: "back" };
-  return groundPlacement(techniqueSpec(one), { seed: one.seed, ground: { ...ground, level: "open", degrees: null, impulse: null, foe: 0, gusts: false } } as unknown as Pick<LabAddress, "seed" | "ground">,
-    undefined, TECHNIQUE_SPREAD);
+  const spec = techniqueSpec(one);
+  const address = { seed: one.seed, ground: { ...ground, level: "open", degrees: null, impulse: null, foe: 0, gusts: false } };
+  return groundPlacement(spec, address as Pick<LabAddress, "seed" | "ground">, undefined, TECHNIQUE_SPREAD);
 }
 
 /** A technique case's reader: the case's own ending, and its reading. */
 export function readTechnique(built: BuiltTechnique): Reader<TechniqueReading & Json> {
-  return { afterStep: () => built.afterStep(), get ended() { return built.ended; }, reading: () => built.reading() as TechniqueReading & Json };
+  return {
+    afterStep: () => built.afterStep(),
+    get ended() { return built.ended; },
+    reading: () => built.reading() as TechniqueReading & Json,
+  };
 }
 
 export const createTechnique = perContext((context: GameContext) => {
@@ -132,92 +145,176 @@ export const createTechnique = perContext((context: GameContext) => {
       addArenaSolids(world.physics);
       const built = scope.own(buildBody(spec, world, placement));
       const held: Record<string, number> = {};
-      for (const joint of spec.joints) joint.dofs.forEach((dof, k) => { held[`${joint.name} ${dof.positive}`] = (placement.joints?.[joint.name]?.[k] ?? 0) + dof.bind.value; });
+      for (const joint of spec.joints) {
+        joint.dofs.forEach((dof, k) => {
+          held[`${joint.name} ${dof.positive}`] = (placement.joints?.[joint.name]?.[k] ?? 0) + dof.bind.value;
+        });
+      }
       const lying = one.start.kind === "shoved" || LYING.includes(one.start.posture);
-      const state = { link: 0, phase: "start" as "start" | "wait" | "run" | "rest" | "stood" | "over", since: 0, down: false, shoved: false,
-        command: { activation: new Float64Array(spec.joints.reduce((n,j)=>n+j.dofs.length,0)), velocity: new Float64Array(spec.joints.reduce((n,j)=>n+j.dofs.length,0)) },
-        runs: [] as object[], links: [] as LinkReading[], entry: null as LinkReading["entry"], last: "between" };
+      // The body's muscle channels: one a joint's freedom.
+      const channels = spec.joints.reduce((n, j) => n + j.dofs.length, 0);
+      const state = {
+        link: 0,
+        phase: "start" as "start" | "wait" | "run" | "rest" | "stood" | "over",
+        since: 0,
+        down: false,
+        shoved: false,
+        command: { activation: new Float64Array(channels), velocity: new Float64Array(channels) },
+        runs: [] as object[],
+        links: [] as LinkReading[],
+        entry: null as LinkReading["entry"],
+        last: "between",
+      };
       let runs: TechniqueRun[] = [];
-      const body = commandedBody(built, world, { servoSeconds: .1, motor: motorAndGuardOf(partLookup, spec).motor }, [(own, view, clock, afterPhysics) => {
-        const fitted = motorAndGuardOf(partLookup, own.spec), drive = poseDrive(own.muscles);
-        runs = one.chain.map((name) => { const part: TechniquePart = TECHNIQUES[name]; return part.make(own, view, clock, fitted, one.configs?.[name] ?? part.defaults, afterPhysics); });
+      const motor = motorAndGuardOf(partLookup, spec).motor;
+      const body = commandedBody(built, world, { servoSeconds: .1, motor }, [(own, view, clock, afterPhysics) => {
+        const fitted = motorAndGuardOf(partLookup, own.spec);
+        const drive = poseDrive(own.muscles);
+        runs = one.chain.map((name) => {
+          const part: TechniquePart = TECHNIQUES[name];
+          return part.make(own, view, clock, fitted, one.configs?.[name] ?? part.defaults, afterPhysics);
+        });
         state.runs = runs.map(run => run.state);
         const command = state.command;
-        const remember = (control: BodyControl) => { command.activation.set(control.muscles.activation); command.velocity.set(control.muscles.velocity); };
-        const carry = (control: BodyControl) => { control.muscles.activation.set(command.activation); control.muscles.velocity.set(command.velocity); };
+        const remember = (control: BodyControl) => {
+          command.activation.set(control.muscles.activation);
+          command.velocity.set(control.muscles.velocity);
+        };
+        const carry = (control: BodyControl) => {
+          control.muscles.activation.set(command.activation);
+          control.muscles.velocity.set(command.velocity);
+        };
         const close = (end: LinkEnd, g: GroundReading | null) => {
-          state.links.push({ technique: one.chain[state.link]!, end, seconds: state.phase === "run" ? clock.time - state.since : 0, entry: state.entry, position: g?.position ?? "between" });
+          const seconds = state.phase === "run" ? clock.time - state.since : 0;
+          state.links.push({ technique: one.chain[state.link]!, end, seconds, entry: state.entry, position: g?.position ?? "between" });
           state.entry = null;
         };
         return plainHandle("technique case", { state,
           wants: () => state.phase !== "over" && state.phase !== "stood" && (one.start.kind === "placed" || state.down),
-          begin() { state.phase = "wait"; state.since = clock.time; if (lying) { command.activation.fill(0); command.velocity.fill(0); } else drive(command, held); },
-          end() { if (state.phase === "run") { runs[state.link]!.end(); close("interrupted", view.ground); state.phase = "over"; } },
+          begin() {
+            state.phase = "wait";
+            state.since = clock.time;
+            if (lying) {
+              command.activation.fill(0);
+              command.velocity.fill(0);
+            } else drive(command, held);
+          },
+          end() {
+            if (state.phase === "run") {
+              runs[state.link]!.end();
+              close("interrupted", view.ground);
+              state.phase = "over";
+            }
+          },
           // The chain runs in the motor part, on the body as it is, as the game's ground skills do (`groundSkills`).
           think() {},
           interrupt() {},
           act(control) {
             const dt = own.dt;
-            const g = view.ground, senses = view.senses;
-            if (!g) { carry(control); return; }
+            const g = view.ground;
+            const senses = view.senses;
+            if (!g) {
+              carry(control);
+              return;
+            }
             if (state.phase === "rest") {
               // A technique that ended short: the body lies slack until it comes to rest, read there.
-              control.muscles.activation.fill(0); control.muscles.velocity.fill(0);
-              if (g.settled && g.velocity.lengthSquared() < TECHNIQUE_LIMITS.still * TECHNIQUE_LIMITS.still || clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.rest) {
+              control.muscles.activation.fill(0);
+              control.muscles.velocity.fill(0);
+              const still = g.settled && g.velocity.lengthSquared() < TECHNIQUE_LIMITS.still * TECHNIQUE_LIMITS.still;
+              if (still || clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.rest) {
                 const last = state.links.length - 1;
-                state.links[last] = { ...state.links[last]!, position: g.position }; state.phase = "over";
+                state.links[last] = { ...state.links[last]!, position: g.position };
+                state.phase = "over";
               }
               return;
             }
             if (state.phase === "wait") {
-              const run = runs[state.link]!, side = TECHNIQUES[one.chain[state.link]!].starts[0]!;
+              const run = runs[state.link]!;
+              const side = TECHNIQUES[one.chain[state.link]!].starts[0]!;
               if (g.settled && run.admits(g, side)) {
-                state.entry = { position: g.raw, speed: Math.sqrt(g.velocity.lengthSquared()), spin: g.spin, waited: clock.time - state.since };
-                state.phase = "run"; state.since = clock.time; run.begin(side);
+                const speed = Math.sqrt(g.velocity.lengthSquared());
+                state.entry = { position: g.raw, speed, spin: g.spin, waited: clock.time - state.since };
+                state.phase = "run";
+                state.since = clock.time;
+                run.begin(side);
               } else {
                 if (state.link === 0 && !lying) drive(control.muscles, held); else carry(control);
                 remember(control);
-                if (clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.admit) { close("not entered", g); state.phase = "over"; }
+                if (clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.admit) {
+                  close("not entered", g);
+                  state.phase = "over";
+                }
                 return;
               }
             }
             carry(control);
             const run = runs[state.link]!;
             let end: LinkEnd | null = run.step(g, senses, control, dt);
-            if (!end && clock.time - state.since >= TECHNIQUE_LIMITS.run) { run.end(); end = "timed-out"; }
+            if (!end && clock.time - state.since >= TECHNIQUE_LIMITS.run) {
+              run.end();
+              end = "timed-out";
+            }
             remember(control);
             if (!end) return;
             const stands = TECHNIQUES[one.chain[state.link]!].edges.some((edge) => edge.to === "standing") && end === "done";
             close(end, g);
-            if (state.link + 1 < one.chain.length && end === "done") { state.link++; state.phase = "wait"; state.since = clock.time; }
-            else if (stands) { state.phase = "stood"; state.since = clock.time; }
-            else if (end !== "done") { state.phase = "rest"; state.since = clock.time; }
+            if (state.link + 1 < one.chain.length && end === "done") {
+              state.link++;
+              state.phase = "wait";
+              state.since = clock.time;
+            }
+            else if (stands) {
+              state.phase = "stood";
+              state.since = clock.time;
+            }
+            else if (end !== "done") {
+              state.phase = "rest";
+              state.since = clock.time;
+            }
             else state.phase = "over";
           } });
       }]);
       scope.own(body);
-      body.mind.drive(() => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(body.commanded.view) - .03, heading: 0 } }));
-      const root = built.segments.get("middleTrunk")!, mass = [...built.segments.values()].reduce((sum, part) => sum + part.rigid.mass, 0);
+      body.mind.drive(() => ({
+        posture: guardPosture(spec),
+        pushes: [],
+        stance: {
+          feet: stanceFeet(spec).map((foot) => foot.end.name),
+          centre: null,
+          height: supportHeight(body.commanded.view) - .03,
+          heading: 0,
+        },
+      }));
+      const root = built.segments.get("middleTrunk")!;
+      const mass = [...built.segments.values()].reduce((sum, part) => sum + part.rigid.mass, 0);
       scope.own(world.beforeStep(() => {
         if (one.start.kind !== "shoved" || state.shoved || world.time < 1) return;
         state.shoved = true;
         const a = one.start.degrees * Math.PI / 180;
         root.body.applyImpulse(new Vector3(1.5 * mass * sin(a), 0, 1.5 * mass * cos(a)), root.pose.position);
       }));
-      const cap = TECHNIQUE_LIMITS.admit * (one.chain.length + 1) + TECHNIQUE_LIMITS.run * one.chain.length + TECHNIQUE_LIMITS.stood + TECHNIQUE_LIMITS.rest + 2;
+      const cap = TECHNIQUE_LIMITS.admit * (one.chain.length + 1) + TECHNIQUE_LIMITS.run * one.chain.length
+        + TECHNIQUE_LIMITS.stood + TECHNIQUE_LIMITS.rest + 2;
       const result: BuiltTechnique = {
         world, body: built,
         get ended() { return state.phase === "over" || world.time >= cap; },
         afterStep() {
           if (state.shoved && body.commanded.view.down) state.down = true;
           if (state.phase === "stood") {
-            if (body.commanded.view.down) { state.links[state.links.length - 1] = { ...state.links[state.links.length - 1]!, end: "fell" }; state.phase = "over"; }
+            if (body.commanded.view.down) {
+              state.links[state.links.length - 1] = { ...state.links[state.links.length - 1]!, end: "fell" };
+              state.phase = "over";
+            }
             else if (world.time - state.since >= TECHNIQUE_LIMITS.stood) state.phase = "over";
           }
         },
         reading: () => {
           const links = [...state.links];
-          for (let k = links.length; k < one.chain.length; k++) links.push({ technique: one.chain[k]!, end: "not entered", seconds: 0, entry: null, position: body.commanded.view.ground?.position ?? "between" });
+          for (let k = links.length; k < one.chain.length; k++) {
+            const position = body.commanded.view.ground?.position ?? "between";
+            links.push({ technique: one.chain[k]!, end: "not entered", seconds: 0, entry: null, position });
+          }
           return { links };
         },
         dispose: scope.dispose,
@@ -226,14 +323,23 @@ export const createTechnique = perContext((context: GameContext) => {
     });
   }
 
-  /** The technique world kind: built by `buildTechnique`, its one body traced, played by the world's clock; it loads what its chain's techniques, its motor and its guards read. */
+  /**
+   * The technique world kind: built by `buildTechnique`, its one body traced, played by the world's
+   * clock; it loads what its chain's techniques, its motor and its guards read.
+   */
   const TECHNIQUE_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "technique" }>, BuiltTechnique> = {
     build: (world) => buildTechnique(world.technique, world.engine),
     loads: ({ technique: one }) => {
-      const spec = techniqueSpec(one), { treeData } = context.catalog;
-      return { models: [one.model], keys: [
-        ...one.chain.flatMap((name) => TECHNIQUES[name] ? treeData(one.configs?.[name] ?? TECHNIQUES[name].defaults) : []),
-        ...treeData(filledOf(partLookup, spec, "motor")), ...guardConfigs(partLookup, spec).flatMap(treeData)] };
+      const spec = techniqueSpec(one);
+      const { treeData } = context.catalog;
+      return {
+        models: [one.model],
+        keys: [
+          ...one.chain.flatMap((name) => TECHNIQUES[name] ? treeData(one.configs?.[name] ?? TECHNIQUES[name].defaults) : []),
+          ...treeData(filledOf(partLookup, spec, "motor")),
+          ...guardConfigs(partLookup, spec).flatMap(treeData),
+        ],
+      };
     },
     traced: (built) => [built.body],
     clock: (built) => built.world.time,
