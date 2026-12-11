@@ -32,7 +32,7 @@ export interface ThreadLink {
 interface Thread {
   readonly link: ThreadLink;
   readonly queue: Carried[];
-  readonly asking: Held[];
+  readonly asking: HostedSeat[];
   posted: number;
   occupants: number;
   steps: number;
@@ -45,7 +45,7 @@ interface Thread {
  * what its mind last said, each field as it last said it, and the engagement, menu and owners last
  * fetched for it.
  */
-interface Held {
+interface HostedSeat {
   readonly thread: Thread;
   readonly channel: MirrorChannel;
   told: number;
@@ -85,7 +85,7 @@ interface Queued {
 export function mindThreads(links: readonly ThreadLink[]): MindPlace {
   if (links.length === 0) throw new Error("minds run apart on one thread or more");
   const pool: Thread[] = links.map((link) => ({ link, queue: [], asking: [], posted: 0, occupants: 0, steps: 0, stepping: false }));
-  const seats = new Map<number, Held>();
+  const seats = new Map<number, HostedSeat>();
   const specs = new Map<BodySpec, SpecNumber>();
   let next = 0;
   let warming = -1;
@@ -97,16 +97,16 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
   const flush = (thread: Thread, decideAfterReply = false) => {
     if (thread.queue.length === 0) return;
     send(thread, { asks: thread.queue.splice(0), ...(decideAfterReply ? { decideAfterReply: true } : {}) });
-    for (const held of thread.asking.splice(0)) {
-      held.sent = thread.posted;
-      held.queued = false;
+    for (const seated of thread.asking.splice(0)) {
+      seated.sent = thread.posted;
+      seated.queued = false;
     }
   };
-  // `held`'s last ask answered, and what the minds of its thread have said since heard.
-  const join = (held: Held) => {
-    const { thread } = held;
-    if (held.queued) flush(thread);
-    thread.link.wait(held.sent);
+  // `seated`'s last ask answered, and what the minds of its thread have said since heard.
+  const join = (seated: HostedSeat) => {
+    const { thread } = seated;
+    if (seated.queued) flush(thread);
+    thread.link.wait(seated.sent);
     hear(thread);
   };
   // What the minds of `thread` have said since heard.
@@ -155,23 +155,23 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         ...(inbound ? { inbound } : {}), ...(outbound ? { outbound } : {}) });
     }
   };
-  const carry = (seat: number, held: Held, ask: ThreadAsk) => {
-    const { channel } = held;
-    const told = channel.told.length > held.told ? channel.told.slice(held.told) : undefined;
-    held.told = channel.told.length;
-    const inbound = channel.inbound !== held.inbound ? (held.inbound = channel.inbound) : undefined;
-    queue(held.thread, [{ seat, ask, ...(told ? { told } : {}), ...(inbound ? { inbound } : {}) }]);
+  const carry = (seat: number, seated: HostedSeat, ask: ThreadAsk) => {
+    const { channel } = seated;
+    const told = channel.told.length > seated.told ? channel.told.slice(seated.told) : undefined;
+    seated.told = channel.told.length;
+    const inbound = channel.inbound !== seated.inbound ? (seated.inbound = channel.inbound) : undefined;
+    queue(seated.thread, [{ seat, ask, ...(told ? { told } : {}), ...(inbound ? { inbound } : {}) }]);
     // A sole occupant has no other motor to answer before it can start thinking.
-    const alone = ask.kind === "step" && held.thread.occupants === 1 && !held.thread.stepping;
+    const alone = ask.kind === "step" && seated.thread.occupants === 1 && !seated.thread.stepping;
     if (ask.kind === "step") {
-      held.stepped = held.thread.steps;
-      held.thread.stepping = !alone;
+      seated.stepped = seated.thread.steps;
+      seated.thread.stepping = !alone;
     }
-    if (!held.queued) {
-      held.queued = true;
-      held.thread.asking.push(held);
+    if (!seated.queued) {
+      seated.queued = true;
+      seated.thread.asking.push(seated);
     }
-    flush(held.thread, alone);
+    flush(seated.thread, alone);
   };
   return {
     allocate: SHARED_NUMBERS,
@@ -179,7 +179,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
       if (disposed) throw new Error("the minds' threads were stopped");
       const seat = next++;
       const thread = pool[seat % pool.length]!;
-      const held: Held = {
+      const seated: HostedSeat = {
         thread,
         channel,
         told: channel.told.length,
@@ -191,7 +191,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         engagement: null,
         menu: null,
       };
-      seats.set(seat, held);
+      seats.set(seat, seated);
       thread.occupants++;
       const made = { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) };
       queue(thread, [{
@@ -201,12 +201,12 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         inbound: channel.inbound,
         outbound: channel.outbound,
       }]);
-      thread.asking.push(held);
+      thread.asking.push(seated);
       // Sent at once: its thread makes it while the world goes on, and the world waits for it only where it needs it.
       flush(thread);
       // Applying a command only waits for the motor. Its report is consumed on first read,
       // or before the next step replaces it. Each ordinary step has its own batch.
-      let pendingReport = held.sent;
+      let pendingReport = seated.sent;
       let stepBatch = 0;
       let applied = 0;
       const readReport = () => {
@@ -218,36 +218,36 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
       const handle: Seat = {
         ask(ask) {
           if (ask.kind === "step") readReport();
-          carry(seat, held, ask);
-          if (ask.kind === "step") stepBatch = held.sent;
+          carry(seat, seated, ask);
+          if (ask.kind === "step") stepBatch = seated.sent;
           if (ask.kind === "dispose" && seats.delete(seat)) thread.occupants--;
         },
         answer() {
           if (applied === stepBatch) return;
-          if (!thread.link.answered(held.stepped)) hear(thread);
+          if (!thread.link.answered(seated.stepped)) hear(thread);
           pendingReport = applied = stepBatch;
         },
         said() {
           readReport();
-          return held.says;
+          return seated.says;
         },
         engagement() {
           readReport();
-          if (held.engagement === undefined) {
-            carry(seat, held, { kind: "engagement" });
-            join(held);
+          if (seated.engagement === undefined) {
+            carry(seat, seated, { kind: "engagement" });
+            join(seated);
           }
-          return held.engagement ?? null;
+          return seated.engagement ?? null;
         },
         menu(now) {
-          carry(seat, held, { kind: "menu", at: now });
-          join(held);
-          return held.menu;
+          carry(seat, seated, { kind: "menu", at: now });
+          join(seated);
+          return seated.menu;
         },
         owners() {
-          carry(seat, held, { kind: "owners" });
-          join(held);
-          return held.owners ?? null;
+          carry(seat, seated, { kind: "owners" });
+          join(seated);
+          return seated.owners ?? null;
         },
       };
       return handle;

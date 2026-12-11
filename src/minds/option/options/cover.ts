@@ -7,7 +7,7 @@ import { blocked, READY, NOTHING, PLAIN_OPTION } from "./readiness.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Option } from "../contract/option.ts";
 import type { Falling } from "../contract/predictors.ts";
-import { GUARDING, holding, PLAIN, type Held } from "./rest.ts";
+import { GUARDING, holding, PLAIN, type HoldingWay } from "./rest.ts";
 import { byHand, weaker } from "../../../skills/framework/profile/source.ts";
 import type { TakenFrom } from "../contract/terms.ts";
 import { type Side, pairedSegment, sidesWith } from "../../../core/bodies/bilateral.ts";
@@ -16,17 +16,17 @@ import { type Side, pairedSegment, sidesWith } from "../../../core/bodies/bilate
 const KEPT_OFF = byHand(["STOPS"], "no drill measured what a cover keeps off a blow");
 
 /**
- * Where what a covered hold takes comes from: as the hold's (`held`), and by the cover's number too
+ * Where what a covered hold takes comes from: as the hold's (`from`), and by the cover's number too
  * where a blow is coming for it to keep off.
  */
-const covered = (held: TakenFrom): TakenFrom => (at) => at.predictions.danger.life > 0 ? weaker(held(at), KEPT_OFF) : held(at);
+const covered = (from: TakenFrom): TakenFrom => (at) => at.predictions.danger.life > 0 ? weaker(from(at), KEPT_OFF) : from(at);
 
 /**
- * **Holding behind a cover** (`Held`): the share of the blow coming that the cover does not keep
+ * **Holding behind a cover** (`HoldingWay`): the share of the blow coming that the cover does not keep
  * off gets through, so what it takes is by that number as well as by what any hold's is. The
  * rest is as any hold's (`PLAIN`).
  */
-const COVERED: Held = Object.freeze({
+const COVERED: HoldingWay = Object.freeze({
   coming: (at: Situation) => (1 - STOPS) * at.predictions.danger.life,
   lying: Object.freeze({ ...PLAIN.lying, taken: covered(PLAIN.lying.taken) }),
   standing: Object.freeze({ ...PLAIN.standing, taken: covered(PLAIN.standing.taken) }),
@@ -61,7 +61,7 @@ export function covers(spec: BodySpec, hands: readonly string[], falls: Falling)
     return state.hand = coveringHand(spec, dx * cos(h) - dz * sin(h) >= 0 ? "right" : "left");
   };
   const OFF = blocked("no blow for a hand to cover");
-  const HELD = blocked("an action holds the covering hand");
+  const HAND_TAKEN = blocked("an action holds the covering hand");
   const claimsOf = (side: Side): readonly Resource[] => Object.freeze([segmentResource(pairedSegment("hand", side)), ...GUARDING]);
   const claims: Readonly<Record<Side, readonly Resource[]>> = { left: claimsOf("left"), right: claimsOf("right") };
   const sides = sidesWith(spec, "hand").filter((side) => hands.includes(pairedSegment("hand", side)));
@@ -70,10 +70,10 @@ export function covers(spec: BodySpec, hands: readonly string[], falls: Falling)
     // It would hold the guard, and the hand on the blow's side where the blow has one.
     entry: (now) => {
       const side = handAt(now);
-      const held = side === null ? GUARDING : claims[side];
-      if (side === null || !sides.includes(side)) return { readiness: OFF, claims: held };
+      const claimed = side === null ? GUARDING : claims[side];
+      if (side === null || !sides.includes(side)) return { readiness: OFF, claims: claimed };
       const busy = now.sight.report.actions.some((action) => hasResource(action.holds, segmentResource(pairedSegment("hand", side))));
-      return { readiness: busy ? HELD : READY, claims: held };
+      return { readiness: busy ? HAND_TAKEN : READY, claims: claimed };
     },
     open: true, status: () => "yields", begin() {}, end() {},
     model: (at, _target, ask) => at.incoming ? holding(at, ask, falls, COVERED) : null,

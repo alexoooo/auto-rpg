@@ -21,19 +21,19 @@ import { atan2, hypot } from "../../../core/math/real.ts";
  * **A way of holding** (`holding`): what of the blow coming gets through it, in life, and where
  * each answer of its price comes from, lying and standing (`TermSources`).
  */
-export interface Held {
+export interface HoldingWay {
   coming(at: Situation): number;
   readonly lying: TermSources;
   readonly standing: TermSources;
 }
 
 /**
- * **Holding as the body is** (`Held`): the whole blow coming gets through. A hold runs for the
+ * **Holding as the body is** (`HoldingWay`): the whole blow coming gets through. A hold runs for the
  * time it is asked to and throws no blow. Standing, what it takes is the focus's pressure; lying,
  * what a second down costs. Lying, it moves nothing. Standing, its falls are as the Mind's say
  * (`Falling`), the clinch's where nothing measured them.
  */
-export const PLAIN: Held = Object.freeze({
+export const PLAIN: HoldingWay = Object.freeze({
   coming: (at: Situation) => at.predictions.danger.life,
   lying: Object.freeze({ duration: AS_ASKED, dealt: NO_BLOW, taken: LAIN, leaves: STAYS }),
   standing: Object.freeze({ duration: AS_ASKED, dealt: NO_BLOW, taken: PRESSED, leaves: CLINCH_FALLS }),
@@ -41,7 +41,7 @@ export const PLAIN: Held = Object.freeze({
 
 /**
  * **Holding the body as it is at `at`** for the seconds `ask` gives (`Ask.until`, none unless
- * given), in the way `held` says (`Held`; as the body is, `PLAIN`, unless given), through what
+ * given), in the way `way` says (`HoldingWay`; as the body is, `PLAIN`, unless given), through what
  * that lets of the blow coming:
  * down, each second costing what a second down in its posture costs (`Predictions.down`),
  * leaving it where it lies; standing, under the focus's pressure where it stands (`threatened`),
@@ -49,9 +49,9 @@ export const PLAIN: Held = Object.freeze({
  * the body was going at is not carried through a hold; and its chance of falling as `falls` says
  * (`Falling`, where the body stands), lying where a fall leaves it (`upOrDown`).
  */
-export function holding(at: Situation, ask: Ask, falls: Falling, held: Held = PLAIN): Terms {
+export function holding(at: Situation, ask: Ask, falls: Falling, way: HoldingWay = PLAIN): Terms {
   const seconds = ask.until ?? 0;
-  const coming = held.coming(at);
+  const coming = way.coming(at);
   if (at.down) {
     return {
       duration: seconds,
@@ -59,7 +59,7 @@ export function holding(at: Situation, ask: Ask, falls: Falling, held: Held = PL
       orders: 0,
       taken: coming + at.predictions.down(at.posture).rate * seconds,
       outcomes: UNMOVED,
-      from: held.lying,
+      from: way.lying,
     };
   }
   const still = startOf({ focus: at.focus, where: at.where, velocity: STILL });
@@ -69,7 +69,7 @@ export function holding(at: Situation, ask: Ask, falls: Falling, held: Held = PL
     orders: 0,
     taken: coming + threatened(at, seconds, still),
     outcomes: upOrDown(AS_IS, falls.chance(at, seconds, null), falls.lands(at)),
-    from: leavingBy(held.standing)(falls.source(at)),
+    from: leavingBy(way.standing)(falls.source(at)),
   };
 }
 
