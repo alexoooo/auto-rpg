@@ -265,6 +265,27 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   a centre below it reads no fall time, so the swing stays on the clock exactly in the low stride.
   Acting from the bearing sole's leaving as well changed nothing (`54c2cf5989d1`, 6 of 32, 14 down,
   the trace the same). *Shown.*
+- **Holding the run's height, leaning into its acceleration and timing `flies` from the ground
+  each fail to buy its-way's entry**, which needs its 1-s speed 3.6 m/s by 5.0 s from rest at 1
+  s, and which 24 of its cell's 32 trials miss. On `4aa252347` (its-way 6 of 32, 2 down):
+  - *the stance ankle's push grown by the last flight's shortfall from the clip's own* (half its
+    period less its `leaves`), 3 rad/s: with the clips' lean, 14 → 9 down, and in the traced
+    trials, landings held at 0.962 to 0.966 m with flights of 0.09 to 0.105 s, where without it
+    one sank to 0.919 and fell. On its own run it went 6 down, or 4 counting only a shortfall
+    (probes `ed7b943998df`, `917880918750`, `426cb721b9e8`). At 6 rad/s, 16 down.
+  - *the lean of a body accelerating as asked, atan(a / g) over `lean`*: on the pace ramp's rate,
+    capped at the body's speed and `ahead`, the mean lean rose 12.6 → 13.4° (6 down); on the
+    ramp's `accel` scaled by how far short of the pace the body is over `ahead`, to 19.8° (6 down,
+    `550d330a22fa`, `3dc1e4efc5e2`). That run then holds 3.64 to 3.85 m/s from 6.5 s where its
+    own holds 3.0 to 3.3, but gains 0.9 m/s² from 2.5 s and is at 2.7 to 2.8 m/s at 5.0 s.
+  - *`flies` timed to the swinging sole's fall* slows every swing, its sole raised by its own
+    swing (8 down, `e63d2d12db7c`); *at its fastest when no fall is left*, 3 down
+    (`7cf7e3ed7d74`).
+
+  The run begins only at 2.5 s: from 1.0 s the walk start creeps at 0.05 to 0.25 m/s, faces the
+  way asked from 1.1 s, and its `first-lift` entry (the first swing clear of the ground once faced
+  0.6 s) never fires in its two swings from 1.54 and 1.88 s; the landing entry takes it at 0.9
+  m/s. *Shown.*
 
 ## Standing up
 
