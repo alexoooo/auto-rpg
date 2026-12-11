@@ -43,7 +43,10 @@ export interface Entry {
  * member, the member is null or false, so its mind reads any Option alike.
  */
 export interface Option {
-  /** What kind of course it is, as its maker names it (a strike, a walk, a hold, a back step, …): what its offers say they are (`Offer.kind`). */
+  /**
+   * What kind of course it is, as its maker names it (a strike, a walk, a hold, a back step, …):
+   * what its offers say they are (`Offer.kind`).
+   */
   readonly kind: string;
   /** Its memory (`src/core/state.ts`), plain data: what it keeps while it runs and between runs. */
   readonly state: object;
@@ -96,10 +99,10 @@ export interface Option {
   /**
    * What its model reads for the body and its focus now, and where each reading comes from
    * (`Read`): its measured profile, saying whose rows they are and what has changed since they
-   * were measured; else its Mind's guess, saying why nothing measured reads. It says what its lookups find, not whether a trial of its profile
-   * reads at one state. It finds them by the focus's body, the posture the focus is in and how late
-   * the senses show it, and by nothing else of `now`: its Mind asks again only when one of those
-   * changes. Null where it reads no profile.
+   * were measured; else its Mind's guess, saying why nothing measured reads. It says what its
+   * lookups find, not whether a trial of its profile reads at one state. It finds them by the
+   * focus's body, the posture the focus is in and how late the senses show it, and by nothing else
+   * of `now`: its Mind asks again only when one of those changes. Null where it reads no profile.
    */
   readonly reads: ((now: Situation) => readonly Read[]) | null;
   /**

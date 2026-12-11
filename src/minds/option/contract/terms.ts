@@ -6,7 +6,10 @@ import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { Situation } from "./situation.ts";
 
 /** A point on the ground, or a motion over it: x and z, m or m/s. */
-export interface Ground { readonly x: number; readonly z: number }
+export interface Ground {
+  readonly x: number;
+  readonly z: number
+}
 
 /**
  * **Where an Option leaves the body**: what of the situation it changes, each a percept by its name

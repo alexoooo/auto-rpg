@@ -21,7 +21,10 @@ export interface Path extends Tally {
  * **What carrying out the orders is worth**, life: a metre walked as ordered (`metre`), and how
  * much more than another's a foe's life is worth where the orders name it (`foe`, a share of it).
  */
-export interface Obedience { readonly metre: number; readonly foe: number }
+export interface Obedience {
+  readonly metre: number;
+  readonly foe: number
+}
 
 /** An obedience level's value (`OBEDIENCE`). */
 export type ObedienceLevel = "own" | "steady" | "orders";

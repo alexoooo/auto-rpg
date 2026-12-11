@@ -9,7 +9,7 @@ import type { Footing } from "../../../skills/framework/menu.ts";
 import type { StanceNumbers, Stances } from "../../../skills/framework/profile/profile.ts";
 import type { Read, Source } from "../../../skills/framework/profile/source.ts";
 import type { LegsUnmet } from "../../../skills/framework/skill.ts";
-import type { FoePhase, threatReader } from "../../../skills/perception/threat.ts";
+import type { Blow, FoePhase } from "../../../skills/perception/threat.ts";
 import type { Sight } from "../../decider.ts";
 import type { Orders } from "../../orders.ts";
 import type { Ground } from "./terms.ts";
@@ -24,7 +24,10 @@ export interface Situation extends Percepts {
   readonly sight: Sight;
   readonly time: number;
   readonly predictions: Predictions;
-  /** At a state an Option leaves the body in (`placed`), the seconds before the focus's pressure reaches it there (`graceAt`); absent at the state now. */
+  /**
+   * At a state an Option leaves the body in (`placed`), the seconds before the focus's pressure
+   * reaches it there (`graceAt`); absent at the state now.
+   */
   readonly grace?: number;
   /** What its chooser watches: the cued percepts asked for of any situation its reader made (`Cues`). */
   readonly cues: Cues;
@@ -48,7 +51,7 @@ export interface Seen {
   /** The foe it fights (its focus, `situationReader`); null with none. */
   readonly focus: BodySense | null;
   /** The blow predicted to reach its head (`READINGS.predicted`), read the first time the step asks for it; null with none. */
-  readonly blow: ReturnType<ReturnType<typeof threatReader>["blowOf"]>;
+  readonly blow: Blow | null;
 }
 
 /** The stance's feet the ground bears (`StanceEnd.touching`), by name, in the stance's order. */
@@ -95,7 +98,10 @@ export interface Percepts {
   readonly reaction: number | null;
   /** Its own life less the focus's; 0 with none. */
   readonly lead: number;
-  /** How late in the bout it is: the share of the clock's time from its start to its verdict that has passed; 0 where no clock ends the bout. */
+  /**
+   * How late in the bout it is: the share of the clock's time from its start to its verdict that
+   * has passed; 0 where no clock ends the bout.
+   */
   readonly lateness: number;
   /** Where the stance is in a step. */
   readonly stride: StancePhase;
@@ -118,7 +124,10 @@ export interface Percepts {
 }
 
 /** **The blow already coming**: the share of the body's own life it is expected to take, and where that reading comes from. */
-export interface Coming { readonly life: number; readonly source: Source }
+export interface Coming {
+  readonly life: number;
+  readonly source: Source
+}
 
 /** **What lying costs a body**: the own life a second down is expected to cost it (`rate`), and where that comes from (`source`). */
 export interface DownCost {
@@ -140,7 +149,10 @@ export interface Predictions {
   readonly down: (posture: Position) => DownCost;
   /** How fast the focus turns to face, rad/s; Infinity with none. */
   readonly turns: number;
-  /** The focus's life a blow of a limb of the body's takes at a segment of the focus's, closing on it at `closing` m/s, by the rules; 0 with no focus. */
+  /**
+   * The focus's life a blow of a limb of the body's takes at a segment of the focus's, closing on
+   * it at `closing` m/s, by the rules; 0 with no focus.
+   */
   readonly blows: (limb: string, segment: string, closing: number) => number;
 }
 
@@ -149,7 +161,11 @@ export interface Predictions {
  * for since it last cleared them, of any situation its reader made, and the event those cues make.
  */
 export interface Cues {
-  /** **What changes the situation enough to decide at once**: the cue of each of the percepts `watched` names at `now`, as one text a chooser compares with the last; reading them is not asking. */
+  /**
+   * **What changes the situation enough to decide at once**: the cue of each of the percepts
+   * `watched` names at `now`, as one text a chooser compares with the last; reading them is not
+   * asking.
+   */
   event(now: Situation, watched: readonly string[]): string;
   /** Count the cued percepts asked for afresh. */
   clear(): void;
@@ -189,7 +205,10 @@ export interface Pressure {
   cached(): Pressure;
 }
 
-/** **A span under a pressure**: the two bodies `apart` m head to head, moving at `velocity` (`startOf`), for `seconds` s from `from` s after now. */
+/**
+ * **A span under a pressure**: the two bodies `apart` m head to head, moving at `velocity`
+ * (`startOf`), for `seconds` s from `from` s after now.
+ */
 export interface Span {
   readonly apart: number;
   readonly velocity: readonly [number, number];

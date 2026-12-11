@@ -9,6 +9,26 @@ import type { Option } from "./option.ts";
 import type { ExchangePredictor, LetGo, MeasuredBrings, MeasuredGoes, Predictors } from "./predictors.ts";
 
 /**
+ * **What a kind of chooser makes its chooser from** (`ChooserPart.make`): its config, the Options
+ * it chooses over, the seed its chances are drawn from, the part lookup its slots' parts are found
+ * by, the body, what the foe does later (`exchange`), how often it decides afresh unasked (s), what
+ * letting a running choice go costs, and what tries bring and how a walk goes where they were
+ * measured.
+ */
+export interface ChooserMaking<C extends PartConfig = PartConfig> {
+  readonly config: C;
+  readonly options: readonly Option[];
+  readonly seed: number;
+  readonly parts: PartLookup;
+  readonly body: BodySpec;
+  readonly exchange: ExchangePredictor;
+  readonly rethink: number;
+  readonly letGo: LetGo | null;
+  readonly brings: MeasuredBrings | null;
+  readonly goes: MeasuredGoes | null;
+}
+
+/**
  * **A kind of chooser**: a part of role `chooser` that owns its config's keys and faults, and makes
  * the chooser over a body's Options, its chances drawn from a seed (`BodyHost.seed`), the parts
  * its slots name found by `parts`.
@@ -23,7 +43,7 @@ export interface ChooserPart<C extends PartConfig = PartConfig> extends Part<C> 
    * later, and charges letting a running choice go what `letGo` says it costs,
    * where it says (`Deciding.letGo`).
    */
-  make(making: { readonly config: C; readonly options: readonly Option[]; readonly seed: number; readonly parts: PartLookup; readonly body: BodySpec; readonly exchange: ExchangePredictor; readonly rethink: number; readonly letGo: LetGo | null; readonly brings: MeasuredBrings | null; readonly goes: MeasuredGoes | null }): Chooser;
+  make(making: ChooserMaking<C>): Chooser;
 }
 
 /** Static capabilities used when deciding whether a configured Option builds any behavior. */
@@ -64,12 +84,18 @@ export interface OptionPart<C extends PartConfig = PartConfig> extends Part<C> {
   strikes?(spec: BodySpec, config: C, parts: PartLookup): readonly string[] | undefined;
   /** Whether it carries out a person's `Orders`: its mind obeys where an Option of it does (`Controller.obeys`). */
   readonly obeys?: boolean;
-  /** Whether its Options keep the body where it stands, striking and covering nothing: a rest, or a way of the ground (`standingOptions`). */
+  /**
+   * Whether its Options keep the body where it stands, striking and covering nothing: a rest, or a
+   * way of the ground (`standingOptions`).
+   */
   readonly stands: boolean;
   readonly keys: KeysOf<C>;
   /** The configs a config of it stands for, where it stands for several (`optionsOf`); itself where absent. */
   each?(config: C, parts: PartLookup): readonly ConfigFor<"option">[];
-  /** The way off the ground it is, where it is one: an ordinary ascent establishes routes; a fallback serves only the starts no ascent covers. */
+  /**
+   * The way off the ground it is, where it is one: an ordinary ascent establishes routes; a
+   * fallback serves only the starts no ascent covers.
+   */
   readonly recovery?: { readonly purpose: "ascent" | "fallback"; technique(config: C): ConfigFor<"technique"> };
   /** The Options a config of it makes, from what the Mind gives (`given`), in their rank order. */
   make(config: C, given: OptionContext): readonly Option[];

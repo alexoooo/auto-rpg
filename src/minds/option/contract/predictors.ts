@@ -25,7 +25,10 @@ export interface ExchangePredictor {
   down(seen: Seen): (posture: Position) => DownCost;
   /** How fast the foe turns to face, rad/s; Infinity with no foe. */
   turns(seen: Seen): number;
-  /** The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's, closing on it at `closing` m/s; 0 with no foe. */
+  /**
+   * The share of the foe's life a blow of a limb of the body's takes at a segment of the foe's,
+   * closing on it at `closing` m/s; 0 with no foe.
+   */
   blows(seen: Seen): (limb: string, segment: string, closing: number) => number;
   /**
    * The foe `seconds` s from now, moving as `foe` is sensed to move. The same object where that
@@ -130,10 +133,20 @@ export type Rival = "any" | "same place";
  */
 export type LetGo = (kind: string, ran: number, rival: Rival) => number | null;
 
-/** **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it arrives at, m/s, and where that reading comes from. */
-export interface Arrival { readonly seconds: number; readonly speed: number; readonly source: Source }
+/**
+ * **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it
+ * arrives at, m/s, and where that reading comes from.
+ */
+export interface Arrival {
+  readonly seconds: number;
+  readonly speed: number;
+  readonly source: Source
+}
 
-/** **When a walk arrives** (`Walker.arrival`): of the body at `at` walking by the gait its walk Option names `gait` to `spot`; null where nothing measured reads it there. */
+/**
+ * **When a walk arrives** (`Walker.arrival`): of the body at `at` walking by the gait its walk
+ * Option names `gait` to `spot`; null where nothing measured reads it there.
+ */
 export type Arrivals = (at: Situation, gait: string, spot: GroundPoint) => Arrival | null;
 
 /**
@@ -155,13 +168,19 @@ export interface MeasuredTries {
   source(at: Situation, name: string): Source | null;
 }
 
-/** **What an Option is taken to bring where no drill measured it**: the seconds it runs, and the share of its tries that do what it does. */
+/**
+ * **What an Option is taken to bring where no drill measured it**: the seconds it runs, and the
+ * share of its tries that do what it does.
+ */
 export interface Prior {
   readonly seconds: number;
   readonly done: number;
 }
 
-/** What a strike's guess reads of the strike: its action with its limbs, how many blows one try throws, and what it aims at from a state (null with nothing to aim at). */
+/**
+ * What a strike's guess reads of the strike: its action with its limbs, how many blows one try
+ * throws, and what it aims at from a state (null with nothing to aim at).
+ */
 export interface GuessedStrike {
   readonly action: { readonly name: string; readonly effectors: readonly string[] };
   readonly throws: number;
@@ -200,15 +219,30 @@ export interface Guesses {
   blow(seen: Seen, blow: NonNullable<Seen["blow"]>, range: number): ProfileReading;
   /** How long a way up, a regain or a brace takes and how often it does what it does, where no drill measured it. */
   way(kind: GuessedWay): Prior;
-  /** The entries in the registry of numbers set by hand (`handSet`) that each guess is made of, by their names: what a reading by that guess gives as its source. */
+  /**
+   * The entries in the registry of numbers set by hand (`handSet`) that each guess is made of, by
+   * their names: what a reading by that guess gives as its source.
+   */
   readonly entries: Readonly<Record<"strike" | "limb" | "blow" | GuessedWay, readonly string[]>>;
 }
 
-/** **An Option on offer as one try of it is modelled** (`Terms`): its kind, whether it is open, and its seconds and the life it deals and takes. */
-export interface Offered { readonly kind: string; readonly open: boolean; readonly duration: number; readonly dealt: number; readonly taken: number }
+/**
+ * **An Option on offer as one try of it is modelled** (`Terms`): its kind, whether it is open, and
+ * its seconds and the life it deals and takes.
+ */
+export interface Offered {
+  readonly kind: string;
+  readonly open: boolean;
+  readonly duration: number;
+  readonly dealt: number;
+  readonly taken: number
+}
 
 /** **What followed a state**: the life dealt and taken. */
-export interface Followed { readonly dealt: number; readonly taken: number }
+export interface Followed {
+  readonly dealt: number;
+  readonly taken: number
+}
 
 /** **What followed a state by `by` s after it** (`ValueReader`): the life dealt and taken over those seconds. */
 export interface FollowedBy extends Followed { readonly by: number }
