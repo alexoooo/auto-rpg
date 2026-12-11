@@ -222,6 +222,17 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   standing 4 cm taller over its long swing and tipping forward from 0.03 to 1.44 m/s with no step
   landed). A height the ceiling gives and takes back is energy the plan's pendulum, of a constant
   height, does not count: a person's vault trades speed for height over the stance leg and back. *Shown.*
+- **A slow walk on long steps runs away off a straight stance knee**: asked 0.3 m/s, upright's walk
+  on the strides' steps (every-twin d0743d12) swings each long step about 0.6 s, and over it the
+  stance knee goes to its straight stop under a hip standing 1.04 to 1.08 m. Main holds it narrowly
+  (31 of 32 passing); three unrelated changes each tipped it the same way. The vault given back as far
+  as the height's response comes back: the hip 4 cm taller, from 0.03 to 1.44 m/s with no step
+  landed. The guard brought down by the stride's opening, the arms swinging only 9 to 14 degrees at
+  that pace: from 4.26 s the right knee at -6 to -8 degrees, the hip down from 1.036 to 0.893 m in
+  0.45 s as the body ran from 0.25 to 2.1 m/s, a swing landing short and down at 5.16 (upright
+  -2.98 to -12.28; on the strides' own walk a stumble 3 s after its stop). And the vault's first form
+  ran the same way on 23970097, at 1.2 to 2.5 m/s. Height the hip gives up over a straight stance leg
+  is forward speed the plan's pendulum, of a constant height, does not count. *Suspected.*
 - **A run's landing lead is set by its speed term, not by where its placing aims**: its-way's run
   at 3.1 to 3.3 m/s against a pace of 4 lands its ankle 0.11 to 0.16 m ahead of its centre, where
   its clips' lead asks 0.20 and they land 0.16 to 0.28 from the hip. The swing's phase reaches its
