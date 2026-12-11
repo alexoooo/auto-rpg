@@ -88,8 +88,8 @@ export interface SwingGoal {
   readonly handover?: readonly [number, number];
   /**
    * How the leg leans from the vertical as the foot lands, rad, ahead and out along the landing's
-   * facing (`landingLean`): the foot lands as flat as its ankle's range lets it from there
-   * (`landingTurnToRef`). None, flat.
+   * facing (`landingLean`): the foot lands from there on its heel stepping ahead, else as flat as its
+   * ankle's range lets it (`landingTurnToRef`). None, flat.
    */
   readonly lean?: readonly [number, number];
   /**

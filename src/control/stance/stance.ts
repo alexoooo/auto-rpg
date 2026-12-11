@@ -333,11 +333,13 @@ function sideOf(foot: FootState, heading: number): readonly [number, number] {
 /**
  * The turn `foot` lands with, world, into `out`: its reference-pose turn, turned about up by
  * `heading`, flat; and, with its leg leaning `lean` from the vertical as it lands (`SwingGoal.lean`,
- * ahead and out), turned from flat about its ankle's axes by what the ankle's range less `spare`
- * falls short of flat there (`rotationOfToRef`, `work` a scratch): a flat sole wants the ankle at
- * the lean's angles, plantar flexion with the ankle ahead of the hip and eversion with it out,
- * each from the reference pose by its bind. A foot stepping back lands on its toes, the heel as
- * high as the dorsiflexion stop leaves it; one stepping out, on its outer edge.
+ * ahead and out), turned from flat about its ankle's axes by what the ankle leaves short of flat
+ * there (`rotationOfToRef`, `work` a scratch): a flat sole wants the ankle at the lean's angles,
+ * plantar flexion with the ankle ahead of the hip and eversion with it out, each from the reference
+ * pose by its bind. A foot stepping ahead lands on its heel, its ankle no further plantar flexed
+ * than it stands, the toes up by the leg's lean; one stepping back, on its toes, the heel as high as
+ * the dorsiflexion stop less `spare` leaves it; one stepping out, on its outer edge, as far as the
+ * range less `spare` leaves it.
  */
 function landingTurnToRef(foot: FootState, heading: number, lean: readonly [number, number] | undefined, spare: number, work: Quaternion, out: Quaternion): Quaternion {
   turnAboutToRef(Vector3.UpReadOnly, heading, out);
@@ -345,7 +347,9 @@ function landingTurnToRef(foot: FootState, heading: number, lean: readonly [numb
     const ankle = foot.chain[2]!, [pitch, roll] = ankle.dofs;
     // What the range refuses of the angle a flat sole wants, in the constraint's measure.
     const refused = (dof: BuiltDof, wants: number): number => dof.sign * (wants - withinRange(dof.spec, spare, wants));
-    const a = refused(pitch!, -lean[0] - pitch!.spec.bind.value), b = roll ? refused(roll, -lean[1] - roll.spec.bind.value) : 0;
+    // A step ahead lands on its heel, the ankle no further plantar flexed than it stands, as a
+    // person's lands with the ankle about neutral (Perry 1992, "Gait Analysis", initial contact).
+    const flat = -lean[0] - pitch!.spec.bind.value, a = pitch!.sign * (flat - withinRange(pitch!.spec, spare, Math.max(flat, -pitch!.spec.bind.value))), b = roll ? refused(roll, -lean[1] - roll.spec.bind.value) : 0;
     if (a !== 0 || b !== 0) out.multiplyInPlace(rotationOfToRef(ankle.axes, -a, -b, 0, work));
   }
   return out.multiplyInPlace(foot.segment.rest);
@@ -407,8 +411,8 @@ function soleDrop(foot: FootState, turn: Quaternion, work: Vector3): number {
 
 /**
  * The swing: `swing`'s foot's sole carried along its path (`swingPathToRef`), its turn carried from
- * the one it left the ground with to flat and facing `heading` as it lands; the step ends as it lands
- * (`SwingGoal.early`), once its sole has met the ground.
+ * the one it left the ground with to its landing's, facing `heading` (`landingTurnToRef`); the step
+ * ends as it lands (`SwingGoal.early`), once its sole has met the ground.
  */
 function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: number): void {
   const { feet } = s, { step, tasks, reading, gait } = s.state, { seconds, spare } = s.tuning;
@@ -426,7 +430,7 @@ function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: 
     step.drop = soleDrop(foot, step.lift, v);
   }
   if (met) step.met = true;
-  // It lands facing the heading, as flat as its ankle lets it (`landingTurnToRef`). (Held at the
+  // It lands facing the heading, on its heel stepping ahead (`landingTurnToRef`). (Held at the
   // turn it left with, a foot's yaw drifts step by step.)
   landingTurnToRef(foot, heading, swing.lean, spare ?? 0, s.scratch.footTurn, level);
   step.time += dt;
@@ -657,9 +661,13 @@ function aimLimb(s: Stance, foot: FootState, limb: Limb, muscles: MuscleReading)
   } else if (task.bearing && !s.state.pose && foot.memory.rolled === null && bearingEnd(foot) !== null) {
     // Standing on an end it was not rolled onto, a leg placed on its toes or a foot landed on an
     // end, the foot is brought flat: its ankle asked the dorsiflexion that lays the sole down
-    // (`soleFlatTurn`), at the height's constant. Left to the task, the turn about the edge is free
-    // and the heel comes down only as the body's motion carries it.
-    aimFreedom(s, foot, muscles, ahead, ankle, soleFlatTurn(foot), seconds.height);
+    // (`soleFlatTurn`): landed on its heel, at the swing's constant, as a person's forefoot is down a
+    // tenth of a second after the heel lands (Perry 1992, "Gait Analysis", loading response), else at
+    // the height's, the heel let down under the weight. Brought down at the height's, a foot landed
+    // on its heel bore on it half a slow step, braking the walk; at the swing's, a leg placed on its
+    // toes in a rise came down too fast to stand on. Left to the task, the turn about the edge is
+    // free and the heel comes down only as the body's motion carries it.
+    aimFreedom(s, foot, muscles, ahead, ankle, soleFlatTurn(foot), bearingEnd(foot) === "heel" ? seconds.swing : seconds.height);
   }
   work.patch = task.bearing ? bearingSole(foot, 1 - soleMargin) : null;
   work.share = 1;

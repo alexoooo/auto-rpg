@@ -175,7 +175,7 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   27 to 32 on the 1.39 diagonals, every shape met, none falling more (cell -0.038 ± 0.049); taken
   from a stand, the first step fell a long step's way before lifting, 0.6 s, and the walks kept
   their pace worse (cell -0.124 ± 0.058). *Shown.*
-- **A slow stride a person's length; the planner's reach is the stance's own**: the strides' slow
+- **A slow stride a person's length, landing on its heel**: the strides' slow
   steps were cut at their longest swing with the gait's transfer, 0.35 m every 0.70 s at 0.5 m/s
   where a person's walk ratio (huber-2022) steps 0.42 m every 0.85, and a look read them as a
   shuffle. A slow step's time past its longest swing spent on both feet steps them 0.46 m every 0.80
@@ -188,8 +188,15 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   planner then allowed landings the leg reached only by yawing the pelvis: its-way's stopping step
   landed 0.82 m against 0.72, the pelvis yawed 0.47 rad, and its walks' facing gate failed 8 of 32
   against 3, its 5 passes to none. A catch read to its sole's end landed further than its flat foot
-  takes, and two of the man's rising attempts failed. A heel strike and push-off the stance makes
-  are what would answer the knee. Not kept either: the hips vaulting over the bearing leg until the
+  takes, and two of the man's rising attempts failed. A step ahead that lands on its heel, its ankle
+  no further plantar flexed than it stands, answers the knee with the planner's reach unchanged:
+  every strides shape met, stance knee 29.7, none falling more (cell +0.030 ± 0.066); upright's
+  counter-swing fell to 0.14, out, and its-way passed 6 of 32 against 5, two falling against none.
+  Its foot is laid flat at the swing's constant: at the height's, it bore on its heel half a slow
+  step and braked the walk, and a slow walk fell; a foot on its toes laid flat that fast failed the
+  man's and woman's rises. Not kept: the planner reading where a heel landing holds the ankle (its-way
+  0 of 32, five falling); a push-off at a person's 20 degrees (strides two falling, upright's lean
+  and knee out). Not kept either: the hips vaulting over the bearing leg until the
   landing nears (nothing moved: the height is held by the walk's crouch, not the landing leg); a
   stride's steps along the walk's way within the hips' turn (the 0.5 walks' knees unmoved, the 1.39
   diagonals' to 50 degrees, cell -0.094 ± 0.073); no reach kept in reserve (every shape met, cell
