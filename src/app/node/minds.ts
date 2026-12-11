@@ -10,14 +10,16 @@ import { ANSWERED, COUNTERS, DONE, FAILED, POSTED, WORLD_WAITING, waitPast, type
  */
 export function mindWorkers(threads: number): MindPlace {
   if (!(Number.isInteger(threads) && threads >= 1)) throw new Error(`minds run on a whole number of threads, one or more, not ${threads}`);
-  const workers: Worker[] = [], ports: MessagePort[] = [];
+  const workers: Worker[] = [];
+  const ports: MessagePort[] = [];
   let complete = false;
   try {
   const links = Array.from({ length: threads }, (): ThreadLink => {
     const { port1: port, port2 } = new MessageChannel();
     ports.push(port, port2);
     const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS));
-    const worker = new Worker(new URL("./mind-worker.ts", import.meta.url), { workerData: { port: port2, control }, transferList: [port2] });
+    const script = new URL("./mind-worker.ts", import.meta.url);
+    const worker = new Worker(script, { workerData: { port: port2, control }, transferList: [port2] });
     workers.push(worker);
     worker.unref();
     return {
