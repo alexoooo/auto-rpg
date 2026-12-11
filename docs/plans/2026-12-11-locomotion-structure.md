@@ -13,8 +13,8 @@ position to iterate on a clean state"; a fix to balance is developed "beside the
 This plan untangles the code and runs the hub zero times. It changes how a fighter moves in one
 place, named in step 3; everywhere else the fingerprint shows nothing moved. Making locomotion work
 better is skill development, each piece its own hub task after it
-([after the restructure](#after-the-restructure)). Every step below was read against the code on
-2026-12-11.
+([the locomotion skills](2026-12-11-locomotion-skills.md)). Every step below was read against the
+code on 2026-12-11.
 
 ## Where it stands
 
@@ -88,9 +88,12 @@ rename moves the measured minds' read stamps). A step that moves logic runs the 
 (a few minutes) and must show nothing moved, or names each case it moves and why; the `--full`
 fingerprint runs once, after step 10. What a step leaves that nothing uses is deleted in that step.
 A renamed skill gives its fighters new hub ids (`hub/fighter.mjs` hashes the config): their
-ratings and banks are caches, rebuilt by the next hub task that needs one. The hub's open tasks on
-what this plan deletes (its-way, strides, upright, the run's quick-start and authored) are closed
-by the first hub session after it; this plan runs no hub.
+ratings and banks are caches, rebuilt by the next hub task that needs one.
+
+The hub keeps one task per body's variation. The three open on what this plan deletes, the man's
+`stance/upright`, `stance-walk/strides` and `walk-run/its-way`, are closed before step 0
+(`POST /tasks/<id>/close`, which plays nothing), so no worker changes the code under the
+restructure; the run's quick-start and `authored` have none. Past that this plan runs no hub.
 
 0. **The dead swept, by rule, not by list.** Deleted: every optional knob, field and flag no config,
    asset or test sets, its default kept as a constant where its code stays; every branch behind
@@ -168,34 +171,6 @@ Done when balance, Walk's two records, the run, Move as the one picker and the b
 stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
 switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
 but step 3's lean and what step 4 names; and the hub was not run.
-
-## After the restructure
-
-Skill development, each its own hub task, in this order, for the empty-handed warrior alone (the
-owner, 2026-12-11: "first we need to get one thing to work before we waste time on others"): the
-man with both hands empty, his drills, his looks and his mirror. The other bodies only keep
-building and passing the checks. Each task is judged first on direct measures (minutes), then a
-look, then the mirror once at the end, only to show no bout got worse. Its status opens with
-whether its fault measurably improved, against its target.
-
-1. **The hub counts what a person never does in a drill**: in every drill trial, as the lapses
-   count them in bouts (`hub/lapses.mjs`): falls with nothing touching, stubs (a foot sliding past
-   0.25 m once down), walking backwards when going forwards, twists off the facing at a stop, and
-   the swing foot's lift at its middle, in cm. A task is judged by them, and may be judged on a
-   named drill, not only its variation's.
-2. **The swing foot stops dragging**, in balance, as a second variation beside the old: in bouts
-   the warrior stubs 0.82 ± 0.18 times a bout, every long slide a foot lifted under 1 to 2 cm where
-   its walk asks 5. Target: no stubs in the walk's drill, the lift at least 5 cm.
-3. **Balance stops as a person does**: a walk follows a stop at no more than 0.5 m/s² now
-   (`stops.json`), where a person stops a walk in a step or two; a sidestep's stop yaws about 23°.
-   Target: a walk stopped within two steps, its yaw under 10°.
-4. **The run starts and stops**: today it cannot start from a stand, go below 2.75 m/s or stop
-   quickly. Built as [the approaches](../approaches.md#starting-and-stopping-the-run)' untried
-   capture-point stepper that accelerates to the cycle's pace, its learned actor over it. The walk
-   changes to the run at 2 m/s, where people change; the run's drill asks paces up to its measured
-   top speed (4.0 m/s); one drill per piece (the walk's battery, the run, the handover both ways).
-   Target: 4 m/s from a stand within 2 s, and a stop from it within 1.5 s, none falling.
-5. **Measured numbers from the records**, measured again by the hub when a record changes.
 
 ## Beside it
 
