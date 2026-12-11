@@ -233,6 +233,17 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   0.337, thrust 1.13 → 0.67. Physics at 240 Hz halves the lag too, and the clips' lean then
   fell in 3, but every controller's timing moves with the rate and it ran 2.2 to 2.75 m/s
   (`ecc12f6cc33d`). *Shown*; the solved ceiling waits as a world `actuation` law for the owner.
+- **A run with nothing holding its height sinks stance by stance until one cannot lift**: its-way
+  with its clips' lean (`clipLean` 1, on `4aa252347`: 6 of 32, 14 down, probe `1f0fe7fac7a1`)
+  lands lower each stride as its speed grows, 0.99 → 0.956 m over 4 s with the landing knee 23 →
+  37°, its stance knee the clip's angle and a constant `kneeAdd`. Then one stance ends at 0.942
+  m rising 0.01 m/s (the stride before, 0.969 and 0.28) with its joints within 5° of the stride
+  before's, the next swing lands 0.17 of a cycle early with its knee bent 56°, and each landing
+  after is lower and earlier until it falls (trial `941d249a`, 9.4 to 10.5 s; `fc705d46` the same
+  at 15.9 s). `flies` does not act there: its fall is to the height the centre last landed at, and
+  a centre below it reads no fall time, so the swing stays on the clock exactly in the low stride.
+  Acting from the bearing sole's leaving as well changed nothing (`54c2cf5989d1`, 6 of 32, 14 down,
+  the trace the same). *Shown.*
 
 ## Standing up
 
