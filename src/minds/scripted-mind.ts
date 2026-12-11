@@ -118,8 +118,8 @@ export class ScriptedMind extends CommandingMind<unknown> {
   protected override thinkTurn(senses: Senses): void {
     const { state, subs } = this;
     // A sub-mind that holds the body keeps it while it still wants it; else the first in rank that wants it has it, else the driver.
-    const held = state.has >= 0 ? subs[state.has]!.mind : null;
-    const holder = held?.holds && held.wants(senses) && held.holds() ? state.has : -1;
+    const current = state.has >= 0 ? subs[state.has]!.mind : null;
+    const holder = current?.holds && current.wants(senses) && current.holds() ? state.has : -1;
     const want = holder >= 0 ? holder : subs.findIndex((sub) => sub.mind.wants(senses));
     if (want !== state.has) {
       this.takeFromHolder("takeover");

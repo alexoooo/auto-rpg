@@ -302,10 +302,10 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
       const share = shares[k]!;
       const opposing = surfaces[k === 0 ? 1 : 0];
       const spared = surfaces[k].item === null && opposing.item === null && limbs.get(part.body)!.has(name) ? rules.fist.value : 0;
-      // A point wounds a body's own surface by its depth (held) or its press (anatomical, `readLoads`); it meets an item blunt.
+      // A point wounds a body's own surface by its depth (carried) or its press (anatomical, `readLoads`); it meets an item blunt.
       const met = mechanisms[k === 0 ? 1 : 0];
-      const held = met === "point" && opposing.item !== null && surfaces[k].item === null;
-      const pierce = held && share > 0
+      const armedPoint = met === "point" && opposing.item !== null && surfaces[k].item === null;
+      const pierce = armedPoint && share > 0
         ? pointWound(rules, share * energy, opposing.directed!.depth!, thickness.get(part.body)!.get(name)!, part.body.pool.total)
         : null;
       const mechanism: Mechanism = met === "point" ? (opposing.item === null || pierce?.kind === "pierced" ? "point" : "blunt") : met;
