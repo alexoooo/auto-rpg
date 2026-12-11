@@ -32,7 +32,10 @@ export interface Orders {
   readonly foe?: string;
   /** Aim at this region of the ordered body, a mark or a segment (`Region`); absent, at the regions each strike aims at. */
   readonly region?: Region;
-  /** Strike the ordered body by this skill the body has, its executor's kind (`KitEntry.kind`: `straight-punch`, `club-blow`); absent, by any. */
+  /**
+   * Strike the ordered body by this skill the body has, its executor's kind (`KitEntry.kind`:
+   * `straight-punch`, `club-blow`); absent, by any.
+   */
   readonly skill?: string;
   /** Strike it with this limb, an effector (`hand.right`, `foot.left`); absent, with any limb that fits the skill. */
   readonly limb?: string;
@@ -59,14 +62,21 @@ export const orderAllows = (orders: Orders | null, foe: string, skill: string, l
 const orderedRegions = (orders: Orders | null, foe: string, regions: readonly Region[]): readonly Region[] =>
   orders?.foe === foe && orders.region !== undefined ? [orders.region] : regions;
 
-/** Where `foe` may be struck by an action aimed at `regions`: each of its ordered regions (`orderedRegions`) the foe's body has, in order. */
-export const orderedTargets = (orders: Orders | null, foe: { readonly id: string; readonly spec: BodySpec }, regions: readonly Region[]): readonly TargetRef[] =>
-  orderedRegions(orders, foe.id, regions).filter((r) => regionSegments(foe.spec, r).length > 0).map((region) => ({ kind: "body", body: foe.id, region }));
+/**
+ * Where `foe` may be struck by an action aimed at `regions`: each of its ordered regions (`orderedRegions`) the foe's body has, in order.
+ */
+export const orderedTargets = (
+  orders: Orders | null, foe: { readonly id: string; readonly spec: BodySpec }, regions: readonly Region[],
+): readonly TargetRef[] =>
+  orderedRegions(orders, foe.id, regions)
+    .filter((r) => regionSegments(foe.spec, r).length > 0)
+    .map((region) => ({ kind: "body", body: foe.id, region }));
 
 /** Whether `value` is a region: a mark of the body, or one of its segments by name. */
 export function isRegion(value: unknown): value is Region {
   if (typeof value !== "object" || value === null) return false;
-  const { kind, mark, segment } = value as Record<string, unknown>, keys = Object.keys(value);
+  const { kind, mark, segment } = value as Record<string, unknown>;
+  const keys = Object.keys(value);
   return kind === "mark" ? isRegionMark(mark) && keys.length === 2
     : kind === "segment" && typeof segment === "string" && segment.length > 0 && keys.length === 2;
 }
@@ -79,12 +89,17 @@ export function isOrders(value: unknown): value is Orders {
   if (typeof value !== "object" || value === null) return false;
   const { move, pace, walk, gait, lower, face, foe, region, skill, limb, firm } = value as Record<string, unknown>;
   const named = (one: unknown) => one === undefined || typeof one === "string" && one.length > 0 && foe !== undefined;
-  return (move === undefined || move === null || isMovement(move)) && (pace === undefined || typeof pace === "number" && Number.isFinite(pace) && pace >= 0) && (face === null || isHeading(face))
+  return (move === undefined || move === null || isMovement(move))
+    && (pace === undefined || typeof pace === "number" && Number.isFinite(pace) && pace >= 0)
+    && (face === null || isHeading(face))
     && (lower === undefined || typeof lower === "number" && Number.isFinite(lower) && lower >= 0)
-    && (walk === undefined || walk === true) && (firm === undefined || firm === true) && (gait === undefined || typeof gait === "string" && gait.length > 0)
+    && (walk === undefined || walk === true)
+    && (firm === undefined || firm === true)
+    && (gait === undefined || typeof gait === "string" && gait.length > 0)
     && (foe === undefined || typeof foe === "string" && foe.length > 0)
     && (region === undefined || isRegion(region) && foe !== undefined) && named(skill) && named(limb)
-    && Object.keys(value).every(key => ["move", "pace", "walk", "gait", "lower", "face", "foe", "region", "skill", "limb", "firm"].includes(key));
+    && Object.keys(value).every(key =>
+      ["move", "pace", "walk", "gait", "lower", "face", "foe", "region", "skill", "limb", "firm"].includes(key));
 }
 
 /** The kind of movement `move` asks for, and the bodies it names; not where its points or direction lie, nor its distances. */
@@ -95,7 +110,10 @@ function movementAsked(move: MovementRequest | null | undefined): string {
     case "direct": return "direct";
     case "place": return `place ${move.by ?? ""}`;
     case "range": return `range ${move.focus} ${move.side ?? 0}`;
-    default: { const never: never = move; return never; }
+    default: {
+      const never: never = move;
+      return never;
+    }
   }
 }
 
@@ -109,9 +127,19 @@ function movementAsked(move: MovementRequest | null | undefined): string {
 export function ordersAsked(orders: Orders | null): string | null {
   if (orders === null) return null;
   const { region } = orders;
-  return [movementAsked(orders.move), (orders.face ?? null) === null ? "" : "face", orders.pace === undefined ? "" : "pace",
-    orders.lower === undefined ? "" : "lower", orders.walk ? "walk" : "", orders.gait ?? "", orders.foe ?? "",
-    region === undefined ? "" : region.kind === "mark" ? `mark ${region.mark}` : `segment ${region.segment}`, orders.skill ?? "", orders.limb ?? "", orders.firm ? "firm" : ""].join("|");
+  return [
+    movementAsked(orders.move),
+    (orders.face ?? null) === null ? "" : "face",
+    orders.pace === undefined ? "" : "pace",
+    orders.lower === undefined ? "" : "lower",
+    orders.walk ? "walk" : "",
+    orders.gait ?? "",
+    orders.foe ?? "",
+    region === undefined ? "" : region.kind === "mark" ? `mark ${region.mark}` : `segment ${region.segment}`,
+    orders.skill ?? "",
+    orders.limb ?? "",
+    orders.firm ? "firm" : "",
+  ].join("|");
 }
 
 /** Whether two orders, or two absences of them, say the same thing. */

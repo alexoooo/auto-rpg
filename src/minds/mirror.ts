@@ -24,7 +24,10 @@ export interface Mirror {
    * from them as its muscles do before their mind steps. What it senses is read apart (`sense`).
    */
   refresh(options: { readonly dynamics: boolean }): void;
-  /** Read what its body senses from the numbers the last refresh read into what its senses show (`seen`), and show it (`senses`) until the next. */
+  /**
+   * Read what its body senses from the numbers the last refresh read into what its senses show
+   * (`seen`), and show it (`senses`) until the next.
+   */
   sense(): void;
   /**
    * **What its senses show**, plain data its bout saves (`MirrorSeen`): what its mind last decided
@@ -52,7 +55,10 @@ export interface MirrorCommand {
   readonly configurations: number[];
 }
 
-/** What a mirror's senses show, as it last read them: the time, whether its body is out, its life, each other body by its id and its numbers, and the objects. */
+/**
+ * What a mirror's senses show, as it last read them: the time, whether its body is out, its life,
+ * each other body by its id and its numbers, and the objects.
+ */
 export interface MirrorSeen {
   time: number;
   out: boolean;

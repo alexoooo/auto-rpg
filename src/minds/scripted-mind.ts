@@ -51,7 +51,10 @@ function wholeCommandDriver(decide: CommandDriver): SplitDriver<BodyCommand | nu
   return { state: {}, decide, carry: (_view, command) => command };
 }
 
-/** What a driver is told when its work under way is over: a sub-mind took the body, the body was left to nobody, or another driver replaced it. */
+/**
+ * What a driver is told when its work under way is over: a sub-mind took the body, the body was
+ * left to nobody, or another driver replaced it.
+ */
 type Discard = (view: BodyView, reason: "takeover" | "idle" | "replaced") => void;
 
 /** Who has a scripted body where no sub-mind does: its driver, or nobody. A sub-mind is named by its index. */

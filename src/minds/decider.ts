@@ -10,7 +10,10 @@ import type { Intent } from "../skills/framework/intent.ts";
  */
 export interface Script {
   decide(sight: Sight, dt: number): Intent;
-  /** Its memory, if it has any (`src/core/state.ts`), saved and loaded with its actor's. A script that keeps what it remembers anywhere else does not fork. */
+  /**
+   * Its memory, if it has any (`src/core/state.ts`), saved and loaded with its actor's. A script
+   * that keeps what it remembers anywhere else does not fork.
+   */
   readonly state?: object;
 }
 
@@ -27,7 +30,10 @@ export interface Sight {
   readonly report: SkillReport;
   /** How fast its legs can go, by each gait (`SkillsLegs`). */
   readonly legs: Skills["legs"];
-  /** How its navigation keeps the body clear (`SkillsNavigation`): the navigator's, so replacing the navigator replaces it for whoever decides. */
+  /**
+   * How its navigation keeps the body clear (`SkillsNavigation`): the navigator's, so replacing the
+   * navigator replaces it for whoever decides.
+   */
   readonly navigation: Skills["navigation"];
   /** Whether an action can begin and what it would hold (`SkillsActions`). */
   readonly actions: Skills["actions"];
@@ -35,4 +41,11 @@ export interface Sight {
 
 /** **What deciding for `body` sees** with `skills` (`Sight`). */
 export const sightOf = (body: Pick<Body, "view" | "envelope">, skills: Pick<Skills, "report" | "legs" | "navigation" | "actions">): Sight =>
-  ({ view: body.view, walkEnvelope: body.envelope, report: skills.report, legs: skills.legs, navigation: skills.navigation, actions: skills.actions });
+  ({
+    view: body.view,
+    walkEnvelope: body.envelope,
+    report: skills.report,
+    legs: skills.legs,
+    navigation: skills.navigation,
+    actions: skills.actions,
+  });
