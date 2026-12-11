@@ -37,16 +37,20 @@ const groupOf = (skill) => readdirSync(join(ROOT, "src", "skills")).find((one) =
  * **The code a look is of**: the hash of `skill`'s folder, its group's shared code and their records
  * (`src/skills/<group>/<skill>/`, `src/skills/<group>/shared/`, `assets/skills/<group>/<skill>/`, and
  * `assets/skills/<group>/<name>/` for each folder `<name>` of the shared code: a staged way up's
- * record is `staged/`'s), the variation and the settings looked at, and the rate where it is not
- * the game's. A change to any is another look.
+ * record is `staged/`'s), the variation and the settings looked at, the rate where it is not
+ * the game's, and the variations its bodies hold beside it (`held`, a stance's walk), with their
+ * skills' code and records. A change to any is another look.
  */
-export function lookCode(variation, tuning = null, hz = undefined) {
-  const skill = variation.split("/")[0], group = groupOf(skill);
-  if (!group) throw new Error(`no skill ${skill} under src/skills`);
-  const hash = createHash("sha256").update(JSON.stringify({ variation, tuning, ...(hz === undefined ? {} : { hz }) })), shared = join(ROOT, "src/skills", group, "shared");
-  const sharedRecords = !existsSync(shared) ? [] : readdirSync(shared).filter((name) => statSync(join(shared, name)).isDirectory()).sort().map((name) => join(ROOT, "assets/skills", group, name));
-  for (const file of [join(ROOT, "src/skills", group, skill), shared, join(ROOT, "assets/skills", group, skill), ...sharedRecords].flatMap(filesUnder))
-    hash.update(file).update(readFileSync(join(ROOT, file)));
+export function lookCode(variation, tuning = null, hz = undefined, held = []) {
+  const hash = createHash("sha256").update(JSON.stringify({ variation, tuning, ...(hz === undefined ? {} : { hz }), ...(held.length ? { held } : {}) }));
+  for (const skill of [variation, ...held].map((one) => one.split("/")[0])) {
+    const group = groupOf(skill);
+    if (!group) throw new Error(`no skill ${skill} under src/skills`);
+    const shared = join(ROOT, "src/skills", group, "shared");
+    const sharedRecords = !existsSync(shared) ? [] : readdirSync(shared).filter((name) => statSync(join(shared, name)).isDirectory()).sort().map((name) => join(ROOT, "assets/skills", group, name));
+    for (const file of [join(ROOT, "src/skills", group, skill), shared, join(ROOT, "assets/skills", group, skill), ...sharedRecords].flatMap(filesUnder))
+      hash.update(file).update(readFileSync(join(ROOT, file)));
+  }
   return hash.digest("hex").slice(0, 12);
 }
 

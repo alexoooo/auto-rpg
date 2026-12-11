@@ -259,6 +259,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   than their bases, each past twice the error of the difference, and that a look of the code as it
   stands says it looks like the motion. The owner, 2026-12-08, for the walk's tasks: a loss of at
   most one bout in twenty (0.05).
+- **What its bodies hold beside it on its cell** (`Held`, `src/app/hub-record.ts`; `POST
+  /tasks/<id>/with { by, with: ["skill/variation", ...], note }`, by whoever holds it): a stance
+  read on a walk its variation does not name, as the stance owns the posture and the walk its
+  steps and arms (`stance/upright` on `stance-walk/strides`). Its looks play with them
+  (`npm run look -- ... --with`) and its code is measured again; its fighters hold its variation
+  alone, so its fights stand.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its

@@ -19,7 +19,9 @@
  *   it: its code is measured again against it, and its trial and finish run again. The owner may
  *   allow it a cost in fights for how it moves (`POST /tasks/<id>/trade { by: "owner", cost,
  *   note }`, a `trade` fact, `Trade`): its gate, mirror and trial ask only that it lose no more,
- *   and its finish that it also fall and stub less and look like the motion. Opened with a
+ *   and its finish that it also fall and stub less and look like the motion. Whoever holds it may set
+ *   variations its bodies hold beside its own on its cell (`POST /tasks/<id>/with { by, with:
+ *   ["stance-walk/strides"] }`, a `with` fact, `Held`): a stance read on a person's walk. Opened with a
  *   bar (`bar: { against, within, share }`, the owner's words for it its `note`: its fighters
  *   holding the skill beat that fighter of the record within so many seconds in so many of their
  *   bouts against it), the bar's opponent is on its panel, and its finish is met only where the
@@ -83,7 +85,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
+import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, heldNow, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
 import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
 import { notCode, repository } from "./code.mjs";
@@ -309,7 +311,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** Task `id` as it stands after a verdict, its fights read where the verdict opened its tune (`readFights`). */
   const answered = (id) => { readFights(stateOf(id)); return answer(200, shown(stateOf(id))); };
 
-  const backTo = (s, fights) => s.task.trade !== undefined && !(fights && !fights.failed && notWinning(fights, s.task.trade)) ? null : s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
+  const backTo = (s, fights) => s.task.trade !== undefined && !(fights && !fights.failed && notWinning(fights, s.task.trade)) ? null : s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && heldNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
@@ -318,7 +320,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, search, searches: searchesOf(variation, code) },
+      input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -352,14 +354,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * (`research/look.mjs`), and that is what is counted and judged; the same trials are then played
    * with its actor and counted beside them (`actor`), what it does as it fights. The head punch's
    * record given a network probed the same to the digit as without one, the network never run.
+   * Played with `tuning` (a search's settings) where given, from the worktree `tree`, tracing the
+   * trials `trace` names, with its actor (`withActor`) where it has one, and with its bodies holding
+   * `held` beside it (the task's `with`).
    */
-  async function lookOnce(body, variation, cell, tuning = null, into = null, tree = root, trace = null, withActor = true) {
+  async function lookOnce(body, variation, cell, { tuning = null, into = null, tree = root, trace = null, withActor = true, held = [] } = {}) {
     const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
     if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
-    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", join(root, into)] : []), ...(trace ? ["--trace", trace] : [])];
+    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", join(root, into)] : []), ...(trace ? ["--trace", trace] : []), ...(held.length ? ["--with", held.join(",")] : [])];
     const ran = await ranNode(args, tree);
     if (ran.exit !== 0) return { failed: errorLine(ran) };
-    const code = lookCode(variation, tuning), dir = into ? join(root, into) : lookDir(body, variation, code), kept = join(dir, "look.json"), acted = join(dir, "actor.json");
+    const code = lookCode(variation, tuning, undefined, held), dir = into ? join(root, into) : lookDir(body, variation, code), kept = join(dir, "look.json"), acted = join(dir, "actor.json");
     if (!existsSync(kept)) return { failed: `no look.json in ${relative(root, dir)}` };
     const read = JSON.parse(readFileSync(kept, "utf8")), count = countOf(read);
     if (!withActor || !(tuning === null ? hasActor(body, variation) : holdsNetwork(tuning))) return { look: relative(root, dir).replaceAll("\\", "/"), code, count, each: eachOf(read) };
@@ -394,7 +399,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
       const { trials, passed, down, value, fights: { against: _, ...fought } = {} } = measure;
-      const stands = existsSync(join(root, measure.look, "look.json")) && holds(measure.look) === code;
+      const stands = existsSync(join(root, measure.look, "look.json")) && holds(measure.look) === code && heldNow(s, measure.at);
       measured = { ...(stands ? { look: measure.look, count: { trials, passed, down, value } } : {}), fights: current(fought, measure.at),
         from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
     }
@@ -528,7 +533,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const traceFile = trace ? join(root, ".tmp", "hub", id, `trace-${Date.now()}.json`) : null;
       if (traceFile) { mkdirSync(dirname(traceFile), { recursive: true }); writeFileSync(traceFile, JSON.stringify(trace)); }
       // A skill below its tune's gate is looked at alone, its learned actor not played: one trained on an authored motion since changed tells nothing of the change, and played it doubled each probe of the run's (the owner, 2026-12-10: "stop wasting time on running something that can't help us").
-      const stands = s.baseline?.code === code && !trace ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, null, probeDir(id, code), tree ?? root, traceFile, !unreadyToTune(s));
+      const stands = s.baseline?.code === code && !trace ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, { into: probeDir(id, code), tree: tree ?? root, trace: traceFile, withActor: !unreadyToTune(s), held: s.task.with ?? [] });
       const fought = looked.failed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
       const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null);
@@ -593,7 +598,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         record(change);
       }
     }
-    const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell, null, null, root, null, !unreadyToTune(s)), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
+    const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell, { withActor: !unreadyToTune(s), held: s.task.with ?? [] }), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
     // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
     const moved = () => {
       if (codeKey() === code) return false;
@@ -751,7 +756,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!report) return void tuned(id, out, { failed: confirmed.failed ?? "its confirmation said nothing" }, `failed its confirmation: ${confirmed.failed}`);
       const score = { best: report.best.score, base: report.base.score, against: report.against };
       if (report.kept !== "best") return void tuned(id, out, { kept: report.kept, score, ...stopped }, `kept the ${report.kept}: its best ${score.best} against ${score.base}`);
-      const settings = JSON.parse(readFileSync(join(root, out), "utf8")).best.settings, looked = await look(body, variation, cell, settings);
+      const settings = JSON.parse(readFileSync(join(root, out), "utf8")).best.settings, looked = await look(body, variation, cell, { tuning: settings, held: s.task.with ?? [] });
       if (looked.failed) return void tuned(id, out, { failed: `its best's look failed: ${looked.failed}` }, "failed its best's look");
       tuned(id, out, { kept: "best", score, look: looked.look, lookCode: looked.code, counted: looked.count, ...stopped }, `kept its best, ${score.best} against the ${score.against}'s ${score.base}: its look awaits a verdict`);
     });
@@ -1117,6 +1122,28 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       for (const fact of marked) record(fact);
       record({ type: "panel", at, by, task: id, panel, was: s.task.panel, ...said });
       commitRecord(`${id}: its panel drawn again, judged on and against ${panel.join(", ")} (was ${s.task.panel.join(", ")})${limp.length ? `; said not to fight back, on no panel from here on, ${limp.join(", ")}` : ""}`);
+      holders.delete(id);
+      queue(id);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /**
+     * The variations task `id`'s bodies hold beside its own on its cell set (`Held`), by whoever
+     * holds it or the owner: `with`, each `skill/variation` of another skill than its own and of
+     * each other (none, its cell's own), a stance read on a walk its variation does not name. Its
+     * code is measured again, looked at with them; its fights stand.
+     */
+    with(id, { by, with: held, note }) {
+      const s = stateOf(id), refused = refusedTo(s, by, "set");
+      if (refused) return refused;
+      if (s.closed) return refuse(409, "it is closed");
+      if (queued.has(id) || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
+      const skills = [s.task.variation, ...(Array.isArray(held) ? held : [])].map((one) => typeof one === "string" && /^[\w-]+\/[\w-]+$/.test(one) ? one.split("/")[0] : null);
+      if (!Array.isArray(held) || skills.includes(null) || new Set(skills).size < skills.length)
+        return refuse(400, "with: the variations its bodies hold beside its own, each \"skill/variation\" of another skill than its own and of each other; [] for its cell's own");
+      const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {};
+      record({ type: "with", at: now(), by, task: id, with: held, ...said });
+      commitRecord(`${id}: its bodies hold ${held.length ? held.join(", ") : "nothing"} beside ${s.task.variation}: measured again`);
       holders.delete(id);
       queue(id);
       return answer(200, shown(stateOf(id)));

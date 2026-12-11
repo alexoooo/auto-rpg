@@ -216,6 +216,8 @@ export interface SkillTask {
   readonly bar?: Bar;
   /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
   readonly trade?: number;
+  /** The variations its bodies hold beside its own on its cell, each of another skill, where they were set (`Held`): a stance's walk. */
+  readonly with?: readonly string[];
   /** Who asked its bar and on whose word, in their words. */
   readonly note?: string;
 }
@@ -251,6 +253,23 @@ export interface Drawn {
   readonly panel: readonly string[];
   readonly was: readonly string[];
   /** Who asked it and on whose word, in their words, where it was not asked on the page. */
+  readonly note?: string;
+}
+
+/**
+ * The variations a skill task's bodies hold beside its own on its cell (`with`, each of another
+ * skill; none, its cell's own), set by `POST /tasks/<id>/with`: a stance read on a walk its
+ * variation does not name (`stance/upright` on `stance-walk/strides`, whose arms swing). A look
+ * of other variations is another look, so its code is measured again (`heldNow`); its fighters
+ * hold its variation alone, so its fights stand.
+ */
+export interface Held {
+  readonly type: "with";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly with: readonly string[];
+  /** On whose word, in their words. */
   readonly note?: string;
 }
 
@@ -511,7 +530,7 @@ export interface Reported {
   readonly note: string;
 }
 
-export type SkillEvent = SkillTask | Drawn | Trade | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
+export type SkillEvent = SkillTask | Drawn | Trade | Held | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
 /**
  * A fighter said not to fight back, by the one whose word draws a panel: on no panel drawn after
  * (`strongest`). The game cannot say it: it admits a body whose Mind pulls nothing to a fight
@@ -894,7 +913,8 @@ export interface Change {
  * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or judged and
  * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back); when its panel was last drawn again (`drawn`,
- * null where it is as it opened; its `task` holds the panel it has now); and whether it is
+ * null where it is as it opened; its `task` holds the panel it has now); when the variations held
+ * beside its own were last set (`held`, null where never; its `task` holds them); and whether it is
  * closed, as one with no panel is.
  */
 export interface SkillTaskState {
@@ -912,6 +932,7 @@ export interface SkillTaskState {
   /** What was said of its search's best's look: null where nothing yet, false where it was refused (it stays the task's, not written, until a change or another search). */
   readonly approved: boolean | null;
   readonly drawn: string | null;
+  readonly held: string | null;
   readonly closed: boolean;
 }
 
@@ -925,10 +946,10 @@ const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.lo
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; changes: Change[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
-    tuning: Tuning | null; candidate: Tuned | null; approved: boolean | null; drawn: string | null; closed: boolean };
+    tuning: Tuning | null; candidate: Tuned | null; approved: boolean | null; drawn: string | null; held: string | null; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], changes: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: null, drawn: null, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], changes: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: null, drawn: null, held: null, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -962,6 +983,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = null; break;
       case "panel": t.task = { ...t.task, panel: e.panel }; t.drawn = e.at; break;
       case "trade": t.task = { ...t.task, trade: e.cost }; break;
+      case "with": t.task = { ...t.task, with: e.with }; t.held = e.at; break;
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened": t.closed = false; break;
       case "closed": t.closed = true; break;
@@ -980,18 +1002,22 @@ export const fightsNow = (fights: FightRead): boolean => fights.horizon === FIGH
 /** Whether a reading of `state`'s task made at `at` (a measure's, a probe's, a trial's or finish's) is against the panel it has now: not one from before its panel was drawn again. */
 export const readNow = (state: Pick<SkillTaskState, "drawn">, at: string): boolean => state.drawn === null || at >= state.drawn;
 
+/** Whether a look of `state`'s task made at `at` is of the variations its bodies hold now: not one from before they were set (`Held`). */
+export const heldNow = (state: Pick<SkillTaskState, "held">, at: string): boolean => state.held === null || at >= state.held;
+
 /**
  * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
  * has not read is measured first, and a code whose look played is looked at before it is changed.
  * A code whose look played and whose fights were not read as they are read now (`fightsNow`), or
- * against the panel it has now (`readNow`), is measured again, its look reused.
+ * against the panel it has now (`readNow`), is measured again, its look reused; one looked at
+ * before the variations its bodies hold beside its own were set (`heldNow`), looked at again.
  */
 export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights))))) return "measure";
+  if (state.baseline?.code !== code || !heldNow(state, state.baseline.at) || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights))))) return "measure";
   if (state.candidate && state.approved === null) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

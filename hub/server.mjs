@@ -318,8 +318,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, next, input: { body, variation, cell, hub, bar, trade }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, ...(bar ? { bar } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), step, holder, error, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, next, input: { body, variation, cell, hub, bar, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, ...(bar ? { bar } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -416,7 +416,7 @@ createServer(async (request, response) => {
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
         : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
-        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
+        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (action === "take") {

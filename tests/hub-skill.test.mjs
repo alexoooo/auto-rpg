@@ -50,17 +50,18 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0, withActors = [];
-    const look = async (body, variation, cell, tuning = null, into = null, tree = null, trace = null, withActor = true) => {
-      looks++; withActors.push(withActor);
+    let looks = 0, withActors = [], helds = [];
+    const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, held = [] } = {}) => {
+      looks++; withActors.push(withActor); helds.push(held);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
-      const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
+      // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
+      const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(held.length ? { count, held } : count)).digest("hex").slice(0, 12);
       const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
-      // Its one strip draws what it counts with its actor off: a learned actor moves no frame of it.
+      // Its one strip draws what it counts with its actor off, on the walk held: a learned actor moves no frame of it.
       const { actor: _, ...drawn } = count;
-      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(drawn));
+      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(held.length ? { drawn, held } : drawn));
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
@@ -178,6 +179,17 @@ test("an agent alone takes a skill from not written to installed through the hub
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
+    // A stance read on a walk its variation does not name (upright on strides, whose arms swing): its bodies hold the walk beside it, set by whoever holds the task.
+    assert.match(hub.with(id, { by: agent, with: ["stance-walk/strides"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
+    ok(hub.take(id, agent));
+    assert.match(hub.with(id, { by: agent, with: ["kick/low"] }).body.error, /another skill/, "a variation of its own skill is no walk beside it: it is another variation of it");
+    const [lookedBefore, foughtBefore] = [looks, fightsRead];
+    ok(hub.with(id, { by: agent, with: ["stance-walk/strides"], note: "upright's arms swing on a person's walk" }));
+    await settled();
+    assert.deepEqual([looks - lookedBefore, helds.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/strides"], 0, "look", ["stance-walk/strides"]],
+      "its code is looked at again with the walk held, a look of its own to judge; its fighters hold its variation alone, so its fights, an hour of them, are not read again");
+    await verdict("a kick on strides");
+    assert.equal(step(), "change", "and it is worked on from there, every look of it with the walk held");
     await change("src/skill.json", skill(1, 0, 0.05), "a worse one");
     assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(1, 0, 0.05)],
       "the hub says a worse change is worse, and reverts nothing: what to keep is the agent's");
@@ -431,6 +443,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       // Its fights waited on its motion until a looker said it is the motion: then the hub read them.
       "probed hub",
+      // A walk held beside it: its code looked at again, and its look judged again.
+      "with agent", "measured baseline", "verdict looker true",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
