@@ -87,6 +87,13 @@ of a test.
   every table reading with fights of 30 s, over half an hour, for a change to arithmetic every
   bout runs: a few fixed bouts alone missed a change that moved only states they never reach
   (`98bbd2ae8` moved 3 of 144 mirror bouts by rounding). *Shown.*
+- **A "reshaped" case is a change to what a save holds**, and every bank's saves were made on the
+  old shape: a fight reading forks from them and refuses each one (`Duel.load`, "built otherwise
+  by this code"). A change that reshapes a body's state where it moves nothing keeps the old
+  shape for every body it does not change (a tendon's memory only in a body with a tendon). One
+  that must reshape it re-banks the panel before any task's fights are read again. A driver
+  that kept every body's tendon memory left one measure's fights unread (`aac6a3951`, mended in
+  `1248ea932`). *Shown.*
 - **A number set by hand that prices a fight is a registry entry** (`handSet`,
   `src/core/hand-set.ts`): where the code reads it, with its name, its sort (a guess of what
   happens in a fight, a preference a player sets, or the Mind's own working) and a sentence that
