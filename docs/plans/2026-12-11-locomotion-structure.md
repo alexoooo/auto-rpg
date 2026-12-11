@@ -118,12 +118,14 @@ Each lands on its checks before the next; a change that claims no change shows i
 fingerprint.
 
 1. **The hub's part** (above), H1 to H6, each landed with its tests before the framework moves.
-2. **The old, listed for the owner**: each locomotion variation, script and asset that the framework
-   leaves without a use, with its rating gap to the frontier and whether it is a lead. The owner
-   names what goes, item by item; nothing else is removed.
+2. **The walks a fighter can pick, listed for the owner**: braced, footwork, quick-start, staggered
+   and the rest, each with its rating gap to the frontier and whether it is a lead. A fighter can
+   still hold each, so whether it stays is the owner's; the owner names what goes.
 3. **The framework, with nothing moved**: balance renamed from `stance`; walk records as the walk
    skill's variations; `upright` as a walk record; walk-run's walk as a walk record; the handover
-   moved out of walk-run into the shared layer. Each step claims no change and the fingerprint
+   moved out of walk-run into the shared layer. What it leaves that nothing uses (walk-run's own
+   walk, balance's `upright` setting, and every script, asset and test only they needed) is
+   deleted in the same step: no dead code stays. Each step claims no change and the fingerprint
    shows none, but `upright`'s, whose fighters now select it. With it, the legs' and the motor's
    seams, each on the `--full` fingerprint and the allocation ceilings (arithmetic every bout runs),
    a step that touches the paw motor naming the test that covers it:
@@ -172,7 +174,7 @@ fingerprint.
 
 ## The owner's to decide
 
-- What goes from step 2's list.
+- Which pickable walks go (step 2).
 - The run's top-speed bar (step 9).
 - The names, once the framework stands: balance, walk, run, and each walk record's.
 
