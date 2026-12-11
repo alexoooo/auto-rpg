@@ -73,7 +73,7 @@ export function endRulesOf(ends: readonly EndRuleConfig[]): readonly ConfiguredE
 
 /** The end rule of `config`'s kind; an error for a kind none is. */
 export function endRuleOf(config: EndRuleConfig): EndRule {
-  const rule = Object.hasOwn(END_RULES, config.kind) ? (END_RULES as unknown as Readonly<Record<string, EndRule>>)[config.kind] : undefined;
+  const rule = Object.hasOwn(END_RULES, config.kind) ? END_RULES[config.kind] : undefined;
   if (!rule) throw new Error(`no end rule ${JSON.stringify(config.kind)}: one of ${Object.keys(END_RULES).join(", ")}`);
   return rule;
 }
@@ -81,6 +81,6 @@ export function endRuleOf(config: EndRuleConfig): EndRule {
 /** What a person is told of `ending`: the bell's, or the text of the end rule that names it; the ending's own name for one none names. */
 export function endingText(ending: string): string {
   if (ending === "time") return "on life at the bell";
-  for (const rule of Object.values(END_RULES as unknown as Readonly<Record<string, EndRule>>)) if (Object.hasOwn(rule.endings, ending)) return rule.endings[ending]!;
+  for (const rule of Object.values(END_RULES)) if (Object.hasOwn(rule.endings, ending)) return rule.endings[ending]!;
   return `by ${ending}`;
 }

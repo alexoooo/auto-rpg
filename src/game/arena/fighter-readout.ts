@@ -71,7 +71,14 @@ export function damageDiagram(spec: BodySpec): readonly { readonly name: string;
  */
 function damageReadout(fighter: Fighter, blows: () => readonly LandedBlow[]) {
   const { pool } = fighter;
-  const parts = damageDiagram(fighter.built.spec).map(({ name }) => ({ name, limb: pool.limbOf(name), remaining: 1, attached: true, crippled: false, flashUntil: -Infinity }));
+  const parts = damageDiagram(fighter.built.spec).map(({ name }) => ({
+    name,
+    limb: pool.limbOf(name),
+    remaining: 1,
+    attached: true,
+    crippled: false,
+    flashUntil: -Infinity,
+  }));
   const byName = new Map(parts.map((part) => [part.name, part]));
   let read = 0;
   let changed = true;
@@ -180,7 +187,16 @@ function actionFeed() {
         const key = `action:${action.id}`;
         let entry = state.entries.find(row => row.key === key);
         if (!entry) {
-          entry = { key, label: actionLabel(action), skill: skill(action.action), limb: action.effector, state: action.phase, detail: "", active: true, time };
+          entry = {
+            key,
+            label: actionLabel(action),
+            skill: skill(action.action),
+            limb: action.effector,
+            state: action.phase,
+            detail: "",
+            active: true,
+            time,
+          };
           state.entries.unshift(entry);
         }
         entry.state = action.phase;
@@ -212,11 +228,21 @@ function actionFeed() {
           entry.detail = result(record);
           entry.state = ending(record);
         }
-        else if (time - record.ended < 6) state.entries.unshift({ key, label: actionLabel(record), skill: skill(record.action), limb: record.effector,
-          state: ending(record), detail: result(record), time: record.ended, active: false });
+        else if (time - record.ended < 6) {
+          state.entries.unshift({
+            key,
+            label: actionLabel(record),
+            skill: skill(record.action),
+            limb: record.effector,
+            state: ending(record),
+            detail: result(record),
+            time: record.ended,
+            active: false,
+          });
+        }
       }
     },
-    read(time: number) {
+    read(time: number): FeedLine[] {
       prune(time);
       return state.entries.slice(0, 5).map(entry => ({ ...entry,
         opacity: entry.active ? 1 : Math.max(0, Math.min(1, (6 - (time - entry.time)) / 2)) }));
@@ -224,8 +250,20 @@ function actionFeed() {
   };
 }
 
-/** A line of a fighter's feed as its HUD shows it (`actionFeed`'s `read`). */
-type FeedLine = ReturnType<ReturnType<typeof actionFeed>["read"]>[number];
+/** A line of a fighter's feed as its HUD shows it (`actionFeed`'s `read`): an entry, and how opaque it is drawn. */
+interface FeedLine extends FeedEntry {
+  readonly opacity: number;
+}
+
+/** A part of a fighter's diagram as its HUD shades it (`FighterReading.parts`). */
+interface PartReading {
+  readonly name: string;
+  readonly limb: string | null;
+  readonly remaining: number;
+  readonly attached: boolean;
+  readonly crippled: boolean;
+  readonly flashUntil: number;
+}
 
 /**
  * **What a fighter's HUD shows at a moment** (`fighterReading`), plain data a worker sends: each
@@ -238,7 +276,7 @@ export interface FighterReading {
    * Each part: the limb it is in (null for none), what is left of that limb's bar or of the body's
    * life, whether it is on, whether its limb is crippled, and until when it flashes.
    */
-  readonly parts: readonly { readonly name: string; readonly limb: string | null; readonly remaining: number; readonly attached: boolean; readonly crippled: boolean; readonly flashUntil: number }[];
+  readonly parts: readonly PartReading[];
   readonly feed: readonly FeedLine[];
   readonly now: readonly Running[];
   readonly reports: boolean;
@@ -258,8 +296,12 @@ export function fighterReading(fighter: Combatant, blows: () => readonly LandedB
       if (actions) history.sample(fighter.minded.report, time);
     },
     read(time: number): FighterReading {
-      return { parts: damage.read(),
-        feed: history.read(time), now: commandsBody(fighter.body) ? fighter.minded.report?.running ?? [] : [], reports: !!fighter.minded.report };
+      return {
+        parts: damage.read(),
+        feed: history.read(time),
+        now: commandsBody(fighter.body) ? fighter.minded.report?.running ?? [] : [],
+        reports: !!fighter.minded.report,
+      };
     },
   };
 }

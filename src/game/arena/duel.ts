@@ -149,7 +149,10 @@ export const entryRules = (recipe?: Pick<DuelRecipe, "entry">): readonly EntryRu
  * Each side's mind in a bout of `recipe`: the recipe's, or its body's holding what it carries
  * there, the recipe's loadout or its model's (`loadoutIn`, `defaultMind`).
  */
-export const duelMinds = (recipe: Pick<DuelRecipe, "left" | "right" | "minds" | "loadouts">, defaultMind: GameContext["defaultMind"]): Readonly<Record<Side, MindConfig>> =>
+export const duelMinds = (
+  recipe: Pick<DuelRecipe, "left" | "right" | "minds" | "loadouts">,
+  defaultMind: GameContext["defaultMind"],
+): Readonly<Record<Side, MindConfig>> =>
   ({ left: recipe.minds?.left ?? defaultMind(recipe.left, recipe.loadouts?.left ?? modelLoadout(recipe.left)),
     right: recipe.minds?.right ?? defaultMind(recipe.right, recipe.loadouts?.right ?? modelLoadout(recipe.right)) });
 
@@ -158,7 +161,9 @@ export const duelMinds = (recipe: Pick<DuelRecipe, "left" | "right" | "minds" | 
  * place on it as stiff as that place's times the same.
  */
 function stiffened(spec: BodySpec, factors: Readonly<Record<string, number>>): BodySpec {
-  for (const name of Object.keys(factors)) if (!spec.segments.some((segment) => segment.name === name)) throw new Error(`${spec.model} has no segment ${name} to stiffen`);
+  for (const name of Object.keys(factors)) {
+    if (!spec.segments.some((segment) => segment.name === name)) throw new Error(`${spec.model} has no segment ${name} to stiffen`);
+  }
   return {
     ...spec,
     segments: spec.segments.map((segment) => {
@@ -166,8 +171,15 @@ function stiffened(spec: BodySpec, factors: Readonly<Record<string, number>>): B
       if (factor === undefined) return segment;
       const times = derive("1", "the recipe's factor on this surface", [], () => factor);
       const scaled = <Surface extends SegmentSpec["surface"]>(surface: Surface): Surface =>
-        ({ ...surface, stiffness: derive("N/m", "the surface's stiffness, times the recipe's factor", [surface.stiffness, times], (k, f) => k * f) });
-      return { ...segment, surface: scaled(segment.surface), ...(segment.places && { places: segment.places.map((place) => ({ ...place, surface: scaled(place.surface) })) }) };
+        ({
+          ...surface,
+          stiffness: derive("N/m", "the surface's stiffness, times the recipe's factor", [surface.stiffness, times], (k, f) => k * f),
+        });
+      return {
+        ...segment,
+        surface: scaled(segment.surface),
+        ...(segment.places && { places: segment.places.map((place) => ({ ...place, surface: scaled(place.surface) })) }),
+      };
     }),
   };
 }
@@ -182,10 +194,16 @@ const recipeKey = (recipe: DuelRecipe): string => JSON.stringify(recipe, (_, val
  * steadiness, haste and attributes over the model's own, and its skills where the recipe names
  * them.
  */
-const duelCharacter = (recipe: DuelRecipe, side: Side) => resolveCharacter({ model: recipe[side], ...(recipe.characters?.[side] ? { character: recipe.characters[side] } : {}), attributes: {
-  ...(recipe.steadiness?.[side] !== undefined ? { steadiness: recipe.steadiness[side] } : {}),
-  ...(recipe.haste?.[side] !== undefined ? { haste: recipe.haste[side] } : {}), ...recipe.attributes?.[side],
-}, ...(recipe.skills?.[side] ? { skills: recipe.skills[side] } : {}) });
+const duelCharacter = (recipe: DuelRecipe, side: Side) => resolveCharacter({
+  model: recipe[side],
+  ...(recipe.characters?.[side] ? { character: recipe.characters[side] } : {}),
+  attributes: {
+    ...(recipe.steadiness?.[side] !== undefined ? { steadiness: recipe.steadiness[side] } : {}),
+    ...(recipe.haste?.[side] !== undefined ? { haste: recipe.haste[side] } : {}),
+    ...recipe.attributes?.[side],
+  },
+  ...(recipe.skills?.[side] ? { skills: recipe.skills[side] } : {}),
+});
 
 /**
  * The spec `side` of `recipe` is built from: its character's (`character`, else the recipe's),
@@ -207,7 +225,8 @@ export interface OrdersEntry {
 export function isOrdersEntry(entry: unknown): entry is OrdersEntry {
   if (typeof entry !== "object" || entry === null) return false;
   const { step, side, orders } = entry as Record<string, unknown>;
-  return Number.isSafeInteger(step) && (step as number) >= 0 && (side === "left" || side === "right") && (orders === null || isOrders(orders));
+  return Number.isSafeInteger(step) && (step as number) >= 0
+    && (side === "left" || side === "right") && (orders === null || isOrders(orders));
 }
 
 /** The persisted order format, separate from live orders a caller queues with `Duel.play`. */
@@ -341,7 +360,8 @@ export class Duel {
   constructor(world: World, recipe: DuelRecipe, context: GameContext, hooks: DuelHooks = {}) {
     const { catalog: GAME, build: BUILD_IDENTITY, defaultMind, modelRefusal } = context;
     if ("held" in recipe) throw new Error("obsolete single-held recipe; name both hands in loadouts");
-    if (recipe.recoverySeconds !== undefined && recipe.recoverySeconds !== null && (!Number.isFinite(recipe.recoverySeconds) || recipe.recoverySeconds < 0))
+    const { recoverySeconds } = recipe;
+    if (recoverySeconds !== undefined && recoverySeconds !== null && (!Number.isFinite(recoverySeconds) || recoverySeconds < 0))
       throw new Error("invalid recovery window");
     const characters = bySeat((side) => duelCharacter(recipe, side));
     const minds = duelMinds(recipe, defaultMind);
@@ -349,20 +369,24 @@ export class Duel {
       const model = recipe[side];
       const loadout = loadoutIn(recipe, side);
       const config = minds[side];
-      modelHolding(model, loadout, characters[side].config.attributes);
-      const refused = modelRefusal({ model, loadout, attributes: characters[side].config.attributes, skills: characters[side].config.skills }, config, entryRules(recipe));
+      const { attributes, skills } = characters[side].config;
+      modelHolding(model, loadout, attributes);
+      const refused = modelRefusal({ model, loadout, attributes, skills }, config, entryRules(recipe));
       if (refused !== null) throw new Error(`the ${side} mind cannot play ${model} carrying ${loadout.left},${loadout.right}: ${refused}`);
     }
     this.world = world;
-    this.recipe = Object.freeze({ ...recipe, attributes: Object.freeze({ left: characters.left.config.attributes, right: characters.right.config.attributes }) });
+    const sideAttributes = Object.freeze({ left: characters.left.config.attributes, right: characters.right.config.attributes });
+    this.recipe = Object.freeze({ ...recipe, attributes: sideAttributes });
     const level = recipe.level ?? "open";
     const gap = recipe.gap ?? levelDefinition(level).gap.default;
     const spawns = bySeat((side) => {
       const spawn = levelSpawn(level, side, gap);
       const given = recipe.start?.[side];
-      if (given?.at !== undefined && !(given.at.length === 2 && given.at.every(Number.isFinite)) || given?.heading !== undefined && !Number.isFinite(given.heading))
-        throw new Error(`invalid ${side} start`);
-      return { position: given?.at ? [given.at[0], spawn.position[1], given.at[1]] as Vec3 : spawn.position, heading: given?.heading ?? spawn.heading };
+      const atFaulty = given?.at !== undefined && !(given.at.length === 2 && given.at.every(Number.isFinite));
+      const headingFaulty = given?.heading !== undefined && !Number.isFinite(given.heading);
+      if (atFaulty || headingFaulty) throw new Error(`invalid ${side} start`);
+      const position = given?.at ? [given.at[0], spawn.position[1], given.at[1]] as Vec3 : spawn.position;
+      return { position, heading: given?.heading ?? spawn.heading };
     });
     if (spawns.left.position.every((v, k) => v === spawns.right.position[k])) throw new Error("the two start on one spot");
     // A downed side remains in the fight while its recovery allowance lasts: the fight is told how long each has been down.
@@ -373,7 +397,15 @@ export class Duel {
       loadouts: { left: loadoutIn(recipe, "left"), right: loadoutIn(recipe, "right") },
       minds,
     })) as Record<string, unknown>;
-    const conditions = { solids, engine: world.physics.engine, revision: world.physics.revision, hz: world.hz, gravity: world.physics.gravity, actuation: world.actuation, delay: world.delay };
+    const conditions = {
+      solids,
+      engine: world.physics.engine,
+      revision: world.physics.revision,
+      hz: world.hz,
+      gravity: world.physics.gravity,
+      actuation: world.actuation,
+      delay: world.delay,
+    };
     this.identity = recordingIdentity(BUILD_IDENTITY, ORDERS_PROTOCOL, { recipe: effective, ...conditions });
     // A character's skills are what its mind runs, not its body: a save loads under others as under another mind.
     const { skills: _skills, ...bodily } = effective;
@@ -382,8 +414,15 @@ export class Duel {
     const enlistments = SIDES.map(side => {
       const model = recipe[side];
       const config = minds[side];
-      const enlisting = { id: side, side, spec: duelSpec(recipe, side, characters[side]), at: spawns[side].position, heading: spawns[side].heading, rules: this.rules,
-        seed: seedOf(boutSeedOf(recipe), side), phase: phaseOf(SIDES.indexOf(side)),
+      const enlisting = {
+        id: side,
+        side,
+        spec: duelSpec(recipe, side, characters[side]),
+        at: spawns[side].position,
+        heading: spawns[side].heading,
+        rules: this.rules,
+        seed: seedOf(boutSeedOf(recipe), side),
+        phase: phaseOf(SIDES.indexOf(side)),
         ...(recipe.steadinessPercent ? { percent: recipe.steadinessPercent } : {}),
         ...((hooks.record || hooks.replay) ? { recording: { build: BUILD_IDENTITY, context: this.identity.configuration } } : {}),
       };
@@ -430,9 +469,8 @@ export class Duel {
       return spawnClearanceFaults(sensedBounds(body), arenaSolids(level));
     });
     const shoveFaulted = recipe.shove ? shoveFaults(recipe.shove, duelists[recipe.shove.side]?.built ?? duelists.left.built) : [];
-    if (spawnFaults.length || shoveFaulted.length) {
-      throw new Error(spawnFaults.length ? `invalid ${level} spawn:\n${spawnFaults.join("\n")}` : `invalid shove: ${shoveFaulted.join("; ")}`);
-    }
+    if (spawnFaults.length) throw new Error(`invalid ${level} spawn:\n${spawnFaults.join("\n")}`);
+    if (shoveFaulted.length) throw new Error(`invalid shove: ${shoveFaulted.join("; ")}`);
     this.watch = lifetime.own(watchBlows(world, SIDES.map((side) => duelists[side]), this.rules, hooks.onBlow));
     const sideState = ({ body, minded, pool }: Duelist): SideState => ({ body: body.state, mind: minded.state, pool: pool.state });
     // Each asked in the sensing phase after the tape's orders, as a page's team is.
@@ -451,7 +489,8 @@ export class Duel {
     });
     this.shapes = shapesOf(this.state);
     this.judging = lifetime.own(world.afterStep(() => this.judge()));
-    this.shoving = lifetime.own(recipe.shove ? shoveOnCue(world, duelists[recipe.shove.side].built, recipe.shove, this.state.shove!, () => this.clock) : null);
+    const { shove } = recipe;
+    this.shoving = lifetime.own(shove ? shoveOnCue(world, duelists[shove.side].built, shove, this.state.shove!, () => this.clock) : null);
     for (const side of SIDES) hooks.onBuilt?.(duelists[side], duelists[side].built);
     } catch (error) {
       lifetime.dispose();
@@ -500,11 +539,20 @@ export class Duel {
    */
   play(tape: readonly OrdersEntry[]): void {
     const { queued } = this.state;
-    queued.splice(0, queued.length, ...tape.map(({ step, side, orders }) => ({ step, side, orders: JSON.parse(JSON.stringify(orders)) as Orders | null })));
+    const copies = tape.map(({ step, side, orders }) => ({ step, side, orders: JSON.parse(JSON.stringify(orders)) as Orders | null }));
+    queued.splice(0, queued.length, ...copies);
   }
 
   /** The bout as the last step left it: what `load` puts back, here or in any bout of these bodies and conditions. */
-  save(): DuelSave { return { identity: this.saved, recipe: this.recipe, physics: this.world.physics.save(), state: saveState(this.state), shapes: this.shapes }; }
+  save(): DuelSave {
+    return {
+      identity: this.saved,
+      recipe: this.recipe,
+      physics: this.world.physics.save(),
+      state: saveState(this.state),
+      shapes: this.shapes,
+    };
+  }
 
   /**
    * Put the bout where `saved` left one of its recipe less its minds and the skills they run (its
@@ -525,9 +573,13 @@ export class Duel {
     const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]);
     const minds = fresh.map(mindPart);
     const otherwise = Object.keys(this.shapes).find((part) => saved.shapes[part] !== this.shapes[part] && !minds.includes(part));
-    if (otherwise !== undefined) throw new Error(`that save's memory of ${otherwise} is built otherwise by this code; it was saved on ${build}`);
-    if (fresh.length > 0 && this.steps > 0)
-      throw new Error(`that save's memory of ${minds.join(" and ")} is built otherwise by this code; a bout that has not stepped loads it, the mind starting fresh`);
+    if (otherwise !== undefined) {
+      throw new Error(`that save's memory of ${otherwise} is built otherwise by this code; it was saved on ${build}`);
+    }
+    if (fresh.length > 0 && this.steps > 0) {
+      throw new Error(`that save's memory of ${minds.join(" and ")} is built otherwise by this code; `
+        + "a bout that has not stepped loads it, the mind starting fresh");
+    }
     // A fresh mind's memory stays as this bout built it.
     const kept = fresh.flatMap((side) => mindMemory(this.state[side]));
     loadWorld(this.world, saved, { root: this.state, senses: this.senses, kept });

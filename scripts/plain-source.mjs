@@ -48,6 +48,7 @@ export const PLAIN = Object.freeze([
   "src/core/",
   "src/entrants/",
   "src/game/appearance/",
+  "src/game/arena/",
   "src/game/audio/",
   "src/game/environment/",
   "src/parts/",

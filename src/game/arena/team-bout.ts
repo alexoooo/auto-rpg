@@ -98,7 +98,9 @@ export function teamFaults(context: GameContext, recipe: TeamRecipe): readonly s
   const { defaultMind, modelRefusal } = context;
   return SIDES.flatMap((side) => {
     const { count, model, loadout, mind } = recipe[side];
-    if (!Number.isInteger(count) || count < 1 || count > TEAM_MOST) return [`the ${side} side fields 1 to ${TEAM_MOST} bodies, not ${count}`];
+    if (!Number.isInteger(count) || count < 1 || count > TEAM_MOST) {
+      return [`the ${side} side fields 1 to ${TEAM_MOST} bodies, not ${count}`];
+    }
     const refused = modelRefusal({ model, loadout }, mind ?? defaultMind(model, loadout), FIGHT_ENTRY);
     return refused === null ? [] : [`the ${side} mind cannot play ${model} carrying ${loadout.left},${loadout.right}: ${refused}`];
   });
@@ -168,7 +170,8 @@ export class TeamBout {
     this.watch = lifetime.own(watchBlows(world, members, this.rules, hooks.onBlow));
     this.state = this.fight.stateWith({
       world: world.state, senses: this.senses.state, watch: this.watch.state,
-      bodies: Object.fromEntries(members.map(({ id, body, minded, pool }) => [id, { body: body.state, mind: minded.state, pool: pool.state }])),
+      bodies: Object.fromEntries(members.map(({ id, body, minded, pool }) =>
+        [id, { body: body.state, mind: minded.state, pool: pool.state }])),
     });
     this.judging = lifetime.own(world.afterStep(() => this.fight.judge()));
     for (const member of members) hooks.onBuilt?.(member, member.built);

@@ -8,7 +8,8 @@ const HOLD = 0.2;
 export const choiceKey = (entry: MenuEntry): string => JSON.stringify([entry.skill, entry.limb, entry.foe, entry.region]);
 
 /** Whether an order can name `entry`: a strike at a foe's region, not a skill on the body itself. */
-export const orderable = (entry: MenuEntry): entry is MenuEntry & { readonly foe: string; readonly region: Region } => entry.foe !== null && entry.region !== null;
+export const orderable = (entry: MenuEntry): entry is MenuEntry & { readonly foe: string; readonly region: Region } =>
+  entry.foe !== null && entry.region !== null;
 
 /**
  * **What a body could choose, watched**: `changed` says whether it has a new choice since it last
@@ -47,7 +48,10 @@ export function choiceWatch() {
           changed ||= !state.picked.has(key);
         }
       }
-      const last = ended.reduce((most, record) => record.ending.kind === "refused" ? most : Math.max(most, record.sequence), state.ended ?? 0);
+      const last = ended.reduce(
+        (most, record) => record.ending.kind === "refused" ? most : Math.max(most, record.sequence),
+        state.ended ?? 0,
+      );
       if (!first && last > (state.ended ?? 0)) changed = true;
       state.ended = last;
       for (const entry of menu) if (entry.foe !== null && !state.foes.has(entry.foe)) {

@@ -17,7 +17,9 @@ const DRAIN: DrainConfig = Object.freeze({ kind: "drain", from: 60, over: 60 });
 export const DRAIN_END = Object.freeze<EndRule<DrainConfig>>({
   label: "Drain", defaults: DRAIN,
   drained: (seconds, config) => {
-    if (!(config.over > 0) || !Number.isFinite(config.from)) throw new Error(`a drain runs over a positive time from a finite one, not ${config.over} s from ${config.from} s`);
+    if (!(config.over > 0) || !Number.isFinite(config.from)) {
+      throw new Error(`a drain runs over a positive time from a finite one, not ${config.over} s from ${config.from} s`);
+    }
     return seconds > config.from ? (seconds - config.from) / config.over : 0;
   },
   drainedBy: (config) => config.from + config.over,

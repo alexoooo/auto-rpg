@@ -59,7 +59,11 @@ export function shoveOnCue(world: World, built: BuiltBody, shove: Shove, state: 
   const limit = shove.limb ? shove.limb.speed * shove.limb.speed : 0;
   return world.sense(() => {
     if (state.at !== null || clock() < shove.at) return;
-    if (limb && limb.body.linearVelocityToRef(velocity).subtractInPlace(against!.body.linearVelocityToRef(other)).lengthSquared() < limit) return;
+    if (limb) {
+      // The limb's segment's velocity against the other segment's, written into `velocity`.
+      const relative = limb.body.linearVelocityToRef(velocity).subtractInPlace(against!.body.linearVelocityToRef(other));
+      if (relative.lengthSquared() < limit) return;
+    }
     const node = segment.body.pose;
     const centre = segment.body.massProperties.centre;
     point.set(centre[0], centre[1], centre[2]).applyRotationQuaternionToRef(node.rotation, point).addInPlace(node.position);

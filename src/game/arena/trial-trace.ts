@@ -35,7 +35,8 @@ export interface TrialTrace {
 export function trialTrace(duel: Duel) {
   const striker = duel.duelists.left;
   const target = duel.duelists.right;
-  const segmentsOf = (region: Region) => regionSegments(target.built.spec, region).map((name) => target.built.segments.get(name)!).filter(Boolean);
+  const segmentsOf = (region: Region) =>
+    regionSegments(target.built.spec, region).map((name) => target.built.segments.get(name)!).filter(Boolean);
   let region = MIDDLE;
   let targeted = segmentsOf(region);
   let blowsRead = 0;
@@ -43,7 +44,12 @@ export function trialTrace(duel: Duel) {
   const struckWith = new Set<string>();
   const at = new Vector3();
   const centre = new Vector3();
-  let trace = { target: [] as Vec3[], effectors: [] as { id: number; at: Vec3 }[], aims: [] as Vec3[], contacts: [] as { struck: boolean; at: Vec3 }[] };
+  let trace = {
+    target: [] as Vec3[],
+    effectors: [] as { id: number; at: Vec3 }[],
+    aims: [] as Vec3[],
+    contacts: [] as { struck: boolean; at: Vec3 }[],
+  };
   const hook = duel.world.afterStep(() => {
     for (const action of striker.minded.report?.actions ?? []) {
       if (action.target.kind !== "body") continue;

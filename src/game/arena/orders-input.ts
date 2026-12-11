@@ -13,7 +13,12 @@ export function aimPoint(origin: Vec3, direction: Vec3, height: number): Vec3 | 
 }
 
 /** The nearest sensed anatomical surface along a finite ray; decorative meshes have no authority. */
-export function rayTarget(senses: Senses, origin: Vec3, direction: Vec3, length: number): { readonly foe: string; readonly region: string } | null {
+export function rayTarget(
+  senses: Senses,
+  origin: Vec3,
+  direction: Vec3,
+  length: number,
+): { readonly foe: string; readonly region: string } | null {
   const to: Vec3 = [origin[0] + direction[0] * length, origin[1] + direction[1] * length, origin[2] + direction[2] * length];
   let distance = Infinity;
   let target: { foe: string; region: string } | null = null;

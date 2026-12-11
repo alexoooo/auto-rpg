@@ -44,7 +44,8 @@ export function levelSpawn(level: ArenaLevel, side: Side, gap?: number): { posit
   if (!gapFits(level, distance))
     throw new Error(`invalid starting gap ${distance} for ${level}`);
   const spawn = definition.spawns[side];
-  return { position: spawn.direction.map(v => v * distance / 2) as unknown as Vec3, heading: spawn.heading };
+  const [x, y, z] = spawn.direction;
+  return { position: [x * distance / 2, y * distance / 2, z * distance / 2], heading: spawn.heading };
 }
 
 /** Conservative overlap of posed collider bounds with a level's boxes or hull bounds. */
@@ -65,8 +66,8 @@ function overlaps(body: SolidSense, solid: SolidSense): boolean {
         low[k] = Math.min(low[k]!, p[k]!);
         high[k] = Math.max(high[k]!, p[k]!);
       }
-      centre = low.map((v, k) => (v + high[k]!) / 2) as unknown as Vec3;
-      size = low.map((v, k) => high[k]! - v) as unknown as Vec3;
+      centre = [(low[0]! + high[0]!) / 2, (low[1]! + high[1]!) / 2, (low[2]! + high[2]!) / 2];
+      size = [high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!];
       break;
     }
     default: {

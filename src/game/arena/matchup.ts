@@ -1,5 +1,7 @@
 import { isRefused } from "../../core/refusal.ts";
-import { characterNamed, modelCharacter, modelHolding, modelHoldingChecked, modelHolds, readCharacter, type BodyModel } from "../../core/bodies/models.ts";
+import {
+  characterNamed, modelCharacter, modelHolding, modelHoldingChecked, modelHolds, readCharacter, type BodyModel,
+} from "../../core/bodies/models.ts";
 import { modelLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import type { GameContext } from "../context.ts";
@@ -170,7 +172,8 @@ export function createMatchup(context: GameContext) {
   const { parseMind, writeMind } = mindLinks(context.catalog);
 
   /** The selectable controllers' names on the page, by id. */
-  const CONTROLS: Readonly<Record<Control, string>> = Object.freeze(Object.fromEntries(Object.entries(MINDS).map(([id, mind]) => [id, mind.label])));
+  const CONTROLS: Readonly<Record<Control, string>> =
+    Object.freeze(Object.fromEntries(Object.entries(MINDS).map(([id, mind]) => [id, mind.label])));
 
   /**
    * Per-side controller choices in a shareable arena recipe: the preset the link names, offered or
@@ -289,5 +292,18 @@ export function createMatchup(context: GameContext) {
       ...(seed !== undefined ? { seed } : {}), ...(Object.keys(skills).length ? { skills } : {}),
     };
   }
-  return { CONTROLS, readControls, controlCharacter, controlsFor, defaultControl, linkedMind, unreadMinds, readMinds, mindsSearch, controlName, controllerLabel, recipeOf };
+  return {
+    CONTROLS,
+    readControls,
+    controlCharacter,
+    controlsFor,
+    defaultControl,
+    linkedMind,
+    unreadMinds,
+    readMinds,
+    mindsSearch,
+    controlName,
+    controllerLabel,
+    recipeOf,
+  };
 }

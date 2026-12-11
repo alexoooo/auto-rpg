@@ -32,7 +32,11 @@ export function arenaPlayback(duel: Duel, until = Infinity) {
   };
   const hook = world.sense(settle);
   /** The steps left to play: to `until`, or to the end of the verdict's aftermath. */
-  const left = () => Math.round(Math.min(until - duel.clock, duel.verdict ? duel.verdict.time + AFTERMATH_SECONDS - duel.clock : Infinity) * world.hz);
+  const left = () => {
+    const toUntil = until - duel.clock;
+    const toAftermathEnd = duel.verdict ? duel.verdict.time + AFTERMATH_SECONDS - duel.clock : Infinity;
+    return Math.round(Math.min(toUntil, toAftermathEnd) * world.hz);
+  };
   return {
     /** Whether nothing is left to play. */
     get done(): boolean { return left() <= 0; },
