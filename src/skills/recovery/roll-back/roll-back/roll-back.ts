@@ -2,7 +2,15 @@ import type { BodyView } from "../../../../control/body.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import type { GroundReading, Position } from "../../../../control/ground-reading.ts";
-import { phaseClock, poseDrive, postureError, REACHED_SECONDS, trunkOf, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
+import {
+  phaseClock,
+  poseDrive,
+  postureError,
+  REACHED_SECONDS,
+  trunkOf,
+  type TechniqueEnd,
+  type TechniqueRun,
+} from "../../shared/technique.ts";
 import { mirrorPosture } from "../../shared/bilateral.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 
@@ -18,20 +26,41 @@ const POSES = deepFreeze<readonly Readonly<Record<string, number>>[]>([
 
 /** A front-to-back roll with contact and orientation events; no phase duration proves a turn. */
 export function rollBack(own: OwnBody, _view: BodyView): TechniqueRun<Side> {
-  const drive = poseDrive(own.muscles), clock = phaseClock();
+  const drive = poseDrive(own.muscles);
+  const clock = phaseClock();
   const trunk = trunkOf(own.spec);
   const sides = { right: POSES.map(mirrorPosture), left: POSES };
   const channels = { right: Object.keys(sides.right[0]!).map(name => own.muscles.channel(name)).filter(i => i !== undefined),
     left: Object.keys(sides.left[0]!).map(name => own.muscles.channel(name)).filter(i => i !== undefined) };
-  const state = { side: "right" as Side, stage: 0, elapsed: 0, reached: 0, ended: null as TechniqueEnd | null, clock: clock.state, yieldPending: true };
+  const state = {
+    side: "right" as Side,
+    stage: 0,
+    elapsed: 0,
+    reached: 0,
+    ended: null as TechniqueEnd | null,
+    clock: clock.state,
+    yieldPending: true,
+  };
   const reached = (g: GroundReading, to: Position) => to === "back" && g.position === "back" && g.lie === "back"
     && g.height < .5 && trunk.reduce((sum, i) => sum + g.load[i]!, 0) >= .5;
   return {
     state, get phase() { return ["wind", "turn", "flat"][state.stage]!; },
-    get yields() { const value = state.yieldPending; state.yieldPending = false; return value || state.ended !== null; },
+    get yields() {
+      const value = state.yieldPending;
+      state.yieldPending = false;
+      return value || state.ended !== null;
+    },
     admits(g, side) { return (g.lie === "front" || g.lie === side) && g.height < .5 && g.spin < 8 && g.velocity.lengthSquared() < 9; },
     reached,
-    begin(side) { state.side = side; state.stage = 0; state.elapsed = 0; state.reached = 0; state.ended = null; state.yieldPending = true; clock.reset(); },
+    begin(side) {
+      state.side = side;
+      state.stage = 0;
+      state.elapsed = 0;
+      state.reached = 0;
+      state.ended = null;
+      state.yieldPending = true;
+      clock.reset();
+    },
     end() { state.ended = "interrupted"; },
     step(g, _senses, control, dt) {
       if (state.ended) return state.ended;
@@ -39,11 +68,18 @@ export function rollBack(own: OwnBody, _view: BodyView): TechniqueRun<Side> {
       if (state.elapsed > 5) return state.ended = "timed-out";
       state.reached = reached(g, "back") ? state.reached + dt : 0;
       if (state.reached + 1e-9 >= REACHED_SECONDS) return state.ended = "done";
-      const pose = sides[state.side][state.stage]!, indices = channels[state.side];
+      const pose = sides[state.side][state.stage]!;
+      const indices = channels[state.side];
       drive(control.muscles, pose);
-      const event = state.stage === 0 ? postureError(own.muscles, indices, pose) < .25 : state.stage === 1 && (g.lie === state.side || g.lie === "back");
+      const event = state.stage === 0
+        ? postureError(own.muscles, indices, pose) < .25
+        : state.stage === 1 && (g.lie === state.side || g.lie === "back");
       const result = clock.step({ inside: g.height < .8 && g.spin < 15, event, deadline: 2 }, dt);
-      if (result === "done") { state.stage++; clock.reset(); state.yieldPending = g.lie === "back"; }
+      if (result === "done") {
+        state.stage++;
+        clock.reset();
+        state.yieldPending = g.lie === "back";
+      }
       else if (result) state.ended = result;
       return state.ended;
     },

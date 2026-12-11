@@ -135,7 +135,8 @@ export function riseLimbs(own: OwnBody, options: Pick<Recipe, "heldSupport" | "t
       for (const part of parts) part.read(reading);
     },
     bear(index, share, bearing) {
-      const part = parts[index]!, down = part.limb.work.at.y - bearing.ground < DOWN;
+      const part = parts[index]!;
+      const down = part.limb.work.at.y - bearing.ground < DOWN;
       part.bear(bearing);
       part.limb.task.bearing = down;
       part.limb.work.share = share;
@@ -149,11 +150,18 @@ function unknownEnd(end: never): never {
   throw new Error(`an end of no known shape: ${JSON.stringify((end as { kind?: unknown }).kind)}`);
 }
 
-const taskOf = (freedoms: number): LimbTask => ({ on: false, bearing: false, linear: new Vector3(), angular: new Vector3(), accel: new Float64Array(freedoms) });
+const taskOf = (freedoms: number): LimbTask => ({
+  on: false,
+  bearing: false,
+  linear: new Vector3(),
+  angular: new Vector3(),
+  accel: new Float64Array(freedoms),
+});
 
 /** `limb` bears at its point: the point held across the ground and brought to `ground`, its segment's spin damped. */
 function hold(limb: Limb, { rate, ground, dt }: Bearing): void {
-  const { task, work } = limb, gain = damping(rate, dt);
+  const { task, work } = limb;
+  const gain = damping(rate, dt);
   motionAtToRef(limb.segment, work.at, task.linear, task.angular);
   const fall = task.linear.y;
   task.linear.scaleInPlace(-gain.decay);
@@ -163,21 +171,36 @@ function hold(limb: Limb, { rate, ground, dt }: Bearing): void {
   task.bearing = true;
 }
 
-/** A capsule's ends as a limb bears on them, body frame, reference pose: the end nearer the joint that carries it, the other, and its radius. */
-function capsuleEnds(built: ReadBody, segment: ReadSegment, shape: ShapeSpec): { readonly near: Vec3; readonly far: Vec3; readonly radius: number } {
+/**
+ * A capsule's ends as a limb bears on them, body frame, reference pose: the end nearer the joint
+ * that carries it, the other, and its radius.
+ */
+function capsuleEnds(built: ReadBody, segment: ReadSegment, shape: ShapeSpec): {
+  readonly near: Vec3;
+  readonly far: Vec3;
+  readonly radius: number;
+} {
   const joint = chainTo(built, segment).at(-1);
-  if (shape.kind !== "capsule" || !joint) throw new Error(`${segment.spec.name} is a ${shape.kind} that ${joint ? joint.spec.name : "no joint"} carries; a limb bears on the end of a capsule a joint carries`);
-  const c = joint.spec.centre.value, from = shape.from.value, to = shape.to.value;
+  if (shape.kind !== "capsule" || !joint) {
+    const carried = `${segment.spec.name} is a ${shape.kind} that ${joint ? joint.spec.name : "no joint"} carries`;
+    throw new Error(`${carried}; a limb bears on the end of a capsule a joint carries`);
+  }
+  const c = joint.spec.centre.value;
+  const from = shape.from.value;
+  const to = shape.to.value;
   const away = (p: Vec3): number => (p[0] - c[0]) * (p[0] - c[0]) + (p[1] - c[1]) * (p[1] - c[1]) + (p[2] - c[2]) * (p[2] - c[2]);
   const near = away(from) <= away(to) ? from : to;
   return { near, far: near === from ? to : from, radius: shape.radius.value };
 }
 
-/** `read` of a segment's shape and of each of its hand's poses; what it gives is the applied pose's, or the shape's for a segment without poses. */
+/**
+ * `read` of a segment's shape and of each of its hand's poses; what it gives is the applied pose's,
+ * or the shape's for a segment without poses.
+ */
 function byPose<T>(built: ReadBody, segment: ReadSegment, read: (shape: ShapeSpec) => T): () => T {
   const base = read(segment.spec.shape);
-  const poses = segment.spec.configurations && Object.fromEntries((Object.keys(segment.spec.configurations.shapes) as ConfigurationName[]).map(name =>
-    [name, read(configurationShapeAt(built.spec, segment.spec, name))]));
+  const names = segment.spec.configurations && Object.keys(segment.spec.configurations.shapes) as ConfigurationName[];
+  const poses = names && Object.fromEntries(names.map(name => [name, read(configurationShapeAt(built.spec, segment.spec, name))]));
   return () => poses && segment.configuration ? poses[segment.configuration.applied]! : base;
 }
 
@@ -202,15 +225,20 @@ type EndShape =
  * or a foot's, whose every freedom takes it, at the rate it is given.
  */
 function chainOf(own: OwnBody, spec: EndLimb | ProppedLimb | FootLimb, policy?: BearingPolicy) {
-  const { muscles } = own, names = limbChannels(spec, own.spec)!;
-  const channels = names.chain.map((name) => muscles.channel(name)), takes = names.chain.map((name) => spec.kind === "foot" || takesOf(spec, policy).includes(name));
-  const ahead = channels.map(() => NaN), toward = channels.map(() => 0), within = spec.kind === "foot" ? 0 : 1 / TAKES_SECONDS;
+  const { muscles } = own;
+  const names = limbChannels(spec, own.spec)!;
+  const channels = names.chain.map((name) => muscles.channel(name));
+  const takes = names.chain.map((name) => spec.kind === "foot" || takesOf(spec, policy).includes(name));
+  const ahead = channels.map(() => NaN);
+  const toward = channels.map(() => 0);
+  const within = spec.kind === "foot" ? 0 : 1 / TAKES_SECONDS;
   const jointAcceleration = new Float64Array(channels.length);
   return {
     channels, stem: names.stem.map((name) => muscles.channel(name)), ahead, toward,
     ask({ goal, rate, transfer, dt }: Bearing): void {
       for (let k = 0; k < channels.length; k++) {
-        const i = channels[k]!, gain = damping(!transfer && takes[k] && within > 0 ? within : rate, dt);
+        const i = channels[k]!;
+        const gain = damping(!transfer && takes[k] && within > 0 ? within : rate, dt);
         jointAcceleration[k] = gain.error * (goal[i]! - muscles.angle(i)) - gain.rate * muscles.rate(i);
       }
       // The posture closes joint angles; the bearing task and dynamics use motor-axis speeds.
@@ -236,13 +264,19 @@ function chainOf(own: OwnBody, spec: EndLimb | ProppedLimb | FootLimb, policy?: 
  * ahead of it. Its reach is its own shape's capsule radius, whatever pose its hand is in.
  */
 function endLimb(own: OwnBody, spec: EndLimb, support: Pick<Recipe, "heldSupport" | "takes">): Part {
-  const { built } = own, segment = built.segments.get(spec.segment)!;
+  const { built } = own;
+  const segment = built.segments.get(spec.segment)!;
   const loaded = support.heldSupport === "loaded";
-  const chain = chainOf(own, spec, support.takes), reach = capsuleEnds(built, segment, segment.spec.shape).radius;
+  const chain = chainOf(own, spec, support.takes);
+  const reach = capsuleEnds(built, segment, segment.spec.shape).radius;
   const shape = byPose(built, segment, (s): EndShape => s.kind === "hull"
     ? { kind: "hull", corners: lowsOf(s, segment.frame).map((low) => low.at) }
     : { kind: "capsule", ...capsuleEnds(built, segment, s) });
-  const at = new Vector3(), contact = new Vector3(), other = new Vector3(), corner = new Vector3(), patch: BearingPoint = { kind: "point", at: contact };
+  const at = new Vector3();
+  const contact = new Vector3();
+  const other = new Vector3();
+  const corner = new Vector3();
+  const patch: BearingPoint = { kind: "point", at: contact };
   const limb: Limb = {
     segment, memory: { channels: chain.channels }, stem: chain.stem, reach, task: taskOf(chain.channels.length),
     work: { at, rows: POINT_ROWS, ahead: chain.ahead, toward: chain.toward, patch, share: 1 },
@@ -286,7 +320,10 @@ function endLimb(own: OwnBody, spec: EndLimb, support: Pick<Recipe, "heldSupport
         other.setAll(Infinity);
         for (const point of now.corners) {
           pointOfToRef(segment, point, corner);
-          if (corner.y - ground < DOWN) { at.addInPlace(corner); down++; }
+          if (corner.y - ground < DOWN) {
+            at.addInPlace(corner);
+            down++;
+          }
           if (corner.y < other.y) other.copyFrom(corner);
         }
         if (down > 0) at.scaleInPlace(1 / down);
@@ -303,10 +340,15 @@ function endLimb(own: OwnBody, spec: EndLimb, support: Pick<Recipe, "heldSupport
  * their points weighed by the impulse each was pushed with; `at` as it was where none pressed.
  */
 function pressedOn(own: OwnBody, segment: ReadSegment, at: Vector3, accepts?: (contact: ReadContact) => boolean): void {
-  let x = 0, y = 0, z = 0, sum = 0;
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  let sum = 0;
   for (const contact of own.built.physics.contactsOf(segment.body, (other) => other === null)) {
     if (!(contact.impulse > 0) || accepts && !accepts(contact)) continue;
-    x += contact.impulse * contact.point[0]; y += contact.impulse * contact.point[1]; z += contact.impulse * contact.point[2];
+    x += contact.impulse * contact.point[0];
+    y += contact.impulse * contact.point[1];
+    z += contact.impulse * contact.point[2];
     sum += contact.impulse;
   }
   if (sum > 0) at.set(x / sum, y / sum, z / sum);
@@ -324,10 +366,16 @@ function pressedOn(own: OwnBody, segment: ReadSegment, at: Vector3, accepts?: (c
  * tilt is asked the way that brings the sole's lowest corner down.
  */
 function proppedLimb(own: OwnBody, spec: ProppedLimb, prop: FootState, policy?: BearingPolicy): Part {
-  const { built } = own, segment = built.segments.get(spec.segment)!;
-  const chain = chainOf(own, spec, policy), end = endOf(built, segment, spec.end);
-  const at = new Vector3(), over = new Vector3(), along = new Vector3(0, 0, 1), stands = new Vector3();
-  const point: BearingPoint = { kind: "point", at }, sole = { kind: "sole" as const, middle: at, along, length: 0, width: 0, ankle: at, hold: UNHELD };
+  const { built } = own;
+  const segment = built.segments.get(spec.segment)!;
+  const chain = chainOf(own, spec, policy);
+  const end = endOf(built, segment, spec.end);
+  const at = new Vector3();
+  const over = new Vector3();
+  const along = new Vector3(0, 0, 1);
+  const stands = new Vector3();
+  const point: BearingPoint = { kind: "point", at };
+  const sole = { kind: "sole" as const, middle: at, along, length: 0, width: 0, ankle: at, hold: UNHELD };
   /** How far the foot stands from the end's point across the ground, m, and its sole's lowest corner over the ground, m. */
   const lies = { span: 0, up: 0 };
   // The capsule's spin about the level line across it: its tilt's rate.
@@ -342,7 +390,8 @@ function proppedLimb(own: OwnBody, spec: ProppedLimb, prop: FootState, policy?: 
       pointOfToRef(segment, end.at, at).y -= end.radius;
       over.copyFrom(at);
       // Where the foot stands: the middle of its sole's corners on the ground, or, none there, its lowest.
-      let down = 0, lowest = prop.corners[0]!;
+      let down = 0;
+      let lowest = prop.corners[0]!;
       stands.setAll(0);
       for (const corner of prop.corners) {
         if (corner.y < lowest.y) lowest = corner;
@@ -352,7 +401,8 @@ function proppedLimb(own: OwnBody, spec: ProppedLimb, prop: FootState, policy?: 
       }
       if (down > 0) stands.scaleInPlace(1 / down);
       else stands.copyFrom(lowest);
-      const dx = stands.x - at.x, dz = stands.z - at.z;
+      const dx = stands.x - at.x;
+      const dz = stands.z - at.z;
       lies.span = hypot(dx, dz);
       lies.up = lowest.y - ground;
       // Where the foot stands under the end, the way it lay when last it did not.
@@ -387,15 +437,21 @@ function proppedLimb(own: OwnBody, spec: ProppedLimb, prop: FootState, policy?: 
  * of its chain takes the task. It is the `index`th of the limbs, by which it finds its `toes`.
  */
 function footLimb(own: OwnBody, spec: FootLimb, foot: FootState, index: number): Part {
-  const chain = chainOf(own, spec), at = new Vector3();
+  const chain = chainOf(own, spec);
+  const at = new Vector3();
   const limb: Limb = {
-    segment: foot.segment, memory: { channels: chain.channels }, stem: chain.stem, get reach() { return foot.reach; }, task: taskOf(chain.channels.length),
+    segment: foot.segment,
+    memory: { channels: chain.channels },
+    stem: chain.stem,
+    get reach() { return foot.reach; },
+    task: taskOf(chain.channels.length),
     work: { at, rows: null, ahead: chain.ahead, toward: chain.toward, patch: null, share: 1 },
   };
   return {
     limb, over: at,
     read({ ground, toes: each, centre }) {
-      const toes = each?.[index] ?? false, was = foot.memory.rolled;
+      const toes = each?.[index] ?? false;
+      const was = foot.memory.rolled;
       foot.memory.ground = ground;
       foot.memory.lifted = 0;
       const up = foot.ends.front.middle.y + foot.heel - ground >= DOWN;

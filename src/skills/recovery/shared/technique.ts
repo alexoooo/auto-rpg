@@ -28,9 +28,15 @@ export interface TechniqueRun<Start extends string = string> {
   reached(reading: GroundReading, to: Position): boolean;
   begin(start: Start): void;
   step(reading: GroundReading, senses: Senses, control: BodyControl, dt: number): TechniqueEnd | null;
-  /** Let it go before its end: interrupted, or `obstructed` where it got nowhere against an object, which a run may try differently next (the roll over its other side). */
+  /**
+   * Let it go before its end: interrupted, or `obstructed` where it got nowhere against an object,
+   * which a run may try differently next (the roll over its other side).
+   */
   end(why?: "interrupted" | "obstructed"): void;
-  /** Forget what it had under way, as the body's ground skills begin afresh with none carried over (`groundBody`); absent where it keeps nothing past its run. */
+  /**
+   * Forget what it had under way, as the body's ground skills begin afresh with none carried over
+   * (`groundBody`); absent where it keeps nothing past its run.
+   */
   forget?(): void;
 }
 /**
@@ -56,7 +62,11 @@ export interface TechniquePart<C extends PartConfig = PartConfig> extends Part<C
    * (`fallback`, a reposition, `REPOSITION_OPTION`).
    */
   readonly purpose?: "ascent" | "fallback";
-  /** Its entry (`TechniqueRun.admits`) reads the body's motion and its raw position (`GroundReading.raw`): a stand-up begins it on a body still tumbling where it admits it, and braces one only where none does. */
+  /**
+   * Its entry (`TechniqueRun.admits`) reads the body's motion and its raw position
+   * (`GroundReading.raw`): a stand-up begins it on a body still tumbling where it admits it, and
+   * braces one only where none does.
+   */
   readonly moving: boolean;
   /** A run of it under `config` on the body, driving it with the mind's motor and guard (`fitted`). */
   make(own: OwnBody, view: BodyView, clock: Clock, fitted: MotorAndGuard, config: C, afterPhysics: Body["afterPhysics"]): TechniqueRun;
@@ -85,9 +95,23 @@ export function phaseClock() {
   const state = { elapsed: 0, progressTime: 0, progress: 0, begun: false, reached: 0 };
   return {
     state,
-    reset() { state.elapsed = 0; state.progressTime = 0; state.progress = 0; state.begun = false; state.reached = 0; },
-    step(input: { readonly inside: boolean; readonly event: boolean; readonly deadline: number;
-      readonly hold?: number; readonly progress?: { readonly value: number; readonly gain: number; readonly window: number } }, dt: number): TechniqueEnd | null {
+    reset() {
+      state.elapsed = 0;
+      state.progressTime = 0;
+      state.progress = 0;
+      state.begun = false;
+      state.reached = 0;
+    },
+    step(
+      input: {
+        readonly inside: boolean;
+        readonly event: boolean;
+        readonly deadline: number;
+        readonly hold?: number;
+        readonly progress?: { readonly value: number; readonly gain: number; readonly window: number };
+      },
+      dt: number,
+    ): TechniqueEnd | null {
       state.elapsed += dt;
       if (!input.inside) return "failed";
       if (state.elapsed > input.deadline + 1e-9) return "timed-out";
@@ -96,7 +120,9 @@ export function phaseClock() {
       if (input.progress) {
         const { value, gain, window } = input.progress;
         if (!state.begun || value - state.progress >= gain) {
-          state.progress = value; state.progressTime = state.elapsed; state.begun = true;
+          state.progress = value;
+          state.progressTime = state.elapsed;
+          state.begun = true;
         } else if (state.elapsed - state.progressTime >= window) return "stalled";
       }
       return null;
@@ -109,7 +135,11 @@ export function phaseClock() {
  * posture in `within` seconds, no faster than `top`, rad/s, at `activation`. Speeds, not the joint
  * servo, which takes the root as held and knows no contact, as a body pressing off the ground is not.
  */
-export interface PoseDriving { readonly within: number; readonly top: number; readonly activation: number }
+export interface PoseDriving {
+  readonly within: number;
+  readonly top: number;
+  readonly activation: number
+}
 
 /** The pose drive as a way up drives its postures: a gap closed in 0.2 s, no faster than 3 rad/s, at full activation. */
 export const POSE_DRIVING: PoseDriving = Object.freeze({ within: 0.2, top: 3, activation: 1 });
@@ -127,13 +157,23 @@ export function postureError(muscles: MuscleReading, indices: readonly number[],
   return error / indices.length;
 }
 
+/** A pose drive (`poseDrive`): it writes into `command` the muscles' drive toward `posture`. */
+export type PoseDrive = (command: MuscleCommand, posture: Readonly<Record<string, number>>, driving?: PoseDriving) => void;
+
 /** Rate goals use the joint's actual turning map before they become motor speeds. Work is per body. */
-export function poseDrive(muscles: MuscleReading) {
+export function poseDrive(muscles: MuscleReading): PoseDrive {
   const rates = new Float64Array(muscles.channels.length);
-  return (command: MuscleCommand, posture: Readonly<Record<string, number>>, { within, top, activation }: PoseDriving = POSE_DRIVING): void => {
-    for (let i = 0; i < rates.length; i++) rates[i] = Math.max(-top, Math.min(top, (postureGoal(muscles.channels[i]!, posture) - muscles.angle(i)) / within));
+  return (
+    command: MuscleCommand,
+    posture: Readonly<Record<string, number>>,
+    { within, top, activation }: PoseDriving = POSE_DRIVING,
+  ): void => {
     for (let i = 0; i < rates.length; i++) {
-      command.velocity[i] = channelSpeed(muscles, i, rates, i - muscles.channels[i]!.index); command.activation[i] = activation;
+      rates[i] = Math.max(-top, Math.min(top, (postureGoal(muscles.channels[i]!, posture) - muscles.angle(i)) / within));
+    }
+    for (let i = 0; i < rates.length; i++) {
+      command.velocity[i] = channelSpeed(muscles, i, rates, i - muscles.channels[i]!.index);
+      command.activation[i] = activation;
     }
   };
 }

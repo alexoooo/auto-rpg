@@ -1,9 +1,20 @@
 import type { MotorAndGuard } from "../../framework/motor-and-guard.ts";
 import { segmentResource, poseResource, LEG_RESOURCE, TRUNK_RESOURCE, ASSIST_RESOURCE } from "../../framework/action.ts";
 import type { Body, BodyView } from "../../../control/body.ts";
-import { heldBody, heldCommand, heldPushes } from "./held-body.ts";
+import { heldBody, heldCommand, heldPushes, type HeldCommand } from "./held-body.ts";
+import type { OwnBody } from "../../../core/bodies/own-body.ts";
+import type { BodyControl } from "../../../core/bodies/body-control.ts";
 import type { Clock } from "../../../core/world/clock.ts";
-import type { ActionClaim, ActionEnding, ActionRequest, Executor, LifecycleUpdate, Phase, Readiness, Resource } from "../../framework/action.ts";
+import type {
+  ActionClaim,
+  ActionEnding,
+  ActionRequest,
+  Executor,
+  LifecycleUpdate,
+  Phase,
+  Readiness,
+  Resource,
+} from "../../framework/action.ts";
 import type { ActionBinding, ExecutorBinding } from "../../framework/action-instances.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { isWayUp, type TechniqueEnd, type TechniqueRun } from "./technique.ts";
@@ -11,7 +22,10 @@ import { againstSolid, type GroundReading } from "../../../control/ground-readin
 import { deepFreeze } from "../../../core/state.ts";
 
 /** An action's end as its record shows it: a technique done completes, one that failed stalls; one let go before its end is cancelled. */
-const endingOf = (end: TechniqueEnd | null): ActionEnding => end === null ? { kind: "cancelled", reason: "let go" } : end === "done" ? { kind: "completed" } : { kind: "stalled", reason: end };
+const endingOf = (end: TechniqueEnd | null): ActionEnding => {
+  if (end === null) return { kind: "cancelled", reason: "let go" };
+  return end === "done" ? { kind: "completed" } : { kind: "stalled", reason: end };
+};
 
 /**
  * **What a body's ground skills share**: the body held whole (`heldBody`), commanded in arrays of
@@ -20,18 +34,47 @@ const endingOf = (end: TechniqueEnd | null): ActionEnding => end === null ? { ki
  * command on, and one begun on a body no ground action ran the step before takes the muscles'
  * command as it is, every run forgetting what it had under way (`TechniqueRun.forget`).
  */
-function groundBody(body: Body, runs: readonly TechniqueRun[]) {
+/** The body the ground skills share (`groundBody`): its held command, readings and needs, and how an action takes it. */
+interface GroundBody {
+  readonly state: HeldCommand & { carriedAt: number };
+  readonly own: OwnBody;
+  readonly control: BodyControl;
+  readonly needs: readonly Resource[];
+  readonly afterPhysics: Body["afterPhysics"];
+  carry(view: BodyView): void;
+  drop(): void;
+  take(view: BodyView): void;
+  claim(): ActionClaim;
+}
+
+function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
   const n = body.muscles.channels.length;
   const state = { ...heldCommand(n), carriedAt: -Infinity };
-  const held = heldBody(body, state), { own, control } = held, pushes = heldPushes(own.muscles, control.muscles);
-  const needs: readonly Resource[] = Object.freeze([...[...body.built.segments.keys()].map(segmentResource), ...body.built.configurations.model.map(one => poseResource(one.segment)), LEG_RESOURCE, TRUNK_RESOURCE, ASSIST_RESOURCE]);
+  const held = heldBody(body, state);
+  const { own, control } = held;
+  const pushes = heldPushes(own.muscles, control.muscles);
+  const needs: readonly Resource[] = Object.freeze(
+    [
+      ...[...body.built.segments.keys()].map(segmentResource),
+      ...body.built.configurations.model.map(one => poseResource(one.segment)),
+      LEG_RESOURCE,
+      TRUNK_RESOURCE,
+      ASSIST_RESOURCE,
+    ],
+  );
   return {
     state, own, control, needs, afterPhysics: held.afterPhysics,
     /** A ground action runs at `view`'s step. */
-    carry(view: BodyView): void { state.carriedAt = view.time; held.reset(); },
+    carry(view: BodyView): void {
+      state.carriedAt = view.time;
+      held.reset();
+    },
     /** Back from another mind: nothing is carried over. */
     drop(): void { state.carriedAt = -Infinity; },
-    /** Begin a ground action at `view`'s step: the command carried on where one ran this step, else the muscles' taken and every run's memory forgotten. */
+    /**
+     * Begin a ground action at `view`'s step: the command carried on where one ran this step, else
+     * the muscles' taken and every run's memory forgotten.
+     */
     take(view: BodyView): void {
       if (state.carriedAt === view.time) return;
       held.take();
@@ -44,7 +87,6 @@ function groundBody(body: Body, runs: readonly TechniqueRun[]) {
   };
 }
 
-type GroundBody = ReturnType<typeof groundBody>;
 
 /**
  * **When a way up is stuck against an object**: no stage it has not been in this try
@@ -56,16 +98,30 @@ type GroundBody = ReturnType<typeof groundBody>;
 export const STUCK = deepFreeze({ seconds: 3, rise: .05 });
 
 /** A way up's watch for being stuck (`STUCK`), begun with each try; its memory plain data. */
-function stuckWatch(run: TechniqueRun) {
+/** What finds a way up stuck against an object (`stuckWatch`): its memory, and its reading of each step. */
+interface StuckWatch {
+  readonly state: { seen: string[]; high: number; since: number; pressed: boolean };
+  begin(): void;
+  stuck(g: GroundReading, dt: number): boolean;
+}
+
+function stuckWatch(run: TechniqueRun): StuckWatch {
   const state = { seen: [] as string[], high: 0, since: 0, pressed: false };
   return { state,
-    begin(): void { state.seen = []; state.high = 0; state.since = 0; state.pressed = false; },
+    begin(): void {
+      state.seen = [];
+      state.high = 0;
+      state.since = 0;
+      state.pressed = false;
+    },
     /** Whether the try is stuck after this step of `dt` s, the body read `g`. */
     stuck(g: GroundReading, dt: number): boolean {
       const at = run.stage ?? run.phase;
       if (!state.seen.includes(at) || g.height >= state.high + STUCK.rise) {
         if (!state.seen.includes(at)) state.seen.push(at);
-        state.high = g.height; state.since = 0; state.pressed = false;
+        state.high = g.height;
+        state.since = 0;
+        state.pressed = false;
       } else state.since += dt;
       state.pressed ||= againstSolid(g);
       return state.pressed && state.since + 1e-9 >= STUCK.seconds;
@@ -84,12 +140,23 @@ function stuckWatch(run: TechniqueRun) {
  */
 function groundSkill({ name, run, ground, clock, starts, watch }: {
   readonly name: string; readonly run: TechniqueRun; readonly ground: GroundBody; readonly clock: Clock;
-  readonly starts: ReadonlyMap<string, string>; readonly watch: ReturnType<typeof stuckWatch> | null;
+  readonly starts: ReadonlyMap<string, string>; readonly watch: StuckWatch | null;
 }): ExecutorBinding {
-  const state = { live: null as { id: number; phase: Phase; end: TechniqueEnd | null } | null, run: run.state, body: ground.state, ...(watch ? { watch: watch.state } : {}) };
+  const state = {
+    live: null as { id: number; phase: Phase; end: TechniqueEnd | null } | null,
+    run: run.state,
+    body: ground.state,
+    ...(watch ? { watch: watch.state } : {})
+  };
   const refused: Readiness = Object.freeze({ kind: "blocked", reason: `${name} does not admit the body as it lies` });
-  const stepLive = (view: BodyView, dt: number): TechniqueEnd | null => { const g = view.ground; return g ? run.step(g, view.senses, ground.control, dt) : null; };
-  const letGo = (): void => { if (state.live!.end === null) run.end(); state.live = null; };
+  const stepLive = (view: BodyView, dt: number): TechniqueEnd | null => {
+    const g = view.ground;
+    return g ? run.step(g, view.senses, ground.control, dt) : null;
+  };
+  const letGo = (): void => {
+    if (state.live!.end === null) run.end();
+    state.live = null;
+  };
   const executor: Executor = {
     state,
     needs: () => ground.needs,
@@ -104,10 +171,18 @@ function groundSkill({ name, run, ground, clock, starts, watch }: {
       if (!live) return [];
       ground.carry(view);
       const id = live.id;
-      if (!continued.some((request) => request.id === id)) { const ending = endingOf(live.end); letGo(); return [{ id, ending }]; }
+      if (!continued.some((request) => request.id === id)) {
+        const ending = endingOf(live.end);
+        letGo();
+        return [{ id, ending }];
+      }
       if (live.end === null) live.end = stepLive(view, dt);
-      if (live.end === null && watch && view.ground && watch.stuck(view.ground, dt)) { run.end("obstructed"); live.end = "obstructed"; }
-      live.phase = live.end === null ? live.phase === "prepare" && run.yields ? "prepare" : "commit" : live.phase === "prepare" && live.end === "done" ? "commit" : "release";
+      if (live.end === null && watch && view.ground && watch.stuck(view.ground, dt)) {
+        run.end("obstructed");
+        live.end = "obstructed";
+      }
+      if (live.end === null) live.phase = live.phase === "prepare" && run.yields ? "prepare" : "commit";
+      else live.phase = live.phase === "prepare" && live.end === "done" ? "commit" : "release";
       return [{ id, phase: live.phase, stage: live.end !== null ? `ended:${live.end}` : run.phase, holds: ground.needs }];
     },
     start(view, request) {
@@ -122,29 +197,52 @@ function groundSkill({ name, run, ground, clock, starts, watch }: {
     },
     command: () => ground.claim(),
     interrupt(_view, id) { if (state.live?.id === id) letGo(); },
-    resume() { if (state.live) letGo(); ground.drop(); },
+    resume() {
+      if (state.live) letGo();
+      ground.drop();
+    },
   };
   return { name, kind: name, executor };
 }
 
 /**
  * **A body's ground skills**: an executor each of `techniques` (each a technique's config, a way up,
- * let go where it is stuck against an object, or a mode of the ground) that fits the body, run with the mind's motor and guard (`fitted`) on the
- * body they share (`groundBody`), and its action, named as the technique, asked through its declared action bindings (`TechniquePart.bindings`).
+ * let go where it is stuck against an object, or a mode of the ground) that fits the body, run with
+ * the mind's motor and guard (`fitted`) on the body they share (`groundBody`), and its action,
+ * named as the technique, asked through its declared action bindings (`TechniquePart.bindings`).
  */
-export function groundSkills(body: Body, clock: Clock, fitted: MotorAndGuard, techniques: readonly PartConfig[]): { readonly executors: readonly ExecutorBinding[]; readonly actions: readonly ActionBinding[] } {
+export function groundSkills(body: Body, clock: Clock, fitted: MotorAndGuard, techniques: readonly PartConfig[]): {
+  readonly executors: readonly ExecutorBinding[];
+  readonly actions: readonly ActionBinding[];
+} {
   const fitting = techniques.filter((config) => fitted.parts.of("technique", config).fits(body.built.spec, config, fitted.parts) === null);
   if (!fitting.length) return { executors: [], actions: [] };
   const runs: TechniqueRun[] = [];
   const ground = groundBody(body, runs);
-  for (const config of fitting) runs.push(fitted.parts.of("technique", config).make(ground.own, body.view, clock, fitted, config, ground.afterPhysics));
+  for (const config of fitting) {
+    runs.push(fitted.parts.of("technique", config).make(ground.own, body.view, clock, fitted, config, ground.afterPhysics));
+  }
   const bindings = fitting.map(config => {
     const part = fitted.parts.of("technique", config);
     const declared = part.bindings(body.built.spec, config);
-    if (declared.some(one => !part.starts.includes(one.start) || !body.built.segments.has(one.segment)) || new Set(declared.map(one => one.segment)).size !== declared.length) throw new Error(`invalid action bindings for ${config.kind}`);
+    const unbound = declared.some(one => !part.starts.includes(one.start) || !body.built.segments.has(one.segment));
+    if (unbound || new Set(declared.map(one => one.segment)).size !== declared.length) {
+      throw new Error(`invalid action bindings for ${config.kind}`);
+    }
     return declared;
   });
-  const executors = fitting.map((config, i) => groundSkill({ name: config.kind, run: runs[i]!, ground, clock, starts: new Map(bindings[i]!.map(one => [one.segment, one.start])),
-    watch: isWayUp(fitted.parts.of("technique", config)) ? stuckWatch(runs[i]!) : null }));
-  return { executors, actions: executors.map((executor, i) => ({ name: executor.name, executor: executor.name, effectors: Object.freeze(bindings[i]!.map(one => one.segment)) })) };
+  const executors = fitting.map((config, i) => groundSkill({
+    name: config.kind,
+    run: runs[i]!,
+    ground,
+    clock,
+    starts: new Map(bindings[i]!.map(one => [one.segment, one.start])),
+    watch: isWayUp(fitted.parts.of("technique", config)) ? stuckWatch(runs[i]!) : null,
+  }));
+  const actions = executors.map((executor, i) => ({
+    name: executor.name,
+    executor: executor.name,
+    effectors: Object.freeze(bindings[i]!.map(one => one.segment)),
+  }));
+  return { executors, actions };
 }

@@ -239,7 +239,12 @@ const OVER = { "hip.far flexion": 1.2, "hip.far abduction": 0.54, "shoulder.near
 const FLAT = { "shoulder.near flexion": 2.8, "shoulder.far internal rotation": -0.8, "elbow.far flexion": 2.1 };
 
 /** **A roll's poses**, each written over the `near` side it turns onto and the `far` side that comes over (`rollingOver`). */
-export interface RollPoses { readonly wind: Posture; readonly swing: Posture; readonly over: Posture; readonly flat: Posture }
+export interface RollPoses {
+  readonly wind: Posture;
+  readonly swing: Posture;
+  readonly over: Posture;
+  readonly flat: Posture
+}
 
 /** The game's roll: found on the Warrior. */
 export const ROLL_POSES: RollPoses = deepFreeze({ wind: WIND, swing: SWING, over: OVER, flat: FLAT });
@@ -263,7 +268,8 @@ const FOLD = { "shoulder.@ flexion": 0.9, "shoulder.@ abduction": 0.7, "elbow.@ 
  * The knees drawn under the body, the trunk curled over them, the arms out to the sides so that the
  * body does not tip onto a side as it comes up.
  */
-const TUCK = { ...FOLD, "hip.@ flexion": 2.1, "knee.@ flexion": 2.5, "lumbar flexion": 0.7, "thoracic flexion": 0.3, "shoulder.@ abduction": 1.6 };
+const TUCK = { ...FOLD, "hip.@ flexion": 2.1, "knee.@ flexion": 2.5, "lumbar flexion": 0.7, "thoracic flexion": 0.3,
+  "shoulder.@ abduction": 1.6 };
 /** The tuck's and the prop's righting: the low side's knee and arm out, the high side's in. */
 const LEVEL = { gains: { "hip.@ abduction": 1, "shoulder.@ abduction": 0.5 } };
 /**
@@ -279,7 +285,8 @@ const PROP = {
  * over the knees.
  */
 const FOURS = {
-  "lumbar flexion": 0.3, "thoracic flexion": 0.2, "shoulder.@ flexion": 1.9, "shoulder.@ abduction": 0.3, "shoulder.@ internal rotation": -0.4,
+  "lumbar flexion": 0.3, "thoracic flexion": 0.2, "shoulder.@ flexion": 1.9, "shoulder.@ abduction": 0.3,
+  "shoulder.@ internal rotation": -0.4,
   "elbow.@ flexion": 0.3, "wrist.@ flexion": -0.8, "hip.@ flexion": 1.9, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": 0.38,
 };
 
@@ -289,22 +296,26 @@ const FOURS = {
  * of mass is at the front edge of the support, and the ankle at -0.4 brings it inside.
  */
 const SIT = {
-  "lumbar flexion": -0.2, "shoulder.@ flexion": 0.6, "shoulder.@ abduction": 0.2, "wrist.@ flexion": -1, "hip.@ flexion": 2, "knee.@ flexion": 2.55,
+  "lumbar flexion": -0.2, "shoulder.@ flexion": 0.6, "shoulder.@ abduction": 0.2, "wrist.@ flexion": -1, "hip.@ flexion": 2,
+  "knee.@ flexion": 2.55,
   "ankle.@ dorsiflexion": -0.4,
 };
 /** Upright on the knees, the trunk over them. */
 const KNEEL = { ...SIT, "neck flexion": -0.29, "thoracic flexion": 0.12, "lumbar flexion": 0.18, "hip.@ flexion": 0.4 };
 /** Upright on the knees, the forearms brought in across the body. */
-const KNEEL_ARMS = { ...KNEEL, "shoulder.@ flexion": -0.09, "shoulder.@ abduction": 0.28, "shoulder.@ internal rotation": 0.54, "elbow.@ flexion": 1.17, "wrist.@ flexion": -0.04 };
+const KNEEL_ARMS = { ...KNEEL, "shoulder.@ flexion": -0.09, "shoulder.@ abduction": 0.28, "shoulder.@ internal rotation": 0.54,
+  "elbow.@ flexion": 1.17, "wrist.@ flexion": -0.04 };
 /** Tall on the knees, the hips and the trunk straight. */
 const TALL = {
-  "shoulder.@ abduction": 0.28, "shoulder.@ internal rotation": 0.54, "elbow.@ flexion": 0.3, "wrist.@ flexion": -0.04, "hip.@ flexion": 0.25,
+  "shoulder.@ abduction": 0.28, "shoulder.@ internal rotation": 0.54, "elbow.@ flexion": 0.3, "wrist.@ flexion": -0.04,
+  "hip.@ flexion": 0.25,
   "knee.@ flexion": 2.2, "ankle.@ dorsiflexion": 0.389,
 };
 /** Tall on the knees, leant a little to the right, the left hip out and the right in. */
 const SHIFT = { ...TALL, "lumbar lateral flexion right": 0.05, "hip.left abduction": 0.15, "hip.right abduction": -0.15 };
 /** The left knee lifted off the ground, its foot pointed. */
-const LIFT = { ...SHIFT, "lumbar flexion": -0.2, "hip.left flexion": 0.35, "hip.left abduction": 0.17, "knee.left flexion": 2.56, "ankle.left dorsiflexion": -0.85 };
+const LIFT = { ...SHIFT, "lumbar flexion": -0.2, "hip.left flexion": 0.35, "hip.left abduction": 0.17, "knee.left flexion": 2.56,
+  "ankle.left dorsiflexion": -0.85 };
 /** The left thigh swung forward. */
 const SWING_THROUGH = { ...LIFT, "hip.left flexion": 1.8, "hip.left abduction": 0.1 };
 /**
@@ -319,13 +330,16 @@ const REACH = { ...SWING_THROUGH, "hip.left abduction": 0.56, "knee.left flexion
  * on its toes rather than the statics' 0.389, which the stage ends far short of.
  */
 const HALF_KNEEL = {
-  "neck flexion": -0.26, "neck lateral flexion right": -0.19, "neck rotation right": -0.55, "thoracic flexion": 0.19, "thoracic lateral flexion right": 0.03,
+  "neck flexion": -0.26, "neck lateral flexion right": -0.19, "neck rotation right": -0.55, "thoracic flexion": 0.19,
+  "thoracic lateral flexion right": 0.03,
   "thoracic rotation right": 0.26, "lumbar flexion": -0.08, "lumbar lateral flexion right": 0.01, "lumbar rotation right": -0.087,
   "shoulder.left flexion": 0.05, "shoulder.right flexion": -0.89, "shoulder.left abduction": 0.46, "shoulder.right abduction": 0.37,
-  "shoulder.left internal rotation": 0.2, "shoulder.right internal rotation": -0.39, "elbow.left flexion": 2.22, "elbow.right flexion": 2.34,
+  "shoulder.left internal rotation": 0.2, "shoulder.right internal rotation": -0.39, "elbow.left flexion": 2.22,
+  "elbow.right flexion": 2.34,
   "wrist.left flexion": 0.78, "wrist.right flexion": -0.83, "hip.left flexion": 1.63, "hip.right flexion": 0.64, "hip.left abduction": 0.56,
   "hip.right abduction": -0.02, "hip.left internal rotation": 0.59, "hip.right internal rotation": -0.21, "knee.left flexion": 2.01,
-  "knee.right flexion": 2.567, "ankle.left dorsiflexion": -0.55, "ankle.right dorsiflexion": 0.389, "ankle.left inversion": 0.56, "ankle.right inversion": 0.24,
+  "knee.right flexion": 2.567, "ankle.left dorsiflexion": -0.55, "ankle.right dorsiflexion": 0.389, "ankle.left inversion": 0.56,
+  "ankle.right inversion": 0.24,
 };
 /**
  * The lunge's rungs, from the half kneel to standing, the left foot ahead: at each height of the
@@ -338,46 +352,61 @@ const HALF_KNEEL = {
 const LUNGE = [
   {
     height: 0.59, share: 0.6, posture: {
-      "neck flexion": 0.52, "neck lateral flexion right": 0.11, "neck rotation right": 1.15, "thoracic flexion": 0.04, "thoracic lateral flexion right": 0.03,
+      "neck flexion": 0.52, "neck lateral flexion right": 0.11, "neck rotation right": 1.15, "thoracic flexion": 0.04,
+      "thoracic lateral flexion right": 0.03,
       "thoracic rotation right": 0.38, "lumbar flexion": -0.08, "lumbar lateral flexion right": 0.17, "lumbar rotation right": -0.07,
       "shoulder.left flexion": -0.45, "shoulder.right flexion": -0.49, "shoulder.left abduction": 0.62, "shoulder.right abduction": 2,
-      "shoulder.left internal rotation": 0.14, "shoulder.right internal rotation": -0.7, "elbow.left flexion": 2.13, "elbow.right flexion": 2.25,
-      "wrist.left flexion": -0.81, "wrist.right flexion": -0.49, "hip.left flexion": 1.77, "hip.right flexion": 0.89, "hip.left abduction": 0.19,
+      "shoulder.left internal rotation": 0.14, "shoulder.right internal rotation": -0.7, "elbow.left flexion": 2.13,
+      "elbow.right flexion": 2.25,
+      "wrist.left flexion": -0.81, "wrist.right flexion": -0.49, "hip.left flexion": 1.77, "hip.right flexion": 0.89,
+      "hip.left abduction": 0.19,
       "hip.right abduction": -0.01, "hip.left internal rotation": -0.12, "hip.right internal rotation": -0.4, "knee.left flexion": 1.89,
-      "knee.right flexion": 2.56, "ankle.left dorsiflexion": 0.06, "ankle.right dorsiflexion": -0.01, "ankle.left inversion": -0.24, "ankle.right inversion": -0.28,
+      "knee.right flexion": 2.56, "ankle.left dorsiflexion": 0.06, "ankle.right dorsiflexion": -0.01, "ankle.left inversion": -0.24,
+      "ankle.right inversion": -0.28,
     },
   },
   {
     height: 0.69, share: 0.67, posture: {
-      "neck flexion": 0.13, "neck lateral flexion right": 0.12, "neck rotation right": 0.94, "thoracic flexion": 0.05, "thoracic rotation right": 0.38,
+      "neck flexion": 0.13, "neck lateral flexion right": 0.12, "neck rotation right": 0.94, "thoracic flexion": 0.05,
+      "thoracic rotation right": 0.38,
       "lumbar flexion": -0.11, "lumbar lateral flexion right": 0.16, "lumbar rotation right": -0.07,
       "shoulder.left flexion": -0.59, "shoulder.right flexion": -0.32, "shoulder.left abduction": 0.53, "shoulder.right abduction": 2.39,
-      "shoulder.left internal rotation": 0.11, "shoulder.right internal rotation": -0.53, "elbow.left flexion": 2.2, "elbow.right flexion": 2.22,
-      "wrist.left flexion": -0.57, "wrist.right flexion": -0.7, "hip.left flexion": 1.82, "hip.right flexion": 0.89, "hip.left abduction": 0.02,
+      "shoulder.left internal rotation": 0.11, "shoulder.right internal rotation": -0.53, "elbow.left flexion": 2.2,
+      "elbow.right flexion": 2.22,
+      "wrist.left flexion": -0.57, "wrist.right flexion": -0.7, "hip.left flexion": 1.82, "hip.right flexion": 0.89,
+      "hip.left abduction": 0.02,
       "hip.right abduction": -0.17, "hip.left internal rotation": -0.22, "hip.right internal rotation": -0.28, "knee.left flexion": 1.78,
       "knee.right flexion": 2.08, "ankle.left dorsiflexion": 0.37, "ankle.right dorsiflexion": -0.01, "ankle.@ inversion": -0.32,
     },
   },
   {
     height: 0.79, share: 0.79, posture: {
-      "neck flexion": -0.14, "neck lateral flexion right": 0.09, "neck rotation right": 1.07, "thoracic flexion": -0.09, "thoracic lateral flexion right": -0.08,
+      "neck flexion": -0.14, "neck lateral flexion right": 0.09, "neck rotation right": 1.07, "thoracic flexion": -0.09,
+      "thoracic lateral flexion right": -0.08,
       "thoracic rotation right": 0.31, "lumbar flexion": -0.07, "lumbar lateral flexion right": 0.16, "lumbar rotation right": -0.05,
       "shoulder.left flexion": -0.35, "shoulder.right flexion": -0.29, "shoulder.left abduction": 0.88, "shoulder.right abduction": 2.28,
-      "shoulder.left internal rotation": -0.07, "shoulder.right internal rotation": -0.86, "elbow.left flexion": 2.26, "elbow.right flexion": 2.2,
-      "wrist.left flexion": -0.71, "wrist.right flexion": -0.56, "hip.left flexion": 1.68, "hip.right flexion": 0.98, "hip.left abduction": -0.03,
+      "shoulder.left internal rotation": -0.07, "shoulder.right internal rotation": -0.86, "elbow.left flexion": 2.26,
+      "elbow.right flexion": 2.2,
+      "wrist.left flexion": -0.71, "wrist.right flexion": -0.56, "hip.left flexion": 1.68, "hip.right flexion": 0.98,
+      "hip.left abduction": -0.03,
       "hip.right abduction": -0.2, "hip.left internal rotation": -0.24, "hip.right internal rotation": -0.05, "knee.left flexion": 1.43,
-      "knee.right flexion": 1.69, "ankle.left dorsiflexion": 0.37, "ankle.right dorsiflexion": -0.26, "ankle.left inversion": -0.33, "ankle.right inversion": -0.22,
+      "knee.right flexion": 1.69, "ankle.left dorsiflexion": 0.37, "ankle.right dorsiflexion": -0.26, "ankle.left inversion": -0.33,
+      "ankle.right inversion": -0.22,
     },
   },
   {
     height: 0.89, share: 0.75, posture: {
-      "neck flexion": -0.23, "neck lateral flexion right": -0.02, "neck rotation right": 1.13, "thoracic flexion": -0.18, "thoracic lateral flexion right": -0.04,
+      "neck flexion": -0.23, "neck lateral flexion right": -0.02, "neck rotation right": 1.13, "thoracic flexion": -0.18,
+      "thoracic lateral flexion right": -0.04,
       "thoracic rotation right": 0.3, "lumbar flexion": -0.19, "lumbar lateral flexion right": 0.22, "lumbar rotation right": -0.04,
       "shoulder.left flexion": -1.07, "shoulder.right flexion": 0.2, "shoulder.left abduction": 1.71, "shoulder.right abduction": 2.28,
-      "shoulder.left internal rotation": 0.12, "shoulder.right internal rotation": -1.07, "elbow.left flexion": 2.24, "elbow.right flexion": 2.29,
-      "wrist.left flexion": -0.89, "wrist.right flexion": -0.55, "hip.left flexion": 1.21, "hip.right flexion": 0.59, "hip.left abduction": 0.02,
+      "shoulder.left internal rotation": 0.12, "shoulder.right internal rotation": -1.07, "elbow.left flexion": 2.24,
+      "elbow.right flexion": 2.29,
+      "wrist.left flexion": -0.89, "wrist.right flexion": -0.55, "hip.left flexion": 1.21, "hip.right flexion": 0.59,
+      "hip.left abduction": 0.02,
       "hip.right abduction": -0.14, "hip.left internal rotation": -0.29, "hip.right internal rotation": 0.07, "knee.left flexion": 1.21,
-      "knee.right flexion": 1.38, "ankle.left dorsiflexion": 0.389, "ankle.right dorsiflexion": -0.4, "ankle.left inversion": -0.26, "ankle.right inversion": -0.25,
+      "knee.right flexion": 1.38, "ankle.left dorsiflexion": 0.389, "ankle.right dorsiflexion": -0.4, "ankle.left inversion": -0.26,
+      "ankle.right inversion": -0.25,
     },
   },
 ] as const;
@@ -386,7 +415,8 @@ const LUNGE = [
 function between(from: Posture, to: Posture, count: number): Posture[] {
   const names = [...new Set([...Object.keys(from), ...Object.keys(to)])];
   return Array.from({ length: count }, (_, k) => Object.fromEntries(names.map((name) => {
-    const a = from[name] ?? 0, b = to[name] ?? 0;
+    const a = from[name] ?? 0;
+    const b = to[name] ?? 0;
     return [name, a + (b - a) * (k + 1) / count];
   })));
 }
@@ -396,7 +426,8 @@ const KNEEL_PITCH = 0.15;
 /** The pose drive of the step's quick stages: a knee swung through slowly leaves the body on one knee longer. */
 const QUICK = { speed: 6, within: 0.1 };
 /** A bearing stage's time constant, s, and the longest it may take before the attempt is given up, s, from the knees up. */
-const BEAR_SECONDS = 0.35, BEAR_LIMIT = 4;
+const BEAR_SECONDS = 0.35;
+const BEAR_LIMIT = 4;
 
 /**
  * The game's recipe, for a human and the skeleton, whose channels, segments and joints have the
@@ -415,15 +446,18 @@ export const RISE: Recipe = deepFreeze({
     // The shins bear two thirds of the body and the hands a third: the centre of mass is held a
     // third of the way from the shins to the hands. The shins leave the body no height of its own.
     {
-      kind: "bear", name: "fours", on: SIDES.flatMap((side) => [{ limb: `shin.${side}`, share: 0.33 }, { limb: `hand.${side}`, share: 0.17 }]),
+      kind: "bear", name: "fours",
+      on: SIDES.flatMap((side) => [{ limb: `shin.${side}`, share: 0.33 }, { limb: `hand.${side}`, share: 0.17 }]),
       leave: [], overProp: false, height: null, pitch: 1.3, posture: bothSides(FOURS), seconds: 0.4, limit: 5,
     },
     // The kneel-up: back onto the heels, the trunk raised over the knees, the arms in, then tall.
     { kind: "pose", name: "sit", posture: bothSides(SIT), seconds: 1 },
-    ...between(bothSides(SIT), bothSides(KNEEL), 3).map((posture, k): PoseStage => ({ kind: "pose", name: `kneel ${k}`, posture, seconds: 0.25 })),
+    ...between(bothSides(SIT), bothSides(KNEEL), 3)
+      .map((posture, k): PoseStage => ({ kind: "pose", name: `kneel ${k}`, posture, seconds: 0.25 })),
     { kind: "pose", name: "arms", posture: bothSides(KNEEL_ARMS), seconds: 0.3 },
     { kind: "pose", name: "hold", posture: bothSides(KNEEL_ARMS), seconds: 1 },
-    ...between(bothSides(KNEEL_ARMS), bothSides(TALL), 3).map((posture, k): PoseStage => ({ kind: "pose", name: `tall ${k}`, posture, seconds: 0.5 })),
+    ...between(bothSides(KNEEL_ARMS), bothSides(TALL), 3)
+      .map((posture, k): PoseStage => ({ kind: "pose", name: `tall ${k}`, posture, seconds: 0.5 })),
     { kind: "pose", name: "tall", posture: bothSides(TALL), seconds: 1 },
     // The step: the weight onto the right knee, and the left foot brought through and set down ahead.
     { kind: "pose", name: "shift", posture: bothSides(SHIFT), seconds: 0.6 },
@@ -433,17 +467,20 @@ export const RISE: Recipe = deepFreeze({
     // Half kneeling, borne on the right shin and the left foot; then the weight onto the right
     // toes. Neither leaves the body a height or the pelvis a pitch of its own.
     {
-      kind: "bear", name: "half kneel", on: [{ limb: "shin.right", share: 0.65 }, { limb: "foot.left", share: 0.35 }], leave: [], overProp: false,
+      kind: "bear", name: "half kneel",
+      on: [{ limb: "shin.right", share: 0.65 }, { limb: "foot.left", share: 0.35 }], leave: [], overProp: false,
       height: null, pitch: null, posture: bothSides(HALF_KNEEL), seconds: BEAR_SECONDS, limit: BEAR_LIMIT,
     },
     {
-      kind: "bear", name: "onto the toes", on: [{ limb: "shin.right", share: 0.4 }, { limb: "foot.left", share: 0.6 }], leave: [], overProp: true,
+      kind: "bear", name: "onto the toes",
+      on: [{ limb: "shin.right", share: 0.4 }, { limb: "foot.left", share: 0.6 }], leave: [], overProp: true,
       height: null, pitch: null, posture: bothSides(HALF_KNEEL), seconds: BEAR_SECONDS, limit: BEAR_LIMIT,
     },
     // The lunge, on both feet, up its rungs; then the weight even on the feet, which the stance's
     // own recovery reads as standing.
     ...LUNGE.map(({ height, share, posture }, k): BearStage => ({
-      kind: "bear", name: `lunge ${k}`, on: [{ limb: "foot.left", share }, { limb: "foot.right", share: 1 - share }], leave: [], overProp: false,
+      kind: "bear", name: `lunge ${k}`,
+      on: [{ limb: "foot.left", share }, { limb: "foot.right", share: 1 - share }], leave: [], overProp: false,
       height, pitch: null, posture: bothSides(posture), seconds: BEAR_SECONDS, limit: BEAR_LIMIT,
     })),
     {
@@ -494,11 +531,18 @@ export const SIT_BACK: Recipe = deepFreeze({
     // Borne on hands and knees as the game's rise is, the toes tucked further under.
     { ...RISE.rise.find((stage) => stage.name === "fours") as BearStage, posture: bothSides({ ...FOURS, "ankle.@ dorsiflexion": 0.7 }) },
     // The shins lowered and the ankles bent until each foot's ball is on the ground.
-    { kind: "pose", name: "plant", posture: bothSides(PLANT), seconds: 2, drive: { speed: 2, within: 0.2, turning: true }, until: { balls: 0.01, for: 0.1 } },
-    { kind: "pose", name: "sit back", posture: bothSides(TUCK_SIT), seconds: 1.5, drive: { speed: 3, within: 0.2, turning: true }, until: { past: bothSides({ "knee.@ flexion": 2.5 }), for: 0.05 } },
+    {
+      kind: "pose", name: "plant", posture: bothSides(PLANT), seconds: 2, drive: { speed: 2, within: 0.2, turning: true },
+      until: { balls: 0.01, for: 0.1 },
+    },
+    {
+      kind: "pose", name: "sit back", posture: bothSides(TUCK_SIT), seconds: 1.5, drive: { speed: 3, within: 0.2, turning: true },
+      until: { past: bothSides({ "knee.@ flexion": 2.5 }), for: 0.05 },
+    },
     {
       kind: "pose", name: "up", posture: bothSides(UPRIGHT), seconds: 4, drive: { speed: 2, within: 0.2, turning: true },
-      pace: { rate: 1.6, lift: 0.03, slow: 0.3 }, press: { above: 0.015, gains: { "hip.@ flexion": 8, "ankle.@ dorsiflexion": 8 } }, until: { along: 0.85, slow: 0.3, for: 0.05 },
+      pace: { rate: 1.6, lift: 0.03, slow: 0.3 }, press: { above: 0.015, gains: { "hip.@ flexion": 8, "ankle.@ dorsiflexion": 8 } },
+      until: { along: 0.85, slow: 0.3, for: 0.05 },
     },
   ],
 });
@@ -551,7 +595,8 @@ const KNEEL_DOWN: Lowering = deepFreeze({
 export const LOWERINGS: readonly Lowering[] = Object.freeze([KNEEL_DOWN]);
 
 /** Every stage of `recipe`: each roll's, then the rise's. */
-export const stagesOf = (recipe: Recipe): readonly Stage[] => [...recipe.roll.back, ...recipe.roll.left, ...recipe.roll.right, ...recipe.rise];
+export const stagesOf = (recipe: Recipe): readonly Stage[] =>
+  [...recipe.roll.back, ...recipe.roll.left, ...recipe.roll.right, ...recipe.rise];
 
 /** `joint`'s freedoms as channel names. */
 const channelsOf = (joint: JointSpec): string[] => joint.dofs.map((dof) => `${joint.name} ${dof.positive}`);
@@ -559,7 +604,11 @@ const channelsOf = (joint: JointSpec): string[] => joint.dofs.map((dof) => `${jo
 /** The joints of `spec` from its root out to the segment named `segment`, root first. */
 function chainOf(spec: BodySpec, segment: string): JointSpec[] {
   const chain: JointSpec[] = [];
-  for (let at = segment, joint = spec.joints.find((j) => j.child === at); joint; at = joint.parent, joint = spec.joints.find((j) => j.child === at)) {
+  for (
+    let at = segment, joint = spec.joints.find((j) => j.child === at);
+    joint;
+    at = joint.parent, joint = spec.joints.find((j) => j.child === at)
+  ) {
     chain.unshift(joint);
   }
   return chain;
@@ -599,7 +648,8 @@ const FEET: readonly string[] = SIDES.map((side) => `foot.${side}`);
 
 /** What is wrong with `spec`'s bearing ends (`BodySpec.ends`) for a rise, in words. */
 function limbFaults(spec: BodySpec, policy: BearingPolicy | undefined): string[] {
-  const faults: string[] = [], ends = spec.ends ?? [];
+  const faults: string[] = [];
+  const ends = spec.ends ?? [];
   ends.forEach((limb, at) => {
     if (ends.findIndex((other) => other.name === limb.name) !== at) faults.push(`limb ${limb.name} is named twice`);
     const segment = segmentOf(spec, limb.segment);
@@ -607,13 +657,18 @@ function limbFaults(spec: BodySpec, policy: BearingPolicy | undefined): string[]
       faults.push(`limb ${limb.name} is on ${limb.segment}, which ${spec.model} lacks`);
       return;
     }
-    /** A limb on a capsule's end, or an end limb on a configuration's hull: the shape, its chain, and the channels that take its task of `rows` rows, its chain's, each once. */
+    /**
+     * A limb on a capsule's end, or an end limb on a configuration's hull: the shape, its chain,
+     * and the channels that take its task of `rows` rows, its chain's, each once.
+     */
     const onEnd = (on: Extract<BearingEndSpec, { readonly kind: "end" | "propped" }>, rows: number): void => {
       const takes = takesOf(on, policy);
       if (segment.shape.kind !== "capsule") faults.push(`limb ${on.name} bears on an end of ${on.segment}, a ${segment.shape.kind}`);
       // An end limb bears on a configuration's capsule ends or its hull's corners; a propped one on a capsule's end.
       for (const [pose, shape] of Object.entries(segment.configurations?.shapes ?? {})) {
-        if (shape.kind !== "capsule" && (on.kind === "propped" || shape.kind !== "hull")) faults.push(`limb ${on.name} bears on ${on.segment}, whose ${pose} pose is a ${shape.kind}`);
+        if (shape.kind !== "capsule" && (on.kind === "propped" || shape.kind !== "hull")) {
+          faults.push(`limb ${on.name} bears on ${on.segment}, whose ${pose} pose is a ${shape.kind}`);
+        }
       }
       const channels = limbChannels(on, spec);
       if (!channels) {
@@ -632,8 +687,11 @@ function limbFaults(spec: BodySpec, policy: BearingPolicy | undefined): string[]
         return;
       case "propped":
         onEnd(limb, 4);
-        if (!FEET.includes(limb.prop)) faults.push(`limb ${limb.name} is propped on ${limb.prop}, which is not a foot a stance stands on`);
-        else if (!chainOf(spec, limb.prop).some((joint) => joint.child === limb.segment)) faults.push(`limb ${limb.name} is propped on ${limb.prop}, which does not hang from ${limb.segment}`);
+        if (!FEET.includes(limb.prop)) {
+          faults.push(`limb ${limb.name} is propped on ${limb.prop}, which is not a foot a stance stands on`);
+        } else if (!chainOf(spec, limb.prop).some((joint) => joint.child === limb.segment)) {
+          faults.push(`limb ${limb.name} is propped on ${limb.prop}, which does not hang from ${limb.segment}`);
+        }
         return;
       case "foot":
         if (!FEET.includes(limb.segment)) faults.push(`limb ${limb.name} is on ${limb.segment}, which is not a foot a stance stands on`);
@@ -688,18 +746,24 @@ function recipeFaults(recipe: Recipe, spec: BodySpec): string[] {
   for (const stage of stagesOf(recipe)) if (stage.kind === "pose" && stage.hold) {
     if (!stage.over) faults.push(`${stage.name} is held until a turn over no side`);
     if (!(stage.hold.turned > 0 && stage.hold.turned < 1)) faults.push(`${stage.name}'s held turn must be between 0 and 1`);
-    if (!(stage.hold.most >= 1) || !Number.isFinite(stage.hold.most)) faults.push(`${stage.name}'s hold must be finite and at least its time`);
+    if (!(stage.hold.most >= 1) || !Number.isFinite(stage.hold.most)) {
+      faults.push(`${stage.name}'s hold must be finite and at least its time`);
+    }
   }
   for (const stage of stagesOf(recipe)) if (stage.kind === "bear") for (const [name, value] of Object.entries(stage.progress ?? {})) {
     if (!(value > 0) || !Number.isFinite(value)) faults.push(`${stage.name}'s progress ${name} must be finite and positive`);
   }
   if (recipe.trunk.length === 0) faults.push("the trunk has no segment");
   if (recipe.holds && recipe.rise.at(-1)?.kind !== "bear") faults.push("a rise that holds its last stage ends on a bearing one");
-  for (const segment of recipe.trunk) if (!spec.segments.some((other) => other.name === segment)) faults.push(`the trunk has ${segment}, which ${spec.model} lacks`);
+  for (const segment of recipe.trunk) {
+    if (!spec.segments.some((other) => other.name === segment)) faults.push(`the trunk has ${segment}, which ${spec.model} lacks`);
+  }
   // Each channel's range from its own zero.
   const ranges = new Map<string, readonly [number, number]>();
   for (const joint of spec.joints) {
-    for (const dof of joint.dofs) ranges.set(`${joint.name} ${dof.positive}`, [dof.min.value + dof.bind.value, dof.max.value + dof.bind.value]);
+    for (const dof of joint.dofs) {
+      ranges.set(`${joint.name} ${dof.positive}`, [dof.min.value + dof.bind.value, dof.max.value + dof.bind.value]);
+    }
   }
   const postureFaults = (stage: Stage, posture: Posture): void => {
     for (const channel of Object.keys(posture)) {
@@ -707,7 +771,9 @@ function recipeFaults(recipe: Recipe, spec: BodySpec): string[] {
     }
     for (const [channel, [min, max]] of ranges) {
       const angle = posture[channel] ?? 0;
-      if (!Number.isFinite(angle) || angle < min || angle > max) faults.push(`stage ${stage.name} asks ${channel} for ${angle} rad, outside its range, ${min} to ${max}`);
+      if (!Number.isFinite(angle) || angle < min || angle > max) {
+        faults.push(`stage ${stage.name} asks ${channel} for ${angle} rad, outside its range, ${min} to ${max}`);
+      }
     }
   };
   for (const stage of stagesOf(recipe)) {
@@ -715,13 +781,20 @@ function recipeFaults(recipe: Recipe, spec: BodySpec): string[] {
     switch (stage.kind) {
       case "pose": {
         postureFaults(stage, stage.posture);
-        if (stage.drive && !(stage.drive.speed > 0 && stage.drive.within > 0 && Number.isFinite(stage.drive.speed) && Number.isFinite(stage.drive.within))) faults.push(`stage ${stage.name} drives at ${stage.drive.speed} rad/s within ${stage.drive.within} s`);
+        const drive = stage.drive;
+        if (drive && !(drive.speed > 0 && drive.within > 0 && Number.isFinite(drive.speed) && Number.isFinite(drive.within))) {
+          faults.push(`stage ${stage.name} drives at ${drive.speed} rad/s within ${drive.within} s`);
+        }
         const { until, pace, press, level, follow } = stage;
         if (follow) {
           if (!(follow.span > 0 && Number.isFinite(follow.span))) faults.push(`stage ${stage.name} follows across ${follow.span} rad`);
           if (!follow.channels.length || !Object.keys(follow.past).length) faults.push(`stage ${stage.name} follows no channels`);
-          for (const channel of [...follow.channels, ...Object.keys(follow.past)]) if (!ranges.has(channel)) faults.push(`stage ${stage.name} follows ${channel}, which ${spec.model} lacks`);
-          for (const angle of Object.values(follow.past)) if (!Number.isFinite(angle)) faults.push(`stage ${stage.name} follows past ${angle} rad`);
+          for (const channel of [...follow.channels, ...Object.keys(follow.past)]) {
+            if (!ranges.has(channel)) faults.push(`stage ${stage.name} follows ${channel}, which ${spec.model} lacks`);
+          }
+          for (const angle of Object.values(follow.past)) {
+            if (!Number.isFinite(angle)) faults.push(`stage ${stage.name} follows past ${angle} rad`);
+          }
         }
         if (until && stage.hold) faults.push(`stage ${stage.name} is both held and ended by a reading`);
         if (until) {
@@ -729,28 +802,40 @@ function recipeFaults(recipe: Recipe, spec: BodySpec): string[] {
           for (const [name, value] of Object.entries({ balls: until.balls, slow: until.slow })) {
             if (value !== undefined && !(value > 0 && Number.isFinite(value))) faults.push(`stage ${stage.name} ends at ${name} ${value}`);
           }
-          if (until.along !== undefined && !(pace && until.along > 0 && until.along <= 1)) faults.push(`stage ${stage.name} ends ${until.along} along a way it has none of`);
+          if (until.along !== undefined && !(pace && until.along > 0 && until.along <= 1)) {
+            faults.push(`stage ${stage.name} ends ${until.along} along a way it has none of`);
+          }
           for (const [channel, angle] of Object.entries(until.past ?? {})) {
             if (!ranges.has(channel)) faults.push(`stage ${stage.name} ends past ${channel}, which ${spec.model} lacks`);
             if (!Number.isFinite(angle)) faults.push(`stage ${stage.name} ends past a nonfinite angle of ${channel}`);
           }
         }
         if (pace) {
-          if (!(pace.rate > 0 && pace.lift > 0 && pace.slow > 0) || ![pace.rate, pace.lift, pace.slow].every(Number.isFinite)) faults.push(`stage ${stage.name} paces at ${pace.rate} within ${pace.lift} m under ${pace.slow} m/s`);
+          if (!(pace.rate > 0 && pace.lift > 0 && pace.slow > 0) || ![pace.rate, pace.lift, pace.slow].every(Number.isFinite)) {
+            faults.push(`stage ${stage.name} paces at ${pace.rate} within ${pace.lift} m under ${pace.slow} m/s`);
+          }
         }
         if (press) {
           if (!(press.above >= 0 && Number.isFinite(press.above))) faults.push(`stage ${stage.name} presses above ${press.above} m`);
           for (const [channel, gain] of Object.entries(press.gains)) {
             if (!Number.isFinite(gain)) faults.push(`stage ${stage.name} presses ${channel} by ${gain}`);
             if (!channel.includes("@")) faults.push(`stage ${stage.name} presses ${channel}, which names no foot's side`);
-            for (const side of SIDES) if (!ranges.has(channel.replace("@", side))) faults.push(`stage ${stage.name} presses ${channel.replace("@", side)}, which ${spec.model} lacks`);
+            for (const side of SIDES) {
+              if (!ranges.has(channel.replace("@", side))) {
+                faults.push(`stage ${stage.name} presses ${channel.replace("@", side)}, which ${spec.model} lacks`);
+              }
+            }
           }
         }
         if (level) {
           for (const [channel, gain] of Object.entries(level.gains)) {
             if (!Number.isFinite(gain)) faults.push(`stage ${stage.name} levels ${channel} by ${gain}`);
             if (!channel.includes("@")) faults.push(`stage ${stage.name} levels ${channel}, which names no side`);
-            for (const side of SIDES) if (!ranges.has(channel.replace("@", side))) faults.push(`stage ${stage.name} levels ${channel.replace("@", side)}, which ${spec.model} lacks`);
+            for (const side of SIDES) {
+              if (!ranges.has(channel.replace("@", side))) {
+                faults.push(`stage ${stage.name} levels ${channel.replace("@", side)}, which ${spec.model} lacks`);
+              }
+            }
           }
         }
         break;
@@ -782,7 +867,9 @@ function recipeFaults(recipe: Recipe, spec: BodySpec): string[] {
             faults.push(`stage ${stage.name} stands ${limb} on its toes, which it does not bear on as a foot`);
           }
         }
-        if (stage.on.some(on => !Number.isFinite(on.share) || on.share < 0)) faults.push(`stage ${stage.name} has a nonfinite or negative bearing share`);
+        if (stage.on.some(on => !Number.isFinite(on.share) || on.share < 0)) {
+          faults.push(`stage ${stage.name} has a nonfinite or negative bearing share`);
+        }
         if (stage.height !== null && !Number.isFinite(stage.height)) faults.push(`stage ${stage.name} has a nonfinite height`);
         if (stage.pitch !== null && !Number.isFinite(stage.pitch)) faults.push(`stage ${stage.name} has a nonfinite pitch`);
         const sum = stage.on.reduce((total, { share }) => total + share, 0);

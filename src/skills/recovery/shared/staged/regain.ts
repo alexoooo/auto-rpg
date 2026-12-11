@@ -12,7 +12,10 @@ import type { BodyControl } from "../../../../core/bodies/body-control.ts";
 
 /** The longest the climb after a rise (`stanceRegain`) may take, s. */
 const REGAIN_LIMIT = 3;
-/** How long the climb after a rise may read the body off its feet (`GroundReading.onFeet`: a knee or the trunk down), s, before it has failed. */
+/**
+ * How long the climb after a rise may read the body off its feet (`GroundReading.onFeet`: a knee or
+ * the trunk down), s, before it has failed.
+ */
 const REGAIN_OFF = .3;
 
 /**
@@ -31,18 +34,23 @@ export function stanceRegain(own: OwnBody, view: BodyView, motor: Carrying<"stan
     /** Begin from where the rise has left the body. */
     begin(g: GroundReading): void {
       state.heading = headingOf(own.muscles.dynamics.root.segment);
-      motor.reset(); motor.stance.read();
+      motor.reset();
+      motor.stance.read();
       let lowest = Infinity;
       for (const end of feet) lowest = Math.min(lowest, motor.stance.reading.ends[end]!.middle.y);
       state.height = g.centre.y - lowest;
-      state.time = 0; state.off = 0; state.reached = 0;
+      state.time = 0;
+      state.off = 0;
+      state.reached = 0;
     },
     step(g: GroundReading, control: BodyControl, dt: number): TechniqueEnd | null {
       state.time += dt;
       state.off = g.onFeet ? 0 : state.off + dt;
       if (state.off > REGAIN_OFF && state.time > .5) return "failed";
       if (state.time > REGAIN_LIMIT) return "timed-out";
-      const w = Math.min(1, state.time / climb), smooth = w * w * (3 - 2 * w), top = supportHeight(view) - STANCE_LOWER;
+      const w = Math.min(1, state.time / climb);
+      const smooth = w * w * (3 - 2 * w);
+      const top = supportHeight(view) - STANCE_LOWER;
       motor.stance.read();
       const stance = { feet, centre: null, height: state.height + (top - state.height) * smooth, heading: state.heading };
       motor.step({ posture, pushes: NO_PUSHES, stance }, control, dt);

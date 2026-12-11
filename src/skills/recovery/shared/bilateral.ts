@@ -19,7 +19,8 @@ function sideEffectors(spec: BodySpec): Readonly<Record<Side, string>> {
   if (sides) return sides;
   const on = (side: Side) => (spec.ends ?? []).find((end) => standsOn(end)
     && (segmentOf(spec, end.segment)!.centreOfMass.value[0] < 0 ? "left" : "right") === side)?.segment;
-  const left = on("left"), right = on("right");
+  const left = on("left");
+  const right = on("right");
   if (!left || !right) throw new Error(`${spec.model} stands on no end on each side`);
   SIDE_EFFECTORS.set(spec, sides = Object.freeze({ left, right }));
   return sides;
@@ -32,7 +33,8 @@ export function bilateralBindings(spec: BodySpec, sides: readonly Side[]): reado
 }
 
 /** A channel's, a segment's or a joint's name on the body's other side: its `.left` and `.right` swapped. */
-export const opposite = (name: string): string => name.replace(/\.(left|right)\b/g, (_, side: string) => side === "left" ? ".right" : ".left");
+export const opposite = (name: string): string =>
+  name.replace(/\.(left|right)\b/g, (_, side: string) => side === "left" ? ".right" : ".left");
 
 /** Anatomical side names swap; the body's one-sided trunk channels change sign. */
 export function mirrorPosture(posture: Readonly<Record<string, number>>): Readonly<Record<string, number>> {
@@ -44,7 +46,8 @@ export function mirrorPosture(posture: Readonly<Record<string, number>>): Readon
  * What makes a technique part over configs `C` (`techniquePart`): its label, stage, edges and mode,
  * its configs' `defaults` and `keys`, the sides it starts from, and its run on a body (`make`).
  */
-type TechniqueFields<C extends { readonly kind: string } & Varied> = Pick<TechniquePart<C>, "label" | "icon" | "edges" | "purpose" | "mode" | "defaults" | "keys"> & {
+type TechniqueFields<C extends { readonly kind: string } & Varied> =
+  Pick<TechniquePart<C>, "label" | "icon" | "edges" | "purpose" | "mode" | "defaults" | "keys"> & {
   readonly asSkill: AsSkill;
   readonly sides: readonly Side[];
   readonly make: (...args: Parameters<TechniquePart<C>["make"]>) => TechniqueRun<Side>;
@@ -57,10 +60,18 @@ type TechniqueFields<C extends { readonly kind: string } & Varied> = Pick<Techni
  * (`varied`), fitted to a body the stance stands on its feet (`soleRefusal`), as a technique's
  * regain and stance do.
  */
-export const techniquePart = <C extends { readonly kind: string } & Varied>({ sides, make, defaults, keys, ...rest }: TechniqueFields<C>): TechniquePart<C> => {
+export const techniquePart = <C extends { readonly kind: string } & Varied>(
+  { sides, make, defaults, keys, ...rest }: TechniqueFields<C>,
+): TechniquePart<C> => {
   const kind = defaults.kind;
   const supported = (start: string): start is Side => sides.some(side => side === start);
-  const held = varied({ skill: kind, label: rest.label.toLowerCase(), variations: { [kind]: make }, of: (own, _view, _clock, _fitted, config) => [own.spec, config], fits: [soleRefusal] });
+  const held = varied({
+    skill: kind,
+    label: rest.label.toLowerCase(),
+    variations: { [kind]: make },
+    of: (own, _view, _clock, _fitted, config) => [own.spec, config],
+    fits: [soleRefusal],
+  });
   const made: TechniquePart<C> = { moving: false, starts: sides, bindings: (spec: BodySpec) => bilateralBindings(spec, sides), ...rest,
     role: "technique", defaults: Object.freeze(defaults), keys: Object.freeze(keys), fields: [], slots: [],
     fits: held.fits, faults: () => [], variations: held.variations,
@@ -69,7 +80,10 @@ export const techniquePart = <C extends { readonly kind: string } & Varied>({ si
       return { state: run.state, get phase() { return run.phase; }, get stage() { return run.stage; }, get yields() { return run.yields; },
         admits: (reading, start) => supported(start) && run.admits(reading, start),
         reached: (reading, to) => run.reached(reading, to),
-        begin(start) { if (!supported(start)) throw new Error(`invalid start ${start} for ${kind}`); run.begin(start); },
+        begin(start) {
+          if (!supported(start)) throw new Error(`invalid start ${start} for ${kind}`);
+          run.begin(start);
+        },
         step: (reading, senses, control, dt) => run.step(reading, senses, control, dt), end: (why) => run.end(why),
         ...(run.forget ? { forget: () => run.forget!() } : {}),
       };
@@ -78,5 +92,8 @@ export const techniquePart = <C extends { readonly kind: string } & Varied>({ si
 };
 
 /** A technique part of `kind` with no settings of its own (`techniquePart`). */
-export const technique = <K extends string>(kind: K, part: Omit<TechniqueFields<{ readonly kind: K } & Varied>, "defaults" | "keys">): TechniquePart<{ readonly kind: K } & Varied> =>
+export const technique = <K extends string>(
+  kind: K,
+  part: Omit<TechniqueFields<{ readonly kind: K } & Varied>, "defaults" | "keys">,
+): TechniquePart<{ readonly kind: K } & Varied> =>
   techniquePart<{ readonly kind: K } & Varied>({ ...part, defaults: { kind }, keys: { kind: true, variation: true } });

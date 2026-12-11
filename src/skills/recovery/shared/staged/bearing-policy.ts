@@ -12,4 +12,7 @@ const DEFAULT: BearingPolicy = deepFreeze(Object.fromEntries(SIDES.flatMap((side
 const EMPTY: readonly string[] = Object.freeze([]);
 
 /** The staged task's selected channels for an end, overridden by its recipe where supplied. */
-export const takesOf = (end: EndLimb | ProppedLimb, policy?: BearingPolicy): readonly string[] => policy?.[end.name] ?? DEFAULT[end.name] ?? EMPTY;
+export const takesOf = (
+  end: EndLimb | ProppedLimb,
+  policy?: BearingPolicy,
+): readonly string[] => policy?.[end.name] ?? DEFAULT[end.name] ?? EMPTY;

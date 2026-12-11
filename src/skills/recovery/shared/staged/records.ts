@@ -5,13 +5,17 @@ import type { SkillRecords } from "../../../framework/records.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { heldIn, loadoutKey } from "../../../../core/bodies/items/held.ts";
-import type { stagedRise } from "./staged.ts";
+import type { StagedRise } from "./staged.ts";
 import { RISE, rollOver, type BearStage, type PoseStage, type Posture, type Recipe, type RollPoses, type Stage } from "./stages.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 
 /** How one of the recipe's stages is played: its time scaled, pose and joint coordination, and a bearing stage's completion. */
-interface StageTiming { readonly scale: number; readonly posture?: Posture; readonly progress?: NonNullable<BearStage["progress"]>;
-  readonly follow?: PoseStage["follow"] }
+interface StageTiming {
+  readonly scale: number;
+  readonly posture?: Posture;
+  readonly progress?: NonNullable<BearStage["progress"]>;
+  readonly follow?: PoseStage["follow"]
+}
 /** Stages' settings by name, a roll's stages as `roll <name>`. */
 type StageTimings = Readonly<Record<string, StageTiming>>;
 /**
@@ -62,19 +66,24 @@ export const SIT_BACK_BODIES: readonly string[] = deepFreeze(sitBackMeta.bodies)
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
-const validRoll = (roll: unknown): boolean => isObject(roll) && ["wind", "swing", "over", "flat"].every(key => isObject(roll[key]) && Object.values(roll[key] as object).every(finite));
-const validTimings = (stages: unknown): boolean => isObject(stages) && Object.values(stages).every((timing) => isObject(timing) && finite(timing.scale) && timing.scale > 0
+const validRoll = (roll: unknown): boolean => isObject(roll)
+  && ["wind", "swing", "over", "flat"].every(key => isObject(roll[key]) && Object.values(roll[key] as object).every(finite));
+const validTimings = (stages: unknown): boolean => isObject(stages) && Object.values(stages).every((timing) => isObject(timing)
+  && finite(timing.scale) && timing.scale > 0
   && (timing.posture === undefined || isObject(timing.posture) && Object.values(timing.posture).every(finite))
   && (timing.follow === undefined || isObject(timing.follow) && Array.isArray(timing.follow.channels) && timing.follow.channels.length > 0
-    && timing.follow.channels.every(name => typeof name === "string") && isObject(timing.follow.past) && Object.keys(timing.follow.past).length > 0
+    && timing.follow.channels.every(name => typeof name === "string") && isObject(timing.follow.past)
+    && Object.keys(timing.follow.past).length > 0
     && Object.values(timing.follow.past).every(finite) && finite(timing.follow.span) && timing.follow.span > 0)
-  && (timing.progress === undefined || isObject(timing.progress) && Object.entries(timing.progress).every(([key, value]) => ["speed", "near", "turn"].includes(key) && finite(value) && value > 0)));
+  && (timing.progress === undefined || isObject(timing.progress)
+    && Object.entries(timing.progress).every(([key, value]) => ["speed", "near", "turn"].includes(key) && finite(value) && value > 0)));
 
 /** Whether `settings` are step up's whole and valid: its settling, climb and stage timings, a side to roll over where named. */
 export const validStepUp = (settings: unknown): boolean => isObject(settings) && isObject(settings.settle)
   && finite(settings.settle.speed) && settings.settle.speed > 0 && finite(settings.settle.seconds) && settings.settle.seconds >= 0
   && finite(settings.climb) && settings.climb > 0 && validTimings(settings.stages)
-  && (settings.rest === undefined || isObject(settings.rest) && finite(settings.rest.seconds) && settings.rest.seconds > 0 && finite(settings.rest.widen) && settings.rest.widen > 0)
+  && (settings.rest === undefined || isObject(settings.rest)
+    && finite(settings.rest.seconds) && settings.rest.seconds > 0 && finite(settings.rest.widen) && settings.rest.widen > 0)
   && (settings.roll === undefined || validRoll(settings.roll))
   && (settings.over === undefined || settings.over === "left" || settings.over === "right")
   && (settings.sideSwing === undefined || settings.sideSwing === "momentum")
@@ -85,7 +94,8 @@ export const validStepUp = (settings: unknown): boolean => isObject(settings) &&
 const SIT_BACK_STAGES: readonly string[] = Object.freeze(["plant", "sit back", "up"]);
 
 /** Whether `settings` are the sit-back's whole and valid: timings of its own stages and no others. */
-export const validSitBack = (settings: unknown): boolean => isObject(settings) && Object.keys(settings).join() === "stages" && validTimings(settings.stages)
+export const validSitBack = (settings: unknown): boolean => isObject(settings)
+  && Object.keys(settings).join() === "stages" && validTimings(settings.stages)
   && Object.keys(settings.stages as object).every((name) => SIT_BACK_STAGES.includes(name));
 
 /** Each spec's tuning, made once: equipped bodies may read different settings from the same body's record. */
@@ -95,7 +105,8 @@ const byBody = new WeakMap<BodySpec, StepUpTuning>();
 function composed(spec: BodySpec, record: StepUpTuning | undefined, sitBack: SitBackTuning | undefined): StepUpTuning {
   if (!record) throw new Error(`the step-up has no record for ${spec.model}`);
   const { loadouts, ...own } = record;
-  const left = heldIn(spec, "left"), right = heldIn(spec, "right");
+  const left = heldIn(spec, "left");
+  const right = heldIn(spec, "right");
   const loaded = left === null || right === null ? undefined : loadouts?.[loadoutKey({ left, right })];
   return deepFreeze({ ...own, ...loaded, stages: { ...own.stages, ...sitBack?.stages, ...loaded?.stages } });
 }
@@ -116,7 +127,10 @@ export function stepUpTuning(spec: BodySpec): StepUpTuning {
  * step-up record and `sitBack` in place of its sit-back record, each where given, as a search plays
  * it (a staged technique's `tuning`).
  */
-export function stepUpTuningWith(spec: BodySpec, { stepUp, sitBack }: { readonly stepUp?: StepUpTuning; readonly sitBack?: SitBackTuning }): StepUpTuning {
+export function stepUpTuningWith(
+  spec: BodySpec,
+  { stepUp, sitBack }: { readonly stepUp?: StepUpTuning; readonly sitBack?: SitBackTuning },
+): StepUpTuning {
   const key = spec.model;
   return composed(spec, stepUp ?? dataOf("step-up")[key]?.settings, sitBack ?? dataOf("sit-back")[key]?.settings);
 }
@@ -138,8 +152,14 @@ function tunedRecipe(tuning: StepUpTuning, base: Recipe): Recipe {
     const timing = tuning.stages[`${prefix}${stage.name}`];
     if (!timing) return stage;
     const posture = timing.posture ? { ...(stage.posture === "reference" ? {} : stage.posture), ...timing.posture } : stage.posture;
-    return stage.kind === "bear" ? { ...stage, posture, seconds: stage.seconds * timing.scale, ...(timing.progress ? { progress: timing.progress } : {}) }
-      : { ...stage, posture: posture as Posture, seconds: stage.seconds * timing.scale, ...(timing.follow ? { follow: timing.follow } : {}) };
+    return stage.kind === "bear"
+      ? { ...stage, posture, seconds: stage.seconds * timing.scale, ...(timing.progress ? { progress: timing.progress } : {}) }
+      : {
+        ...stage,
+        posture: posture as Posture,
+        seconds: stage.seconds * timing.scale,
+        ...(timing.follow ? { follow: timing.follow } : {}),
+      };
   };
   const sideRoll = (side: Side) => {
     const stages = base.roll[side].length && (tuning.roll || tuning.sideSwing)
@@ -147,11 +167,21 @@ function tunedRecipe(tuning: StepUpTuning, base: Recipe): Recipe {
     const time = timed("roll ");
     return stages.map(stage => time(tuning.sideSwing && stage.name === "swing" ? { ...stage, coast: true as const } : stage));
   };
-  return deepFreeze({ ...base, ...(tuning.heldSupport ? { heldSupport: tuning.heldSupport } : {}), progress: { settleSpeed: tuning.settle.speed, settleSeconds: tuning.settle.seconds,
-    ...(tuning.rest ? { restSeconds: tuning.rest.seconds, restWiden: tuning.rest.widen } : {}) },
-    roll: { back: (tuning.over || tuning.roll ? rollOver(rollSide(tuning), tuning.roll) : base.roll.back).map(timed("roll ")),
-      left: sideRoll("left"), right: sideRoll("right") },
-    rise: base.rise.map(timed("")) });
+  return deepFreeze({
+    ...base,
+    ...(tuning.heldSupport ? { heldSupport: tuning.heldSupport } : {}),
+    progress: {
+      settleSpeed: tuning.settle.speed,
+      settleSeconds: tuning.settle.seconds,
+      ...(tuning.rest ? { restSeconds: tuning.rest.seconds, restWiden: tuning.rest.widen } : {}),
+    },
+    roll: {
+      back: (tuning.over || tuning.roll ? rollOver(rollSide(tuning), tuning.roll) : base.roll.back).map(timed("roll ")),
+      left: sideRoll("left"),
+      right: sideRoll("right"),
+    },
+    rise: base.rise.map(timed("")),
+  });
 }
 
 /** The longest a whole attempt may take, s. */
@@ -160,4 +190,4 @@ export const LIMIT = 16;
 export const LOW = .5;
 
 /** A rise a part of the staged route plays (`stagedRise`). */
-export type StepUpRise = ReturnType<typeof stagedRise>;
+export type StepUpRise = StagedRise;

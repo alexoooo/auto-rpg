@@ -1,5 +1,5 @@
 import { deepFreeze } from "../../../../core/state.ts";
-import { poseDrive } from "../../shared/technique.ts";
+import type { PoseDrive } from "../../shared/technique.ts";
 import type { MuscleCommand } from "../../../../core/bodies/muscle/driver.ts";
 
 /** Protective flexion keeps the chin tucked and the forearms before the face while falling. */
@@ -11,4 +11,4 @@ const BRACE = deepFreeze({ "cervical flexion": .3, "shoulder.left flexion": .8, 
 const BRACING = deepFreeze({ within: .3, top: 2, activation: .4 });
 
 /** Drive the brace (`BRACE`, `BRACING`) with `drive` (`poseDrive`). */
-export const brace = (drive: ReturnType<typeof poseDrive>, command: MuscleCommand): void => drive(command, BRACE, BRACING);
+export const brace = (drive: PoseDrive, command: MuscleCommand): void => drive(command, BRACE, BRACING);

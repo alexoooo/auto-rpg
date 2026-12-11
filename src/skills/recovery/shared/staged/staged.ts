@@ -16,7 +16,17 @@ import { spinBetweenToRef, turnAboutToRef } from "../../../../core/math/turn.ts"
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import type { Senses } from "../../../../core/bodies/senses.ts";
 import { riseLimbs } from "./limbs.ts";
-import { RISE, stageFaults, stagesOf, unknownStage, type BearStage, type PoseStage, type Recipe, type Stage, type Until } from "./stages.ts";
+import {
+  RISE,
+  stageFaults,
+  stagesOf,
+  unknownStage,
+  type BearStage,
+  type PoseStage,
+  type Recipe,
+  type Stage,
+  type Until,
+} from "./stages.ts";
 import type { ReadSegment } from "../../../../core/bodies/read-body.ts";
 import { rollCoast } from "./roll-coast.ts";
 import { POSE_DRIVING } from "../technique.ts";
@@ -26,7 +36,8 @@ import { SIDES } from "../../../../core/bodies/bilateral.ts";
  * Lying still: the centre of mass under `SLOW`, m/s, for `STILL_SECONDS`. The centre of mass, not
  * the segments, since a limp hand can turn for as long as it is watched.
  */
-const SLOW = 0.1, STILL_SECONDS = 0.5;
+const SLOW = 0.1;
+const STILL_SECONDS = 0.5;
 /**
  * How near its aim the centre of mass is, m, for a bearing stage to be done, once it is slower
  * than `SLOW`.
@@ -59,7 +70,13 @@ interface RiseTables {
    * For a bearing stage, by the recipe's limb: whether it bears, and its share; and whether the
    * stage leaves it. `keeps`: it leaves none.
    */
-  readonly bearsOf: ReadonlyMap<BearStage, { readonly on: readonly boolean[]; readonly share: readonly number[]; readonly leaves: readonly boolean[]; readonly toes: readonly boolean[]; readonly keeps: boolean }>;
+  readonly bearsOf: ReadonlyMap<BearStage, {
+    readonly on: readonly boolean[];
+    readonly share: readonly number[];
+    readonly leaves: readonly boolean[];
+    readonly toes: readonly boolean[];
+    readonly keeps: boolean;
+  }>;
   /** Each foot's ball: the middle of its sole's front edge with its toes bent (`FootState.fits`), in the foot's own frame. */
   readonly balls: readonly Vector3[];
   /** For a pose stage ended by its channels' angles, each one's index and angle as the muscles read it. */
@@ -68,7 +85,10 @@ interface RiseTables {
   readonly pressOf: ReadonlyMap<PoseStage, readonly (readonly { readonly index: number; readonly gain: number }[])[]>;
   /** For a pose stage that levels, the left side's channels then the right's, and how hard each, rad. */
   readonly levelOf: ReadonlyMap<PoseStage, readonly (readonly { readonly index: number; readonly gain: number }[])[]>;
-  readonly followOf: ReadonlyMap<PoseStage, { readonly channels: readonly number[]; readonly leads: readonly { readonly index: number; readonly angle: number }[] }>;
+  readonly followOf: ReadonlyMap<PoseStage, {
+    readonly channels: readonly number[];
+    readonly leads: readonly { readonly index: number; readonly angle: number }[];
+  }>;
 }
 
 /** Each recipe's tables for each spec (`riseTables`): recipes and specs are data, so every body of a spec shares them. */
@@ -86,34 +106,56 @@ function riseTables(recipe: Recipe, spec: BodySpec, channels: MuscleReading["cha
 function readTables(recipe: Recipe, spec: BodySpec, channels: MuscleReading["channels"], feet: readonly FootState[]): RiseTables {
   const ends = spec.ends ?? [];
   const goalsOf = new Map<Stage, Float64Array>();
-  const bearsOf = new Map<BearStage, { readonly on: readonly boolean[]; readonly share: readonly number[]; readonly leaves: readonly boolean[]; readonly toes: readonly boolean[]; readonly keeps: boolean }>();
-  const balls = feet.map((foot) => { const { sole, ahead } = foot.fits.bent; return sole[ahead[0]!]!.add(sole[ahead[1]!]!).scaleInPlace(0.5); });
+  const bearsOf = new Map<BearStage, {
+    readonly on: readonly boolean[];
+    readonly share: readonly number[];
+    readonly leaves: readonly boolean[];
+    readonly toes: readonly boolean[];
+    readonly keeps: boolean;
+  }>();
+  const balls = feet.map((foot) => {
+    const { sole, ahead } = foot.fits.bent;
+    return sole[ahead[0]!]!.add(sole[ahead[1]!]!).scaleInPlace(0.5);
+  });
   /** A channel's index by name. */
   const channelOf = (name: string): number => channels.findIndex((channel) => channel.name === name);
   const pastOf = new Map<PoseStage, readonly { readonly index: number; readonly angle: number }[]>();
   const pressOf = new Map<PoseStage, readonly (readonly { readonly index: number; readonly gain: number }[])[]>();
   const levelOf = new Map<PoseStage, readonly (readonly { readonly index: number; readonly gain: number }[])[]>();
-  const followOf = new Map<PoseStage, { readonly channels: readonly number[]; readonly leads: readonly { readonly index: number; readonly angle: number }[] }>();
+  const followOf = new Map<PoseStage, {
+    readonly channels: readonly number[];
+    readonly leads: readonly { readonly index: number; readonly angle: number }[];
+  }>();
   for (const stage of stagesOf(recipe)) {
     if (stage.kind === "pose" && stage.follow) followOf.set(stage, {
       channels: stage.follow.channels.map(channelOf),
-      leads: Object.entries(stage.follow.past).map(([name, angle]) => { const index = channelOf(name); return { index, angle: angle - channels[index]!.dof.spec.bind.value }; }),
+      leads: Object.entries(stage.follow.past).map(([name, angle]) => {
+        const index = channelOf(name);
+        return { index, angle: angle - channels[index]!.dof.spec.bind.value };
+      }),
     });
     if (stage.kind === "pose" && stage.until?.past) {
-      pastOf.set(stage, Object.entries(stage.until.past).map(([name, angle]) => { const index = channelOf(name); return { index, angle: angle - channels[index]!.dof.spec.bind.value }; }));
+      pastOf.set(stage, Object.entries(stage.until.past).map(([name, angle]) => {
+        const index = channelOf(name);
+        return { index, angle: angle - channels[index]!.dof.spec.bind.value };
+      }));
     }
     if (stage.kind === "pose" && stage.press) {
       const gains = stage.press.gains;
-      pressOf.set(stage, feet.map((foot) => Object.entries(gains).map(([name, gain]) => ({ index: channelOf(name.replace("@", foot.side)), gain }))));
+      pressOf.set(stage, feet.map((foot) =>
+        Object.entries(gains).map(([name, gain]) => ({ index: channelOf(name.replace("@", foot.side)), gain }))));
     }
     if (stage.kind === "pose" && stage.level) {
       const gains = stage.level.gains;
-      levelOf.set(stage, SIDES.map((side) => Object.entries(gains).map(([name, gain]) => ({ index: channelOf(name.replace("@", side)), gain }))));
+      levelOf.set(stage, SIDES.map((side) =>
+        Object.entries(gains).map(([name, gain]) => ({ index: channelOf(name.replace("@", side)), gain }))));
     }
     const posture = stage.posture;
-    goalsOf.set(stage, Float64Array.from(channels, (channel) => (posture === "reference" ? 0 : (posture[channel.name] ?? 0) - channel.dof.spec.bind.value)));
+    goalsOf.set(stage, Float64Array.from(channels, (channel) =>
+      (posture === "reference" ? 0 : (posture[channel.name] ?? 0) - channel.dof.spec.bind.value)));
     if (stage.kind !== "bear") continue;
-    const shares = ends.map((limb) => stage.on.find((on) => on.limb === limb.name)), leaves = ends.map((limb) => stage.leave.includes(limb.name));
+    const shares = ends.map((limb) => stage.on.find((on) => on.limb === limb.name));
+    const leaves = ends.map((limb) => stage.leave.includes(limb.name));
     bearsOf.set(stage, { on: shares.map((share) => share !== undefined), share: shares.map((share) => share?.share ?? 0), leaves,
       toes: ends.map((limb) => stage.toes?.includes(limb.name) ?? false), keeps: stage.leave.length === 0 });
   }
@@ -149,8 +191,14 @@ function readTables(recipe: Recipe, spec: BodySpec, channels: MuscleReading["cha
  * purpose is not taken from it. What only a rise needs it reads itself: how it lies, the ground's
  * level, and where its limbs are.
  */
-export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE): {
-  readonly state: { readonly phase: "idle" | "settle" | "roll" | "rise"; readonly tries: number; readonly lie: Lie; readonly stage: number; readonly time: number };
+export interface StagedRise {
+  readonly state: {
+    readonly phase: "idle" | "settle" | "roll" | "rise";
+    readonly tries: number;
+    readonly lie: Lie;
+    readonly stage: number;
+    readonly time: number;
+  };
   wants(): boolean;
   begin(): void;
   end(): void;
@@ -159,16 +207,29 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   beginRising(): void;
   /** Play the roll of the lie the body is in now, the body as it is, then lie slack and read again; on its front, the rise. */
   beginRolling(): void;
-} {
+}
+
+/** **A staged rise** of `recipe` for the body `own` (`StagedRise`). */
+export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE): StagedRise {
   const faults = stageFaults(recipe, own.spec);
   if (faults.length > 0) throw new Error(`${own.spec.model} cannot play this rise: ${faults.join("; ")}`);
-  const speed = recipe.progress?.speed ?? SLOW, near = recipe.progress?.near ?? NEAR, turnTolerance = recipe.progress?.turn ?? TURNED;
-  const settleSpeed = recipe.progress?.settleSpeed ?? SLOW, settleSeconds = recipe.progress?.settleSeconds ?? STILL_SECONDS;
-  const restSeconds = recipe.progress?.restSeconds ?? null, restWiden = recipe.progress?.restWiden ?? 1;
-  const muscles = own.muscles, root = muscles.dynamics.root.segment, count = muscles.channels.length;
-  const upright = uprightness(own.built), made = riseLimbs(own, recipe);
-  const feet = footStatesOf(own.built), footSegments: ReadonlySet<ReadSegment> = new Set(feet.map((foot) => foot.segment)), soles = new Vector3();
-  const lying = { turn: new Quaternion(), way: new Vector3() }, belly = bellyOf(own.spec);
+  const speed = recipe.progress?.speed ?? SLOW;
+  const near = recipe.progress?.near ?? NEAR;
+  const turnTolerance = recipe.progress?.turn ?? TURNED;
+  const settleSpeed = recipe.progress?.settleSpeed ?? SLOW;
+  const settleSeconds = recipe.progress?.settleSeconds ?? STILL_SECONDS;
+  const restSeconds = recipe.progress?.restSeconds ?? null;
+  const restWiden = recipe.progress?.restWiden ?? 1;
+  const muscles = own.muscles;
+  const root = muscles.dynamics.root.segment;
+  const count = muscles.channels.length;
+  const upright = uprightness(own.built);
+  const made = riseLimbs(own, recipe);
+  const feet = footStatesOf(own.built);
+  const footSegments: ReadonlySet<ReadSegment> = new Set(feet.map((foot) => foot.segment));
+  const soles = new Vector3();
+  const lying = { turn: new Quaternion(), way: new Vector3() };
+  const belly = bellyOf(own.spec);
   const coasts = rollCoast();
   /**
    * Whether the body stands on its feet alone: every other segment more than `DOWN` over the
@@ -177,13 +238,16 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   const onFeet = (): boolean => {
     if (upright.clearance(footSegments) <= DOWN) return false;
     readSupport(feet, feet, soles);
-    const c = view.stance.centre, [x, z] = withinSupport(feet, c.x, c.z, 0);
+    const c = view.stance.centre;
+    const [x, z] = withinSupport(feet, c.x, c.z, 0);
     return x === c.x && z === c.z;
   };
   /** Whether the body is down and not on its feet alone. */
   const fallen = (): boolean => view.down && !onFeet();
   /** Every segment but the trunk's: the trunk's clearance is the ground's gap under the rest of the body's complement. */
-  const notTrunk: ReadonlySet<ReadSegment> = new Set([...own.built.segments.entries()].filter(([name]) => !recipe.trunk.includes(name)).map(([, segment]) => segment));
+  const notTrunk: ReadonlySet<ReadSegment> = new Set([...own.built.segments.entries()]
+    .filter(([name]) => !recipe.trunk.includes(name))
+    .map(([, segment]) => segment));
   /** The rise's first bearing stage: before it the pose stages carry the body up from lying, and the trunk is not yet raised. */
   const borne = recipe.rise.findIndex((stage) => stage.kind === "bear");
   const { goalsOf, bearsOf, balls, pastOf, pressOf, levelOf, followOf } = riseTables(recipe, own.spec, muscles.channels, feet);
@@ -192,9 +256,15 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     /** What it is doing: nothing (the body is not its own, or its rise is over), lying slack, rolling, or rising. */
     phase: "idle" as "idle" | "settle" | "roll" | "rise",
     lie: "front" as Lie,
-    /** The stage under way, in the roll or the rise; the time in it, s; how long it has lain still, s; how long a bearing stage's body has rested short of its aims, s. */
+    /**
+     * The stage under way, in the roll or the rise; the time in it, s; how long it has lain still,
+     * s; how long a bearing stage's body has rested short of its aims, s.
+     */
     stage: 0, time: 0, still: 0, rested: 0,
-    /** A pose stage's reading held toward its end, s; a paced one's way along, of 1, and whether pacing or following has read its entry posture, `from`. */
+    /**
+     * A pose stage's reading held toward its end, s; a paced one's way along, of 1, and whether
+     * pacing or following has read its entry posture, `from`.
+     */
     reached: 0, along: 0, paced: false, from: new Float64Array(count),
     /** How many attempts this fall has had, and the furthest stage of the rise any reached, -1 for none. */
     tries: 0, furthest: -1,
@@ -223,8 +293,14 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
       shortfall: { force: new Vector3(), moment: new Vector3() },
     },
   };
-  const solve = makeBearing(own.assist, made.limbs, { root: state.bear.aim.root, helped: state.bear.helped, held: state.bear.held, shortfall: state.bear.shortfall }, { effort: true });
-  const patches = made.limbs.map(() => patchSupport()), supports: { readonly corners: readonly Vector3[] }[] = [];
+  const solve = makeBearing(
+    own.assist,
+    made.limbs,
+    { root: state.bear.aim.root, helped: state.bear.helped, held: state.bear.held, shortfall: state.bear.shortfall },
+    { effort: true },
+  );
+  const patches = made.limbs.map(() => patchSupport());
+  const supports: { readonly corners: readonly Vector3[] }[] = [];
   /** What a bearing step works in: each written by the step before it reads it. */
   const work = {
     place: new Vector3(), target: new Vector3(), across: new Vector3(), spin: new Vector3(), rootSpin: new Vector3(),
@@ -266,7 +342,10 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     state.raised = false;
   };
   /** The stages the phase plays. */
-  const playing = (phase: "roll" | "rise"): readonly Stage[] => (phase === "rise" ? recipe.rise : state.lie === "front" ? [] : recipe.roll[state.lie]);
+  const playing = (phase: "roll" | "rise"): readonly Stage[] => {
+    if (phase === "rise") return recipe.rise;
+    return state.lie === "front" ? [] : recipe.roll[state.lie];
+  };
   /** Begin stage `index` of `phase`, or what follows its last: after a roll it lies slack and reads again, after the rise it is done. */
   const enter = (phase: "roll" | "rise", index: number): void => {
     if (index >= playing(phase).length) {
@@ -292,12 +371,17 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     if (phase === "rise" && index > state.furthest) state.furthest = index;
   };
   const pose = (stage: PoseStage, control: BodyControl, dt: number): void => {
-    const top = stage.drive?.speed ?? POSE_DRIVING.top, within = stage.drive?.within ?? POSE_DRIVING.within, { pace, press, level, follow } = stage;
+    const top = stage.drive?.speed ?? POSE_DRIVING.top;
+    const within = stage.drive?.within ?? POSE_DRIVING.within;
+    const { pace, press, level, follow } = stage;
     let goals = goalsOf.get(stage)!;
     if (pace || press || level || follow) {
       const asked = work.goals;
       asked.set(goals);
-      if ((pace || follow) && !state.paced) { for (let i = 0; i < count; i++) state.from[i] = muscles.angle(i); state.paced = true; }
+      if ((pace || follow) && !state.paced) {
+        for (let i = 0; i < count; i++) state.from[i] = muscles.angle(i);
+        state.paced = true;
+      }
       if (pace) {
         // The way on from the posture it began in, while the balls are down and the body slow.
         const v = view.stance.velocity;
@@ -327,7 +411,10 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
           for (const { index, gain } of gains) asked[index] += gain * down;
         });
       }
-      for (let i = 0; i < count; i++) { const dof = muscles.channels[i]!.dof.spec; asked[i] = Math.max(dof.min.value, Math.min(dof.max.value, asked[i]!)); }
+      for (let i = 0; i < count; i++) {
+        const dof = muscles.channels[i]!.dof.spec;
+        asked[i] = Math.max(dof.min.value, Math.min(dof.max.value, asked[i]!));
+      }
       goals = asked;
     }
     for (let i = 0; i < goals.length; i++) {
@@ -352,28 +439,41 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   /** Whether pose `stage` is held past its time: its body not yet turned onto its side by the hold's turn, within the hold's time. */
   const held = (stage: PoseStage, dt: number): boolean => {
     if (!stage.hold || !stage.over || state.time + dt / 2 >= stage.seconds * stage.hold.most) return false;
-    const away = lying.way.set(stage.over === "right" ? -1 : 1, 0, 0).applyRotationQuaternionToRef(turnOfToRef(root, lying.turn), lying.way);
+    const away = lying.way.set(stage.over === "right" ? -1 : 1, 0, 0)
+      .applyRotationQuaternionToRef(turnOfToRef(root, lying.turn), lying.way);
     return away.y < stage.hold.turned;
   };
-  /** A step of `stage`; whether its limbs are down, those it leaves let go, the centre of mass at its aim and slow, and the pelvis turned to its. */
+  /**
+   * A step of `stage`; whether its limbs are down, those it leaves let go, the centre of mass at
+   * its aim and slow, and the pelvis turned to its.
+   */
   const bear = (stage: BearStage, control: BodyControl, dt: number): boolean => {
-    const { aim } = state.bear, { place, target, across, spin, rootSpin, turn, yaw, pitch, moved } = work;
-    const seconds = stage.seconds, n = 1 / seconds;
-    const goals = goalsOf.get(stage)!, { on, share, leaves, toes, keeps } = bearsOf.get(stage)!;
-    const ground = upright.lowest(), standing = upright.standing;
+    const { aim } = state.bear;
+    const { place, target, across, spin, rootSpin, turn, yaw, pitch, moved } = work;
+    const seconds = stage.seconds;
+    const n = 1 / seconds;
+    const goals = goalsOf.get(stage)!;
+    const { on, share, leaves, toes, keeps } = bearsOf.get(stage)!;
+    const ground = upright.lowest();
+    const standing = upright.standing;
     const heading = headingOf(root);
     turnAboutToRef(Vector3.UpReadOnly, heading, yaw);
     // The limbs: those the stage names bear where they are once they are down, and are the
     // servo's until then; the place is the middle of where the body is held over those that
     // bear, by their shares, and with none down, where the centre of mass is.
-    const c = view.stance.centre, v = view.stance.velocity;
+    const c = view.stance.centre;
+    const v = view.stance.velocity;
     made.read({ ground, overProp: stage.overProp, toes, centre: c });
     const bearing = { goal: goals, rate: n, ground, transfer: !keeps, dt };
     place.setAll(0);
-    let borne = 0, down = true;
+    let borne = 0;
+    let down = true;
     made.over.forEach((over, l) => {
       if (!on[l]) return;
-      if (!made.bear(l, share[l]!, bearing)) { down = false; return; }
+      if (!made.bear(l, share[l]!, bearing)) {
+        down = false;
+        return;
+      }
       place.addInPlaceFromFloats(share[l]! * over.x, 0, share[l]! * over.z);
       borne += share[l]!;
     });
@@ -384,7 +484,9 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     // are the servo's.
     let supporting = 0;
     for (let l = 0; l < made.limbs.length; l++) if (on[l] && made.limbs[l]!.task.bearing) {
-      const patch = patches[l]!; patch.read(made.limbs[l]!.work.patch!); supports[supporting++] = patch;
+      const patch = patches[l]!;
+      patch.read(made.limbs[l]!.work.patch!);
+      supports[supporting++] = patch;
     }
     supports.length = supporting;
     if (!state.lifted && down && borne > 0) {
@@ -425,11 +527,15 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     limbMotion(solve, asked, moved);
     servoSolve(muscles, control.muscles, asked, carried, moved);
     bearLimbs(solve, muscles, control, asked, lever, true);
-    const dx = place.x - c.x, dy = target.y - c.y, dz = place.z - c.z;
+    const dx = place.x - c.x;
+    const dy = target.y - c.y;
+    const dz = place.z - c.z;
     // `spin` closes the pelvis's turn in the stage's time constant: the turn left is the two's product.
     const tolerance = stage.progress?.turn ?? turnTolerance;
-    const turnLeft = (spin.x * spin.x + spin.y * spin.y + spin.z * spin.z) * seconds * seconds, apart = dx * dx + dy * dy + dz * dz;
-    const slow = stage.progress?.speed ?? speed, close = stage.progress?.near ?? near;
+    const turnLeft = (spin.x * spin.x + spin.y * spin.y + spin.z * spin.z) * seconds * seconds;
+    const apart = dx * dx + dy * dy + dz * dz;
+    const slow = stage.progress?.speed ?? speed;
+    const close = stage.progress?.near ?? near;
     const borneAndSlow = down && (keeps || state.lifted) && v.x * v.x + v.y * v.y + v.z * v.z < slow * slow;
     if (restSeconds === null) return borneAndSlow && turnLeft < tolerance * tolerance && apart < close * close;
     // At rest short of its aims: within the tolerances widened at rest, slow, for the recipe's time.
@@ -440,7 +546,9 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
 
   /** The rise from its first stage, as one attempt. */
   function rising(): void {
-    state.tries = 1; state.furthest = -1; state.raised = false;
+    state.tries = 1;
+    state.furthest = -1;
+    state.raised = false;
     enter("rise", 0);
   }
 
@@ -456,7 +564,9 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     beginRising: rising,
     beginRolling() {
       state.lie = lieOf(root, belly, lying);
-      state.tries = 1; state.furthest = -1; state.raised = false;
+      state.tries = 1;
+      state.furthest = -1;
+      state.raised = false;
       enter(state.lie === "front" ? "rise" : "roll", 0);
     },
     end() { state.phase = "idle"; },
@@ -481,8 +591,12 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
         case "rise": {
           // A body rolled from its back onto the side its roll does not go over goes on over that side.
           if (state.phase === "roll" && state.lie === "back") {
-            const over = recipe.roll.back[state.stage]!.over, now = lieOf(root, belly, lying);
-            if (over && (now === "left" || now === "right") && now !== over && recipe.roll[now].length > 0) { state.lie = now; enter("roll", 0); }
+            const over = recipe.roll.back[state.stage]!.over;
+            const now = lieOf(root, belly, lying);
+            if (over && (now === "left" || now === "right") && now !== over && recipe.roll[now].length > 0) {
+              state.lie = now;
+              enter("roll", 0);
+            }
           }
           const stage = playing(state.phase)[state.stage]!;
           if (state.phase === "rise") {

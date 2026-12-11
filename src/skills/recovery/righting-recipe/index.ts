@@ -19,8 +19,14 @@ declare module "../../../core/data/store.ts" {
   }
 }
 
-/** **Righting by recipe**'s config: its kind, and an experiment's research `tuning`, a whole recipe in place of its body's, which a link does not carry. */
-interface RecipeConfig extends Varied { readonly kind: "righting-recipe"; readonly tuning?: Partial<RightingRecipe> }
+/**
+ * **Righting by recipe**'s config: its kind, and an experiment's research `tuning`, a whole recipe
+ * in place of its body's, which a link does not carry.
+ */
+interface RecipeConfig extends Varied {
+  readonly kind: "righting-recipe";
+  readonly tuning?: Partial<RightingRecipe>
+}
 
 /**
  * **Righting by recipe** (`rightingByRecipe`) as a way up from lying (`LYING`): a body on paws
@@ -34,9 +40,19 @@ const RECIPE_VARIATIONS = {
 };
 
 export const RIGHTING_RECIPE = deepFreeze<TechniquePart<RecipeConfig>>({
-  ...RIGHTING, edges: toStanding(LYING), label: "Right by recipe", defaults: { kind: "righting-recipe" }, keys: { kind: true, variation: true, tuning: true }, tuning: ["settle", "servo", "upright", "calm", "still", "limit", "side", "back"],
-  ...varied({ skill: "righting-recipe", label: "righting by recipe", variations: RECIPE_VARIATIONS, of: (own, _view, _clock, _fitted, config) => [own.spec, config],
-    fits: [fitsPaws, recordFault("righting", deepFreeze(meta.bodies), wholeRecipe)] }),
+  ...RIGHTING,
+  edges: toStanding(LYING),
+  label: "Right by recipe",
+  defaults: { kind: "righting-recipe" },
+  keys: { kind: true, variation: true, tuning: true },
+  tuning: ["settle", "servo", "upright", "calm", "still", "limit", "side", "back"],
+  ...varied({
+    skill: "righting-recipe",
+    label: "righting by recipe",
+    variations: RECIPE_VARIATIONS,
+    of: (own, _view, _clock, _fitted, config) => [own.spec, config],
+    fits: [fitsPaws, recordFault("righting", deepFreeze(meta.bodies), wholeRecipe)],
+  }),
   faults: (config: RecipeConfig) => config.tuning === undefined || wholeRecipe(config.tuning) ? [] : ["invalid righting recipe"],
   reads: () => ["righting"],
   asSkill: { group: "Stand-up", ends: ["standing"] },
