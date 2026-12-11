@@ -10,7 +10,9 @@ import { type GameContext, perContext } from "../game/context.ts";
 /** On a rhythm: a strike ordered for 2 s, then a stand for 1 s. */
 const RHYTHM = [{ seconds: 2, move: { kind: "strike" } }, { seconds: 1, move: { kind: "stand" } }] as const;
 
-/** **A drill's opponent**: what it is called, its mind, and the Commander that leads it on its rhythm (`BeatsConfig`), where it keeps one. */
+/**
+ * **A drill's opponent**: what it is called, its mind, and the Commander that leads it on its rhythm (`BeatsConfig`), where it keeps one.
+ */
 interface DrillOpponent {
   readonly label: string;
   readonly mind: MindConfig;
@@ -20,7 +22,10 @@ interface DrillOpponent {
 /** Beats as a Commander's config (`BEATS`). */
 const beats = (list: BeatsConfig["beats"]): BeatsConfig => ({ kind: "beats", beats: list });
 
-/** The bout recipe's right side as `opponent` plays it, beside the left's mind and Commander: its mind, and its Commander where it keeps one. */
+/**
+ * The bout recipe's right side as `opponent` plays it, beside the left's mind and Commander: its
+ * mind, and its Commander where it keeps one.
+ */
 export function opposed(left: { readonly mind: MindConfig; readonly commander?: CommanderConfig }, opponent: DrillOpponent) {
   return { minds: { left: left.mind, right: opponent.mind },
     commanders: { ...(left.commander ? { left: left.commander } : {}), ...(opponent.commander ? { right: opponent.commander } : {}) } };
@@ -50,7 +55,10 @@ export const createDrillOpponents = perContext((context: GameContext) => {
    * **Who is struck**: `AT_GUARD` with its arms lowered at its sides (the `lowered` guard), covering
    * nothing, so its marks are open and a failed trial is the striker's.
    */
-  const STANDS: MindConfig = deepFreeze({ ...AT_GUARD, tuning: { ...OPTION.tuning, parts: { ...OPTION.tuning?.parts, guard: { kind: "lowered" } } } });
+  const STANDS: MindConfig = deepFreeze({
+    ...AT_GUARD,
+    tuning: { ...OPTION.tuning, parts: { ...OPTION.tuning?.parts, guard: { kind: "lowered" } } },
+  });
 
   /** Who is struck moving: `STANDS` going where it is ordered, throwing nothing. */
   const MOVES: MindConfig = deepFreeze({ ...STANDS, options: [ORDERS_OPTION.defaults, ...STANDING_OPTIONS] });
@@ -63,7 +71,10 @@ export const createDrillOpponents = perContext((context: GameContext) => {
    */
   function striking(kinds: readonly StrikeKindPart[]): MindConfig {
     const missing = kinds.filter((kind) => !OPTIONS.some((option) => option.kind === kind.defaults.kind));
-    if (missing.length > 0) throw new Error(`Option Mind offers no ${missing.map((kind) => kind.defaults.kind).join(", ")}, so a drill opponent striking with it strikes nothing`);
+    if (missing.length > 0) {
+      const names = missing.map((kind) => kind.defaults.kind).join(", ");
+      throw new Error(`Option Mind offers no ${names}, so a drill opponent striking with it strikes nothing`);
+    }
     const strikes = OPTIONS.filter((option) => kinds.some((kind) => kind.defaults.kind === option.kind));
     return deepFreeze({ ...AT_GUARD, options: [ORDERS_OPTION.defaults, ...strikes, ...WALKS, ...STANDING_OPTIONS] });
   }
@@ -71,18 +82,30 @@ export const createDrillOpponents = perContext((context: GameContext) => {
   /** Option Mind's straight punch with either hand, at the trunk's middle. */
   const PUNCHES = striking([STRAIGHT_PUNCH_OPTION]);
 
-  /** **Each drill opponent**, by the id a drill names it by: a mind that plays its part, led on its rhythm where it has one. None is on a menu. */
+  /**
+   * **Each drill opponent**, by the id a drill names it by: a mind that plays its part, led on its
+   * rhythm where it has one. None is on a menu.
+   */
   const DRILL_OPPONENTS: Readonly<Record<string, DrillOpponent>> = deepFreeze({
     "drill-stand": { label: "Drill: stand, arms lowered", mind: STANDS },
     "drill-punch": { label: "Drill: punch on a rhythm", mind: PUNCHES, commander: beats(RHYTHM) },
     "drill-club": { label: "Drill: club on a rhythm", mind: striking([BONK_OPTION]), commander: beats(RHYTHM) },
     "drill-sword": { label: "Drill: sword on a rhythm", mind: striking([SWORD_THRUST_OPTION]), commander: beats(RHYTHM) },
-    "drill-press": { label: "Drill: press forward", mind: MOVES, commander: beats([{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }]) },
+    "drill-press": {
+      label: "Drill: press forward",
+      mind: MOVES,
+      commander: beats([{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }]),
+    },
   });
 
-  /** The opponent of id `id`: a drill opponent (`DRILL_OPPONENTS`), else a preset a person may pick (`MINDS`), its own judgement unled; undefined for neither. */
-  const opponentOf = (id: string): DrillOpponent | undefined =>
-    Object.hasOwn(DRILL_OPPONENTS, id) ? DRILL_OPPONENTS[id] : Object.hasOwn(MINDS, id) ? { label: MINDS[id]!.label, mind: MINDS[id]!.config } : undefined;
+  /**
+   * The opponent of id `id`: a drill opponent (`DRILL_OPPONENTS`), else a preset a person may pick
+   * (`MINDS`), its own judgement unled; undefined for neither.
+   */
+  const opponentOf = (id: string): DrillOpponent | undefined => {
+    if (Object.hasOwn(DRILL_OPPONENTS, id)) return DRILL_OPPONENTS[id];
+    return Object.hasOwn(MINDS, id) ? { label: MINDS[id]!.label, mind: MINDS[id]!.config } : undefined;
+  };
 
   return { opponentOf, STANDS, MOVES, DRILL_OPPONENTS };
 });

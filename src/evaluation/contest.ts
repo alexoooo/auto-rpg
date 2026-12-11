@@ -23,17 +23,26 @@ export type BoutReading = ContestReading & {
 /** One side's part in a landed blow (`LandedBlow.sides`). */
 type BlowPart = LandedBlow["sides"][number];
 
+/** What `stepBlows` reads of a bout: its duel's blows, and its world's time and rate. */
+interface BlowSource {
+  readonly duel: { readonly blows: readonly LandedBlow[] };
+  readonly world: { readonly time: number; readonly hz: number };
+}
+
 /**
  * **What the blows of the step just played pay, a second**: of each blow landed within half a step
  * of now that touched both sides, `pay` of the left side's part and the right side's, over the
  * step's seconds, so that summed over a decision each blow is paid once as it lands.
  */
-export function stepBlows(built: { readonly duel: { readonly blows: readonly LandedBlow[] }; readonly world: { readonly time: number; readonly hz: number } },
-  pay: (left: BlowPart, right: BlowPart) => number): number {
-  const blows = built.duel.blows, now = built.world.time, dt = 1 / built.world.hz;
+export function stepBlows(built: BlowSource, pay: (left: BlowPart, right: BlowPart) => number): number {
+  const blows = built.duel.blows;
+  const now = built.world.time;
+  const dt = 1 / built.world.hz;
   let paid = 0;
   for (let k = blows.length - 1; k >= 0 && blows[k]!.time > now - dt / 2; k--) {
-    const sides = blows[k]!.sides, left = sides.find((side) => side.fighter === "left"), right = sides.find((side) => side.fighter === "right");
+    const sides = blows[k]!.sides;
+    const left = sides.find((side) => side.fighter === "left");
+    const right = sides.find((side) => side.fighter === "right");
     if (left && right) paid += pay(left, right);
   }
   return paid / dt;
@@ -44,14 +53,23 @@ export const SERIES_SECONDS = 10;
 
 /** A bout's reader: its bars every `SERIES_SECONDS` and at the verdict. */
 export function readBout(built: BuiltBout): Reader<BoutReading> {
-  const { duel } = built, every = SERIES_SECONDS * built.world.hz, series: (readonly [number, number])[] = [];
+  const { duel } = built;
+  const every = SERIES_SECONDS * built.world.hz;
+  const series: (readonly [number, number])[] = [];
   const bars = (): readonly [number, number] => [duel.life("left"), duel.life("right")];
-  let steps = 0, last = -1;
+  let steps = 0;
+  let last = -1;
   return {
-    afterStep() { if (++steps % every === 0) { series.push(bars()); last = steps; } },
+    afterStep() {
+      if (++steps % every === 0) {
+        series.push(bars());
+        last = steps;
+      }
+    },
     get ended() { return duel.verdict !== null; },
     reading() {
-      const verdict = duel.verdict!, end = bars();
+      const verdict = duel.verdict!;
+      const end = bars();
       if (last !== steps) series.push(end);
       return {
         winner: verdict.winner, ending: verdict.ending, seconds: duel.clock,
@@ -86,11 +104,36 @@ function foeBarWithin(r: BoutReading, side: Side): number | null {
  * side's life it took within `KNOCKOUT_WITHIN`, and whether it took all of it.
  */
 export const CONTEST_FIGURES: readonly Figure<BoutReading>[] = [
-  { name: "score", unit: "a win 1, a draw a half", kind: "mean", better: "higher", of: (r, side) => side === "left" ? r.score : 1 - r.score },
-  { name: "margin", unit: "own bar less the other's", kind: "mean", better: "higher", of: (r, side) => side === "left" ? r.margin : -r.margin },
+  {
+    name: "score",
+    unit: "a win 1, a draw a half",
+    kind: "mean",
+    better: "higher",
+    of: (r, side) => side === "left" ? r.score : 1 - r.score,
+  },
+  {
+    name: "margin",
+    unit: "own bar less the other's",
+    kind: "mean",
+    better: "higher",
+    of: (r, side) => side === "left" ? r.margin : -r.margin,
+  },
   { name: "won", unit: "share of bouts", kind: "rate", better: "higher", of: (r, side) => r.winner === side },
-  { name: `taken within ${KNOCKOUT_WITHIN} s`, unit: `share of the other side's life taken by ${KNOCKOUT_WITHIN} s, or by the end where sooner`, kind: "mean", better: "higher",
-    of: (r, side) => { const bar = foeBarWithin(r, side); return bar === null ? null : 1 - bar; } },
-  { name: `knockout within ${KNOCKOUT_WITHIN} s`, unit: `share of bouts the other side's bar is empty within ${KNOCKOUT_WITHIN} s`, kind: "rate", better: "higher",
-    of: (r, side) => foeBar(r, side) <= 0 && r.seconds <= KNOCKOUT_WITHIN },
+  {
+    name: `taken within ${KNOCKOUT_WITHIN} s`,
+    unit: `share of the other side's life taken by ${KNOCKOUT_WITHIN} s, or by the end where sooner`,
+    kind: "mean",
+    better: "higher",
+    of: (r, side) => {
+      const bar = foeBarWithin(r, side);
+      return bar === null ? null : 1 - bar;
+    },
+  },
+  {
+    name: `knockout within ${KNOCKOUT_WITHIN} s`,
+    unit: `share of bouts the other side's bar is empty within ${KNOCKOUT_WITHIN} s`,
+    kind: "rate",
+    better: "higher",
+    of: (r, side) => foeBar(r, side) <= 0 && r.seconds <= KNOCKOUT_WITHIN,
+  },
 ];
