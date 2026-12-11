@@ -29,7 +29,10 @@ export interface Minded extends MindSurface {
   readonly owners?: () => SkillOwners | null;
 }
 
-/** The posture a body of `spec` is built in under the mind `config` names in `catalog` (`Controller.builtIn`), as a placement's angles (`poseAngles`). */
+/**
+ * The posture a body of `spec` is built in under the mind `config` names in `catalog`
+ * (`Controller.builtIn`), as a placement's angles (`poseAngles`).
+ */
 export function builtAngles(catalog: Catalog, spec: BodySpec, config: MindConfig): Record<string, number[]> {
   return poseAngles(spec, catalog.controllerOf(config).builtIn(spec, config, catalog.partLookup));
 }
@@ -42,13 +45,19 @@ export function builtAngles(catalog: Catalog, spec: BodySpec, config: MindConfig
  * reports (`Minded.report`) is what it said as it was made and then with each answer, before the
  * step's decision, and its menu as it stands.
  */
-export function createMind(catalog: Catalog, built: BuiltBody, world: World, config: MindConfig, wiring: MindWiring, log?: SheetLog): Minded {
+export function createMind(
+  catalog: Catalog, built: BuiltBody, world: World, config: MindConfig, wiring: MindWiring, log?: SheetLog,
+): Minded {
   const fault = catalog.treeFaults(config)[0];
   if (fault) throw new Error(fault);
-  return world.minds ? mindApart(catalog, built, world, world.minds, config, wiring, log) : mindHere(catalog, built, world, config, wiring, log);
+  if (world.minds) return mindApart(catalog, built, world, world.minds, config, wiring, log);
+  return mindHere(catalog, built, world, config, wiring, log);
 }
 
-/** **The memory of a mind that reports**, as its fight saves it: the mind's own (`MindSurface.state`), and what it last said, so that a saved or forked body says the same. */
+/**
+ * **The memory of a mind that reports**, as its fight saves it: the mind's own
+ * (`MindSurface.state`), and what it last said, so that a saved or forked body says the same.
+ */
 interface SaidState {
   mind: object | null;
   said: SaidReport | null;
@@ -65,7 +74,10 @@ interface SaidState {
 function mindHere(catalog: Catalog, built: BuiltBody, world: World, config: MindConfig, wiring: MindWiring, log?: SheetLog): Minded {
   const kept: SaidState = { mind: null, said: null };
   let report: MindReport | undefined;
-  const { host, taken, dispose } = bodyHost(built, world, wiring, catalog.treeLookup(config), { log, answered: () => { if (report) kept.said = saidNow(report, kept.said); } });
+  const answered = () => {
+    if (report) kept.said = saidNow(report, kept.said);
+  };
+  const { host, taken, dispose } = bodyHost(built, world, wiring, catalog.treeLookup(config), { log, answered });
   try {
     const surface = catalog.controllerOf(config).create(host, config);
     report = surface.report;
@@ -83,20 +95,60 @@ function mindHere(catalog: Catalog, built: BuiltBody, world: World, config: Mind
  * **A mind made apart from the world**, in `place`, on a mirror of its body (`embodyApart`): it
  * has no skills to read here, and its memory is where it runs (`MIND_APART`).
  */
-function mindApart(catalog: Catalog, built: BuiltBody, world: World, place: NonNullable<World["minds"]>, config: MindConfig, wiring: MindWiring, log?: SheetLog): Minded {
+function mindApart(
+  catalog: Catalog,
+  built: BuiltBody,
+  world: World,
+  place: NonNullable<World["minds"]>,
+  config: MindConfig,
+  wiring: MindWiring,
+  log?: SheetLog,
+): Minded {
   if (!isMindPlace(place)) throw new Error("the world's minds run in a place no mind can be seated in");
-  const recipe = { config, name: wiring.name, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules, ...(wiring.experiment ? { experiment: wiring.experiment } : {}) };
-  const apart = embodyApart(built, world, place, catalog, recipe, wiring.orders, { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity, log });
-  return { state: MIND_APART, get report() { return apart.report; }, owners: apart.owners, kind: config.kind,
-    body: new SeatedBody({ built, held: apart.held, world, holder: apart.holder, commanded: null, memory: apart.state, dispose: apart.dispose }) };
+  const recipe = {
+    config,
+    name: wiring.name,
+    seed: wiring.seed ?? 0,
+    phase: wiring.phase ?? 0,
+    rules: wiring.rules,
+    ...(wiring.experiment ? { experiment: wiring.experiment } : {}),
+  };
+  const given: Embodying = { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity, log };
+  const apart = embodyApart(built, world, place, catalog, recipe, wiring.orders, given);
+  return {
+    state: MIND_APART,
+    get report() { return apart.report; },
+    owners: apart.owners,
+    kind: config.kind,
+    body: new SeatedBody({
+      built,
+      held: apart.held,
+      world,
+      holder: apart.holder,
+      commanded: null,
+      memory: apart.state,
+      dispose: apart.dispose,
+    }),
+  };
 }
 
-/** A mind's report read from what it last said (`said`, `saidNow`), and what it shows a person and its menu from `live`, which only a page reads. */
+/**
+ * A mind's report read from what it last said (`said`, `saidNow`), and what it shows a person and
+ * its menu from `live`, which only a page reads.
+ */
 function saidReport(said: () => SaidReport, live: MindReport): MindReport {
   return {
-    get phase() { return live.phase; }, get engagement() { return live.engagement; }, get prospects() { return said().prospects; }, get heading() { return said().heading; },
-    get gaits() { return said().gaits; }, get navigation() { return said().navigation; }, get running() { return said().running; }, get kit() { return said().kit; },
-    get actions() { return said().actions; }, get ended() { return said().ended; }, get menu() { return live.menu; },
+    get phase() { return live.phase; },
+    get engagement() { return live.engagement; },
+    get prospects() { return said().prospects; },
+    get heading() { return said().heading; },
+    get gaits() { return said().gaits; },
+    get navigation() { return said().navigation; },
+    get running() { return said().running; },
+    get kit() { return said().kit; },
+    get actions() { return said().actions; },
+    get ended() { return said().ended; },
+    get menu() { return live.menu; },
   };
 }
 
@@ -127,11 +179,20 @@ interface EmbodiedApart {
  * completed interval as the next step's numbers hold it. What it is given and does is the same as
  * on its body, step for step.
  */
-function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: Catalog, recipe: Omit<MindRecipe, "catalog" | "statics" | "dt">,
-  orders: (senses: Senses) => Orders | null, given: Embodying = {}): EmbodiedApart {
+function embodyApart(
+  built: BuiltBody,
+  world: World,
+  place: MindPlace,
+  catalog: Catalog,
+  recipe: Omit<MindRecipe, "catalog" | "statics" | "dt">,
+  orders: (senses: Senses) => Orders | null,
+  given: Embodying = {},
+): EmbodiedApart {
   const at = (): At => ({ steps: world.steps, time: world.time });
-  let seat: Seat | null = null, sent: string | undefined;
-  const { muscles, help, posed, writer, statics, senses: sense } = mirrorDriven(built, world, place.allocate, { answered: () => seat!.answer(), idle: () => seat!.ask({ kind: "idle", at: at() }) }, given);
+  let seat: Seat | null = null;
+  let sent: string | undefined;
+  const seatCalls = { answered: () => seat!.answer(), idle: () => seat!.ask({ kind: "idle", at: at() }) };
+  const { muscles, help, posed, writer, statics, senses: sense } = mirrorDriven(built, world, place.allocate, seatCalls, given);
   return scoped((scope) => {
     scope.own(muscles);
     let thinking: ReturnType<World["prepare"]> | null = null;
@@ -139,24 +200,43 @@ function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: 
     seat = place.seat(catalog, { ...recipe, statics, dt: world.dt }, writer.channel, at());
     thinking = world.prepare(() => {
       if (muscles.level !== "full") return;
-      // Its last step answered, what its mind may still decide on is the array of numbers it was asked with, not the one written now (`MirrorWriter.write`).
+      // Its last step answered, what its mind may still decide on is the array of numbers it was
+      // asked with, not the one written now (`MirrorWriter.write`).
       seat!.answer();
       writer.write();
-      const now = orders(sense()), key = JSON.stringify(now);
+      const now = orders(sense());
+      const key = JSON.stringify(now);
       seat!.ask({ kind: "step", at: at(), ...(key === sent ? {} : { orders: now }) });
       sent = key;
     });
     const said = () => seat!.said().report;
     const report: MindReport = {
-      get phase() { return said()?.phase ?? null; }, get engagement() { return seat!.engagement(); }, get prospects() { return said()?.prospects ?? null; }, get heading() { return said()?.heading ?? null; },
-      get gaits() { return said()?.gaits ?? null; }, get navigation() { return said()?.navigation ?? null; }, get running() { return said()?.running ?? null; }, get kit() { return said()?.kit ?? null; },
-      get actions() { return said()?.actions ?? null; }, get ended() { return said()?.ended ?? null; },
+      get phase() { return said()?.phase ?? null; },
+      get engagement() { return seat!.engagement(); },
+      get prospects() { return said()?.prospects ?? null; },
+      get heading() { return said()?.heading ?? null; },
+      get gaits() { return said()?.gaits ?? null; },
+      get navigation() { return said()?.navigation ?? null; },
+      get running() { return said()?.running ?? null; },
+      get kit() { return said()?.kit ?? null; },
+      get actions() { return said()?.actions ?? null; },
+      get ended() { return said()?.ended ?? null; },
       get menu() { return seat!.menu(at()); },
     };
     return {
-      held: { muscles, assist: help.assist, senses: sense }, get report() { return said() ? report : undefined; },
-      holder: () => seat!.said().holder, owners: () => seat!.owners(),
-      state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength, mind: MIND_APART },
+      held: { muscles, assist: help.assist, senses: sense },
+      get report() { return said() ? report : undefined; },
+      holder: () => seat!.said().holder,
+      owners: () => seat!.owners(),
+      state: {
+        muscles: muscles.state,
+        assist: help.state,
+        configurations: built.configurations.state,
+        posed,
+        toes: built.toes,
+        strength: built.strength,
+        mind: MIND_APART,
+      },
       dispose: scope.dispose,
     };
   });
@@ -171,9 +251,22 @@ function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: 
  */
 export function warmApart(catalog: Catalog, built: BuiltBody, world: World, config: MindConfig, wiring: MindWiring): void {
   if (!world.minds || !isMindPlace(world.minds)) throw new Error("a mind is warmed where the world runs its minds apart");
-  const place = world.minds, at: At = { steps: world.steps, time: world.time };
+  const place = world.minds;
+  const at: At = { steps: world.steps, time: world.time };
   const { muscles, writer, statics } = mirrorDriven(built, world, place.allocate, { answered: () => {}, idle: () => {} },
     { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity });
-  try { place.warm(catalog, { config, name: wiring.name, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules, statics, dt: world.dt }, writer.channel, at); }
-  finally { muscles.dispose(); }
+  try {
+    const recipe = {
+      config,
+      name: wiring.name,
+      seed: wiring.seed ?? 0,
+      phase: wiring.phase ?? 0,
+      rules: wiring.rules,
+      statics,
+      dt: world.dt,
+    };
+    place.warm(catalog, recipe, writer.channel, at);
+  } finally {
+    muscles.dispose();
+  }
 }

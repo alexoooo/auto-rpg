@@ -17,7 +17,10 @@ export function isCommandedBody(body: PhysicalBody): body is CommandedBody {
   return body.commanded !== null;
 }
 
-/** A scripted body as the one who built it holds it (`commandedBody`): a commanded body, and its scripted Mind, on which a driver is registered (`ScriptedMind.drive`). */
+/**
+ * A scripted body as the one who built it holds it (`commandedBody`): a commanded body, and its
+ * scripted Mind, on which a driver is registered (`ScriptedMind.drive`).
+ */
 export interface HostedBody extends CommandedBody {
   readonly mind: ScriptedMind;
 }

@@ -12,6 +12,7 @@ import { clockSenses } from "../../core/world/senses.ts";
 import { CommandRing, heldSteps } from "../../core/bodies/command-delay.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { MindHandle } from "../mind.ts";
+import type { Mirror } from "../mirror.ts";
 import { answer, think } from "../execution.ts";
 import { mirrorBody, mirrorStatics, mirrorWriter, type MirrorStatics, type MirrorWriter } from "./mirror-channel.ts";
 import type { BodyMemory, HeldReading } from "./physical-body.ts";
@@ -26,7 +27,11 @@ interface Embodied<M extends MindHandle = MindHandle> {
   readonly held: HeldReading;
   /** What its maker made of it: the `Mind`, its name, who has the body and its disposal. */
   readonly made: M;
-  /** The body's memory under this mind (`src/core/state.ts`): its muscles', its assist's, the mind's own, what its mind has asked and not yet answered (`Mirror.command`) and what its senses last showed it (`Mirror.seen`). */
+  /**
+   * The body's memory under this mind (`src/core/state.ts`): its muscles', its assist's, the mind's
+   * own, what its mind has asked and not yet answered (`Mirror.command`) and what its senses last
+   * showed it (`Mirror.seen`).
+   */
   readonly state: BodyMemory;
   /** Stop driving: the mind lets go (`MindHandle.dispose`), its observers stop, and the motors are released. */
   dispose(): void;
@@ -54,10 +59,14 @@ export interface Embodying {
  */
 export function embody<M extends MindHandle>(built: BuiltBody, world: World, make: MindMaker<M>,
   { senses: sense = clockSenses(world), assist: ceiling = NO_ASSIST, contactIdentity, log, answered }: Embodying = {}): Embodied<M> {
-  let made: M, mirror: ReturnType<typeof mirrorBody>;
+  let made: M;
+  let mirror: Mirror;
   const driven = mirrorDriven(built, world, length => new Float64Array(length), {
     answered() {},
-    idle() { made.mind.interrupt(); mirror.idle(); },
+    idle() {
+      made.mind.interrupt();
+      mirror.idle();
+    },
   }, { senses: sense, assist: ceiling, contactIdentity, log });
   const { muscles, help, posed, writer, statics } = driven;
   return scoped((scope) => {
@@ -77,16 +86,36 @@ export function embody<M extends MindHandle>(built: BuiltBody, world: World, mak
       think(made.mind, mirror);
     });
     scope.own(thinking);
-    scope.own(world.onLoad(() => { writer.write(); mirror.refresh({ dynamics: false }); mirror.recall(); }));
-    return { own, held: { muscles, assist: help.assist, senses: sense }, made,
-      state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength,
-        mind: made.mind.state, asked: mirror.command, seen: mirror.seen },
+    scope.own(world.onLoad(() => {
+      writer.write();
+      mirror.refresh({ dynamics: false });
+      mirror.recall();
+    }));
+    return {
+      own,
+      held: { muscles, assist: help.assist, senses: sense },
+      made,
+      state: {
+        muscles: muscles.state,
+        assist: help.state,
+        configurations: built.configurations.state,
+        posed,
+        toes: built.toes,
+        strength: built.strength,
+        mind: made.mind.state,
+        asked: mirror.command,
+        seen: mirror.seen,
+      },
       dispose: scope.dispose,
     };
   });
 }
 
-/** **A body driven from its mirror's answers** (`mirrorDriven`): its muscles and assist, the segment configurations in flight, the numbers written for its mind and what they are first told, and its senses. */
+/**
+ * **A body driven from its mirror's answers** (`mirrorDriven`): its muscles and assist, the segment
+ * configurations in flight, the numbers written for its mind and what they are first told, and its
+ * senses.
+ */
 interface MirrorDriven {
   readonly muscles: MuscleDriver;
   readonly help: BodyAssist;
@@ -103,35 +132,63 @@ interface MirrorDriven {
  * its command is carried out as `embody` carries out a mind's, the same ring, assist and sheets;
  * `idle` is called as the body leaves `full`. Written once, with the senses as nothing yet read.
  */
-export function mirrorDriven(built: BuiltBody, world: World, allocate: (length: number) => Float64Array, { answered, idle }: { answered(): void; idle(): void },
-  { senses: sense = clockSenses(world), assist: ceiling = NO_ASSIST, contactIdentity, log }: Embodying = {}): MirrorDriven {
+export function mirrorDriven(
+  built: BuiltBody,
+  world: World,
+  allocate: (length: number) => Float64Array,
+  { answered, idle }: { answered(): void; idle(): void },
+  { senses: sense = clockSenses(world), assist: ceiling = NO_ASSIST, contactIdentity, log }: Embodying = {},
+): MirrorDriven {
   // One ring holds each step's whole command: the muscles', the assist's ask and the configuration requests.
   const ring = new CommandRing(heldSteps(world.delay), muscleChannels(built).length);
   const way = commandPipeline(built, ring, ceiling);
   const configurations: ConfigurationRequest[] = [];
-  const request: typeof way.request = log ? (segment, configuration) => { way.request(segment, configuration); configurations.push({ segment, configuration }); } : way.request;
+  const request: typeof way.request = log ? (segment, configuration) => {
+    way.request(segment, configuration);
+    configurations.push({ segment, configuration });
+  } : way.request;
   let writer: MirrorWriter;
   const muscles = driveMuscles(built, world, (driver) => {
     answered();
     writer.carry(request);
     if (log) record(log, world.steps, driver, way.help.asked, configurations);
     way.settle();
-  }, () => { idle(); way.reset(); }, { dynamics: false, prepared: true, ring });
+  }, () => {
+    idle();
+    way.reset();
+  }, { dynamics: false, prepared: true, ring });
   let complete = false;
   try {
-  const statics = mirrorStatics(built, contactIdentity !== undefined, world.delay);
-  writer = mirrorWriter(built, statics, world, muscles, way.help, sense, { allocate, ...(contactIdentity ? { labels: contactIdentity } : {}) });
-  writer.write({ sensing: false });
-  complete = true;
-  return { muscles, help: way.help, posed: way.posed, writer, statics, senses: sense };
-  } finally { if (!complete) muscles.dispose(); }
+    const statics = mirrorStatics(built, contactIdentity !== undefined, world.delay);
+    const numbers = { allocate, ...(contactIdentity ? { labels: contactIdentity } : {}) };
+    writer = mirrorWriter(built, statics, world, muscles, way.help, sense, numbers);
+    writer.write({ sensing: false });
+    complete = true;
+    return { muscles, help: way.help, posed: way.posed, writer, statics, senses: sense };
+  } finally {
+    if (!complete) muscles.dispose();
+  }
 }
 
-/** Write `driver`'s command, the assist's ask and the segment configurations asked since the last sheet into `log` as the sheet of `step`, in place of any it held from that step on. */
-function record(log: SheetLog, step: number, driver: MuscleDriver, asked: { readonly force: Vector3; readonly moment: Vector3 }, configurations: ConfigurationRequest[]): void {
+/**
+ * Write `driver`'s command, the assist's ask and the segment configurations asked since the last
+ * sheet into `log` as the sheet of `step`, in place of any it held from that step on.
+ */
+function record(
+  log: SheetLog,
+  step: number,
+  driver: MuscleDriver,
+  asked: { readonly force: Vector3; readonly moment: Vector3 },
+  configurations: ConfigurationRequest[],
+): void {
   const sheets = log.sheets;
   while (sheets.length > 0 && sheets[sheets.length - 1]!.step >= step) sheets.pop();
-  sheets.push({ step, activation: driver.activation.slice(), velocity: driver.velocity.slice(),
-    force: [asked.force.x, asked.force.y, asked.force.z], moment: [asked.moment.x, asked.moment.y, asked.moment.z],
-    configurations: configurations.splice(0) });
+  sheets.push({
+    step,
+    activation: driver.activation.slice(),
+    velocity: driver.velocity.slice(),
+    force: [asked.force.x, asked.force.y, asked.force.z],
+    moment: [asked.moment.x, asked.moment.y, asked.moment.z],
+    configurations: configurations.splice(0),
+  });
 }

@@ -42,6 +42,7 @@ export const PLAIN = Object.freeze([
   "src/minds/catalog/",
   "src/minds/command/",
   "src/minds/option/",
+  "src/minds/seat/",
   "src/parts/",
   "src/skills/",
 ]);

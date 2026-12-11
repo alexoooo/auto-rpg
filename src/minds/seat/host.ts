@@ -17,7 +17,11 @@ import { createScriptedMind, type ScriptedMind, type SubMindMaker } from "../scr
 /** The golden ratio's fraction, (sqrt 5 - 1) / 2: successive multiples of it fall evenly over [0, 1). */
 const GOLDEN = (Math.sqrt(5) - 1) / 2;
 
-/** **The phase of the `order`th body a fight builds** (`MindWiring.phase`): `order` times the golden ratio's fraction, less its whole part, so that any run of bodies built in order falls evenly over the period. */
+/**
+ * **The phase of the `order`th body a fight builds** (`MindWiring.phase`): `order` times the golden
+ * ratio's fraction, less its whole part, so that any run of bodies built in order falls evenly over
+ * the period.
+ */
 export function phaseOf(order: number): number {
   const turns = order * GOLDEN;
   return turns - Math.floor(turns);
@@ -51,12 +55,23 @@ class ScriptedBody extends SeatedBody<Body> implements HostedBody {
   }
 }
 
-/** Builds a scripted body: `built` under a scripted Mind with the command layers `options` describe and the sub-minds `subs` make, in rank order. */
+/**
+ * Builds a scripted body: `built` under a scripted Mind with the command layers `options` describe
+ * and the sub-minds `subs` make, in rank order.
+ */
 export function commandedBody(built: BuiltBody, world: World, options: BodyOptions, subs: readonly SubMindMaker[] = []): HostedBody {
   const { senses, assist, contactIdentity, log, ...layers } = options;
-  const { handle, parts } = seatMind(built, world, { senses, assist, contactIdentity, log }, (own) => createScriptedMind(own, layers, clockOf(world), subs));
+  const given: Embodying = { senses, assist, contactIdentity, log };
+  const { handle, parts } = seatMind(built, world, given, (own) => createScriptedMind(own, layers, clockOf(world), subs));
   const { mind } = handle;
   return new ScriptedBody({ ...parts, commanded: mind.body }, mind);
+}
+
+/** **A host of a body for its mind** (`bodyHost`): the host, the body its mind took through it, and how to dispose of that body. */
+interface BodyHosting {
+  readonly host: BodyHost;
+  taken(): PhysicalBody;
+  dispose(): void;
 }
 
 /**
@@ -64,7 +79,13 @@ export function commandedBody(built: BuiltBody, world: World, options: BodyOptio
  * `log` and `answered` called with each answer (`Embodying`) where given, and the body its mind
  * took through it (`taken`), which the fight holds.
  */
-export function bodyHost(built: BuiltBody, world: World, wiring: MindWiring, parts: PartLookup, { log, answered }: Pick<Embodying, "log" | "answered"> = {}): { readonly host: BodyHost; taken(): PhysicalBody; dispose(): void } {
+export function bodyHost(
+  built: BuiltBody,
+  world: World,
+  wiring: MindWiring,
+  parts: PartLookup,
+  { log, answered }: Pick<Embodying, "log" | "answered"> = {},
+): BodyHosting {
   let physical: PhysicalBody | null = null;
   const given: Embodying = { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity, log,
     ...(answered ? { answered } : {}) };
