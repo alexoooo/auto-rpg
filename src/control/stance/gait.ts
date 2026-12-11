@@ -8,7 +8,7 @@ import type { StanceGoal, SwingGoal } from "./goal.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import { gravityOf, type Stance } from "./state.ts";
 import type { GaitTuning, RecoveryTuning } from "./stance-tuning.ts";
-import { DOWN, bearingOf, clearAcross, clearAlong, heldBy, landingHeading, legLength, pivotWithin, soleHeight, withinSupport, type FootState } from "../support.ts";
+import { DOWN, bearingOf, clearAcross, clearAlong, endReach, heldBy, landingHeading, legLength, pivotWithin, soleHeight, withinSupport, type FootState } from "../support.ts";
 import { swingSeconds, swingWaySeconds, withinReach, reachableSole, landingLean } from "../swing-leg.ts";
 import { sin, cos, cosh, exp, hypot, sinh } from "../../core/math/real.ts";
 
@@ -128,7 +128,7 @@ function recoveryStep(s: Stance, { recovery: tuning, holding, under }: {
   const landing = (bearer: FootState, foot: FootState, px: number, pz: number, seconds: number, reserve: number): [number, number] => {
     const b = bearer.middle, grow = exp(w * seconds), ex = px + (xi - px) * grow, ez = pz + (zi - pz) * grow, ax = ex + (ex - b.x) * tuning.reach, az = ez + (ez - b.z) * tuning.reach;
     const [cx, cz] = centreAtLanding(b, centre, velocity, w, px, pz, 0, px, pz, seconds), side = foot.side === "right" ? 1 : -1;
-    const reach = (x: number, z: number) => reachableStep({ foot, dx: x - b.x, dz: z - b.z, cx, cz, rx, rz, sign: side, tuning: gait, hip, bend: null, reserve, bends: true });
+    const reach = (x: number, z: number) => reachableStep({ foot, dx: x - b.x, dz: z - b.z, cx, cz, rx, rz, sign: side, tuning: gait, hip, bend: null, reserve, bends: true, flat: true });
     let [lx, lz] = clearOfBearer(bearer, foot, ax, az, clearance);
     const kept = lx !== ax || lz !== az;
     if (kept) {
@@ -350,7 +350,7 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
  */
 export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number): GaitTuning {
   const { state } = s, { from, going: v } = state.steady, within = gait.steadyWithin ?? Infinity, now = state.reading.velocity;
-  const share = Math.min(1, dt / ((state.reading.own?.seconds ?? gait.seconds) + gait.transfer));
+  const own = state.reading.own, share = Math.min(1, dt / ((own?.seconds ?? gait.seconds) + (own?.transfer ?? gait.transfer)));
   if (Number.isNaN(v[0])) { v[0] = now.x; v[1] = now.z; } else { v[0] += (now.x - v[0]) * share; v[1] += (now.z - v[1]) * share; }
   const going = (): boolean => {
     const p = hypot(walk![0], walk![1]), fastest = p > 0 ? fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, s.tuning.bend) : 0;
@@ -376,21 +376,26 @@ export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, 
 const STEP_GRAVITY = 9.81;
 
 /**
- * A step's swing time, s: the gait's, or longer if the swing hip needs it at the walk's `pace`,
- * m/s (`swingSeconds`); and with `stepLength`, longer by the square of the share of the pace
- * ahead along the facing (`ahead`, negative back), toward the time that makes the step, swing and
- * transfer, as long as a person's at the pace, but no longer than `swingMost`, or than the leg's own
- * swing as a pendulum, half its period, where none: a person's steps lengthen with the pace ahead, and a step to the side,
- * the body drifting aside the longer it swings, and one back keep the gait's time. Nor longer than the leg
- * reaches the step, the pace `aside` across the facing as well (`reachSeconds`): past it the steps
- * quicken instead, as a person's cadence rises with the pace.
+ * A step's swing and transfer times, s: the gait's swing, or longer if the swing hip needs it at
+ * the walk's `pace`, m/s (`swingSeconds`), and its transfer; and with `stepLength`, each longer
+ * by the square of the share of the pace ahead along the facing (`ahead`, negative back), toward a
+ * step, swing and transfer, as long as a person's at the pace: its swing no longer than `swingMost`,
+ * or than the leg's own swing as a pendulum, half its period, where none, and the rest of the step
+ * on both feet, as a person walking slowly stands longer on both. A person's steps lengthen with the
+ * pace ahead, and a step to the side, the body drifting aside the longer it swings, and one back
+ * keep the gait's times. Nor is the step longer than the leg reaches it, the pace `aside` across
+ * the facing as well (`reachSeconds`): past it the steps quicken instead, as a person's cadence
+ * rises with the pace. With the swing cut short at `swingMost` and the transfer the gait's, a walk
+ * asked 0.5 m/s stepped 0.35 m every 0.70 s, where a person's walk ratio steps it 0.42 m every 0.85
+ * s (huber-2022).
  */
-function stepSeconds(foot: FootState, pace: number, tuning: GaitTuning, ahead = pace, aside = 0): number {
+function stepTimes(foot: FootState, pace: number, tuning: GaitTuning, ahead = pace, aside = 0): { readonly swing: number; readonly transfer: number } {
   const least = Math.max(tuning.seconds, swingSeconds(foot.leg, pace, tuning.transfer, tuning.effort));
-  if (tuning.stepLength === undefined || ahead <= 0) return least;
-  const leg = foot.leg.length, length = tuning.stepLength * leg * Math.sqrt(pace / Math.sqrt(STEP_GRAVITY * leg)), share = ahead / pace;
-  const person = Math.max(least, Math.min(length / pace - tuning.transfer, tuning.swingMost ?? Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY)), reachSeconds(foot, ahead, aside, tuning) - tuning.transfer));
-  return least + (person - least) * share * share;
+  if (tuning.stepLength === undefined || ahead <= 0) return { swing: least, transfer: tuning.transfer };
+  const leg = foot.leg.length, length = tuning.stepLength * leg * Math.sqrt(pace / Math.sqrt(STEP_GRAVITY * leg)), share = ahead / pace, k = share * share;
+  const whole = Math.min(length / pace, reachSeconds(foot, ahead, aside, tuning));
+  const swing = Math.max(least, Math.min(whole - tuning.transfer, tuning.swingMost ?? Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY))));
+  return { swing: least + (swing - least) * k, transfer: tuning.transfer + Math.max(0, whole - swing - tuning.transfer) * k };
 }
 
 /**
@@ -435,14 +440,19 @@ function ownSide(foot: FootState, b: Vector3, x: number, z: number, rx: number, 
  * lands it there: within `reserve` of its leg's reach from its hip where the body carries it
  * (`reachableSole`, `FootMemory.hip`, `GaitTuning.reserve`), from the body's centre at (`cx`,
  * `cz`) from that middle as the foot lands, `hip` over the landing sole's middle, its knee bent no
- * less than `bend` (null, straight) and bending further behind for it if it `bends`; and no
- * further than `longest` of the leg, drawn toward the bearing sole for that.
+ * less than `bend` (null, straight) and bending further behind for it if it `bends`: to the end
+ * of its sole toward the body (`endReach`), a step ahead landing on its heel and one back on its
+ * toes, as a step whose foot lands turned with its leg does (`SwingGoal.lean`); or, `flat`, to the
+ * ankle over a flat sole, as a catch lands (`recoveryStep`). Read to the sole's end, a catch from a
+ * squat landed further than its flat foot takes, and two of the man's rising attempts failed. And
+ * no further than `longest` of the leg, drawn toward the bearing sole for that.
  */
-function reachableStep({ foot, dx, dz, cx, cz, rx, rz, sign, tuning, hip, bend, reserve, bends }: {
+function reachableStep({ foot, dx, dz, cx, cz, rx, rz, sign, tuning, hip, bend, reserve, bends, flat }: {
   readonly foot: FootState; readonly dx: number; readonly dz: number; readonly cx: number; readonly cz: number; readonly rx: number; readonly rz: number;
-  readonly sign: number; readonly tuning: GaitTuning; readonly hip: number; readonly bend: number | null; readonly reserve: number; readonly bends: boolean;
+  readonly sign: number; readonly tuning: GaitTuning; readonly hip: number; readonly bend: number | null; readonly reserve: number; readonly bends: boolean; readonly flat?: boolean;
 }): [number, number, boolean] {
-  const [sx, sz, within] = reachableSole({ leg: foot.leg, dx, dz, cx, cz, at: foot.memory.hip, rx, rz, sign, hip: hip - foot.ankle, long: legLength(foot, bend), back: foot.back, reserve, bends, falls: tuning.vaults === true });
+  const end = flat ? { long: legLength(foot, bend), back: foot.back } : endReach(foot, bend, (cx - dx) * -rz + (cz - dz) * rx > 0);
+  const [sx, sz, within] = reachableSole({ leg: foot.leg, dx, dz, cx, cz, at: foot.memory.hip, rx, rz, sign, hip: flat ? hip - foot.ankle : hip, long: end.long, back: end.back, reserve, bends, falls: tuning.vaults === true });
   const longest = tuning.longest * (foot.lengths[0] + foot.lengths[1]), far = hypot(sx, sz);
   return far > longest ? [sx * longest / far, sz * longest / far, false] : [sx, sz, within];
 }
@@ -460,12 +470,13 @@ function landingLeanOf(foot: FootState, dx: number, dz: number, cx: number, cz: 
  * The share of the body's centre's way to (`cx`, `cz`) from the bearing sole's middle, as the other
  * foot lands, that the bearing leg of `foot` (`sign` +1 the right) keeps its sole over, 1 if all
  * of it: its hip `hip` over the sole and its knee bent no less than `bend`, within `reserve` of its
- * reach (`withinReach`, the hip fallen to it if it `falls`), the knee bending for it. At the end of a step the trailing leg is the one
- * stretched: its hip has gone ahead of its ankle by the body's way and the ankle's set behind the
- * sole's middle.
+ * reach (`withinReach`, the hip fallen to it if it `falls`), the knee bending for it, to the end of
+ * its sole toward the body (`endReach`). At the end of a step the trailing leg is the one
+ * stretched: its hip has gone ahead of its sole by the body's way, and it leaves from its toes.
  */
 function bearingShare(foot: FootState, cx: number, cz: number, rx: number, rz: number, sign: number, hip: number, bend: number | null, reserve: number, falls: boolean): number {
-  return withinReach(foot.leg, 0, 0, cx / reserve, cz / reserve, foot.memory.hip, rx, rz, sign, hip - foot.ankle, legLength(foot, bend), foot.back, falls);
+  const end = endReach(foot, bend, cx * -rz + cz * rx > 0);
+  return withinReach(foot.leg, 0, 0, cx / reserve, cz / reserve, foot.memory.hip, rx, rz, sign, hip, end.long, end.back, falls);
 }
 
 /**
@@ -488,7 +499,7 @@ function centreAtLanding(b: Vector3, centre: Vector3, velocity: Vector3, w: numb
 /**
  * Whether the legs, their hips `hip` over the soles, can take whole a walk's steady steps at `v`
  * m/s the way (`ux`, `uz`), unit, facing `heading`: `transferStep`'s, each the pace over the swing's
- * own time (`stepSeconds`) and the transfer, the width (`stepWidth`) across, the body midway
+ * own times, its swing and transfer (`stepTimes`), the width (`stepWidth`) across, the body midway
  * between the soles as the foot lands; the landing leg reaching the step straight (`reachableStep`)
  * and the bearing leg keeping its sole (`bearingShare`). A steady step back is not taken further by
  * the knee's bend, which a catch or a stop may take: a swing reaching behind past the hip's range on
@@ -496,9 +507,9 @@ function centreAtLanding(b: Vector3, centre: Vector3, velocity: Vector3, w: numb
  * that needs it they meet the ground short of the landing step after step.
  */
 function stepsWithin(feet: readonly FootState[], v: number, ux: number, uz: number, heading: number, tuning: GaitTuning, hip: number, bend: number | null): boolean {
-  const rx = cos(heading), rz = -sin(heading), Tds = tuning.transfer;
+  const rx = cos(heading), rz = -sin(heading);
   for (let k = 0; k < feet.length; k++) {
-    const foot = feet[k]!, bearer = feet[1 - k]!, sign = foot.side === "right" ? 1 : -1, T = stepSeconds(foot, v, tuning, v * (ux * sin(heading) + uz * cos(heading)), v * Math.abs(ux * rx + uz * rz)) + Tds;
+    const foot = feet[k]!, bearer = feet[1 - k]!, sign = foot.side === "right" ? 1 : -1, { swing, transfer } = stepTimes(foot, v, tuning, v * (ux * sin(heading) + uz * cos(heading)), v * Math.abs(ux * rx + uz * rz)), T = swing + transfer;
     const W = stepWidth(foot, v * Math.abs(ux * rx + uz * rz), T, tuning), dx = v * ux * T + sign * W * rx, dz = v * uz * T + sign * W * rz;
     if (!reachableStep({ foot, dx, dz, cx: dx / 2, cz: dz / 2, rx, rz, sign, tuning, hip, bend, reserve: tuning.reserve, bends: false })[2]) return false;
     if (bearingShare(bearer, dx / 2, dz / 2, rx, rz, -sign, hip, bend, tuning.reserve, tuning.vaults === true) < 1) return false;
@@ -564,7 +575,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
   const split = (right.middle.x - left.middle.x) * fx + (right.middle.z - left.middle.z) * fz, ahead = walk[0] * fx + walk[1] * fz;
   const pace = hypot(walk[0], walk[1]);
   if (tuning.startsToward && pace > 0) {
-    const aside = walk[0] * fz - walk[1] * fx, T = stepSeconds(right, pace, tuning, walk[0] * fx + walk[1] * fz, Math.abs(aside)), W = stepWidth(right, Math.abs(aside), T, tuning);
+    const aside = walk[0] * fz - walk[1] * fx, T = stepTimes(right, pace, tuning, walk[0] * fx + walk[1] * fz, Math.abs(aside)).swing, W = stepWidth(right, Math.abs(aside), T, tuning);
     const wide = (right.middle.x - left.middle.x) * fz - (right.middle.z - left.middle.z) * fx;
     const further = ((wide - W) * aside + split * ahead) / pace;
     if (Math.abs(further) > START_EVEN) return further > 0 ? "left" : "right";
@@ -585,7 +596,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  * steady landing wants it, and the foot lands at e less that offset. A pivot fixed at b would let a
  * landing's miss grow by exp(w T) each step, until the feet cannot reach.
  *
- * The swing's time is the step's own (`stepSeconds`) and the width the walk's (`stepWidth`); the
+ * The swing's time is the step's own (`stepTimes`) and the width the walk's (`stepWidth`); the
  * step is what the leg can take (`reachableStep`), and at least a sole's width and the swing's
  * clearance out to its own side.
  * Walking nowhere, the steps stop a walk under
@@ -599,7 +610,7 @@ function walkStep(ask: WalkAsk): Planned {
   const foot = feet.find((f) => f.side === side)!, bearer = feet.find((f) => f !== foot)!, b = bearer.middle, sign = side === "right" ? 1 : -1;
   // The pelvis's right across the ground at the heading the step lands facing: +x at heading 0.
   const facing = landingHeading(bearer, heading), rx = cos(facing), rz = -sin(facing);
-  const T = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)), w = pendulumRate(g, centre.y - b.y), grow = exp(w * T);
+  const T = stepTimes(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)).swing, w = pendulumRate(g, centre.y - b.y), grow = exp(w * T);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
   // Under way, the capture point runs from the pivot the body falls about for what is left of the
   // swing; the pivot is chosen while no less than the horizon is left, and held after
@@ -663,7 +674,7 @@ function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, h
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!, bearer = feet.find((f) => f !== foot)!, b = bearer.middle, sign = side === "right" ? 1 : -1;
   const facing = landingHeading(bearer, heading), rx = cos(facing), rz = -sin(facing);
-  const Tss = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)), Tds = tuning.transfer, T = Tss + Tds, w = pendulumRate(g, centre.y - b.y);
+  const { swing: Tss, transfer: Tds } = stepTimes(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)), T = Tss + Tds, w = pendulumRate(g, centre.y - b.y);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
   const E = exp(-w * Tss), F = exp(-w * Tds), G = (1 - F) / (w * Tds) - F;
   /** The capture point's reference as the foot lands at (x, z): at the end of the swing, on the bearing sole. */

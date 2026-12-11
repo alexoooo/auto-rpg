@@ -175,6 +175,22 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   27 to 32 on the 1.39 diagonals, every shape met, none falling more (cell -0.038 ± 0.049); taken
   from a stand, the first step fell a long step's way before lifting, 0.6 s, and the walks kept
   their pace worse (cell -0.124 ± 0.058). *Shown.*
+- **A slow stride a person's length, its legs reaching heel and toes**: the strides' slow steps
+  were cut at their longest swing with the gait's transfer, 0.35 m every 0.70 s at 0.5 m/s where a
+  person's walk ratio (huber-2022) steps 0.42 m every 0.85, and a look read them as a shuffle. A slow
+  step's time past its longest swing spent on both feet stepped them 0.46 m every 0.80 s, but the
+  stance knee rose to 31.5 pooled (29 to 33 on the 0.5 walks): the walk crouched 2.5 to 5 cm to keep
+  the steps within its reach, the landing leg's and the trailing leg's equally. The planner's reach
+  read from the hip to the ankle over a flat foot; read to the sole's end toward the body, the foot
+  a link at the ankle's stop (a leg landing ahead on its heel, one leaving behind from its toes), the
+  crouch fell to 0 to 0.5 cm and every shape was met, stance knee 28.1, none falling more (cell
+  -0.061 ± 0.080); upright's cell held (+0.047 ± 0.028), its counter-swing to 0.18. A catch, which
+  lands its foot flat, keeps the reach to its ankle: read to its sole's end, a catch from a squat
+  landed further than its flat foot takes, and two of the man's rising attempts failed. Not kept: the hips vaulting over the bearing leg until the landing nears (nothing moved: the
+  height is held by the walk's crouch, not the landing leg); a stride's steps along the walk's way
+  within the hips' turn (the 0.5 walks' knees unmoved, the 1.39 diagonals' to 50 degrees, cell
+  -0.094 ± 0.073); no reach kept in reserve (every shape met, cell -0.103 ± 0.086, more walks
+  running on past their stop). *Shown.*
 
 ## Standing up
 
