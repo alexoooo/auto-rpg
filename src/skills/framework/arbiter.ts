@@ -427,12 +427,11 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   /**
-   * The drive of legs that drive themselves: their assist, their hands' shapes, their posture and
-   * their paths, each on a control no action writes; their pushes; and the height they hold the
-   * body low at.
+   * The drive of legs that drive themselves: their assist, their hands' shapes and their posture,
+   * each on a control no action writes; their pushes; and the height they hold the body low at.
    */
   const layOwnDrive = (drive: OwnDrive, draft: CommandDraft): void => {
-    const { posture, paths, pushes, configurations } = draft;
+    const { posture, pushes, configurations } = draft;
     if (drive.assist && available(assisting)) {
       draft.assist = drive.assist;
       owned(assisting, LOCOMOTION);
@@ -450,16 +449,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
       if (available(slot)) {
         posture[channel] = drive.posture[channel]!;
-        owned(slot, LOCOMOTION);
-      }
-    }
-    // Freedoms it carries along paths, their rates and accelerations fed forward, where no action holds them.
-    for (const channel in drive.paths) {
-      if (!Object.hasOwn(drive.paths, channel)) continue;
-      const slot = resources.channel.get(channel);
-      if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
-      if (available(slot)) {
-        paths[channel] = drive.paths[channel]!;
         owned(slot, LOCOMOTION);
       }
     }

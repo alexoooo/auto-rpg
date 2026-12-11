@@ -193,24 +193,18 @@ const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "cen
  * (`Body.envelope`) is not run, and it walks by that envelope, stopping as its walk does. Its
  * settings and the run's are taken scaled to the body's leg (`scaledGait`, `legOf`) from the leg
  * they were set for, and quickened by its haste (`quickness`), as the run's envelope is; so is
- * the stride its walk steps by, `stride` (the stance's own, `STANCE_GAIT`, where none is given)
- * with `steps` laid over it.
+ * the stride its walk steps by, `stride` (the stance's own, `STANCE_GAIT`, where none is given).
  * The optional first-lift entry takes the first clear swinging foot after facing settles,
  * beginning the cycle on the opposite planted sole; landing entry waits for a walking landing.
- * With `onItsWay`, the run is entered only asked a way it runs on (`RUN_WAY` of the face asked,
- * as running asks): without it, a way off the face asked enters a run that runs no pace, its cycle
- * stepping in place from the body as the walk left it until it lands.
  */
 export function walkRun(
   body: Body,
   given: WalkRunSettings = WALK_RUN,
   givenRun: RunCycleSettings = WALK_RUN_CYCLE,
-  { braking = givenRun, stride = STANCE_GAIT, steps = {}, envelope, entry = "landing", trim, steer, onItsWay = false }: {
+  { braking = givenRun, stride = STANCE_GAIT, envelope, entry = "landing", trim, steer }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: GaitTuning;
-    readonly steps?: Partial<GaitTuning>;
     readonly envelope?: StanceEnvelope;
-    readonly onItsWay?: boolean;
     readonly entry?: "landing" | "first-lift";
     readonly trim?: RunTrim;
     readonly steer?: RunSteering;
@@ -226,7 +220,7 @@ export function walkRun(
     throw new Error("a run cycle needs every setting finite, its times and the cycle's positive and its shares of strength within (0, 1]");
   }
   if (!validRunCycle(braking)) throw new Error("a braking cycle needs the run cycle's complete valid settings");
-  if (!validGaitTuning({ ...stride, ...steps })) throw new Error("a travel stride needs complete valid gait settings");
+  if (!validGaitTuning(stride)) throw new Error("a travel stride needs complete valid gait settings");
   if (envelope !== undefined && !validStanceEnvelope(envelope)) {
     throw new Error("a travel envelope needs finite nonnegative limits and ordered turn speeds");
   }
@@ -239,7 +233,7 @@ export function walkRun(
   const steady = gaitAssist(body.assist, [...body.built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0));
   const aim = { heading: 0, lean: 0, bank: 0 };
   const runEnvelope = envelope ? quickened(envelope, quick) : body.envelope ? quickened(walkRunEnvelope(body.built.spec), quick) : null;
-  const travelStride = scaledStride({ ...stride, ...steps }, k, quick);
+  const travelStride = scaledStride(stride, k, quick);
   // A run whose envelope holds it no faster forward than the walk's holds the walk is not run: the walk and run walks.
   const may = runEnvelope === null || body.envelope === null || runEnvelope.ways.forward.value > body.envelope.ways.forward.value;
   const pacedBy = may ? runEnvelope : body.envelope;
@@ -305,13 +299,9 @@ export function walkRun(
    */
   const walkable = (asked: readonly [number, number] | null): readonly [number, number] | null =>
     may && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
-  /**
-   * Whether the way `asked` is one it runs (`RUN_WAY`): along the legs' heading `heading`, and with
-   * `onItsWay`, the face asked `face` too, as running asks.
-   */
-  const runsWay = (asked: readonly [number, number] | null, heading: number, face: number): boolean =>
-    asked !== null && Math.abs(atan2(asked[1], asked[0])) <= RUN_WAY
-    && (!onItsWay || Math.abs(wrap(heading + atan2(asked[1], asked[0]) - face)) <= RUN_WAY);
+  /** Whether the way `asked` is one it runs (`RUN_WAY`): along the legs' heading. */
+  const runsWay = (asked: readonly [number, number] | null): boolean =>
+    asked !== null && Math.abs(atan2(asked[1], asked[0])) <= RUN_WAY;
 
   return {
     state,
@@ -350,7 +340,7 @@ export function walkRun(
         const h = legs.heading;
         const along = v.x * sin(h) + v.z * cos(h);
         const speed = asked ? Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]) : 0;
-        memory.capped = may && runsWay(asked, inputHeading, face) && speed > settings.run + RUN_SWITCH.past ? memory.capped + dt : 0;
+        memory.capped = may && runsWay(asked) && speed > settings.run + RUN_SWITCH.past ? memory.capped + dt : 0;
         // A step of the stance's walk ends as its foot lands: the run takes over from that foot. A step
         // whose landing was given up in the air has not landed until its sole is on the ground.
         let landed: Side | null = null;
@@ -420,7 +410,6 @@ export function walkRun(
         kind: "drive",
         posture: driven.posture,
         pushes: driven.pushes,
-        ...(driven.paths ? { paths: driven.paths } : {}),
         ...(assist ? { assist } : {}),
       };
     },

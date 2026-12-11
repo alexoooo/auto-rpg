@@ -188,7 +188,6 @@ function skillOf(legs, b, stride) {
     case null: case undefined: return null;
     // The walk and run as the game builds it, from the body's record and its learned corrections; a stride searched, over the defaults.
     case "walk-run": return stride === undefined ? WALK_RUN_PART.make(b.commanded, { kind: "walk-run" }) : walkRun(b.commanded, WALK_RUN, WALK_RUN_CYCLE, { stride });
-    case "quick-run": return WALK_RUN_PART.make(b.commanded, { kind: "walk-run", variation: "quick-start" });
     case "braced": return STANCE_WALK_PART.make(b.commanded, { kind: "stance-walk", variation: "stance-walk" });
     case "staggered": return STANCE_WALK_PART.make(b.commanded, { kind: "stance-walk", variation: "staggered" });
     case "quick-start": return STANCE_WALK_PART.make(b.commanded, { kind: "stance-walk", variation: "quick-start" });

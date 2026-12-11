@@ -141,9 +141,7 @@ export interface Locomotion extends Skill {
  * bears on as their gait asks (`SupportGoal`, `BodyCommand.support`); or the legs driven with no
  * stance: some freedoms by their muscles alone, as pushes (`MusclePush`), and the rest by the
  * servo, toward the angles of `posture`, laid over the command's; legs that hold the body low on
- * purpose say the centre of mass's height they hold it at (`held`, `BodyCommand.held`); and
- * freedoms it carries along paths (`paths`, `BodyCommand.paths`), their rates fed forward, which a
- * posture alone follows a servo's time late.
+ * purpose say the centre of mass's height they hold it at (`held`, `BodyCommand.held`).
  */
 export type LegsDrive =
   | { readonly kind: "stance"; readonly goal: StanceGoal | null }
@@ -155,7 +153,6 @@ export type LegsDrive =
     readonly held?: number;
     readonly assist?: BodyControl["assist"];
     readonly configurations?: BodyCommand["configurations"];
-    readonly paths?: BodyCommand["paths"];
   };
 
 /**

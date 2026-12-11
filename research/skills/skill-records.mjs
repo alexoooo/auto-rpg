@@ -33,9 +33,6 @@ export const SKILLS = Object.freeze({
   bite: (s) => s !== null && typeof s === "object" && wholeBite(s),
   "walk-run": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
     && Object.keys(s).every((key) => WALK_RUN_PART.tuning.includes(key)) && WALK_RUN_PART.faults({ kind: "walk-run", tuning: s }).length === 0,
-  // `its-way`'s own record, a walk and run's whole (`assets/skills/locomotion/walk-run/its-way.json`).
-  "walk-run/its-way": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
-    && Object.keys(s).every((key) => WALK_RUN_PART.tuning.includes(key)) && WALK_RUN_PART.faults({ kind: "walk-run", tuning: s }).length === 0,
   "sword-thrust": (s) => s !== null && typeof s === "object" && validSwordThrust(s),
   "club-blow": (s) => s !== null && typeof s === "object" && validSwing(s),
   bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
