@@ -40,7 +40,9 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
 
   const layerOptions = { ...motorLayerOptions(motor, parts), ...host.experiment };
   // It decides every `every`th control step.
-  const hz = Math.round(1 / clock.dt), every = everyOf(config.rate, hz), rate = hz / every;
+  const hz = Math.round(1 / clock.dt);
+  const every = everyOf(config.rate, hz);
+  const rate = hz / every;
 
   // The body, taken once from its host. Taking it hooks the Mind made here to the world's step (`embody`).
   const { mind } = host.take((own) => {
@@ -73,8 +75,11 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
         letGo: predictors.switchCosts, brings: predictors.measuredBrings, goes: predictors.measuredGoes,
       });
 
-      const mind = new OptionMind({ layers, skills, reader, options, chooser, pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
-        record, aims: aimsState(aims), facing: walk.facing });
+      const mind = new OptionMind({
+        layers, skills, reader, options, chooser,
+        pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
+        record, aims: aimsState(aims), facing: walk.facing,
+      });
       return commandingHandle(mind, scope);
     });
   });
