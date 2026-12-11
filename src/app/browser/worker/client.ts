@@ -12,10 +12,10 @@ import type { WorldConnection } from "./serve.ts";
 /**
  * The fewest frames in a page's ring (`FrameRing`). A page draws only from the newest half of its
  * ring, and lets the older go, as when a hidden tab draws nothing; the ring is made large enough
- * that this half holds the frames its play can reach (`LEADS_HELD` leads), so the worker writes
+ * that this half holds the frames its play can reach (`LEADS_KEPT` leads), so the worker writes
  * over no frame a page may still draw.
  */
-const FRAMES_HELD = 256;
+const FRAMES_KEPT = 256;
 
 /**
  * **How a page plays its world**: the worker runs `lead` seconds ahead of the moment drawn, and
@@ -40,7 +40,7 @@ export function readPlayback(search: string, defaults: Playback = PLAYBACK): Pla
 }
 
 /** The longest a page lets the moment drawn fall behind the newest frame before it skips to `lead` behind it, in leads. */
-const LEADS_HELD = 4;
+const LEADS_KEPT = 4;
 
 /** The two frames to draw between, and how far from the first to the second, 0 to 1: a page's own copies, good until it asks again. */
 export interface Between {
@@ -197,13 +197,13 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
   const clock = { shown: 0, last: -1, flowing: false, holding: false, played: 0, at: 0 };
   /** The frames counted as arrived (`received`): every one but the first, which came as the world was built. */
   let counted = 1;
-  /** The ring of frames, made as the world is built, and the frames older than its newest `held` let go. */
+  /** The ring of frames, made as the world is built, and the frames older than its newest `kept` let go. */
   let frames: FrameRing | null = null;
-  let held = 0;
-  /** Let go of the frames older than the newest `held`: the moment shown moves up to the oldest kept, and the news up to it is told. */
+  let kept = 0;
+  /** Let go of the frames older than the newest `kept`: the moment shown moves up to the oldest kept, and the news up to it is told. */
   const letGo = (ring: FrameRing) => {
     const n = ring.written();
-    if (n > held) clock.shown = Math.max(clock.shown, ring.slot(n - held)[0]!);
+    if (n > kept) clock.shown = Math.max(clock.shown, ring.slot(n - kept)[0]!);
     tellUpTo(clock.shown);
   };
   const stepped = new Map<number, { resolve(): void; reject(reason: unknown): void }>();
@@ -248,9 +248,9 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
         case "ready": {
           const { offsets, length } = frameLayout(data.roster);
           const lead = Math.max(playback.lead, 1 / data.hz);
-          const slots = Math.max(FRAMES_HELD, 2 * (Math.ceil(LEADS_HELD * lead * data.hz) + 2));
+          const slots = Math.max(FRAMES_KEPT, 2 * (Math.ceil(LEADS_KEPT * lead * data.hz) + 2));
           const ring = frames = frameRing(length, slots);
-          held = Math.floor(slots / 2);
+          kept = Math.floor(slots / 2);
           ring.next().set(data.frame);
           ring.publish();
           clock.shown = data.frame[0]!;
@@ -291,7 +291,7 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
             burden: (ms) => send({ kind: "burden", ms }),
             between(now) {
               letGo(ring);
-              between(ring, held, clock, now, lead, view);
+              between(ring, kept, clock, now, lead, view);
               tellUpTo(clock.shown);
               return view;
             },
@@ -324,7 +324,7 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
           return;
         case "news":
           if (data.news.held) clock.flowing = false;
-          // The moment shown cannot be before the oldest frame held, nor its news untold, even where nothing draws.
+          // The moment shown cannot be before the oldest frame kept, nor its news untold, even where nothing draws.
           if (frames) letGo(frames);
           tellAt(data.at, data.news);
           return;
@@ -355,22 +355,22 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
 
 /**
  * The moment to show at `now`: skipped to `lead` behind the newest frame where it has fallen
- * `LEADS_HELD` leads behind, carried on at the rate `playRate` gives, and held between the oldest
- * frame of the newest `held` and the newest; what it played is added to `clock.played`. The two
+ * `LEADS_KEPT` leads behind, carried on at the rate `playRate` gives, and held between the oldest
+ * frame of the newest `kept` and the newest; what it played is added to `clock.played`. The two
  * frames it falls between are copied into `view`, again should the worker write over one meanwhile.
  */
-function between(frames: FrameRing, held: number, clock: { shown: number; last: number; flowing: boolean; played: number; at: number },
+function between(frames: FrameRing, kept: number, clock: { shown: number; last: number; flowing: boolean; played: number; at: number },
   now: number, lead: number, view: { from: Float64Array; to: Float64Array; share: number }): void {
   const newest = frames.slot(frames.written() - 1)[0]!;
   const real = clock.last < 0 ? 0 : Math.min(0.1, (now - clock.last) / 1000);
   clock.last = now;
-  if (newest - clock.shown > LEADS_HELD * lead) clock.shown = newest - lead;
+  if (newest - clock.shown > LEADS_KEPT * lead) clock.shown = newest - lead;
   const start = clock.shown;
   clock.shown = Math.min(newest, clock.shown + real * playRate(newest - clock.shown, lead, clock.flowing));
   clock.played += Math.max(0, clock.shown - start);
   for (;;) {
     const n = frames.written();
-    clock.at = Math.max(clock.at, n - held);
+    clock.at = Math.max(clock.at, n - kept);
     clock.shown = Math.max(clock.shown, frames.slot(clock.at)[0]!);
     while (clock.at < n - 2 && frames.slot(clock.at + 1)[0]! <= clock.shown) clock.at++;
     view.from.set(frames.slot(clock.at));
@@ -382,13 +382,13 @@ function between(frames: FrameRing, held: number, clock: { shown: number; last: 
   view.share = span > 0 ? Math.min(1, (clock.shown - view.from[0]!) / span) : 1;
 }
 
-/** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second held past its lead. */
+/** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second kept past its lead. */
 const SLOWEST = .1;
 const FASTEST = 1.5;
 const CATCH_UP = .5;
 
 /**
- * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames held
+ * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames kept
  * past the moment shown:
  * - a held world (`flowing` false): at real time, to its last frame;
  * - from a third of the lead up to the lead: at real time, so a step that comes late does not show;

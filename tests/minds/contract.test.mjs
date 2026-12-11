@@ -105,7 +105,7 @@ test("a body's command is applied the world's delay after it is sent, none befor
  * Detect a commanding Mind's decision reaching the body on another step than its queue's wait and
  * its rings' together give, or its muscles, its assist and its configuration requests arriving on
  * different steps, at a world's delay of 1, 2 and 3. A decision waits the delay in the Mind's queue
- * (`OwnBody.delay`) and then one step fewer in the body's rings (`heldSteps`); the two are counted
+ * (`OwnBody.delay`) and then one step fewer in the body's rings (`keptSteps`); the two are counted
  * apart here, so that a change to either shows as itself. An assist withdrawn gives nothing from
  * then on, and the muscles and the requests keep their steps. The fights play at one delay, so
  * their poses cannot show a line that is a step out at another.

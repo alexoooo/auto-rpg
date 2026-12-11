@@ -9,7 +9,7 @@ import { driveMuscles, muscleChannels, type MuscleDriver } from "../../core/bodi
 import type { Vector3 } from "../../core/math/vector.ts";
 import type { World } from "../../core/world/world.ts";
 import { clockSenses } from "../../core/world/senses.ts";
-import { CommandRing, heldSteps } from "../../core/bodies/command-delay.ts";
+import { CommandRing, keptSteps } from "../../core/bodies/command-delay.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { MindHandle } from "../mind.ts";
 import type { Mirror } from "../mirror.ts";
@@ -140,7 +140,7 @@ export function mirrorDriven(
   { senses: sense = clockSenses(world), assist: ceiling = NO_ASSIST, contactIdentity, log }: Embodying = {},
 ): MirrorDriven {
   // One ring holds each step's whole command: the muscles', the assist's ask and the configuration requests.
-  const ring = new CommandRing(heldSteps(world.delay), muscleChannels(built).length);
+  const ring = new CommandRing(keptSteps(world.delay), muscleChannels(built).length);
   const way = commandPipeline(built, ring, ceiling);
   const configurations: ConfigurationRequest[] = [];
   const request: typeof way.request = log ? (segment, configuration) => {
