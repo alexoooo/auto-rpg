@@ -19,7 +19,7 @@ import type { Mechanism, Rulebook } from "./rulebook.ts";
  * - **The body is out** when a vital part comes off (`beheaded`), a limb whose loss is `out` loses
  *   any of it (`maimed`), or its life is spent (`slain`). The first ending stands.
  *
- * A segment cut off takes no more blows. The bar a page shows is life over full life.
+ * A segment cut off takes no more blows. The body's share of life is its life over full life.
  */
 
 /**
