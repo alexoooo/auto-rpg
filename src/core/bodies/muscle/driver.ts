@@ -9,6 +9,11 @@ import type { Hook, StepHost } from "../step-host.ts";
 import { forceVelocityFactor, forceVelocityReach, type ForceVelocityCurve } from "./force-velocity.ts";
 import { attachment, type BuiltDof, type JointKinematics, type ReadBody, type ReadJoint, type ReadSegment } from "../read-body.ts";
 import { delayLine } from "../command-delay.ts";
+import { exp } from "../../math/real.ts";
+import { sourced } from "../../quantity.ts";
+
+/** How fast a muscle's activation falls once its drive stops: a first-order fall of this time constant. */
+const DEACTIVATION = sourced(0.04, "s", "zajac-1989-deactivation", "a muscle's deactivation time constant");
 
 /**
  * **The muscle actuator**: each freedom's muscles as a velocity motor on its joint's axis
@@ -61,8 +66,17 @@ import { delayLine } from "../command-delay.ts";
  * speed is the one at which what they can give, activation x peak x force-velocity, equals the
  * tendon's pull at the step's end, its stretch growing by the fibres' speed less the joint's
  * (`fibreSpeed`); a command of finite speed asks them no faster. Otherwise the motor is the
- * velocity motor above, the tendon taken as rigid. Either way the tendon's stretch after a step is
- * what the side delivered over its stiffness.
+ * velocity motor above, the tendon taken as rigid. The tendon's stretch as a step begins is the
+ * fibres' angle it was aimed at less the joint's, no more than what the fibres held over its
+ * stiffness; none on a side that was not the spring.
+ *
+ * A stretched tendon gives its stretch back through the joint, as a person's does: its side keeps
+ * the motor while it pulls harder than the other side is asked to (the net torque's sense), and
+ * its fibres' activation falls over the muscle's deactivation time (`DEACTIVATION`) once they are
+ * driven less, so their pull, and the tendon's with it, falls as the joint turns by the recoil.
+ * Held so, unasked, its fibres keep their length or yield: it gives back what it stored, no more.
+ * Dropped at once, the fibres would let the tendon go slack and its stored work would be lost.
+ * A side without a tendon is driven as asked, its activation at once.
  *
  * A freedom's ceiling bounds its own axis only: a ball joint turning about two axes at once can
  * exceed either peak in the diagonal, by up to the root of the sum of their squares. Each peak was
@@ -253,7 +267,8 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
   const byName = new Map(channels.map((c, i) => [c.name, i]));
   const on = attachment(built);
   const n = channels.length;
-  const dt = world.dt;
+  // A step's fall of a muscle's activation, and its mean over the step, both of the activation at its start.
+  const dt = world.dt, decay = exp(-dt / DEACTIVATION.value), fall = (1 - decay) * DEACTIVATION.value / dt;
   const directional = (() => {
     const law = world.actuation;
     switch (law) {
@@ -273,8 +288,12 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
     level: "full" as BodyLevel,
     activation: new Float64Array(n), velocity: new Float64Array(n), ceiling: new Float64Array(n), pulled: new Float64Array(n),
     bounds: { negative: new Float64Array(n), positive: new Float64Array(n) },
-    /** Each side's tendon's stretch after the last step, rad; 0 where it has none. */
+    /** Each side's tendon's stretch as the step began, rad; 0 where it has none. */
     stretch: { negative: new Float64Array(n), positive: new Float64Array(n) },
+    /** Each tendon'd side's spring as the last step left it: the fibres' angle, rad, and what they held, N m; 0 held where it was not the spring. */
+    spring: { angle: { negative: new Float64Array(n), positive: new Float64Array(n) }, held: { negative: new Float64Array(n), positive: new Float64Array(n) } },
+    /** Each tendon'd side's fibres' activation after the last step, falling over `DEACTIVATION`; 0 where it has no tendon. */
+    fibres: { negative: new Float64Array(n), positive: new Float64Array(n) },
     trackers: trackers.map(({ angles, speeds, rates, turning }) => ({ angles, speeds, rates, turning })),
     line: line.state,
     sent: { activation: Array.from({ length: line.size }, () => new Float64Array(n)), velocity: Array.from({ length: line.size }, () => new Float64Array(n)) },
@@ -299,6 +318,8 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
         state.activation.fill(0); state.velocity.fill(0); state.ceiling.fill(0);
         state.bounds.negative.fill(0); state.bounds.positive.fill(0);
         state.stretch.negative.fill(0); state.stretch.positive.fill(0);
+        state.spring.held.negative.fill(0); state.spring.held.positive.fill(0);
+        state.fibres.negative.fill(0); state.fibres.positive.fill(0);
         line.reset();
         for (const sent of [...state.sent.activation, ...state.sent.velocity]) sent.fill(0);
         channels.forEach((c, i) => { if (isMuscleDof(c.dof.spec)) motors[i]!.setMotor(c.index, 0, 0); });
@@ -349,17 +370,39 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
       const speed = driver.speed(i), target = wanted[i]!;
       const activation = Math.max(0, Math.min(1, asked[i]!));
       const push = target - speed;
-      const toward = push > 0 ? 1 : push < 0 ? -1 : c.positive.peak <= c.negative.peak ? 1 : -1;
+      const asks: 1 | -1 = push > 0 ? 1 : push < 0 ? -1 : c.positive.peak <= c.negative.peak ? 1 : -1;
+      // Each tendon's stretch now: the fibres' angle less the joint's, bounded by what they held.
+      for (const sense of [1, -1] as const) {
+        const tendon = (sense > 0 ? c.positive : c.negative).tendon, key = sense > 0 ? "positive" : "negative";
+        if (tendon === null) continue;
+        const held = state.spring.held[key][i]!;
+        state.stretch[key][i] = held > 0 ? Math.max(0, Math.min(sense * (state.spring.angle[key][i]! - driver.angle(i)), held / tendon)) : 0;
+        state.spring.held[key][i] = 0;
+      }
+      // A stretched tendon on the side not asked keeps the motor while it pulls harder than the side asked can.
+      const other = asks > 0 ? c.negative : c.positive, held = (asks > 0 ? state.stretch.negative : state.stretch.positive)[i]!;
+      const toward: 1 | -1 = other.tendon !== null && other.tendon * held > activation * driver.strength(i, asks) ? (asks > 0 ? -1 : 1) : asks;
       const side = toward > 0 ? c.positive : c.negative;
+      // Each tendon'd side's fibres: driven as asked, or falling over the deactivation time, by its mean over the step.
+      let level = 0;
+      for (const sense of [1, -1] as const) {
+        const fibres = sense > 0 ? state.fibres.positive : state.fibres.negative;
+        if ((sense > 0 ? c.positive : c.negative).tendon === null) continue;
+        const driven = sense === asks ? activation : 0, start = fibres[i]!;
+        if (sense === toward) level = Math.max(driven, start * fall);
+        fibres[i] = Math.max(driven, start * decay);
+      }
       if (side.tendon !== null) {
-        const stretch = (toward > 0 ? state.stretch.positive : state.stretch.negative)[i]!, force = activation * peakOf(c, side);
+        const stretch = (toward > 0 ? state.stretch.positive : state.stretch.negative)[i]!;
+        const force = level * peakOf(c, side);
         const v = fibreSpeed({ force, curve: side.curve, stiffness: side.tendon, stretch, joint: toward * speed, dt,
-          most: Number.isFinite(target) ? toward * target : Infinity });
+          most: toward !== asks ? 0 : Number.isFinite(target) ? toward * target : Infinity });
         const capacity = force > 0 ? force * forceVelocityFactor(v, side.curve) : 0;
         const positive = toward > 0 ? capacity : 0, negative = toward > 0 ? 0 : capacity;
         state.bounds.positive[i] = positive; state.bounds.negative[i] = negative;
         driver.ceiling[i] = capacity;
         const along = c.dof.sign > 0, fibre = driver.angle(i) + toward * (stretch + v * dt);
+        state.spring.angle[toward > 0 ? "positive" : "negative"][i] = fibre; state.spring.held[toward > 0 ? "positive" : "negative"][i] = capacity;
         motors[i]!.setSpring(c.index, c.dof.sign * fibre, side.tendon, along ? negative : positive, along ? positive : negative);
         continue;
       }
@@ -384,8 +427,6 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
       if (!isMuscleDof(c.dof.spec)) { state.pulled[i] = 0; continue; }
       state.pulled[i] = c.dof.sign * motors[i]!.motorStepImpulse(c.index) / dt;
       if (state.pulled[i] !== 0) state.ceiling[i] = state.pulled[i]! > 0 ? state.bounds.positive[i]! : state.bounds.negative[i]!;
-      if (c.positive.tendon !== null) state.stretch.positive[i] = Math.max(0, state.pulled[i]!) / c.positive.tendon;
-      if (c.negative.tendon !== null) state.stretch.negative[i] = Math.max(0, -state.pulled[i]!) / c.negative.tendon;
     }
   });
   return driver;

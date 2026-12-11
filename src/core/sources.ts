@@ -152,6 +152,13 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "hinge, sole and toe pad; body frame, authored size, rounded to 0.1 mm; written by "
       + "scripts/humanoid/man-envelope.mjs --write.",
   },
+  "zajac-1989-deactivation": {
+    kind: "literature",
+    cite: "Zajac FE (1989). Muscle and tendon: properties, models, scaling, and application to biomechanics "
+      + "and motor control. Crit Rev Biomed Eng 17(4):359-411: activation and deactivation time constants "
+      + "of about 10 and 40 ms, as OpenSim's first-order activation dynamics takes them.",
+    link: "https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53090590/First-Order+Activation+Dynamics",
+  },
   "falisse-2022-toes": {
     kind: "literature",
     cite: "Falisse A, Afschrift M, De Groote F (2022). Modeling toes contributes to realistic stance knee "
