@@ -45,7 +45,10 @@ export interface Subject {
 /** **A seated subject's character** (`Subject`), a preset's alike: the attributes its bodies take and the variations they hold. */
 export type Seat = Pick<Subject, "character" | "variations">;
 
-/** The body of `model` for `seat`, carrying `loadout`: its character taking the seat's attributes and holding its variations (`modelHolding`). */
+/**
+ * The body of `model` for `seat`, carrying `loadout`: its character taking the seat's attributes
+ * and holding its variations (`modelHolding`).
+ */
 export const seatBody = (model: BodyModel, loadout: Loadout, seat?: Seat): BodySpec =>
   modelHolding(model, loadout, seat?.character, characterSkills(model, seat?.variations));
 
@@ -55,9 +58,23 @@ export const mindJson = (config: MindConfig): Json => config as unknown as Json;
 /** A subject's value as the mind's config it holds. What is wrong with it is the case's to find (`mindFaults`). */
 export const mindOf = (value: Json | undefined): MindConfig => value as unknown as MindConfig;
 
-/** A mind as a subject: its id, the label shown, its config whole (or a subject's value given whole), and a preset's named calibration, character and variations. */
-export function mindSubject(id: string, label: string, mind: MindConfig | Json, preset: Pick<Subject, "models" | "character" | "variations"> = {}): Subject {
-  const given = mind as Json, wrapped = given as { readonly mind?: Json; readonly models?: readonly string[]; readonly character?: AttributeOverrides; readonly variations?: SkillChoices } | null;
+/** A subject's value that wraps a mind with a preset's named calibration, character and variations (`mindSubject`). */
+interface WrappedMind extends Pick<Subject, "models" | "character" | "variations"> {
+  readonly mind?: Json;
+}
+
+/**
+ * A mind as a subject: its id, the label shown, its config whole (or a subject's value given
+ * whole), and a preset's named calibration, character and variations.
+ */
+export function mindSubject(
+  id: string,
+  label: string,
+  mind: MindConfig | Json,
+  preset: Pick<Subject, "models" | "character" | "variations"> = {},
+): Subject {
+  const given = mind as Json;
+  const wrapped = given as WrappedMind | null;
   const value = wrapped && typeof wrapped === "object" && !Array.isArray(wrapped) && wrapped.mind !== undefined ? wrapped.mind : given;
   const models = preset.models ?? (value !== given ? wrapped?.models : undefined);
   const character = preset.character ?? (value !== given ? wrapped?.character : undefined);
@@ -69,7 +86,9 @@ export function mindSubject(id: string, label: string, mind: MindConfig | Json, 
 /** Why `variations` are no choice of the skills `offered` (`SkillOffer`), or null: each a `skill/variation` it offers, none twice. */
 function variationsFault(variations: readonly string[], offered: readonly SkillOffer[]): string | null {
   for (const [at, name] of variations.entries()) {
-    const slash = name.indexOf("/"), skill = name.slice(0, slash), variation = name.slice(slash + 1);
+    const slash = name.indexOf("/");
+    const skill = name.slice(0, slash);
+    const variation = name.slice(slash + 1);
     if (slash < 0) return `${name} is not skill/variation`;
     const offer = offered.find((one) => one.skill === skill);
     if (!offer) return `no skill ${skill} has variations: ${offered.map((one) => one.skill).join(", ")}`;
@@ -79,7 +98,10 @@ function variationsFault(variations: readonly string[], offered: readonly SkillO
   return null;
 }
 
-/** **Whether the subject `id` is one a choice's name `name` gives**: the name itself, or one of the several it gives (`name/...`, a tournament's entrants). */
+/**
+ * **Whether the subject `id` is one a choice's name `name` gives**: the name itself, or one of the
+ * several it gives (`name/...`, a tournament's entrants).
+ */
 export const belongsTo = (id: string, name: string): boolean => id === name || id.startsWith(`${name}/`);
 
 /**
@@ -98,7 +120,8 @@ export function variedSubjects<E extends Pick<Evaluation, "subjects">>(evaluatio
   /** Each choice's name and the variations it ends with, none for a value given whole. */
   const split = (one: SubjectChoice[number]): { readonly one: SubjectChoice[number]; readonly variations: readonly string[] } => {
     if (typeof one !== "string" || !one.includes("+")) return { one, variations: [] };
-    const [base, ...variations] = one.split("+"), fault = variationsFault(variations, offered());
+    const [base, ...variations] = one.split("+");
+    const fault = variationsFault(variations, offered());
     if (fault) throw new Error(`${one}: ${fault}`);
     return { one: base!, variations };
   };
@@ -108,14 +131,18 @@ export function variedSubjects<E extends Pick<Evaluation, "subjects">>(evaluatio
   return { ...evaluation, subjects: (choice: SubjectChoice) => {
     const named = choice.map(split);
     if (named.every(({ variations }) => variations.length === 0)) return subjects(choice);
-    const resolved = subjects(named.map(({ one }) => one)), bases = named.map(({ one }) => typeof one === "string" ? one : one.id);
+    const resolved = subjects(named.map(({ one }) => one));
+    const bases = named.map(({ one }) => typeof one === "string" ? one : one.id);
     /** The base each subject belongs to, the longest; null for none. */
-    const baseOf = (subject: Subject): string | null => bases.filter((base) => belongsTo(subject.id, base)).reduce<string | null>((a, b) => a === null || b.length > a.length ? b : a, null);
-    const owned = resolved.map(baseOf), seen = new Map<string, number>();
+    const baseOf = (subject: Subject): string | null => bases.filter((base) => belongsTo(subject.id, base))
+      .reduce<string | null>((a, b) => a === null || b.length > a.length ? b : a, null);
+    const owned = resolved.map(baseOf);
+    const seen = new Map<string, number>();
     return resolved.map((subject, at) => {
       const base = owned[at];
       if (base === null) return subject;
-      const names = named.filter((_, k) => bases[k] === base), all = owned.filter((one) => one === base).length;
+      const names = named.filter((_, k) => bases[k] === base);
+      const all = owned.filter((one) => one === base).length;
       if (all % names.length !== 0) throw new Error(`${base} gives ${all} subjects, not as many to each of its ${names.length} names`);
       const nth = seen.get(base) ?? 0;
       seen.set(base, nth + 1);
@@ -128,8 +155,12 @@ export function variedSubjects<E extends Pick<Evaluation, "subjects">>(evaluatio
  * A one-body case's `character` and `skills` for `seat` on `model` (`LoneCase`, `FallCase`): none
  * where it has no attributes or variations, so a case on the body's own character keeps its world.
  */
-export function seatCharacter(model: BodyModel, seat: Seat | undefined): { readonly character?: AttributeOverrides; readonly skills?: SkillChoices } {
-  const character = seat?.character, skills = characterSkills(model, seat?.variations);
+export function seatCharacter(
+  model: BodyModel,
+  seat: Seat | undefined,
+): { readonly character?: AttributeOverrides; readonly skills?: SkillChoices } {
+  const character = seat?.character;
+  const skills = characterSkills(model, seat?.variations);
   return { ...(character && Object.keys(character).length > 0 ? { character } : {}), ...(skills ? { skills } : {}) };
 }
 
@@ -137,8 +168,12 @@ export function seatCharacter(model: BodyModel, seat: Seat | undefined): { reado
  * A bout recipe's `attributes` and `skills` for each side's seat on its model (`Seat`): none where
  * neither side has attributes or variations, so a case on the bodies' own characters keeps its world.
  */
-export function sideCharacters(models: Readonly<Record<Side, BodyModel>>, seats: Readonly<Partial<Record<Side, Seat>>>): Pick<DuelRecipe, "attributes" | "skills"> {
-  const left = seats.left?.character ?? {}, right = seats.right?.character ?? {};
+export function sideCharacters(
+  models: Readonly<Record<Side, BodyModel>>,
+  seats: Readonly<Partial<Record<Side, Seat>>>,
+): Pick<DuelRecipe, "attributes" | "skills"> {
+  const left = seats.left?.character ?? {};
+  const right = seats.right?.character ?? {};
   const skills = Object.fromEntries((["left", "right"] as const).flatMap((side) => {
     const held = characterSkills(models[side], seats[side]?.variations);
     return held ? [[side, held]] : [];
@@ -162,7 +197,13 @@ export const validBoutTiming = (value: unknown): value is BoutTiming => {
  * `worlds.ts`). A bout, a lone body and a Crypt run are bit-equal between JavaScript engines; a
  * fall and techniques in turn are not (`fall.ts`, `technique.ts`).
  */
-export type CaseWorld = { readonly kind: "bout"; readonly engine: EngineName; readonly recipe: DuelRecipe; readonly tape: readonly OrdersEntry[]; readonly timing?: BoutTiming }
+export type CaseWorld = {
+  readonly kind: "bout";
+  readonly engine: EngineName;
+  readonly recipe: DuelRecipe;
+  readonly tape: readonly OrdersEntry[];
+  readonly timing?: BoutTiming;
+}
   | { readonly kind: "fall"; readonly engine: EngineName; readonly fall: FallCase }
   | { readonly kind: "crypt"; readonly engine: EngineName; readonly crypt: CryptCase }
   | { readonly kind: "lone"; readonly engine: EngineName; readonly lone: LoneCase }
@@ -252,8 +293,8 @@ export interface Figure<R extends Json = Json> {
   of(reading: R, side: Side): number | boolean | null;
 }
 
-/** The subjects asked for, in order: each a name a catalogue resolves, or a value given whole (a mind's JSON). */
-export type SubjectChoice = readonly (string | { readonly id: string; readonly label: string; readonly value: Json; readonly models?: readonly string[]; readonly character?: AttributeOverrides; readonly variations?: SkillChoices })[];
+/** The subjects asked for, in order: each a name a catalogue resolves, or a subject given whole (its value a mind's JSON). */
+export type SubjectChoice = readonly (string | Subject)[];
 
 /** A contest's reading carries the left's score (1, a half, 0) and margin. */
 export type ContestReading = {

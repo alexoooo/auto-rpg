@@ -37,7 +37,10 @@ export const createEvaluations = perContext((context: GameContext) => {
   const { UNSEEN } = createUnseenIndex(context);
   const { WAY_UP } = createWayUpIndex(context);
 
-  /** **Every evaluation**, by its id: the one catalogue, its protocols the case modules a worker plays, its subjects' variations chosen by name (`variedSubjects`). */
+  /**
+   * **Every evaluation**, by its id: the one catalogue, its protocols the case modules a worker
+   * plays, its subjects' variations chosen by name (`variedSubjects`).
+   */
   const EVALUATIONS: Readonly<Record<string, Evaluation>> = Object.freeze(Object.fromEntries(Object.entries({
     baseline: defineEvaluation(BASELINE),
     match: defineEvaluation(MATCH),
