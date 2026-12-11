@@ -1041,7 +1041,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of its curriculum where given (`LEVELS`), else its look and its fights. */
     probe(id, { by, to, design, tree, trace }) {
       // A worker's own tree probed to its cell, by one who has worked on the skill, runs beside the hub's own work on it (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`). The run's worker was refused each probe for the hour its measure held the task.
-      const s = stateOf(id), beside = !!s && holders.get(id)?.by === "hub" && tree !== undefined && to === CELL && workedOn(s, by);
+      // And while its measure waits its turn, held by none: the run's worker was refused "take it first" at its step "measure", and a measure may not be taken.
+      const s = stateOf(id), holder = s ? holders.get(id) : undefined;
+      const hubs = !!s && (holder?.by === "hub" || (!holder && stepAt(s, codeKey()) === "measure"));
+      const beside = hubs && tree !== undefined && to === CELL && workedOn(s, by);
       const refused = beside ? (mine(s) ? null : refuse(409, `it is ${s.task.hub}'s: probed there`)) : refusedTo(s, by, "probed");
       if (refused) return refused;
       const step = stepAt(s, codeKey());
