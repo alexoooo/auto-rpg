@@ -53,10 +53,10 @@ export const seatBody = (model: BodyModel, loadout: Loadout, seat?: Seat): BodyS
   modelHolding(model, loadout, seat?.character, characterSkills(model, seat?.variations));
 
 /** A mind's config as the plain data it is: what a subject's value holds of it. */
-export const mindJson = (config: MindConfig): Json => config as unknown as Json;
+export const mindJson = (config: MindConfig): Json => config;
 
 /** A subject's value as the mind's config it holds. What is wrong with it is the case's to find (`mindFaults`). */
-export const mindOf = (value: Json | undefined): MindConfig => value as unknown as MindConfig;
+export const mindOf = (value: Json | undefined): MindConfig => value as MindConfig;
 
 /** A subject's value that wraps a mind with a preset's named calibration, character and variations (`mindSubject`). */
 interface WrappedMind extends Pick<Subject, "models" | "character" | "variations"> {
