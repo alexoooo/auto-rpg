@@ -30,7 +30,7 @@ import { type GameContext, perContext } from "../../game/context.ts";
 const ALONE = deepFreeze({
   seeds: [10, 25],
   trials: 2,
-  enemies: [{ kind: "mob" }, { kind: "independent" }] as CommanderConfig[],
+  enemies: [{ kind: "mob" }, { kind: "independent" }] as (CommanderConfig & Json)[],
   hero: "man" as BodyModel,
   mind: "option-base",
   walk: 0.5,
@@ -54,15 +54,29 @@ function trialLayout(seed: number, trial: number): CryptLayout | Refused {
   const generated = generateEncounterLevel(seed);
   if (isRefused(generated)) return generated;
   const map = generated.map;
-  const [x, z] = trial === 0 ? [0, 0] : NUDGES[(trial - 1) % NUDGES.length]!, ring = NUDGE * (1 + Math.floor(Math.max(0, trial - 1) / NUDGES.length));
+  const [x, z] = trial === 0 ? [0, 0] : NUDGES[(trial - 1) % NUDGES.length]!;
+  const ring = NUDGE * (1 + Math.floor(Math.max(0, trial - 1) / NUDGES.length));
   const start = { x: map.start.x + x * ring, z: map.start.z + z * ring };
-  if (!walkable(map, start, START_CLEARANCE, true)) return { refused: `level ${seed}, trial ${trial}: the start moved is not open floor` };
-  return { floor: floorRows(map), doors: map.doors.map((door) => ({ ...door, point: { ...door.point } })), obstacles: (map.obstacles ?? []).map((o) => ({ ...o })),
-    start, exit: { ...map.exit }, spawns: map.spawns.map((p) => ({ ...p })), enemies: (map.encounters ?? []).map((encounter) => encounter.model) };
+  if (!walkable(map, start, START_CLEARANCE, true)) {
+    return { refused: `level ${seed}, trial ${trial}: the start moved is not open floor` };
+  }
+  return {
+    floor: floorRows(map),
+    doors: map.doors.map((door) => ({ ...door, point: { ...door.point } })),
+    obstacles: (map.obstacles ?? []).map((o) => ({ ...o })),
+    start,
+    exit: { ...map.exit },
+    spawns: map.spawns.map((p) => ({ ...p })),
+    enemies: (map.encounters ?? []).map((encounter) => encounter.model),
+  };
 }
 
 /** One run's conditions: the level's seed, the trial and the enemies' Commander. */
-export type CryptCondition = { readonly seed: number; readonly trial: number; readonly enemies: CommanderConfig & Json };
+export type CryptCondition = {
+  readonly seed: number;
+  readonly trial: number;
+  readonly enemies: CommanderConfig & Json;
+};
 
 /**
  * What a run came to: how it ended (`won` at the exit, `dead`, `spent` by the score's rule, or still
@@ -90,13 +104,15 @@ const priceOf = (walk: number, route: number, pace: number): number => walk * pa
  * **A run's score**, in shares of full life: `life - price * (elapsed + left / pace)`, the life at
  * the end less the price of the time taken and of the time the route left would take at the pace.
  */
-const scoreOf = (life: number, price: number, elapsed: number, left: number, pace: number): number => life - price * (elapsed + left / pace);
+const scoreOf = (life: number, price: number, elapsed: number, left: number, pace: number): number =>
+  life - price * (elapsed + left / pace);
 
 /** Why `value` is no Commander's config (`commanderFaults`), or one that leads no party. */
 function faultsOf(context: GameContext, value: Json): readonly string[] {
   const faults = commanderFaults(context.commanders, value);
   if (faults.length > 0) return faults;
-  return commanderOf(context.commanders, (value as unknown as CommanderConfig).kind)!.sides.includes("party") ? [] : [`the ${(value as unknown as CommanderConfig).kind} Commander leads no party`];
+  const kind = (value as CommanderConfig & Json).kind;
+  return commanderOf(context.commanders, kind)!.sides.includes("party") ? [] : [`the ${kind} Commander leads no party`];
 }
 
 export const createCryptClearCases = perContext((context: GameContext) => {
@@ -104,28 +120,43 @@ export const createCryptClearCases = perContext((context: GameContext) => {
 
   function clearCases(protocol: typeof ALONE): Cases<CryptCondition, ClearReading, BuiltCrypt> {
     const conditions: CryptCondition[] = [];
-    for (const enemies of protocol.enemies) for (const seed of protocol.seeds) for (let trial = 0; trial < protocol.trials; trial++)
-      conditions.push({ seed, trial, enemies: enemies as CommanderConfig & Json });
+    for (const enemies of protocol.enemies) {
+      for (const seed of protocol.seeds) {
+        for (let trial = 0; trial < protocol.trials; trial++) conditions.push({ seed, trial, enemies });
+      }
+    }
     const mind = MINDS[protocol.mind];
     if (!mind) throw new Error(`the Crypt-clearing protocol's mind ${protocol.mind} is no preset`);
     return {
       arity: 1,
-      play: protocol as unknown as Json,
+      play: protocol,
       conditions,
       seconds: CRYPT_CAP,
       faults: (value) => faultsOf(context, value),
       world: ([party], { seed, trial, enemies }, engine) => {
         const layout = trialLayout(seed, trial);
         if (isRefused(layout)) return layout;
-        return { kind: "crypt", engine, crypt: { layout, party: [{ model: protocol.hero, at: { ...layout.start } }], mind: mind.config,
-          script: [], commanders: { party: party as unknown as CommanderConfig, enemies } } };
+        return {
+          kind: "crypt",
+          engine,
+          crypt: {
+            layout,
+            party: [{ model: protocol.hero, at: { ...layout.start } }],
+            mind: mind.config,
+            script: [],
+            commanders: { party: party as CommanderConfig & Json, enemies },
+          },
+        };
       },
       read(built, { seed, trial }) {
-        const { world, run } = built, hero = run.hero, map = run.map;
+        const { world, run } = built;
+        const hero = run.hero;
+        const map = run.map;
         // The route is priced at the slowest pace forward of the hero's gaits: one it keeps whichever it goes by.
         const envelopes = (hero.fighter?.minded.report?.gaits ?? []).flatMap((gait) => gait.envelope ?? []);
         if (!envelopes.length) throw new Error(`level ${seed}, trial ${trial}: the hero's mind states no gait to pace the route by`);
-        const pace = Math.min(...envelopes.map((envelope) => heldPace(envelope, 1, 0))), route = routeLength(map, map.start, map.exit, hero.radius);
+        const pace = Math.min(...envelopes.map((envelope) => heldPace(envelope, 1, 0)));
+        const route = routeLength(map, map.start, map.exit, hero.radius);
         if (route === null) throw new Error(`level ${seed}, trial ${trial}: no route from the start to the exit`);
         const price = priceOf(protocol.walk, route, pace);
         let spent = false;
@@ -137,11 +168,23 @@ export const createCryptClearCases = perContext((context: GameContext) => {
           },
           get ended() { return built.ended || spent; },
           reading: () => {
-            const status = run.status !== "playing" ? run.status : spent ? "spent" : "playing", end = life();
+            const status = run.status !== "playing" ? run.status : spent ? "spent" : "playing";
+            const end = life();
             // A body lying where no route starts is read straight to the exit, the least its route can be.
-            const left = status === "won" ? 0 : routeLength(map, hero.feet(), map.exit, hero.radius) ?? distance(hero.feet(), map.exit);
-            return { status, seconds: world.time, life: end, route, left, pace, score: scoreOf(end, price, world.time, left, pace),
-              enemies: run.enemies.length, defeated: run.enemies.filter((enemy) => !enemy.alive).length };
+            const left = status === "won"
+              ? 0
+              : routeLength(map, hero.feet(), map.exit, hero.radius) ?? distance(hero.feet(), map.exit);
+            return {
+              status,
+              seconds: world.time,
+              life: end,
+              route,
+              left,
+              pace,
+              score: scoreOf(end, price, world.time, left, pace),
+              enemies: run.enemies.length,
+              defeated: run.enemies.filter((enemy) => !enemy.alive).length,
+            };
           },
         };
       },
@@ -149,7 +192,9 @@ export const createCryptClearCases = perContext((context: GameContext) => {
   }
 
   /** Every protocol the Crypt-clearing task may be played on, by name. */
-  const CRYPT_CLEAR_CASES: Readonly<Record<string, Cases<CryptCondition, ClearReading, BuiltCrypt>>> = Object.freeze({ alone: clearCases(ALONE) });
+  const CRYPT_CLEAR_CASES: Readonly<Record<string, Cases<CryptCondition, ClearReading, BuiltCrypt>>> = Object.freeze({
+    alone: clearCases(ALONE),
+  });
 
   return { CRYPT_CLEAR_CASES };
 });
