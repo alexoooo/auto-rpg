@@ -440,7 +440,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   not: it stands still while the assist is off (`assist.ts`). *Read first*: a test in
   `tests/minds/contract.test.mjs` that pins, at a world delay of 1, 2 and 3, the step on which
   a decision's muscles, its assist and its configuration requests each reach the body, the
-  decision queue's wait (`own.delay`) and the rings' (`heldSteps`) counted apart. Then one ring
+  decision queue's wait (`own.delay`) and the rings' (`keptSteps`) counted apart. Then one ring
   whose slot holds a step's activation, velocity and requests, made once; the assist joins it
   only if the test shows its line can advance while it is off and apply the same. Reshapes a
   body's save (see above).
@@ -456,7 +456,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
 
   *Found by the test.* At a world's delay of d a commanding Mind's decision reaches its body
   2d − 1 steps after it is made: d in the Mind's queue (`OwnBody.delay`) and d − 1 in the body's
-  ring (`heldSteps`). That is the world's delay only at 1, the delay every fight plays at. It is
+  ring (`keptSteps`). That is the world's delay only at 1, the delay every fight plays at. It is
   pinned as it is and not changed: `Decisions the owner may want to reverse` names it.
 
   *The save.* A body's memory is now `muscles.ring` in place of `muscles.line` and
@@ -640,7 +640,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
   *Landed.* `strikeSkill` is in `strikes/shared/strike-skill.ts`, not the framework: it names
   the strikes' group and the support they stand on. A strike gives its kind, label, picture,
   variations, settings, fits, effectors and what it strikes with, and the helper makes the
-  part. The punch's `index.ts` is its call, and `heldStrikePart` is another, so the bonk, the
+  part. The punch's `index.ts` is its call, and `carriedStrikePart` is another, so the bonk, the
   club blow and the sword thrust go through it too. One config type, `StrikeConfig`, replaces
   the punch's own and `HeldStrikeConfig`. The kick and the low kick keep their own parts: the
   low-kick task is open on them. The bite keeps its own: its variations read no record each.
@@ -993,16 +993,34 @@ gate's list (stage 0) in the commit that passes it.
   file is kept. No cast goes through `unknown`; a plain cast is left where a worker's `self` is
   its port and where a measured asset is read (`stops.ts`). No pose moved in any
   fingerprint, the wider run over the table's cells and Strike rungs included.
-- [ ] One meaning a word. `held` is an item in a hand, a body's level, the steps a ring keeps, a
+- [x] One meaning a word. `held` is an item in a hand, a body's level, the steps a ring keeps, a
   part in a config and a variation a character has: each gets its own word (`carried`, `fixed`,
   `kept`, `chosen`, `has`). `Part` is a mind's component and never a body's segment. A function
   named by a bare participle or noun (`seated`, `carried`, `embody`'s `given`) is named for
   what it does. A word that is a key of saved state or of a stored file keeps its spelling
   there.
-- [ ] A comment's first sentence says what the thing is. A sentence about another layer
+  *Landed*: an item in a hand is `carried` (`items/carried.ts`, `Carried`, `CarriedSpec`,
+  `carriedStrikePart`); a variation a character has, `variationsItHas`; a part in a config, a
+  `Place` (`placesOf`); a level kept, `fixed` (`BodyLevel`); what a ring keeps, `kept`
+  (`keptSteps`); a body a skill drives, `DrivenBody`; a reading trusted, `TrustedReading`; and
+  each other sense its own word, the locals included. `held` is left to the choice a chooser
+  holds a while (`src/control/held.ts`, the jaw aim's), to plain English (a key held down, a
+  guard held up, the world held as a pause, what an action holds) and to stored keys, which keep
+  their spelling: `BodySpec.held`, the skill records' and predictors' `held`, the rows' and
+  readings' `held`, the saves' `held` fields and the hand-set `HELD_*` names the inventory
+  lists. Three functions named by a participle say what they give (`groundTorque`,
+  `paceOfTurn`, `situationAfter`). No body segment is called a part. No pose moved, the relay
+  held, and no inventory row moved.
+- [x] A comment's first sentence says what the thing is. A sentence about another layer
   (`embody` in a core comment) goes or moves to that layer.
-- [ ] [The architecture](../architecture.md) is corrected as each stage lands, in the same
+  *Landed*: about 25 comments in core, parts, combat and control spoke of a higher layer: each
+  says its own layer's terms, or its fact moved up into the comment of the code it describes;
+  21 first sentences that said where or by whom a thing is used say what it is. A scanner of the
+  source's tokens proved those commits change comments only.
+- [x] [The architecture](../architecture.md) is corrected as each stage lands, in the same
   commit: what a type is and where it lives.
+  *Landed*: read claim by claim against the code at the end of stage 9 (about 450 names, 180 of
+  them in depth); eight places were mended where a type had moved or changed.
 
 ## Left out
 
