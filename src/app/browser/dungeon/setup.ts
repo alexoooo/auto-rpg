@@ -70,7 +70,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   seedInput.value = linkedSeed !== null && isSeedText(linkedSeed) ? linkedSeed : String(randomSeed());
   /**
    * The heroes a person can lead, in the order companions are drawn from: each is a body, and each
-   * carries what its model holds (`ModelInfo.held`).
+   * carries what its model holds (`modelInfo`'s `carried`).
    */
   const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [
     { model: "man", label: modelLabel("man") },

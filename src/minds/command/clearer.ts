@@ -264,7 +264,7 @@ function clearerCommander(host: TeamHost): Commander {
     hear() {},
     decide(view: TeamView): TeamDecision {
       lyingSince(state.down, view);
-      const standing = view.members.filter(member => member.fighting && !member.held);
+      const standing = view.members.filter(member => member.fighting && !member.fixed);
       const orders = new Map<string, Orders>();
       for (const member of standing) {
         const mind = memory(member.id);

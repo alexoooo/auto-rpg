@@ -72,8 +72,8 @@ interface Compared {
   readonly difference: Estimate | null;
 }
 
-/** The difference of the verdict's figure where one thing is held: a member, a condition. */
-interface Held {
+/** The difference of the verdict's figure where one thing is fixed: a member, a condition. */
+interface Fixed {
   readonly by: string;
   readonly pairs: number;
   readonly subject: number;
@@ -97,8 +97,8 @@ interface PanelReport {
   readonly faults: number;
   readonly settled: Settled;
   readonly figures: readonly Compared[];
-  readonly members: readonly Held[];
-  readonly conditions: readonly Held[];
+  readonly members: readonly Fixed[];
+  readonly conditions: readonly Fixed[];
   /** The pairs where the subject does worst, worst first. */
   readonly worst: readonly Matchup[];
   /** The share of each side's bouts that are stalemates (`isStalemate`). */
@@ -158,7 +158,7 @@ export function panelReport(
   const valuesOf = (figure: Figure<BoutReading>) => clean.map((slot) =>
     [pairValue(slot.mine, slot.subject, figure, rows)!, pairValue(slot.theirs, slot.baseline, figure, rows)!] as const);
   const verdictValues = valuesOf(verdictFigure);
-  const held = (key: (slot: Slot) => string): Held[] => [...new Set(clean.map(key))].map((by) => {
+  const fixed = (key: (slot: Slot) => string): Fixed[] => [...new Set(clean.map(key))].map((by) => {
     const these = verdictValues.filter((_, k) => key(clean[k]) === by);
     return { by, pairs: these.length, subject: mean(these.map(([mine]) => mine)), baseline: mean(these.map(([, theirs]) => theirs)) };
   });
@@ -177,8 +177,8 @@ export function panelReport(
         difference: pairBootstrap(values.map(([mine, theirs]) => mine - theirs), mean),
       };
     }),
-    members: held((slot) => slot.member),
-    conditions: held((slot) => recordingKey(slot.condition)),
+    members: fixed((slot) => slot.member),
+    conditions: fixed((slot) => recordingKey(slot.condition)),
     worst: clean.map((slot, k) => ({
       subject: slot.subject,
       member: slot.member,

@@ -69,9 +69,9 @@ import type { GameContext } from "../context.ts";
  * - **An enemy is built** once a standing party member comes within `WAKE_METRES` of where it waits,
  *   beyond its sight, and not before: every body built costs each step its control and solve.
  * - **Each body's level** is the core's rule's (`levelsOf`, `LEVELS`): an enemy waiting at its
- *   home with the party far off and nobody walking near is held, fixed where it stands with
+ *   home with the party far off and nobody walking near is fixed where it stands with
  *   nothing driving it, until the party or a walker comes near again; and the dead, once they
- *   have lain long enough for their fall to end, are held where they lie while nobody walks near.
+ *   have lain long enough for their fall to end, are fixed where they lie while nobody walks near.
  *
  * The run is lost when the whole party has fallen and won when a standing member reaches the exit.
  */
@@ -126,7 +126,7 @@ export interface DungeonActor {
   fighter: Combatant | null;
   /**
    * Where the body stands on the ground: its centre of mass over the floor; where its root lies,
-   * limp; or where it waits unbuilt. A living body that is held reads where it stood, which is
+   * limp; or where it waits unbuilt. A living body that is fixed reads where it stood, which is
    * where it stands.
    */
   feet(): Point;
@@ -134,8 +134,8 @@ export interface DungeonActor {
   readonly alive: boolean;
   /** Whether its body lies limp: out of the fight, with nothing driving its muscles (`DungeonRun.levels`). */
   readonly limp: boolean;
-  /** Whether its body is held: fixed where it is, with nothing driving it (`LEVELS`). */
-  readonly held: boolean;
+  /** Whether its body is fixed where it is, with nothing driving it (`LEVELS`). */
+  readonly fixed: boolean;
   /** The run's clock when it was first found out of the fight, s; null while it is in it. */
   outAt: number | null;
   /** Its pool's bar: 1 whole, 0 spent. */
@@ -158,15 +158,15 @@ export const WAKE_METRES = 16;
 /**
  * The levels' rule (`levelsOf`): an enemy is let go with a party
  * member within `wake`, before it could see one, or a body going somewhere within `company`,
- * before that body could reach it; waiting, it is held with the party beyond `rest` and nobody
- * going anywhere within `clear`. A body out of the fight is held by the last two once it has
+ * before that body could reach it; waiting, it is fixed with the party beyond `rest` and nobody
+ * going anywhere within `clear`. A body out of the fight is fixed by the last two once it has
  * lain `settle` seconds, longer than a fall takes to end. Each pair's gap (`wake` and `rest`,
- * `company` and `clear`) keeps a body on the line from being held and let go by turns.
+ * `company` and `clear`) keeps a body on the line from being fixed and let go by turns.
  */
 export const LEVELS: LevelRule = Object.freeze({ wake: WAKE_METRES, rest: 18, company: 4, clear: 5, settle: 10 });
 /**
- * How much farther than the levels' lines that let a held enemy go (`LevelRule.wake`, `company`)
- * an enemy is built, held where it waits until they let it go: a second or more before it is
+ * How much farther than the levels' lines that let a fixed enemy go (`LevelRule.wake`, `company`)
+ * an enemy is built, fixed where it waits until they let it go: a second or more before it is
  * wanted, at the party's walk, so the run builds at most one body a step.
  */
 const AHEAD_METRES = 2;
@@ -331,7 +331,7 @@ export class DungeonRun {
   private readonly foes: Commander;
   private readonly groundLevel: TeamLevel;
   private get given(): Map<string, Orders> { return this.state.given; }
-  /** The levels' rule with its lines that let a held body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
+  /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
   private readonly ahead: LevelRule;
 
   private readonly lifetime = constructionScope();
@@ -383,7 +383,7 @@ export class DungeonRun {
         get alive() { return this.fighter === null || this.fighter.pool.ending() === null &&
           (!cryptModel(this.model).fallEndsFight || !this.fighter.body.down); },
         get limp() { return !this.alive && this.fighter!.body.level !== "full"; },
-        get held() { return this.fighter?.body.level === "held"; },
+        get fixed() { return this.fighter?.body.level === "fixed"; },
         get vitality() { return this.fighter?.pool.bar() ?? 1; },
         get target() {
           const id = run.report(this).target;
@@ -530,8 +530,8 @@ export class DungeonRun {
 
   /**
    * Build an enemy that a party member, or a body going somewhere, has come within `AHEAD_METRES`
-   * of stirring (`stirs`), `most` of them, and hold it where it waits: the levels let it go as they
-   * let go any held body, when it is stirred (`levels`).
+   * of stirring (`stirs`), `most` of them, and fix it where it waits: the levels let it go as they
+   * let go any fixed body, when it is stirred (`levels`).
    */
   private wake(most = 1): void {
     const { asks } = this.asks();
@@ -540,7 +540,7 @@ export class DungeonRun {
       if (built >= most) return;
       if (enemy.fighter || !stirs(enemy.home, enemy.side, asks, this.ahead)) continue;
       this.build(enemy);
-      enemy.fighter!.body.setLevel("held");
+      enemy.fighter!.body.setLevel("fixed");
       built++;
     }
   }
@@ -667,7 +667,7 @@ export class DungeonRun {
           id: actor.id,
           at: actor.feet(),
           fighting: actor.alive,
-          held: actor.held,
+          fixed: actor.fixed,
           vitality: actor.vitality,
           radius: actor.radius,
           reach: actor.attackMetres,

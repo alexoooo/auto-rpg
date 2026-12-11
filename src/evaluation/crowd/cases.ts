@@ -7,7 +7,7 @@ import { isRefused, type Refused } from "../../core/refusal.ts";
  * where they are sent:
  *
  * - `reversal`: the party of four on a generated level (`generateLevel`), walked away from a
- *   resting enemy until it is held, then back to the start until it is let go, and on to the start;
+ *   resting enemy until it is fixed, then back to the start until it is let go, and on to the start;
  *   not reached where the enemy sees one of the party as it begins;
  * - `lone`: one body sent across a room and turned back under way;
  * - `following`: a leader turned back under way into the companion following it;
@@ -155,8 +155,8 @@ function crowdCase(situation: Situation, seed: number, mind: MindConfig): CryptC
         script: [
           // The enemy at rest, beyond sight of the party: where a companion stands in its sight, the case is not reached.
           { acts: [], until: { kind: "unaware", enemy: "enemy-0", seconds: 1 }, most: 1.5, fixture: true },
-          { acts: [order(PARTY, away)], until: { kind: "held", enemy: "enemy-0", held: true }, most },
-          { acts: [order(PARTY, map.start)], until: { kind: "held", enemy: "enemy-0", held: false }, most },
+          { acts: [order(PARTY, away)], until: { kind: "fixed", enemy: "enemy-0", fixed: true }, most },
+          { acts: [order(PARTY, map.start)], until: { kind: "fixed", enemy: "enemy-0", fixed: false }, most },
           { acts: [], until: { kind: "arrived", members: PARTY }, most }, settle] };
     }
     case "lone": {

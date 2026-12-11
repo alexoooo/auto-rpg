@@ -422,7 +422,7 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       const steer = steered(view).id;
       const lead = view.lead;
       for (const member of view.members) {
-        if (!member.fighting || member.held) {
+        if (!member.fighting || member.fixed) {
           orders.set(member.id, STAND_ORDERS);
           continue;
         }

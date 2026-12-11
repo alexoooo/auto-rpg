@@ -65,7 +65,7 @@ export function teamOfOne(duel: Duel, side: Side, config: CommanderConfig, comma
       id: side,
       at: at(side),
       fighting: !duel.eliminated(side),
-      held: false,
+      fixed: false,
       vitality: duel.life(side),
       radius,
       reach: attackMetres,

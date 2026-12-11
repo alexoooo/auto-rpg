@@ -34,7 +34,7 @@ function independentCommander(host: TeamHost): Commander {
     if (!foes.length) return;
     for (const member of view.members) {
       const mind = memory(member.id);
-      if (!member.fighting || member.held) {
+      if (!member.fighting || member.fixed) {
         mind.target = null;
         continue;
       }
@@ -71,7 +71,7 @@ function independentCommander(host: TeamHost): Commander {
       if (view.look) look(view);
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        if (!member.fighting || member.held) {
+        if (!member.fighting || member.fixed) {
           orders.set(member.id, STAND_ORDERS);
           continue;
         }

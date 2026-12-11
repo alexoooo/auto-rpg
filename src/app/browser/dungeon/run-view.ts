@@ -128,7 +128,7 @@ export class RunView {
           built: false,
           alive: true,
           limp: false,
-          held: false,
+          fixed: false,
           vitality: 1,
           feet: { x: 0, z: 0 },
           target: null,

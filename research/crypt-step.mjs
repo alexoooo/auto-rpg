@@ -76,7 +76,7 @@ async function played(seed) {
   }
   const built = run.actors.filter((a) => a.fighter), [unheard, heard] = sides, row = {
     seed, status: run.status, seconds: steps / hz, enemies: run.enemies.length, built: built.length, most,
-    held: built.filter((a) => a.held && a.alive).length, out: built.filter((a) => !a.alive).length, lying: built.filter((a) => a.held && !a.alive).length, mean: unheard.total / steps, worst: unheard.worst,
+    fixed: built.filter((a) => a.fixed && a.alive).length, out: built.filter((a) => !a.alive).length, lying: built.filter((a) => a.fixed && !a.alive).length, mean: unheard.total / steps, worst: unheard.worst,
     heard: heard ? { mean: heard.total / steps, worst: heard.worst } : null, times,
   };
   const lag = lagOf(times, 1000 / hz, 2 * hz), from = starts[lag.began], to = starts[lag.at] + times[lag.at];
@@ -88,7 +88,7 @@ async function played(seed) {
 
 console.log(`Node, a crypt run with no visuals, ${CORE_ENGINE}, 120 Hz; the level-clearer playing the hero and ${companions.length} with it; to the run's end or ${seconds} s\n`);
 const listened = values.listen ? " Heard: a step, ms | In its slowest second, ms | Hearing, % of the unheard step |" : "";
-console.log(`| Seed | The run | Seconds | Enemies | Bodies built at the end | The most built | Held | Out of the fight | Of them held | A step, ms | In its slowest second, ms | Of real time, % |${listened} The dearest step past 2 s, ms | The worst lag, ms | At step, built over | Bodies built, collections in it |`);
+console.log(`| Seed | The run | Seconds | Enemies | Bodies built at the end | The most built | Fixed | Out of the fight | Of them fixed | A step, ms | In its slowest second, ms | Of real time, % |${listened} The dearest step past 2 s, ms | The worst lag, ms | At step, built over | Bodies built, collections in it |`);
 console.log(`|---|---|---|---|---|---|---|---|---|---|---|---|${values.listen ? "---|---|---|" : ""}---|---|---|---|`);
 for (const seed of values.seeds.split(",").map(Number)) {
   const playings = [];
@@ -98,7 +98,7 @@ for (const seed of values.seeds.split(",").map(Number)) {
   for (let i = 2 * 120; i < n; i++) dearest = Math.max(dearest, Math.min(...playings.map((one) => one.times[i])));
   const heard = r.heard ? ` ${r.heard.mean.toFixed(2)} | ${r.heard.worst.toFixed(2)} | ${((r.heard.mean / r.mean - 1) * 100).toFixed(1)} |` : "";
   const lag = playings.reduce((a, b) => b.lag.lag < a.lag.lag ? b : a).lag;
-  console.log(`| ${r.seed} | ${r.status} | ${r.seconds} | ${r.enemies} | ${r.built} | ${r.most} | ${r.held} | ${r.out} | ${r.lying} | ${r.mean.toFixed(2)} | ${r.worst.toFixed(2)} | ${(r.worst * 120 / 10).toFixed(0)} |${heard} ${dearest.toFixed(2)} | ${lag.lag.toFixed(2)} | ${lag.at}, ${lag.at - lag.began + 1} steps | ${lag.built}; ${lag.collected.map((ms) => ms.toFixed(1)).join(", ") || "none"} |`);
+  console.log(`| ${r.seed} | ${r.status} | ${r.seconds} | ${r.enemies} | ${r.built} | ${r.most} | ${r.fixed} | ${r.out} | ${r.lying} | ${r.mean.toFixed(2)} | ${r.worst.toFixed(2)} | ${(r.worst * 120 / 10).toFixed(0)} |${heard} ${dearest.toFixed(2)} | ${lag.lag.toFixed(2)} | ${lag.at}, ${lag.at - lag.began + 1} steps | ${lag.built}; ${lag.collected.map((ms) => ms.toFixed(1)).join(", ") || "none"} |`);
 }
 
 /** A returned admission failure reaches this diagnostic with its original message. */

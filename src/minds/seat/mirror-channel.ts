@@ -131,7 +131,7 @@ function sensedLength(segments: number): number {
 /** A sensed object's numbers: its key, time, mass, position 3, turn 4, centre 3, velocity 3, spin 3. */
 const SENSED_OBJECT = 19;
 
-const LEVELS: readonly BodyLevel[] = ["full", "limp", "held"];
+const LEVELS: readonly BodyLevel[] = ["full", "limp", "fixed"];
 
 /** Where each section of a body's numbers starts, made once from its statics. */
 interface Layout {

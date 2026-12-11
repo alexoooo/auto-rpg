@@ -1360,7 +1360,7 @@ async function placed(posture, { variant = "built", lift = LIFT, make, solver = 
   const built = buildBody(strippedSpec(modelSpec(AUDITED), variant), world, { position: [0, 0, 0] });
   const driving = make?.(built, world) ?? null;
   const level = (fixed) => { for (const segment of built.segments.values()) segment.body.setFixed(fixed); };
-  if (driving?.setLevel) driving.setLevel("held"); else level(true);
+  if (driving?.setLevel) driving.setLevel("fixed"); else level(true);
   const body = await bodyOnce();
   posed(body, posture);
   placeLike(body, built, lift);

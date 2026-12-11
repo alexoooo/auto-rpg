@@ -72,16 +72,16 @@ import { CommandRing } from "../command-delay.ts";
 /**
  * **How much of itself a body runs.** `full`: its joints are read, its mind steps and its motors
  * are driven. `limp`: none of the three, and its motors are released: the solver alone moves it.
- * `held`: limp, and every segment on it (`attachment`) fixed where it is; a part cut off stays free.
+ * `fixed`: limp, and every segment on it (`attachment`) fixed where it is; a part cut off stays free.
  * Passive springs remain anatomical constraints at every level.
  */
-export type BodyLevel = "full" | "limp" | "held";
+export type BodyLevel = "full" | "limp" | "fixed";
 
 /** What the engine is asked for a body at `level`: whether its segments are fixed. */
 function fixedAt(level: BodyLevel): boolean {
   switch (level) {
     case "full": case "limp": return false;
-    case "held": return true;
+    case "fixed": return true;
     default: return level satisfies never;
   }
 }
@@ -447,7 +447,7 @@ function directionalLaw(world: StepHost): boolean {
 
 /**
  * **The body's level** (`BodyLevel`): `set` puts the body at a level. Leaving `full` it calls
- * `rest`, which empties what drove the body; into or out of `held` it fixes or frees every
+ * `rest`, which empties what drove the body; into or out of `fixed` it fixes or frees every
  * segment still on the body.
  */
 class BodyLevels {

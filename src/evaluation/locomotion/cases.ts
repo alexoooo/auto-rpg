@@ -87,7 +87,7 @@ const CUE = .1;
 export const AFTER = 4;
 
 /** One trial: its kind, its body, and what the kind reads (`way` degrees from forward toward +x, `pace` m/s, `impulse` N s). */
-export type LocomotionCondition = Held & (
+export type LocomotionCondition = Fixed & (
   | { readonly kind: "walk"; readonly model: BodyModel; readonly way: number; readonly pace: number }
   | { readonly kind: "run"; readonly model: BodyModel }
   | { readonly kind: "turn"; readonly model: BodyModel; readonly way: number }
@@ -102,7 +102,7 @@ export type LocomotionCondition = Held & (
   | { readonly kind: "step"; readonly model: BodyModel; readonly way: number; readonly distance: number; readonly pace: number });
 
 /** What a trial may name beside its kind: what its body holds, the lab's gusts, and its seed. */
-type Held = { readonly loadout?: Loadout; readonly gusts?: true; readonly seed?: number };
+type Fixed = { readonly loadout?: Loadout; readonly gusts?: true; readonly seed?: number };
 
 /**
  * The screen: each body, the walk four ways at a slow and a brisk pace, a run, a turn each way,
@@ -322,11 +322,11 @@ function conditionsOf(protocol: Protocol): LocomotionCondition[] {
   return screenOf(protocol, {});
 }
 
-/** The screen's trials of `protocol` on each of its bodies, each naming `held`. */
-function screenOf(protocol: Protocol, held: Held): LocomotionCondition[] {
+/** The screen's trials of `protocol` on each of its bodies, each naming what it keeps `fixed`. */
+function screenOf(protocol: Protocol, fixed: Fixed): LocomotionCondition[] {
   return protocol.models.flatMap((model): LocomotionCondition[] => [
     ...protocol.ways.flatMap((way) =>
-      pacesOf(protocol, model, held.loadout, way).map((pace) => ({ kind: "walk" as const, model, way, pace }))),
+      pacesOf(protocol, model, fixed.loadout, way).map((pace) => ({ kind: "walk" as const, model, way, pace }))),
     { kind: "run" as const, model },
     ...protocol.turns.map((way) => ({ kind: "turn" as const, model, way })),
     ...protocol.shoves.impulses.flatMap((impulse) =>
@@ -338,7 +338,7 @@ function screenOf(protocol: Protocol, held: Held): LocomotionCondition[] {
       impulse: shoveOf(model, protocol.walked.impulse),
       pace: protocol.walked.pace,
     })),
-  ].map((condition) => ({ ...condition, ...held })));
+  ].map((condition) => ({ ...condition, ...fixed })));
 }
 
 /**
@@ -355,17 +355,17 @@ const everyOf = (protocol: typeof EVERY & { readonly seed?: number }): Locomotio
 /** The run's bar's trials (`RUN_BAR`): each body and loadout, each run trial, in each air and seed. */
 const runsOf = (protocol: typeof RUN_BAR): LocomotionCondition[] => protocol.models.flatMap((model) =>
   protocol.loadouts.flatMap((loadout) => protocol.airs.flatMap((gusts) => protocol.seeds.flatMap((seed): LocomotionCondition[] => {
-    const held: Held = { loadout, seed, ...(gusts ? { gusts: true as const } : {}) };
+    const fixed: Fixed = { loadout, seed, ...(gusts ? { gusts: true as const } : {}) };
     return [
-      { kind: "run-held", model, ...held },
-      { kind: "run-turn", model, way: 1, ...held },
-      { kind: "run-turn", model, way: -1, ...held },
-      { kind: "run-stop", model, ...held },
-      { kind: "run-route", model, way: 1, ...held },
-      { kind: "run-route", model, way: -1, ...held },
-      { kind: "run-moved", model, way: 1, ...held },
-      { kind: "run-moved", model, way: -1, ...held },
-      { kind: "walk-run", model, ...held },
+      { kind: "run-held", model, ...fixed },
+      { kind: "run-turn", model, way: 1, ...fixed },
+      { kind: "run-turn", model, way: -1, ...fixed },
+      { kind: "run-stop", model, ...fixed },
+      { kind: "run-route", model, way: 1, ...fixed },
+      { kind: "run-route", model, way: -1, ...fixed },
+      { kind: "run-moved", model, way: 1, ...fixed },
+      { kind: "run-moved", model, way: -1, ...fixed },
+      { kind: "walk-run", model, ...fixed },
     ];
   }))));
 

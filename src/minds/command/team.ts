@@ -80,8 +80,8 @@ export interface MemberView {
   readonly at: GroundPoint;
   /** Whether it is in the fight. */
   readonly fighting: boolean;
-  /** Whether its body is held: fixed where it is, with nothing driving it. */
-  readonly held: boolean;
+  /** Whether its body is fixed where it is, with nothing driving it. */
+  readonly fixed: boolean;
   /** What is left of its pool: 1 whole, 0 spent. */
   readonly vitality: number;
   /** Its footprint's radius, m: what its routes keep clear by. */

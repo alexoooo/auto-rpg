@@ -66,7 +66,7 @@ export interface EffectorGoal {
   /** Identity of a moving path segment; changing it starts a new path. */
   readonly sequence?: number;
   /**
-   * Whether the chain's held freedoms (an arm's trunk) are read where the body has them, not at the
+   * Whether the chain's fixed freedoms (an arm's trunk) are read where the body has them, not at the
    * posture's angles: the path is then the point's from the root as the trunk actually carries the
    * limb, and a trunk turning under a blow speeds its point rather than throwing it off its line.
    */
@@ -96,8 +96,8 @@ interface Task {
   readonly target: [number, number, number]
 }
 
-/** A held freedom of a chain: its joint's index in the chain, the freedom's, and its channel's name. */
-interface Held {
+/** A fixed freedom of a chain: its joint's index in the chain, the freedom's, and its channel's name. */
+interface FixedFreedom {
   readonly j: number;
   readonly k: number;
   readonly name: string
@@ -112,8 +112,8 @@ interface Effector {
   readonly points: ReadonlyMap<string, Vec3>;
   /** The declared chain's free joint coordinates, each drawn toward the posture's angle, which every step sets before it solves. */
   readonly free: Freedom[];
-  /** The chain's held freedoms, in the chain's order. */
-  readonly held: readonly Held[];
+  /** The chain's fixed freedoms, in the chain's order. */
+  readonly fixed: readonly FixedFreedom[];
   /** What its reach works in (`solveReach`). */
   readonly work: ReachWork;
   /** The tasks of a goal of one place and of two. */
@@ -149,7 +149,7 @@ interface ReachMeter {
 }
 
 /**
- * How a tracker reads the body: `fromActual`, its held freedoms at their actual angles rather
+ * How a tracker reads the body: `fromActual`, its fixed freedoms at their actual angles rather
  * than the posture's, unless a step says otherwise; `seedActual`, a goal's free freedoms begun
  * from their actual angles.
  */
@@ -170,11 +170,11 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
   const descriptions = bodyEffectors(built);
   const limbOf = (description: typeof descriptions[number]): Effector => {
     const { segment, chain, free, points } = description;
-    const held = chain.flatMap((joint, j) => free.some((f) => f.joint === j) ? [] : names(joint).map((name, k) => ({ j, k, name })));
+    const fixed = chain.flatMap((joint, j) => free.some((f) => f.joint === j) ? [] : names(joint).map((name, k) => ({ j, k, name })));
     const task = (): Task => ({ point: [0, 0, 0], target: [0, 0, 0] });
     const first = task();
     const angles = () => chain.map((joint) => joint.dofs.map(() => 0));
-    return { chain, segment, free, held, points, work: reachWork(free.length), tasks: [[first], [first, task()]],
+    return { chain, segment, free, fixed, points, work: reachWork(free.length), tasks: [[first], [first, task()]],
       solved: [angles(), angles(), angles()], goals: free.map(() => [0, 0, 0] as [number, number, number]),
       orientation: { target: new Quaternion(), lever: distance(segment.spec.proximal.value, segment.spec.distal.value) },
       memory: { goal: null, started: false, from: [], time: 0, fromRotation: [0, 0, 0, 1],
@@ -358,10 +358,10 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
         if (m.goals.size) m.goals.clear();
         continue;
       }
-      // The held freedoms at the posture's angles, the free ones drawn toward it.
+      // The fixed freedoms at the posture's angles, the free ones drawn toward it.
       const actual = fromActual || m.goal.carried;
-      for (let h = 0; h < limb.held.length; h++) {
-        const { j, k, name } = limb.held[h]!;
+      for (let h = 0; h < limb.fixed.length; h++) {
+        const { j, k, name } = limb.fixed[h]!;
         m.angles[j]![k] = actual ? driver.angle(driver.channel(name)) : pose[name] ?? 0;
       }
       for (const f of limb.free) f.preferred = pose[f.name] ?? 0;

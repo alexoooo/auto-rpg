@@ -54,7 +54,7 @@ function mobCommander(host: TeamHost): Commander {
     const attackers = [];
     for (const member of view.members) {
       const mind = memory(member.id);
-      if (!member.fighting || member.held) {
+      if (!member.fighting || member.fixed) {
         mind.target = null;
         mind.bearing = null;
         mind.slot = null;
@@ -132,7 +132,7 @@ function mobCommander(host: TeamHost): Commander {
       if (view.look) look(view);
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
-        if (!member.fighting || member.held) {
+        if (!member.fighting || member.fixed) {
           orders.set(member.id, STAND_ORDERS);
           continue;
         }

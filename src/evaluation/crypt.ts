@@ -45,12 +45,12 @@ type CryptAct = { readonly kind: "command"; readonly members: readonly string[];
 /**
  * When a leg is done: every member named has carried out its order (its Commander says it holds or
  * stands, `MemberReport.task`); a member has gone `metres` from where the leg began; an enemy is
- * held, or not; `seconds` have passed; or `seconds` have passed and an enemy fights nobody
+ * fixed, or not; `seconds` have passed; or `seconds` have passed and an enemy fights nobody
  * (`MemberReport.target`).
  */
 type CryptUntil = { readonly kind: "arrived"; readonly members: readonly string[] }
   | { readonly kind: "gone"; readonly member: string; readonly metres: number }
-  | { readonly kind: "held"; readonly enemy: string; readonly held: boolean }
+  | { readonly kind: "fixed"; readonly enemy: string; readonly fixed: boolean }
   | { readonly kind: "seconds"; readonly seconds: number }
   | { readonly kind: "unaware"; readonly enemy: string; readonly seconds: number };
 
@@ -221,9 +221,9 @@ export const createCrypt = perContext((context: GameContext) => {
             return task === "holding" || task === "standing";
           });
           case "gone": return distance(member(until.member).feet(), state.from!) >= until.metres;
-          case "held": {
+          case "fixed": {
             const enemy = actor(until.enemy);
-            return enemy.alive && enemy.held === until.held;
+            return enemy.alive && enemy.fixed === until.fixed;
           }
           case "seconds": return run.clock - state.began >= until.seconds;
           case "unaware": return run.clock - state.began >= until.seconds && run.report(actor(until.enemy)).target === null;
