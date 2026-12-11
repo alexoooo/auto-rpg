@@ -106,8 +106,8 @@ const today = new Date().toISOString().slice(0, 10);
 const asset = new URL("../../../../assets/skills/locomotion/stops.json", import.meta.url);
 const kept = values.write ? JSON.parse(await readFile(asset, "utf8").catch(() => "{}")) : {};
 const merged = structuredClone(kept.models ?? {});
-for (const [model, byHeld] of Object.entries(measured)) for (const [held, byGait] of Object.entries(byHeld))
-  for (const [key, reading] of Object.entries(byGait)) ((merged[model] ??= {})[held] ??= {})[key] = { measured: today, ...reading };
+for (const [model, byCarried] of Object.entries(measured)) for (const [carried, byGait] of Object.entries(byCarried))
+  for (const [key, reading] of Object.entries(byGait)) ((merged[model] ??= {})[carried] ??= {})[key] = { measured: today, ...reading };
 const stops = { harness: CORE_STANCE_HARNESS, hz,
   played: "each body in the guard, holding each of its holds, sent straight ahead to a place under the speed rule at each rate from a stand and from a walk (`arrive`); `past` the farthest past the place over the trials that stood, null where none did, `fell` how many fell",
   rates: RATES, walks: WALKS, runs: RUNS, models: merged };

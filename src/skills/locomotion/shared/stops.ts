@@ -58,12 +58,12 @@ export function stopsTable(asset: unknown): StopsTable {
   if (!Array.isArray(rates) || !rates.length || !rates.every((rate, i) => finite(rate) && rate > 0 && (i === 0 || rate > rates[i - 1])))
     return bad("rates", "are not rates above 0, slowest first");
   if (!isRecord(value.models)) return bad("models", "is not an object");
-  for (const [model, byHeld] of Object.entries(value.models)) {
-    if (!isRecord(byHeld)) return bad(`/models/${model}`, "is not an object");
-    for (const [held, byGait] of Object.entries(byHeld)) {
-      if (!isRecord(byGait)) return bad(`/models/${model}/${held}`, "is not an object");
+  for (const [model, byCarried] of Object.entries(value.models)) {
+    if (!isRecord(byCarried)) return bad(`/models/${model}`, "is not an object");
+    for (const [carried, byGait] of Object.entries(byCarried)) {
+      if (!isRecord(byGait)) return bad(`/models/${model}/${carried}`, "is not an object");
       for (const [gait, one] of Object.entries(byGait)) {
-        const at = `/models/${model}/${held}/${gait}`;
+        const at = `/models/${model}/${carried}/${gait}`;
         const fault = curveFault(one, rates.length, false);
         if (fault) return bad(at, fault);
         const below = (one as Readonly<Record<string, unknown>>).below;
