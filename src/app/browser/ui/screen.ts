@@ -1,5 +1,15 @@
+/** What a screen owns from acquisition until navigation (`screenLifetime`). */
+export interface ScreenLifetime {
+  /** Aborted when the screen is left. */
+  readonly signal: AbortSignal;
+  /** Runs `cleanup` when the screen is left, or at once where it has been. */
+  own(cleanup: () => void): void;
+  /** Leaves the screen: aborts the signal and runs the cleanups, the last owned first. */
+  dispose(): void;
+}
+
 /** A screen owns resources from acquisition until navigation, including incomplete loads. */
-export function screenLifetime() {
+export function screenLifetime(): ScreenLifetime {
   const abort = new AbortController();
   const cleanups: (() => void)[] = [];
   return {

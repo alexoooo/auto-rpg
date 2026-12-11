@@ -8,7 +8,7 @@ import { MENU_HREF, playHref, routeFor, type Route } from "../../game/route.ts";
 import type { Contenders } from "./arena/contenders.ts";
 import { need } from "./dom.ts";
 import { isolatePage } from "./isolate.ts";
-import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext } from "./ui/screen.ts";
+import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext, type ScreenLifetime } from "./ui/screen.ts";
 
 declare const __BUILD_TIME__: string;
 
@@ -18,7 +18,7 @@ const label = need("loading-label");
 overlay.removeAttribute("style");
 const errorNote = need("loading-error");
 const retry = need<HTMLButtonElement>("loading-retry");
-const state = { current: null as { lifetime: ReturnType<typeof screenLifetime>; context: ScreenContext } | null,
+const state = { current: null as { lifetime: ScreenLifetime; context: ScreenContext } | null,
   drafts: new Map<Route, string>(), pending: new Set<symbol>(), reveal: null as symbol | null };
 const modules = {
   arena: () => import("./arena/contenders.ts"), dungeon: () => import("./dungeon/setup.ts"), lab: () => import("./lab/setup.ts"),
