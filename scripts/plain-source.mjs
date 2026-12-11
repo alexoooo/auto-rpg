@@ -33,19 +33,7 @@ export const LINE = 140;
 
 /** The folders held plain, each a path from the repository's root ending in a slash. */
 export const PLAIN = Object.freeze([
-  "src/app/",
-  "src/combat/",
-  "src/control/",
-  "src/core/",
-  "src/entrants/",
-  "src/evaluation/",
-  "src/game/",
-  "src/minds/catalog/",
-  "src/minds/command/",
-  "src/minds/option/",
-  "src/minds/seat/",
-  "src/parts/",
-  "src/skills/",
+  "src/",
 ]);
 
 /** The rules a kept file may be let off: its lines' length, its statements a line, its names a declaration. */

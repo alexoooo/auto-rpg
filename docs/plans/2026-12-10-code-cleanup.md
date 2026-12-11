@@ -974,9 +974,13 @@ apart and no Crypt save: a step that touches the paw motor names the test that c
 The pass each stage ends with, and here for the folders no stage touched. A folder joins the
 gate's list (stage 0) in the commit that passes it.
 
-- [ ] One statement a line, one name a declaration and lines within 140 characters, by hand: a
+- [x] One statement a line, one name a declaration and lines within 140 characters, by hand: a
   long line is usually a signature to turn into named fields or an expression to name, not a
   line to wrap.
+  *Landed*: every file under `src/` passes, so the gate's list is the one entry `src/`, and no
+  file is kept. No cast goes through `unknown`; a plain cast is left where a worker's `self` is
+  its port and where a measured asset is read (`stops.ts`). No pose moved in any
+  fingerprint, the wider run over the table's cells and Strike rungs included.
 - [ ] One meaning a word. `held` is an item in a hand, a body's level, the steps a ring keeps, a
   part in a config and a variation a character has: each gets its own word (`carried`, `fixed`,
   `kept`, `chosen`, `has`). `Part` is a mind's component and never a body's segment. A function
