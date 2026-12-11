@@ -21,7 +21,8 @@ const HUMANOID: CryptModel = deepFreeze({ radius: .35, attackMetres: 1.8, fallEn
 /** A quadruped's collider footprint, bite spacing and continued recovery: `docs/reference/reptile.md#encounters`. */
 function readQuadruped(model: BodyModel): CryptModel {
   const anatomy = modelSpec(model);
-  const radius = Math.max(...anatomy.segments.flatMap(s => lowsOf(s.shape, frameOf(s)).map(p => Math.sqrt(p.at[0] * p.at[0] + p.at[2] * p.at[2]) + p.radius)));
+  const radius = Math.max(...anatomy.segments.flatMap(s =>
+    lowsOf(s.shape, frameOf(s)).map(p => Math.sqrt(p.at[0] * p.at[0] + p.at[2] * p.at[2]) + p.radius)));
   return deepFreeze({ radius, attackMetres: .52, fallEndsFight: false });
 }
 
@@ -36,7 +37,11 @@ export function cryptModel(model: BodyModel, spec?: BodySpec): CryptModel {
       const z = Math.max(Math.abs(b.min[2]), Math.abs(b.max[2]));
       return Math.sqrt(x * x + z * z);
     }));
-    return { ...own, radius: own.radius * (footprint(spec) / footprint(base)), attackMetres: own.attackMetres * (spec.stature.value / base.stature.value) };
+    return {
+      ...own,
+      radius: own.radius * (footprint(spec) / footprint(base)),
+      attackMetres: own.attackMetres * (spec.stature.value / base.stature.value),
+    };
   }
   const read = Object.hasOwn(CRYPT_MODELS, model) ? CRYPT_MODELS[model] : undefined;
   if (!read) throw new Error(`unknown model ${String(model)}`);

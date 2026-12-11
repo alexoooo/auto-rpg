@@ -201,7 +201,14 @@ export function findPath(map: DungeonMap, from: Point, to: Point, radius: number
  * this reading has seen from other places: a cell in it is not looked at again, what is seen from
  * here is added to it, and it is what is returned.
  */
-export function reveal(map: DungeonMap, hero: Point, explored: Set<number>, range = 12, index?: SightIndex, seen?: Set<number>): Set<number> {
+export function reveal(
+  map: DungeonMap,
+  hero: Point,
+  explored: Set<number>,
+  range = 12,
+  index?: SightIndex,
+  seen?: Set<number>,
+): Set<number> {
   const visible = seen ?? new Set<number>();
   for (let z = Math.max(0, Math.floor(hero.z - range)); z <= Math.min(map.size - 1, hero.z + range); z++)
     for (let x = Math.max(0, Math.floor(hero.x - range)); x <= Math.min(map.size - 1, hero.x + range); x++) {
@@ -236,7 +243,8 @@ export function explorationGoal(map: DungeonMap, from: Point, explored: Set<numb
   if (explored.has(cellKey(map, map.exit))) return { ...map.exit };
   const candidates = [...explored].map(key => ({ x: key % map.size, z: Math.floor(key / map.size) }))
     .filter(p => distance(p, from) > 1 && walkable(map, p, radius) &&
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => isFloor(map, p.x + x, p.z + z) && !explored.has(cellKey(map, { x: p.x + x, z: p.z + z }))))
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) =>
+        isFloor(map, p.x + x, p.z + z) && !explored.has(cellKey(map, { x: p.x + x, z: p.z + z }))))
     .sort((a, b) => distance(a, from) - distance(b, from));
   for (const candidate of candidates) if (findPath(map, from, candidate, radius).length) return candidate;
   // A closed door's near edge is the last visible frontier. Approaching that known door opens it.

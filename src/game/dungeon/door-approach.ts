@@ -29,7 +29,13 @@ function crossing(from: Point, to: Point, solid: SolidSense, radius: number): nu
  * drive a path: the common navigator must reach the near-side opening point against actual
  * collider geometry. Staging at four fifths of the opening radius leaves room to stop inside it.
  */
-export function doorApproach(map: DungeonMap, solids: readonly SolidSense[], from: Point, goal: Point, radius: number): { door: number; point: Point } | null {
+export function doorApproach(
+  map: DungeonMap,
+  solids: readonly SolidSense[],
+  from: Point,
+  goal: Point,
+  radius: number,
+): { door: number; point: Point } | null {
   const route = findPath(map, from, goal, radius);
   let start = from;
   for (const end of route) {

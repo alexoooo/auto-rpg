@@ -92,26 +92,40 @@ function seen(map: DungeonMap, p: { x: number; y: number; z: number }, toward: P
   return true;
 }
 
+/**
+ * A piece hung on a wall, as far as where it hangs: the cell whose face it is on, the way that face
+ * looks, how far along the face its middle is, and its width.
+ */
+interface HungPiece {
+  cell: Point;
+  facing: Point;
+  along: number;
+  width: number;
+}
+
 /** Whether a piece `width` wide on a wall can be seen at all: each end of it and its middle, at height `y`, in front
  * of the wall. */
-const hungSeen = (map: DungeonMap, r: { cell: Point; facing: Point; along: number; width: number }, y: number, toward: Point) => {
+const hungSeen = (map: DungeonMap, r: HungPiece, y: number, toward: Point) => {
   const c = hungCentre(r);
   return [-0.5, 0, 0.5].every(k => seen(map, {
-    x: c.x + r.facing.x * 0.01 + Math.abs(r.facing.z) * k * r.width, y, z: c.z + r.facing.z * 0.01 + Math.abs(r.facing.x) * k * r.width }, toward));
+    x: c.x + r.facing.x * 0.01 + Math.abs(r.facing.z) * k * r.width,
+    y,
+    z: c.z + r.facing.z * 0.01 + Math.abs(r.facing.x) * k * r.width,
+  }, toward));
 };
 /** Roots are seen where their top half is: sampled halfway down them. */
-const rootsSeen = (map: DungeonMap, r: { cell: Point; facing: Point; along: number; width: number; drop: number }, toward: Point) =>
+const rootsSeen = (map: DungeonMap, r: HungPiece & { drop: number }, toward: Point) =>
   hungSeen(map, r, WALL_HEIGHT - r.drop / 2, toward);
 
 /** Where a piece on a wall lies along that wall's plane: the plane itself, and the span it covers along it. Two pieces
  * overlap only on one plane, facing one way. */
-function wallSpan(p: { cell: Point; facing: Point; along: number; width: number }) {
+function wallSpan(p: HungPiece) {
   const c = hungCentre(p);
   const onX = p.facing.x !== 0;
   const middle = onX ? c.z : c.x;
   return { plane: `${p.facing.x},${p.facing.z},${onX ? c.x : c.z}`, from: middle - p.width / 2, to: middle + p.width / 2 };
 }
-const wallsMeet = (a: { cell: Point; facing: Point; along: number; width: number }, b: { cell: Point; facing: Point; along: number; width: number }) => {
+const wallsMeet = (a: HungPiece, b: HungPiece) => {
   const s = wallSpan(a);
   const t = wallSpan(b);
   return s.plane === t.plane && s.from < t.to - 1e-9 && t.from < s.to - 1e-9;
@@ -229,7 +243,12 @@ function onFloor(map: DungeonMap, d: { at: Point; size: number; turn: number }):
   const square = decalCorners(d);
   const xs = square.map(p => p.x);
   const zs = square.map(p => p.z);
-  const axes = [{ x: 1, z: 0 }, { x: 0, z: 1 }, { x: Math.cos(d.turn), z: Math.sin(d.turn) }, { x: -Math.sin(d.turn), z: Math.cos(d.turn) }];
+  const axes = [
+    { x: 1, z: 0 },
+    { x: 0, z: 1 },
+    { x: Math.cos(d.turn), z: Math.sin(d.turn) },
+    { x: -Math.sin(d.turn), z: Math.cos(d.turn) },
+  ];
   const span = (points: Point[], axis: Point) => {
     const along = points.map(p => p.x * axis.x + p.z * axis.z);
     return [Math.min(...along), Math.max(...along)];
@@ -311,8 +330,12 @@ export function dressingPlacements(map: DungeonMap, seed: number, densities: Dre
   for (const room of map.rooms) {
     const [lo, hi] = densities.decalsPerRoom;
     const count = lo + Math.floor(random() * (hi - lo + 1));
-    for (let i = 0; i < count; i++)
-      place(() => ({ x: room.min.x - 0.5 + random() * (room.max.x - room.min.x + 1), z: room.min.z - 0.5 + random() * (room.max.z - room.min.z + 1) }));
+    for (let i = 0; i < count; i++) {
+      place(() => ({
+        x: room.min.x - 0.5 + random() * (room.max.x - room.min.x + 1),
+        z: room.min.z - 0.5 + random() * (room.max.z - room.min.z + 1),
+      }));
+    }
   }
   for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size; x++)
     if (isFloor(map, x, z) && roomAt(map, x, z) < 0 && random() < densities.corridorDecalsPerCell)
@@ -321,8 +344,10 @@ export function dressingPlacements(map: DungeonMap, seed: number, densities: Dre
   const doorways = new Set(map.doors.flatMap(doorCells).map(c => `${c.x},${c.z}`));
   const faces: { cell: Point; facing: Point }[] = [];
   for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size; x++) if (boundary(map, x, z))
-    for (const facing of AXES) if (facesCamera(facing, toward) && isFloor(map, x + facing.x, z + facing.z) && !doorways.has(`${x + facing.x},${z + facing.z}`))
-      faces.push({ cell: { x, z }, facing });
+    for (const facing of AXES) {
+      if (!facesCamera(facing, toward) || !isFloor(map, x + facing.x, z + facing.z)) continue;
+      if (!doorways.has(`${x + facing.x},${z + facing.z}`)) faces.push({ cell: { x, z }, facing });
+    }
   for (let i = faces.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [faces[i], faces[j]] = [faces[j], faces[i]];
@@ -387,7 +412,12 @@ export function dressingPlacements(map: DungeonMap, seed: number, densities: Dre
 const MURAL_TRIES = 8;
 
 /** Every reason a wall piece may not hang where it is, apart from its neighbours; empty when it may. */
-function muralProblems(map: DungeonMap, m: Extract<Dressing, { kind: "mural" }>, torches: readonly TorchPlacement[], toward: Point): string[] {
+function muralProblems(
+  map: DungeonMap,
+  m: Extract<Dressing, { kind: "mural" }>,
+  torches: readonly TorchPlacement[],
+  toward: Point,
+): string[] {
   const { cell, facing } = m;
   const name = `a ${m.piece} at (${cell.x}, ${cell.z})`;
   const centre = hungCentre(m);
@@ -395,12 +425,15 @@ function muralProblems(map: DungeonMap, m: Extract<Dressing, { kind: "mural" }>,
   if (!WALL_PIECES.includes(m.piece)) return [`${name} is no kind of wall piece`];
   const height = muralHeight(m);
   if (!boundary(map, cell.x, cell.z)) problems.push(`${name} hangs on no collider`);
-  if (Math.abs(facing.x) + Math.abs(facing.z) !== 1 || !isFloor(map, cell.x + facing.x, cell.z + facing.z)) problems.push(`${name} faces no floor`);
+  const facesFloor = Math.abs(facing.x) + Math.abs(facing.z) === 1 && isFloor(map, cell.x + facing.x, cell.z + facing.z);
+  if (!facesFloor) problems.push(`${name} faces no floor`);
   if (!(m.width > 0) || Math.abs(m.along) + m.width / 2 > 0.5 + 1e-9) problems.push(`${name} leaves its cell's face`);
   if (!(m.y - height / 2 >= MURAL_FLOOR - 1e-9)) problems.push(`${name} hangs down to ${(m.y - height / 2).toFixed(2)} m`);
   if (!(m.y + height / 2 <= WALL_HEIGHT + 1e-9)) problems.push(`${name} rises to ${(m.y + height / 2).toFixed(2)} m, over the wall`);
-  if (map.doors.flatMap(doorCells).some(c => c.x === cell.x + facing.x && c.z === cell.z + facing.z)) problems.push(`${name} hangs in a doorway`);
-  if (torches.some(t => Math.hypot(t.flame.x - centre.x, t.flame.z - centre.z) < ROOT_TORCH_CLEARANCE)) problems.push(`${name} hangs at a torch`);
+  const inDoorway = map.doors.flatMap(doorCells).some(c => c.x === cell.x + facing.x && c.z === cell.z + facing.z);
+  if (inDoorway) problems.push(`${name} hangs in a doorway`);
+  const atTorch = torches.some(t => Math.hypot(t.flame.x - centre.x, t.flame.z - centre.z) < ROOT_TORCH_CLEARANCE);
+  if (atTorch) problems.push(`${name} hangs at a torch`);
   if (!facesCamera(facing, toward)) problems.push(`${name} faces away from the camera`);
   else if (!hungSeen(map, m, m.y, toward)) problems.push(`${name} hangs where a nearer wall hides it`);
   return problems;

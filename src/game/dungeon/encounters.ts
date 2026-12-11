@@ -54,7 +54,9 @@ export function populateEncounters(map: DungeonMap): Refused | null {
     for (const point of pack) encounters.push({ room: room.id, model, point });
   }
   // Spawn points outside rooms remain the map's existing skeleton encounters.
-  for (const point of map.spawns) if (!rooms.some(room => contains(room, point))) encounters.push({ room: -1, model: "skeleton", point: { ...point } });
+  for (const point of map.spawns) {
+    if (!rooms.some(room => contains(room, point))) encounters.push({ room: -1, model: "skeleton", point: { ...point } });
+  }
   map.encounters = encounters;
   map.spawns = encounters.map(e => e.point);
   return null;

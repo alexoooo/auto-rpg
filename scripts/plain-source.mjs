@@ -50,6 +50,7 @@ export const PLAIN = Object.freeze([
   "src/game/appearance/",
   "src/game/arena/",
   "src/game/audio/",
+  "src/game/dungeon/",
   "src/game/environment/",
   "src/parts/",
   "src/skills/",

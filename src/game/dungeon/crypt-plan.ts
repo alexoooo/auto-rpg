@@ -190,7 +190,8 @@ function walls(d: Dressing, faces: WallFaces, taken: ReadonlySet<string>): void 
     const corner = cornerSide(d.map, faces, face);
     const look = lookAt(d, x, z);
     const turn = Math.atan2(nx, nz);
-    const detail = Math.abs(nx ? z : x) % CRYPT_DRESS.pierEvery === 0 ? "wall-pier" : art() < CRYPT_ODDS.panel ? "wall-panel" : "wall-repair";
+    const pier = Math.abs(nx ? z : x) % CRYPT_DRESS.pierEvery === 0;
+    const detail = pier ? "wall-pier" : art() < CRYPT_ODDS.panel ? "wall-panel" : "wall-repair";
     put(d, corner < 0 ? "corner-left" : corner > 0 ? "corner-right" : art() < CRYPT_ODDS.detail ? detail : "wall", x, z, turn);
     if (art() < (look?.roots ?? CRYPT_ODDS.corridorRoots)) put(d, "roots", x, z, turn);
     if (look?.damp && art() < CRYPT_ODDS.floorRoots) put(d, "floor-roots", x + nx, z + nz, turn);
@@ -219,12 +220,16 @@ function roomExtras(d: Dressing, faces: WallFaces): void {
     if (!type) continue;
     switch (type.kind) {
       case "guard":
-        for (const x of [room.centre.x - CRYPT_DRESS.bannerAside, room.centre.x + CRYPT_DRESS.bannerAside]) put(d, "banner", x, room.max.z + 1, Math.PI);
+        for (const x of [room.centre.x - CRYPT_DRESS.bannerAside, room.centre.x + CRYPT_DRESS.bannerAside]) {
+          put(d, "banner", x, room.max.z + 1, Math.PI);
+        }
         break;
       case "rootbound": {
         const look = CRYPT_ROOM_LOOK[type.kind];
         for (const face of faces.values()) {
-          if (lookAt(d, face.x, face.z) === look && d.art() < CRYPT_ODDS.rootboundRoots) put(d, "roots", face.x, face.z, Math.atan2(face.nx, face.nz));
+          if (lookAt(d, face.x, face.z) === look && d.art() < CRYPT_ODDS.rootboundRoots) {
+            put(d, "roots", face.x, face.z, Math.atan2(face.nx, face.nz));
+          }
         }
         break;
       }
@@ -246,7 +251,8 @@ function torches(d: Dressing, faces: WallFaces): TorchPlacement[] {
     const { min, max, centre } = room;
     const type = d.archetypes.find(a => a.room === room.id);
     const look = type ? CRYPT_ROOM_LOOK[type.kind] : undefined;
-    const candidates = [...faces.values()].filter(c => (c.x === min.x - 1 && c.nx===1 && c.z >= min.z && c.z <= max.z) || (c.z === max.z + 1 && c.nz===-1 && c.x >= min.x && c.x <= max.x));
+    const candidates = [...faces.values()].filter(c => (c.x === min.x - 1 && c.nx === 1 && c.z >= min.z && c.z <= max.z)
+      || (c.z === max.z + 1 && c.nz === -1 && c.x >= min.x && c.x <= max.x));
     const inNiche = (c: WallFace) => d.placements.some(p=>p.piece==="niche"&&p.x===c.x&&p.z===c.z);
     const fromMiddle = (c: WallFace) => (c.x === min.x - 1 ? Math.abs(c.z - centre.z) : Math.abs(c.x - centre.x) + CRYPT_TORCH.alongX)
       - (inNiche(c) ? max.z-min.z : 0);
@@ -273,7 +279,12 @@ function torches(d: Dressing, faces: WallFaces): TorchPlacement[] {
 
 /** Dresses a crypt's map from the masonry kit: its paving, its walls and niches, each room's extras and torches,
  * and the furniture it is handed. `art` is the decoration's own stream of draws. */
-export function dressCryptMap(map: DungeonMap, art: () => number, archetypes: CryptArchetype[], furniture: CryptPlacement[]): CryptRoomPlan {
+export function dressCryptMap(
+  map: DungeonMap,
+  art: () => number,
+  archetypes: CryptArchetype[],
+  furniture: CryptPlacement[],
+): CryptRoomPlan {
   const min = { x: Math.min(...map.rooms.map(r => r.min.x)), z: Math.min(...map.rooms.map(r => r.min.z)) };
   const max = { x: Math.max(...map.rooms.map(r => r.max.x)), z: Math.max(...map.rooms.map(r => r.max.z)) };
   const placements: CryptPlacement[] = [];

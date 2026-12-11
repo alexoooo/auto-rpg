@@ -151,7 +151,17 @@ export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
   // The four rooms' ring of neighbours, less one pair: a tree, with a door at each end of every corridor.
   const ring = [[0, 1], [1, 3], [3, 2], [2, 0]];
   const omitted = pick(ring.length);
-  const map: DungeonMap = { seed: seed >>> 0, size, floor, rooms, doors: [], start: { ...rooms[0].centre }, exit: { ...rooms[0].centre }, spawns: [], obstacles: [] };
+  const map: DungeonMap = {
+    seed: seed >>> 0,
+    size,
+    floor,
+    rooms,
+    doors: [],
+    start: { ...rooms[0].centre },
+    exit: { ...rooms[0].centre },
+    spawns: [],
+    obstacles: [],
+  };
   const adjacency: number[][] = rooms.map(() => []);
   for (const [i, [a, b]] of ring.entries()) {
     if (i === omitted) continue;
@@ -179,7 +189,9 @@ export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
     party.push(place);
   }
   for (const p of [map.exit, ...map.spawns, ...rooms.map(room => room.centre)]) {
-    if (!findPath(map, map.start, p, LEVEL.clearance).length) return { refused: `Crypt ${map.seed}: no way from the start to ${p.x}, ${p.z}` };
+    if (!findPath(map, map.start, p, LEVEL.clearance).length) {
+      return { refused: `Crypt ${map.seed}: no way from the start to ${p.x}, ${p.z}` };
+    }
   }
   const populated = populateEncounters(map);
   if (isRefused(populated)) return populated;

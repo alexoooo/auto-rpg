@@ -191,7 +191,10 @@ const PAINT: Record<DecalKind, (tile: Tile, random: () => number) => void> = {
         const ny = y + Math.sin(turn) * step;
         const w = width * (1 - travelled / length) + 2.5;
         tile.line(x, y, nx, ny, w, w * 0.9, ink);
-        if (depth < 2 && random() < 0.18) branch(nx, ny, turn + (random() < 0.5 ? 1 : -1) * (0.5 + random() * 0.6), length * 0.45, w * 0.7, depth + 1);
+        if (depth < 2 && random() < 0.18) {
+          const side = random() < 0.5 ? 1 : -1;
+          branch(nx, ny, turn + side * (0.5 + random() * 0.6), length * 0.45, w * 0.7, depth + 1);
+        }
         x = nx;
         y = ny;
         heading = turn;
@@ -394,7 +397,12 @@ const PAINT: Record<DecalKind, (tile: Tile, random: () => number) => void> = {
     const pale: Rgb = [0.48, 0.48, 0.22];
     const bright: Rgb = [0.7, 0.66, 0.32];
     const rosettes = Array.from({ length: 4 + Math.floor(random() * 4) }, () => ({
-      u: 0.22 + random() * 0.56, v: 0.25 + random() * 0.52, r: 0.07 + random() * 0.08, lobes: 5 + Math.floor(random() * 4), phase: random() * Math.PI * 2 }));
+      u: 0.22 + random() * 0.56,
+      v: 0.25 + random() * 0.52,
+      r: 0.07 + random() * 0.08,
+      lobes: 5 + Math.floor(random() * 4),
+      phase: random() * Math.PI * 2,
+    }));
     tile.fill((u, v) => {
       let best = 0;
       let near = 1;
@@ -423,7 +431,10 @@ const PAINT: Record<DecalKind, (tile: Tile, random: () => number) => void> = {
         const nx = Math.min(x1 - w, Math.max(x0 + w, x + Math.cos(turn) * step));
         const ny = y + Math.sin(turn) * step;
         tile.line(x, y, nx, ny, w, w * 0.9, ink);
-        if (depth < 2 && random() < 0.2) branch(nx, ny, turn + (random() < 0.5 ? 1 : -1) * (0.4 + random() * 0.5), length * 0.4, w * 0.7, depth + 1);
+        if (depth < 2 && random() < 0.2) {
+          const side = random() < 0.5 ? 1 : -1;
+          branch(nx, ny, turn + side * (0.4 + random() * 0.5), length * 0.4, w * 0.7, depth + 1);
+        }
         // Pulled back toward straight down, as water and weight run it.
         x = nx;
         y = ny;
