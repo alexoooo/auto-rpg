@@ -275,6 +275,21 @@ reads, so a walk in the guard comes within 0.05 rad of the limit throughout. The
 changed for it: which segment is the face is the owner's to say. The peaks of 0.6 to 0.8 rad at
 the stop are not the blade but a turn the stop makes, and that is the walk and run's own to mend.
 
+**Faults the looks share, each worked by one task.** The fresh looks of 2026-12-11 on the two
+stance walks (`stance-walk/strides`, `stance/upright`) and the run (`walk-run/its-way`) named
+several faults more than once. Each is worked in one task, and the others take its change when
+it lands. They do not build their own.
+
+| Fault | Worked in | What is known |
+| --- | --- | --- |
+| The arms held straight ahead at every trial's start, before the guard forms | the stance walks | seen in all three looks; every walk shows it |
+| The guard's crouch, read as "a seated squat" | the stance walks | planned, not a sink: the staggered carriage's lower of 0.1 m, set by hand, held to 4 mm; a source for a fighter's guard knee is sought |
+| The guard held up through travel, no arm swing | the stance walks | one share of the guard against the swing (`StanceReading.opened`), which the run's arms take too |
+| Strip 2 of each walk's look, a turn of 45 degrees, is the run's turn, not the walk's | the run | the turn case asks the fastest gait, the run; its fall is the run held to its envelope across the way asked as it turns |
+| The stop from speed | the run | its braking stance vaults over a straight knee and pitches the trunk forward |
+
+A look of a stance walk is told that its strip 2 is the run.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,
