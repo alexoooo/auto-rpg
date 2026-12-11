@@ -211,7 +211,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         const kinds = running.get(id) ?? [], left = kinds.filter((_, k) => k !== kinds.indexOf(kind));
         if (left.length) running.set(id, left); else running.delete(id);
       }
-    }, kind === "probe" ? `${id} probe` : id);
+    }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs");
   }
 
   /**

@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
 import { nextOf, notWinning, RUNS, STALL } from "../hub/recipe.mjs";
+import { scheduler } from "../hub/schedule.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
@@ -631,4 +632,25 @@ test("a fight reading says what each run of the skill traded, beside the runs it
     "a skill said alone, as a body holding one variation of it says it, is its own run");
   assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
     "readings against several opponents add up, and are said in bars a run");
+});
+
+// Three measures reading fights held every worker's probe for an hour and a half, the probes counted among the hub's three jobs.
+test("the workers' probes are counted apart from the hub's own jobs", async () => {
+  const run = scheduler(2), started = [], ends = [];
+  const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
+  run(job("measure a"), "a");
+  run(job("measure b"), "b");
+  run(job("measure c"), "c");
+  run(job("probe a"), "a probe", "probes");
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "measure b", "probe a"], "two measures fill the jobs' pool, and a probe runs beside them in its own; the third measure waits");
+  run(job("ratings"));
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "measure b", "probe a", "measure c"], "a measure that ends lets the next one in its pool start");
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
 });
