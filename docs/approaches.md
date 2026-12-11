@@ -213,6 +213,26 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   the bearing ankle last stood on, or at the lowest sole with the swinging ankle's own height over
   it, the landing lead moved 2 to 6 mm (0.087 to 0.089 and 0.093) and 5 and 4 more runs fell (0/32
   each; its cell's probes `a384ad46109f`, `a84d9b3db8d7`). The aim stays as it is. *Shown.*
+- **A run held at 3.9 m/s stands partly on a muscle ceiling read where the step begins**: with
+  its clips' lean (`clipLean` 1), its-way runs 3.9 m/s and falls in 15 of its cell's 32 trials.
+  The stance hip's extension pull alternates from step to step: a step begun slow (−3.4 rad/s)
+  reaches its asked speed under a ceiling read there (379 N·m); the next, begun at that speed
+  (−5.5), reads its ceiling there (298), saturates, and the joint falls back. Its mean pull was
+  214 N·m over the run's right stances, 7 to 10 s of trial `fc705d46`. The muscle driver reads
+  the force-velocity curve at the speed a step begins with and the solver holds that ceiling for
+  the step. Read instead by the solver on the curve's tangent at the speed the step ends with
+  (Rapier motor bounds sloped in the joint's velocity, solved within the joint row; package
+  `0.21.0-auto-rpg.13`, kept unlanded), the alternation fell (the pull's change from step to step
+  74 → 48 N·m), and so did the pull, 214 → 126: the hip ends each step faster than it began, so
+  the old ceiling gave more than the curve does at the speed reached. The run then held 3.1 to
+  3.3 m/s and passed none of 32 (11 down with the clips' lean, 1 without; probes `c56b630e227a`,
+  `9d46c4e0de5d`, on `4aa252347`, where the run passes 5 or 6). Under the game's law it moved 88
+  of the fingerprint's 104 cases, the table's man cells from (old → solved): run 5.52 → 6.43, walk
+  0.825 → 1.41, staged roll 1.53 → none, staged down 1.33 → 1.25, sit back 3.57 → 3.28, front sit
+  back 4.87 → 4.42, punch 0.98 → 0.77, kick 0.099 → −0.019, bonk 0.19 → 0.51, buckler cover 0 →
+  0.337, thrust 1.13 → 0.67. Physics at 240 Hz halves the lag too, and the clips' lean then
+  fell in 3, but every controller's timing moves with the rate and it ran 2.2 to 2.75 m/s
+  (`ecc12f6cc33d`). *Shown*; the solved ceiling waits as a world `actuation` law for the owner.
 
 ## Standing up
 
