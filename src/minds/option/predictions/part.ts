@@ -39,13 +39,22 @@ import { measuredGoes, validGoes } from "./goes.ts";
  * measured its body and foe.
  */
 interface MeasuredConfig {
-  readonly kind: "measured"; readonly pressure?: "rate";
-  readonly walkStart?: Exclude<WalkStart, "speed">; readonly sways?: "own"; readonly strikesTo?: "exit"; readonly walks?: "measured";
-  readonly ground?: "measured"; readonly switches?: "measured"; readonly falls?: "measured"; readonly brings?: "measured"; readonly goes?: "measured";
+  readonly kind: "measured";
+  readonly pressure?: "rate";
+  readonly walkStart?: Exclude<WalkStart, "speed">;
+  readonly sways?: "own";
+  readonly strikesTo?: "exit";
+  readonly walks?: "measured";
+  readonly ground?: "measured";
+  readonly switches?: "measured";
+  readonly falls?: "measured";
+  readonly brings?: "measured";
+  readonly goes?: "measured";
 }
 
 /** The walk starts a config names (`MeasuredConfig.walkStart`), each with its label: all but the body's speed, the default. */
-const STARTED = Object.entries(WALK_STARTS).filter(([start]) => start !== "speed").map(([start, rule]) => [start as Exclude<WalkStart, "speed">, rule.label] as const);
+const STARTED = Object.entries(WALK_STARTS).filter(([start]) => start !== "speed")
+  .map(([start, rule]) => [start as Exclude<WalkStart, "speed">, rule.label] as const);
 
 /** **Where a sway leaves the body** (`MeasuredConfig.sways`): what each makes of an outcome model. */
 const SWAYS: Readonly<Record<"range" | NonNullable<MeasuredConfig["sways"]>, (model: OutcomeModel) => OutcomeModel>> = {
@@ -62,19 +71,55 @@ const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo
  * each model its own where fresh, else its guess, set by hand (`BY_HAND`).
  */
 export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>({
-  role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" }, keys: { kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walks: true, ground: true, switches: true, falls: true, brings: true, goes: true },
-  fields: [optionalChoice<MeasuredConfig, "pressure">("pressure", "The foe's pressure is read", "As bouts measured it, his strikes' rate where none near", () => [["rate", "His strikes' rate alone"]]),
+  role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" },
+  keys: {
+    kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walks: true,
+    ground: true, switches: true, falls: true, brings: true, goes: true,
+  },
+  fields: [
+    optionalChoice<MeasuredConfig, "pressure">(
+      "pressure", "The foe's pressure is read", "As bouts measured it, his strikes' rate where none near",
+      () => [["rate", "His strikes' rate alone"]],
+    ),
     optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
-    optionalChoice<MeasuredConfig, "sways">("sways", "A sway leaves the body", "Where its trials ended", () => [["own", "By its own steps"]]),
-    optionalChoice<MeasuredConfig, "strikesTo">("strikesTo", "A strike is priced until", "Its limb is back", () => [["exit", "Its exit"]]),
-    optionalChoice<MeasuredConfig, "walks">("walks", "A walk is timed by", "Its gait's reckoning", () => [["measured", "What walks measured"]]),
-    optionalChoice<MeasuredConfig, "ground">("ground", "A try on the ground is priced by", "Its drill's predictor, else a guess", () => [["measured", "What the record's tries did"]]),
-    optionalChoice<MeasuredConfig, "switches">("switches", "Letting a running Option go costs", "Nothing: its target is kept a while", () => [["measured", "What forks measured"]]),
-    optionalChoice<MeasuredConfig, "falls">("falls", "A body holding or walking falls", "As a clinch makes it", () => [["measured", "As the record's holds and walks fell"]]),
-    optionalChoice<MeasuredConfig, "brings">("brings", "What an Option deals and takes is read", "As its model prices it", () => [["measured", "As its model prices it, corrected by what the record's dealt and took while one ran"]]),
-    optionalChoice<MeasuredConfig, "goes">("goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds", () => [["measured", "As the record's foes went"]])],
-  fits: anyBody, faults: config => [...config.pressure === undefined || config.pressure === "rate" ? [] : ["pressure: rate or none"],
-    ...config.walkStart === undefined || STARTED.some(([start]) => start === config.walkStart) ? [] : [`walkStart: ${STARTED.map(([start]) => start).join(", ")} or none`],
+    optionalChoice<MeasuredConfig, "sways">(
+      "sways", "A sway leaves the body", "Where its trials ended",
+      () => [["own", "By its own steps"]],
+    ),
+    optionalChoice<MeasuredConfig, "strikesTo">(
+      "strikesTo", "A strike is priced until", "Its limb is back",
+      () => [["exit", "Its exit"]],
+    ),
+    optionalChoice<MeasuredConfig, "walks">(
+      "walks", "A walk is timed by", "Its gait's reckoning",
+      () => [["measured", "What walks measured"]],
+    ),
+    optionalChoice<MeasuredConfig, "ground">(
+      "ground", "A try on the ground is priced by", "Its drill's predictor, else a guess",
+      () => [["measured", "What the record's tries did"]],
+    ),
+    optionalChoice<MeasuredConfig, "switches">(
+      "switches", "Letting a running Option go costs", "Nothing: its target is kept a while",
+      () => [["measured", "What forks measured"]],
+    ),
+    optionalChoice<MeasuredConfig, "falls">(
+      "falls", "A body holding or walking falls", "As a clinch makes it",
+      () => [["measured", "As the record's holds and walks fell"]],
+    ),
+    optionalChoice<MeasuredConfig, "brings">(
+      "brings", "What an Option deals and takes is read", "As its model prices it",
+      () => [["measured", "As its model prices it, corrected by what the record's dealt and took while one ran"]],
+    ),
+    optionalChoice<MeasuredConfig, "goes">(
+      "goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds",
+      () => [["measured", "As the record's foes went"]],
+    ),
+  ],
+  fits: anyBody,
+  faults: config => [
+    ...config.pressure === undefined || config.pressure === "rate" ? [] : ["pressure: rate or none"],
+    ...config.walkStart === undefined || STARTED.some(([start]) => start === config.walkStart)
+      ? [] : [`walkStart: ${STARTED.map(([start]) => start).join(", ")} or none`],
     ...config.sways === undefined || config.sways === "own" ? [] : ["sways: own or none"],
     ...config.strikesTo === undefined || config.strikesTo === "exit" ? [] : ["strikesTo: exit or none"],
     ...config.walks === undefined || config.walks === "measured" ? [] : ["walks: measured or none"],
@@ -82,11 +127,23 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ...config.switches === undefined || config.switches === "measured" ? [] : ["switches: measured or none"],
     ...config.falls === undefined || config.falls === "measured" ? [] : ["falls: measured or none"],
     ...config.brings === undefined || config.brings === "measured" ? [] : ["brings: measured or none"],
-    ...config.goes === undefined || config.goes === "measured" ? [] : ["goes: measured or none"]],
-  reads: config => ["strike-predictors", "step-predictors", "edge-predictors", ...config.pressure !== "rate" ? ["pressure"] as const : [], ...config.walks === "measured" ? ["walk-times"] as const : [], ...config.ground === "measured" ? ["ground-tries"] as const : [], ...config.switches === "measured" ? ["switch-costs"] as const : [], ...config.falls === "measured" ? ["falls"] as const : [], ...config.brings === "measured" ? ["brings"] as const : [], ...config.goes === "measured" ? ["goes"] as const : []],
+    ...config.goes === undefined || config.goes === "measured" ? [] : ["goes: measured or none"],
+  ],
+  reads: config => [
+    "strike-predictors", "step-predictors", "edge-predictors",
+    ...config.pressure !== "rate" ? ["pressure"] as const : [],
+    ...config.walks === "measured" ? ["walk-times"] as const : [],
+    ...config.ground === "measured" ? ["ground-tries"] as const : [],
+    ...config.switches === "measured" ? ["switch-costs"] as const : [],
+    ...config.falls === "measured" ? ["falls"] as const : [],
+    ...config.brings === "measured" ? ["brings"] as const : [],
+    ...config.goes === "measured" ? ["goes"] as const : [],
+  ],
   make: (config, body) => {
-    const strikes = predictorsOf("strike-predictors"), read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
-    const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read)), pressure = config.pressure === "rate" ? null : measuredPressure();
+    const strikes = predictorsOf("strike-predictors");
+    const read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
+    const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read));
+    const pressure = config.pressure === "rate" ? null : measuredPressure();
     return {
       outcomes, exchange: new ProfileExchange({ foe: predictedFoe(strikes, BY_HAND), pressure, guesses: BY_HAND }),
       walkStart: config.walkStart ?? "speed",
@@ -130,7 +187,13 @@ function measuredPressure() {
 /** **The prior alone**: no predictor, each model its guess, set by hand (`BY_HAND`); its walks priced as starting at the body's speed. */
 export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "prior" }>>({
   role: "predictions", label: "The prior alone", fields: [], slots: [], defaults: { kind: "prior" }, keys: { kind: true },
-  fits: anyBody, faults: () => [], make: () => ({ outcomes: predicted({}), exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }), walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, falling: null, measuredBrings: null, measuredGoes: null, guesses: BY_HAND }),
+  fits: anyBody, faults: () => [],
+  make: () => ({
+    outcomes: predicted({}),
+    exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }),
+    walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, falling: null, measuredBrings: null, measuredGoes: null,
+    guesses: BY_HAND,
+  }),
 });
 
 declare module "../contract/parts.ts" {

@@ -32,28 +32,51 @@ export interface WalkTimes {
   readonly from: Origin;
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
-  readonly gaits: Readonly<Record<string, { readonly over: readonly (readonly [number, number])[]; readonly seconds: Trees; readonly speed: Trees }>>;
+  readonly gaits: Readonly<Record<string, GaitTimes>>;
+}
+
+/**
+ * **One gait's walk times** (`WalkTimes.gaits`): the span each feature was measured over
+ * (`over`), and the trees that read a walk's seconds and the speed it arrives at.
+ */
+export interface GaitTimes {
+  readonly over: readonly (readonly [number, number])[];
+  readonly seconds: Trees;
+  readonly speed: Trees;
 }
 
 /** A gait's immutable arrival model, prepared once across bodies that read the same asset. */
-const arrivalOf = remembered((gait: WalkTimes["gaits"][string]) => pairedTrees4(gait.seconds, gait.speed));
+const arrivalOf = remembered((gait: GaitTimes) => pairedTrees4(gait.seconds, gait.speed));
 
 /** Whether `value` is walk times over today's features (`WALK_FEATURES`). */
 export const validWalkTimes = (value: unknown): value is WalkTimes => {
   const v = value as WalkTimes | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === WALK_FEATURES.length && v.features.every((name, i) => name === WALK_FEATURES[i])
-    && !!v.gaits && typeof v.gaits === "object" && Object.values(v.gaits).every((gait) => validTrees(gait?.seconds) && validTrees(gait?.speed)
-      && Array.isArray(gait.over) && gait.over.length === WALK_FEATURES.length && gait.over.every((span) => Array.isArray(span) && span.length === 2 && span[0]! <= span[1]!));
+    && !!v.gaits && typeof v.gaits === "object"
+    && Object.values(v.gaits).every((gait) => validTrees(gait?.seconds) && validTrees(gait?.speed)
+      && Array.isArray(gait.over) && gait.over.length === WALK_FEATURES.length
+      && gait.over.every((span) => Array.isArray(span) && span.length === 2 && span[0]! <= span[1]!));
 };
+
+/** **A walk's state as numbers** (`walkFeatures`): its features (`x`), and the way's direction (`ux`, `uz`). */
+export interface WalkState {
+  readonly x: readonly number[];
+  readonly ux: number;
+  readonly uz: number;
+}
 
 /**
  * **A walk's state as walk times read it** (`WALK_FEATURES`): the body at `where` moving at
  * `velocity`, the focus moving at `foe`, walking to `spot`; and the way's direction (toward the
  * spot, along x where the body stands at it).
  */
-export function walkFeatures(where: GroundPoint, velocity: GroundPoint, foe: GroundPoint, spot: GroundPoint): { readonly x: readonly number[]; readonly ux: number; readonly uz: number } {
-  const dx = spot.x - where.x, dz = spot.z - where.z, way = hypot(dx, dz), ux = way > 0 ? dx / way : 1, uz = way > 0 ? dz / way : 0;
+export function walkFeatures(where: GroundPoint, velocity: GroundPoint, foe: GroundPoint, spot: GroundPoint): WalkState {
+  const dx = spot.x - where.x;
+  const dz = spot.z - where.z;
+  const way = hypot(dx, dz);
+  const ux = way > 0 ? dx / way : 1;
+  const uz = way > 0 ? dz / way : 0;
   return { x: [way, velocity.x * ux + velocity.z * uz, Math.abs(-velocity.x * uz + velocity.z * ux), -(foe.x * ux + foe.z * uz)], ux, uz };
 }
 
@@ -68,7 +91,9 @@ export function walkArrivals(value: WalkTimes, body: BodySpec): Arrivals | null 
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   return (at, gait, spot) => {
-    const focus = at.focus, model = value.gaits[gait], source = model ? sourceOf(focus) : null;
+    const focus = at.focus;
+    const model = value.gaits[gait];
+    const source = model ? sourceOf(focus) : null;
     if (!focus || !model || !source) return null;
     // The walks were measured with both bodies standing. A walk where either is not, such as one
     // round a foe lying, is timed by its gait along its own way instead.

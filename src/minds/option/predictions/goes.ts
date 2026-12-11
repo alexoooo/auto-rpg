@@ -16,21 +16,42 @@ const NONE = Object.freeze({ x: 0, z: 0 });
 /** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
 const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
 
-/** What a measured foe's going reads past the state: the foe's velocity and the body's, along the line from the body to the foe and across it (to its right), m/s. */
+/**
+ * What a measured foe's going reads past the state: the foe's velocity and the body's, along the
+ * line from the body to the foe and across it (to its right), m/s.
+ */
 export const GOES_MOTION = deepFreeze(["foeAlong", "foeAcross", "ownAlong", "ownAcross"]);
 
 /** **Everything a measured foe's going reads**, by name, in `goesFeatures`' order: what its asset is checked against. */
 export const GOES_FEATURES = deepFreeze([...STATE_FEATURES, ...GOES_MOTION]);
 
-/** **The line from the body to the foe in `r`**: its unit along, and `(x, z)` over the ground in it (`along`, `across`: to the body's right as it faces the foe). */
-export function frameOf(r: Reading): { readonly ux: number; readonly uz: number; readonly into: (x: number, z: number) => readonly [number, number] } {
-  const dx = r.foeAt[0] - r.at[0], dz = r.foeAt[1] - r.at[1], d = hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+/**
+ * **The line from the body to the foe** (`frameOf`): its unit along (`ux`, `uz`), and a motion
+ * over the ground in it (`into`).
+ */
+export interface LineFrame {
+  readonly ux: number;
+  readonly uz: number;
+  readonly into: (x: number, z: number) => readonly [number, number];
+}
+
+/**
+ * **The line from the body to the foe in `r`**: its unit along, and `(x, z)` over the ground in it
+ * (`along`, `across`: to the body's right as it faces the foe).
+ */
+export function frameOf(r: Reading): LineFrame {
+  const dx = r.foeAt[0] - r.at[0];
+  const dz = r.foeAt[1] - r.at[1];
+  const d = hypot(dx, dz) || 1;
+  const ux = dx / d;
+  const uz = dz / d;
   return { ux, uz, into: (x, z) => [x * ux + z * uz, x * uz - z * ux] };
 }
 
 /** **The state `r` as numbers** (`GOES_FEATURES`). */
 export function goesFeatures(r: Reading): number[] {
-  const state = featuresOf(r), { into } = frameOf(r);
+  const state = featuresOf(r);
+  const { into } = frameOf(r);
   return [...STATE_AT.map((i) => state[i]!), ...into(r.foeVelocity[0], r.foeVelocity[1]), ...into(r.velocity[0], r.velocity[1])];
 }
 
@@ -56,7 +77,8 @@ export const validGoes = (value: unknown): value is Goes => {
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === GOES_FEATURES.length && v.features.every((name, i) => name === GOES_FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
-    && Array.isArray(v.along) && v.along.length === v.horizons.length && v.along.every(validTrees) && Array.isArray(v.across) && v.across.length === v.horizons.length && v.across.every(validTrees);
+    && Array.isArray(v.along) && v.along.length === v.horizons.length && v.along.every(validTrees)
+    && Array.isArray(v.across) && v.across.length === v.horizons.length && v.across.every(validTrees);
 };
 
 /**
@@ -68,18 +90,27 @@ export const validGoes = (value: unknown): value is Goes => {
  */
 export function measuredGoes(value: Goes, body: BodySpec): MeasuredGoes | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body), horizons = value.horizons;
+  const sourceOf = fittedSource(value.bodies, body);
+  const horizons = value.horizons;
   return {
     from: remembered((at: Situation) => {
       const reading = sourceOf(at.focus) && readingAt(at, graceAt(at), []);
       if (!reading) return null;
-      const x = goesFeatures(reading), { ux, uz } = frameOf(reading);
-      const moved = horizons.map((_, k) => { const a = treesAt(value.along[k]!, x), c = treesAt(value.across[k]!, x); return { x: a * ux + c * uz, z: a * uz - c * ux }; });
+      const x = goesFeatures(reading);
+      const { ux, uz } = frameOf(reading);
+      const moved = horizons.map((_, k) => {
+        const a = treesAt(value.along[k]!, x);
+        const c = treesAt(value.across[k]!, x);
+        return { x: a * ux + c * uz, z: a * uz - c * ux };
+      });
       return (seconds: number) => {
         if (!(seconds > 0)) return NONE;
         const k = horizons.findIndex((h) => h >= seconds);
         if (k < 0) return moved[moved.length - 1]!;
-        const was = k === 0 ? 0 : horizons[k - 1]!, from = k === 0 ? NONE : moved[k - 1]!, to = moved[k]!, share = (seconds - was) / (horizons[k]! - was);
+        const was = k === 0 ? 0 : horizons[k - 1]!;
+        const from = k === 0 ? NONE : moved[k - 1]!;
+        const to = moved[k]!;
+        const share = (seconds - was) / (horizons[k]! - was);
         return { x: from.x + share * (to.x - from.x), z: from.z + share * (to.z - from.z) };
       };
     }),

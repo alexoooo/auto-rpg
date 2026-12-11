@@ -21,7 +21,9 @@ export type FallReading = Pick<Reading, "range" | "apart" | "posture" | "stance"
  * Option, as its model says, its seconds, how far it moves the body and how far from the foe it
  * leaves it (m; -1 where it names no end). Never its kind or its name.
  */
-export const FALL_FEATURES = deepFreeze(["range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "posture", "stagger", "width", "height", "seconds", "moved", "endApart"]);
+export const FALL_FEATURES = deepFreeze([
+  "range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "posture", "stagger", "width", "height", "seconds", "moved", "endApart",
+]);
 
 /** **The state `r` and an Option of `seconds` ending at `end` as numbers** (`FALL_FEATURES`). */
 export function fallFeatures(r: FallReading, seconds: number, end: { readonly x: number; readonly z: number } | null): number[] {
@@ -29,9 +31,18 @@ export function fallFeatures(r: FallReading, seconds: number, end: { readonly x:
 }
 
 function fallState(r: FallReading): number[] {
-  const dx = r.foeAt[0] - r.at[0], dz = r.foeAt[1] - r.at[1], d = hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-  const rvx = r.velocity[0] - r.foeVelocity[0], rvz = r.velocity[1] - r.foeVelocity[1], posture = POSITIONS.indexOf(r.posture as (typeof POSITIONS)[number]);
-  return [r.range, r.apart, rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity), posture < 0 ? POSITIONS.length : posture, ...r.stance];
+  const dx = r.foeAt[0] - r.at[0];
+  const dz = r.foeAt[1] - r.at[1];
+  const d = hypot(dx, dz) || 1;
+  const ux = dx / d;
+  const uz = dz / d;
+  const rvx = r.velocity[0] - r.foeVelocity[0];
+  const rvz = r.velocity[1] - r.foeVelocity[1];
+  const posture = POSITIONS.indexOf(r.posture as (typeof POSITIONS)[number]);
+  return [
+    r.range, r.apart, rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity),
+    posture < 0 ? POSITIONS.length : posture, ...r.stance,
+  ];
 }
 
 const FALL_STATE_SIZE = FALL_FEATURES.indexOf("seconds");
@@ -62,15 +73,21 @@ export interface Falls {
 export const validFalls = (value: unknown): value is Falls => {
   const v = value as Falls | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
-    && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i]) && validTrees(v.rate)
-    && Array.isArray(v.lands) && v.lands.length > 0 && v.lands.every((land) => Array.isArray(land) && POSITIONS.includes(land[0] as Position) && land[1] > 0);
+    && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i])
+    && validTrees(v.rate)
+    && Array.isArray(v.lands) && v.lands.length > 0
+    && v.lands.every((land) => Array.isArray(land) && POSITIONS.includes(land[0] as Position) && land[1] > 0);
 };
 
 /** What a fall's model reads of the body at `at` (`FallReading`), as the fitted value reads it (`readingAt`); null with no focus. */
 function fallReading(at: Situation): FallReading | null {
-  const focus = at.focus, own = at.stances?.own;
-  return focus && { range: at.range, apart: at.apart, posture: at.posture, stance: own ? [own.stagger, own.width, own.height] : [0, 0, 0],
-    velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z], at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z] };
+  const focus = at.focus;
+  const own = at.stances?.own;
+  return focus && {
+    range: at.range, apart: at.apart, posture: at.posture, stance: own ? [own.stagger, own.width, own.height] : [0, 0, 0],
+    velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
+    at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z],
+  };
 }
 
 const fallReader = remembered((rate: Trees) => moveTrees([rate], FALL_STATE_SIZE));
@@ -84,16 +101,22 @@ const fallReader = remembered((rate: Trees) => moveTrees([rate], FALL_STATE_SIZE
  */
 export function falling(value: Falls, body: BodySpec): Falling | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body), predict = fallReader(value.rate);
-  let previous: Situation | null = null, features: number[] = [];
+  const sourceOf = fittedSource(value.bodies, body);
+  const predict = fallReader(value.rate);
+  let previous: Situation | null = null;
+  let features: number[] = [];
   const whole = value.lands.reduce((sum, land) => sum + land[1], 0);
-  const lands: readonly Landing[] = Object.freeze(value.lands.map(([posture, share]) => Object.freeze({ posture: posture as Position, share: share / whole })));
+  const lands: readonly Landing[] = Object.freeze(value.lands.map(([posture, share]) =>
+    Object.freeze({ posture: posture as Position, share: share / whole })));
   return {
     chance(at, seconds, end) {
       const reading = sourceOf(at.focus) ? fallReading(at) : null;
       if (!reading) return CLINCHED.chance(at, seconds, end);
       if (!(seconds > 0)) return 0;
-      if (at !== previous) { features = fallState(reading); previous = at; }
+      if (at !== previous) {
+        features = fallState(reading);
+        previous = at;
+      }
       const [logRate] = predict(withMove(features, reading, seconds, end));
       return 1 - exp(-exp(logRate) * seconds);
     },

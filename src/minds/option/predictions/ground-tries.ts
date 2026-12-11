@@ -4,7 +4,10 @@ import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/fra
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { fittedSource } from "./value/fitted-value.ts";
 
-/** What a try of a ground Option begun lying in a posture did: how many tries, their seconds at the mean, and the share that ended in each posture (`[posture, share]`), the likeliest first. */
+/**
+ * What a try of a ground Option begun lying in a posture did: how many tries, their seconds at the
+ * mean, and the share that ended in each posture (`[posture, share]`), the likeliest first.
+ */
 export interface TriedFrom {
   readonly tries: number;
   readonly seconds: number;
@@ -28,8 +31,9 @@ export interface GroundTries {
 export const validGroundTries = (value: unknown): value is GroundTries => {
   const v = value as GroundTries | null;
   return !!v && typeof v === "object" && validBodies(v.bodies) && !!v.ways && typeof v.ways === "object"
-    && Object.values(v.ways).every((froms) => !!froms && typeof froms === "object" && Object.values(froms).every((tried) => tried.tries > 0 && tried.seconds >= 0
-      && Array.isArray(tried.ends) && tried.ends.every((end) => Array.isArray(end) && typeof end[0] === "string" && end[1] >= 0)));
+    && Object.values(v.ways).every((froms) => !!froms && typeof froms === "object"
+      && Object.values(froms).every((tried) => tried.tries > 0 && tried.seconds >= 0
+        && Array.isArray(tried.ends) && tried.ends.every((end) => Array.isArray(end) && typeof end[0] === "string" && end[1] >= 0)));
 };
 
 /**
@@ -43,7 +47,8 @@ export function groundTries(value: GroundTries, body: BodySpec): MeasuredTries |
   const sourceOf = fittedSource(value.bodies, body);
   return {
     of(at, name, from, to) {
-      const tried = value.ways[name]?.[from], source = tried ? sourceOf(at.focus) : null;
+      const tried = value.ways[name]?.[from];
+      const source = tried ? sourceOf(at.focus) : null;
       if (!tried || !source) return null;
       let done = 0;
       const ends: { at: string; share: number }[] = [];

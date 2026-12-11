@@ -6,7 +6,7 @@ import type { Ended } from "../../../skills/framework/action.ts";
 import { regionSegments } from "../../../skills/framework/action-aim.ts";
 import { readProfile, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
-import type { GuessedWay, Guesses, Prior, Falling, Landing } from "../contract/predictors.ts";
+import type { GuessedStrike, GuessedWay, Guesses, Prior, Falling, Landing } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { blowLife, limbReach } from "./damage.ts";
 import { hypot } from "../../../core/math/real.ts";
@@ -47,15 +47,27 @@ const PRIOR_WEIGHT = handSet({
  * each with its prior (`PRIOR`), so that the first tries move it and none leaves it the prior. A
  * try is a blow committed, or one its executor gave up on by itself (`stalled`), which landed nothing.
  */
-export function record(ledger: readonly Ended[], action: { readonly name: string; readonly effectors: readonly string[] } | null): { readonly lands: number; readonly seconds: number } {
-  let tries = 0, hits = 0, seconds = 0;
+export function record(ledger: readonly Ended[], action: GuessedStrike["action"] | null): OwnRecord {
+  let tries = 0;
+  let hits = 0;
+  let seconds = 0;
   for (const ended of ledger) {
     if (action !== null && (ended.action !== action.name || !action.effectors.includes(ended.effector))) continue;
     if (!ended.committed && ended.ending.kind !== "stalled" || ended.target.kind !== "body") continue;
-    tries += 1; seconds += ended.ended - ended.began;
+    tries += 1;
+    seconds += ended.ended - ended.began;
     if (landed(ended)) hits += 1;
   }
-  return { lands: (hits + PRIOR.lands * PRIOR_WEIGHT) / (tries + PRIOR_WEIGHT), seconds: (seconds + PRIOR.seconds * PRIOR_WEIGHT) / (tries + PRIOR_WEIGHT) };
+  return {
+    lands: (hits + PRIOR.lands * PRIOR_WEIGHT) / (tries + PRIOR_WEIGHT),
+    seconds: (seconds + PRIOR.seconds * PRIOR_WEIGHT) / (tries + PRIOR_WEIGHT),
+  };
+}
+
+/** **What a body's own record says of an action** (`record`): the share of its tries that landed, and how long one ran, s. */
+export interface OwnRecord {
+  readonly lands: number;
+  readonly seconds: number;
 }
 
 /**
@@ -81,10 +93,22 @@ const BLOW_SPEED = handSet({
   value: 5,
 });
 
-/** What a guessed reading is made of: the striker's spec and the struck body's, the range it reaches to, m, and the share of the struck body's life it takes every so many seconds. */
-interface Guessed { readonly striker: BodySpec; readonly struck: BodySpec; readonly range: number; readonly life: number; readonly seconds: number }
+/**
+ * What a guessed reading is made of: the striker's spec and the struck body's, the range it reaches
+ * to, m, and the share of the struck body's life it takes every so many seconds.
+ */
+interface Guessed {
+  readonly striker: BodySpec;
+  readonly struck: BodySpec;
+  readonly range: number;
+  readonly life: number;
+  readonly seconds: number
+}
 
-/** Each reading made by `reading`, by its striker's spec, the struck body's, its range, its life and its seconds. A cache: a reading is made of these alone, and a spec never changes. */
+/**
+ * Each reading made by `reading`, by its striker's spec, the struck body's, its range, its life and
+ * its seconds. A cache: a reading is made of these alone, and a spec never changes.
+ */
 const READINGS = new WeakMap<BodySpec, WeakMap<BodySpec, Map<number, Map<number, Map<number, ProfileReading>>>>>();
 
 /** The registry entries each guess is made of (`Guesses.entries`). */
@@ -94,7 +118,8 @@ const ENTRIES: Guesses["entries"] = Object.freeze({
 });
 
 /** Where a guessed limb's reading and a guessed blow's come from: the guess, by hand. */
-const LIMB_SOURCE = byHand(ENTRIES.limb, "a guess of a limb no measured strike is thrown with"), BLOW_SOURCE = byHand(ENTRIES.blow, "a guess of a blow coming from a limb no measured strike is thrown with");
+const LIMB_SOURCE = byHand(ENTRIES.limb, "a guess of a limb no measured strike is thrown with");
+const BLOW_SOURCE = byHand(ENTRIES.blow, "a guess of a blow coming from a limb no measured strike is thrown with");
 
 /**
  * **A guessed strike as a reading**: what a strike of `striker` is taken to bring before a drill
@@ -104,8 +129,12 @@ const LIMB_SOURCE = byHand(ENTRIES.limb, "a guess of a limb no measured strike i
  * says it comes from `source`, a guess by hand. Made anew at each call.
  */
 const readingOf = ({ striker, struck, range, life, seconds }: Guessed, source: Source): ProfileReading => ({
-  ...readProfile({ measured: { body: striker.model, stature: striker.stature.value, skill: "by hand", hz: 0, reaction: null },
-    trials: [{ start: { range, phase: "clear" }, done: true, dealt: life * struck.wounds.hp.value, taken: 0, seconds, recovers: null, down: false }] }, striker),
+  ...readProfile({
+    measured: { body: striker.model, stature: striker.stature.value, skill: "by hand", hz: 0, reaction: null },
+    trials: [{
+      start: { range, phase: "clear" }, done: true, dealt: life * struck.wounds.hp.value, taken: 0, seconds, recovers: null, down: false,
+    }],
+  }, striker),
   source: () => source,
 });
 
@@ -130,7 +159,12 @@ function reading(guessed: Guessed): ProfileReading {
   return made;
 }
 
-/** What each of the ground's Options is taken to do where no drill measured it: a way up runs 5 s and stands the body seven times in ten; the regain stands a body on its feet ready in its try (`REGAIN_TRY`) nine times in ten; a brace holds a quarter second until a way up admits the body, after which one does. */
+/**
+ * What each of the ground's Options is taken to do where no drill measured it: a way up runs 5 s
+ * and stands the body seven times in ten; the regain stands a body on its feet ready in its try
+ * (`REGAIN_TRY`) nine times in ten; a brace holds a quarter second until a way up admits the body,
+ * after which one does.
+ */
 const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
   name: "WAYS", sort: "guess",
   says: "How long each of the ground's Options runs, s, and the share of its tries it does what it is for, where no drill measured it.",
@@ -155,17 +189,25 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
 export const BY_HAND: Guesses = Object.freeze<Guesses>({
   strike(at, { action, throws, target }, progress) {
     const { lands, seconds } = record(at.sight.report.ledger, action);
-    const aimed = target(at), segment = aimed?.kind === "body" && at.focus ? regionSegments(at.focus.spec, aimed.region)[0] : undefined;
+    const aimed = target(at);
+    const segment = aimed?.kind === "body" && at.focus ? regionSegments(at.focus.spec, aimed.region)[0] : undefined;
     const struck = segment ?? at.focus?.spec.marks.high ?? "";
     let blow = -Infinity;
     for (let i = 0; i < action.effectors.length; i++) blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, BLOW_SPEED));
-    return { done: lands, dealt: throws * lands * blow, taken: 0, seconds, recovers: 0, down: clinched(at, Math.max(0, seconds - progress)), ends: [] };
+    return {
+      done: lands, dealt: throws * lands * blow, taken: 0, seconds, recovers: 0,
+      down: clinched(at, Math.max(0, seconds - progress)), ends: [],
+    };
   },
   limb(seen, { striker, struck, limb, placing }) {
     const lands = record(seen.sight.report.ledger, null).lands;
-    return reading({ striker, struck, range: placing === "over" ? 0 : limbReach(striker, limb), life: lands * blowLife(seen.rules, striker, limb, struck, BLOW_SPEED), seconds: 1 / RATE });
+    const range = placing === "over" ? 0 : limbReach(striker, limb);
+    return reading({ striker, struck, range, life: lands * blowLife(seen.rules, striker, limb, struck, BLOW_SPEED), seconds: 1 / RATE });
   },
-  blow: (seen, blow, range) => readingOf({ striker: blow.foe.spec, struck: seen.spec, range, life: LANDS * blowLife(seen.rules, blow.foe.spec, blow.limb, seen.spec, blow.closing), seconds: 1 }, BLOW_SOURCE),
+  blow: (seen, blow, range) => {
+    const life = LANDS * blowLife(seen.rules, blow.foe.spec, blow.limb, seen.spec, blow.closing);
+    return readingOf({ striker: blow.foe.spec, struck: seen.spec, range, life, seconds: 1 }, BLOW_SOURCE);
+  },
   way: (kind) => WAYS[kind],
   entries: ENTRIES,
 });
@@ -191,8 +233,12 @@ export const CLINCH = handSet({
 /** Where the chance of a fall while holding or walking comes from (`clinched`): the clinch's numbers, as no drill measured it. */
 export const CLINCH_FALLS = byHand(["CLINCH"], "no drill measured how often a body falls while it holds or walks");
 
-/** The chance of going down in `seconds` s of a clinch, if the body is in one `apart` m centre to centre from the focus (as it stands at `now` unless given). */
-export const clinched = (now: Situation, seconds: number, apart = now.apart): number => now.focus && apart < CLINCH.within ? Math.min(1, CLINCH.falls * seconds) : 0;
+/**
+ * The chance of going down in `seconds` s of a clinch, if the body is in one `apart` m centre to
+ * centre from the focus (as it stands at `now` unless given).
+ */
+export const clinched = (now: Situation, seconds: number, apart = now.apart): number =>
+  now.focus && apart < CLINCH.within ? Math.min(1, CLINCH.falls * seconds) : 0;
 
 /** The share of a blow's life on the head a cover keeps off. */
 export const STOPS = handSet({
@@ -208,10 +254,14 @@ export const FALLEN = handSet<Position>({
   value: "back",
 });
 
-/** **How a body falls, as the clinch and the guess say** (`Falling`): holding or walking, in a clinch where it begins and where it is left (`clinched`), else not; every fall onto `FALLEN`. */
+/**
+ * **How a body falls, as the clinch and the guess say** (`Falling`): holding or walking, in a
+ * clinch where it begins and where it is left (`clinched`), else not; every fall onto `FALLEN`.
+ */
 const ONTO_FALLEN: readonly Landing[] = Object.freeze([Object.freeze({ posture: FALLEN, share: 1 })]);
 export const CLINCHED: Falling = Object.freeze({
-  chance: (at: Situation, seconds: number, end: { readonly x: number; readonly z: number } | null) => end && at.focus && hypot(end.x - at.focus.centre.x, end.z - at.focus.centre.z) >= CLINCH.within ? 0 : clinched(at, seconds),
+  chance: (at: Situation, seconds: number, end: { readonly x: number; readonly z: number } | null) =>
+    end && at.focus && hypot(end.x - at.focus.centre.x, end.z - at.focus.centre.z) >= CLINCH.within ? 0 : clinched(at, seconds),
   source: () => CLINCH_FALLS,
   lands: () => ONTO_FALLEN,
 });

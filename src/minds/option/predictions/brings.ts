@@ -76,7 +76,8 @@ export interface Brings {
 export const validBrings = (value: unknown): value is Brings => {
   const v = value as Brings | null;
   return !!v && typeof v === "object" && validBodies(v.bodies) && v.reads === "the price's error"
-    && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
+    && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length
+    && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
@@ -90,17 +91,24 @@ export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | 
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   return (at) => {
-    const model = at.down ? value.lying : value, source = sourceOf(at.focus);
+    const model = at.down ? value.lying : value;
+    const source = sourceOf(at.focus);
     if (!model || !source) return null;
     const reading = readingAt(at, graceAt(at), []);
     if (!reading) return null;
-    const features = stateFeatures(reading), predict = damageReader(model);
+    const features = stateFeatures(reading);
+    const predict = damageReader(model);
     return (terms, open) => {
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
       const [dealtError, takenError] = predict(x);
-      return { ...terms, dealt: Math.max(0, terms.dealt + dealtError * terms.duration), taken: Math.max(0, terms.taken + takenError * terms.duration),
-        from: measuredFrom(terms.from)(source), own: { dealt: terms.dealt, taken: terms.taken } };
+      return {
+        ...terms,
+        dealt: Math.max(0, terms.dealt + dealtError * terms.duration),
+        taken: Math.max(0, terms.taken + takenError * terms.duration),
+        from: measuredFrom(terms.from)(source),
+        own: { dealt: terms.dealt, taken: terms.taken },
+      };
     };
   };
 }
@@ -109,4 +117,5 @@ export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | 
 const damageReader = remembered((model: Pick<Brings, "dealt" | "taken">) => moveTrees([model.dealt, model.taken], STATE_AT.length));
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
-const measuredFrom = remembered((sources: TermSources) => remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));
+const measuredFrom = remembered((sources: TermSources) =>
+  remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));
