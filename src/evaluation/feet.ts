@@ -377,8 +377,11 @@ export class FeetReader {
   private prior: { readonly phase: string; readonly up: Readonly<Record<string, number>> } | null = null;
   private last: number | null = null;
   private down: number | null = null;
-  /** Balance's catches as the last swing began (`BalanceReading.recoveries`). */
-  private caught = 0;
+  /**
+   * Balance's catches as the last swing began (`BalanceReading.recoveries`), or as the reader first
+   * saw it: a reader of a bout loaded part way (`hub/moments.mjs`) counts no catch of before.
+   */
+  private caught: number | null = null;
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
   private readonly angles: number[] = [];
@@ -392,6 +395,7 @@ export class FeetReader {
       this.fell();
       return;
     }
+    this.caught ??= seen.balance.recoveries;
     this.asking(now, seen.goal);
     this.touches(now, seen);
     this.lifted(now, seen);
@@ -502,7 +506,7 @@ export class FeetReader {
       const bent = this.knee(swinging.foot);
       const own = [round(swinging.seconds), round(hypot(dx, dz)), way, bent] as const;
       const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null, ...own] as const;
-      const caught = balance.recoveries > this.caught;
+      const caught = balance.recoveries > (this.caught ?? balance.recoveries);
       this.caught = balance.recoveries;
       const right = this.soles!.get(swinging.foot)!.side === "right" ? 1 : -1;
       const aside = round(right * (x * cos(balance.facing) - z * sin(balance.facing)));
