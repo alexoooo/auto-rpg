@@ -38,6 +38,7 @@ import type { ReadBody } from "../core/bodies/read-body.ts";
 import { footStatesOf, lowestCorner, soleMiddleToRef, type FootState } from "../control/support.ts";
 import { atan2, cos, hypot, sin } from "../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../core/constants.ts";
+import { jointAngles } from "../core/bodies/build/joint-state.ts";
 
 const PI = Math.PI;
 
@@ -87,12 +88,15 @@ export type Slid = readonly [
  * lay along the way from the other sole's middle to the swinging one's, 0 over the other, 1 over
  * the swinging, and balance's phase the step before; and its own goal: its time, s, how far its
  * sole's middle was asked to go, m, and which way against the way the pelvis faced, deg (0 ahead,
- * growing to the right, 180 back); and how far the pelvis turned about up over it, deg.
+ * growing to the right, 180 back); how far the pelvis turned about up over it, deg; and at its
+ * middle the swinging knee's bend and the other's, deg, and how far the centre of mass had sunk
+ * since it began, cm (null, it ended before its middle).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
   pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null, capture: number,
   prior: string | null, seconds: number, length: number, way: number, yawed: number,
+  knee: number | null, stance: number | null, sank: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -179,6 +183,9 @@ interface Swing {
   /** The way the pelvis faced as it began, rad, and how far it has turned from there since. */
   readonly facing: number;
   yawed: number;
+  /** The centre of mass's height as it began, m, and at its middle the knees' bends, deg, and how far the centre had sunk, cm. */
+  readonly height: number;
+  middling: readonly [knee: number, stance: number, sank: number] | null;
 }
 
 interface Starting {
@@ -260,6 +267,7 @@ export class FeetReader {
   private last: number | null = null;
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
+  private readonly angles: number[] = [];
 
   take(now: number, seen: FeetSeen | null): void {
     const dt = this.last === null ? 0 : now - this.last;
@@ -376,7 +384,9 @@ export class FeetReader {
       const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null, ...own] as const;
       const { foot, lift } = swinging;
       const { facing } = balance;
-      this.swing = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0], began, facing, yawed: 0 };
+      const height = balance.centre.y;
+      const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null };
     }
     const swing = this.swing;
     swing.yawed = off(balance.facing, swing.facing);
@@ -384,6 +394,9 @@ export class FeetReader {
     swing.highest = Math.max(swing.highest, swing.last[1]);
     if (swing.at === null && now >= swing.middle) {
       swing.at = swing.last;
+      const knees = [...this.soles!.values()].map((one) => round(jointAngles(one.chain[1]!, this.angles)[0]! * 180 / PI));
+      const at = [...this.soles!.keys()].indexOf(swing.foot);
+      swing.middling = [knees[at]!, knees[1 - at]!, cm(swing.height - balance.centre.y)];
       const touch = this.feet.get(swing.foot)?.touch;
       if (touch) touch.dragged = swing;
     }
@@ -399,8 +412,10 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began, yawed } = swing;
-    this.lifts.push([round(from), foot, cm(middle), cm(lowest), cm(highest), cm(asked), at === null, ...began, round(yawed * 180 / PI)]);
+    const { from, foot, highest, asked, at, began, yawed, middling } = swing;
+    const late = middling ?? [null, null, null];
+    const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
+    this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
