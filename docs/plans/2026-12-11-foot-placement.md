@@ -169,7 +169,30 @@ A falls mend is judged first on what it is to change, counted in thousands: the 
 steps lifting with the capture point past the bearer's far side, and the catches begun from a
 stand. The falls themselves are too few to tell a halving in 32 swerves or 111 bouts, so the
 `balance` cell now plays its 0.8 m/s swerves alone over 32 seeds, 128 trials (`57cdd9800`), and
-the bouts' falls are read over both samples as one. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
+the bouts' falls are read over both samples as one.
+
+The same rule looked at until the foot lifts (`lead`, `bcc2b62d5`) mends the swerve and does not
+show in his bouts. It is kept and nothing is built on it:
+
+| 128 swerves | Old balance | The floor | The floor and `lead` |
+| --- | --- | --- | --- |
+| Trials down | 50 | 44 | 18 (−0.203 ± 0.044 a trial) |
+| Balance's own stubs a trial | 0.61 | 0.57 | 0.27 |
+| A stop's landings, its twist | 3.64, 31° | 3.83, 33° | 3.61, 31° |
+
+| 221 bouts, both bodies | The floor | The floor and `lead` |
+| --- | --- | --- |
+| Falls with nothing touching | 0.115 | 0.118 |
+| All falls a bout | 0.29 | 0.40 |
+| Stubs | 0.75 | 0.89 |
+| Own steps lifting with the capture point past the bearer | 5.0 % | 5.0 % |
+
+In bouts the rule seldom fires (the steps a foot takes twice running go from 5.2 to 5.8 %), and
+the worse falls and stubs come from one of the two samples.
+
+Not read yet: a third sample of bouts for the floor and for `lead`; which of the bouts' steps
+lifting past the bearer the rule cannot see (whose step, the phase it lifts from); the run cell's
+own stubs with `lead`. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
