@@ -16,6 +16,9 @@ be able to test old vs new"; "i want simple and general code".
 4. [The locomotion skills](2026-12-11-locomotion-skills.md): hub work. The run on balance; the run
    cycle goes.
 
+Beside them, [the hub's record leaves Git](2026-12-12-hub-record.md): hub code, done once this
+plan's fight reading of the new balance against the old is read and before the rest of it.
+
 This plan is the second. It is hub work, for the empty-handed warrior alone: the man with both
 hands empty, his drills, his looks and his mirror. The other bodies only keep building and passing
 the checks. It is built as a second variation of balance beside the old one, held by the task's
