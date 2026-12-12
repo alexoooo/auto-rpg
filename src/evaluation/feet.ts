@@ -27,7 +27,10 @@
  *   time, deg; null seconds where the play ended first. A stop a walk is asked again in first is none;
  * - **going backward when asked forward**: the seconds its centre went backward, over the last
  *   `OVER` seconds against the way its pelvis faced (within `CONE` of straight back), while the walk
- *   asked was ahead of the pelvis (within `CONE` of it).
+ *   asked was ahead of the pelvis (within `CONE` of it);
+ * - **the pace held along the walk asked**: over the seconds a walk is asked, how far its centre went
+ *   the way asked against how far the walk asked would have taken it, m: a body that stands while
+ *   asked to walk holds none of it.
  *
  * A body down ends every touch and every start and stop under way; a start or a stop it fell in has
  * null seconds. The soles' corners are read from the body by balance's own rule (`footStatesOf`).
@@ -146,6 +149,8 @@ export interface FeetRead {
   readonly stops: readonly Stop[];
   /** The seconds it went backward while asked forward. */
   readonly backward: number;
+  /** How far its centre went the way a walk asked while one was, and how far the walk asked would have taken it, m. */
+  readonly held: readonly [went: number, asked: number];
   /** When it first went down, s; null, it did not. */
   readonly down: number | null;
 }
@@ -315,6 +320,7 @@ export class FeetReader {
   private readonly starts: Start[] = [];
   private readonly stops: Stop[] = [];
   private backward = 0;
+  private held: [number, number] = [0, 0];
   private swing: Swing | null = null;
   private starting: Starting | null = null;
   private stopping: Stopping | null = null;
@@ -351,7 +357,8 @@ export class FeetReader {
   read(): FeetRead {
     this.fell();
     return { landings: [this.landed, this.slid], aims: this.aims, lifts: this.lifts, starts: this.starts, stops: this.stops,
-      backward: round(this.backward), down: this.down === null ? null : round(this.down) };
+      backward: round(this.backward), held: [round(this.held[0]), round(this.held[1])],
+      down: this.down === null ? null : round(this.down) };
   }
 
   /** It is down, or the play is over: every touch, swing, start and stop under way ends. */
@@ -605,9 +612,17 @@ export class FeetReader {
     this.stopping = null;
   }
 
-  /** Its centre's travel over the last `OVER` seconds against the way its pelvis faces, while the walk asked is ahead of it. */
+  /**
+   * Its centre's travel the way the walk asked goes, and the walk's, while one is asked; and over the
+   * last `OVER` seconds against the way its pelvis faces, while the walk asked is ahead of it.
+   */
   private went(now: number, dt: number, { balance, rotation }: FeetSeen): void {
-    const { centre } = balance;
+    const { centre, velocity } = balance;
+    if (this.asked) {
+      const pace = hypot(this.asked[0], this.asked[1]);
+      this.held[0] += dt * (velocity.x * this.asked[0] + velocity.z * this.asked[1]) / pace;
+      this.held[1] += dt * pace;
+    }
     this.trail.push([now, centre.x, centre.z]);
     while (this.trail[0]![0] < now - OVER) this.trail.shift();
     const [then, x, z] = this.trail[0]!;
@@ -648,7 +663,8 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * how many never reached it and the mean seconds on both feet before a foot first lifted
  * (`firstLift`), each start's pace asked, seconds, landings and first lift (`starting`), its stops' mean landings and distance
  * to standing and how many never stood, the most a stop turned off its heading, deg, and the
- * seconds it went backward while asked forward; and where it went down, the swing last begun before it
+ * seconds it went backward while asked forward; the share of the walk asked its centre went the way
+ * asked (`held`; null, none asked); and where it went down, the swing last begun before it
  * (`fallen`): the seconds from its start, its time, length and way, how much the walk asked had
  * changed and where the capture point lay as it began, how high its lowest corner was at its middle
  * and the most it fell short of its path, cm, whether it was a catch and how fast the walk asked went
@@ -675,6 +691,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
     stopSteps: r(meanOf(stood.map(([, , , steps]) => steps))), stopDistance: r(meanOf(stood.map(([, , , , distance]) => distance))),
     unstood: read.stops.length - stood.length, twist: read.stops.length ? Math.max(...read.stops.map(([, , , , , twist]) => twist)) : null,
     backward: read.backward,
+    held: read.held[1] > 0 ? r(read.held[0] / read.held[1]) : null,
     fallen: fallenOf(read),
   };
 }
@@ -709,6 +726,7 @@ export interface FeetBrief {
   readonly unstood: number;
   readonly twist: number | null;
   readonly backward: number;
+  readonly held: number | null;
   readonly fallen: readonly [before: number | null, seconds: number | null, length: number | null, way: number | null,
     changed: number | null, capture: number | null, lowest: number | null, short: number | null,
     caught: boolean | null, aside: number | null] | null;
@@ -722,7 +740,7 @@ export interface FeetBrief {
 export const FEET = Object.freeze({
   falls: "lower", stubs: "lower", ownStubs: "lower", crossed: "lower", aim: "lower", lift: "higher", least: "higher", middle: "higher",
   start: "lower", startSteps: "lower", unreached: "lower", firstLift: "lower", stopSteps: "lower", stopDistance: "lower",
-  unstood: "lower", twist: "lower", backward: "lower",
+  unstood: "lower", twist: "lower", backward: "lower", held: "higher",
 } as const);
 export type FeetMeasure = keyof typeof FEET;
 

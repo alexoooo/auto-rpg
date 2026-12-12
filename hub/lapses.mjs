@@ -41,8 +41,9 @@
  *   rules): how many times a foot of its balance met the ground while it was up, and each that
  *   **slid** farther than `SLID` (`landings`), with what its Mind was running; how far from its
  *   step's aim each of balance's own steps landed (`aims`); each of those steps' swing's lift
- *   (`lifts`); each start from a stand (`starts`) and each stop (`stops`); and the seconds it
- *   went backward while asked forward (`backward`). A landing that slid farther than `STUB` is a
+ *   (`lifts`); each start from a stand (`starts`) and each stop (`stops`); the seconds it
+ *   went backward while asked forward (`backward`); and how far it went the way a walk asked against
+ *   how far the walk would have taken it (`held`). A landing that slid farther than `STUB` is a
  *   **stub**: a foot that meets the ground before it is set down and goes on along it. Set from three fresh lookers on thirty
  *   touches drawn close (2026-12-08). The speed a foot met the ground at (to 5.2 m/s) and how far
  *   from its step's aim (to 0.8 m) told none of the stubs apart. How far it slid did: every
@@ -97,7 +98,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], ...its feet (`FeetRead`: landings, aims, lifts,
- * starts, stops, backward) }`.
+ * starts, stops, backward, held) }`.
  */
 /**
  * What `one`'s body shows of itself: its view, or, for a body whose Mind never looks (a bare Mind,
