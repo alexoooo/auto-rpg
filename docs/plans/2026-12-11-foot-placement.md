@@ -258,15 +258,18 @@ against its target.
 4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
    stops, which the Mind prices travel by. The bouts are step 1's baseline played again with
    `balance/feet` in the old balance's place, rating nothing. Target: fewer stubs a bout than the
-   old balance by more than twice the error, no more falls with nothing touching. Then the mirror
-   once, to show no bout worse. It waits on two things of the owner's: a trade for the task (with
-   none the hub's mirror asks that its fights be better, which a change to the feet may not show),
-   and a panel that builds (every fighter of the record names a variation the cleanup deleted).
+   old balance by more than twice the error, no more falls with nothing touching. Then, once, the
+   Warrior on `balance/feet` against the Warrior on the old balance, to show no bout worse by more
+   than the owner's trade: 0.05 a bout for how he moves (the owner, 2026-12-12, to "a trade of
+   0.05 a bout on the feet task ... and treat the frontier rebuild as separate work after this
+   plan?": "Yes to both"). The task's own mirror plays its panel's strongest fighter, and 32 of
+   the record's 36 fighters name a variation or a Mind preset the cleanup deleted.
 
 Done when steps 2 and 3 meet their targets in the warrior's drills and step 4 its own in his
 bouts. The old balance goes on the owner's word.
 
-Not in this plan: the walk's crouch, its pace and its ankle, which are
+Not in this plan: the frontier's fighters made again on today's code, its own work after this
+plan (the owner, 2026-12-12); the walk's crouch, its pace and its ankle, which are
 [the push-off's](2026-12-11-push-off.md); the run, which is
 [the locomotion skills'](2026-12-11-locomotion-skills.md); a strike that steps into its punch and
 bracing, each its own after them. The last look's other faults (a shuffle with the feet together,
