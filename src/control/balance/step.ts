@@ -10,6 +10,7 @@ import {
   gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type StepUnderway, type Taken, type Whose,
 } from "./state.ts";
 import { BALANCE_KNEE_BEND, type StepTuning, type RecoveryTuning } from "./tuning.ts";
+import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
   type FootState,
@@ -1233,7 +1234,7 @@ export function facingOf(s: StepPiece, heading: number): number {
  * (`LATE_MOST`) has the foot it lands on pressed down first, and a foot that lifted with none under
  * the body would drop the body's weight onto that sole at once.
  */
-export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number, dt: number): void {
+export function shiftWeight(s: StepPiece, muscles: MuscleReading, underway: StepUnderway, height: number, dt: number): void {
   const { reading, step } = s.state;
   if (underway.phase !== "shift") return;
   const { swing } = underway;
@@ -1244,7 +1245,8 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
   };
   if (swing.transfer) {
     underway.held += dt;
-    if (underway.held >= swing.transfer && reading.ends[bearer.name]!.touching) lift();
+    const ready = underway.held >= swing.transfer + swing.seconds || !s.tuning.bent || kneeBent(s, muscles, named(s.feet, swing.foot));
+    if (underway.held >= swing.transfer && reading.ends[bearer.name]!.touching && ready) lift();
   } else {
     const c = reading.centre;
     const vel = reading.velocity;
@@ -1268,6 +1270,14 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
       if (hx === cx && hz === cz) lift();
     }
   }
+}
+
+/** Whether `foot`'s knee has bent to the pre-swing's (`StepTuning.preswing`): so where the stride names none. */
+function kneeBent(s: StepPiece, muscles: MuscleReading, foot: FootState): boolean {
+  const { preswing } = s.work.stepTuning;
+  if (!preswing) return true;
+  const knee = foot.chain[0]!.dofs.length;
+  return muscles.angle(foot.memory.channels[knee]!) - foot.straight >= preswing.knee;
 }
 
 /** Whether `goal` leaves the balance `s` to step of itself: it stands on all its feet and asks for no step. */
