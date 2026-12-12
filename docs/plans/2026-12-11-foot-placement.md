@@ -207,11 +207,21 @@ holds, which is what it cost the run cell.
   more takes 1.07 s and 3.1 landings against 0.80 s and 2.35. At 1.5 m/s² (`40205ab31`) nothing
   moved. It acts on catches broadly (after a jump along 5.5 % of swings against 8.6), not on the
   swings that stay down after a jump (14 % against 15). On the run cell own stubs read 0.219 a
-  trial against the floor's 0.125, inside the error. On the 128 swerves 4 go down against the
-  floor's 44, in part because he no longer turns with the ask within its half second: the cell
-  does not yet read the pace he holds along the way asked.
+  trial against the floor's 0.125, inside the error.
+- **On the swerve it stops the falls by not chasing.** The cell now reads how far he went the way
+  asked against how far the walk asked would take him (`held`, `3210356ca`). Over its 128:
 
-Not read yet: the pace held to 1.0 m/s²; what the slower start costs in a fight; which steps make the wide stance with the body going
+  | `balance/feet` | Down | `held` | A start, s |
+  | --- | --- | --- | --- |
+  | The floor (`a5feeef63`) | 44 | 0.191 ± 0.007 | 2.8 |
+  | Following at 1.0 m/s² (`51f66b01d`) | 34 | 0.167 ± 0.004 | 6.2 |
+  | Following at 0.75 m/s² (`c68fb5ed8`) | 4 | 0.144 ± 0.002 | 6.0 |
+
+  Trial by trial 0.75 m/s² reads falls −0.31 ± 0.05 and `held` −0.046 ± 0.007, a quarter of the
+  floor's. So it is not step 3's mend. Whether it is kept for what it does in bouts is decided
+  by a fight: the Warrior with it against the Warrior at the floor alone.
+
+Not read yet: what the slower start costs in a fight; the old balance's `held`; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
 past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
