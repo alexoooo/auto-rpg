@@ -157,9 +157,18 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   and goes down (50 of the 53 falling catches began from a stand, against 41 % of those that
   held). The swings that stay down peak elsewhere, with the capture point between the feet.
 
-The mend this names, not yet made: a step that lifts with the capture point past the bearing
-sole's far side is set down short beside it, and the other foot steps out on the side he is going;
-or the planned pace's turn toward the bearing side is held to what that sole gives. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
+The mend this names: a step that lifts with the capture point past the bearing sole's far side is
+set down short beside it, and the other foot steps out on the side he is going; or the planned
+pace's turn toward the bearing side is held to what that sole gives. The first, decided as the
+step is planned (`lead`, `101876001`), moved neither reading and is reverted: 3 of 32 down on the
+`balance` cell against the floor's 5, falls with nothing touching 0.102 a bout over both samples
+against 0.115, and the steps lifting with the capture point past the bearer still 5.2 % of them.
+The shift after the plan carries the capture point out, so the moment that matters is the lift.
+
+A falls mend is judged first on what it is to change, counted in thousands: the share of own
+steps lifting with the capture point past the bearer's far side, and the catches begun from a
+stand. The falls themselves are too few to tell a halving in 32 swerves or 111 bouts: the swerve
+wants its 0.8 m/s trials over more seeds, and the bouts both samples as one. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
