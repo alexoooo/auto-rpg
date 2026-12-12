@@ -8,7 +8,9 @@ import type { WholeBodyAsk } from "../solve.ts";
 import { rotationAtToRef } from "../kinematics.ts";
 import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, type BalanceTuning } from "./tuning.ts";
 import { aimRecovery, catchStep, LEAST_HEIGHT, named, otherFoot, ownStep, paceToward, pendulumRate } from "./step.ts";
-import { gravityOf, makeBalance, type Balance } from "./state.ts";
+import {
+  gravityOf, makeBalance, ownOf, recovering, type Balance, type StepUnderway, type Swinging, type Taken, type Whose,
+} from "./state.ts";
 import {
   type FootState, type SoleEnd,
   bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, groundContact, landingHeading, landingHeight,
@@ -118,25 +120,21 @@ export interface BalanceControl {
 const PIVOT_FLOOR = 1e-3;
 
 /**
- * The balance's phase as this command finds it (`BalanceReading.phase`), with its step: standing, the
- * step asked if one is; shifting the weight or swinging, the step and the foot that bears it.
- */
-type Stepping = { readonly phase: "shift" | "swing"; readonly swing: SwingGoal; readonly bearer: FootState };
-type Phasing = { readonly phase: "stand"; readonly swing: SwingGoal | null } | Stepping;
-
-/**
  * The plan's acceleration across the ground (x, z) by the balance's phase, and the place it is
  * held toward, into the reading. `pendulum` is g over the plan's height.
  */
-function planAcross(s: Balance, goal: BalanceGoal, balance: readonly FootState[], phasing: Phasing, pendulum: number): [number, number] {
-  const { plan, reading, step, stepTuning } = s.state;
+function planAcross(s: Balance, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number):
+  [number, number] {
+  const { plan, reading, step } = s.state;
+  const { stepTuning } = s.work;
   const { seconds } = s.tuning;
   const { hipAt, progress, shiftWork, bow, path, along, accel } = s.scratch;
   const r = plan.at;
   const u = plan.velocity;
-  const gain = damping(1 / seconds.across, s.state.dt);
-  if (phasing.phase === "swing") {
-    const { swing, bearer } = phasing;
+  const gain = damping(1 / seconds.across, s.work.dt);
+  if (underway.phase === "swing") {
+    const { swing } = underway;
+    const bearer = otherFoot(s.feet, swing.foot);
     // On one foot the plan falls as an inverted pendulum of its height about a point of the
     // bearing sole (Kajita et al. 2001, "The 3D linear inverted pendulum mode", IROS), whose
     // capture point runs away from that point exponentially. The point is chosen each step so
@@ -147,34 +145,35 @@ function planAcross(s: Balance, goal: BalanceGoal, balance: readonly FootState[]
     // (`StepTuning.horizon`), and held after; a phase that begins within it is chosen once, for the
     // time it has (`PIVOT_FLOOR`).
     const w = Math.sqrt(pendulum);
-    const left = swing.seconds - (step.lifted ? step.time : 0);
+    const left = swing.seconds - (underway.lifted ? underway.time : 0);
     // The swing leg's reaction (`swingShiftToRef`): the pivot the plan falls about is the centre of
     // pressure shifted by it, now and, folded over the time left, as the foot lands; the centre of
     // pressure is kept within what the ankle holds. Before the foot has lifted, its path is from where it is.
     const foot = named(s.feet, swing.foot);
     const hip = foot.chain[0]!;
-    const from = step.lifted ? step.from : foot.middle;
+    const from = underway.lifted ? step.from : foot.middle;
     pointOfToRef(hip.parent, hip.spec.centre.value, hipAt);
     swingBowToRef(
       from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
       clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, goal.heading), bow,
     );
-    swingShiftToRef(foot.leg, foot.ankle, foot.back, goal.heading, hipAt, reading.centre, swing, bow, from, step.lifted ? step.time : 0,
+    const since = underway.lifted ? underway.time : 0;
+    swingShiftToRef(foot.leg, foot.ankle, foot.back, goal.heading, hipAt, reading.centre, swing, bow, from, since,
       reading.place, r, u, w, s.parts().mass * gravityOf(s), progress, path, along, accel, shiftWork, step.shift);
     const [tx, tz] = swing.capture ?? [(bearer.middle.x + swing.to[0]) / 2, (bearer.middle.z + swing.to[1]) / 2];
     const { capture: [cx, cz], now: [nx, nz] } = step.shift;
-    if (left >= stepTuning.horizon || !step.pivoted) {
+    if (left >= stepTuning.horizon || !underway.pivoted) {
       const grow = exp(w * Math.max(left, PIVOT_FLOOR));
       // The plan's capture point.
       const xi = r.x + u.x / w;
       const zi = r.z + u.z / w;
       const [px, pz] = pivotWithin([bearingOf(bearer)], xi, zi, (tx + cx - xi * grow) / (1 - grow), (tz + cz - zi * grow) / (1 - grow), 0);
       reading.place.set(px, 0, pz);
-      step.pivoted = true;
+      underway.pivoted = true;
     }
     return [pendulum * (r.x - reading.place.x - nx), pendulum * (r.z - reading.place.z - nz)];
   }
-  if (phasing.phase === "shift" && phasing.swing.transfer) {
+  if (underway.phase === "shift" && underway.swing.transfer) {
     // A walk's double support: both soles bear, and the plan falls as the pendulum about a
     // point of them chosen, as a swing's is, to bring its capture point to the step's handover
     // as the foot lifts (Englsberger et al. 2015, "Three-dimensional bipedal walking control
@@ -184,19 +183,19 @@ function planAcross(s: Balance, goal: BalanceGoal, balance: readonly FootState[]
     // chosen while no less than the horizon is left before the handover, and held after: a double
     // support shorter than the horizon is chosen once, for the time it has.
     const w = Math.sqrt(pendulum);
-    const left = phasing.swing.transfer - step.held;
-    if (left >= stepTuning.horizon || !step.pivoted) {
+    const left = underway.swing.transfer - underway.held;
+    if (left >= stepTuning.horizon || !underway.pivoted) {
       const grow = exp(w * Math.max(left, PIVOT_FLOOR));
-      const [tx, tz] = phasing.swing.handover!;
+      const [tx, tz] = underway.swing.handover!;
       const xi = r.x + u.x / w;
       const zi = r.z + u.z / w;
       const [px, pz] = pivotWithin(pressureRegions(balance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
       reading.place.set(px, 0, pz);
-      step.pivoted = true;
+      underway.pivoted = true;
     }
     return [pendulum * (r.x - reading.place.x), pendulum * (r.z - reading.place.z)];
   }
-  if (phasing.phase === "shift" && phasing.swing.handover) {
+  if (underway.phase === "shift" && underway.swing.handover) {
     // A step from a stand falling to start (`StepTuning.fallsToStart`): the plan falls as the
     // pendulum about a point of both soles chosen, as a double support's is, to bring its capture
     // point to the step's handover by the swing's time from the shift's start, so the foot lifts
@@ -204,18 +203,18 @@ function planAcross(s: Balance, goal: BalanceGoal, balance: readonly FootState[]
     // from a body standing still, and the step, re-aimed from its capture point, lands where it
     // stood.
     const w = Math.sqrt(pendulum);
-    const grow = exp(w * Math.max(phasing.swing.seconds - step.held, PIVOT_FLOOR));
-    const [tx, tz] = phasing.swing.handover;
+    const grow = exp(w * Math.max(underway.swing.seconds - underway.held, PIVOT_FLOOR));
+    const [tx, tz] = underway.swing.handover;
     const xi = r.x + u.x / w;
     const zi = r.z + u.z / w;
     const [px, pz] = pivotWithin(pressureRegions(balance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
     reading.place.set(px, 0, pz);
     return [pendulum * (r.x - reading.place.x), pendulum * (r.z - reading.place.z)];
   }
-  if (phasing.phase === "shift") {
+  if (underway.phase === "shift") {
     // Before a step the plan goes toward the bearing sole's middle, as fast as its constant
     // takes it, past what balance on both feet holds: the foot lifts before it gets there.
-    const { bearer } = phasing;
+    const bearer = otherFoot(s.feet, underway.swing.foot);
     reading.place.set(bearer.middle.x, 0, bearer.middle.z);
     return [gain.error * (bearer.middle.x - r.x) - gain.rate * u.x, gain.error * (bearer.middle.z - r.z) - gain.rate * u.z];
   }
@@ -241,7 +240,7 @@ function planAcross(s: Balance, goal: BalanceGoal, balance: readonly FootState[]
  * with the end of the sole whose stop it is: the dorsiflexion stop's, the body over or past the
  * front edge, or the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
  */
-function heightLimits(s: Balance, goal: BalanceGoal, balance: readonly FootState[], phasing: Phasing, pendulum: number):
+function heightLimits(s: Balance, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number):
   { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s;
   const { plan, reading, step } = s.state;
@@ -249,14 +248,14 @@ function heightLimits(s: Balance, goal: BalanceGoal, balance: readonly FootState
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  let high = goal.height - s.state.crouch;
+  let high = goal.height - plan.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x;
   let landZ = r.z;
-  const landing = phasing.phase === "swing" ? phasing : null;
+  const landing = underway.phase === "swing" ? underway : null;
   if (landing) {
     const w = Math.sqrt(pendulum);
-    const left = Math.max(landing.swing.seconds - (step.lifted ? step.time : 0), 0);
+    const left = Math.max(landing.swing.seconds - (landing.lifted ? landing.time : 0), 0);
     const ch = cosh(w * left);
     const sh = sinh(w * left);
     landX = reading.place.x + (r.x - reading.place.x) * ch + u.x / w * sh - step.shift.centre[0];
@@ -273,9 +272,10 @@ function heightLimits(s: Balance, goal: BalanceGoal, balance: readonly FootState
     const rise = c.y - hipAt.y - reading.support.y;
     if (swinging) {
       const to = landing.swing.to;
-      ankleAt.addInPlaceFromFloats(to[0] - foot.middle.x, landingHeight(landing.bearer, foot) - foot.middle.y, to[1] - foot.middle.z);
+      const lands = landingHeight(otherFoot(feet, landing.swing.foot), foot);
+      ankleAt.addInPlaceFromFloats(to[0] - foot.middle.x, lands - foot.middle.y, to[1] - foot.middle.z);
     }
-    if (!s.state.pose) {
+    if (!s.work.pose) {
       const long = legLength(foot, BALANCE_KNEE_BEND);
       const spread = hypot(hx - ankleAt.x, hz - ankleAt.z);
       if (spread < long) high = Math.min(high, ankleAt.y + reachedHeight(long, spread) + rise);
@@ -316,18 +316,19 @@ function heightLimits(s: Balance, goal: BalanceGoal, balance: readonly FootState
 function rollFeet(
   s: Balance,
   balance: readonly FootState[],
-  swing: SwingGoal | null,
+  underway: StepUnderway,
   floors: readonly [FootState, number, SoleEnd][],
   high: number,
 ): void {
   const { feet } = s;
-  const { plan, reading } = s.state;
+  const { plan, step } = s.state;
+  const { swing, phase } = underway;
   const r = plan.at;
   const u = plan.velocity;
   // Whether a bearing foot is a walk's: the balance's own walk's, or a goal's step's with a double support.
-  const walks = s.state.striding || swing?.transfer !== undefined && swing !== reading.own;
+  const walks = step.striding || swing?.transfer !== undefined && underway.whose === "asked";
   // Whether the weight shifts with no double support.
-  const shifts = reading.phase === "shift" && !swing?.transfer;
+  const shifts = phase === "shift" && !swing?.transfer;
   for (const foot of feet) if (!balance.includes(foot)) foot.memory.rolled = null;
   for (const [foot, floor, end] of floors) {
     if (!balance.includes(foot)) continue;
@@ -336,10 +337,10 @@ function rollFeet(
     const rolled = foot.memory.rolled;
     // Whether the end a rolled foot lifted is down again.
     const down = rolled === "front" ? foot.heel <= foot.flat : -foot.heel <= -foot.flat;
-    if (going && walks && past === end && !rolled && floor > high && reading.phase === "swing") foot.memory.rolled = end;
+    if (going && walks && past === end && !rolled && floor > high && phase === "swing") foot.memory.rolled = end;
     else if (rolled && past !== rolled && (shifts || down)) foot.memory.rolled = null;
   }
-  if (reading.phase === "shift" && swing?.transfer) {
+  if (phase === "shift" && swing?.transfer) {
     const trailing = named(feet, swing.foot);
     const front = trailing.ends.front.middle;
     if (balance.includes(trailing)) {
@@ -357,13 +358,18 @@ function rollFeet(
  * (`LATE_MOST`) has the foot it lands on pressed down first, and a foot that lifted with none under
  * the body would drop the body's weight onto that sole at once.
  */
-function shiftWeight(s: Balance, phasing: Phasing, height: number, dt: number): void {
+function shiftWeight(s: Balance, underway: StepUnderway, height: number, dt: number): void {
   const { reading, step } = s.state;
-  if (phasing.phase !== "shift") return;
-  const { swing, bearer } = phasing;
+  if (underway.phase !== "shift") return;
+  const { swing } = underway;
+  const bearer = otherFoot(s.feet, swing.foot);
+  // The foot lifts at its swing's first command (`swingFoot`).
+  const lift = (): void => {
+    step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false };
+  };
   if (swing.transfer) {
-    step.held += dt;
-    if (step.held >= swing.transfer && reading.ends[bearer.name]!.touching) reading.phase = "swing";
+    underway.held += dt;
+    if (underway.held >= swing.transfer && reading.ends[bearer.name]!.touching) lift();
   } else {
     const c = reading.centre;
     const vel = reading.velocity;
@@ -374,17 +380,17 @@ function shiftWeight(s: Balance, phasing: Phasing, height: number, dt: number): 
     if (swing.handover) {
       // A step from a stand falling to start lifts once its capture point reaches the handover, past the line through
       // it across the way there from the soles' middle, or once the swing's time has gone.
-      step.held += dt;
+      underway.held += dt;
       const other = s.feet.find((f) => f !== bearer)!;
       const mx = (other.middle.x + bearer.middle.x) / 2;
       const mz = (other.middle.z + bearer.middle.z) / 2;
       const [tx, tz] = swing.handover;
       const dx = tx - mx;
       const dz = tz - mz;
-      if ((cx - tx) * dx + (cz - tz) * dz >= 0 || step.held >= swing.seconds) reading.phase = "swing";
+      if ((cx - tx) * dx + (cz - tz) * dz >= 0 || underway.held >= swing.seconds) lift();
     } else {
       const [hx, hz] = withinSupport([bearingOf(bearer)], cx, cz, 0);
-      if (hx === cx && hz === cz) reading.phase = "swing";
+      if (hx === cx && hz === cz) lift();
     }
   }
 }
@@ -496,34 +502,37 @@ function soleDrop(foot: FootState, turn: Quaternion, work: Vector3): number {
  * the one it left the ground with to its landing's, facing `heading` (`landingTurnToRef`); the step
  * ends as it lands (`SwingGoal.early`), once its sole has met the ground.
  */
-function swingFoot(s: Balance, { swing, bearer }: Stepping, heading: number, dt: number): void {
+function swingFoot(s: Balance, underway: Swinging, heading: number, dt: number): void {
   const { feet } = s;
-  const { step, tasks, reading, stepTuning } = s.state;
+  const { step } = s.state;
+  const { tasks, stepTuning } = s.work;
   const { seconds } = s.tuning;
-  const { sole, level, path, along, accel, turn, wholeAxis, progress, v, bow } = s.scratch;
+  const { sole, level, path, along, accel, turn, wholeAxis, progress, v, bow, swingTurn } = s.scratch;
+  const { swing } = underway;
+  const bearer = otherFoot(feet, swing.foot);
   const foot = named(feet, swing.foot);
   soleMiddleToRef(foot, sole);
   const down = soleOnGround(s, foot);
-  const met = step.lifted && step.time + dt >= LANDS_FROM * swing.seconds && down;
-  if (!step.lifted) {
-    step.lifted = true;
-    step.met = false;
-    step.pivoted = false;
-    step.time = 0;
+  const met = underway.lifted && underway.time + dt >= LANDS_FROM * swing.seconds && down;
+  if (!underway.lifted) {
+    underway.lifted = true;
+    underway.met = false;
+    underway.pivoted = false;
+    underway.time = 0;
     step.from.copyFrom(sole);
     step.lift.copyFrom(foot.segment.pose.rotation);
     step.drop = soleDrop(foot, step.lift, v);
   }
-  if (met) step.met = true;
+  if (met) underway.met = true;
   // It lands facing the heading, on its heel stepping ahead (`landingTurnToRef`). (Held at the
   // turn it left with, a foot's yaw drifts step by step.)
   landingTurnToRef(foot, heading, swing.lean, BALANCE_ANKLE_SPARE, s.scratch.footTurn, level);
-  step.time += dt;
-  const tau = Math.min(1, step.time / swing.seconds);
+  underway.time += dt;
+  const tau = Math.min(1, underway.time / swing.seconds);
   const from = step.from;
   const T = swing.seconds;
   // Past its time, a foot that has not met the ground goes on down until it meets it.
-  const late = step.met ? 0 : Math.min(Math.max(step.time - swing.seconds, 0), LATE_MOST * swing.seconds);
+  const late = underway.met ? 0 : Math.min(Math.max(underway.time - swing.seconds, 0), LATE_MOST * swing.seconds);
   // Along its path (`swingPathToRef`) by its progress, bowed clear of the bearing sole (`swingBowToRef`).
   swingProgressToRef(tau, progress);
   const eased = progress.x;
@@ -536,10 +545,10 @@ function swingFoot(s: Balance, { swing, bearer }: Stepping, heading: number, dt:
   swingPathToRef(from, swing.to, swing.lift, bow, tau, T, eased, ds, dds, path, along, accel, progress);
   path.y -= LATE_DESCENT * late;
   if (late > 0) along.y -= LATE_DESCENT;
-  turnBetweenToRef(step.lift, level, eased, step.turn);
+  turnBetweenToRef(step.lift, level, eased, swingTurn);
   // The turn the foot can have now (`ankleTurnToRef`), whose drop the path lifts.
   const { ankleHeld, ankleRelative, ankleInverse } = s.scratch;
-  const allowed = ankleTurnToRef(foot, ankleHeld.copyFrom(step.turn), BALANCE_ANKLE_SPARE, ankleRelative, ankleInverse);
+  const allowed = ankleTurnToRef(foot, ankleHeld.copyFrom(swingTurn), BALANCE_ANKLE_SPARE, ankleRelative, ankleInverse);
   // The path is the sole's lowest corner's, from where it was as the foot left to the ground the
   // foot last stood on (`FootMemory.ground`) where it lands: its middle goes higher by what its
   // turn drops a corner below it, so a foot leaving or landing pitched neither jumps nor digs in.
@@ -556,7 +565,7 @@ function swingFoot(s: Balance, { swing, bearer }: Stepping, heading: number, dt:
   accel.y += dds * descent;
   step.drop = drop;
   const settle = seconds.swing;
-  spinBetweenToRef(foot.segment.pose.rotation, step.turn, settle, turn);
+  spinBetweenToRef(foot.segment.pose.rotation, swingTurn, settle, turn);
   // The whole turn from lift to landing, world, as its axis times its angle: the path's turn goes
   // about its axis at its angle times the path's rate.
   spinBetweenToRef(step.lift, level, 1, wholeAxis);
@@ -574,20 +583,22 @@ function swingFoot(s: Balance, { swing, bearer }: Stepping, heading: number, dt:
   task.angular.scaleInPlace(-gain.rate).addInPlace(turn.scale(gain.error * settle)).addInPlace(wholeAxis.scale(dds + gain.rate * ds));
   task.on = true;
   task.bearing = false;
-  for (const i of foot.memory.channels) s.state.owned[i] = 1;
-  if (met && swing.early === true || tau >= 1 && step.met || late >= LATE_MOST * swing.seconds) {
-    reading.phase = "stand";
-    reading.own = null;
-    step.catching = false;
+  for (const i of foot.memory.channels) s.work.owned[i] = 1;
+  if (met && swing.early === true || tau >= 1 && underway.met || late >= LATE_MOST * swing.seconds) {
+    step.underway = { phase: "stand", whose: underway.whose, swing };
   }
 }
 
-/** Each foot's leg's channels, found once the driver's are known. */
+/**
+ * Each foot's leg's channels, found once the driver's are known, and the record of those driven: each
+ * found where it is not, the channels in the feet's memory, which a load of a save made before the
+ * first command empties, the record in the command's work, which no load touches.
+ */
 function bindChannels(s: Balance, muscles: MuscleReading): void {
-  const { state } = s;
-  if (state.owned.length === muscles.channels.length) return;
-  state.owned = new Uint8Array(muscles.channels.length);
+  const { work } = s;
+  if (work.owned.length !== muscles.channels.length) work.owned = new Uint8Array(muscles.channels.length);
   for (const foot of s.feet) {
+    if (foot.memory.channels.length > 0) continue;
     foot.memory.channels = foot.chain.flatMap((joint) => joint.dofs.map((_, k) => muscles.channel(channelName(joint, k))));
   }
 }
@@ -600,38 +611,39 @@ function stepsOfItself(s: Balance, goal: BalanceGoal | null): goal is BalanceGoa
 /**
  * The step this command takes: a catch of a push under way (`catchStep`), or the goal's, or the
  * balance's own (`ownStep`), or none. A swing unlike the last starts a step, at its weight shift or,
- * asked to, at its swing.
+ * asked to, at its swing; one like it goes on, or stays taken.
  */
-function chooseStep(s: Balance, goal: BalanceGoal | null): Phasing {
-  const { state } = s;
-  const { reading, step } = state;
-  if (!goal) step.catching = false;
-  else if (!step.catching) step.catching = catchStep(s);
-  // A catch runs to its landing, re-aimed on the way.
-  if (step.catching) aimRecovery(s);
+function chooseStep(s: Balance, goal: BalanceGoal | null): StepUnderway {
+  const { step } = s.state;
+  const underway = step.underway;
+  const catching = underway.phase !== "stand" && underway.whose === "catch";
+  const caught = goal && !catching ? catchStep(s) : null;
+  const asked = goal?.swing ?? null;
+  // Whose a stand is where no step is taken: a recovery's facing is held until a walk's step follows.
+  let stands: Whose | null = null;
+  let taken: Taken | null;
+  if (goal && underway.phase !== "stand" && underway.whose === "catch") {
+    // A catch runs to its landing, re-aimed on the way.
+    aimRecovery(s);
+    taken = { whose: underway.whose, swing: underway.swing };
+  } else if (caught) taken = { whose: "catch", swing: caught };
   else if (stepsOfItself(s, goal)) {
-    ownStep(s, { heading: goal.heading, hip: goal.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    taken = ownStep(s, { heading: goal.heading, hip: goal.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    stands = step.underway.whose;
   } else {
-    reading.own = null;
     // A requested step uses its goal's heading, independent of the last catch's facing.
-    step.recovering = false;
-    state.stride = null;
-    state.striding = null;
+    taken = asked ? { whose: "asked", swing: asked } : null;
+    step.stride = null;
+    step.striding = null;
   }
-  const swing = step.catching ? reading.own : goal?.swing ?? reading.own;
-  if (!swing) {
-    step.swing = null;
-    reading.phase = "stand";
-  } else if (!sameSwing(swing, step.swing)) {
-    step.swing = swing;
-    step.lifted = false;
-    step.pivoted = false;
-    step.held = 0;
-    step.off = Infinity;
-    reading.phase = swing.shift === false ? "swing" : "shift";
-  }
-  const { phase } = reading;
-  return !swing || phase === "stand" ? { phase: "stand", swing } : { phase, swing, bearer: otherFoot(s.feet, swing.foot) };
+  const now = step.underway;
+  if (!taken) step.underway = { phase: "stand", whose: stands, swing: null };
+  else if (!sameSwing(taken.swing, now.swing)) {
+    step.underway = taken.swing.shift === false
+      ? { phase: "swing", whose: taken.whose, swing: taken.swing, pivoted: false, lifted: false, time: 0, met: false }
+      : { phase: "shift", whose: taken.whose, swing: taken.swing, pivoted: false, held: 0, off: Infinity };
+  } else now.whose = taken.whose;
+  return step.underway;
 }
 
 /**
@@ -639,9 +651,10 @@ function chooseStep(s: Balance, goal: BalanceGoal | null): Phasing {
  * to swing that has not yet lifted bears with them all, since it shifts the weight off itself
  * (`SwingGoal.shift`).
  */
-function bearerOf(s: Balance, goal: BalanceGoal | null, { phase, swing }: Phasing): readonly BearingEnd[] {
+function bearerOf(s: Balance, goal: BalanceGoal | null, underway: StepUnderway): readonly BearingEnd[] {
   if (!goal) return [];
-  if (phase === "swing") return goal.feet.filter((end) => end !== swing.foot);
+  if (underway.phase === "swing") return goal.feet.filter((end) => end !== underway.swing.foot);
+  const { swing } = underway;
   return swing && !goal.feet.includes(swing.foot) ? s.names : goal.feet;
 }
 
@@ -658,7 +671,7 @@ function advancePlan(
   s: Balance,
   goal: BalanceGoal,
   balance: readonly FootState[],
-  phasing: Phasing,
+  underway: StepUnderway,
   pendulum: number,
   dt: number,
 ): [number, number, number] {
@@ -666,10 +679,10 @@ function advancePlan(
   const { seconds } = s.tuning;
   const r = plan.at;
   const u = plan.velocity;
-  const [ax, az] = planAcross(s, goal, balance, phasing, pendulum);
+  const [ax, az] = planAcross(s, goal, balance, underway, pendulum);
   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
-  const limits = heightLimits(s, goal, balance, phasing, pendulum);
-  rollFeet(s, balance, phasing.swing, limits.floors, limits.high);
+  const limits = heightLimits(s, goal, balance, underway, pendulum);
+  rollFeet(s, balance, underway, limits.floors, limits.high);
   let low = -Infinity;
   for (const [foot, floor] of limits.floors) if (!foot.memory.rolled) low = Math.max(low, floor);
   const high = Math.max(limits.high, low);
@@ -692,7 +705,8 @@ function advancePlan(
  */
 function aimRoot(s: Balance, heading: number, planned: readonly [number, number, number], height: number, e: number): void {
   const { pelvis } = s;
-  const { aim, plan, reading } = s.state;
+  const { plan, reading } = s.state;
+  const { aim } = s.work;
   const { seconds } = s.tuning;
   const { target, pelvisSpin } = s.scratch;
   const r = plan.at;
@@ -701,7 +715,7 @@ function aimRoot(s: Balance, heading: number, planned: readonly [number, number,
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
-  const dt = s.state.dt;
+  const dt = s.work.dt;
   const gain = damping(e, dt);
   turnToRef(pelvis.pose.rotation, target, seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), dt, aim.spin);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
@@ -712,8 +726,8 @@ function aimRoot(s: Balance, heading: number, planned: readonly [number, number,
 /** Each of `balance`'s feet held still where it bears, what motion it has damped out at the rate `e`. */
 function holdBalance(s: Balance, balance: readonly FootState[], e: number): void {
   const { feet } = s;
-  const { tasks } = s.state;
-  const gain = damping(e, s.state.dt);
+  const { tasks } = s.work;
+  const gain = damping(e, s.work.dt);
   for (const foot of balance) {
     const task = tasks[feet.indexOf(foot)]!;
     motionAtToRef(foot.segment, bearingEdge(foot)?.middle ?? foot.middle, task.linear, task.angular);
@@ -727,7 +741,7 @@ function holdBalance(s: Balance, balance: readonly FootState[], e: number): void
     task.angular.scaleInPlace(-gain.decay);
     task.on = true;
     task.bearing = true;
-    for (const i of foot.memory.channels) s.state.owned[i] = 1;
+    for (const i of foot.memory.channels) s.work.owned[i] = 1;
   }
 }
 
@@ -752,7 +766,7 @@ function leverOf(s: Balance, height: number): number {
  * pressure halfway to that end (`bearingSole`), and the other end comes down.
  */
 function aimLimb(s: Balance, foot: FootState, limb: Limb, muscles: MuscleReading): void {
-  const { stepTuning } = s.state;
+  const { stepTuning, pose } = s.work;
   const { seconds } = s.tuning;
   const { task, work } = limb;
   const { ahead } = work;
@@ -763,15 +777,16 @@ function aimLimb(s: Balance, foot: FootState, limb: Limb, muscles: MuscleReading
   ahead.fill(NaN);
   const knee = foot.chain[0]!.dofs.length;
   const ankle = knee + foot.chain[1]!.dofs.length;
-  const lifting = !s.state.pose && preswinging(s, foot);
-  if (!s.state.pose) {
+  const lifting = !pose && preswinging(s, foot);
+  const { underway } = s.state.step;
+  if (!pose) {
     const flexed = muscles.angle(foot.memory.channels[knee]!) - foot.straight;
     // The leg about to swing, its sole still on the ground, has its knee set to the pre-swing's bend;
     // lifted with the sole still down, a knee straighter than that is bent to it: near straight, the
     // foot's height hardly moves with the knee, so the task asks the knee almost nothing to lift the
     // foot, and the hip drags it along the ground instead. A lifted knee bent further, a crouch's,
     // is left to the task: straightened, it would press the foot down.
-    if (lifting && (!s.state.step.lifted || flexed < stepTuning.preswing.knee)) {
+    if (lifting && (underway.phase !== "swing" || !underway.lifted || flexed < stepTuning.preswing.knee)) {
       aimFreedom(s, foot, muscles, ahead, knee, stepTuning.preswing.knee - flexed, stepTuning.preswing.seconds);
     }
     // A knee past straight is on the Jacobian's other branch, where the leg shortens by extending
@@ -791,7 +806,7 @@ function aimLimb(s: Balance, foot: FootState, limb: Limb, muscles: MuscleReading
       const stop = stopLessSpare(foot.chain[2]!.dofs[0]!.spec, foot.memory.rolled, BALANCE_ANKLE_SPARE);
       aimFreedom(s, foot, muscles, ahead, ankle, stop - muscles.angle(foot.memory.channels[ankle]!), seconds.height);
     }
-  } else if (task.bearing && !s.state.pose && foot.memory.rolled === null && bearingEnd(foot) !== null) {
+  } else if (task.bearing && !pose && foot.memory.rolled === null && bearingEnd(foot) !== null) {
     // Standing on an end it was not rolled onto, a leg placed on its toes or a foot landed on an
     // end, the foot is brought flat: its ankle asked the dorsiflexion that lays the sole down
     // (`soleFlatTurn`): landed on its heel, at the swing's constant, as a person's forefoot is down a
@@ -815,7 +830,7 @@ const groundOnly = (other: unknown): boolean => other === null;
  */
 function aimFreedom(s: Balance, foot: FootState, muscles: MuscleReading, ahead: number[], k: number, error: number, seconds: number): void {
   const i = foot.memory.channels[k]!;
-  const gain = damping(1 / seconds, s.state.dt);
+  const gain = damping(1 / seconds, s.work.dt);
   ahead[k] = gain.error * error - gain.rate * muscles.rate(i);
 }
 
@@ -826,10 +841,11 @@ function aimFreedom(s: Balance, foot: FootState, muscles: MuscleReading, ahead: 
  */
 function preswinging(s: Balance, foot: FootState): boolean {
   const { reading, step } = s.state;
-  const swing = step.swing;
-  return swing?.foot === foot.name && (reading.phase === "shift"
-    ? (swing.transfer ?? 0) > 0 && foot.memory.rolled !== null
-    : reading.phase === "swing" && step.lifted && reading.ends[foot.name]!.touching);
+  const { underway } = step;
+  if (underway.phase === "shift") {
+    return underway.swing.foot === foot.name && (underway.swing.transfer ?? 0) > 0 && foot.memory.rolled !== null;
+  }
+  return underway.phase === "swing" && underway.swing.foot === foot.name && underway.lifted && reading.ends[foot.name]!.touching;
 }
 
 /** Whether the ground pushed on `foot` in the last step, from below (`LANDED_NORMAL`). */
@@ -851,10 +867,10 @@ function soleGroundHeight(s: Balance, foot: FootState): number {
 
 /** Nothing is driven and nothing asked: where every command begins, and what a reset leaves. */
 function askNothing(s: Balance): void {
-  const { state } = s;
+  const { state, work } = s;
   const { reading } = state;
-  state.owned.fill(0);
-  state.aim.on = false;
+  work.owned.fill(0);
+  work.aim.on = false;
   state.plan.missed.copyFrom(reading.shortfall.force).subtractInPlace(state.helped.force);
   reading.shortfall.force.setAll(0);
   reading.shortfall.moment.setAll(0);
@@ -865,7 +881,14 @@ function askNothing(s: Balance): void {
   }
   state.helped.force.setAll(0);
   state.helped.moment.setAll(0);
-  for (const task of state.tasks) task.on = false;
+  for (const task of work.tasks) task.on = false;
+}
+
+/** What the step under way publishes (`BalanceReading.phase`, `own`). */
+function publish(s: Balance): void {
+  const { reading, step } = s.state;
+  reading.phase = step.underway.phase;
+  reading.own = ownOf(step.underway);
 }
 
 /** `value` within `spec`'s range less `spare` at each end; the range's middle where that leaves none. */
@@ -888,33 +911,25 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
   return {
     reset() {
       const { state } = s;
-      const { reading, step } = state;
+      const { step } = state;
       askNothing(s);
       state.plan.on = false;
-      state.pose = null;
-      state.last = null;
-      state.stride = null;
-      state.striding = null;
+      s.work.pose = null;
+      state.plan.bearing = null;
+      step.stride = null;
+      step.striding = null;
       state.pace[0] = 0;
       state.pace[1] = 0;
-      step.swing = null;
-      step.lifted = false;
-      step.pivoted = false;
-      step.time = 0;
-      step.held = 0;
-      step.off = Infinity;
-      step.catching = false;
-      step.recovering = false;
+      step.underway = { phase: "stand", whose: null, swing: null };
       step.facing = null;
-      reading.phase = "stand";
-      reading.own = null;
+      publish(s);
       for (const foot of s.feet) foot.memory.rolled = null;
     },
-    get owned() { return s.state.owned; },
+    get owned() { return s.work.owned; },
     reading: s.state.reading,
     state: s.state,
     ask(muscles) {
-      const { aim } = s.state;
+      const { aim } = s.work;
       if (!aim.on) return null;
       s.feet.forEach((foot, f) => { if (s.limbs[f]!.task.on) aimLimb(s, foot, s.limbs[f]!, muscles); });
       s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]);
@@ -934,7 +949,7 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       // The reference pose faces +z: its forward, turned as the pelvis has turned since.
       p.set(0, 0, 1).applyRotationQuaternionToRef(turnOfToRef(pelvis, whole), p);
       reading.facing = atan2(p.x, p.z);
-      const on = s.state.last;
+      const on = s.state.plan.bearing;
       readSupport(feet, on ? feet.filter((foot) => on.includes(foot.name)) : feet, reading.support);
       for (const foot of feet) {
         const end = reading.ends[foot.name]!;
@@ -943,87 +958,91 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       }
     },
     command(muscles, goal, dt) {
-      const { feet, state } = s;
-      const { reading, plan } = state;
-      state.dt = dt;
-      bindChannels(s, muscles);
-      askNothing(s);
-      state.stepTuning = goal?.step ?? s.tuning.step;
-      state.pose = goal?.pose ?? null;
-      if (goal?.pose) {
-        if (!Number.isFinite(goal.pose.pitch) || !(goal.pose.seconds > 0) || !Number.isFinite(goal.pose.seconds)
-          || goal.feet.length < 1 || goal.feet.length > 2 || (goal.feet.length === 2 && goal.feet[0] === goal.feet[1])
-          || goal.feet.some((end) => !s.names.includes(end)) || goal.swing || goal.walk)
-          throw new Error("a supported root pose requires a finite pitch, positive response and one or two planted feet");
-        if (goal.pose.anchors) for (const [end, anchor] of Object.entries(goal.pose.anchors))
-          if (!goal.feet.includes(end) || !anchor || anchor.position.length !== 3 || anchor.rotation.length !== 4
-            || !anchor.position.every(Number.isFinite) || !anchor.rotation.every(Number.isFinite)
-            || Math.abs(anchor.rotation.reduce((sum, v) => sum + v * v, 0) - 1) > 1e-8)
-            throw new Error("a supported sole anchor requires a bearing foot, finite position and unit rotation");
-        holdPose(s, goal, goal.pose);
-        return;
-      }
-      for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
-      // Halted, the pace is nought within the step, whatever walk is asked, as if the gait's acceleration had no bound.
-      const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
-      paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
-      const phasing = chooseStep(s, goal);
-      const bearing = bearerOf(s, goal, phasing);
-      if (!goal || !state.last || bearing.length !== state.last.length || bearing.some((end) => !state.last!.includes(end))) {
-        plan.on = false;
-      }
-      state.last = goal ? bearing : null;
-      const balance = feet.filter((foot) => bearing.includes(foot.name));
-      if (!goal || balance.length === 0) return;
-      readSupport(feet, balance, reading.support);
-      const c = reading.centre;
-      const vel = reading.velocity;
-      const g = gravityOf(s);
-      const height = c.y - reading.support.y;
-      // The plan is the body's: one gone from it by more than a leg's whole length, which no balance
-      // reaches, is begun again from the body.
-      if (!plan.on || hypot(plan.at.x - c.x, plan.at.y - height, plan.at.z - c.z) > legLength(balance[0]!, null)) {
-        plan.at.set(c.x, height, c.z);
-        plan.velocity.copyFrom(vel);
-        plan.on = true;
-      }
-      // The pendulum is the plan's as this step finds it, before the plan goes on.
-      const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
-      const planned = advancePlan(s, goal, balance, phasing, pendulum, dt);
-      shiftWeight(s, phasing, height, dt);
-      const e = 1 / s.tuning.track;
-      // A recovery is aimed facing the way the pelvis faces as it begins (`recoveryStep`), and the
-      // pelvis holds that facing until a walk's step follows: a pelvis that turns on toward the
-      // heading under a catch turns the landing it chose out from under the body, and the feet cross.
-      if (state.step.recovering) state.step.facing ??= reading.facing;
-      else state.step.facing = null;
-      const heading = state.step.facing ?? goal.heading;
-      aimRoot(s, heading, planned, height, e);
-      holdBalance(s, balance, e);
-      // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
-      // (`landingHeading`): a turn past that is taken step by step.
-      if (reading.phase === "swing" && phasing.phase !== "stand") swingFoot(s, phasing, landingHeading(phasing.bearer, heading), dt);
+      commandStep(s, muscles, goal, dt);
+      publish(s);
     },
   };
 }
 
+/** One command of balance (`BalanceControl.command`), its step under way left to be published. */
+function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | null, dt: number): void {
+  const { feet, state, work } = s;
+  const { reading, plan, step } = state;
+  work.dt = dt;
+  bindChannels(s, muscles);
+  askNothing(s);
+  work.stepTuning = goal?.step ?? s.tuning.step;
+  work.pose = goal?.pose ?? null;
+  if (goal?.pose) {
+    if (!Number.isFinite(goal.pose.pitch) || !(goal.pose.seconds > 0) || !Number.isFinite(goal.pose.seconds)
+      || goal.feet.length < 1 || goal.feet.length > 2 || (goal.feet.length === 2 && goal.feet[0] === goal.feet[1])
+      || goal.feet.some((end) => !s.names.includes(end)) || goal.swing || goal.walk)
+      throw new Error("a supported root pose requires a finite pitch, positive response and one or two planted feet");
+    if (goal.pose.anchors) for (const [end, anchor] of Object.entries(goal.pose.anchors))
+      if (!goal.feet.includes(end) || !anchor || anchor.position.length !== 3 || anchor.rotation.length !== 4
+        || !anchor.position.every(Number.isFinite) || !anchor.rotation.every(Number.isFinite)
+        || Math.abs(anchor.rotation.reduce((sum, v) => sum + v * v, 0) - 1) > 1e-8)
+        throw new Error("a supported sole anchor requires a bearing foot, finite position and unit rotation");
+    holdPose(s, goal, goal.pose);
+    return;
+  }
+  for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
+  // Halted, the pace is nought within the step, whatever walk is asked, as if the gait's acceleration had no bound.
+  const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
+  paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
+  const underway = chooseStep(s, goal);
+  const bearing = bearerOf(s, goal, underway);
+  if (!goal || !plan.bearing || bearing.length !== plan.bearing.length || bearing.some((end) => !plan.bearing!.includes(end))) {
+    plan.on = false;
+  }
+  plan.bearing = goal ? bearing : null;
+  const balance = feet.filter((foot) => bearing.includes(foot.name));
+  if (!goal || balance.length === 0) return;
+  readSupport(feet, balance, reading.support);
+  const c = reading.centre;
+  const vel = reading.velocity;
+  const g = gravityOf(s);
+  const height = c.y - reading.support.y;
+  // The plan is the body's: one gone from it by more than a leg's whole length, which no balance
+  // reaches, is begun again from the body.
+  if (!plan.on || hypot(plan.at.x - c.x, plan.at.y - height, plan.at.z - c.z) > legLength(balance[0]!, null)) {
+    plan.at.set(c.x, height, c.z);
+    plan.velocity.copyFrom(vel);
+    plan.on = true;
+  }
+  // The pendulum is the plan's as this step finds it, before the plan goes on.
+  const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
+  const planned = advancePlan(s, goal, balance, underway, pendulum, dt);
+  shiftWeight(s, underway, height, dt);
+  const e = 1 / s.tuning.track;
+  // A recovery is aimed facing the way the pelvis faces as it begins (`recoveryStep`), and the
+  // pelvis holds that facing until a walk's step follows: a pelvis that turns on toward the
+  // heading under a catch turns the landing it chose out from under the body, and the feet cross.
+  if (recovering(step.underway)) step.facing ??= reading.facing;
+  else step.facing = null;
+  const heading = step.facing ?? goal.heading;
+  aimRoot(s, heading, planned, height, e);
+  holdBalance(s, balance, e);
+  // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
+  // (`landingHeading`): a turn past that is taken step by step.
+  const swinging = step.underway;
+  if (swinging.phase === "swing") swingFoot(s, swinging, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt);
+}
+
 /** A planted-foot root pose, followed at its own response rather than by the walking pendulum. */
 function holdPose(s: Balance, goal: BalanceGoal, pose: NonNullable<BalanceGoal["pose"]>): void {
-  const { state, feet, pelvis } = s;
-  const { reading, aim, dt } = state;
+  const { state, work, feet, pelvis } = s;
+  const { reading } = state;
+  const { aim, dt } = work;
   const n = 1 / pose.seconds;
   const gain = damping(n, dt);
   const bearing = goal.feet.length === feet.length ? feet : feet.filter(foot => goal.feet.includes(foot.name));
   readSupport(feet, bearing, reading.support);
-  reading.phase = "stand";
-  reading.own = null;
   state.plan.on = false;
-  state.last = goal.feet;
-  state.step.swing = null;
-  state.step.catching = false;
-  state.step.recovering = false;
-  state.stride = null;
-  state.striding = null;
+  state.plan.bearing = goal.feet;
+  state.step.underway = { phase: "stand", whose: null, swing: null };
+  state.step.stride = null;
+  state.step.striding = null;
   state.pace.fill(0);
   const c = reading.centre;
   const v = reading.velocity;
@@ -1037,7 +1056,7 @@ function holdPose(s: Balance, goal: BalanceGoal, pose: NonNullable<BalanceGoal["
   aim.on = true;
   for (const foot of bearing) {
     foot.memory.rolled = null;
-    const task = state.tasks[feet.indexOf(foot)]!;
+    const task = work.tasks[feet.indexOf(foot)]!;
     motionAtToRef(foot.segment, foot.middle, task.linear, task.angular);
     const vy = task.linear.y;
     task.linear.scaleInPlace(-gain.decay);
@@ -1052,7 +1071,7 @@ function holdPose(s: Balance, goal: BalanceGoal, pose: NonNullable<BalanceGoal["
     }
     task.on = true;
     task.bearing = true;
-    for (const i of foot.memory.channels) state.owned[i] = 1;
+    for (const i of foot.memory.channels) work.owned[i] = 1;
   }
 }
 

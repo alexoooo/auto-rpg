@@ -253,7 +253,8 @@ export async function walk({ model, degrees, speed, balance, hz = 120, held = nu
           const step = b.state.mind.layers.motor.balance.step;
           samples.push(structuredClone({ time: stand.world.time, facing: s.facing, phase: s.phase,
             velocity: s.velocity, centre: s.centre, ends: s.ends,
-            catching: step.catching, recovering: step.recovering, stepFacing: step.facing,
+            catching: step.underway.phase !== "stand" && step.underway.whose === "catch",
+            recovering: step.underway.whose === "recovery" || step.underway.whose === "catch", stepFacing: step.facing,
             yaw: yawChannels.map(i => ({ channel: muscles.channels[i].name, angle: muscles.angle(i),
               speed: muscles.speed(i), torque: muscles.pulled[i], ceiling: muscles.ceiling[i] })) }));
         }
