@@ -61,7 +61,7 @@ export interface HandoverMemory {
 }
 
 /** What the handover reads of the run it hands over to. */
-export interface HandoverSettings {
+interface HandoverSettings {
   /** The walk asked forward past which it runs, m/s (`RunSettings.run`). */
   readonly run: number;
   /** Whether it runs at all: false where the run's envelope holds it no faster than the walk's. */

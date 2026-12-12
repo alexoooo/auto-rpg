@@ -17,8 +17,8 @@ export interface BalanceTuning {
   readonly seconds?: { readonly across: number; readonly height: number; readonly turn: number; readonly swing: number };
   /** `BALANCE_TRACK`. */
   readonly track?: number;
-  /** How balance on both feet steps to catch a push (`BALANCE_RECOVERY`); null never steps unasked. */
-  readonly recovery?: RecoveryTuning | null;
+  /** How balance on both feet steps to catch a push (`BALANCE_RECOVERY`). */
+  readonly recovery?: RecoveryTuning;
   /** How balance walks (`BALANCE_STEP`). */
   readonly step?: StepTuning;
 }
@@ -44,7 +44,7 @@ export interface StepTuning {
   readonly reserve: number;
   /**
    * The share of the swing hip's peak torque a step's swing is planned on (`swingSeconds`): a swing
-   * the gait's `seconds` would ask more of takes longer. Under 1 for the leg's weight, the knee's
+   * the step tuning's `seconds` would ask more of takes longer. Under 1 for the leg's weight, the knee's
    * bend the plan's straight leg has not, and the strength the hip loses at speed.
    */
   readonly effort: number;
@@ -169,20 +169,20 @@ export const BALANCE_STEP: StepTuning = Object.freeze({
 /** A complete stride has finite geometry, positive timing, and bounded strength and reach reserves. */
 export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const gait = value as StepTuning;
+  const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
   const optional = ["preswing", "fallsToStart"] as const;
-  if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
-  if (!keys.every(key => Number.isFinite(gait[key]))) return false;
-  return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
-    && gait.lift >= 0 && gait.width >= 0 && gait.clearance >= 0 && gait.crouch >= 0
-    && gait.reserve > 0 && gait.reserve <= 1 && gait.effort > 0 && gait.effort <= 1
-    && gait.transfer >= 0
-    && (gait.preswing !== null && typeof gait.preswing === "object" && !Array.isArray(gait.preswing)
-      && Object.keys(gait.preswing).every(key => key === "knee" || key === "seconds")
-      && Number.isFinite(gait.preswing.knee) && gait.preswing.knee >= 0
-      && Number.isFinite(gait.preswing.seconds) && gait.preswing.seconds > 0)
-    && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean");
+  if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
+  if (!keys.every(key => Number.isFinite(step[key]))) return false;
+  return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
+    && step.lift >= 0 && step.width >= 0 && step.clearance >= 0 && step.crouch >= 0
+    && step.reserve > 0 && step.reserve <= 1 && step.effort > 0 && step.effort <= 1
+    && step.transfer >= 0
+    && (step.preswing !== null && typeof step.preswing === "object" && !Array.isArray(step.preswing)
+      && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
+      && Number.isFinite(step.preswing.knee) && step.preswing.knee >= 0
+      && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
+    && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean");
 }
 
 /**
@@ -219,8 +219,7 @@ export const SUPPORT_INSET = 0.5;
 /** The balance's settings as it reads them: each one `BalanceTuning`'s, or the constant it stands in for. */
 export interface ResolvedBalance {
   readonly seconds: NonNullable<BalanceTuning["seconds"]>;
-  /** Null where the tuning turns the step off. */
-  readonly recovery: RecoveryTuning | null;
+  readonly recovery: RecoveryTuning;
   readonly step: StepTuning;
   readonly track: number;
 }
@@ -228,7 +227,7 @@ export interface ResolvedBalance {
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
   return {
     seconds: tuning.seconds ?? BALANCE_SECONDS,
-    recovery: tuning.recovery === undefined ? BALANCE_RECOVERY : tuning.recovery,
+    recovery: tuning.recovery ?? BALANCE_RECOVERY,
     step: tuning.step ?? BALANCE_STEP,
     track: tuning.track ?? BALANCE_TRACK,
   };

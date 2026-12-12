@@ -144,7 +144,7 @@ export interface PlanState {
  */
 export interface BalanceState {
   readonly step: StepState;
-  /** The walk's pace, world (x, z), m/s: toward the goal's at the gait's acceleration, toward none standing. */
+  /** The walk's pace, world (x, z), m/s: toward the goal's at the step tuning's acceleration, toward none standing. */
   readonly pace: [number, number];
   readonly plan: PlanState;
   /** Each foot's memory, in the feet's order: `feet[k]` is `Balance.feet[k].memory`. */

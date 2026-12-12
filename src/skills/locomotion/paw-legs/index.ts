@@ -11,7 +11,7 @@ import { pawGaitBody, type Gait as PawGait } from "../shared/quadruped/parts.ts"
 import { GAIT_NAMES, pawLegs, type PawGaitName } from "../shared/quadruped/paw-legs.ts";
 
 /** **The paw legs**' config: the gait it travels by and the one it crawls by (`PawGaitPart`), the stock ones where it names none. */
-export interface PawLegsConfig extends Varied {
+interface PawLegsConfig extends Varied {
   readonly kind: "paw-legs";
   readonly trot?: ConfigFor<"paw-gait">;
   readonly crawl?: ConfigFor<"paw-gait">

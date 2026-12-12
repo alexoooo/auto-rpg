@@ -31,7 +31,7 @@ import { reachedHeight, swingShiftToRef } from "../swing-leg.ts";
  * and the step under way, whose pivot (`pivoted`) and swing leg's reaction (`StepState.shift`) it
  * keeps; and the command's work it writes.
  */
-export type CarryPiece = BalanceBody & {
+type CarryPiece = BalanceBody & {
   readonly state: Pick<BalanceState, "plan" | "reading" | "step">;
   readonly work: BalanceWork;
 };

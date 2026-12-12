@@ -41,14 +41,14 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "gait"],
+  tuning: ["seconds", "track", "recovery", "step"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
     : typeof config.tuning !== "object" || config.tuning === null || Array.isArray(config.tuning)
       ? ["balance's tuning is a record of its settings (`BalanceTuning`)"]
     : config.tuning.step !== undefined && !validStepTuning(config.tuning.step)
-      ? ["balance's tuned gait gives every setting of a walk's steps, each valid"] : [],
+      ? ["balance's tuned steps give every setting of a walk's steps, each valid"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },

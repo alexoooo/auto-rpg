@@ -58,11 +58,11 @@ export interface SteppingGoal extends GoalOf {
   readonly walk?: readonly [number, number] | null;
   /**
    * The step pattern of the balance's own steps, a walk's and those that catch the body: the gait's
-   * that asks the goal; the balance's own (`BalanceTuning.gait`, `BALANCE_STEP`) where it names none.
+   * that asks the goal; the balance's own (`BalanceTuning.step`, `BALANCE_STEP`) where it names none.
    */
   readonly step?: StepTuning;
   /**
-   * Stop at once: the walk's pace is nought from this step, not slowed at the gait's acceleration,
+   * Stop at once: the walk's pace is nought from this step, not slowed at the step tuning's acceleration,
    * and a step of the balance's own walk not yet lifted is not taken; it steps only to catch the
    * body (`ownStep`).
    */
@@ -93,7 +93,7 @@ interface SwingOf {
  * shifted onto the other foot (the default): the foot leaves the ground once the body's capture
  * point is over the other sole.
  */
-export interface PlacedSwing extends SwingOf {
+interface PlacedSwing extends SwingOf {
   readonly shift?: boolean;
   readonly capture?: undefined;
   readonly transfer?: undefined;
@@ -107,7 +107,7 @@ export interface PlacedSwing extends SwingOf {
  * `LANDS_FROM` of its time. Either way a foot that has not met the ground by its time goes on down
  * past its place's height (`LATE_DESCENT`) until it meets it, or for `LATE_MOST` of its time again.
  */
-export interface CatchSwing extends SwingOf {
+interface CatchSwing extends SwingOf {
   readonly shift: false;
   readonly early: true;
   readonly capture?: undefined;

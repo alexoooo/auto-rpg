@@ -24,7 +24,7 @@ import { otherSide, type Side } from "../../core/bodies/bilateral.ts";
  * **What the step piece is handed**: balance's body; its own memory, the step under way and the
  * walk's pace; the reading; the plan, whose crouch it sets for its pace; and the step pattern asked.
  */
-export type StepPiece = BalanceBody & {
+type StepPiece = BalanceBody & {
   readonly state: Pick<BalanceState, "step" | "pace" | "reading" | "plan">;
   readonly work: Pick<BalanceWork, "stepTuning">;
 };
@@ -64,7 +64,7 @@ interface Underway {
 /**
  * **What a walk's step is planned from**: the `feet`; the body's `centre` of mass and its
  * `velocity`, falling under `g`; the walk's velocity `walk`, world (x, z), m/s, facing `heading`,
- * by the gait `tuning`; the hips `hip` over the soles as the step is planned, and `hipPlan`, the
+ * by the step `tuning`; the hips `hip` over the soles as the step is planned, and `hipPlan`, the
  * height the plan holds them at, which the foot lands leaning from (`landingLeanOf`); the knees'
  * `bend` (null, straight); the foot that stepped `last`, null starting; and `under`, the step
  * under way it re-aims, null for a new one.
@@ -166,8 +166,8 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const g = gravityOf(s);
   const facing = reading.facing;
   const hip = hipHeight(s) - walking.crouch;
-  const gait = tuning.longest === undefined ? walking : { ...walking, longest: tuning.longest };
-  const { clearance, effort } = gait;
+  const stepping = tuning.longest === undefined ? walking : { ...walking, longest: tuning.longest };
+  const { clearance, effort } = stepping;
   const rx = cos(facing);
   const rz = -sin(facing);
   const w = pendulumRate(g, overSoles(feet, centre));
@@ -199,7 +199,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
       rx,
       rz,
       sign: side,
-      tuning: gait,
+      tuning: stepping,
       hip,
       bend: null,
       reserve,
@@ -231,7 +231,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   // sole meets the ground: a foot that steps from the air comes down to it.
   const planned = (bearer: FootState, foot: FootState, seconds: number): [number, number] => {
     const [px, pz] = withinSupport([bearingOf(bearer)], xi, zi, 0);
-    return landing(bearer, foot, px, pz, seconds, gait.reserve);
+    return landing(bearer, foot, px, pz, seconds, stepping.reserve);
   };
   const stepOf = (bearer: FootState, foot: FootState): SwingGoal => {
     short = false;
@@ -364,7 +364,7 @@ function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): num
 }
 
 /**
- * **Whether a step planned from `ask` falls to start** (`StepTuning.fallsToStart`): its gait's
+ * **Whether a step planned from `ask` falls to start** (`StepTuning.fallsToStart`): its step tuning's
  * does, from a stand: no step before it (`last`) or under way, the body's capture point over its
  * feet, and its bearing sole (the foot it does not start with, `startingSide`) reaching back to
  * the centre or behind it the way it walks, so that falling about it the body falls the way it
@@ -449,8 +449,8 @@ interface StepTimes {
 }
 
 /**
- * A step's swing and transfer times, s: the swing the gait's, or longer if the swing hip needs it
- * at the walk's `pace`, m/s (`swingSeconds`); the transfer the gait's.
+ * A step's swing and transfer times, s: the swing the step tuning's, or longer if the swing hip needs it
+ * at the walk's `pace`, m/s (`swingSeconds`); the transfer the step tuning's.
  */
 function stepTimes(foot: FootState, pace: number, tuning: StepTuning): StepTimes {
   return { swing: Math.max(tuning.seconds, swingSeconds(foot.leg, pace, tuning.transfer, tuning.effort)), transfer: tuning.transfer };
@@ -458,7 +458,7 @@ function stepTimes(foot: FootState, pace: number, tuning: StepTuning): StepTimes
 
 /**
  * The soles' middles' distance apart across the heading in a walk going `across` it, m/s, m: the
- * gait's width, or a sole's width, the swing's clearance and the walk's distance across the heading
+ * step tuning's width, or a sole's width, the swing's clearance and the walk's distance across the heading
  * over `T` if that is more, so that the feet do not cross and the swing clears the bearing foot.
  */
 function stepWidth(foot: FootState, across: number, T: number, tuning: StepTuning): number {
@@ -484,7 +484,7 @@ function ownSide(
 /**
  * **What `reachableStep` is asked**: the `foot` and the step asked of it, (`dx`, `dz`) from the
  * bearing sole's middle; the body's centre as the foot lands, (`cx`, `cz`) from that middle; the
- * pelvis's right across the ground (`rx`, `rz`) and the foot's side of it (`sign`); the gait
+ * pelvis's right across the ground (`rx`, `rz`) and the foot's side of it (`sign`); the step
  * `tuning`; the hips' height `hip` over the landing sole's middle; the knee's least `bend` (null,
  * straight); the share of the leg's reach it keeps within (`reserve`); and whether the knee
  * `bends` further behind for the reach.
@@ -763,7 +763,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   };
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
   const [cx0, cz0] = at(tx - b.x, tz - b.z);
-  // A step lands within the whole of the leg's reach: the gait's reserve is the steady walk's
+  // A step lands within the whole of the leg's reach: the step tuning's reserve is the steady walk's
   // (`stepsWithin`), left for this step's corrections.
   const [wx, wz, within] = reachableStep({
     foot,
@@ -810,7 +810,7 @@ const PREVIEW_STEPS = 8;
 
 /**
  * **A walk's steady step with a double support** (`StepTuning.transfer`): the foot that trails
- * lifts after both soles have borne the body for the transfer's time, and swings for the gait's.
+ * lifts after both soles have borne the body for the transfer's time, and swings for the step tuning's.
  * Its landing and the capture point's reference are planned with the steps after it (Englsberger
  * et al. 2015, "Three-dimensional bipedal walking control based on Divergent Component of Motion",
  * IEEE T-RO): the footsteps go along the walk by its distance over a step's whole time and alternate
@@ -893,7 +893,7 @@ function transferStep(
   tz += (ez - cz) / (F + G);
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
   const [cx0, cz0] = centreAtLanding(b, centre, velocity, w, qx, qz, under ? 0 : Tds, px, pz, swing);
-  // A step lands within the whole of the leg's reach: the gait's reserve is the steady walk's
+  // A step lands within the whole of the leg's reach: the step tuning's reserve is the steady walk's
   // (`stepsWithin`), left for this step's corrections.
   const [wx, wz, within] = reachableStep({
     foot,
@@ -960,8 +960,8 @@ function reachablePace(ask: Omit<WalkAsk, "walk" | "hipPlan" | "under">, pace: r
 }
 
 /**
- * The walk's pace toward `walk` (none: toward standing) at the gait's acceleration, and no faster
- * than the legs can step its way facing `heading` with their hips lowered by the gait's `crouch`
+ * The walk's pace toward `walk` (none: toward standing) at the step tuning's acceleration, and no faster
+ * than the legs can step its way facing `heading` with their hips lowered by the step tuning's `crouch`
  * from `hip`, the goal's height over the soles (`fastestPace`): a pace asked past that is taken at
  * that, and the steps planned are steps the legs can take. The hips are lowered no further than the
  * steps at the pace need, or at the body's own speed where it goes faster, up to what the legs step
@@ -1016,7 +1016,7 @@ export function catchStep(s: StepPiece): SwingGoal | null {
   const { reading, step } = state;
   const { underway } = step;
   const { recovery } = s.tuning;
-  if (!recovery || underway.phase !== "shift" || underway.swing.transfer) return null;
+  if (underway.phase !== "shift" || underway.swing.transfer) return null;
   const { swing } = underway;
   const bearer = otherFoot(feet, swing.foot);
   const off = swing.handover ? fromHandover(s, reading.velocity, swing.handover) : outside(s, reading.velocity, [bearer]);
@@ -1081,7 +1081,7 @@ interface OwnStepAsk {
  * to settle a walk's end at its own balance; or, walking nowhere, once its capture point has left
  * what both its soles hold, to catch it: a foot the body's own motion lifts, a strike's, with the
  * capture point within, is pressed back down where it stood (`holdBalance`), not stepped. A catch is
- * planned with the hips lowered by the gait's crouch, as a walk's longest steps are (`paceToward`):
+ * planned with the hips lowered by the step tuning's crouch, as a walk's longest steps are (`paceToward`):
  * a step that catches a body crouches for its reach. A walk's or a recovery's step under way is
  * re-aimed each step. Each step runs to its landing unless the goal asks for one of its own. A
  * walk's step not yet lifted is not taken where the walk asked has turned from the one it was
@@ -1127,7 +1127,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       // Walking, or stopping a walk still under way: its steps keep their alternation, each at the
       // pace the leg can take it (`reachablePace`), which the walk's pace goes on from.
       // A walk's first step, no stride before it, is planned at the pace the walk will have as it
-      // lands, the gait's acceleration over its swing, whether or not it falls to start
+      // lands, the step tuning's acceleration over its swing, whether or not it falls to start
       // (`StepTuning.fallsToStart`): planned at its first instant's, it lands where it stood. The
       // walk's pace still goes toward the one asked at that acceleration, the step planned ahead of it.
       const fromStand = walk !== null && walk !== undefined && !step.stride;
@@ -1138,7 +1138,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
         pace[1] = reach[1];
       }
       step.striding = reach ? [reach[0], reach[1]] : [pace[0], pace[1]];
-      const caught = reach || !recovery || !unheld(s, hold, recovery.margin + assistMargin)
+      const caught = reach || !unheld(s, hold, recovery.margin + assistMargin)
         ? null
         : recoveryStep(s, { recovery, holding: hold, under: null });
       if (caught) {
@@ -1152,11 +1152,11 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
         reading.strides += 1;
       }
     } else if (!halted && step.stride && across(feet, heading) < rest) {
-      // A walk has ended on the gait's width, narrower than the body's own balance: one step
+      // A walk has ended on the step tuning's width, narrower than the body's own balance: one step
       // puts the feet back at the width it was built standing at.
       step.striding = null;
       planned = { whose: "settle", swing: settleStep(feet, step.stride, heading, rest, stepTuning) };
-    } else if (recovery && outside(s, carried, feet) > recovery.margin + assistMargin) {
+    } else if (outside(s, carried, feet) > recovery.margin + assistMargin) {
       step.striding = null;
       planned = { whose: "recovery", swing: recoveryStep(s, { recovery, holding: hold, under: null }) };
       reading.recoveries += 1;
@@ -1197,7 +1197,7 @@ export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): St
   const { feet } = s;
   const { reading } = s.state;
   for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
-  // Halted, the pace is nought within the step, whatever walk is asked, as if the gait's acceleration had no bound.
+  // Halted, the pace is nought within the step, whatever walk is asked, as if the step tuning's acceleration had no bound.
   const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
   paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
   return chooseStep(s, goal);
