@@ -445,7 +445,9 @@ export function aimLimb(s: CarryPiece, foot: FootState, limb: Limb, muscles: Mus
     // foot, and the hip drags it along the ground instead. A lifted knee bent further, a crouch's,
     // is left to the task: straightened, it would press the foot down.
     if (lifting && (underway.phase !== "swing" || !underway.lifted || flexed < stepTuning.preswing.knee)) {
-      aimFreedom(s, foot, muscles, ahead, knee, stepTuning.preswing.knee - flexed, stepTuning.preswing.seconds);
+      const { preswing, transfer } = stepTuning;
+      const quick = s.tuning.bend && transfer > 0 ? Math.min(preswing.seconds, transfer / 3) : preswing.seconds;
+      aimFreedom(s, foot, muscles, ahead, knee, preswing.knee - flexed, quick);
     }
     // A knee past straight is on the Jacobian's other branch, where the leg shortens by extending
     // the knee further, into its stop. That knee is asked back toward `BALANCE_KNEE_BEND` at the
