@@ -29,7 +29,7 @@ interface BalanceConfig extends Varied {
  * at most, speeding up or slowing (`follow`). A step its leg does not reach by its time lands sooner
  * (`sooner`).
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 0.75, sooner: true } });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 0.75, sooner: -1 } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
@@ -59,8 +59,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's least swing time is a time, s, above 0"]
     : config.tuning.follow !== undefined && !(Number.isFinite(config.tuning.follow) && config.tuning.follow > 0)
       ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
-    : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
-      ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"] : [],
+    : config.tuning.sooner !== undefined && !Number.isFinite(config.tuning.sooner)
+      ? ["balance's sooner is how far out past a step's landing, m, the capture point may be left before it lands sooner"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },

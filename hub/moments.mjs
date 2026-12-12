@@ -90,7 +90,8 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none;
  * and each of its steps of a kind, its kind, its lift's time from the save, s, and where it was
  * aimed, landed, left the capture point, the pendulum foresaw it, its plan put it, it would have
- * landed unreached, and its whole time as it last stood (`Lift`);
+ * landed unreached, its whole time as it last stood and how long after its lift it first shortened (`Lift`);
+ * how many of its own steps landed sooner (`BalanceTuning.sooner`);
  * and each of its own steps' lift, s from the save: where two playings of a moment part.
  */
 async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
@@ -112,10 +113,10 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
     const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
     const kinds = Object.fromEntries(Object.entries(STEP_KINDS).map(([name, { is }]) => { const steps = own.lifts.filter(is); return [name, [steps.length, steps.filter(began).length]]; }));
     const captured = stepsOf(own.lifts);
-    const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, { is }]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 45)]));
+    const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, { is }]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 46)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
-    const lifts = own.lifts.map((step) => round(step[0] - moment.time));
-    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };
+    const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
+    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };
   } finally { dispose(); }
 }
 

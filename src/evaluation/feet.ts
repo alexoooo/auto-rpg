@@ -124,7 +124,8 @@ export type Slid = readonly [
  * leg reached the whole of it, across as its aim (`WalkSwing.wanted`, as it last re-aimed; null, as
  * the plan): whether a step that left the capture point outside its sole was cut short by its leg's
  * reach or aimed short; and its whole time as it last stood, s (`SwingGoal.seconds`): below its
- * time as it began, a swing landed sooner (`BalanceTuning.sooner`).
+ * time as it began, a swing landed sooner (`BalanceTuning.sooner`), and how long after its lift it
+ * first was, s (null, never).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -135,7 +136,7 @@ export type Lift = readonly [
   bearing: number | null, askUp: number, kneeCeiling: number | null,
   hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
   across: number, ahead: number, span: number, aimed: number, landed: number, captured: number | null,
-  foreseen: number, planned: number | null, wanted: number | null, timed: number,
+  foreseen: number, planned: number | null, wanted: number | null, timed: number, sooner: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -261,8 +262,9 @@ interface Swing {
    */
   planned: readonly [number, number] | null;
   wanted: readonly [number, number] | null;
-  /** Its whole time as it last stood, s (`SwingGoal.seconds`). */
+  /** Its whole time as it last stood, s (`SwingGoal.seconds`), and how long after its lift it first shortened, s (null, never). */
   timed: number;
+  sooner: number | null;
   /** Where the pendulum alone puts the capture point at its planned landing, across from the other sole's middle, m (`foreseen`). */
   readonly foreseen: number;
 }
@@ -338,12 +340,13 @@ function aboutBearer({ ends, centre, velocity, support, facing }: BalanceReading
 function landedOf(
   swing: Swing, balance: BalanceReading | null,
 ): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null, wanted: number | null,
-  timed: number] {
+  timed: number, sooner: number | null] {
   const [bx, bz, side, facing] = swing.bearer;
   const across = ([x, z]: readonly [number, number]): number => round(side * ((x - bx) * cos(facing) - (z - bz) * sin(facing)));
   const other = balance && Object.keys(balance.ends).find((name) => name !== swing.foot);
   return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen,
-    swing.planned && across(swing.planned), swing.wanted && across(swing.wanted), round(swing.timed)];
+    swing.planned && across(swing.planned), swing.wanted && across(swing.wanted), round(swing.timed),
+    swing.sooner && round(swing.sooner)];
 }
 
 /**
@@ -536,12 +539,13 @@ export class FeetReader {
       const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted };
       const timed = swinging.seconds;
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
-      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame, timed };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame, timed, sooner: null };
     }
     const swing = this.swing;
     swing.aimed = swinging.to;
     swing.planned = swinging.capture ?? null;
     swing.wanted = swinging.wanted ?? null;
+    if (swing.sooner === null && swinging.seconds < swing.timed - 1e-9) swing.sooner = now - swing.from;
     swing.timed = swinging.seconds;
     swing.sole = [end.middle.x, end.middle.z];
     swing.yawed = off(balance.facing, swing.facing);
