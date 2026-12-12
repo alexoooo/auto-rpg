@@ -427,7 +427,7 @@ function pointLimbs(built: ReadBody): PointLimb[] {
     return {
       limb: {
         segment, memory: { channels: [] }, stem: [], reach: 1,
-        task: { on: false, bearing: false, weight: 1, linear: new Vector3(), angular: new Vector3(), accel: new Float64Array(m) },
+        task: { on: false, bearing: false, linear: new Vector3(), angular: new Vector3(), accel: new Float64Array(m) },
         work: {
           at: new Vector3(),
           rows: LINEAR,

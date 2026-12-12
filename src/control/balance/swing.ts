@@ -221,7 +221,6 @@ export function swingFoot(body: BalanceBody, underway: Swinging, step: StepState
   task.angular.scaleInPlace(-gain.rate).addInPlace(turn.scale(gain.error * settle)).addInPlace(wholeAxis.scale(dds + gain.rate * ds));
   task.on = true;
   task.bearing = false;
-  task.weight = body.tuning.swingWeight;
   for (const i of foot.memory.channels) work.owned[i] = 1;
   return met && swing.early === true || tau >= 1 && underway.met || late >= LATE_MOST * swing.seconds;
 }

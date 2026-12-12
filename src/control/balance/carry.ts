@@ -399,7 +399,6 @@ function holdBalance(s: CarryPiece, balance: readonly FootState[], e: number): v
     task.angular.scaleInPlace(-gain.decay);
     task.on = true;
     task.bearing = true;
-    task.weight = 1;
     for (const i of foot.memory.channels) s.work.owned[i] = 1;
   }
 }
@@ -564,7 +563,6 @@ export function holdPose(s: CarryPiece, goal: PosedGoal, pose: PosedGoal["pose"]
     }
     task.on = true;
     task.bearing = true;
-    task.weight = 1;
     for (const i of foot.memory.channels) work.owned[i] = 1;
   }
 }

@@ -534,7 +534,7 @@ function limbRows(b: WholeBodyWork, rows: number, muscles: MuscleReading, R: Mus
   for (let r = 0; r < q; r++) {
     // A spin's row is weighed at the limb's reach, as the motion it gives a point there.
     const k = (work.rows ? spinRow(work.rows[r]!) : r < 3) ? limb.reach : 1;
-    const at = openRow(b, rows++, y[r]! * k, WEIGHT.foot * task.weight);
+    const at = openRow(b, rows++, y[r]! * k, WEIGHT.foot);
     for (let c = 0; c < 6; c++) A[at + c] = Br[r * 6 + c]! * k;
     for (let c = 0; c < m; c++) A[at + 6 + channels[c]!] = Jr[r * m + c]! * k;
     for (let c = 0; c < s; c++) A[at + 6 + stem[c]!] = Sr[r * s + c]! * k;

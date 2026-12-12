@@ -30,13 +30,6 @@ export interface BalanceTuning {
    * ground, against one in sixty asked 0.3 s.
    */
   readonly least?: number;
-  /**
-   * How many times a limb's point's weight the whole-body solve weighs a swinging foot's motion at;
-   * none, once. Beneath the root's aims, a 0.2 s swing asking its sole up at 4 g left the Warrior's
-   * knee a twentieth of its strength, and the foot went where the hip took it: one in ten never left
-   * the ground, pressed into it by a tenth of his weight.
-   */
-  readonly swingWeight?: number;
 }
 
 /** The settings of a walk's steps. */
@@ -239,7 +232,6 @@ export interface ResolvedBalance {
   readonly step: StepTuning;
   readonly track: number;
   readonly least: number;
-  readonly swingWeight: number;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -249,7 +241,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     step: tuning.step ?? BALANCE_STEP,
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
-    swingWeight: tuning.swingWeight ?? 1,
   };
 }
 

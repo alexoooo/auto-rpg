@@ -153,7 +153,6 @@ function unknownEnd(end: never): never {
 const taskOf = (freedoms: number): LimbTask => ({
   on: false,
   bearing: false,
-  weight: 1,
   linear: new Vector3(),
   angular: new Vector3(),
   accel: new Float64Array(freedoms),
