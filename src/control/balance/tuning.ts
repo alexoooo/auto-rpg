@@ -30,14 +30,6 @@ export interface BalanceTuning {
    * ground, against one in sixty asked 0.3 s.
    */
   readonly least?: number;
-  /**
-   * The most upward acceleration a swing's path asks its sole as it lifts, m/s² (`LIFT_RISE`): a
-   * quicker swing lifts its foot lower; none, every swing its own lift. The rise a lift asks goes
-   * as its time's inverse square: 5 cm in 0.2 s asks 40 m/s², and the whole-body solve, ranking
-   * the root's aims above a foot's motion, gave the Warrior's knee a twentieth of its strength for
-   * it; one swing in ten stayed on the ground, against one in sixty asked 18 m/s² in 0.3 s.
-   */
-  readonly rise?: number;
 }
 
 /** The settings of a walk's steps. */
@@ -240,7 +232,6 @@ export interface ResolvedBalance {
   readonly step: StepTuning;
   readonly track: number;
   readonly least: number;
-  readonly rise: number;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -250,7 +241,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     step: tuning.step ?? BALANCE_STEP,
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
-    rise: tuning.rise ?? Infinity,
   };
 }
 
