@@ -181,25 +181,33 @@ show in his bouts and fells him on the run cell (7 of 32 down against the floor'
 | Balance's own stubs a trial | 0.61 | 0.57 | 0.27 |
 | A stop's landings, its twist | 3.64, 31° | 3.83, 33° | 3.61, 31° |
 
-| 221 bouts, both bodies | The floor | The floor and `lead` |
+| 332 bouts, both bodies | The floor | The floor and `lead` |
 | --- | --- | --- |
-| Falls with nothing touching | 0.115 | 0.118 |
-| All falls a bout | 0.29 | 0.40 |
-| Stubs | 0.75 | 0.89 |
-| Own steps lifting with the capture point past the bearer | 5.0 % | 5.0 % |
+| Falls with nothing touching | 0.120 | 0.130 |
+| All falls a bout | 0.306 | 0.405, about 2.2 errors worse |
+| Stubs | 0.75 | 0.85 |
 
-In bouts the rule seldom fires (the steps a foot takes twice running go from 5.2 to 5.8 %), and
-the worse falls and stubs come from one of the two samples. It seldom fires because the bouts'
-steps lifting "past the bearer" were mostly not crossings: read along the line between the soles,
-they are strides of his travel to a strike, the feet split fore and aft (their way 9° off his
-facing, about 0.5 m long), the capture point ahead of the leading sole. The swerve isolated a
-crossing that is a small share of what fells him in a fight, and the falls that bin carried are
-those of a stride lifted with the body already well ahead.
+In bouts the rule seldom fires (the steps a foot takes twice running go from 5.2 to 5.8 %): it
+looked at a walk's step in its shift alone, and swapped at any distance past what the ankle
+holds, which is what it cost the run cell.
 
-Not read yet: a third sample of bouts for the floor and for `lead`; the capture point as a foot
-lifts read across the walk and along it apart; and whether his stubs and falls fall off as the
-planned pace follows a jumping ask more slowly (the stride's `accel`), with what that costs in
-pace held. When the old
+- **Crossing is a fight's fault, few in count and deadly a step.** Read across his facing as a
+  foot lifts (`7bad71c5a`, the floor's bouts at a third set of gaps), 155 of 13,934 own steps
+  lift with the capture point past the bearing sole away from the swinging foot. They carry 38
+  of about 147 falls and 15 of the 43 with nothing touching: of the 45 lifted more than 0.1 m
+  past it, 26 are down within 1.5 s; of the 110 at 0.03 to 0.1 m, 12; of the 13,327 lifted with
+  it between the feet, 0.7 %. They are wide stances (the swinging sole 0.61 m across from the
+  bearer), a third of them the step after a catch, and fewer than half in his travel (70 "run
+  to", 31 a punch, 22 a hold, 19 a quick start). Read along the line between the soles, as
+  first, the same count mixed in his strides fore and aft, which are not this fault.
+- **Following a jumping ask more slowly moves nothing yet.** The planned pace held to 1.5 m/s²
+  (`40205ab31`), one sample: the swings staying down after a jump along 15.8 % against 15.0, the
+  catches after a jump sideways 6.8 % against 6.0, falls with nothing touching 0.174 a side
+  against 0.129; on the run cell own stubs 0.094 against 0.125.
+
+Not read yet: the pace held to 0.75 m/s²; which steps make the wide stance with the body going
+past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
+past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
