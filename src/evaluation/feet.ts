@@ -99,7 +99,9 @@ export type Slid = readonly [
  * and the share of the body's weight the ground pushed up on the swinging foot as it began and the
  * most it did until the swing's middle (the contacts' impulses, as the physics gave them); and the
  * most share of their strength at their speed the swinging leg's hip's and knee's muscles pulled
- * until its middle (`MuscleReading.pulled`, `strength`; null where the muscles were not seen).
+ * until its middle (`MuscleReading.pulled`, `strength`; null where the muscles were not seen); and
+ * the most share of the up force balance asked of its feet it asked of the swinging one until its
+ * middle (`BalanceEnd.asked`; null, it asked none).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -107,6 +109,7 @@ export type Lift = readonly [
   prior: string | null, seconds: number, length: number, way: number, bent: number, yawed: number,
   knee: number | null, stance: number | null, sank: number | null, path: number | null, short: number,
   bore: number, boreMost: number, hipPull: number | null, kneePull: number | null,
+  bearing: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -205,6 +208,8 @@ interface Swing {
   boreMost: number;
   /** The most share of their strength the hip's and the knee's muscles pulled until the middle; null, not read. */
   pulls: [hip: number, knee: number] | null;
+  /** The most share of the up force balance asked of the feet it asked of this one, until the middle; null, none asked. */
+  bearing: number | null;
 }
 
 interface Starting {
@@ -407,13 +412,15 @@ export class FeetReader {
       const height = balance.centre.y;
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
       const bore = this.borne(body, foot);
-      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, bore, boreMost: bore, pulls: null };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, bore, boreMost: bore, pulls: null, bearing: null };
     }
     const swing = this.swing;
     swing.yawed = off(balance.facing, swing.facing);
     swing.short = Math.max(swing.short, balance.swingPath.y - lowest);
     if (swing.at === null) {
       swing.boreMost = Math.max(swing.boreMost, this.borne(body, swing.foot));
+      const asked = shareOf(this.prior.up, swing.foot);
+      if (asked !== null) swing.bearing = Math.max(swing.bearing ?? asked, asked);
       if (muscles) {
         const [hip, knee] = this.pulled(muscles, swing.foot);
         swing.pulls = [Math.max(swing.pulls?.[0] ?? 0, hip), Math.max(swing.pulls?.[1] ?? 0, knee)];
@@ -476,11 +483,11 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began, yawed, middling, short, bore, boreMost, pulls } = swing;
+    const { from, foot, highest, asked, at, began, yawed, middling, short, bore, boreMost, pulls, bearing } = swing;
     const late = middling ?? [null, null, null, null];
     const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
     this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short), round(bore), round(boreMost),
-      pulls && round(pulls[0]), pulls && round(pulls[1])]);
+      pulls && round(pulls[0]), pulls && round(pulls[1]), bearing]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
