@@ -167,8 +167,9 @@ The shift after the plan carries the capture point out, so the moment that matte
 
 A falls mend is judged first on what it is to change, counted in thousands: the share of own
 steps lifting with the capture point past the bearer's far side, and the catches begun from a
-stand. The falls themselves are too few to tell a halving in 32 swerves or 111 bouts: the swerve
-wants its 0.8 m/s trials over more seeds, and the bouts both samples as one. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
+stand. The falls themselves are too few to tell a halving in 32 swerves or 111 bouts, so the
+`balance` cell now plays its 0.8 m/s swerves alone over 32 seeds, 128 trials (`57cdd9800`), and
+the bouts' falls are read over both samples as one. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
@@ -203,7 +204,7 @@ against its target.
    at the speed asked, or to stop (the capture point), so starting, walking, stopping and catching
    a shove are one rule with different targets. Each change kept is read on that cell for falls,
    on the run cell for balance's own stubs, then in his bouts. Target: no trial down in the
-   `balance` cell's 32 (7 now), a walk stopped within two steps (3.2 now), its twist under 10°
+   `balance` cell's 128 (7 of its first 32 on the old balance), a walk stopped within two steps (3.2 now), its twist under 10°
    (17.8 now), a start from a stand no slower than the old balance at each pace asked, step 2's
    gain kept (balance's own stubs on the run cell and his stubs a bout no more than the floor's). Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
