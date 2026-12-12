@@ -3,7 +3,7 @@ import { fitsAll } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
 import { balanceControl } from "../../../control/balance/balance.ts";
-import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
+import { BALANCE_STEP, validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
 import { walkEnvelope } from "../shared/measured.ts";
@@ -24,9 +24,10 @@ interface BalanceConfig extends Varied {
  * the balance as it is calibrated. How its walk steps is a gait's (`StepTuning`), not balance's.
  * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
- * every other body run as they did.
+ * every other body run as they did. It swings a walk's foot no quicker than balance's own walk does
+ * (`least`), whatever stride a gait asks.
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: {} });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: BALANCE_STEP.seconds } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
@@ -44,14 +45,16 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step"],
+  tuning: ["seconds", "track", "recovery", "step", "least"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
     : typeof config.tuning !== "object" || config.tuning === null || Array.isArray(config.tuning)
       ? ["balance's tuning is a record of its settings (`BalanceTuning`)"]
     : config.tuning.step !== undefined && !validStepTuning(config.tuning.step)
-      ? ["balance's tuned steps give every setting of a walk's steps, each valid"] : [],
+      ? ["balance's tuned steps give every setting of a walk's steps, each valid"]
+    : config.tuning.least !== undefined && !(Number.isFinite(config.tuning.least) && config.tuning.least > 0)
+      ? ["balance's least swing time is a time, s, above 0"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },
