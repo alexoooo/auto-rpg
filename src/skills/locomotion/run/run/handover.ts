@@ -99,7 +99,7 @@ export function handover(
   return {
     fromWalk(view: BodyView, asked: readonly [number, number] | null, face: number, heading: number, pace: number,
       dt: number): Walking {
-      const s = view.balance;
+      const s = view.legs;
       const v = s.velocity;
       const along = v.x * sin(heading) + v.z * cos(heading);
       const speed = asked ? Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]) : 0;
@@ -138,7 +138,7 @@ export function handover(
       return { way, from };
     },
     toWalk(view: BodyView, landed: Side | null, pace: number): boolean {
-      const v = view.balance.velocity;
+      const v = view.legs.velocity;
       const landing = landed !== null && landed !== memory.landed;
       if (landing) {
         memory.landed = landed;

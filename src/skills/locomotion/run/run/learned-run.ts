@@ -109,8 +109,8 @@ export function learnedRun(
     action: new Array<number>(TRAVEL_LAYOUT.outputs.length).fill(0), referenceAction: new Array<number>(12).fill(0),
     travel: false,
     offsets: { left: new Array<number>(6).fill(0), right: new Array<number>(6).fill(0) },
-    origin: { x: body.view.balance.centre.x, z: body.view.balance.centre.z },
-    previousCentre: { x: body.view.balance.centre.x, z: body.view.balance.centre.z }, moving: false, face: 0, command: 0,
+    origin: { x: body.view.legs.centre.x, z: body.view.legs.centre.z },
+    previousCentre: { x: body.view.legs.centre.x, z: body.view.legs.centre.z }, moving: false, face: 0, command: 0,
   };
   const learner = learnerOf(TRAVEL_LAYOUT.inputs.length, settings.interval, { running: true, trained: !steered });
   const state = { motion: motion.state, inference, learner };
@@ -132,7 +132,7 @@ export function learnedRun(
     else if (moving) inference.travel = true;
     if (moving && !inference.moving) Object.assign(inference.origin, inference.previousCentre);
     else if (moving && asked.face !== inference.face) {
-      Object.assign(inference.origin, { x: view.balance.centre.x, z: view.balance.centre.z });
+      Object.assign(inference.origin, { x: view.legs.centre.x, z: view.legs.centre.z });
     }
     inference.moving = moving;
     inference.face = asked.face;
@@ -140,7 +140,7 @@ export function learnedRun(
     const answer = act(learner, steered ? undefined : travel);
     if (answer.length) for (let i = 0; i < inference.action.length; i++) inference.action[i] = answer[i]!;
     const driven = motion.goal(view, asked, dt);
-    const s = view.balance;
+    const s = view.legs;
     const phase = motion.state.run.phase;
     const h = motion.state.runMotion.heading;
     const fx = sin(h);
@@ -219,8 +219,8 @@ export function learnedRun(
     inference.referenceAction.fill(0);
     inference.offsets.left.fill(0);
     inference.offsets.right.fill(0);
-    inference.previousCentre.x = view.balance.centre.x;
-    inference.previousCentre.z = view.balance.centre.z;
+    inference.previousCentre.x = view.legs.centre.x;
+    inference.previousCentre.z = view.legs.centre.z;
   };
   return Object.freeze(Object.create(motion, { state: { value: state }, goal: { value: goal }, resume: { value: resume } })) as Locomotion;
 }

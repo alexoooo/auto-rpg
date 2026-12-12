@@ -109,14 +109,15 @@ export function regaining(own: OwnBody, view: BodyView, fitted: MotorAndGuard) {
       state.climb.done = false;
       state.posture = fitted.posture;
       motor.balance.read();
-      legs.resume({ ...view, born: Math.min(view.born, state.begun ?? view.born), balance: motor.balance.reading });
+      legs.resume({ ...view, born: Math.min(view.born, state.begun ?? view.born), legs: motor.balance.reading,
+        balance: motor.balance.reading });
     },
     /** Hold the body a step of `dt` s; whether it is climbing. */
     step(control: BodyControl, dt: number): boolean {
       state.begun ??= view.time;
       motor.balance.read();
       const goal = balanceOf(legs.goal(
-        { ...view, born: Math.min(view.born, state.begun ?? view.born), balance: motor.balance.reading },
+        { ...view, born: Math.min(view.born, state.begun ?? view.born), legs: motor.balance.reading, balance: motor.balance.reading },
         { walk: null, face: legs.heading, feet: both },
         dt,
       ));

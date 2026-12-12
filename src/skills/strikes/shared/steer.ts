@@ -228,8 +228,8 @@ export function steerFeatures(
   read[k++] = (moved.x - point.x) * side;
   read[k++] = moved.y - point.y;
   read[k++] = moved.z - point.z;
-  const c = view.balance.centre;
-  const v = view.balance.velocity;
+  const c = view.legs.centre;
+  const v = view.legs.velocity;
   framed(view, c.x, c.y, c.z, point);
   framed(view, c.x + v.x, c.y + v.y, c.z + v.z, moved);
   read[k++] = (moved.x - point.x) * side;
@@ -243,8 +243,8 @@ export function steerFeatures(
   read[k++] = (moved.x - point.x) * side;
   read[k++] = moved.y - point.y;
   read[k++] = moved.z - point.z;
-  const ends = view.balance.ends;
-  const phase = view.balance.phase;
+  const ends = view.legs.ends;
+  const phase = view.legs.phase;
   const spec = body.built.spec;
   read[k++] = ends[footOn(spec, hand)]!.touching ? 1 : 0;
   read[k++] = ends[footOn(spec, otherSide(hand))]!.touching ? 1 : 0;

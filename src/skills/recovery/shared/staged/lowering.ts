@@ -98,7 +98,7 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
         const x = sin(h);
         const z = cos(h);
         for (const [end, ahead] of Object.entries(chosen.footing)) {
-          const sole = view.balance.ends[end]?.middle;
+          const sole = view.legs.ends[end]?.middle;
           if (!sole) throw new Error(`a lowering sets ${end}, which is no foot`);
           state.footing[end] = [sole.x + ahead * x, sole.z + ahead * z];
         }
@@ -108,8 +108,8 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
       }
       if (state.phase === "placing") {
         const drive = legs.goal(view, { ...goal, walk: null, feet: undefined, footing: state.footing }, dt);
-        const v = view.balance.velocity;
-        const still = legs.placed && view.balance.phase === "stand" && v.x * v.x + v.y * v.y + v.z * v.z < SETTLE.speed * SETTLE.speed;
+        const v = view.legs.velocity;
+        const still = legs.placed && view.legs.phase === "stand" && v.x * v.x + v.y * v.y + v.z * v.z < SETTLE.speed * SETTLE.speed;
         state.still = still ? state.still + dt : 0;
         if (state.still + dt / 2 < SETTLE.seconds) return drive;
         driven.take();

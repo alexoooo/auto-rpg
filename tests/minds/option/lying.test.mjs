@@ -20,7 +20,7 @@ test("lying retains an opportunity cost against a foe with no modelled hand atta
   const spec = modelSpec("skeleton"), foe = modelSpec("reptile"), reading = new Perceiver(new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }));
   const at = (down, away) => reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(),
     focus: { spec: foe, centre: new Vector3(0, 0.3, away), velocity: new Vector3(), segments: new Map(), down: false, time: 0 },
-    sight: { view: { down, ground: down ? { position: "back" } : null, head: new Vector3(0, down ? 0.2 : 1.7, 0), balance: { centre: new Vector3(), velocity: new Vector3() },
+    sight: { view: { down, ground: down ? { position: "back" } : null, head: new Vector3(0, down ? 0.2 : 1.7, 0), legs: { centre: new Vector3(), velocity: new Vector3() },
       senses: { life: 1 }, time: 0.15 }, report: { legs: {}, ledger: [], actions: [] } } });
   const lying = at(true, 1), lies = (seconds) => brace(null, CLINCHED).model(lying, 0, { until: seconds }).taken;
   assert.equal(lying.posture, "back", "the fixture lies on its back");

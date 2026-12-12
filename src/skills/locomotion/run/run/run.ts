@@ -195,7 +195,7 @@ export function runMotion(
     gait: () => travelStride });
   /** Whether the ground bore the foot on `side` in the last step (`FootReading.touching`). */
   const ends = { left: footOn(body.built.spec, "left"), right: footOn(body.built.spec, "right") };
-  const touching = (view: BodyView, side: Side): boolean => view.balance.ends[ends[side]]!.touching;
+  const touching = (view: BodyView, side: Side): boolean => view.legs.ends[ends[side]]!.touching;
   const memory: RunMemory = { running: false, swinging: null, bearing: null, capped: 0, faced: 0, facing: 0, ran: 0, landed: "left",
     heading: 0, spin: 0, face: 0, pace: 0,
     assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET } };
@@ -210,7 +210,7 @@ export function runMotion(
     memory.bearing = null;
     memory.capped = 0;
     memory.faced = 0;
-    memory.facing = view.balance.facing;
+    memory.facing = view.legs.facing;
     memory.pace = 0;
     legs.resume(view, heading);
   };
@@ -226,7 +226,7 @@ export function runMotion(
   };
   /** The run's heading this step: toward the way asked, at the turn the run takes at the pace it goes (`RunSettings.turn`). */
   const turnToward = (view: BodyView, toward: number, dt: number): void => {
-    const v = view.balance.velocity;
+    const v = view.legs.velocity;
     const going = Math.max(memory.pace, Math.sqrt(v.x * v.x + v.z * v.z));
     const turn = wrap(toward - memory.heading);
     const turning = wrap(toward - memory.face) / dt;

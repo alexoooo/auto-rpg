@@ -1,4 +1,5 @@
 import type { BalanceReading } from "./balance/goal.ts";
+import type { LegsState } from "./legs-state.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
 import type { ContactIdentity } from "../core/bodies/contact-identity.ts";
 import type { Quaternion, Vector3 } from "../core/math/vector.ts";
@@ -176,7 +177,12 @@ export interface BodyView {
    * where a strike's reach is measured from (`placedReach`, `src/skills/reach/arm-reach.ts`).
    */
   readonly head: Vector3;
-  /** The centre of mass, the balance's support, and what the balance last asked (`BalanceReading`). */
+  /** What the legs publish of how the body stands and steps (`LegsState`): all a skill, a mind or a measure reads of them. */
+  readonly legs: LegsState;
+  /**
+   * Balance's own reading (`BalanceReading`), the same as `legs` and more: read only by balance, its walk
+   * (`balanceWalk`) and the tools that measure balance (the lab, research and the hub); every other reader reads `legs`.
+   */
   readonly balance: BalanceReading;
   /** What the motor did not carry out of the last step's command (`MotorUnmet`). */
   readonly unmet: MotorUnmet;

@@ -50,6 +50,6 @@ export function pawReading(built: ReadBody): PawReading {
 }
 
 /** The paw view (`PawView`) of a body seen through `view`, its paws read by `pawReader`. */
-export function pawView(built: ReadBody, view: Pick<BodyView, "balance" | "down">): PawView {
-  return { ...pawReading(built), get yaw() { return view.balance.facing; }, get down() { return view.down; } };
+export function pawView(built: ReadBody, view: Pick<BodyView, "legs" | "down">): PawView {
+  return { ...pawReading(built), get yaw() { return view.legs.facing; }, get down() { return view.down; } };
 }

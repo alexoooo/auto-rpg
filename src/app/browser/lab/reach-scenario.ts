@@ -87,7 +87,7 @@ export function reachScenario(scene: Scene): LabScenario {
       }
       let reached: number | null = null;
       const history = recordHistory(body.built, puppet, world, HISTORY_SECONDS, (): ReachMoment => {
-        const balance = body.commanded.view.balance;
+        const balance = body.commanded.view.legs;
         const centre = balance.centre;
         if (place && reached === null && hypot(place.x - centre.x, place.z - centre.z) <= place.within) reached = world.time;
         return { time: world.time, doing: mind.report.engagement?.phase ?? "—", down: body.down, centre: [centre.x, centre.z],

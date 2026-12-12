@@ -77,14 +77,14 @@ interface Swaying {
 function endsAlong(view: BodyView, heading: number) {
   const fx = sin(heading);
   const fz = cos(heading);
-  return Object.entries(view.balance.ends)
+  return Object.entries(view.legs.ends)
     .map(([name, end]) => ({ name: name as BearingEnd, middle: end.middle, along: end.middle.x * fx + end.middle.z * fz }))
     .sort((a, b) => b.along - a.along);
 }
 
 /** Whether the balance stands on both feet, taking no step. */
 const squared = (view: BodyView): boolean => {
-  const s = view.balance;
+  const s = view.legs;
   return s.phase === "stand" && !s.own && Object.values(s.ends).every((end) => end.touching);
 };
 
@@ -102,9 +102,9 @@ const stepping = (step: FootStep): LegsGoal => ({
  * so a catch begun before the step lifts is not taken for it.
  */
 function stepOver(step: FootStep, view: BodyView, dt: number): boolean {
-  if (view.balance.phase === "swing" && (view.balance.own?.foot ?? step.foot) === step.foot) step.lifted = true;
+  if (view.legs.phase === "swing" && (view.legs.own?.foot ?? step.foot) === step.foot) step.lifted = true;
   step.seconds += dt;
-  return step.lifted && view.balance.phase === "stand" || step.seconds > STEP.most;
+  return step.lifted && view.legs.phase === "stand" || step.seconds > STEP.most;
 }
 
 /**
@@ -114,14 +114,14 @@ function stepOver(step: FootStep, view: BodyView, dt: number): boolean {
  * going back already asked less far.
  */
 function swayedTo(view: BodyView, rear: readonly [number, number], g: number): readonly [number, number] {
-  const s = view.balance;
+  const s = view.legs;
   const w = pendulumRate(g, s.centre.y - s.support.y);
   return [rear[0] - s.velocity.x / w, rear[1] - s.velocity.z / w];
 }
 
 /** Where each sole's middle stands now, world (x, z), m, by its end: a footing that steps no foot. */
 const footingNow = (view: BodyView): Record<BearingEnd, readonly [number, number]> =>
-  Object.fromEntries(Object.entries(view.balance.ends).map(([name, end]) => [name, [end.middle.x, end.middle.z]])) as
+  Object.fromEntries(Object.entries(view.legs.ends).map(([name, end]) => [name, [end.middle.x, end.middle.z]])) as
     Record<BearingEnd, readonly [number, number]>;
 
 /**
@@ -161,7 +161,7 @@ function backStep(making: ExecutorMaking, _config: BackStepConfig): Executor {
     const h = around.heading;
     const fx = sin(h);
     const fz = cos(h);
-    if (!live.step && (view.balance.velocity.x * fx + view.balance.velocity.z * fz < STEP.coming || !squared(view))) {
+    if (!live.step && (view.legs.velocity.x * fx + view.legs.velocity.z * fz < STEP.coming || !squared(view))) {
       live.waited += dt;
       if (live.waited < STEP.most) {
         const centre = [live.from![0] + SWAY.stepIn * fx, live.from![1] + SWAY.stepIn * fz] as const;
@@ -196,7 +196,7 @@ function backStep(making: ExecutorMaking, _config: BackStepConfig): Executor {
       live.phase = "commit";
       const rear = endsAlong(view, around.heading).at(-1)!.middle;
       live.aim = [rear.x, rear.z];
-      live.from = [view.balance.centre.x, view.balance.centre.z];
+      live.from = [view.legs.centre.x, view.legs.centre.z];
     }
     if (live.armed) return { walk: null, carriage };
     if (live.seconds >= SWAY.out + SWAY.back) {

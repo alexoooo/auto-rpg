@@ -238,7 +238,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   const onFeet = (): boolean => {
     if (upright.clearance(footSegments) <= DOWN) return false;
     readSupport(feet, feet, soles);
-    const c = view.balance.centre;
+    const c = view.legs.centre;
     const [x, z] = withinSupport(feet, c.x, c.z, 0);
     return x === c.x && z === c.z;
   };
@@ -384,7 +384,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
       }
       if (pace) {
         // The way on from the posture it began in, while the balls are down and the body slow.
-        const v = view.balance.velocity;
+        const v = view.legs.velocity;
         let down = v.x * v.x + v.y * v.y + v.z * v.z < pace.slow * pace.slow;
         for (let k = 0; k < feet.length; k++) if (work.heights[k]! >= pace.lift) down = false;
         if (down) state.along = Math.min(1, state.along + pace.rate * dt);
@@ -430,7 +430,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   /** Whether the readings `until` names hold for pose `stage`, its balls read this step. */
   const endsAt = (stage: PoseStage, until: Until): boolean => {
     if (until.balls !== undefined) for (let k = 0; k < feet.length; k++) if (work.heights[k]! >= until.balls) return false;
-    const v = view.balance.velocity;
+    const v = view.legs.velocity;
     if (until.slow !== undefined && v.x * v.x + v.y * v.y + v.z * v.z >= until.slow * until.slow) return false;
     if (until.along !== undefined && state.along < until.along) return false;
     for (const { index, angle } of pastOf.get(stage) ?? []) if (muscles.angle(index) < angle) return false;
@@ -461,8 +461,8 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     // The limbs: those the stage names bear where they are once they are down, and are the
     // servo's until then; the place is the middle of where the body is held over those that
     // bear, by their shares, and with none down, where the centre of mass is.
-    const c = view.balance.centre;
-    const v = view.balance.velocity;
+    const c = view.legs.centre;
+    const v = view.legs.velocity;
     made.read({ ground, overProp: stage.overProp, toes, centre: c });
     const bearing = { goal: goals, rate: n, ground, transfer: !keeps, dt };
     place.setAll(0);
@@ -579,7 +579,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
           return;
         case "settle": {
           slack(control);
-          const v = view.balance.velocity;
+          const v = view.legs.velocity;
           state.still = v.x * v.x + v.y * v.y + v.z * v.z < settleSpeed * settleSpeed ? state.still + dt : 0;
           if (state.still + dt / 2 < settleSeconds) return;
           state.lie = lieOf(root, belly, lying);

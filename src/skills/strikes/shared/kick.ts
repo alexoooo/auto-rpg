@@ -395,7 +395,7 @@ export function frontKickExecutor(
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
-      const sole = view.balance.ends[nameOf(side)]!.middle.y;
+      const sole = view.legs.ends[nameOf(side)]!.middle.y;
       // The leg's reach, or, where at the target's height it reaches less far along the ground
       // (from the hip) than the window's far edge, what puts that edge there: the window's shares
       // are of it.
@@ -426,8 +426,8 @@ export function frontKickExecutor(
       // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
       // balance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
       // to go across onto it than from the middle of the body's own balance.
-      const standing = view.balance.ends[nameOf(otherSide(foot))]!.middle;
-      const centre = view.balance.centre;
+      const standing = view.legs.ends[nameOf(otherSide(foot))]!.middle;
+      const centre = view.legs.centre;
       const rx = cos(heading);
       const rz = -sin(heading);
       const across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
@@ -459,7 +459,7 @@ export function frontKickExecutor(
       const live = state.live;
       if (!live) return [];
       // The feet read where they stand now: the standing sole's outline the centre is held over moves as the body does.
-      support.read(view.balance.centre, view.balance.velocity, dt);
+      support.read(view.legs.centre, view.legs.velocity, dt);
       readSupport(feet, feet, middle);
       if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
       const request = continued.find((one) => one.id === live.request.id);
@@ -473,10 +473,10 @@ export function frontKickExecutor(
       live.step = dt;
       const foot = live.foot;
       const other = otherSide(foot);
-      const centre = view.balance.centre;
+      const centre = view.legs.centre;
       // The place the transfer waits to have over the standing sole: the centre, led toward its capture point by `capture`.
       const standing = feet.find((one) => one.side === other)!;
-      const velocity = view.balance.velocity;
+      const velocity = view.legs.velocity;
       const rate = pendulumRate(-body.built.physics.gravity[1], centre.y - standing.middle.y);
       const lead = tuning.capture / rate;
       const px = centre.x + velocity.x * lead;
@@ -495,8 +495,8 @@ export function frontKickExecutor(
           // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s; the transfer
           // then reads the standing sole where it landed.
           const step = live.gather!;
-          if (view.balance.phase === "swing" && (view.balance.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
-          if (step.lifted && view.balance.phase === "stand" || live.time >= GATHER.most) {
+          if (view.legs.phase === "swing" && (view.legs.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
+          if (step.lifted && view.legs.phase === "stand" || live.time >= GATHER.most) {
             live.bearing = footing(view, other);
             stage("transfer");
           }
@@ -529,7 +529,7 @@ export function frontKickExecutor(
           if (live.time >= path.retractSeconds) stage("set");
           break;
         case "set": {
-          live.held = view.balance.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
+          live.held = view.legs.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
           if (live.held >= tuning.hold) {
             live.phase = "release";
             stage("recenter");

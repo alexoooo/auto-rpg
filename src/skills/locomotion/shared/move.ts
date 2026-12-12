@@ -21,7 +21,7 @@ function within(walk: readonly [number, number] | null, envelope: WalkEnvelope |
 /** Whether `envelope` holds the body's ground speed, read in the frame of `heading`: true where it states no limits. */
 function holds(envelope: WalkEnvelope | null | undefined, view: BodyView, heading: number): boolean {
   if (!envelope) return true;
-  const v = view.balance.velocity;
+  const v = view.legs.velocity;
   const forward = v.x * sin(heading) + v.z * cos(heading);
   const right = v.x * cos(heading) - v.z * sin(heading);
   return hypot(forward, right) <= envelopePace(envelope, forward, right);
@@ -54,7 +54,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
   const now = (): Locomotion => gaits[memory.gait]!.legs;
   /** Whether the gait now is the one wanted, changing to it between steps if not: false while a gait that drives the legs has them. */
   const choose = (view: BodyView, named?: GaitName): boolean => {
-    const s = view.balance;
+    const s = view.legs;
     const wants = memory.wants = wanted(named);
     if (!memory.chosen) {
       memory.chosen = true;

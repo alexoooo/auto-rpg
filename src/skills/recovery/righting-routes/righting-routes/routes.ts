@@ -130,7 +130,7 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, _clock: Clock, fi
     state.elapsed = 0;
     state.sequence++;
     motor.reset();
-    state.yaw = view.balance.facing;
+    state.yaw = view.legs.facing;
     heading.set(0, sin(state.yaw / 2), 0, cos(state.yaw / 2)).multiplyToRef(root.rest, turn);
     state.rotation.splice(0, 4, turn.x, turn.y, turn.z, turn.w);
     state.centre[0] = feet.reduce((sum, foot) => sum + foot.at.x / names.length, 0);

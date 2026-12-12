@@ -57,7 +57,7 @@ interface Sensing {
   readonly spec: BodySpec;
   readonly senses: BodyView["senses"];
   readonly head: Vector3;
-  readonly view: Pick<BodyView, "segments" | "balance"> | null;
+  readonly view: Pick<BodyView, "segments" | "legs"> | null;
   readonly at: { readonly x: number; readonly y: number; readonly z: number };
   readonly going: { readonly x: number; readonly z: number };
 }
@@ -71,7 +71,7 @@ interface Sensing {
  */
 export function sensedFoe(body: Sensing, foe: string): { readonly phase: string; readonly at: StrikeReading["foeAt"] } {
   const { spec, senses, head, view, at, going: own } = body;
-  const phase = sensedPhase({ senses, head, balance: { centre: SENSING.set(at.x, at.y, at.z) } }, foe);
+  const phase = sensedPhase({ senses, head, legs: { centre: SENSING.set(at.x, at.y, at.z) } }, foe);
   const other = senses.others.find((one) => one.id === foe);
   if (!other) return { phase, at: null };
   const dx = other.centre.x - at.x;
@@ -884,7 +884,7 @@ class StrikerSenses {
       && covers(one.region, { kind: "mark", mark: asking.mark }) && (asking.skill === undefined || one.skill === asking.skill));
     const ready = entry?.readiness;
     if (!((ready?.kind === "ready" || ready?.kind === "position") && ready.window)) return { window: null, height: null };
-    const centre = view.balance.centre;
+    const centre = view.legs.centre;
     const window = placeInWindow(ready.window, centre.x, centre.z, skills.report.legs.heading);
     return { window, height: windowHeight(ready.window, view) };
   }

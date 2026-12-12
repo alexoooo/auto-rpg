@@ -196,7 +196,7 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
     const other = view && subject.senses().others.find((one) => one.id === attacker.id);
     const heading = subject.minded.skills?.report.legs?.heading;
     if (!view || !other || heading === undefined) return null;
-    const own = [view.balance.centre.x, view.balance.centre.z] as const;
+    const own = [view.legs.centre.x, view.legs.centre.z] as const;
     return { own, foe: [other.centre.x, other.centre.z], heading, line: atan2(other.centre.x - own[0], other.centre.z - own[1]) };
   };
   /** How the subject faces the attacker from `from` to now (`Facing`). */
@@ -220,8 +220,8 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
       senses: subject.senses(),
       head: head.centre,
       view,
-      at: view.balance.centre,
-      going: view.balance.velocity,
+      at: view.legs.centre,
+      going: view.legs.velocity,
     }, attacker.id);
     return foe.at ? { phase: foe.phase, foeAt: foe.at } : null;
   };

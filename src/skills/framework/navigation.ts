@@ -32,7 +32,7 @@ type Turn = Point & { readonly w: number };
 export interface NavigationSight {
   readonly view: {
     readonly time: number;
-    readonly balance: {
+    readonly legs: {
       readonly centre: Point;
       readonly velocity: { readonly x: number; readonly z: number };
       readonly support?: { readonly y: number };

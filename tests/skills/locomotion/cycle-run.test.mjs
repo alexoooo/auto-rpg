@@ -26,7 +26,7 @@ test("run cadence scales clip feedforward with the reference phase", async () =>
     const body = host.commanded, channel = body.muscles.channel("knee.right flexion"), angle = body.muscles.angle(channel), dt = 1 / stand.world.hz;
     const balance = { ...body.view.balance, velocity: new Vector3(0, 0, 4),
       ends: Object.fromEntries(Object.entries(body.view.balance.ends).map(([name, end]) => [name, { ...end, touching: false }])) };
-    const view = Object.create(body.view, { balance: { value: balance } });
+    const view = Object.create(body.view, { legs: { value: balance }, balance: { value: balance } });
     const read = (cadence, phase, settle) => {
       const tuning = { ...RUN_CYCLE, wait: 0, settle };
       const cycle = runCycle(body, tuning, legOf(spec), 1, tuning, { steer: () => ({

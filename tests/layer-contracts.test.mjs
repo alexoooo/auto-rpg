@@ -207,7 +207,7 @@ test("walk pricing refuses zero pace and bounds tiny-pace pressure sampling", ()
   const pressure = { peak: 0, latency: 0, priced: "none", dealt: () => 0, edge: () => 0, atCarriage() { return this; }, cached() { return this; } };
   const at = { where: { x: 0, z: 0, face: 0 }, apart: 1, range: 1, grace: 0,
     focus: { centre: new Vector3(1, 0, 0), velocity: new Vector3(), segments: new Map(), spec },
-    orders: { pace: 0, face: null }, predictions: { pressure, danger: { life: 0 }, turns: 0, steps: () => ({ x: 0, z: 0 }) }, sight: { legs: { envelope: null, limitsOf: () => null }, report: { legs: { heading: 0 } }, view: { balance: { centre: new Vector3() } } } };
+    orders: { pace: 0, face: null }, predictions: { pressure, danger: { life: 0 }, turns: 0, steps: () => ({ x: 0, z: 0 }) }, sight: { legs: { envelope: null, limitsOf: () => null }, report: { legs: { heading: 0 } }, view: { legs: { centre: new Vector3() } } } };
   const spot = { x: 0, z: 1, face: 0 }, walk = walker(spec, "speed", null);
   assert.equal(walkTerms(at, spot, gait, walk, CLINCHED), null);
   at.orders.pace = 1e-12;
@@ -252,7 +252,7 @@ function assertClearRoute(route, from, spec, solids) {
 test("a changed destination retains a planned route while locomotion is unavailable", () => {
   const navigation = VISIBILITY_NAVIGATION.make(modelSpec("man"), VISIBILITY_NAVIGATION.defaults),
     solids = [{ name: "wall", kind: "box", centre: [0, 1, 3], size: [2, 2, 2] }],
-    sight = { view: { time: 0, balance: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+    sight = { view: { time: 0, legs: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
       senses: { side: "party", others: [], solids } }, report: { legs: { heading: 0 } } },
     request = x => ({ kind: "place", points: [{ x, z: 6 }], near: .1 });
   navigation.step({ sight, request: request(0), gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
@@ -280,7 +280,7 @@ test("a combat approach stays routed until the target is unobstructed", () => {
   assert.equal(ground.passes(from, target.at, 0), false, "the sarcophagus must separate the bodies within melee range");
   assert.equal(releaseCombatApproach(orders, from, target, ground), orders, "an obstructed approach must stay ordered");
   const navigation = VISIBILITY_NAVIGATION.make(modelSpec("skeleton"), VISIBILITY_NAVIGATION.defaults);
-  const sight = { view: { time: 0, balance: { centre: new Vector3(from.x, 1, from.z), velocity: new Vector3(), support: new Vector3() },
+  const sight = { view: { time: 0, legs: { centre: new Vector3(from.x, 1, from.z), velocity: new Vector3(), support: new Vector3() },
     senses: { side: "enemy", solids, others: [{ id: target.id, side: "party", spec: modelSpec("man"),
       centre: new Vector3(target.at.x, 1, target.at.z), velocity: new Vector3(), out: false, down: false, segments: new Map() }] } },
     report: { legs: { heading: 0 } } };
@@ -301,7 +301,7 @@ test("a combat approach stays routed until the target is unobstructed", () => {
 test("a moved destination retries an unreachable route within the tracking distance", () => {
   const navigation = VISIBILITY_NAVIGATION.make(modelSpec("man"), VISIBILITY_NAVIGATION.defaults);
   const solids = [{ name: "wall", kind: "box", centre: [0, 1, 3], size: [2, 2, 2] }];
-  const sight = { view: { time: 0, balance: { centre: new Vector3(0, 1, 0), velocity: new Vector3() },
+  const sight = { view: { time: 0, legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3() },
     senses: { side: "party", others: [], solids } }, report: { legs: { heading: 0 } } };
   const request = z => ({ kind: "place", points: [{ x: 0, z }], near: .04 });
   navigation.step({ sight, request: request(1.8), gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });

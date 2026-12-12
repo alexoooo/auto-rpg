@@ -499,7 +499,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     model(at) {
       if (!at.focus || !standing(at)) return null;
       const where = at.where;
-      const centre = at.sight.view.balance.centre;
+      const centre = at.sight.view.legs.centre;
       if (where.x === centre.x && where.z === centre.z) return readinessAt(at).kind === "ready" ? priceOf(at, placeOf(at)) : null;
       const site = atSite(at);
       if (site) return priceOf(at, site.place);

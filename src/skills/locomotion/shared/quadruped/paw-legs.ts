@@ -104,8 +104,8 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
   /** The orders `goal` asks of a gait, `view` as it stands: its walk a share of that gait's travel, world, its facing and its height. */
   const ordersOf = (goal: LegsAsked, view: BodyView, speed: number): TravelOrders => {
     const walk = goal.walk;
-    const s = sin(view.balance.facing);
-    const c = cos(view.balance.facing);
+    const s = sin(view.legs.facing);
+    const c = cos(view.legs.facing);
     return { move: walk ? { x: (walk[0] * s + walk[1] * c) / speed, z: (walk[0] * c - walk[1] * s) / speed } : null,
       face: { x: sin(goal.face), z: cos(goal.face) }, height: goal.height === undefined ? null : goal.height / supportHeight(view) };
   };
@@ -203,7 +203,7 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     state,
     supports: Object.freeze(pawsOf(built.spec).map(paw => paw.name)),
     lower: 0,
-    get heading() { return view.balance.facing; },
+    get heading() { return view.legs.facing; },
     get stops() { return stops[state.kind]!; },
     get pace() { return state.pace; },
     get placed() { return !state.reacquire && gaits[state.kind]!.state.phase === "settle"; },

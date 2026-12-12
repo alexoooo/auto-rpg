@@ -608,7 +608,7 @@ export class StraightTechnique {
     const hips = this.settings.hips;
     // The head from the centre of mass, across and forward of the way the legs head, and up from the pelvis.
     const r = view.root;
-    const centre = view.balance.centre;
+    const centre = view.legs.centre;
     const h = heading ?? this.facingOf(r);
     const c = cos(h);
     const sn = sin(h);
@@ -824,7 +824,7 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
       const turn = phase === "commit" ? legsAsks(technique.steeredChannels[hand], motion.learner.outputs, motion.face, sense, shift) : 0;
       // The hips turned from the legs' heading, and the weight moved from the middle of the soles the balance stands on.
       const steer = phase === "commit" ? sense * settings.hips + turn : 0;
-      const support = view.balance.support;
+      const support = view.legs.support;
       // A walk under way kept where the steer keeps it (`keepsWalk`), else stood, and halted where the steer or `halts` says.
       const keeps = phase === "commit" ? keepsWalk(technique.steeredChannels[hand], motion.learner.outputs) : null;
       return {

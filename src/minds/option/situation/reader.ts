@@ -172,7 +172,7 @@ export function situationReader(reading: Reading): SituationReader {
     others(): readonly Situation[] {
       if (!last || considers < 1) return NONE;
       const { sight, orders } = last;
-      const centre = sight.view.balance.centre;
+      const centre = sight.view.legs.centre;
       let foes = sight.view.senses.others.filter((other) => other !== lastFocus && candidate(sight, orders, other));
       if (!foes.length) return NONE;
       if (foes.length > considers) {

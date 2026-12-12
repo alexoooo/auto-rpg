@@ -97,7 +97,7 @@ test("a rigid carrier of an item can be observed without an effector actuator", 
   const stand = await coreStand(spec, { gravity: false });
   try {
     const segments = Object.fromEntries([...stand.built.segments].map(([name, segment]) => [name, segment.pose]));
-    const radius = carriedClearance(spec)({ segments, balance: { centre: { x: 0, z: 0 } } });
+    const radius = carriedClearance(spec)({ segments, legs: { centre: { x: 0, z: 0 } } });
     assert.ok(Number.isFinite(radius) && radius > 0);
   } finally { stand.dispose(); }
 });
@@ -327,9 +327,9 @@ test("a low quadruped clears its supporting arena floor while retaining real par
     assert.equal(clear.exit(view), null);
     assert.deepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0]);
     view.senses.solids = [ground, wall];
-    view.balance = { ...view.balance, centre: new Vector3(wall.centre[0], y, wall.centre[2]) };
+    view.legs = { ...view.legs, centre: new Vector3(wall.centre[0], y, wall.centre[2]) };
     assert.notEqual(clear.exit(view), null, "a real vertical obstacle still requires an exit");
-    view.balance = { ...view.balance, centre: new Vector3(wall.centre[0], y, wall.centre[2] - wall.size[2] / 2 - bodyClearance(spec) - .1) };
+    view.legs = { ...view.legs, centre: new Vector3(wall.centre[0], y, wall.centre[2] - wall.size[2] / 2 - bodyClearance(spec) - .1) };
     assert.notDeepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0], "the walk into the parapet is still blocked or steered");
   } finally { body.dispose(); stand.dispose(); }
 });

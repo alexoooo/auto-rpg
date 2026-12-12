@@ -108,7 +108,7 @@ test("selected navigation choices keep separate routes and restore the active pl
   const enabled = parts.of("locomotion", given.legs).gaits(given.legs, spec, parts).filter(gait => parts.any(gait.legs).fits(spec, gait.legs, parts) === null);
   assert.ok(enabled.length > 1, "the fixture holds more than one gait");
   assert.equal(options.length, configs.length * enabled.length, "each enabled planner is paired with each enabled gait");
-  const sight = { view: { time: 0, balance: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+  const sight = { view: { time: 0, legs: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
     senses: { side: "party", others: [], solids: [] } }, report: { legs: { heading: 0 } } };
   const gait = { envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }, request = x => ({ kind: "place", points: [{ x, z: 6 }], near: .1 });
   let saved, expected;

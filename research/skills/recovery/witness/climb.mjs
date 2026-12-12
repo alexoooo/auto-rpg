@@ -50,7 +50,7 @@ export function crouchRegain(own, view, variant = {}) {
     const [x, z] = withinSupport(feet, r.centre.x, r.centre.z);
     return x === r.centre.x && z === r.centre.z;
   };
-  const resume = () => { motor.balance.read(); legs.resume({ ...view, born: Math.min(view.born, control.t0 ?? view.born), balance: motor.balance.reading }); };
+  const resume = () => { motor.balance.read(); legs.resume({ ...view, born: Math.min(view.born, control.t0 ?? view.born), legs: motor.balance.reading, balance: motor.balance.reading }); };
   return { control, state: { motor: motor.state, legs: legs.state, control },
     step(output, dt) {
       if (control.t0 === null) { control.t0 = view.time; control.from = channels.map((_, i) => own.muscles.angle(i)); resume(); }
@@ -59,7 +59,7 @@ export function crouchRegain(own, view, variant = {}) {
       const r = motor.balance.reading, h = legs.heading, fx = Math.sin(h), fz = Math.cos(h);
       control.mid ??= [r.support.x, r.support.z];
       if (variant.ease) control.posture = blend(smooth(Math.min(1, t / variant.ease)));
-      let goal = balanceOf(legs.goal({ ...view, born: Math.min(view.born, control.t0 ?? view.born), balance: r }, { walk: null, face: h }, dt));
+      let goal = balanceOf(legs.goal({ ...view, born: Math.min(view.born, control.t0 ?? view.born), legs: r, balance: r }, { walk: null, face: h }, dt));
       if (goal && variant.ahead && t < variant.ahead.T)
         goal = { ...goal, centre: [control.mid[0] + variant.ahead.d * fx, control.mid[1] + variant.ahead.d * fz] };
       if (goal && variant.fold) {
@@ -144,7 +144,7 @@ export function crouchRegain(own, view, variant = {}) {
           control.posture = pose; goal = null;
         } else if (!control.climbed) {
           control.climbed = true; control.posture = fitted.posture; resume(); motor.balance.read();
-          goal = balanceOf(legs.goal({ ...view, balance: motor.balance.reading }, { walk: null, face: legs.heading }, dt));
+          goal = balanceOf(legs.goal({ ...view, legs: motor.balance.reading, balance: motor.balance.reading }, { walk: null, face: legs.heading }, dt));
         }
       }
       control.lead = (r.centre.x - r.support.x) * fx + (r.centre.z - r.support.z) * fz; control.steps = r.recoveries + r.strides;

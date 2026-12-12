@@ -19,8 +19,8 @@ const SHIFTING_PACE = 0.25;
 
 /** Whether the body stands quiet enough to begin a stroke: standing, or shifting its weight no faster than `SHIFTING_PACE`. */
 export const quietToStrike = (view: BodyView): boolean =>
-  view.balance.phase === "stand"
-  || view.balance.phase === "shift" && hypot(view.balance.velocity.x, view.balance.velocity.z) < SHIFTING_PACE;
+  view.legs.phase === "stand"
+  || view.legs.phase === "shift" && hypot(view.legs.velocity.x, view.legs.velocity.z) < SHIFTING_PACE;
 
 /**
  * Where a strike is thrown from (`strikeWindow`): its stand-off and how far past it, to either side
@@ -103,8 +103,8 @@ export function clearAhead(
  * ready within it, and quiet where `poised`; else the window to walk to.
  */
 export function strikeWindow(view: BodyView, at: readonly [number, number, number], heading: number, stand: StrikeStand): Readiness {
-  const dx = view.head.x - view.balance.centre.x;
-  const dz = view.head.z - view.balance.centre.z;
+  const dx = view.head.x - view.legs.centre.x;
+  const dz = view.head.z - view.legs.centre.z;
   const ahead = dx * sin(heading) + dz * cos(heading);
   const across = dx * cos(heading) - dz * sin(heading) + stand.across;
   // Entry permits the configured approach speed and a modest bearing error before settling.

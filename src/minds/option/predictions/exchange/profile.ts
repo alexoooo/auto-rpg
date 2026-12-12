@@ -175,11 +175,11 @@ export class ProfileExchange implements ExchangePredictor {
    */
   private coming(seen: Seen, blow: NonNullable<Seen["blow"]>): Coming {
     const { spec, sight } = seen;
-    const centre = sight.view.balance.centre;
+    const centre = sight.view.legs.centre;
     const foe = blow.foe;
     const range = hypot(foe.centre.x - centre.x, foe.centre.z - centre.z);
     const phase = ownPhase(seen);
-    const own = sight.view.balance.velocity;
+    const own = sight.view.legs.velocity;
     const velocity = startVelocity(
       { x: foe.centre.x - centre.x, z: foe.centre.z - centre.z },
       { x: own.x - foe.velocity.x, z: own.z - foe.velocity.z },

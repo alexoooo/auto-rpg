@@ -403,7 +403,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const brakeRunner = armSwing(spec, braking.arms);
   const feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
   /** Whether the ground bore the foot on `side` in the last step (`FootReading.touching`). */
-  const touching = (view: BodyView, side: Side): boolean => view.balance.ends[feet[side]]!.touching;
+  const touching = (view: BodyView, side: Side): boolean => view.legs.ends[feet[side]]!.touching;
   const own = (side: Side): number => {
     const x = side === "left" ? memory.phase : memory.phase - 0.5;
     return x - Math.floor(x);
@@ -437,7 +437,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     state: memory,
     get pace() { return memory.pace; },
     begin(view, heading, landed) {
-      const s = view.balance;
+      const s = view.legs;
       const fx = sin(heading);
       const fz = cos(heading);
       memory.phase = landed === "left" ? 0 : 0.5;
@@ -457,7 +457,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       for (const side of SIDES) memory.found[side] = false;
     },
     drive(view, dt, heading, asked) {
-      const s = view.balance;
+      const s = view.legs;
       const c = s.centre;
       const v = s.velocity;
       const fx = sin(heading);

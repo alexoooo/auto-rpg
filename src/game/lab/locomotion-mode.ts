@@ -192,8 +192,8 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
   return {
     state,
     decide({ view, report, legs: { envelope } }, dt): Intent {
-      const c = view.balance.centre;
-      const v = view.balance.velocity;
+      const c = view.legs.centre;
+      const v = view.legs.velocity;
       const fastest = Math.min(top ?? fastestOf(envelope, facing), most ?? Infinity);
       if (view.time > 0) {
         state.setOff ??= view.time;
@@ -306,8 +306,8 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
     state,
     decide({ view, report, legs: { envelope } }): Intent {
       if (view.time <= 0) return stand();
-      const c = view.balance.centre;
-      const v = view.balance.velocity;
+      const c = view.legs.centre;
+      const v = view.legs.velocity;
       const dt = state.last === null ? 0 : view.time - state.last;
       state.last = view.time;
       if (state.standUntil !== null) {
@@ -403,7 +403,7 @@ export function startLocomotion(
   if (isRefused(blowing)) return blowing;
   const meter = startGaitMeter(body.built, world);
   const frame = (): LocomotionFrame => {
-    const s = body.commanded.view.balance;
+    const s = body.commanded.view.legs;
     const time = body.commanded.view.time;
     return {
       ...script.frame(time, s.centre.x, s.centre.z),

@@ -117,7 +117,7 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: Arrivals | n
     facing(now: Situation): number {
       const { focus, sight } = now;
       return focus
-        ? atan2(focus.centre.x - sight.view.balance.centre.x, focus.centre.z - sight.view.balance.centre.z)
+        ? atan2(focus.centre.x - sight.view.legs.centre.x, focus.centre.z - sight.view.legs.centre.z)
         : sight.report.legs.heading;
     },
     kept<A extends Walk>(now: Situation, asked: A, exempt: string | null = null): A {

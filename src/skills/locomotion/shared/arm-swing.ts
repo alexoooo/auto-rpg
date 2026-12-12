@@ -25,7 +25,7 @@ type ArmSwing = (view: BodyView, heading: number) => Pose;
 export function armSwing(spec: BodySpec, gain: number): ArmSwing {
   const feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
   return (view, heading) => {
-    const s = view.balance;
+    const s = view.legs;
     const fx = sin(heading);
     const fz = cos(heading);
     const lead = (side: Side): number => {

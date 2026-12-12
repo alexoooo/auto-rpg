@@ -47,18 +47,18 @@ export function carriageNumbers(
  */
 export const ownCarriage = (
   spec: BodySpec,
-  view: Pick<BodyView, "segments" | "balance">,
+  view: Pick<BodyView, "segments" | "legs">,
   toward: { readonly x: number; readonly z: number },
 ): CarriageNumbers | null =>
-  carriageNumbers(spec, view.balance.centre, (segment) => view.segments?.[segment]?.position, toward);
+  carriageNumbers(spec, view.legs.centre, (segment) => view.segments?.[segment]?.position, toward);
 
 /**
  * **How a body of `spec` and `other` stand toward each other** (`Carriages`): its own from its view
  * (`ownCarriage`), the other's as sensed (`sensedCarriage`), each absent where not read.
  */
-export function carriagesOf(spec: BodySpec, view: Pick<BodyView, "segments" | "balance">, other: BodySense): Carriages {
+export function carriagesOf(spec: BodySpec, view: Pick<BodyView, "segments" | "legs">, other: BodySense): Carriages {
   const own = ownCarriage(spec, view, other.centre);
-  const target = sensedCarriage(other, view.balance.centre);
+  const target = sensedCarriage(other, view.legs.centre);
   return own && target ? { own, target } : own ? { own } : target ? { target } : {};
 }
 

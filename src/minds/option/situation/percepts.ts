@@ -1,4 +1,4 @@
-import type { BalanceReading } from "../../../control/balance/goal.ts";
+import type { LegsState } from "../../../control/legs-state.ts";
 import { atan2, hypot } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
@@ -44,7 +44,7 @@ const heads = ({ focus, sight }: Seen) => ({
 });
 
 /** The feet of `ends` the ground bears. */
-const bearingOf = (ends: BalanceReading["ends"]): Bearing => Object.keys(ends).filter((end) => ends[end]!.touching);
+const bearingOf = (ends: LegsState["ends"]): Bearing => Object.keys(ends).filter((end) => ends[end]!.touching);
 
 /** The way `body`'s `marks.base` faces across the ground, as a vector (its +z); null where it is not sensed. */
 function aheadOf(body: BodySense): { readonly x: number; readonly z: number } | null {
@@ -95,13 +95,13 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
   ground: { read: ({ risen, sight }) => risen.state.rising ? sight.view.ground : null },
   tumbled: { read: (seen) => seen.risen.state.tumbled },
   regained: { read: (seen) => seen.risen.state.regained },
-  where: { read: ({ sight }) => ({ x: sight.view.balance.centre.x, z: sight.view.balance.centre.z, face: sight.report.legs.heading }) },
+  where: { read: ({ sight }) => ({ x: sight.view.legs.centre.x, z: sight.view.legs.centre.z, face: sight.report.legs.heading }) },
   reached: { read: (seen) => seen.reach },
   orders: { read: (seen) => seen.orders, cue: ordersAsked },
   focus: { read: (seen) => seen.focus, cue: (focus) => focus?.id ?? null },
   apart: { read: ({ focus, sight }) => {
     if (!focus) return Infinity;
-    const centre = sight.view.balance.centre;
+    const centre = sight.view.legs.centre;
     return hypot(focus.centre.x - centre.x, focus.centre.z - centre.z);
   } },
   incoming: { read: (seen) => seen.blow?.cover ?? null, cue: (incoming) => incoming !== null },
@@ -110,16 +110,16 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
     const { mine, theirs } = heads(seen);
     return theirs ? hypot(theirs.x - mine.x, theirs.z - mine.z) : Infinity;
   } },
-  around: { read: ({ focus, sight }) => focus ? bearingAround(focus, sight.view.balance.centre.x, sight.view.balance.centre.z) : 0 },
+  around: { read: ({ focus, sight }) => focus ? bearingAround(focus, sight.view.legs.centre.x, sight.view.legs.centre.z) : 0 },
   reaction: { read: reactionOf },
   lead: { read: ({ focus, sight }) => focus ? sight.view.senses.life - focus.life : 0 },
   lateness: { read: ({ sight }) => {
     const { begins, ends, time } = sight.view.senses;
     return begins === undefined || ends === undefined || !(ends > begins) ? 0 : Math.min(1, Math.max(0, (time - begins) / (ends - begins)));
   } },
-  stride: { read: ({ sight }) => sight.view.balance.phase },
-  bearing: { read: ({ sight }) => bearingOf(sight.view.balance.ends) },
-  velocity: { read: ({ sight }) => ({ x: sight.view.balance.velocity.x, z: sight.view.balance.velocity.z }) },
+  stride: { read: ({ sight }) => sight.view.legs.phase },
+  bearing: { read: ({ sight }) => bearingOf(sight.view.legs.ends) },
+  velocity: { read: ({ sight }) => ({ x: sight.view.legs.velocity.x, z: sight.view.legs.velocity.z }) },
   legsUnmet: { read: ({ sight }) => sight.report.legs.unmet },
   motorUnmet: { read: ({ sight }) => sight.view.unmet },
   phase: { read: ({ focus, blow }) => foePhase(focus, blow) },

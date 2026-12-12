@@ -675,8 +675,9 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
 // Upright's mirror lost a fifth of what each moving punch dealt, and nothing a bout kept said how its striker stood as it threw.
 test("each strike a bout keeps says how its striker stood as it began", () => {
   const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;
-  const duelist = (id, z) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } },
-    body: { commanded: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, balance: { centre: { x: 0, y: 0.95, z }, ends: {} },
+  const stood = (z) => ({ centre: { x: 0, y: 0.95, z }, ends: {} });
+  const duelist = (id, z, legs = stood(z)) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } },
+    body: { commanded: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, legs, balance: legs,
       segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: z + 0.3 } }, [foot("right")]: { position: { x: -0.1, y: 0.05, z } } } } } } });
   const duel = { duelists: { left: duelist("a", 0), right: duelist("b", 3) }, clock: 0, blows: [], verdict: null }, lapses = watchLapses(duel);
   duel.clock = 0.1; lapses.take();

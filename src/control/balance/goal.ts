@@ -2,6 +2,7 @@ import type { BearingEnd } from "../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { StepTuning } from "./tuning.ts";
 import { Vector3 } from "../../core/math/vector.ts";
+import type { LegsState, SoleState } from "../legs-state.ts";
 
 /** **A captured bearing sole**: its place, world, m, and its rotation since the reference pose. */
 interface SoleAnchor {
@@ -106,19 +107,16 @@ export interface SwingGoal {
   readonly early?: boolean;
 }
 
-export interface BalanceReading {
-  /** The centre of mass and its velocity, world. */
-  readonly centre: Vector3;
-  readonly velocity: Vector3;
+/**
+ * **Balance's own reading**: what the legs publish (`LegsState`), and what balance keeps to itself,
+ * its walk and the tools that measure it.
+ */
+export interface BalanceReading extends LegsState {
   /**
    * The body's angular momentum about its centre of mass, world, kg m^2/s (`angularMomentumToRef`):
    * what a recovery reads its capture point with (`carriedVelocity`).
    */
   readonly momentum: Vector3;
-  /** The middle of the balance feet's soles, world; with no balance, of both feet. */
-  readonly support: Vector3;
-  /** The way the pelvis faces, rad about up, as a heading is counted: 0 as in the reference pose, growing to the right. */
-  readonly facing: number;
   /** Each of the balance's feet, by its end's name (`BearingEnd`). */
   readonly ends: Readonly<Record<BearingEnd, FootReading>>;
   /**
@@ -129,19 +127,9 @@ export interface BalanceReading {
   /** The plan the centre of mass is held to: its place (x, height over the stance soles, z) and velocity, world. */
   readonly plan: Vector3;
   readonly planVelocity: Vector3;
-  /** Where the balance is in a step. */
-  readonly phase: StepPhase;
-  /** The step the balance is taking of itself -- to walk, or to catch a push -- while it is under way; else null. */
-  readonly own: SwingGoal | null;
   /** How many steps the balance has taken to catch a push, and to walk. */
   readonly recoveries: number;
   readonly strides: number;
-  /**
-   * The pace the balance walks at, world (x, z), m/s: toward the goal's walk at the gait's
-   * acceleration, and no faster than its legs can step that way (`paceToward`). Short of the
-   * walk asked, the legs cap it.
-   */
-  readonly pace: readonly [number, number];
   /**
    * What the last command asked of the ground and the bearing soles could not give
    * (`shareGroundWrench`): a force, and a moment about the root's centre of mass, world, N and N m.
@@ -152,14 +140,7 @@ export interface BalanceReading {
 }
 
 /** **Balance's foot as its reading finds it** (`BalanceReading.ends`). */
-export interface FootReading {
-  /** Its sole's middle, world. */
-  readonly middle: Vector3;
-  /**
-   * Whether the ground bore it in the last step: a contact with a fixed collider that pushed, its
-   * normal within `LANDED_NORMAL` of up, as a swing that lands on contact reads it.
-   */
-  readonly touching: boolean;
+export interface FootReading extends SoleState {
   /**
    * The ground's wrench the last command's leg torques count on at its sole (`shareGroundWrench`):
    * a force at the place the sole bears (`at`: its middle, or its front edge's when rolled) and a

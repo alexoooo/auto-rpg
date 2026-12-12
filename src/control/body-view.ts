@@ -149,6 +149,7 @@ export class BodyViewReader {
       pointMotion,
       root: state.root,
       head: this.head.centre,
+      legs: motor.reading,
       balance: motor.reading,
       unmet: motor.unmet,
       standing: parts.standing,
