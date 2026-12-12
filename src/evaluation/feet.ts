@@ -107,7 +107,10 @@ export type Slid = readonly [
  * and the most share of its strength each freedom of the swinging hip pulled with, in the joint's
  * order, and the most any of the bearing leg's hip's did, until the middle (null, not seen); whether
  * it was a catch (`BalanceReading.recoveries` rose as it began); and how fast the walk asked as it
- * began went to the swinging foot's side of the facing, m/s (to the other side, below 0).
+ * began went to the swinging foot's side of the facing, m/s (to the other side, below 0); and as it
+ * began, how far the capture point lay from the other sole's middle to the swinging foot's side of
+ * the facing and ahead along it, and how far the swinging sole's middle lay to its side, m (`aboutBearer`):
+ * past both feet's spread on either side, whichever foot swings.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -117,6 +120,7 @@ export type Lift = readonly [
   bore: number, boreMost: number, hipPull: number | null, kneePull: number | null,
   bearing: number | null, askUp: number, kneeCeiling: number | null,
   hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
+  across: number, ahead: number, span: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -225,6 +229,8 @@ interface Swing {
   /** Whether it was a catch, and how fast the walk asked went to its side of the facing as it began, m/s. */
   readonly caught: boolean;
   readonly aside: number;
+  /** As it began, the capture point across and ahead of the other sole's middle, and the swinging sole across, m (`aboutBearer`). */
+  readonly about: readonly [across: number, ahead: number, span: number];
 }
 
 interface Starting {
@@ -272,6 +278,21 @@ function captureOf({ ends, centre, velocity, support }: BalanceReading, foot: st
   const dz = swing.middle.z - other.middle.z;
   const along = (centre.x + velocity.x * time - other.middle.x) * dx + (centre.z + velocity.z * time - other.middle.z) * dz;
   return round(along / Math.max(dx * dx + dz * dz, 1e-6));
+}
+
+/**
+ * Where `balance`'s capture point lies from the middle of the sole other than `foot`'s, to `foot`'s
+ * side of the facing (`side`: 1, the right) and ahead along it, and where `foot`'s sole's middle lies
+ * to that side, m.
+ */
+function aboutBearer({ ends, centre, velocity, support, facing }: BalanceReading, foot: string, side: number): [number, number, number] {
+  const swing = ends[foot]!.middle;
+  const other = Object.entries(ends).find(([name]) => name !== foot)![1].middle;
+  const time = Math.sqrt(Math.max(centre.y - support.y, 0) / STANDARD_GRAVITY.value);
+  const x = centre.x + velocity.x * time - other.x;
+  const z = centre.z + velocity.z * time - other.z;
+  const across = (dx: number, dz: number): number => round(side * (dx * cos(facing) - dz * sin(facing)));
+  return [across(x, z), round(x * sin(facing) + z * cos(facing)), across(swing.x - other.x, swing.z - other.z)];
 }
 
 /** The walk `goal` asks, world (x, z), m/s, or null where it asks none: no goal, a posed one, a halt, or one slower than `ASKS`. */
@@ -435,7 +456,8 @@ export class FeetReader {
       const height = balance.centre.y;
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
       const bore = this.borne(body, foot);
-      const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside };
+      const about = aboutBearer(balance, foot, right);
+      const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
       this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read };
     }
     const swing = this.swing;
@@ -522,13 +544,13 @@ export class FeetReader {
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
     const { from, foot, highest, asked, at, began, yawed, middling, short } = swing;
-    const { bore, boreMost, pulls, bearing, askUp, kneeCeiling, caught, aside } = swing;
+    const { bore, boreMost, pulls, bearing, askUp, kneeCeiling, caught, aside, about } = swing;
     const late = middling ?? [null, null, null, null];
     const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
     this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short), round(bore), round(boreMost),
       pulls && round(Math.max(...pulls[0])), pulls && round(pulls[1]), bearing,
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
-      pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside]);
+      pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
