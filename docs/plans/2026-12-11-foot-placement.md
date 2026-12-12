@@ -227,8 +227,8 @@ holds, which is what it cost the run cell.
   Warrior on `balance/feet` at the floor against the Warrior on the old balance, the three gap
   sets from both sides, 666 bouts (`fb6fed442`, `1bbabb2a6`, `4f771e361`, on `0aff84417`'s code):
   306 won, 360 lost, 0.459 ± 0.019 a bout against 0.5 even (0.464, 0.455, 0.460 by set), inside
-  the owner's 0.05 and two errors under even. The errors count each bout as its own, each gap
-  being played from both sides.
+  the owner's 0.05 and 2.1 errors under even, the error taken over the 333 gaps, each played
+  from both sides.
 
   | A bout | The floor | The old balance |
   | --- | --- | --- |
@@ -239,10 +239,16 @@ holds, which is what it cost the run cell.
   | `held` | 0.198 ± 0.008 | 0.155 ± 0.007 |
   | A start asking 0.5 m/s or more, s | 0.81 ± 0.01 | 0.79 ± 0.02 |
 
+  What differs in those bouts past twice its error: the floor lands the first blow in 0.451 ±
+  0.016 of the bouts where one side does (the old balance first by a median 0.10 s; the floor
+  scores 0.557 landing first and 0.399 landed on first), and it throws 0.53 ± 0.21 and lands
+  0.50 ± 0.19 strikes a bout fewer of about 23 and 18. A strike does as much, he is hit no more
+  and long bouts are lost no more than short ones. Why he is later to the first blow is not read.
+
   Following at 0.75 m/s² is played the same way as a variation of its own, `balance/follow`
   (`0f43ef025`), against the old balance and against the floor, and removed once read.
 
-Not read yet: what the slower start costs in a fight; where the floor's bouts are lost; which steps make the wide stance with the body going
+Not read yet: what the slower start costs in a fight; why the floor is later to the first blow; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
 past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
