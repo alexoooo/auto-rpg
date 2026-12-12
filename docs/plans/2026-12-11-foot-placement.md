@@ -353,8 +353,16 @@ holds, which is what it cost the run cell.
 
   The old balance in those bouts falls 0.326 times and, in following's, stubbed 1.083. `held`,
   the starts, the stops, the twist and who lands first are as they were. The setting stays in
-  `balance/feet`; what it owes back is its own steps' stubs. Not read yet: whether those are the
-  swings it cut short.
+  `balance/feet`; what it owes back is its own steps' stubs.
+- **The rule acts thirty times as often as its fault.** With each swing's whole time kept
+  (`ba2b9f493`), the same bouts: 2.62 steps a bout land sooner, by a median 0.07 s, against the
+  0.092 of the first kind; 1,659 of the 1,746 are ordinary steps reach had cut. Those swings
+  stub at 1.4% in 0.225 to 0.25 s against 0.5% as planned, 17 stubs in all and 15 of them
+  struck; the two swings after one stub with nothing touching at 2.8 in a thousand against
+  1.0. That is about 7 of the 22 more untouched own stubs (32 to 54); the rest, struck or
+  elsewhere, is within the error. So what is mended is when the rule acts, not how short a
+  swing may be: it is to act only where the landing reached would leave the foreseen capture
+  point outside the sole set down.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
