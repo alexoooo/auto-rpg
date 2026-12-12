@@ -171,8 +171,9 @@ stand. The falls themselves are too few to tell a halving in 32 swerves or 111 b
 `balance` cell now plays its 0.8 m/s swerves alone over 32 seeds, 128 trials (`57cdd9800`), and
 the bouts' falls are read over both samples as one.
 
-The same rule looked at until the foot lifts (`lead`, `bcc2b62d5`) mends the swerve and does not
-show in his bouts. It is kept and nothing is built on it:
+The same rule looked at until the foot lifts (`lead`, `bcc2b62d5`) mends the swerve, does not
+show in his bouts and fells him on the run cell (7 of 32 down against the floor's 1, own stubs
+0.50 a trial against 0.125). It comes off `balance/feet`; the setting stays in the code:
 
 | 128 swerves | Old balance | The floor | The floor and `lead` |
 | --- | --- | --- | --- |
@@ -188,11 +189,17 @@ show in his bouts. It is kept and nothing is built on it:
 | Own steps lifting with the capture point past the bearer | 5.0 % | 5.0 % |
 
 In bouts the rule seldom fires (the steps a foot takes twice running go from 5.2 to 5.8 %), and
-the worse falls and stubs come from one of the two samples.
+the worse falls and stubs come from one of the two samples. It seldom fires because the bouts'
+steps lifting "past the bearer" were mostly not crossings: read along the line between the soles,
+they are strides of his travel to a strike, the feet split fore and aft (their way 9° off his
+facing, about 0.5 m long), the capture point ahead of the leading sole. The swerve isolated a
+crossing that is a small share of what fells him in a fight, and the falls that bin carried are
+those of a stride lifted with the body already well ahead.
 
-Not read yet: a third sample of bouts for the floor and for `lead`; which of the bouts' steps
-lifting past the bearer the rule cannot see (whose step, the phase it lifts from); the run cell's
-own stubs with `lead`. When the old
+Not read yet: a third sample of bouts for the floor and for `lead`; the capture point as a foot
+lifts read across the walk and along it apart; and whether his stubs and falls fall off as the
+planned pace follows a jumping ask more slowly (the stride's `accel`), with what that costs in
+pace held. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
