@@ -325,11 +325,12 @@ holds, which is what it cost the run cell.
   second before, and half of it a half second before.
 - **A walk's step that reach cuts lands sooner: on the drill, not yet in bouts.** The step under
   way lands at the longest time left at which the leg reaches its landing, the whole swing no
-  shorter than `least`; it is the rule a catch already has. Each moment set beside the null
-  nudged where the mend parted from the replay, the first kind's moments fall less by 0.251 ±
-  0.029, with nothing touching by 0.100 ± 0.023, and the second kind's by 0.061 ± 0.016 and
-  0.048 ± 0.012; stubs over all moments less by 0.051 ± 0.022. By arithmetic a swing at the
-  floor reaches the pendulum's point in 61 of 114 such steps.
+  shorter than `least`; it is the rule a catch already has, and a setting `balance/feet` alone
+  holds (`sooner`, `f2f96574c`; the fingerprint moves no case). Its first drill, 0.251 ± 0.029
+  fewer falls on the first kind's moments, was played with the rule in the shared step, the
+  old balance's too (`5e191191b`), and is withdrawn; the drill and the bouts are played again
+  on the setting. By arithmetic a swing at the floor reaches the pendulum's point in 61 of 114
+  such steps.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
