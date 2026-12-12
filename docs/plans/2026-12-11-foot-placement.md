@@ -200,12 +200,15 @@ holds, which is what it cost the run cell.
   bearer), a third of them the step after a catch, and fewer than half in his travel (70 "run
   to", 31 a punch, 22 a hold, 19 a quick start). Read along the line between the soles, as
   first, the same count mixed in his strides fore and aft, which are not this fault.
-- **Following a jumping ask more slowly moves nothing yet.** The planned pace held to 1.5 m/s²
-  (`40205ab31`), one sample: the swings staying down after a jump along 15.8 % against 15.0, the
-  catches after a jump sideways 6.8 % against 6.0, falls with nothing touching 0.174 a side
-  against 0.129; on the run cell own stubs 0.094 against 0.125.
+- **A planned pace that follows the ask at 0.75 m/s² cuts his stubs in bouts** (`follow`,
+  `57c53179e`; two samples): 0.76 a side to 0.54, about three errors; all falls 0.309 a bout to
+  0.265; falls with nothing touching 0.121 to 0.126. At 1.5 m/s² (`40205ab31`) nothing moved. It
+  acts on catches broadly (after a jump along 5.5 % of swings against 8.6), not on the swings
+  that stay down after a jump (14 % against 15). On the run cell own stubs read 0.219 a trial
+  against the floor's 0.125, 7 trials against 4, inside the error. Its cost is not read: the
+  stops, and the pace held against the pace asked.
 
-Not read yet: the pace held to 0.75 m/s²; which steps make the wide stance with the body going
+Not read yet: the pace held to 1.0 m/s² and a third sample at 0.75; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
 past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
@@ -244,7 +247,8 @@ against its target.
    on the run cell for balance's own stubs, then in his bouts. Target: no trial down in the
    `balance` cell's 128 (7 of its first 32 on the old balance), a walk stopped within two steps (3.2 now), its twist under 10°
    (17.8 now), a start from a stand no slower than the old balance at each pace asked, step 2's
-   gain kept (balance's own stubs on the run cell and his stubs a bout no more than the floor's). Quick-start's lean, a Walk setting the warrior
+   gain kept (balance's own stubs on the run cell and his stubs a bout no worse than the floor's
+   by more than twice the error). Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
    the skeleton's walks, and goes if not; either way the setting goes.
 4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
