@@ -142,7 +142,7 @@ export interface PlanState {
  * one record: its four pieces' (the step under way, the walk's pace, the planned centre, each
  * foot's), the reading and what the assist was last asked.
  */
-interface BalanceState {
+export interface BalanceState {
   readonly step: StepState;
   /** The walk's pace, world (x, z), m/s: toward the goal's at the gait's acceleration, toward none standing. */
   readonly pace: [number, number];
@@ -367,4 +367,4 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
 }
 
 /** Gravity's pull, m/s^2, read from the body's world at each call. */
-export const gravityOf = (s: Balance): number => -s.built.physics.gravity[1];
+export const gravityOf = (s: BalanceBody): number => -s.built.physics.gravity[1];

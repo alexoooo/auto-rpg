@@ -141,8 +141,11 @@ driven points, a balance goal) into muscle commands.
   minimum-jerk paths to places in the root's frame.
 - **Balance** is a part of role `balance` (`BALANCES`); the game's is `balance`
   (`BALANCE_PART`, `src/skills/locomotion/balance/`): the centre of mass kept inside the support
-  by forces the ground can give, steps placed from the capture point. It is a skill a character
-  holds in a variation (`balance`), stepping by its step settings (`StepTuning`) or a walk's. Each
+  by forces the ground can give, steps placed from the capture point. Its engine
+  (`src/control/balance/`) is four pieces, each handed only the records it reads: sense (`sense.ts`,
+  the reading), step (`step.ts`, the step under way and the pace), swing (`swing.ts`, the foot's
+  path) and carry (`carry.ts`, the planned centre and the aims); `balance.ts` runs them in turn. It is
+  a skill a character holds in a variation (`balance`), stepping by its step settings (`StepTuning`) or a walk's. Each
   way of travelling is a gait, named by the legs' part that walks it (`GaitPart.gaits`: square,
   staggered, run and others), and a body walks by those whose variation its character has
   (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk Option

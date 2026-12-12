@@ -6,7 +6,9 @@
  */
 import type { BalanceGoal, SwingGoal, TransferSwing, WalkSwing } from "./goal.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
-import { gravityOf, recovering, type Balance, type Taken } from "./state.ts";
+import {
+  gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type StepUnderway, type Taken, type Whose,
+} from "./state.ts";
 import { BALANCE_KNEE_BEND, type StepTuning, type RecoveryTuning } from "./tuning.ts";
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
@@ -17,6 +19,15 @@ import { sin, cos, cosh, exp, hypot, sinh } from "../../core/math/real.ts";
 
 import { type BearingEnd } from "../../core/bodies/spec/body.ts";
 import { otherSide, type Side } from "../../core/bodies/bilateral.ts";
+
+/**
+ * **What the step piece is handed**: balance's body; its own memory, the step under way and the
+ * walk's pace; the reading; the plan, whose crouch it sets for its pace; and the step pattern asked.
+ */
+export type StepPiece = BalanceBody & {
+  readonly state: Pick<BalanceState, "step" | "pace" | "reading" | "plan">;
+  readonly work: Pick<BalanceWork, "stepTuning">;
+};
 
 /** The feet of balance that hold it (`holding`): a scratch, read before the next call. */
 const HOLDING: FootState[] = [];
@@ -144,7 +155,7 @@ function settleStep(feet: readonly FootState[], last: Side, heading: number, wid
  * the step; with one, that one, and the other steps, wherever it is: the body has tipped off that
  * foot, and the leg left hanging would land as a strut that throws the body on.
  */
-function recoveryStep(s: Balance, { recovery: tuning, holding, under }: {
+function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   readonly recovery: RecoveryTuning; readonly holding: readonly FootState[]; readonly under: Underway | null;
 }): SwingGoal {
   const { feet } = s;
@@ -328,7 +339,7 @@ function crossOverBearer(bearer: FootState, foot: FootState, x: number, z: numbe
  * capture point by this velocity, so a push the trunk has taken up for the moment reads as the
  * push it is, and the step it needs is taken then and lands where it will be needed.
  */
-function carriedVelocity(s: Balance): Vector3 {
+function carriedVelocity(s: StepPiece): Vector3 {
   const { reading } = s.state;
   const { carried } = s.scratch;
   const { feet } = s;
@@ -343,7 +354,7 @@ function carriedVelocity(s: Balance): Vector3 {
  * How far the capture point of the balance's body moving at `velocity` is outside the region the
  * ankles of `of`, of its feet, hold (`bearingOf`), m.
  */
-function outside(s: Balance, velocity: Vector3, of: readonly FootState[]): number {
+function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): number {
   const centre = s.state.reading.centre;
   const w = pendulumRate(gravityOf(s), overSoles(s.feet, centre));
   const xi = centre.x + velocity.x / w;
@@ -373,7 +384,7 @@ function fallsToStart({ feet, centre, velocity, g, start, heading, tuning, last,
 }
 
 /** How far the balance's body's capture point, at `velocity`, is from `handover`, m. */
-function fromHandover(s: Balance, velocity: Vector3, handover: readonly [number, number]): number {
+function fromHandover(s: StepPiece, velocity: Vector3, handover: readonly [number, number]): number {
   const centre = s.state.reading.centre;
   const w = pendulumRate(gravityOf(s), overSoles(s.feet, centre));
   return hypot(centre.x + velocity.x / w - handover[0], centre.z + velocity.z / w - handover[1]);
@@ -384,7 +395,7 @@ function fromHandover(s: Balance, velocity: Vector3, handover: readonly [number,
  * holds nothing, or its capture point, at its carried velocity (`carriedVelocity`), is more than
  * `margin` outside what they hold (`outside`).
  */
-function unheld(s: Balance, holding: readonly FootState[], margin: number): boolean {
+function unheld(s: StepPiece, holding: readonly FootState[], margin: number): boolean {
   return holding.length < s.feet.length || outside(s, carriedVelocity(s), holding) > margin;
 }
 
@@ -395,7 +406,7 @@ function unheld(s: Balance, holding: readonly FootState[], margin: number): bool
  * at the centre of mass F h / (m g) and a moment M about it M / (m g), each as the pendulum's pivot
  * moved against the fall. None with no assist, or none on: the step is the soles' own.
  */
-function assistReach(s: Balance): number {
+function assistReach(s: StepPiece): number {
   const { assist, feet } = s;
   const total = s.parts().mass;
   const { recovery } = s.tuning;
@@ -406,7 +417,7 @@ function assistReach(s: Balance): number {
 }
 
 /** The hips' height over the soles, m, as read: the centre's over the support and the hips' over the centre (`FootMemory.hip`). */
-function hipHeight(s: Balance): number {
+function hipHeight(s: StepPiece): number {
   const { feet } = s;
   const { reading } = s.state;
   return reading.centre.y - reading.support.y + (feet[0]!.memory.hip.y + feet[1]!.memory.hip.y) / 2;
@@ -420,7 +431,7 @@ function hipHeight(s: Balance): number {
  * body has tipped off, or lifts as it falls, holds nothing: the capture point is read against
  * the other's, and it is the one that steps. Into `HOLDING`.
  */
-function holding(s: Balance): readonly FootState[] {
+function holding(s: StepPiece): readonly FootState[] {
   const { feet } = s;
   const { height } = s.tuning.seconds;
   const { underway } = s.state.step;
@@ -958,7 +969,9 @@ function reachablePace(ask: Omit<WalkAsk, "walk" | "hipPlan" | "under">, pace: r
  * crouches for its pace, not for the pace asked, and a walk slowing still takes the long steps its
  * speed needs, its hips not raised over legs that brake it.
  */
-export function paceToward(s: Balance, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number): void {
+export function paceToward(
+  s: StepPiece, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number,
+): void {
   const { state } = s;
   const { pace } = state;
   const { stepTuning } = s.work;
@@ -998,7 +1011,7 @@ export function paceToward(s: Balance, walk: readonly [number, number] | null | 
  * carries it out of both soles by its plan, not by a push; a step from a stand's shift carries it
  * toward its handover (`SwingGoal.handover`), and is pushed when it goes on away from that.
  */
-export function catchStep(s: Balance): SwingGoal | null {
+export function catchStep(s: StepPiece): SwingGoal | null {
   const { feet, state } = s;
   const { reading, step } = state;
   const { underway } = step;
@@ -1024,7 +1037,7 @@ export function catchStep(s: Balance): SwingGoal | null {
  * measured capture point (`recoveryStep`'s `under`), as a walk's step is (`ownStep`); the catch of
  * a weight shift (`catchStep`) among them, which runs to its landing before any step the goal asks.
  */
-export function aimRecovery(s: Balance): void {
+export function aimRecovery(s: StepPiece): void {
   const { feet, state } = s;
   const { reading, step } = state;
   const { underway } = step;
@@ -1077,7 +1090,7 @@ interface OwnStepAsk {
  * not taken, and no step settles the walk's end: it steps only to catch the body. Returns the step
  * to take, or null: none, or one a goal asked under way, which a goal that asks none drops.
  */
-export function ownStep(s: Balance, { heading, hip, halted, walk }: OwnStepAsk): Taken | null {
+export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk): Taken | null {
   const { feet, rest, state } = s;
   const { reading, pace, step } = state;
   const { stepTuning } = s.work;
@@ -1174,4 +1187,146 @@ export function ownStep(s: Balance, { heading, hip, halted, walk }: OwnStepAsk):
     }
   }
   return { whose: underway.whose, swing: underway.swing };
+}
+
+/**
+ * **The step piece, this command**: each foot's time off the ground, the walk's pace toward the
+ * goal's (`paceToward`) and the step under way (`chooseStep`).
+ */
+export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): StepUnderway {
+  const { feet } = s;
+  const { reading } = s.state;
+  for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
+  // Halted, the pace is nought within the step, whatever walk is asked, as if the gait's acceleration had no bound.
+  const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
+  paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
+  return chooseStep(s, goal);
+}
+
+/** A posed goal's step (`PosedGoal`): none, and no walk. */
+export function standStill(s: StepPiece): void {
+  const { step, pace } = s.state;
+  step.underway = { phase: "stand", whose: null, swing: null };
+  step.stride = null;
+  step.striding = null;
+  pace.fill(0);
+}
+
+/**
+ * The way the pelvis faces, toward `heading`: a recovery is aimed facing the way the pelvis faces as
+ * it begins (`recoveryStep`), and the pelvis holds that facing until a walk's step follows: a pelvis
+ * that turns on toward the heading under a catch turns the landing it chose out from under the
+ * body, and the feet cross.
+ */
+export function facingOf(s: StepPiece, heading: number): number {
+  const { step, reading } = s.state;
+  if (recovering(step.underway)) step.facing ??= reading.facing;
+  else step.facing = null;
+  return step.facing ?? heading;
+}
+
+/**
+ * The weight shift before a step ends, and the foot lifts, once the body's capture point (Pratt et
+ * al. 2006, "Capture point: a step toward humanoid push recovery", Humanoids) is over the bearing
+ * sole: from there the body falls toward that foot, not away from it. A walk's double support ends
+ * on its time once the bearing sole is on the ground: a step whose landing was given up in the air
+ * (`LATE_MOST`) has the foot it lands on pressed down first, and a foot that lifted with none under
+ * the body would drop the body's weight onto that sole at once.
+ */
+export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number, dt: number): void {
+  const { reading, step } = s.state;
+  if (underway.phase !== "shift") return;
+  const { swing } = underway;
+  const bearer = otherFoot(s.feet, swing.foot);
+  // The foot lifts at its swing's first command (`swingFoot`).
+  const lift = (): void => {
+    step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false };
+  };
+  if (swing.transfer) {
+    underway.held += dt;
+    if (underway.held >= swing.transfer && reading.ends[bearer.name]!.touching) lift();
+  } else {
+    const c = reading.centre;
+    const vel = reading.velocity;
+    const g = gravityOf(s);
+    const w = pendulumRate(g, height);
+    const cx = c.x + vel.x / w;
+    const cz = c.z + vel.z / w;
+    if (swing.handover) {
+      // A step from a stand falling to start lifts once its capture point reaches the handover, past the line through
+      // it across the way there from the soles' middle, or once the swing's time has gone.
+      underway.held += dt;
+      const other = s.feet.find((f) => f !== bearer)!;
+      const mx = (other.middle.x + bearer.middle.x) / 2;
+      const mz = (other.middle.z + bearer.middle.z) / 2;
+      const [tx, tz] = swing.handover;
+      const dx = tx - mx;
+      const dz = tz - mz;
+      if ((cx - tx) * dx + (cz - tz) * dz >= 0 || underway.held >= swing.seconds) lift();
+    } else {
+      const [hx, hz] = withinSupport([bearingOf(bearer)], cx, cz, 0);
+      if (hx === cx && hz === cz) lift();
+    }
+  }
+}
+
+/** Whether `goal` leaves the balance `s` to step of itself: it stands on all its feet and asks for no step. */
+function stepsOfItself(s: StepPiece, goal: BalanceGoal | null): goal is BalanceGoal {
+  return !!goal && s.feet.every((foot) => goal.feet.includes(foot.name)) && !goal.swing;
+}
+
+/**
+ * The step this command takes: a catch of a push under way (`catchStep`), or the goal's, or the
+ * balance's own (`ownStep`), or none. A swing unlike the last starts a step, at its weight shift or,
+ * asked to, at its swing; one like it goes on, or stays taken.
+ */
+function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
+  const { step } = s.state;
+  const underway = step.underway;
+  const catching = underway.phase !== "stand" && underway.whose === "catch";
+  const caught = goal && !catching ? catchStep(s) : null;
+  const asked = goal?.swing ?? null;
+  // Whose a stand is where no step is taken: a recovery's facing is held until a walk's step follows.
+  let stands: Whose | null = null;
+  let taken: Taken | null;
+  if (goal && underway.phase !== "stand" && underway.whose === "catch") {
+    // A catch runs to its landing, re-aimed on the way.
+    aimRecovery(s);
+    taken = { whose: underway.whose, swing: underway.swing };
+  } else if (caught) taken = { whose: "catch", swing: caught };
+  else if (stepsOfItself(s, goal)) {
+    taken = ownStep(s, { heading: goal.heading, hip: goal.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    stands = step.underway.whose;
+  } else {
+    // A requested step uses its goal's heading, independent of the last catch's facing.
+    taken = asked ? { whose: "asked", swing: asked } : null;
+    step.stride = null;
+    step.striding = null;
+  }
+  const now = step.underway;
+  if (!taken) step.underway = { phase: "stand", whose: stands, swing: null };
+  else if (!sameSwing(taken.swing, now.swing)) {
+    step.underway = taken.swing.shift === false
+      ? { phase: "swing", whose: taken.whose, swing: taken.swing, pivoted: false, lifted: false, time: 0, met: false }
+      : { phase: "shift", whose: taken.whose, swing: taken.swing, pivoted: false, held: 0, off: Infinity };
+  } else now.whose = taken.whose;
+  return step.underway;
+}
+
+/**
+ * The feet of the balance `s` that bear the body: the goal's, but for a foot that is swinging; a foot
+ * to swing that has not yet lifted bears with them all, since it shifts the weight off itself
+ * (`SwingGoal.shift`).
+ */
+export function bearerOf(s: StepPiece, goal: BalanceGoal | null, underway: StepUnderway): readonly BearingEnd[] {
+  if (!goal) return [];
+  if (underway.phase === "swing") return goal.feet.filter((end) => end !== underway.swing.foot);
+  const { swing } = underway;
+  return swing && !goal.feet.includes(swing.foot) ? s.names : goal.feet;
+}
+
+/** Whether two swings are the same step. */
+function sameSwing(a: SwingGoal, b: SwingGoal | null): boolean {
+  return b !== null && a.foot === b.foot && a.to[0] === b.to[0] && a.to[1] === b.to[1] && a.seconds === b.seconds
+    && a.lift === b.lift && (a.shift ?? true) === (b.shift ?? true);
 }
