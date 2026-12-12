@@ -277,8 +277,16 @@ holds, which is what it cost the run cell.
   to the swinger's side, 0.36 m long, the walk asked at 0.10 m/s having changed 0.37 m/s over
   its window; by the next lift the capture point is a median 0.16 m past the sole just landed.
   His Mind was then running the run gait in 38 of the 117, holding in 21, a staggered walk in
-  20. Not read yet: how often a step like it starts no run, whose step it was, and whether the
-  aim, the foot or the capture point's travel after the lift put it short.
+  20.
+- **What decides it is how far the capture point lies outside the sole just landed.** Of 75,234
+  ordinary own steps, read at the next lift against the landed sole's outer edge: inside it,
+  17 runs to a fall in 70,446 steps; 0.05 to 0.1 m outside, 45%; 0.1 to 0.2 m, 77%; over 0.2 m,
+  95%. Every step that starts an untouched run is balance's own, the run gait's included. At
+  their lift those steps aimed as far past the capture point as ordinary ones (a median 0.20 m
+  against 0.15) and began with it further across (0.15 m against 0.06); by the next lift it had
+  gone 0.26 m further against 0.08. Not read yet: how much of that travel the pendulum predicts
+  from the lift, where the step under way was re-aimed to and whether reach cut it, and the
+  1,338 steps with the capture point over 0.3 m to the other side, 5.7% of which run to a fall.
 - **Its look is still no** (`238e06ded338`, a fresh looker): a deep-kneed crouch, the feet within
   a foot's length and never clearly lifting, feet stacked and tilted.
 - **A bout's lapses now keep how each side closed** (`27de6bad0`): every 0.25 s of its first 5 s,
