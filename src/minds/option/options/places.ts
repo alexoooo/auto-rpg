@@ -15,7 +15,7 @@ import type { Situation } from "../contract/situation.ts";
 import { LEGS } from "../../../skills/framework/action.ts";
 import { bearingAround } from "../situation/percepts.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { measuredCarriage } from "../../../skills/locomotion/move/gaits.ts";
+import { measuredCarriage } from "../../../skills/locomotion/shared/measured.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
 import type { Falling } from "../contract/predictors.ts";
 import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";

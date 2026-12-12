@@ -1,0 +1,301 @@
+import walkMeasured from "../../../../assets/skills/locomotion/balance/walk-envelope.json" with { type: "json" };
+import runMeasured from "../../../../assets/skills/locomotion/run/run-envelope.json" with { type: "json" };
+import stopsMeasured from "../../../../assets/skills/locomotion/stops.json" with { type: "json" };
+import carriagesMeasured from "../../../../assets/skills/locomotion/carriages.json" with { type: "json" };
+import { carriedIn } from "../../../core/bodies/items/carried.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { derive, sourced, type Quantity } from "../../../core/quantity.ts";
+import type { SourceKey } from "../../../core/sources.ts";
+import { deepFreeze } from "../../../core/state.ts";
+import type { WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
+import type { GaitStop } from "../../framework/locomotion-part.ts";
+import { measuredBody, nearestBody, validBodies, type MeasuredBody } from "../../framework/profile/measured-body.ts";
+import type { CarriageNumbers } from "../../framework/profile/profile.ts";
+
+/**
+ * **What a gait can do, measured**, read in one place: how fast each gait walks each way and turns
+ * (its envelope), how it stops at each rate of braking, and how a body stands in each carriage.
+ * Each is read of the measured body nearest the body asking, by its numbers alone (`nearestBody`:
+ * its stature and mass, however far), so a body made tomorrow reads what the bodies nearest it
+ * measured. What it holds in its right hand picks within that body's readings (`carriedIn`), where
+ * an asset measured it apart.
+ *
+ * - **The balance's envelope** (`walkEnvelope`): `assets/skills/locomotion/balance/walk-envelope.json`,
+ *   which `research/skills/locomotion/walk/walk-envelope.mjs --write` writes from the gait battery
+ *   (`research/skills/locomotion/walk/walk-trials.mjs`' walk, five ways at each speed) and the turn
+ *   battery (its turn: half round each way at each rate, walking at each of the gait battery's
+ *   speeds up to the fastest walk, from the walk's setting off and through its first strides as
+ *   well as under way; and a quarter round onto a way to the side asked from the turn's start, as a
+ *   fight walks to a place beside where the body faces), and which names the harness and rate it
+ *   was measured on. It is a parent-axis Rapier reference at that harness and rate; it does not
+ *   validate another gameplay engine or a reduced balance allowance. A turn is read at each speed
+ *   because it depends on it: a body may turn several times faster a little below its fastest walk
+ *   than at it, so one turn for all speeds would make a run crawl round a bend. Measured on the
+ *   body as a fight plays it, at the rate the asset names: in the guard, under its character's
+ *   steadiness, with each thing a fight puts in its right hand. A body holding one of them reads
+ *   that loadout's own envelope where the asset measured it, and the least of them where not.
+ *   Another rate, or another thing carried, is a body the table did not see.
+ * - **The run's envelope** (`runEnvelope`): the walk and run (`src/skills/locomotion/run/run/run.ts`)
+ *   free to run, `assets/skills/locomotion/run/run-envelope.json`, each way's walks by the rule
+ *   (`research/skills/locomotion/walk/walk-envelope.mjs --legs run`), and its turns.
+ * - **The stops** (`measuredStops`): `assets/skills/locomotion/stops.json`,
+ *   `research/skills/locomotion/walk/walk-stops.mjs`, each gait's at each rate, by what the right
+ *   hand holds.
+ * - **The carriages** (`measuredCarriages`): `assets/skills/locomotion/carriages.json`, how a body
+ *   walking in each carriage stands (`CarriageNumbers`), by the carriage's name (`CARRIAGES`): the
+ *   mean over the trials of a Warrior sparring a Warrior, each walking square or staggered, 5,287
+ *   and 5,269 bodies (sd 0.10 m stagger, 0.11 width, 0.015 and 0.020 height); what a walk in it
+ *   leaves the body standing at in a search (`Leaves.balance`). A carriage none was measured
+ *   walking in has none.
+ *
+ * An asset that keys its readings by model names each model's numbers beside them (`bodies`,
+ * `bodiesOf`), and is read by those numbers alone.
+ */
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** A body an asset measured, as numbers, with what the asset kept of it. */
+type Measured<R> = MeasuredBody & { readonly row: R };
+
+/**
+ * **The one lookup**: of the bodies `measured`, the readings of the one a body of `spec` reads
+ * (`nearestBody`, what it holds aside); null where none was measured.
+ */
+const nearest = <R>(measured: readonly Measured<R>[], spec: BodySpec): R | null => nearestBody(measured, spec, false)?.row ?? null;
+
+/** Each model an asset keys its readings by, as numbers (`MeasuredBody`): what its writer writes beside them. */
+type Bodies = Readonly<Record<string, MeasuredBody>>;
+
+/**
+ * **The numbers of each model of `models`**, as an asset's writer writes them beside its readings
+ * (`bodies`): each model's spec (`spec`, which a research script builds) as numbers, what it holds aside.
+ */
+export function bodiesOf(models: Readonly<Record<string, unknown>>, spec: (model: string) => BodySpec): Bodies {
+  return Object.fromEntries(Object.keys(models).map((model) => {
+    const { stature, mass } = measuredBody(spec(model));
+    return [model, { stature, mass }];
+  }));
+}
+
+/** The bodies of an asset that keys its readings by model, each as its numbers (`bodies`), with its key and readings. */
+function byModel<R>(bodies: unknown, models: Readonly<Record<string, R>>, what: string,
+): readonly Measured<{ readonly key: string; readonly row: R }>[] {
+  const named = isRecord(bodies) ? bodies : {};
+  return Object.entries(models).map(([key, row]) => {
+    const found = [named[key]];
+    if (!validBodies(found)) throw new Error(`${what} gives no numbers for ${key}`);
+    const { stature, mass } = found[0]!;
+    return { stature, mass, row: { key, row } };
+  });
+}
+
+/**
+ * **The rule**: the fastest speed of a battery at which every one of its `trials` held, whatever a
+ * slower speed did; 0 if none. `counts` is how many held at each speed, null where the battery did
+ * not play them all (it gave up on the speed at a trial that did not hold).
+ */
+function fastestEvery(speeds: readonly number[], trials: number, counts: readonly (number | null)[]): number {
+  let fastest = 0;
+  for (let i = 0; i < speeds.length; i++) if (counts[i] === trials) fastest = speeds[i]!;
+  return fastest;
+}
+
+/**
+ * A body's readings in an envelope's asset: its one fastest walk where it measured no way by
+ * itself, or each way's trials (`wayHeld`, in the order of `ways`), and its turns.
+ */
+interface EnvelopeEntry {
+  readonly walk?: number;
+  /** How many walks each way walked at each speed, and how many of them held at each, null where not all were played. */
+  readonly wayTrials?: number;
+  readonly wayHeld?: readonly (readonly (number | null)[])[];
+  readonly turns: readonly number[];
+}
+
+/** A model's readings in an envelope's asset: over every thing its right hand held, the least, with each one's own where measured. */
+type EnvelopeModel = EnvelopeEntry & { readonly holds?: Readonly<Record<string, EnvelopeEntry>> };
+
+/**
+ * An envelope's asset, as `research/skills/locomotion/walk/walk-envelope.mjs` writes it: its speeds and ways (degrees
+ * to the right of forward), and each model's readings (`EnvelopeModel`).
+ */
+interface EnvelopeTable {
+  readonly bodies: Bodies;
+  readonly speeds: readonly number[];
+  readonly ways: readonly number[];
+  readonly models: Readonly<Record<string, EnvelopeModel>>;
+}
+
+/** The ways `WalkEnvelope.ways` names, by their degrees to the right of forward. */
+const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
+
+/**
+ * The envelope of the model `key` in `table`, the asset `source` names, with what the right hand
+ * of `spec` carries (`carriedIn`) where the asset measured that apart, and over everything it
+ * measured carried where not: `what` walks, for an error.
+ */
+function envelopeIn(table: EnvelopeTable, source: SourceKey, key: string, model: EnvelopeModel, spec: BodySpec,
+  what: string): WalkEnvelope {
+  const carried = carriedIn(spec, "right");
+  const own = carried === null ? undefined : model.holds?.[carried];
+  const entry = own ?? model;
+  const at = own ? `/models/${key}/holds/${carried}` : `/models/${key}`;
+  const { wayTrials, wayHeld } = entry;
+  const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
+  const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
+  const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
+  const wayCounts = (degrees: number): readonly Quantity<number>[] => {
+    const i = table.ways.indexOf(degrees);
+    if (i < 0 || !wayHeld) throw new Error(`${what}'s envelope kept no walks ${degrees} degrees round`);
+    return wayHeld[i]!.map((count, j) => count === null ? derive("1", "a speed the battery did not play through held none", [], () => 0)
+      : sourced(count, "1", source, `${at}/wayHeld/${i}/${j}`));
+  };
+  const way = (degrees: number): Quantity<number> => {
+    if (trials === null || !wayHeld) {
+      if (entry.walk === undefined) throw new Error(`${what}'s envelope has neither each way's walks nor one fastest walk`);
+      return sourced(entry.walk, "m/s", source, `${at}/walk`);
+    }
+    const counts = wayCounts(degrees);
+    return derive("m/s", "the fastest speed at which every walk that way held (fastestEvery)", [trials, ...speeds, ...counts],
+      (n, ...values) => fastestEvery(values.slice(0, speeds.length), n, values.slice(speeds.length)));
+  };
+  return {
+    ways: { forward: way(CARDINAL.forward), right: way(CARDINAL.right), back: way(CARDINAL.back), left: way(CARDINAL.left) },
+    tried: trials === null || !wayHeld ? null : {
+      speeds, trials,
+      held: {
+        forward: wayCounts(CARDINAL.forward),
+        right: wayCounts(CARDINAL.right),
+        back: wayCounts(CARDINAL.back),
+        left: wayCounts(CARDINAL.left),
+      },
+    },
+    turns: turnsRead.map((_, i) => ({
+      speed: sourced(table.speeds[i]!, "m/s", source, `/speeds/${i}`),
+      turn: derive(
+        "rad/s",
+        "the least turn held at this speed or any slower one (fastestHeld)",
+        turnsRead.slice(0, i + 1),
+        (...turns) => Math.min(...turns),
+      ),
+    })),
+  };
+}
+
+/** An envelope's asset as a lookup: the envelope of the measured body nearest a spec. */
+function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec: BodySpec) => WalkEnvelope {
+  const bodies = byModel(table.bodies, table.models, `${what}'s envelope`);
+  return (spec) => {
+    const found = nearest(bodies, spec);
+    if (!found) throw new Error(`${what}'s envelope was measured on no body`);
+    return envelopeIn(table, source, found.key, found.row, spec, what);
+  };
+}
+
+/** **The balance's own walk's envelope** for a body of `spec`, measured on the body nearest it. */
+export const walkEnvelope: (spec: BodySpec) => WalkEnvelope = envelopes(walkMeasured, "walk-envelope", "the balance");
+
+/** **The walk and run's envelope** for a body of `spec`, free to run, measured on the body nearest it. */
+export const runEnvelope: (spec: BodySpec) => WalkEnvelope = envelopes(runMeasured, "run-envelope", "the walk and run");
+
+/**
+ * A gait's stops as the asset keeps them: at each of its rates, the farthest past (null where
+ * every trial fell) and how many fell, braked after `lag` s.
+ */
+interface Curve {
+  readonly lag: number;
+  readonly past: readonly (number | null)[];
+  readonly fell: readonly number[]
+}
+
+/** The stops asset: the rates every curve was braked at, m/s², and each body's gaits' stops by what its right hand holds. */
+interface StopsTable {
+  readonly rates: readonly number[];
+  readonly models: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, Curve>>>>>>;
+}
+
+/** Why `value` is no curve over `count` rates (`Curve`); null where it is one. */
+function curveFault(value: unknown, count: number): string | null {
+  if (!isRecord(value)) return "is not an object";
+  if (!finite(value.lag) || value.lag < 0) return "has no lag of 0 s or more";
+  if (!Array.isArray(value.past) || value.past.length !== count || !value.past.every((one) => one === null || finite(one))) {
+    return `has no past for each of its ${count} rates`;
+  }
+  if (!Array.isArray(value.fell) || value.fell.length !== count || !value.fell.every((one) => Number.isInteger(one) && one >= 0)) {
+    return `has no count fallen for each of its ${count} rates`;
+  }
+  return null;
+}
+
+/**
+ * **The stops asset read** (`StopsTable`): its rates, slowest first and each above 0, and each
+ * body's gaits by what it holds, each a curve over every rate (`Curve`). Throws on an asset of any other shape, naming where.
+ */
+function stopsTable(asset: unknown): StopsTable {
+  // The asset checked, field by field; `asset` itself stays unknown, as it came, to be returned as the table it was checked to be.
+  const value = asset;
+  const bad = (where: string, why: string): never => { throw new Error(`the stops asset ${where} ${why}`); };
+  if (!isRecord(value)) return bad("", "is not an object");
+  const rates = value.rates;
+  if (!Array.isArray(rates) || !rates.length || !rates.every((rate, i) => finite(rate) && rate > 0 && (i === 0 || rate > rates[i - 1])))
+    return bad("rates", "are not rates above 0, slowest first");
+  if (!isRecord(value.models)) return bad("models", "is not an object");
+  for (const [model, byCarried] of Object.entries(value.models)) {
+    if (!isRecord(byCarried)) return bad(`/models/${model}`, "is not an object");
+    for (const [carried, byGait] of Object.entries(byCarried)) {
+      if (!isRecord(byGait)) return bad(`/models/${model}/${carried}`, "is not an object");
+      for (const [gait, one] of Object.entries(byGait)) {
+        const at = `/models/${model}/${carried}/${gait}`;
+        const fault = curveFault(one, rates.length);
+        if (fault) return bad(at, fault);
+      }
+    }
+  }
+  return asset as StopsTable;
+}
+
+const STOPS = stopsTable(stopsMeasured);
+const STOPPED = byModel(stopsMeasured.bodies, STOPS.models, "the stops asset");
+
+/** A curve as the speed rule reads it (`GaitStop`), at every speed: a rate at which any trial fell is never within a place. */
+const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag,
+  rates: STOPS.rates.map((stopping, i) => ({ stopping, past: fell[i]! > 0 || past[i] === null ? Infinity : past[i]! })) });
+
+/**
+ * **How a body of `spec` stops walking by the legs `key` names**, as measured on the body nearest
+ * it holding what its right hand carries (`carriedIn`), at every speed. Null where that body, so
+ * armed, was not measured walking by them.
+ */
+export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
+  const carried = carriedIn(spec, "right");
+  const one = carried === null ? undefined : nearest(STOPPED, spec)?.row[carried]?.[key];
+  return one ? deepFreeze([stopOf(one)]) : null;
+}
+
+/** The carriages asset: each body it measured, as numbers, with how it stood in each carriage. */
+type CarriagesTable = readonly (MeasuredBody & { readonly carriages: Readonly<Record<string, CarriageNumbers>> })[];
+
+/** **The carriages asset read** (`CarriagesTable`); throws on one of any other shape. */
+function carriagesTable(asset: unknown): CarriagesTable {
+  const bodies = isRecord(asset) ? asset.bodies : undefined;
+  const numbers = (one: unknown): boolean => isRecord(one) && ["stagger", "width", "height"].every((key) => finite(one[key]));
+  if (!validBodies(bodies) || !bodies.every((body) => isRecord(body) && isRecord(body.carriages)
+    && Object.values(body.carriages).every(numbers))) {
+    throw new Error("the carriages asset is not bodies, each with its carriages' numbers");
+  }
+  return deepFreeze(bodies as CarriagesTable);
+}
+
+const CARRIAGED: readonly Measured<Readonly<Record<string, CarriageNumbers>>>[] =
+  carriagesTable(carriagesMeasured).map(({ carriages, ...body }) => ({ ...body, row: carriages }));
+
+/**
+ * **How a body of `spec` stands in each carriage measured**, by the carriage's name, as measured on
+ * the body nearest it; null where none was.
+ */
+export const measuredCarriages = (spec: BodySpec): Readonly<Record<string, CarriageNumbers>> | null => nearest(CARRIAGED, spec);
+
+/** How a body of `spec` walking in the carriage `name` stands (`measuredCarriages`); null where none was measured. */
+export const measuredCarriage = (name: string, spec: BodySpec): CarriageNumbers | null => measuredCarriages(spec)?.[name] ?? null;

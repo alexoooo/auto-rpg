@@ -7,6 +7,12 @@
     "distances": [0.5, 1, 2, 4],
     "walking": [0, 1]
   },
+  "bodies": {
+    "man": {
+      "stature": 1.77,
+      "mass": 79
+    }
+  },
   "models": {
     "man": {
       "empty": {

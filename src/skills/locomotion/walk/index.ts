@@ -6,7 +6,7 @@ import type { GaitPart } from "../../framework/locomotion-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { CARRIAGES, isCarriageName, type CarriageName } from "../shared/locomotion.ts";
 import { balanceWalk } from "../shared/walk.ts";
-import { measuredStops } from "../shared/stops.ts";
+import { measuredStops } from "../shared/measured.ts";
 import { BALANCE_STEP, type StepTuning } from "../../../control/balance/tuning.ts";
 
 /** **The walk** within the body's walk envelope (`locomotion`). */

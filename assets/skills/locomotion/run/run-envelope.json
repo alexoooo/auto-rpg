@@ -43,6 +43,20 @@
       "seed": 4
     }
   ],
+  "bodies": {
+    "man": {
+      "stature": 1.77,
+      "mass": 79
+    },
+    "woman": {
+      "stature": 1.6288,
+      "mass": 57.5726
+    },
+    "skeleton": {
+      "stature": 1.62,
+      "mass": 15
+    }
+  },
   "models": {
     "man": {
       "byWay": [3.5, 1, 0.7, 0.7],

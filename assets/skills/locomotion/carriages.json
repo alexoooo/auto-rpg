@@ -1,0 +1,12 @@
+{
+  "bodies": [
+    {
+      "stature": 1.77,
+      "mass": 79,
+      "carriages": {
+        "square": { "stagger": -0.008, "width": 0.279, "height": 0.967 },
+        "staggered": { "stagger": -0.01, "width": 0.283, "height": 0.922 }
+      }
+    }
+  ]
+}

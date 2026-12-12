@@ -6,7 +6,7 @@ import { balanceControl } from "../../../control/balance/balance.ts";
 import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
-import { walkEnvelope } from "../shared/balance/envelope.ts";
+import { walkEnvelope } from "../shared/measured.ts";
 
 /**
  * **The balance** (`balanceControl`): the centre of mass carried over two feet, stepping to catch it;

@@ -12,7 +12,7 @@ import { runMotion, RUN_SETTINGS, RUN_CYCLE } from "../../../src/skills/locomoti
 import { learnedRun, TRAVEL_LAYOUT } from "../../../src/skills/locomotion/run/run/learned-run.ts";
 import { decide, untilAsked } from "../../../research/learner-adapter.mjs";
 import { travelEnvironment } from "../../../research/skills/locomotion/travel-environment.mjs";
-import { walkEnvelope } from "../../../src/skills/locomotion/shared/balance/envelope.ts";
+import { walkEnvelope } from "../../../src/skills/locomotion/shared/measured.ts";
 
 /** A fixed network whose outputs differ by channel. */
 const network = (seed, { inputs, actions }) => ({ actions, layers: [{

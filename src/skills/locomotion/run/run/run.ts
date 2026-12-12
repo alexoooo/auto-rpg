@@ -1,5 +1,5 @@
 import type { GaitStop, LegsDrive, Locomotion } from "../../../framework/locomotion-part.ts";
-import { runEnvelope } from "./envelope.ts";
+import { runEnvelope } from "../../shared/measured.ts";
 import { feetOf, footOn, standingFooting } from "../../../../control/support.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../../control/body.ts";

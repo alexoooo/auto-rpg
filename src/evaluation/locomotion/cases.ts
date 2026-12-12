@@ -39,7 +39,7 @@ import { cos, sin } from "../../core/math/real.ts";
 import { modelHolding, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { EMPTY_LOADOUT, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { envelopePace } from "../../control/balance/walk-envelope.ts";
-import { walkEnvelopeOf } from "../../skills/locomotion/shared/balance/envelope.ts";
+import { walkEnvelope } from "../../skills/locomotion/shared/measured.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { deepFreeze } from "../../core/state.ts";
 import type { Cases, Json, Subject } from "../evaluation.ts";
@@ -304,13 +304,13 @@ const shoveOf = (model: BodyModel, impulse: number): number =>
 
 /**
  * **The paces `protocol` walks `model` holding `loadout` the way `way` degrees from forward**, m/s:
- * its paces; and where it asks the `fastest` and the balance's envelope was measured on the body
- * holding it (`walkEnvelopeOf`), the fastest that envelope holds that way (`envelopePace`, the rule
+ * its paces; and where it asks the `fastest`, the fastest the balance's envelope measured on the body
+ * nearest it, holding it (`walkEnvelope`), holds that way (`envelopePace`, the rule
  * the game's walk is held to), to the centimetre below, its paces past that left out, as the game
  * asks no walk faster than its body holds.
  */
 function pacesOf(protocol: Protocol, model: BodyModel, loadout: Loadout | undefined, way: number): readonly number[] {
-  const envelope = protocol.fastest ? walkEnvelopeOf(modelHolding(model, loadout ?? EMPTY_LOADOUT)) : null;
+  const envelope = protocol.fastest ? walkEnvelope(modelHolding(model, loadout ?? EMPTY_LOADOUT)) : null;
   if (!envelope) return protocol.paces;
   const angle = way * Math.PI / 180;
   const fastest = Math.floor(envelopePace(envelope, cos(angle), sin(angle)) * 100) / 100;

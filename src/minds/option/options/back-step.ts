@@ -3,7 +3,7 @@ import { type Expected, type ProfileReading } from "../../../skills/framework/pr
 import { notPriced, staler, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
-import { measuredCarriage } from "../../../skills/locomotion/move/gaits.ts";
+import { measuredCarriage } from "../../../skills/locomotion/shared/measured.ts";
 import { BACK_STEP_PART, BACK_STEP_SECONDS, SWAY } from "../../../skills/locomotion/back-step/index.ts";
 import type { Status, Option } from "../contract/option.ts";
 import { asking, blocked, HERE, PLAIN_OPTION, READY, standing } from "./readiness.ts";

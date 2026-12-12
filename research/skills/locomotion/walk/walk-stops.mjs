@@ -16,6 +16,8 @@ import { CORE_HARNESS } from "./walk-trials.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
 import { workerJobPool } from "../../../worker-jobs.mjs";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
+import { modelSpec } from "../../../../src/core/bodies/models.ts";
+import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
 
 /** The stopping rates the speed rule is given, m/s². */
 const RATES = [0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 2, 3];
@@ -82,7 +84,7 @@ for (const [model, byCarried] of Object.entries(measured)) for (const [carried, 
   for (const [key, reading] of Object.entries(byGait)) ((merged[model] ??= {})[carried] ??= {})[key] = { measured: today, ...reading };
 const stops = { harness: CORE_HARNESS, hz,
   played: "each body in the guard, holding each of its holds, sent straight ahead to a place under the speed rule at each rate from a stand and from a walk (`arrive`); `past` the farthest past the place over the trials that stood, null where none did, `fell` how many fell",
-  rates: RATES, walks: WALKS, models: merged };
+  rates: RATES, walks: WALKS, bodies: bodiesOf(merged, modelSpec), models: merged };
 console.log(`${played} trials in ${((Date.now() - started) / 1000).toFixed(0)} s`);
 const text = `${JSON.stringify(stops, null, 2).replace(/\[[-\d.,\s(null)]*\]/g, (list) => list.replace(/\s+/g, "").replaceAll(",", ", "))}\n`;
 if (values.out) await writeFile(values.out, text);

@@ -1,5 +1,5 @@
 import { turnAt } from "../../../../control/balance/walk-envelope.ts";
-import { walkEnvelopeOf } from "../../../../skills/locomotion/shared/balance/envelope.ts";
+import { walkEnvelope } from "../../../../skills/locomotion/shared/measured.ts";
 import { hypot } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { startVelocity } from "../../../../skills/framework/profile/numbers.ts";
@@ -28,20 +28,19 @@ interface ProfileTables {
 }
 
 /**
- * Each spec's turn standing measured on its body, rad/s, found once; where none was measured, what
- * it is taken for (`UNMEASURED_TURN`). A cache: a spec never changes.
+ * Each spec's turn standing measured on the body nearest it, rad/s, found once; where it turned none,
+ * what it is taken for (`UNMEASURED_TURN`). A cache: a spec never changes.
  */
 const TURNS = new WeakMap<BodySpec, number>();
 
 /**
  * **How fast a body of `spec` turns to face**, rad/s: its measured turn walking slowest (`turnAt`,
- * `walkEnvelopeOf`); where none was measured, what it is taken for (`UNMEASURED_TURN`).
+ * `walkEnvelope`); where it turned none, what it is taken for (`UNMEASURED_TURN`).
  */
 function turnOf(spec: BodySpec): number {
   const known = TURNS.get(spec);
   if (known !== undefined) return known;
-  const envelope = walkEnvelopeOf(spec);
-  const turn = envelope ? turnAt(envelope, 0) : 0;
+  const turn = turnAt(walkEnvelope(spec), 0);
   const rate = turn > 0 ? turn : UNMEASURED_TURN;
   TURNS.set(spec, rate);
   return rate;

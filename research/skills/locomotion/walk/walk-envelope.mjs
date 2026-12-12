@@ -32,6 +32,7 @@ import { parseArgs } from "node:util";
 import { CARRIED } from "../../../../src/core/bodies/items/carried.ts";
 import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotion/acceptance.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
+import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 import { CORE_HARNESS } from "./walk-trials.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
@@ -224,14 +225,14 @@ const envelope = { harness: CORE_HARNESS, played: "each body built in the guard 
   + (walker ? `, walking by the ${legs}` : "") + (TIMES_OF[legs]?.setOff ? `, each walk set off ${TIMES_OF[legs].setOff} s before it is measured and resting ${TIMES_OF[legs].rest} s after` : "")
   + (WINDS.length > 1 ? ", each walk calm and in each of `winds`" : "") + "; each way's and speed's fastest is the fastest at which every trial held, searched down from the fastest, and a level not played through is null",
   ...(walker ? { legs } : {}), ...TIMES_OF[legs], hz, measured: today,
-  speeds: SPEEDS, ways: WAYS, rates: RATES, senses: SENSES, turnings: TURNINGS, holds, afters: AFTERS, ...(WINDS.length > 1 ? { winds: WINDS.slice(1) } : {}), models: all };
+  speeds: SPEEDS, ways: WAYS, rates: RATES, senses: SENSES, turnings: TURNINGS, holds, afters: AFTERS, ...(WINDS.length > 1 ? { winds: WINDS.slice(1) } : {}), bodies: bodiesOf(all, modelSpec), models: all };
 const asset = new URL(`../../../../assets/skills/locomotion/${legs}/${legs}-envelope.json`, import.meta.url);
 if (values.add) {
   // The asset as it stands takes this run's bodies, its grid unchanged: a body measured on another grid is no body of it.
   const kept = JSON.parse(await readFile(asset, "utf8"));
   for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "holds", "afters", "winds"])
     if (JSON.stringify(kept[field]) !== JSON.stringify(envelope[field])) throw new Error(`the asset's ${field} is not this run's: ${JSON.stringify(kept[field])} against ${JSON.stringify(envelope[field])}`);
-  Object.assign(envelope, { ...kept, models: { ...kept.models, ...all } });
+  Object.assign(envelope, { ...kept, bodies: bodiesOf({ ...kept.models, ...all }, modelSpec), models: { ...kept.models, ...all } });
 }
 console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts.reused} kept, ${counts.skipped} not begun, in ${((Date.now() - started) / 1000).toFixed(0)} s`);
 // Two-space JSON with each list of numbers on one line.
