@@ -188,6 +188,11 @@ export interface BalanceReading extends LegsState {
    * the soles can give makes, with whatever of this the assist supplies (`Assist`).
    */
   readonly shortfall: { readonly force: Vector3; readonly moment: Vector3 };
+  /**
+   * Where the swing under way asks its sole's lowest corner to be now (`swingFoot`'s path), world,
+   * m: the last it asked where no foot swings.
+   */
+  readonly swingPath: Vector3;
 }
 
 /** **Balance's foot as its reading finds it** (`BalanceReading.ends`). */

@@ -115,6 +115,7 @@ function publish(s: Balance): void {
   const { reading, step } = s.state;
   reading.phase = step.underway.phase;
   reading.own = ownOf(step.underway);
+  if (step.underway.phase === "swing") reading.swingPath.copyFrom(s.scratch.path);
 }
 
 export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: AssistReading | null): BalanceControl {

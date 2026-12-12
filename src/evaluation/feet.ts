@@ -88,15 +88,17 @@ export type Slid = readonly [
  * lay along the way from the other sole's middle to the swinging one's, 0 over the other, 1 over
  * the swinging, and balance's phase the step before; and its own goal: its time, s, how far its
  * sole's middle was asked to go, m, and which way against the way the pelvis faced, deg (0 ahead,
- * growing to the right, 180 back); how far the pelvis turned about up over it, deg; and at its
- * middle the swinging knee's bend and the other's, deg, and how far the centre of mass had sunk
- * since it began, cm (null, it ended before its middle).
+ * growing to the right, 180 back), and its knee's bend, deg; how far the pelvis turned about up over
+ * it, deg; and at its
+ * middle the swinging knee's bend and the other's, deg, how far the centre of mass had sunk since
+ * it began, and how high its path asked the lowest corner then (`BalanceReading.swingPath`), cm
+ * (null, it ended before its middle); and the most the corner fell short of the path over it, cm.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
   pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null, capture: number,
-  prior: string | null, seconds: number, length: number, way: number, yawed: number,
-  knee: number | null, stance: number | null, sank: number | null,
+  prior: string | null, seconds: number, length: number, way: number, bent: number, yawed: number,
+  knee: number | null, stance: number | null, sank: number | null, path: number | null, short: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -179,13 +181,15 @@ interface Swing {
   last: readonly [number, number];
   /** As it began: the pace asked, how much the walk asked had changed, how long the other foot had borne, and what was being done. */
   readonly began: readonly [pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null,
-    capture: number, prior: string | null, seconds: number, length: number, way: number];
+    capture: number, prior: string | null, seconds: number, length: number, way: number, bent: number];
   /** The way the pelvis faced as it began, rad, and how far it has turned from there since. */
   readonly facing: number;
   yawed: number;
   /** The centre of mass's height as it began, m, and at its middle the knees' bends, deg, and how far the centre had sunk, cm. */
   readonly height: number;
-  middling: readonly [knee: number, stance: number, sank: number] | null;
+  middling: readonly [knee: number, stance: number, sank: number, path: number] | null;
+  /** The most the lowest corner has been below where the path asked it, m. */
+  short: number;
 }
 
 interface Starting {
@@ -380,29 +384,36 @@ export class FeetReader {
       const dx = swinging.to[0] - end.middle.x;
       const dz = swinging.to[1] - end.middle.z;
       const way = round(off(atan2(dx, dz), balance.facing) * 180 / PI);
-      const own = [round(swinging.seconds), round(hypot(dx, dz)), way] as const;
+      const bent = this.knee(swinging.foot);
+      const own = [round(swinging.seconds), round(hypot(dx, dz)), way, bent] as const;
       const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null, ...own] as const;
       const { foot, lift } = swinging;
       const { facing } = balance;
       const height = balance.centre.y;
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
-      this.swing = { ...start, facing, yawed: 0, height, middling: null };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0 };
     }
     const swing = this.swing;
     swing.yawed = off(balance.facing, swing.facing);
+    swing.short = Math.max(swing.short, balance.swingPath.y - lowest);
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
     swing.highest = Math.max(swing.highest, swing.last[1]);
     if (swing.at === null && now >= swing.middle) {
       swing.at = swing.last;
-      const knees = [...this.soles!.values()].map((one) => round(jointAngles(one.chain[1]!, this.angles)[0]! * 180 / PI));
-      const at = [...this.soles!.keys()].indexOf(swing.foot);
-      swing.middling = [knees[at]!, knees[1 - at]!, cm(swing.height - balance.centre.y)];
+      const other = [...this.soles!.keys()].find((name) => name !== swing.foot)!;
+      const sank = cm(swing.height - balance.centre.y);
+      swing.middling = [this.knee(swing.foot), this.knee(other), sank, cm(balance.swingPath.y - swing.base[1])];
       const touch = this.feet.get(swing.foot)?.touch;
       if (touch) touch.dragged = swing;
     }
   }
 
   /** The height of the lowest of `body`'s foot `name`'s sole's corners now, m: its feet read as balance reads them, once. */
+  /** Foot `name`'s knee's bend now, deg (its leg's second joint's first freedom). */
+  private knee(name: string): number {
+    return round(jointAngles(this.soles!.get(name)!.chain[1]!, this.angles)[0]! * 180 / PI);
+  }
+
   private lowest(body: ReadBody, name: string): number {
     this.soles ??= new Map(footStatesOf(body).map((foot) => [foot.name, foot]));
     const foot = this.soles.get(name)!;
@@ -412,10 +423,10 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began, yawed, middling } = swing;
-    const late = middling ?? [null, null, null];
+    const { from, foot, highest, asked, at, began, yawed, middling, short } = swing;
+    const late = middling ?? [null, null, null, null];
     const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
-    this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late]);
+    this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short)]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */

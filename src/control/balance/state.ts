@@ -317,6 +317,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       strides: 0,
       pace,
       shortfall: { force: new Vector3(), moment: new Vector3() },
+      swingPath: new Vector3(),
       ends: Object.fromEntries(feet.map((foot) => {
         const asked = { at: new Vector3(), force: new Vector3(), moment: new Vector3() };
         return [foot.name, { middle: foot.middle, touching: false, asked }];
