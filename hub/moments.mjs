@@ -17,8 +17,9 @@
  * it stands) and its opponent, loaded from its save (`Duel.load`) and played `seconds` on, its
  * lapses read from there (`readMoment`). Prints `{ played }`, a reading a moment in their order;
  * given `draws`, a set's null (`NUDGE`, `hub/drills.mjs`), each moment played that many times, the
- * kept fighter's body given `NUDGE` m/s across the floor as it loads, each draw another way round,
- * and prints `{ draws }`, a playing a draw.
+ * kept fighter's body given `nudge` (`[speed, at]`; `NUDGE` as it loads where none is given) m/s
+ * across the floor as it loads (`at` "load") or as the kept step lifts ("step"), each draw another
+ * way round, and prints `{ draws }`, a playing a draw.
  *
  * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
  * bout did, to the bit, so its kept step comes again; on other code, the fighter from that state
@@ -93,9 +94,14 @@ async function readMoment({ fighter, opponent, from, moment, seconds, nudge = nu
   const side = moment.left ? 0 : 1;
   try {
     duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file)))));
-    if (nudge !== null) nudged(duel.duelists[SIDES[side]].built, nudge);
+    // A null's nudge, as it loads or as the kept step lifts.
+    const at = nudge === null ? Infinity : nudge.at === "step" ? moment.lift - 1e-9 : -Infinity;
+    let pending = nudge !== null;
     const lapses = watchLapses(duel), until = duel.clock + seconds;
-    while (!duel.verdict && duel.clock < until - 1e-9) { world.step(); lapses.take(); }
+    while (!duel.verdict && duel.clock < until - 1e-9) {
+      if (pending && duel.clock >= at) { nudged(duel.duelists[SIDES[side]].built, nudge); pending = false; }
+      world.step(); lapses.take();
+    }
     const own = lapses.read()[side], fall = own.falls[0] ?? null;
     const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
     const kinds = Object.fromEntries(Object.entries(STEP_KINDS).map(([name, is]) => { const steps = own.lifts.filter(is); return [name, [steps.length, steps.filter(began).length]]; }));
@@ -106,11 +112,11 @@ async function readMoment({ fighter, opponent, from, moment, seconds, nudge = nu
   } finally { dispose(); }
 }
 
-/** Give `built`'s every part `NUDGE` m/s across the floor at `angle` (rad): an impulse through each part's centre, its mass times that. */
-function nudged(built, angle) {
+/** Give `built`'s every part `speed` m/s across the floor at `angle` (rad): an impulse through each part's centre, its mass times that. */
+function nudged(built, { speed, angle }) {
   const at = new Vector3(), impulse = new Vector3();
   for (const part of built.segments.values()) {
-    const m = part.rigid.mass * NUDGE;
+    const m = part.rigid.mass * speed;
     part.body.applyImpulse(impulse.set(m * Math.cos(angle), 0, m * Math.sin(angle)), centreOfToRef(part, at));
   }
 }
@@ -139,7 +145,8 @@ if (!isMainThread) {
     const draws = play.draws ?? 1, playings = Array.from({ length: draws }, () => new Array(play.moments.length));
     const jobs = play.moments.flatMap((moment, k) => Array.from({ length: draws }, (_, d) => ({ moment, k, d })));
     await workerJobs(jobs, { ...lanes,
-      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, seconds: play.seconds, nudge: play.draws ? 2 * Math.PI * job.d / draws : null } }),
+      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, seconds: play.seconds,
+        nudge: play.draws ? { speed: play.nudge?.[0] ?? NUDGE, at: play.nudge?.[1] ?? "load", angle: 2 * Math.PI * job.d / draws } : null } }),
       result: ({ result, error }, job) => { if (error) throw new Error(error); playings[job.d][job.k] = result; } });
     console.log(JSON.stringify(play.draws ? { draws: playings } : { played: playings[0] }));
   }
