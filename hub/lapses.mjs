@@ -129,7 +129,7 @@ export function watchLapses(duel) {
     return false;
   };
   /** What `one`'s feet show this step (`FeetSeen`, `src/evaluation/feet.ts`), null for a body with no balance. */
-  const feetSeen = (one, seen, now) => seen.balance ? { body: one.me.built, balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing, struck: struck(one, now) } : null;
+  const feetSeen = (one, seen, now) => seen.balance ? { body: one.me.built, balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing, struck: struck(one, now), muscles: one.me.body.commanded?.muscles } : null;
   return {
     take() {
       const now = duel.clock, blows = duel.blows, dt = now - last;
