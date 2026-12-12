@@ -332,7 +332,29 @@ holds, which is what it cost the run cell.
   its own runs unmoved; stubs are not told apart (−0.017 ± 0.023). A first drill played with
   the rule in the shared step, the foe's too (`5e191191b`), read more on the second kind and on
   stubs and is withdrawn. By arithmetic a swing at the floor reaches the pendulum's point in 61
-  of 114 such steps. Not read yet: his bouts.
+  of 114 such steps.
+- **In bouts landing sooner halves the first kind and its falls, and balance's own swings stub
+  more.** The same pairing as following's 666 bouts against the old balance, played again with
+  the setting (`f2f96574c`), errors over gaps:
+
+  | A bout | Before | With it | Change |
+  | --- | --- | --- | --- |
+  | Score | 0.493 ± 0.020 | 0.503 ± 0.021 | +0.010 ± 0.029 |
+  | Falls | 0.240 | 0.183 | −0.057 ± 0.027 |
+  | Falls with nothing touching | 0.099 | 0.084 | −0.015 ± 0.017 |
+  | Falls touched | 0.141 | 0.099 | −0.042 ± 0.020 |
+  | Seconds lying | 4.49 | 3.23 | −1.26 ± 0.59 |
+  | Steps of the first kind | 0.171 | 0.092 | −0.080 ± 0.021 |
+  | Their runs, untouched and touched | 0.044, 0.059 | 0.021, 0.027 | −0.023 ± 0.010, −0.032 ± 0.012 |
+  | Steps of the second kind | 0.273 | 0.245 | −0.029 ± 0.032 |
+  | Their runs, untouched and touched | 0.036, 0.023 | 0.032, 0.018 | not told apart |
+  | Stubs | 0.467 | 0.521 | +0.054 ± 0.048 |
+  | Stubs of balance's own steps | 0.306 | 0.381 | +0.075 ± 0.039 |
+
+  The old balance in those bouts falls 0.326 times and, in following's, stubbed 1.083. `held`,
+  the starts, the stops, the twist and who lands first are as they were. The setting stays in
+  `balance/feet`; what it owes back is its own steps' stubs. Not read yet: whether those are the
+  swings it cut short.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
