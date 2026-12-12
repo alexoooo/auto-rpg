@@ -22,8 +22,11 @@ interface BalanceConfig extends Varied {
 /**
  * The balance's variations, each the settings it runs over its body's calibration (`BalanceTuning`):
  * the balance as it is calibrated. How its walk steps is a gait's (`StepTuning`), not balance's.
+ * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
+ * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
+ * every other body run as they did.
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {} });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: {} });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
