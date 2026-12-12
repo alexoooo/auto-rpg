@@ -140,6 +140,8 @@ export interface FeetRead {
   readonly stops: readonly Stop[];
   /** The seconds it went backward while asked forward. */
   readonly backward: number;
+  /** When it first went down, s; null, it did not. */
+  readonly down: number | null;
 }
 
 /**
@@ -297,6 +299,7 @@ export class FeetReader {
   /** Balance's phase and the ground's upward force its command counted on at each sole, N, the step before. */
   private prior: { readonly phase: string; readonly up: Readonly<Record<string, number>> } | null = null;
   private last: number | null = null;
+  private down: number | null = null;
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
   private readonly angles: number[] = [];
@@ -306,6 +309,7 @@ export class FeetReader {
     this.last = now;
     if (!seen) return;
     if (seen.down) {
+      this.down ??= now;
       this.fell();
       return;
     }
@@ -319,7 +323,7 @@ export class FeetReader {
   read(): FeetRead {
     this.fell();
     return { landings: [this.landed, this.slid], aims: this.aims, lifts: this.lifts, starts: this.starts, stops: this.stops,
-      backward: round(this.backward) };
+      backward: round(this.backward), down: this.down === null ? null : round(this.down) };
   }
 
   /** It is down, or the play is over: every touch, swing, start and stop under way ends. */
@@ -601,7 +605,10 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * how many never reached it and the mean seconds on both feet before a foot first lifted
  * (`firstLift`), each start's pace asked, seconds, landings and first lift (`starting`), its stops' mean landings and distance
  * to standing and how many never stood, the most a stop turned off its heading, deg, and the
- * seconds it went backward while asked forward.
+ * seconds it went backward while asked forward; and where it went down, the swing last begun before it
+ * (`fallen`): the seconds from its start, its time, length and way, how much the walk asked had
+ * changed and where the capture point lay as it began, how high its lowest corner was at its middle
+ * and the most it fell short of its path, cm.
  */
 export function feetBrief(read: FeetRead): FeetBrief {
   const [landings, slid] = read.landings;
@@ -623,7 +630,16 @@ export function feetBrief(read: FeetRead): FeetBrief {
     stopSteps: r(meanOf(stood.map(([, , , steps]) => steps))), stopDistance: r(meanOf(stood.map(([, , , , distance]) => distance))),
     unstood: read.stops.length - stood.length, twist: read.stops.length ? Math.max(...read.stops.map(([, , , , , twist]) => twist)) : null,
     backward: read.backward,
+    fallen: fallenOf(read),
   };
+}
+
+/** Where `read` went down, the swing last begun before it (`FeetBrief.fallen`); null, it did not go down. */
+function fallenOf({ down, lifts }: FeetRead): FeetBrief["fallen"] {
+  if (down === null) return null;
+  const last = lifts.filter(([time]) => time <= down).at(-1);
+  if (!last) return [null, null, null, null, null, null, null, null];
+  return [round(down - last[0]), last[14], last[15], last[16], last[8], last[12], last[3], last[23]];
 }
 
 /** One play's feet in brief (`feetBrief`). */
@@ -647,6 +663,8 @@ export interface FeetBrief {
   readonly unstood: number;
   readonly twist: number | null;
   readonly backward: number;
+  readonly fallen: readonly [before: number | null, seconds: number | null, length: number | null, way: number | null,
+    changed: number | null, capture: number | null, lowest: number | null, short: number | null] | null;
 }
 
 /**
