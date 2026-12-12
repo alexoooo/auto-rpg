@@ -27,7 +27,7 @@ test("balance's named bearing end excludes another controller of its segment", a
       embodied.made.mind.drive(() => { carried++; return { posture: {}, pushes: [],
         balance: { feet: [end.name], centre: null, height: body.view.standing, heading: 0 },
         ...(owns === "effectors"
-          ? { effectors: { [end.segment]: { places: [{ point, position: [0, 0, 0] }], seconds: 1 } } }
+          ? { effectors: { [end.segment]: { kind: "point", places: [{ point, position: [0, 0, 0] }], seconds: 1, path: 0 } } }
           : { points: [{ segment: end.segment, point, accel: [0, 0, 0] }] }),
       }; });
       let failed = null;

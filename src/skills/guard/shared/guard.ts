@@ -6,7 +6,7 @@ import type { BodyView } from "../../../control/body.ts";
 import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { copyFreedoms, effectorFreedoms } from "../../../control/effectors.ts";
 import { intoFrameToRef, pointAtToRef, solveReach, specChainTo } from "../../../control/kinematics.ts";
-import type { EffectorGoal } from "../../../control/motor.ts";
+import type { EffectorGoal, PointGoal } from "../../../control/motor.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import type { Cover } from "../../framework/intent.ts";
 import type { BodySpec, ItemSpec } from "../../../core/bodies/spec/body.ts";
@@ -100,14 +100,14 @@ export function guardRestOf(spec: BodySpec, hand: string): (view: BodyView) => E
     const c = cos(h);
     const n = sin(h);
     Quaternion.InverseToRef(view.root.rotation, into);
-    return {
-      places: offsets.map(({ point, off: [x, y, z] }) => {
-        now.set(view.head.x + x * c + z * n, view.head.y + y, view.head.z - x * n + z * c).subtractInPlace(view.root.position)
-          .applyRotationQuaternionToRef(into, now);
-        return { point, position: [now.x, now.y, now.z] as Vec3 };
-      }),
-      seconds: GUARD_COVER.seconds, follows: true, firm: true,
-    };
+    const places = offsets.map(({ point, off: [x, y, z] }) => {
+      now.set(view.head.x + x * c + z * n, view.head.y + y, view.head.z - x * n + z * c).subtractInPlace(view.root.position)
+        .applyRotationQuaternionToRef(into, now);
+      return { point, position: [now.x, now.y, now.z] as Vec3 };
+    });
+    const path = { path: 0, seconds: GUARD_COVER.seconds, firm: true };
+    if (places.length === 1) return { kind: "point", places: [places[0]!], ...path };
+    return { kind: "line", places: [places[0]!, places[1]!], ...path };
   };
 }
 
@@ -400,10 +400,11 @@ export function guardSkill(
       : add(from, scale(toward, Math.min(limits.out, far)));
     const seconds = cover.seconds === undefined ? limits.seconds : Math.min(limits.seconds, cover.seconds);
     if (points.length === 1) {
-      const goal = {
+      const goal: PointGoal = {
+        kind: "point",
         places: [{ point: points[0]!, position: wards[hand] ? paced(view, hand, points[0]!, middle) : middle }],
         seconds,
-        follows: true,
+        path: 0,
       };
       if (!wards[hand] || !normal) return goal;
       const rotation = view.effectors[hand]!.rotation;
@@ -430,8 +431,9 @@ export function guardSkill(
     if (length(across) < NO_LINE) across = square(RIGHT);
     const half = scale(across, span / 2 / length(across));
     return {
+      kind: "line",
       places: [{ point: points[0]!, position: sub(middle, half) }, { point: points[1]!, position: add(middle, half) }],
-      seconds, follows: true,
+      seconds, path: 0,
     };
   };
   return {

@@ -31,7 +31,7 @@ export interface MusclePush {
   readonly speed?: number;
 }
 
-export type { EffectorGoal } from "./effector-tracker.ts";
+export type { EffectorGoal, LineGoal, PointGoal } from "./effector-tracker.ts";
 
 /**
  * **A point driven**: a named point of an effector's rigid body (`BodySpec.effectors`: a hand's
@@ -125,9 +125,9 @@ export interface MotorCommand {
   /**
    * For each effector (`BodySpec.effectors`), by its segment, where named points of its rigid body
    * go (body frame, `BodyView.root`) and in what time (`EffectorGoal`); one not named, or null,
-   * gives its chain to the posture. A goal equal to the one before keeps its path, as does one that
-   * follows it (`EffectorGoal.follows`); another starts a new one from where the points are. A
-   * foot the balance bears on cannot also reach.
+   * gives its chain to the posture. A goal of the path its effector is on goes on along it
+   * (`EffectorGoal.path`); another starts a new one from where the points are. A foot the balance
+   * bears on cannot also reach.
    */
   readonly effectors?: Readonly<Record<string, EffectorGoal | null>>;
   /** Freedoms driven by their muscles alone, whatever else would own them. */

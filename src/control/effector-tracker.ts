@@ -16,22 +16,21 @@ interface Place {
   readonly position: Vec3;
 }
 
-/** Named rigid-body points and an optional independent orientation, in the root frame. */
-export interface EffectorGoal {
-  /** One place, or two points of one rigid body: where it is, and how its line lies. */
-  readonly places: readonly Place[];
+/**
+ * **An effector's path**, whatever its kind: which path it is (`path`), and in what time it reaches
+ * its places. A goal of the path the effector is on, with the same points, time and run past, goes on
+ * along it: it keeps its start and its clock, and its path ends at its new places. Any other is a new
+ * path from where the points are.
+ */
+interface PathOf {
+  /** Which path the goal is of: a count its maker keeps, another beginning a new path. */
+  readonly path: number;
   readonly seconds: number;
   /**
    * How far past its place each point's path runs, m, along its own line from where the path
    * began: a blow goes through what it is thrown at. None if not given.
    */
   readonly through?: number;
-  /**
-   * Whether the goal is one path whose places move: given again with other positions, it keeps its
-   * start and its clock, and its path ends at the new ones. Without it, a goal with other places is
-   * a new path from where the points are.
-   */
-  readonly follows?: boolean;
   /** Optional muscle tracking response, s, independent of the endpoint path duration. */
   readonly response?: number;
   /**
@@ -46,16 +45,31 @@ export interface EffectorGoal {
    * (`ReachWays.unbend`): a leg locked straight brought back under the hip.
    */
   readonly unbend?: boolean;
-  /** Initial point velocity in the body frame, m/s, for a measured Hermite path. One point only. */
+  /**
+   * Whether the chain's fixed freedoms (an arm's trunk) are read where the body has them, not at the
+   * posture's angles: the path is then the point's from the root as the trunk actually carries the
+   * limb, and a trunk turning under a blow speeds its point rather than throwing it off its line.
+   */
+  readonly carried?: boolean;
+}
+
+/**
+ * **A point's path**: one named rigid-body point to its place, in the root frame; measured (a
+ * Hermite path, by its velocities and bow), kept in another frame than the root's, or turned.
+ */
+export interface PointGoal extends PathOf {
+  readonly kind: "point";
+  readonly places: readonly [Place];
+  /** Initial point velocity in the body frame, m/s, for a measured Hermite path. */
   readonly initialVelocity?: Vec3;
-  /** Desired point velocity at the target, body frame, m/s; one-point Hermite paths only. */
+  /** Desired point velocity at the target, body frame, m/s, on a Hermite path. */
   readonly terminalVelocity?: Vec3;
-  /** Midpath deviation from the Hermite chord, with unchanged endpoint motion; one point only. */
+  /** Midpath deviation from the Hermite chord, with unchanged endpoint motion. */
   readonly curve?: Vec3;
   /**
-   * Where a one-point path began, in the root frame as it stands now: a path the caller keeps in
-   * another frame than the root's (the ground's) gives its start again each step. Without it the
-   * start stays where the point was in the root frame when the path began.
+   * Where the path began, in the root frame as it stands now: a path the caller keeps in another
+   * frame than the root's (the ground's) gives its start again each step. Without it the start
+   * stays where the point was in the root frame when the path began.
    */
   readonly origin?: Vec3;
   /**
@@ -63,32 +77,24 @@ export interface EffectorGoal {
    * at another time than now is carried by it, so the rates asked include the frame's motion.
    */
   readonly drift?: Vec3;
-  /** Identity of a moving path segment; changing it starts a new path. */
-  readonly sequence?: number;
-  /**
-   * Whether the chain's fixed freedoms (an arm's trunk) are read where the body has them, not at the
-   * posture's angles: the path is then the point's from the root as the trunk actually carries the
-   * limb, and a trunk turning under a blow speeds its point rather than throwing it off its line.
-   */
-  readonly carried?: boolean;
   /** Independent segment turn since reference, in the root frame, on a smooth finite path. */
   readonly orientation?: { readonly target: readonly [number, number, number, number]; readonly seconds: number };
 }
 
-const sameNumbers = (a: readonly number[] | undefined, b: readonly number[] | undefined): boolean =>
-  a === b || a !== undefined && b !== undefined && a.length === b.length && a.every((v, k) => v === b[k]);
+/** **A line's path**: two named points of one rigid body to their places, in the root frame: where it is, and how its line lies. */
+export interface LineGoal extends PathOf {
+  readonly kind: "line";
+  readonly places: readonly [Place, Place];
+  readonly initialVelocity?: undefined;
+  readonly terminalVelocity?: undefined;
+  readonly curve?: undefined;
+  readonly origin?: undefined;
+  readonly drift?: undefined;
+  readonly orientation?: undefined;
+}
 
-/** Whether two endpoint goals ask the same path and tracking behaviour. */
-const sameEffectorGoal = (a: EffectorGoal, b: EffectorGoal): boolean =>
-  a.seconds === b.seconds && a.through === b.through && a.follows === b.follows
-  && a.response === b.response && a.firm === b.firm && a.unbend === b.unbend
-  && a.sequence === b.sequence && a.carried === b.carried
-  && sameNumbers(a.initialVelocity, b.initialVelocity) && sameNumbers(a.terminalVelocity, b.terminalVelocity)
-  && sameNumbers(a.curve, b.curve) && sameNumbers(a.origin, b.origin) && sameNumbers(a.drift, b.drift)
-  && (a.orientation === b.orientation || a.orientation !== undefined && b.orientation !== undefined
-    && a.orientation.seconds === b.orientation.seconds && sameNumbers(a.orientation.target, b.orientation.target))
-  && a.places.length === b.places.length
-  && a.places.every((place, i) => place.point === b.places[i]!.point && sameNumbers(place.position, b.places[i]!.position));
+/** **An effector's goal**, by kind: a point's path or a line's. */
+export type EffectorGoal = PointGoal | LineGoal;
 
 /** A place's task as `solveReach` reads it: its point and target, written before each solve. */
 interface Task {
@@ -274,9 +280,7 @@ export function effectorTracker(built: ReadBody, root: ReadSegment) {
         || !Number.isFinite(goal.orientation.seconds) || goal.orientation.target.length !== 4
         || !goal.orientation.target.every(Number.isFinite)
         || Math.abs(goal.orientation.target.reduce((s, v) => s + v * v, 0) - 1) > 1e-8)) throw new Error("invalid effector orientation");
-      const measured = goal.initialVelocity || goal.terminalVelocity || goal.curve || goal.origin || goal.drift;
-      if (measured && places.length !== 1) throw new Error("a measured point path requires one point");
-      if (places.length !== 1 && places.length !== 2) throw new Error(`an effector goal is one place or two, not ${places.length}`);
+      if (places.length !== (goal.kind === "point" ? 1 : 2)) throw new Error(`a ${goal.kind}'s goal has ${places.length} places`);
       for (const place of places) {
         if (!points.has(place.point)) {
           throw new Error(`effector ${segment} has no point ${place.point}: it has ${[...points.keys()].join(", ")}`);
@@ -291,10 +295,9 @@ export function effectorTracker(built: ReadBody, root: ReadSegment) {
           throw new Error(`${says}: one rigid body cannot be at both`);
         }
       }
-      // A goal that follows keeps the path it is the next places of: the same points, time and run beyond.
+      // A goal of the path under way goes on along it to its new places: the same path, points, time and run beyond.
       const was = m.goal;
-      const follows = goal.follows === true && was?.follows === true
-        && was.seconds === goal.seconds && was.through === goal.through && was.sequence === goal.sequence
+      const follows = was !== null && was.path === goal.path && was.seconds === goal.seconds && was.through === goal.through
         && was.places.length === places.length && was.places.every((place, i) => place.point === places[i]!.point);
       m.goal = goal;
       if (!follows) m.started = false;
@@ -416,9 +419,9 @@ interface EffectorPaths {
 }
 
 /**
- * **The effectors' goals as last commanded** over a tracker's paths. A goal equal to the one
- * before keeps its path (`sameEffectorGoal`): only a goal that differs begins a new one, and an
- * effector no longer named gives its chain back to the posture.
+ * **The effectors' goals as last commanded** over a tracker's paths. Each goal named is reached
+ * (`EffectorPaths.reach`), which keeps the path it goes on along (`EffectorGoal.path`); an effector
+ * no longer named gives its chain back to the posture.
  */
 export class CommandedEffectors {
   /** Each effector's goal as last commanded, by its segment, or null. This record is saved. */
@@ -437,9 +440,7 @@ export class CommandedEffectors {
       const was = this.goals[segment];
       if (!goal) {
         if (was) this.paths.release(segment);
-      } else if (!was || !sameEffectorGoal(goal, was)) {
-        this.paths.reach(segment, goal);
-      }
+      } else this.paths.reach(segment, goal);
       this.goals[segment] = goal;
     }
   }

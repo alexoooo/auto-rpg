@@ -141,8 +141,9 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, _clock: Clock, fi
       target.splice(0, 3, feet[i]!.at.x, state.ground, feet[i]!.at.z);
     });
   };
-  const swings = endpoints.map(endpoint => ({ places: [{ point: endpoint.point, position: [0, 0, 0] as [number, number, number] }],
-    seconds: T.recoveryPath, follows: true, sequence: 0, terminalVelocity: [0, 0, 0] as [number, number, number],
+  const swings = endpoints.map(endpoint => ({ kind: "point" as const,
+    places: [{ point: endpoint.point, position: [0, 0, 0] }] as [{ point: string; position: [number, number, number] }],
+    seconds: T.recoveryPath, path: 0, terminalVelocity: [0, 0, 0] as [number, number, number],
     orientation: { target: [0, 0, 0, 1] as [number, number, number, number], seconds: T.recoveryPath } }));
   const riseEnds = state.targets.map((target, i) => ({
     target,
@@ -183,7 +184,7 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, _clock: Clock, fi
       swing.places[0]!.position[0] = point.x;
       swing.places[0]!.position[1] = point.y;
       swing.places[0]!.position[2] = point.z;
-      swing.sequence = state.sequence;
+      swing.path = state.sequence;
       swing.terminalVelocity[0] = descending.x;
       swing.terminalVelocity[1] = descending.y;
       swing.terminalVelocity[2] = descending.z;

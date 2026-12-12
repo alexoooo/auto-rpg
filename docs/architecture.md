@@ -138,7 +138,8 @@ driven points, a balance goal) into muscle commands.
   refuses a goal the motor does not carry. A skill that holds the body with a motor of its own (a
   way up's regain) steps it the same way.
 - **Effector goals** (`EffectorGoal`, `effector-tracker.ts`): named points of an effector follow
-  minimum-jerk paths to places in the root's frame.
+  minimum-jerk paths to places in the root's frame, a point's (`PointGoal`) or a line's (`LineGoal`);
+  a goal of the path under way (`path`, the same points and time) goes on along it.
 - **Balance** is a part of role `balance` (`BALANCES`); the game's is `balance`
   (`BALANCE_PART`, `src/skills/locomotion/balance/`): the centre of mass kept inside the support
   by forces the ground can give, steps placed from the capture point. Its engine

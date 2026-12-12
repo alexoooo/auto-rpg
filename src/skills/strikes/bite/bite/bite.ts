@@ -104,7 +104,7 @@ interface Live {
   aim: Vec3;
   /** The tooth that meets the target, by its contact region's name; none, the jaw's bite point. */
   tooth: string | null;
-  /** The head's path's count (`EffectorGoal.sequence`): a launch begins another. */
+  /** The head's path's count (`EffectorGoal.path`): a launch begins another. */
   reach: number;
   returnPitch: number;
   /** The centre of mass where the bite began, and the lean from it toward the aim, ground (x, z). */
@@ -388,10 +388,10 @@ export function biteExecutor(body: Body, actions: readonly string[], T: BiteTuni
         rootFrameToRef(muscles.dynamics.root.segment, root);
         intoFrameToRef(root, live.aim, point);
         goal = {
+          kind: "point",
           places: [{ point: "mouth", position: [point.x, point.y, point.z] }],
           seconds: cycle.phase === "swing" ? T.snap : T.prepare,
-          follows: true,
-          sequence: live.reach,
+          path: live.reach,
         };
       }
       const sample = live.jaw.sample;
