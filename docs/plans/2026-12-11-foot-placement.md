@@ -66,23 +66,25 @@ The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
   keeps stepping, a turn on the spot that falls. Its steps come every 0.366 s against a person's
   0.45 to 0.85.
 
-The old balance in bouts: the Warrior as the game holds him against himself, 110 bouts played
-from both sides, their feet recorded and nothing rated (`POST /lapses`, `3d815bd27`):
+The old balance in bouts: the Warrior as the game holds him against himself, 110 bouts, their feet
+recorded and nothing rated (`POST /lapses`, `f4e86701e`):
 
-- **He stubs 1.19 times a bout** (± 0.12 over the 110), falls 0.27 times, 0.105 of them with
-  nothing touching.
-- **A low lift tells a fifth to a quarter of the stubs.** The sole's lowest corner was under 1 cm
-  at mid-swing in 21 % of them against 4 % of all swings; in two thirds it was 2 cm or more.
-  Three quarters were borne over 0.5 s, and 39 % landed over 10 cm off their aim. What the rest
-  are is not read: a foot dragged through a whole swing reads as one long touch with an earlier
-  swing's lift, and a bearing foot that slides reads the same.
-- **Six stubs in ten come travelling to a strike** (the run 28 %, the quick start and the
-  staggered walk 17 % and 16 %), two in ten holding, one in ten punching.
+- **He stubs 1.26 ± 0.12 times a bout** on one side and 1.11 ± 0.12 on the other, and falls with
+  nothing touching 0.118 ± 0.036 times.
+- **Five stubs in six are a dragged swing**: a swing of balance's own that reached its middle with
+  the ground still bearing its foot, the sole's lowest corner 0.4 cm up (218 of 261). One swing in
+  twenty is such (654 of 14,713): asked 5 cm, it reaches 0.8 at its highest and does not end
+  early. Why those do not lift is not read.
+- **A blow or a clash does not tell the stubs apart**: one came in the second before 64 % of them
+  and 79 % of lesser slides.
+- **They come in short walks toward the foe and in holds**, on balance's own steps (81 %), at
+  walking paces: the Mind's travel to a strike, asked again five times a second, has the most, a
+  hold next. No drill of his shows one but a shove's catch.
 - **His bouts ask no start above 1.0 m/s**, nine in ten of them 0.3 m/s or less and most
   mid-stride. From a stand the drill reads 0.9 m/s in 1.2 s over two landings and 1.39 m/s in
   1.4 s over three, the first 0.31 to 0.39 s on both feet.
-- **His stops in bouts take 2.4 landings over 0.25 m.** Their twist reads 50.6°, off a heading
-  that follows the foe: how much of it is the heading moving is not read.
+- **His stops in bouts take 2.4 landings over 0.25 m and twist 45°** (97 stops), 41° where the
+  heading asked moved under 10°.
 
 ## Steps
 
