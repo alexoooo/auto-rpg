@@ -9,12 +9,15 @@ import type { LoneCue } from "../lone.ts";
  * Minimum travel capability targets, independent of a controller's advertised envelope. A walking
  * start walks `walked` s at `directional` before the run is asked; a route runs `leg` m ahead, then
  * `aside` m to one side; a moved goal is `ahead` m ahead until `moved` s after the start, when it
- * moves `aside` m to one side; a place is met within the commanders' arrival (`ARRIVAL.point`).
+ * moves `aside` m to one side; a place is met within the commanders' arrival (`ARRIVAL.point`). A
+ * swerve faces its heading and is asked its way `swerveWay` deg to one side of it and then the
+ * other, each for `swerve` s, asked again `reask` times a second, as a Mind's travel asks.
  */
 export const TRAVEL = Object.freeze({ start: 1, forward: 4, directional: 1, entry: 4, headingEntry: 6,
   hold: 10, circleSpeed: 2, circleRate: 1, corner: 5, reverse: 7, tangent: 2,
   stop: 2, quiet: 2, still: .15, corridor: 1, angle: 20 * Math.PI / 180, hz: 120,
-  reverseGuide: .5, stepClear: .05, walked: 3, leg: 24, aside: 12, ahead: 40, moved: 6, near: ARRIVAL.point });
+  reverseGuide: .5, stepClear: .05, walked: 3, leg: 24, aside: 12, ahead: 40, moved: 6, near: ARRIVAL.point,
+  swerve: .5, swerveWay: 60, reask: 8 });
 
 /**
  * **What a trial is held to, where it is eased**: the share of its pace the body must reach by the
@@ -37,7 +40,8 @@ export const barPace = (c: TravelCondition): number => c.pace * (c.bar?.share ??
 /** The seconds from the stop `c` has to be still in. */
 export const barStop = (c: TravelCondition): number => c.bar?.stop ?? TRAVEL.stop;
 
-export type TravelMode = "forward" | "heading" | "facing" | "circle" | "corner" | "reverse" | "walking" | "route" | "moved";
+export type TravelMode = "forward" | "heading" | "facing" | "circle" | "corner" | "reverse" | "walking" | "route" | "moved"
+  | "swerve";
 export type TravelCondition = { readonly model: "man"; readonly mode: TravelMode;
   readonly way: number; readonly sense: 1 | -1; readonly pace: number; readonly heading: number;
   readonly loadout: Loadout; readonly seed: number; readonly gusts: boolean;
@@ -68,14 +72,15 @@ export function travelScript(c: TravelCondition) {
   const transition = circle
     ? Math.round(2 * Math.PI / TRAVEL.circleRate * TRAVEL.hz) / TRAVEL.hz
     : c.mode === "corner" ? TRAVEL.corner : TRAVEL.reverse;
-  const initial = turning || placed ? c.heading : c.heading + c.way * Math.PI / 180;
+  const initial = turning || placed ? c.heading : c.heading + c.sense * c.way * Math.PI / 180;
   const aside = c.heading + c.sense * Math.PI / 2;
   const turn = circle ? 2 * Math.PI : c.mode === "corner" ? Math.PI / 2 : Math.PI;
   const final = placed ? aside : turning ? c.heading + c.sense * turn : initial;
   const holdFrom = turning ? cue + transition : begin + deadline;
   const course = c.mode === "route" ? TRAVEL.leg + TRAVEL.aside : TRAVEL.ahead + TRAVEL.aside;
   const stop = placed ? begin + deadline + course / c.pace : holdFrom + (circle ? TRAVEL.tangent : TRAVEL.hold);
-  const order = (angle: number, face: Orders["face"] = c.mode === "facing" ? travelWay(c.heading) : null): Orders =>
+  const facing = c.mode === "facing" || c.mode === "swerve";
+  const order = (angle: number, face: Orders["face"] = facing ? travelWay(c.heading) : null): Orders =>
     ({ move: { kind: "direct", direction: travelWay(angle) }, pace: c.pace, gait: "run", face });
   const place = (points: readonly GroundPoint[]): Orders =>
     ({ move: { kind: "place", points, near: TRAVEL.near }, pace: c.pace, gait: "run", face: null });
@@ -92,7 +97,13 @@ export function travelScript(c: TravelCondition) {
   }
   if (c.mode === "route") cues.push({ at: begin, orders: place([corner, goal!]) });
   else if (c.mode === "moved") cues.push({ at: begin, orders: place([far]) }, { at: begin + TRAVEL.moved, orders: place([goal!]) });
-  else cues.push({ at: begin, orders: order(initial) });
+  else if (c.mode === "swerve") {
+    // To one side and the other in turn, each order asked again `reask` times a second.
+    for (let k = 0; k < Math.round((stop - begin) * TRAVEL.reask); k++) {
+      const side = Math.floor(k / (TRAVEL.swerve * TRAVEL.reask)) % 2 === 0 ? 1 : -1;
+      cues.push({ at: begin + k / TRAVEL.reask, orders: order(c.heading + side * c.sense * c.way * Math.PI / 180) });
+    }
+  } else cues.push({ at: begin, orders: order(initial) });
   if (circle) {
     for (let k = 0; k / TRAVEL.hz < transition; k++) cues.push({ at: cue + k / TRAVEL.hz,
       orders: order(c.heading + c.sense * TRAVEL.circleRate * k / TRAVEL.hz) });
@@ -102,6 +113,6 @@ export function travelScript(c: TravelCondition) {
     cues.push({ at: cue, orders: order(final, c.mode === "reverse" ? travelWay(c.heading + c.sense * Math.PI / 2) : null) });
     if (c.mode === "reverse") cues.push({ at: cue + TRAVEL.reverseGuide, orders: order(final) });
   }
-  if (!placed) cues.push({ at: stop, orders: { move: null, face: travelWay(c.mode === "facing" ? c.heading : final) } });
+  if (!placed) cues.push({ at: stop, orders: { move: null, face: travelWay(facing ? c.heading : final) } });
   return { cues, begin, deadline, cue, transition, holdFrom, stop, end: stop + barStop(c) + TRAVEL.quiet, initial, final, goal };
 }

@@ -41,6 +41,8 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
   const turning = travelTurns(c.mode);
   const circle = c.mode === "circle";
   const placed = travelPlaced(c.mode);
+  // A swerve is held to nothing of a way's: no entry, speed held, corridor or stop entered.
+  const swerve = c.mode === "swerve";
   const hz = world.hz;
   const parts = [...body.built.segments.values()];
   const mass = massOf(parts);
@@ -186,16 +188,16 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
       }
       const short: string[] = [];
       if (samples.length < Math.round(p.end * hz)) short.push("incomplete");
-      if (!entryMade) short.push("entry not reached");
+      if (!entryMade && !swerve) short.push("entry not reached");
       if (turning && !circle && turnedAt === null) short.push("turn deadline");
-      if (!placed && (held === null || held < pace)) short.push("held speed");
+      if (!placed && !swerve && (held === null || held < pace)) short.push("held speed");
       if (fellAt !== null) short.push("fall");
-      if (!circle && !placed && corridor > TRAVEL.corridor) short.push("corridor");
+      if (!circle && !placed && !swerve && corridor > TRAVEL.corridor) short.push("corridor");
       if (circle && lag > TRAVEL.angle) short.push("steering lag");
       if (c.mode === "facing" && facingError > TRAVEL.angle) short.push("facing");
       if (c.mode === "reverse" && route !== c.sense) short.push("turn route");
       // A place gives no stop to enter: it is to be stood at, within the corridor of its goal.
-      if (!placed && !stopEntered) short.push("stop entry not reached");
+      if (!placed && !swerve && !stopEntered) short.push("stop entry not reached");
       const last = at(p.end);
       if (p.goal && hypot(last.x - p.goal.x, last.z - p.goal.z) > TRAVEL.corridor) short.push("place not reached");
       if (stoppedAt === null) short.push("stop and settle");

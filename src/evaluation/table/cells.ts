@@ -176,6 +176,13 @@ export const createTableCells = perContext((context: GameContext) => {
         + "still within 3 s of the stop); Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4",
     },
     {
+      name: "balance",
+      has: (body) => body === "man",
+      readings: () => [{ drill: "travel", protocol: "swerve", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      value: `${MOVE}: Warrior, the Travel drill's swerves: faced to his heading, a walk asked 60 degrees to one side of it and `
+        + "then the other each half second, at 0.4 and 0.8 m/s, for 14 s, then a stop; calm and gusts, seeds 1 to 4",
+    },
+    {
       name: "punch",
       has: struck("straight-punch"),
       readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),

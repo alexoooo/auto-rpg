@@ -16,6 +16,8 @@ import { later, turned } from "../twin.ts";
  */
 interface TravelChoice {
   readonly confirmation: boolean;
+  /** The swerves (`swerves`) in place of the confirmation's or the minimum's trials. */
+  readonly swerve?: boolean;
   readonly twin?: boolean;
   readonly bar?: TravelBar;
 }
@@ -57,10 +59,27 @@ function conditions({ confirmation, twin = false, bar }: TravelChoice): TravelCo
   })));
 }
 
+/**
+ * The swerves: a walk faced to its heading and asked to one side of it and the other (`TRAVEL.swerve`),
+ * at a walk's pace and a quicker one, each side first, on four seeds, calm and in gusts, its twin
+ * on the next four. In the Warrior's bouts the swings that stayed on the ground and the falls with
+ * nothing touching came as the walk asked jumped by 0.7 to 0.8 m/s in half a second, some 60 degrees
+ * off his facing, where other swings saw a third of that.
+ */
+function swerves(twin: boolean): TravelCondition[] {
+  const seeds = [1, 2, 3, 4];
+  return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) =>
+    [0.4, 0.8].flatMap(pace => [-1, 1].map((sense): TravelCondition => ({
+      model: "man", loadout, gusts, seed, heading: k * Math.PI / 2 + (twin ? Math.PI / 4 : 0),
+      mode: "swerve", way: TRAVEL.swerveWay, sense: sense as 1 | -1, pace,
+    }))))));
+}
+
 export const createTravelCases = perContext((context: GameContext) => {
   const admission = createLocomotionCases(context).LOCOMOTION_CASES.run!;
-  const protocol = ({ confirmation, twin = false, bar }: TravelChoice): Cases<TravelCondition, TravelReading, BuiltLone> => {
-    const cases = conditions({ confirmation, twin, bar });
+  const protocol = (choice: TravelChoice): Cases<TravelCondition, TravelReading, BuiltLone> => {
+    const { confirmation, twin = false, bar, swerve = false } = choice;
+    const cases = swerve ? swerves(twin) : conditions({ confirmation, twin, bar });
     return {
       arity: 1,
       engine: DEFAULT_ENGINE,
@@ -84,5 +103,7 @@ export const createTravelCases = perContext((context: GameContext) => {
     eased: protocol({ confirmation: false, bar: EASED }),
     "eased-confirmation": { ...protocol({ confirmation: true, bar: EASED }), twin: "eased-confirmation-twin" },
     "eased-confirmation-twin": protocol({ confirmation: true, twin: true, bar: EASED }),
+    swerve: { ...protocol({ confirmation: true, swerve: true }), twin: "swerve-twin" },
+    "swerve-twin": protocol({ confirmation: true, twin: true, swerve: true }),
   }) };
 });
