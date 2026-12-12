@@ -100,11 +100,18 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   0.08 in the second, and the knee pulls at it; the hip pulls 0.33 of its strength, past it in a
   quarter of them. Balance asks the swinging foot to bear nothing. A foot that rises is lifted by
   the hip and the pelvis, not the knee; one that stays down is pressed by them.
-- **On the run drill at 0.225 s** balance's own swings stub 0.125 ± 0.074 times a trial and the
-  run cycle's steps 0.25.
+- **On the run drill balance's own swings stub a tenth as often**: 0.125 ± 0.074 times a trial at
+  0.225 s against 1.281 ± 0.23 on the old balance (`3064d3a97`); the run cycle's steps stub 0.25
+  and 0.375.
+- **The solve trades the swing away for the root.** A limb's point weighs 1e-4 in it and the root's
+  aims 1 (`WEIGHT`, `solve.ts`). Weighing the swinging foot 10 and 100 times a limb's point read
+  1.09 own stubs a trial with 6 of 32 down, and 0.41 with 10 down (`54c364092`, `19282f36b`): both
+  reverted. Turning the trade toward the foot takes what holds him up.
 
-Not read yet: what the solve holds with that leg ahead of the swing (the pelvis's turn and height,
-the centre's pull, the damping). When the old
+Not read yet: which freedom of the hip is past its strength in a quarter of those swings and
+against which of the root's aims, and whether a quick swing that asks a lower lift (the rise a
+swing asks goes as its lift over the square of its time) keeps the floor's gain and a 0.2 s
+landing. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
