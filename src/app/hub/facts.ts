@@ -199,6 +199,74 @@ export interface LapsesRead {
 }
 
 /**
+ * A moment kept (`MomentsKept`): its save's file, the bout it was kept from (its opponent, gap and
+ * the fighter's side), when it was saved and the step it was kept before, s.
+ */
+export interface Moment {
+  readonly file: string;
+  readonly opponent: string;
+  readonly gap: number;
+  readonly left: boolean;
+  readonly time: number;
+  /** The kind of step (`STEP_KINDS`, `src/evaluation/feet.ts`) and its lift's time, s. */
+  readonly kind: string;
+  readonly lift: number;
+}
+
+/**
+ * **A set of moments kept** (`POST /moments`, `hub/moments.mjs`): a fighter's bouts against its
+ * opponents played, each saved a second before each of the fighter's own steps of `kinds`, the
+ * saves under `.cache/hub/moments/<set>/`: a drill made of a fault, played by `Drilled`.
+ */
+export interface MomentsKept {
+  readonly type: "moments";
+  readonly at: string;
+  readonly by: string;
+  /** The commit they were kept on, and the code a drill of them plays (`worktreeKey`): a drill on it plays each as its bout went on. */
+  readonly commit: string;
+  readonly code: string;
+  readonly fighter: string;
+  readonly configurations: Readonly<Record<string, Configuration>>;
+  readonly opponents: readonly string[];
+  readonly starts: number | null;
+  readonly kinds: readonly string[];
+  readonly set: string;
+  /** How many bouts were played for them. */
+  readonly played: number;
+  readonly moments: readonly Moment[];
+}
+
+/** What a moment played on said (`readMoment`, `hub/moments.mjs`). */
+export interface MomentRead {
+  /** Its fighter's first fall, s after the save, and whether a blow or a clash came before it; null, none. */
+  readonly fell: readonly [number, boolean] | null;
+  /** Of each kind of step, its steps and those that began a run to a fall. */
+  readonly kinds: Readonly<Record<string, readonly [number, number]>>;
+  /** The least and most the capture point was left from the sole its ordinary steps set down, m; null, none. */
+  readonly captured: readonly [number, number] | null;
+}
+
+/**
+ * **A drill of a set of moments** (`POST /drills`): each played on from its save, on the code
+ * `code` (`changed` its files not committed), `configuration` in its fighter's place.
+ */
+export interface Drilled {
+  readonly type: "drilled";
+  readonly at: string;
+  readonly by: string;
+  readonly commit: string;
+  readonly code: string;
+  readonly changed?: readonly string[];
+  readonly set: string;
+  readonly fighter: string;
+  readonly configuration: Configuration;
+  readonly seconds: number;
+  /** What it read (`drillRead`, `hub/drills.mjs`), and each moment's, in the set's order. */
+  readonly read: Readonly<Record<string, unknown>>;
+  readonly played: readonly MomentRead[];
+}
+
+/**
  * **A bout of two fighters as an Arena link**: `left` and `right`, `gap` m apart, each its body's
  * character under its mind preset, holding its loadout, with its attributes and skills. The hub
  * plays the recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the
@@ -765,7 +833,7 @@ export interface Limp {
   readonly note?: string;
 }
 
-export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | SkillEvent;
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";

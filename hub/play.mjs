@@ -3,8 +3,8 @@
  * on stdin, `{ fighter, opponents: [{ id, configuration }] }`. It prints one JSON line:
  * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
  * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
- * drawn, lost] } }` and each bout, `bouts: [Bout]` (`src/app/hub/facts.ts`), each with its lapses (`hub/lapses.mjs`: the fighter's, then its opponent's), the fighter's bouts against each, at every gap in `GAPS` and from both sides,
- * or, asked for a count of `starts`, at that many gaps spread evenly over the league's (`spread`: a reading asked at more bouts than the league plays, a skill's mirror),
+ * drawn, lost] } }` and each bout, `bouts: [Bout]` (`src/app/hub/facts.ts`), each with its lapses (`hub/lapses.mjs`: the fighter's, then its opponent's), the fighter's bouts against each, at every gap of the league's and from both sides,
+ * or, asked for a count of `starts`, at that many gaps spread evenly over them (`gapsOf`, `hub/bout.mjs`: a reading asked at more bouts than the league plays, a skill's mirror),
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
  * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time
  * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
@@ -19,15 +19,11 @@
 import "../tests/harness/preload-data.mjs";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { FIGHT_ENTRY, MINDS, modelRefusal } from "../src/app/catalog.ts";
-import { builtBout } from "./bout.mjs";
+import { builtBout, gapsOf } from "./bout.mjs";
 import { watchLapses } from "./lapses.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
-/** How far apart the two start, m: the empty-hand league's gaps. */
-const GAPS = [3, 3.2, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8, 5];
-/** `count` gaps spread evenly over the league's, its nearest to its farthest, each to a millimetre. */
-const spread = (count) => Array.from({ length: count }, (_, k) => Math.round((GAPS[0] + (GAPS.at(-1) - GAPS[0]) * k / Math.max(1, count - 1)) * 1000) / 1000);
 /** How far apart the fighter starts from itself in the bout its compute is read from, m. */
 const MIRROR_GAP = 4;
 
@@ -65,7 +61,7 @@ if (!isMainThread) {
 } else {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const { fighter, opponents, starts = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = starts ? spread(starts) : GAPS;
+  const { fighter, opponents, starts = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts);
   const refused = refusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));

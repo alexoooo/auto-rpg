@@ -394,6 +394,9 @@ export class FeetReader {
     this.went(now, dt, seen);
   }
 
+  /** Each of balance's own steps read so far (`FeetRead.lifts`), its row added as it ends: what a reader watches as the bout plays. */
+  get liftsSoFar(): readonly Lift[] { return this.lifts; }
+
   read(): FeetRead {
     this.fell();
     return { landings: [this.landed, this.slid], aims: this.aims, lifts: this.lifts, starts: this.starts, stops: this.stops,
@@ -694,6 +697,44 @@ export class FeetReader {
  * against one in ten of those begun 0.03 to 0.1 m past and one in a hundred and fifty between his feet.
  */
 const CROSSED = 0.1;
+
+/**
+ * Whether `lift` is an ordinary step of balance's own: no catch, its swing begun with the capture
+ * point no farther past the other sole than `CROSSED`, past its middle, and read as it ended.
+ */
+const ordinary = (lift: Lift): boolean => !lift[33] && lift[35] >= -CROSSED && !lift[6] && lift[40] !== null;
+
+/**
+ * How far the capture point lies past the sole a step set down, m, for the step to have left it
+ * outside (`STEP_KINDS.outside`): past its edge, half a sole's width, by as much again.
+ */
+const OUTSIDE = 0.05;
+/**
+ * How far the capture point lies from the sole a step set down toward the other foot, m, for the
+ * step to have left the body falling that way (`STEP_KINDS.toward`).
+ */
+const TOWARD = 0.35;
+
+/**
+ * **The kinds of step a drill is made of** (`hub/moments.mjs`), each a test of a step's row:
+ * - `outside`: an ordinary step (`ordinary`) that left the capture point outside the sole it set
+ *   down, by more than `OUTSIDE`. In the bouts of balance with following, the steps that leave it
+ *   5 to 10 cm out began a run of catches to a fall 45% of the time, 10 to 20 cm 77%, beyond 95%,
+ *   and those leaving it inside almost never (17 in 70,446);
+ * - `toward`: an ordinary step that left it `TOWARD` or more toward the other foot: a long side-step
+ *   whose body goes on toward the foot to swing next, the catch that follows to cross under it.
+ *   Those began a run of catches to a fall 5.7% of the time, as many runs as the other kind.
+ */
+export const STEP_KINDS: Readonly<Record<string, (lift: Lift) => boolean>> = {
+  outside: (lift) => ordinary(lift) && lift[40]! < -OUTSIDE,
+  toward: (lift) => ordinary(lift) && lift[40]! >= TOWARD,
+};
+
+/**
+ * How far the capture point lay from the sole each ordinary step of `lifts` set down toward the
+ * other foot, m (`ordinary`; below 0, outside it).
+ */
+export const stepsOf = (lifts: readonly Lift[]): number[] => lifts.filter(ordinary).map((lift) => lift[40]!);
 
 /** The mean of `values`, null where there are none. */
 const meanOf = (values: readonly number[]): number | null => values.length ? values.reduce((a, x) => a + x, 0) / values.length : null;

@@ -45,7 +45,16 @@
  * (`LapsesRead`, its bouts kept apart in the record): nothing of the ratings, and no fighter of
  * the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
- * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
+ * `GET /lapses`, what is being played now. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
+ * { by, fighter, opponents, starts, kinds }` plays the fighter's bouts as `/lapses` does and keeps,
+ * under `.cache/hub/moments/<set>/`, a save of the bout a second before each of its own steps of
+ * `kinds` (`STEP_KINDS`, all where none are named): a set of moments, recorded with the code that kept
+ * them; `POST /drills { by, moments, fighter }` plays each moment of set `moments` on from its save
+ * on the working tree as it stands, committed or not, with `fighter` (of the same body; the set's
+ * own where none is given) in its fighter's place, a few seconds each, and records what it read
+ * (`drillRead`, `hub/drills.mjs`): a change to what a skill does read in minutes on the states its
+ * fault came from. `GET /moments` is every set, each drill of it and how each moved from the first
+ * (`drillsBeside`), and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
  * above; `scale` closer than a whole body for its feet) is
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
@@ -100,6 +109,9 @@ import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
+import { STEP_KINDS } from "../src/evaluation/feet.ts";
+import { repository } from "./code.mjs";
+import { drillRead, drillsBeside, SECONDS } from "./drills.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -177,10 +189,13 @@ const results = () => facts().filter((e) => e.type === "tried")
 const shown = () => ({ ...task, results: results() });
 
 /** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those: its answer, or `{ failed }`. */
-async function bouts(configuration, opponents, starts = null) {
+const bouts = (configuration, opponents, starts = null) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}) });
+
+/** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
+async function ranScript(script, input) {
   // Its error kept with its failure: strides' trial failed "exit 1", its cause only in the hub's own output.
-  const child = spawn(process.execPath, ["hub/play.mjs"], { cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
-  child.stdin.end(JSON.stringify({ fighter: configuration, opponents, ...(starts ? { starts } : {}) }));
+  const child = spawn(process.execPath, [script], { cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
+  child.stdin.end(JSON.stringify(input));
   let out = "", err = "";
   child.stderr.on("data", (chunk) => { err += chunk; process.stderr.write(chunk); });
   for await (const chunk of child.stdout) out += chunk;
@@ -297,6 +312,51 @@ const run = scheduler(3);
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
+
+/** Where the moments the hub keeps are (`POST /moments`), a folder a set; and the code a drill of them plays (`worktreeKey`). */
+const MOMENTS = ".cache/hub/moments", drilled = repository(ROOT, ["hub/moments.mjs"]);
+/** The moments being kept or drilled now, or asked for and waiting their turn: who asked, what, since when. */
+const drilling = [];
+
+/** Keep the moments `asked` for (`hub/moments.mjs`; `fighter` and each of `opponents` a configuration by its id), and record them. */
+async function keepMoments(asked, configurations) {
+  const { by, fighter, opponents, starts, kinds, set } = asked;
+  try {
+    const answer = await ranScript("hub/moments.mjs", { keep: { fighter: configurations[fighter], opponents: opponents.map((id) => ({ id, configuration: configurations[id] })), starts, kinds, into: resolve(ROOT, MOMENTS, set) } });
+    if (!answer.moments) return console.error(`${fighter}'s moments were not kept: ${answer.failed}`);
+    record({ type: "moments", at: now(), by, commit: head(), code: drilled.worktreeKey(), fighter, configurations, opponents, starts, kinds, set, played: answer.bouts, moments: answer.moments });
+  } finally { drilling.splice(drilling.indexOf(asked), 1); }
+}
+
+/** Set `set`'s moments (its `moments` fact), or null. */
+const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set === set) ?? null;
+
+/** Drill the set of moments `asked` for with its `configuration` on the working tree as it stands (`hub/moments.mjs`), and record what it read. */
+async function drillMoments(asked) {
+  const { by, set, fighter, configuration } = asked, kept = momentsOf(set);
+  try {
+    const code = drilled.worktreeKey(), changed = drilled.uncommitted();
+    const answer = await ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, seconds: SECONDS } });
+    if (!answer.played) return console.error(`${set}'s moments were not drilled: ${answer.failed}`);
+    if (drilled.worktreeKey() !== code) return console.error(`${set}'s moments were not drilled: the working tree changed while they were played`);
+    record({ type: "drilled", at: now(), by, commit: head(), code, ...(changed.length ? { changed } : {}), set, fighter, configuration, seconds: SECONDS, read: drillRead(kept.moments, answer.played), played: answer.played });
+  } finally { drilling.splice(drilling.indexOf(asked), 1); }
+}
+
+/**
+ * Each set of moments kept (`POST /moments`), or set `set` alone, newest first: what it kept, by the
+ * kind of step each moment was kept before, and each drill of it (`POST /drills`) with what it read
+ * (`drillRead`) and, past the first, what moved from the first (`drillsBeside`), moment by moment.
+ */
+function setsOf(set = null) {
+  const all = facts(), drills = all.filter((e) => e.type === "drilled");
+  return all.filter((e) => e.type === "moments" && (set === null || e.set === set)).reverse().map((e) => {
+    const mine = drills.filter((d) => d.set === e.set), first = mine[0];
+    return { set: e.set, at: e.at, by: e.by, commit: e.commit, code: e.code, fighter: e.fighter, opponents: e.opponents, starts: e.starts, played: e.played,
+      kept: Object.fromEntries(e.kinds.map((kind) => [kind, e.moments.filter((m) => m.kind === kind).length])),
+      drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read, ...(d === first ? {} : { moved: drillsBeside(e.moments, first.played, d.played) }) })) };
+  });
+}
 
 /** Fighter `id`'s bouts of `bouts` against `opponent`, those that kept their lapses: against itself, from the left alone (`lapsesOf`). */
 const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left));
@@ -429,6 +489,8 @@ createServer(async (request, response) => {
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
     if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
+    if (request.method === "GET" && path === "/moments") return send(response, 200, { now: drilling, sets: setsOf() });
+    if (request.method === "GET" && first === "moments" && id) return send(response, 200, setsOf(id)[0] ?? { error: `no set of moments called ${id}` });
     // Started, the hub plays, writes and commits nothing (the owner: "starting the hub must not start any work"): what it stopped in goes on only when asked here.
     if (request.method === "POST" && path === "/resume") {
       const body = await bodyOf(request);
@@ -462,6 +524,30 @@ createServer(async (request, response) => {
       return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
+    if (request.method === "POST" && (path === "/moments" || path === "/drills")) {
+      const body = await bodyOf(request), { fighters } = pool(facts());
+      if (!named(body.by)) return send(response, 400, WHO);
+      const asConfiguration = (one) => typeof one === "string" && fighters.has(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
+      if (path === "/moments") {
+        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration), kinds = body.kinds ?? Object.keys(STEP_KINDS);
+        if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents, starts, kinds }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
+        if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
+        if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in STEP_KINDS)) return send(response, 400, { error: `kinds: the kinds of step its moments are kept before, of ${Object.keys(STEP_KINDS).join(", ")}` });
+        const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
+        drilling.push(asked);
+        run(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
+        return send(response, 202, { now: drilling, then: `GET /moments/${set}` });
+      }
+      const kept = typeof body.moments === "string" ? momentsOf(body.moments) : null;
+      if (!kept) return send(response, 400, { error: "{ by, moments, fighter }: a set of moments kept (GET /moments), and the fighter played from them in its fighter's place, of the record's id or a configuration of the same body; its own fighter where none is given" });
+      const configuration = body.fighter === undefined ? kept.configurations[kept.fighter] : asConfiguration(body.fighter);
+      if (!configuration || JSON.stringify([configuration.body, configuration.physique, configuration.attributes, configuration.loadout]) !== JSON.stringify([kept.configurations[kept.fighter].body, kept.configurations[kept.fighter].physique, kept.configurations[kept.fighter].attributes, kept.configurations[kept.fighter].loadout]))
+        return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
+      const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, since: now() };
+      drilling.push(asked);
+      run(() => drillMoments(asked));
+      return send(response, 202, { now: drilling.map(({ configuration: _, ...one }) => one), then: `GET /moments/${kept.set}` });
+    }
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
       if (!named(body.by)) return send(response, 400, WHO);

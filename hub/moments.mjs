@@ -1,0 +1,124 @@
+/**
+ * **Moments of a fighter's bouts, kept and played again** (`hub/server.mjs` starts it): a drill
+ * made of a fault itself, read as JSON on stdin, one JSON line printed.
+ *
+ * `{ keep: { fighter, opponents: [{ id, configuration }], starts, kinds, into } }`: the fighter's
+ * bouts against each, as `hub/play.mjs` plays them (`gapsOf`), each saved every `EVERY` s as it
+ * plays (`Duel.save`). Where one of the fighter's own steps is of one of `kinds` (`STEP_KINDS`,
+ * `src/evaluation/feet.ts`, read from its lapses' rows as it ends), the last save at least `LEAD`
+ * s before that step's lift is kept as a moment, a file of its own in `into`: one save is one
+ * moment however many steps of the kinds follow it, kept for the first. Prints `{ moments, bouts }`,
+ * each moment its `file`, `opponent`, `gap`, `left` (the fighter's side), `time` (its save's, s),
+ * `kind` and `lift` (the step's).
+ *
+ * `{ play: { fighter, opponents: { <id>: configuration }, from, moments, seconds } }`: each of
+ * `moments` (as kept) in folder `from`, its bout built again with `fighter` in the kept fighter's
+ * place (a configuration of the same body: its skills, settings and mind its own, on the code as
+ * it stands) and its opponent, loaded from its save (`Duel.load`) and played `seconds` on, its
+ * lapses read from there (`readMoment`). Prints `{ played }`, a reading a moment in their order.
+ *
+ * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
+ * bout did, to the bit, so its kept step comes again; on other code, the fighter from that state
+ * does what its code now does, and its foe, its own Mind as kept, answers what it then meets,
+ * not what it met: the foe is played, not replayed. So a moment reads what a change does from a
+ * state the fault came from, against a foe as it would meet it; what came before the save is the
+ * keeping code's. A change to what a Mind or skill remembers loads the save with that Mind fresh
+ * (`Duel.load`); one to how its body is built refuses it, named.
+ */
+import "../tests/harness/preload-data.mjs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { deserialize, serialize } from "node:v8";
+import { isMainThread, parentPort, threadId } from "node:worker_threads";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { STEP_KINDS, stepsOf } from "../src/evaluation/feet.ts";
+import { builtBout, gapsOf } from "./bout.mjs";
+import { EVERY, LEAD, RUN } from "./drills.mjs";
+import { watchLapses } from "./lapses.mjs";
+import { workerJobs } from "../research/worker-jobs.mjs";
+import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+
+/** How long a bout's saves are held as it plays, s: a step's row is read as it ends, its lift up to this much before. */
+const HELD = LEAD + 2;
+
+const round = (x) => Math.round(x * 100) / 100;
+
+/** The fighter's (`left` or not) bout against `o` at `gap`, played whole: each moment of `kinds` it came to, its save written into `into`. */
+async function keepOf({ fighter, o, gap, left, kinds, into }) {
+  const { world, duel, dispose } = await builtBout(left ? fighter : o.configuration, left ? o.configuration : fighter, gap);
+  const side = left ? 0 : 1, moments = [];
+  try {
+    const lapses = watchLapses(duel), held = [{ time: duel.clock, saved: duel.save() }];
+    let read = 0;
+    while (!duel.verdict) {
+      world.step(); lapses.take();
+      if (duel.clock - held.at(-1).time >= EVERY - 1e-9) {
+        held.push({ time: duel.clock, saved: duel.save() });
+        while (held[0].time < duel.clock - HELD - EVERY) held.shift();
+      }
+      const rows = lapses.lifts(side);
+      for (; read < rows.length; read++) {
+        const row = rows[read], kind = kinds.find((name) => STEP_KINDS[name](row));
+        const save = kind && held.findLast((one) => one.time <= row[0] - LEAD + 1e-9);
+        if (!save || moments.at(-1)?.time === round(save.time)) continue;
+        const file = `${o.id.replace(/[^\w.+-]/g, "_")}-${gap}-${left ? "L" : "R"}-${round(save.time)}.moment`, part = join(into, `${file}.${process.pid}-${threadId}.part`);
+        writeFileSync(part, gzipSync(serialize(save.saved)));
+        renameSync(part, join(into, file));
+        moments.push({ file, opponent: o.id, gap, left, time: round(save.time), kind, lift: row[0] });
+      }
+    }
+    return moments;
+  } finally { dispose(); }
+}
+
+/**
+ * **What `fighter` does from a moment** (`moment` as kept, its save in `from`, against
+ * `opponent`): its bout loaded there and played `seconds` on, or to its verdict. Its fall, if it
+ * went down (`[time, touched]`, the first); its own steps of each of `STEP_KINDS` and how many of
+ * those began a run to a fall (it fell within `RUN` s of the step's lift); and of its ordinary
+ * steps (`stepsOf`), how far the capture point was left from the sole each set down toward the
+ * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none.
+ */
+async function readMoment({ fighter, opponent, from, moment, seconds }) {
+  const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
+  const side = moment.left ? 0 : 1;
+  try {
+    duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file)))));
+    const lapses = watchLapses(duel), until = duel.clock + seconds;
+    while (!duel.verdict && duel.clock < until - 1e-9) { world.step(); lapses.take(); }
+    const own = lapses.read()[side], fall = own.falls[0] ?? null;
+    const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
+    const kinds = Object.fromEntries(Object.entries(STEP_KINDS).map(([name, is]) => { const steps = own.lifts.filter(is); return [name, [steps.length, steps.filter(began).length]]; }));
+    const captured = stepsOf(own.lifts);
+    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null };
+  } finally { dispose(); }
+}
+
+if (!isMainThread) {
+  parentPort.on("message", async ({ id, keep, play }) => {
+    try { parentPort.postMessage({ id, result: keep ? await keepOf(keep) : await readMoment(play) }); }
+    catch (error) { parentPort.postMessage({ id, error: String(error?.stack ?? error) }); }
+  });
+} else {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  const { keep, play } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const lanes = { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal }) };
+  if (keep) {
+    const unknown = keep.kinds.filter((name) => !STEP_KINDS[name]);
+    if (unknown.length) throw new Error(`no kind of step called ${unknown.join(", ")}: ${Object.keys(STEP_KINDS).join(", ")}`);
+    mkdirSync(keep.into, { recursive: true });
+    const jobs = keep.opponents.flatMap((o) => gapsOf(keep.starts).flatMap((gap) => [{ o, gap, left: true }, { o, gap, left: false }])), moments = [];
+    await workerJobs(jobs, { ...lanes,
+      message: (job, id) => ({ id, keep: { fighter: keep.fighter, o: job.o, gap: job.gap, left: job.left, kinds: keep.kinds, into: keep.into } }),
+      result: ({ result, error }) => { if (error) throw new Error(error); moments.push(...result); } });
+    moments.sort((a, b) => a.file.localeCompare(b.file));
+    console.log(JSON.stringify({ moments, bouts: jobs.length }));
+  } else {
+    const played = new Array(play.moments.length);
+    await workerJobs(play.moments.map((moment, k) => ({ moment, k })), { ...lanes,
+      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, seconds: play.seconds } }),
+      result: ({ result, error }, job) => { if (error) throw new Error(error); played[job.k] = result; } });
+    console.log(JSON.stringify({ played }));
+  }
+}
