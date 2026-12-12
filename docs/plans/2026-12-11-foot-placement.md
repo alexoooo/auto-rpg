@@ -62,9 +62,22 @@ Step 2's first change (`0a5f30a75`): `balance/feet` swings a walk's foot in no l
 | Falls | 1 of 32 | 3 of 32 (+0.06 ± 0.06) | no more: within its error |
 | The twist at a stop | 35.4° | 13.4° (−22.0 ± 6.1) | step 3's, under 10° |
 
-It is not read in bouts yet. A catch's quick swing (`BALANCE_RECOVERY.fast`, 0.2 s) is not under
-the floor. When the old balance goes, a swing's time is said once: the run's stride asks 0.2 s
-(`run.json`) and `balance/feet` swings it in 0.3.
+In his bouts (`e73f8c6ea`, the same 110) it trades stubs for falls, so step 2 is not met:
+
+| A bout | Old balance | `balance/feet` |
+| --- | --- | --- |
+| Stubs | 1.26 ± 0.12 | 0.74 ± 0.10 (−0.53 ± 0.16) |
+| Falls with nothing touching | 0.118 ± 0.036 | 0.236 ± 0.043 (+0.12 ± 0.06) |
+| Swings that stay on the ground | 654 of 14,713 | 342 of 14,198 |
+
+The other side of each bout reads the same way (stubs 1.11 to 0.67, those falls 0.091 to 0.264).
+The falls come where the floor lengthened a 0.2 s swing: the stride's pace, crouch, transfer and
+handover were set for 0.2 s. The run's stride differs from balance's own in three settings at
+once (swing 0.2 s against 0.3, transfer 0.04 s against 0.08, crouch 0.15 m against 0.1), so which
+of them keeps the foot down is not read; the next reading is the path the swing asks against the
+path the foot takes, with the knee as the swing begins. A change the hub keeps on the drill is
+read in these bouts before the next builds on it: the drill stands in for them on stubs, not on
+falls.
 
 The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
 
