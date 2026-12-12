@@ -77,7 +77,9 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * went down (`[time, touched]`, the first); its own steps of each of `STEP_KINDS` and how many of
  * those began a run to a fall (it fell within `RUN` s of the step's lift); and of its ordinary
  * steps (`stepsOf`), how far the capture point was left from the sole each set down toward the
- * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none.
+ * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none;
+ * and each of its steps of a kind, its kind, its lift's time from the save, s, and where it was
+ * aimed, landed, left the capture point, the pendulum foresaw it and its plan put it (`Lift`).
  */
 async function readMoment({ fighter, opponent, from, moment, seconds }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
@@ -90,7 +92,8 @@ async function readMoment({ fighter, opponent, from, moment, seconds }) {
     const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
     const kinds = Object.fromEntries(Object.entries(STEP_KINDS).map(([name, is]) => { const steps = own.lifts.filter(is); return [name, [steps.length, steps.filter(began).length]]; }));
     const captured = stepsOf(own.lifts);
-    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null };
+    const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, is]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 43)]));
+    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps };
   } finally { dispose(); }
 }
 

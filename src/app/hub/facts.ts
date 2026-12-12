@@ -244,6 +244,11 @@ export interface MomentRead {
   readonly kinds: Readonly<Record<string, readonly [number, number]>>;
   /** The least and most the capture point was left from the sole its ordinary steps set down, m; null, none. */
   readonly captured: readonly [number, number] | null;
+  /**
+   * Each of its steps of a kind: its kind, its lift, s from the save, and where it was aimed, landed,
+   * left the capture point, the pendulum foresaw it and its plan put it, m (`Lift`).
+   */
+  readonly steps?: readonly (readonly [string, number, number, number, number | null, number, number | null])[];
 }
 
 /**
