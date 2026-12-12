@@ -45,9 +45,11 @@ the old balance and every other body run as they did.
 
 ## Where it stands
 
-Step 1 is under way (2026-12-12). The hub reads the feet in drills and bouts by one reader
-(`src/evaluation/feet.ts`: `fbd6c8de7`, `6b0406dfb`, `185f8db1a`); the new variation is
-`balance/feet`, empty yet (`c0d26d629`); its task is `man-balance-feet-mxjxdfc2`.
+Step 1 is done and step 2 is open (2026-12-12). The hub reads the feet in drills and bouts by one
+reader (`src/evaluation/feet.ts`); the new variation is `balance/feet`, empty yet (`c0d26d629`);
+step 2's task is `man-balance-feet-mxjzhzvp`, on the man's run cell, where he walks up to his run.
+That drill shows the fault: 1.66 ± 0.30 stubs a trial on the old balance, a trial's least lift
+0.62 ± 0.18 cm, where his walk drill showed one stub in 32 trials.
 
 The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
 
@@ -74,7 +76,12 @@ recorded and nothing rated (`POST /lapses`, `f4e86701e`):
 - **Five stubs in six are a dragged swing**: a swing of balance's own that reached its middle with
   the ground still bearing its foot, the sole's lowest corner 0.4 cm up (218 of 261). One swing in
   twenty is such (654 of 14,713): asked 5 cm, it reaches 0.8 at its highest and does not end
-  early. Why those do not lift is not read.
+  early.
+- **A swing's time decides it.** Asked in under 0.25 s, 9.8 % stay on the ground; asked in 0.29
+  to 0.35 s, 1.7 %, in every activity. Seven in ten of the grounded swings are 0.2 s ones, a
+  stride's or a catch's. They began unloaded (0.27 of the ground's force on the swinging foot
+  against 0.32), and the hip can swing the leg in that time; the foot does not rise. Which part
+  of the swing fails is not read.
 - **A blow or a clash does not tell the stubs apart**: one came in the second before 64 % of them
   and 79 % of lesser slides.
 - **They come in short walks toward the foe and in holds**, on balance's own steps (81 %), at
