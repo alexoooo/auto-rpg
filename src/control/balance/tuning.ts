@@ -22,8 +22,9 @@ export interface BalanceTuning {
   /** How balance walks (`BALANCE_STEP`). */
   readonly step?: StepTuning;
   /**
-   * The least time, s, a walk's step swings its foot in, whatever stride it walks by
-   * (`StepTuning.seconds`, a gait's or balance's own); none, the stride's. The knee bends to lift
+   * The least time, s, a step of balance's own swings its foot in: a walk's, whatever stride it walks
+   * by (`StepTuning.seconds`, a gait's or balance's own), and a catch's (`RecoveryTuning.seconds`,
+   * `fast`); none, each its own. The knee bends to lift
    * the foot in the swing's time: asked a 0.2 s swing, the Warrior's swing knee stood at 30 degrees
    * at the swing's middle where one that rose stood at 54, and one swing in ten never left the
    * ground, against one in sixty asked 0.3 s.
@@ -236,11 +237,19 @@ export interface ResolvedBalance {
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
   return {
     seconds: tuning.seconds ?? BALANCE_SECONDS,
-    recovery: tuning.recovery ?? BALANCE_RECOVERY,
+    recovery: caughtAtLeast(tuning.recovery ?? BALANCE_RECOVERY, tuning.least ?? 0),
     step: tuning.step ?? BALANCE_STEP,
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
   };
+}
+
+/** `recovery` with its swings no quicker than `least`, s (`BalanceTuning.least`); `recovery` itself where none is quicker. */
+function caughtAtLeast(recovery: RecoveryTuning, least: number): RecoveryTuning {
+  const fast = recovery.fast;
+  if (recovery.seconds >= least && (fast === undefined || fast >= least)) return recovery;
+  const seconds = Math.max(recovery.seconds, least);
+  return Object.freeze({ ...recovery, seconds, ...(fast === undefined ? {} : { fast: Math.max(fast, least) }) });
 }
 
 /** Each stride swung no quicker than a least time, by stride and least: made once each. */
