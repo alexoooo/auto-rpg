@@ -65,8 +65,24 @@ The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
 - **Its look does not pass**: a crouch, a shuffle at 0.5 m/s with the feet together, a stop that
   keeps stepping, a turn on the spot that falls. Its steps come every 0.366 s against a person's
   0.45 to 0.85.
-- **The bout baseline is playing**: the Warrior as the game holds him against himself, 220 bouts
-  whose feet the hub records and rates nothing by (`POST /lapses`).
+
+The old balance in bouts: the Warrior as the game holds him against himself, 110 bouts played
+from both sides, their feet recorded and nothing rated (`POST /lapses`, `3d815bd27`):
+
+- **He stubs 1.19 times a bout** (± 0.12 over the 110), falls 0.27 times, 0.105 of them with
+  nothing touching.
+- **A low lift tells a fifth to a quarter of the stubs.** The sole's lowest corner was under 1 cm
+  at mid-swing in 21 % of them against 4 % of all swings; in two thirds it was 2 cm or more.
+  Three quarters were borne over 0.5 s, and 39 % landed over 10 cm off their aim. What the rest
+  are is not read: a foot dragged through a whole swing reads as one long touch with an earlier
+  swing's lift, and a bearing foot that slides reads the same.
+- **Six stubs in ten come travelling to a strike** (the run 28 %, the quick start and the
+  staggered walk 17 % and 16 %), two in ten holding, one in ten punching.
+- **His bouts ask no start above 1.0 m/s**, nine in ten of them 0.3 m/s or less and most
+  mid-stride. From a stand the drill reads 0.9 m/s in 1.2 s over two landings and 1.39 m/s in
+  1.4 s over three, the first 0.31 to 0.39 s on both feet.
+- **His stops in bouts take 2.4 landings over 0.25 m.** Their twist reads 50.6°, off a heading
+  that follows the foe: how much of it is the heading moving is not read.
 
 ## Steps
 
@@ -85,15 +101,19 @@ against its target.
    judged on: where the old balance stubs in bouts and in no drill, the bouts' landings say where
    (what his Mind was running, where balance was in its step), and that case joins the drill
    before step 2 opens.
-2. **The swing foot stops dragging** (the swing piece). The first reading is why the lift falls
-   short: the path the swing asks against the path the foot takes, at each stub of the baseline.
-   Target: no stubs in the drills that showed them, the lift at least 5 cm, no more falls than the
-   old balance.
+2. **He stops stubbing** (the swing piece, or the piece the first reading names). The first
+   reading is what a stub is: each of the baseline's by the foot's part as it slid (swinging, or
+   bearing throughout), whether the foe touched him in the second before, and whose step it was
+   (balance's own, a strike's, or the run cycle's, whose feet no balance places). This step's are
+   the stubs of balance's own steps with nothing touching; the kind with the most of them joins
+   the drill, and for it the path the step asks is read against the path the foot takes. Target:
+   none of that kind in the drill that shows it, no more falls than the old balance.
 3. **One step rule** (the step piece): the eight become one, step where the body must land to go
    on at the speed asked, or to stop (the capture point), so starting, walking, stopping and
    catching a shove are one rule with different targets. Target: no more falls than the old
-   balance in its drills, 1.2 m/s within two steps of a stand, a walk stopped within two steps,
-   its twist under 10°, step 2's targets kept. Quick-start's lean, a Walk setting the warrior
+   balance in its drills, a walk stopped within two steps (3.2 now), its twist under 10° (17.8
+   now), a start from a stand no slower than the old balance at each pace asked, step 2's targets
+   kept. Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
    the skeleton's walks, and goes if not; either way the setting goes.
 4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
