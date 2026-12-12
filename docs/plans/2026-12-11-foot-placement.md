@@ -94,8 +94,17 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   that rise; by the swing's middle it has reached 0.11 at the median and 0.68 at the 90th
   percentile in the first, 0.01 in the second. The weight was where the command thought.
 
-Not read yet: what drives the swinging foot down (whether the solve asked the sole to rise, whether
-the leg was at its strength). When the old
+- **The swing asks the foot up and the solve gives the knee next to nothing.** In every 0.2 s swing
+  the swing asks the sole up at about 43 m/s² (`fb51a432d`), in those that stay down as in those
+  that rise. The command's ceiling on the knee's motor is 0.05 of its strength in the first and
+  0.08 in the second, and the knee pulls at it; the hip pulls 0.33 of its strength, past it in a
+  quarter of them. Balance asks the swinging foot to bear nothing. A foot that rises is lifted by
+  the hip and the pelvis, not the knee; one that stays down is pressed by them.
+- **On the run drill at 0.225 s** balance's own swings stub 0.125 ± 0.074 times a trial and the
+  run cycle's steps 0.25.
+
+Not read yet: what the solve holds with that leg ahead of the swing (the pelvis's turn and height,
+the centre's pull, the damping). When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
