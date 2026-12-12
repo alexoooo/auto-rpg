@@ -11,8 +11,8 @@ obviously can't work".
 
 1. The cleanup, landed 2026-12-11 (`2366b5648` to `7576b1433`): code only, the hub run zero
    times. It ended with balance in four pieces (sense, step, swing, carry) and nothing dead.
-2. [The push-off](2026-12-11-push-off.md): hub work. The hub's drill measures, then the step piece
-   counts height and the carry piece pushes off.
+2. [The push-off](2026-12-11-push-off.md): hub work. The hub's drill measures, then the walk
+   vaults, then it pushes off, then it is read with a tendon.
 3. [The locomotion skills](2026-12-11-locomotion-skills.md): hub work. The swing foot, one step
    rule, then the run on balance; the run cycle goes.
 
@@ -35,8 +35,9 @@ fighter, so old and new are read on the same drills. Each task changes one of it
    asked, or to stop (the capture point), so starting, walking, stopping and catching a shove are
    one rule with different targets. A walk follows a stop at no more than 0.5 m/s² now
    (`stops.json`), where a person stops a walk in a step or two; a sidestep's stop yaws about 23°.
-   Target: no more falls than the old balance in its drills, a walk stopped within two steps, its
-   yaw under 10°. Quick-start's lean, after the cleanup a Walk setting the warrior alone holds,
+   A walk from a stand is 1.2 m/s only from 1.5 s, its first 0.5 s on both feet as the weight
+   shifts (`fd8ec9d56`). Target: no more falls than the old balance in its drills, 1.2 m/s within
+   two steps of a stand, a walk stopped within two steps, its yaw under 10°. Quick-start's lean, after the cleanup a Walk setting the warrior alone holds,
    becomes how every walk starts if the drills read it no worse for the rogue's and the skeleton's
    walks, and goes if not; either way the setting goes.
 3. **The run is balance at running speed**: the step rule with a flight between steps, the push-off
@@ -44,8 +45,9 @@ fighter, so old and new are read on the same drills. Each task changes one of it
    clips, its feet placed by no balance, so it cannot start from a stand, go below 2.75 m/s or stop
    quickly ([the approaches](../approaches.md#starting-and-stopping-the-run)). The walk changes to
    the run at 2 m/s, where people change; one drill per piece (the walk's battery, the run, the
-   handover both ways). Target: 4 m/s from a stand within 2 s, and a stop from it within 1.5 s,
-   none falling. Met, the run cycle (`cycle-run.ts`, `run-cycle.json`), its learned actor and the
+   handover both ways). It is read on the body with the Achilles tendon beside the one without,
+   if the push-off's step 4 kept its targets with it. Target: 4 m/s from a stand within 2 s, and a
+   stop from it within 1.5 s, none falling. Met, the run cycle (`cycle-run.ts`, `run-cycle.json`), its learned actor and the
    run's own walk go on the owner's word.
 4. **Measured numbers from the records**, measured again by the hub when a record changes.
 
