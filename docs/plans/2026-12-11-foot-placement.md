@@ -1,0 +1,86 @@
+# The warrior places his feet
+
+**Begun 2026-12-11.** The owner: "I want to improve the way that empty handed warrior fights in
+terms of placing feet"; "I want to keep the scope focused"; "first we need to get one thing to work
+before we waste time on others"; a fix to balance is developed "beside the existing balance ... to
+be able to test old vs new"; "i want simple and general code".
+
+**The order**: four plans, each begun when the one before lands.
+
+1. The cleanup, landed 2026-12-11 (`2366b5648` to `7576b1433`): code only, the hub run zero
+   times. It ended with balance in four pieces (sense, step, swing, carry) and nothing dead.
+2. [The feet](2026-12-11-foot-placement.md): hub work. The hub reads where the feet go, then the
+   swing foot stops dragging, then one step rule.
+3. [The push-off](2026-12-11-push-off.md): hub work. The walk vaults, then it pushes off, then it
+   is read with a tendon.
+4. [The locomotion skills](2026-12-11-locomotion-skills.md): hub work. The run on balance; the run
+   cycle goes.
+
+This plan is the second. It is hub work, for the empty-handed warrior alone: the man with both
+hands empty, his drills, his looks and his mirror. The other bodies only keep building and passing
+the checks. It is built as a second variation of balance beside the old one, held by the task's
+fighter, so old and new are read on the same drills. A variation is a record of balance's settings
+(`BalanceTuning`): what a task changes is a setting the new record holds and the old does not, so
+the old balance and every other body run as they did.
+
+## What is known
+
+- **In bouts he trips on a dragged swing foot.** 0.82 ± 0.18 stubs a bout in his mirror and
+  1.32 ± 0.30 against the Skeleton (`db4dc7ce8`); every stub of 0.3 m or more was a swing foot
+  lifted under 1 to 2 cm where his walk asks 5 (`2850ca034`,
+  [the approaches](../approaches.md#in-the-game)). Why the lift falls short is not read.
+- **He takes a second to set off.** A walk from a stand is 1.2 m/s only from 1.5 s, its first
+  0.5 s on both feet as the weight shifts, so he cannot step out of a blow he did not foresee;
+  given 1.5 m/s he falls in 4 of 21 (`fd8ec9d56`, [the approaches](../approaches.md#the-walk)).
+- **He stops late and turned.** A walk follows a stop at no more than 0.5 m/s² (`stops.json`),
+  where a person stops a walk in a step or two; braked for the edge of his reach he stops outside
+  it and steps again (`30fc95f23`); a sidestep's stop yaws about 23°.
+- **Where a step lands is eight rules** (`settleStep`, `walkStep`, `transferStep`, `recoveryStep`,
+  `catchStep`, `ownStep`, `fallsToStart`, `startingSide`, `src/control/balance/step.ts`), a start,
+  a walk, a stop and a catch each its own.
+- **The hub keeps every landing of a bout and none of a drill.** A bout's lapses hold each
+  landing's foot, how far it slid, where balance was in its step and how far from the step's aim
+  it met the ground (`hub/lapses.mjs`); a drill trial holds none of it, and nothing reads the
+  swing foot's lift.
+
+## Steps
+
+Each of steps 2 and 3 is its own hub task, opened in this order, judged first on the drill
+measures (minutes), then a look. Its status opens with whether its fault measurably improved,
+against its target.
+
+1. **The hub reads the feet in drills**, every measure this plan judges by, built once. In every
+   drill trial, as the lapses count them in bouts: falls with nothing touching, stubs (a foot
+   sliding past 0.25 m once down), each landing's distance from its step's aim, walking backwards
+   when going forwards. New, in drills and in bouts: the swing foot's lift at its middle in cm,
+   the time and the steps from a stand to the speed asked, the steps and the distance from a stop
+   asked to standing, and the twist off the facing at a stop. A task is judged by them, and may be
+   judged on a named drill, not only its variation's. Read for the man on the old balance first,
+   in his drills and in his mirror's bouts: its baseline. A drill has to show the fault it is
+   judged on: where the old balance stubs in bouts and in no drill, the bouts' landings say where
+   (what his Mind was running, where balance was in its step), and that case joins the drill
+   before step 2 opens.
+2. **The swing foot stops dragging** (the swing piece). The first reading is why the lift falls
+   short: the path the swing asks against the path the foot takes, at each stub of the baseline.
+   Target: no stubs in the drills that showed them, the lift at least 5 cm, no more falls than the
+   old balance.
+3. **One step rule** (the step piece): the eight become one, step where the body must land to go
+   on at the speed asked, or to stop (the capture point), so starting, walking, stopping and
+   catching a shove are one rule with different targets. Target: no more falls than the old
+   balance in its drills, 1.2 m/s within two steps of a stand, a walk stopped within two steps,
+   its twist under 10°, step 2's targets kept. Quick-start's lean, a Walk setting the warrior
+   alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
+   the skeleton's walks, and goes if not; either way the setting goes.
+4. **A look, then the mirror once.** Before the mirror the hub measures the new variation's walk
+   envelope and stops, which the Mind prices travel by. Target: fewer stubs a bout than the old
+   balance by more than twice the error, no more falls with nothing touching, no bout worse.
+
+Done when steps 2 and 3 meet their targets in the warrior's drills and step 4 its own in his
+mirror. The old balance goes on the owner's word.
+
+Not in this plan: the walk's crouch, its pace and its ankle, which are
+[the push-off's](2026-12-11-push-off.md); the run, which is
+[the locomotion skills'](2026-12-11-locomotion-skills.md); a strike that steps into its punch and
+bracing, each its own after them. The last look's other faults (a shuffle with the feet together,
+feet set on end, a straddle turning, the back step folding, an irregular rhythm) are read again at
+step 4's look, and each that remains is recorded in the approaches.
