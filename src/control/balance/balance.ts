@@ -4,7 +4,7 @@ import type { AssistReading } from "../../core/bodies/assist.ts";
 import type { ReadBody } from "../../core/bodies/read-body.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { landingHeading } from "../support.ts";
-import { swungAtLeast, type BalanceTuning } from "./tuning.ts";
+import { strideWithin, type BalanceTuning } from "./tuning.ts";
 import { makeBalance, ownOf, type Balance } from "./state.ts";
 import { sense } from "./sense.ts";
 import { bearerOf, facingOf, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
@@ -167,7 +167,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   work.dt = dt;
   bindChannels(s, muscles);
   askNothing(s);
-  work.stepTuning = swungAtLeast(goal?.step ?? s.tuning.step, s.tuning.least);
+  work.stepTuning = strideWithin(goal?.step ?? s.tuning.step, s.tuning.least, s.tuning.follow);
   work.pose = goal?.pose ?? null;
   if (goal?.pose) {
     holdPose(s, goal, goal.pose);

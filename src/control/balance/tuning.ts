@@ -31,6 +31,13 @@ export interface BalanceTuning {
    */
   readonly least?: number;
   /**
+   * The most, m/s², a walk's pace follows the walk asked at, whatever stride it walks by
+   * (`StepTuning.accel`, a gait's or balance's own); none, each its own. In the Warrior's bouts a fifth
+   * of his own swings after the walk asked had jumped along his facing stayed on the ground, against
+   * one in fifty while it held, and the falls with nothing touching came after jumps.
+   */
+  readonly follow?: number;
+  /**
    * Whether a walk's step is taken by the foot on the side the body has gone, where its capture point
    * goes past the other's sole on its far side before the foot planned lifts; none, the feet take turns. Of
    * the Warrior's walk steps in bouts, the one in twenty that lifted with the capture point past the
@@ -241,6 +248,7 @@ export interface ResolvedBalance {
   readonly step: StepTuning;
   readonly track: number;
   readonly least: number;
+  readonly follow: number;
   readonly lead: boolean;
 }
 
@@ -251,6 +259,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     step: tuning.step ?? BALANCE_STEP,
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
+    follow: tuning.follow ?? Infinity,
     lead: tuning.lead ?? false,
   };
 }
@@ -263,15 +272,20 @@ function caughtAtLeast(recovery: RecoveryTuning, least: number): RecoveryTuning 
   return Object.freeze({ ...recovery, seconds, ...(fast === undefined ? {} : { fast: Math.max(fast, least) }) });
 }
 
-/** Each stride swung no quicker than a least time, by stride and least: made once each. */
-const SLOWED = new WeakMap<StepTuning, Map<number, StepTuning>>();
+/** Each stride held to a least swing time and a most following, by stride and both: made once each. */
+const HELD = new WeakMap<StepTuning, Map<string, StepTuning>>();
 
-/** `step` with its swing no quicker than `least`, s (`BalanceTuning.least`); `step` itself where it is not quicker. */
-export function swungAtLeast(step: StepTuning, least: number): StepTuning {
-  if (step.seconds >= least) return step;
-  let by = SLOWED.get(step);
-  if (!by) SLOWED.set(step, by = new Map());
-  let slowed = by.get(least);
-  if (!slowed) by.set(least, slowed = Object.freeze({ ...step, seconds: least }));
-  return slowed;
+/**
+ * `step` with its swing no quicker than `least`, s (`BalanceTuning.least`), and its pace following
+ * the walk asked no faster than `follow`, m/s² (`BalanceTuning.follow`); `step` itself where it is
+ * within both.
+ */
+export function strideWithin(step: StepTuning, least: number, follow: number): StepTuning {
+  if (step.seconds >= least && step.accel <= follow) return step;
+  let by = HELD.get(step);
+  if (!by) HELD.set(step, by = new Map());
+  const key = `${least} ${follow}`;
+  let held = by.get(key);
+  if (!held) by.set(key, held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow) }));
+  return held;
 }

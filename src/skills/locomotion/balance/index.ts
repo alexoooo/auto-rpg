@@ -25,9 +25,10 @@ interface BalanceConfig extends Varied {
  * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
  * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
- * (`least`), whatever stride a gait asks.
+ * (`least`), and its pace follows the walk asked no faster than 1.5 m/s² (`follow`), whatever
+ * stride a gait asks.
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225 } });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 1.5 } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
@@ -45,7 +46,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least", "lead"],
+  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "lead"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -55,6 +56,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's tuned steps give every setting of a walk's steps, each valid"]
     : config.tuning.least !== undefined && !(Number.isFinite(config.tuning.least) && config.tuning.least > 0)
       ? ["balance's least swing time is a time, s, above 0"]
+    : config.tuning.follow !== undefined && !(Number.isFinite(config.tuning.follow) && config.tuning.follow > 0)
+      ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
     : config.tuning.lead !== undefined && typeof config.tuning.lead !== "boolean"
       ? ["balance's lead is whether a walk steps with the foot on the side the body has gone: true or false"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
