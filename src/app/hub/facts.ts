@@ -1,9 +1,8 @@
 /**
- * **The hub's record** (`hub/log.jsonl`, written by `hub/server.mjs`): the facts of the ratings
- * workflow, one JSON line each. What is worked out from them is beside this file: the ratings
- * and the frontier (`ratings.ts`), and a skill task's state (`skill-task.ts`). Anyone's hub appends to it and
- * Git merges two people's lines by keeping both (`merge=union`), so each line is a whole fact and
- * nothing here reads their order:
+ * **The hub's record** (`hub/record.mjs`, written by `hub/server.mjs`): the facts of the ratings
+ * workflow, each a whole fact. What is worked out from them is beside this file: the ratings
+ * and the frontier (`ratings.ts`), and a skill task's state (`skill-task.ts`). Nothing here
+ * reads their order:
  * - `tried`: a fighter proposed and played against `games`' opponents, `[won, drawn, lost]` each,
  *   and each of those `bouts` (a fact written before they were kept has none), or `refused` by
  *   the game;
@@ -12,8 +11,8 @@
  *   the no-op's there, ms a second of the bout, each side's share;
  * - `lapses`: a fighter's bouts against others played again for what they show of how the bodies
  *   move and finish (`LapsesRead`); nothing of the ratings.
- * Ratings, their history and the frontier are fitted from every bout; the hub page and the Arena
- * read them the same way.
+ * Ratings, their history and the frontier are fitted from every bout; the hub page reads them,
+ * and the Arena the frontier the hub keeps for it (`hub/frontier.mjs`).
  *
  * The skill workflow's facts, each of one task (`task`), its every fact written by the hub that
  * opened it (`hub`), so their times are one clock's:
@@ -764,8 +763,3 @@ export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";
-
-/** The record's facts from its text. */
-export function readRecord(text: string): HubEvent[] {
-  return text.split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line) as HubEvent);
-}

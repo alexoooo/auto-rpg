@@ -12,8 +12,8 @@ import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
 /** Where a run writes: the game's measured data. What else changes while it runs is not its writing. */
 export const WRITES = "assets/";
 
-/** Whether `path` is no code a look reads: the hub's record, or a look kept. */
-export const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/looks/");
+/** Whether `path` is no code a look reads: the frontier the hub keeps for the game, or a look kept. */
+export const notCode = (path) => path === "hub/frontier.json" || path.startsWith("research/looks/");
 
 /**
  * The repository at `root`, its code being the closure (`closureOf`: the modules, the data and the
@@ -65,7 +65,7 @@ export function repository(root, reads) {
   };
   /** Every file changed or new in the working tree. */
   const changed = () => status("--untracked-files=all");
-  /** Every tracked file changed and not committed, the hub's record and the looks kept aside (`notCode`). */
+  /** Every tracked file changed and not committed, the hub's frontier and the looks kept aside (`notCode`). */
   const dirty = () => status("--untracked-files=no").filter((path) => !notCode(path));
   /** The blobs of the working tree, by path: HEAD's with each changed or new file's as it stands. */
   const worktreeBlobs = () => {

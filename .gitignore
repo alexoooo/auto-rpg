@@ -24,9 +24,6 @@ public/assets/generated/
 # The hub's record, its facts and their bouts (hub/record.mjs): one hub's own. `npm run clean` leaves it.
 .cache/hub/
 
-# The hub's lapses readings' bouts, a file a reading, each named by its fact in hub/log.jsonl (hub/server.mjs). `npm run clean` leaves them.
-.cache/lapses/
-
 # The fingerprint's records, a file by what its run read of the repository, the newest few
 # (scripts/fingerprint.mjs). `npm run clean` leaves them.
 .cache/fingerprint/

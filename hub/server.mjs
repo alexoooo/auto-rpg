@@ -7,8 +7,9 @@
  * Its record is the facts only (`src/app/hub/facts.ts`): each fighter tried and each reading of a
  * fighter's compute, and the skill workflow's facts, kept in a SQLite file Git does not see
  * (`hub/record.mjs`), one hub's alone. It commits none of it: what it commits is what a fact names
- * to be kept in Git (a look's files). Ratings, their history and the frontier are worked out from
- * it, once for the facts as they stand. What is in flight (who holds the task, the fighter being played) is this
+ * to be kept in Git (a look's files), and the frontier the game lists (`hub/frontier.mjs`) when
+ * it moves. Ratings, their history and the frontier are worked out from it, once for the facts as
+ * they stand. What is in flight (who holds the task, the fighter being played) is this
  * hub's alone and never written: started, the hub is idle, playing, writing and committing nothing
  * until asked; stopped, what was in flight is gone, to be proposed again, or for a skill task asked
  * again by `POST /resume { by }` (a probe asked and not ended, a search or a write under way).
@@ -98,6 +99,7 @@ import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
+import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -119,8 +121,13 @@ defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves a
 /** The record (`hub/record.mjs`): its facts, the same frozen array until one is appended, and a fact's bouts, kept apart. */
 const store = openRecord(resolve(ROOT, RECORD)), { facts, boutsOf: keptBouts } = store;
 
-/** Append a fact to the record. */
-const record = (fact) => store.record(fact);
+/** Append a fact to the record; one that moves the frontier the game lists (`hub/frontier.mjs`) writes it again where it differs, and commits it. */
+function record(fact) {
+  store.record(fact);
+  if (!movesFrontier(fact)) return;
+  const kept = keptFrontier(ROOT, facts(), frontierOf(facts()));
+  if (kept !== null) commit(`the frontier the game lists, ${kept} fighters`, [FRONTIER]);
+}
 
 /** Say what the hub did, `message`, and commit `paths` (a look's verdict and counts) with it, those files alone, where it names any. */
 function commit(message, paths = []) {
