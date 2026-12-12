@@ -37,15 +37,13 @@
  *   seconds, those its foe was behind it (it backed toward its foe). And each stretch it went
  *   backward for `STRETCH` seconds or longer: from when to when, whether the foe was behind it
  *   for most of it, and what its Mind was running as it began;
- * - **its feet's landings**: how many times a foot of its balance met the ground while it was up
- *   (`FootReading.touching` turned on: the ground pushed on its sole; off for less than `GAP` it
- *   is the same touch), and each that **slid** farther than `SLID`: the sole's middle went that
- *   far from where it met the ground while the ground bore it. Each with when it met the ground,
- *   which foot, how far it slid at the most, m, how long the ground bore it, s, where the balance
- *   was in its step as it met the ground (`StepPhase`), how far from the aim of the balance's
- *   own step it met the ground (null where it was no step of the balance's own), and what its
- *   Mind was running. One that slid farther than `STUB` is a **stub**: a foot that meets the
- *   ground before it is set down and goes on along it. Set from three fresh lookers on thirty
+ * - **its feet** (`FeetReader`, `src/evaluation/feet.ts`, which reads a drill trial's by the same
+ *   rules): how many times a foot of its balance met the ground while it was up, and each that
+ *   **slid** farther than `SLID` (`landings`), with what its Mind was running; how far from its
+ *   step's aim each of balance's own steps landed (`aims`); each of those steps' swing's lift
+ *   (`lifts`); each start from a stand (`starts`) and each stop (`stops`); and the seconds it
+ *   went backward while asked forward (`backward`). A landing that slid farther than `STUB` is a
+ *   **stub**: a foot that meets the ground before it is set down and goes on along it. Set from three fresh lookers on thirty
  *   touches drawn close (2026-12-08). The speed a foot met the ground at (to 5.2 m/s) and how far
  *   from its step's aim (to 0.8 m) told none of the stubs apart. How far it slid did: every
  *   touch that slid 0.3 m or more was a stub (a swing foot dragged along the floor, 0.31 to
@@ -70,6 +68,7 @@ import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
+import { feetBrief, feetOver, FeetReader, STUB, standingOf } from "../src/evaluation/feet.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
@@ -83,11 +82,6 @@ export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
 export const DROVE = 0.05;
 /** The shortest stretch of going backward kept as one, s. */
 export const STRETCH = 0.75;
-/**
- * A foot off the ground for less than `GAP`, s, is still on it; one that slid farther than `SLID`
- * while the ground bore it, m, is kept one by one, and farther than `STUB`, m, is a stub.
- */
-export const GAP = 0.05, SLID = 0.03, STUB = 0.25;
 /** How soon after a stub a fall counts as one that followed it, s. */
 export const AFTER = 1;
 
@@ -104,8 +98,8 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
- * foe behind], backs: [[from, to, foe behind, doing]], landings: [landings, [[time, foot, slid,
- * seconds, phase, from its aim, doing]]] }`.
+ * foe behind], backs: [[from, to, foe behind, doing]], ...its feet (`FeetRead`: landings, aims, lifts,
+ * starts, stops, backward) }`.
  */
 /**
  * What `one`'s body shows of itself: its view, or, for a body whose Mind never looks (a bare Mind,
@@ -123,7 +117,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: {}, landings: 0, landed: [] }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -131,31 +125,8 @@ export function watchLapses(duel) {
     if (now - from >= STRETCH) one.backs.push([round(from), round(now), behind * 2 > now - from, doing]);
     one.back = null;
   };
-  /** The touch `foot` of `one` was in is over at `now`: kept where it slid (`SLID`). */
-  const lifted = (one, foot, now) => {
-    const { touch } = foot;
-    if (touch.slid > SLID) one.landed.push([round(touch.from), touch.name, fine(touch.slid), round(touch.on - touch.from), touch.phase, touch.aim, touch.doing]);
-    foot.touch = null;
-  };
-  /** Each foot of `one`'s balance as the ground bears it: each touch counted, how far it slid read while it lasts. */
-  const landings = (one) => {
-    const balance = shown(one).balance;
-    if (!balance) return;
-    const now = duel.clock, { ends, phase, own } = balance;
-    for (const [name, end] of Object.entries(ends ?? {})) {
-      const foot = one.feet[name] ??= { touch: null, was: end.touching }, { x, z } = end.middle;
-      if (end.touching) {
-        if (foot.touch) { foot.touch.slid = Math.max(foot.touch.slid, Math.hypot(x - foot.touch.x, z - foot.touch.z)); foot.touch.on = now; }
-        else if (!foot.was) {
-          one.landings++;
-          foot.touch = { name, from: now, on: now, x, z, slid: 0, phase, doing: one.doing, aim: own?.foot === name ? round(Math.hypot(x - own.to[0], z - own.to[1])) : null };
-        }
-      } else if (foot.touch && now - foot.touch.on >= GAP) lifted(one, foot, now);
-      foot.was = end.touching || !!foot.touch;
-    }
-  };
-  /** Every touch of `one`'s feet is over at `now` (it went down, or the bout ended). */
-  const allLifted = (one, now) => { for (const foot of Object.values(one.feet)) if (foot.touch) lifted(one, foot, now); one.feet = {}; };
+  /** What `one`'s feet show this step (`FeetSeen`, `src/evaluation/feet.ts`), null for a body with no balance. */
+  const feetSeen = (one, seen) => seen.balance ? { balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing } : null;
   return {
     take() {
       const now = duel.clock, blows = duel.blows, dt = now - last;
@@ -192,8 +163,7 @@ export function watchLapses(duel) {
           one.doing = doing;
         }
         else one.striking = false;
-        if (down) allLifted(one, now);
-        else landings(one);
+        one.feet.take(now, feetSeen(one, seen[k]));
         one.down = down;
         if (seen[1 - k].down) { const did = down ? "down" : one.me.minded?.report?.engagement?.kind ?? "none"; one.beside[did] = (one.beside[did] ?? 0) + dt; }
       }
@@ -223,8 +193,8 @@ export function watchLapses(duel) {
       });
     },
     read() {
-      for (const one of sides) { if (one.back) ended(one, duel.clock); allLifted(one, duel.clock); }
-      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, landings, landed }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, landings: [landings, landed] }));
+      for (const one of sides) if (one.back) ended(one, duel.clock);
+      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, ...feet.read() }));
     },
   };
 }
@@ -236,9 +206,9 @@ export function watchLapses(duel) {
  * change to how a body walks is read on how it walks too.
  */
 export function carriageOf(side) {
-  const brief = { falls: side.falls, untouched: side.untouched, stubs: side.stubs, backward: side.went.backward, picks: side.picks };
+  const brief = { falls: side.falls, untouched: side.untouched, stubs: side.stubs, lift: side.feet?.lift, backward: side.went.backward, picks: side.picks };
   const one = (name, x) => x?.se === undefined ? null : `${name} ${x.mean}${x.se === null ? "" : ` ± ${x.se}`}`;
-  return { ...brief, said: [one("falls", brief.falls), one("with nothing touching", brief.untouched), one("stubs", brief.stubs), one("backward s", brief.backward), one("picks a second", brief.picks)].filter(Boolean).join(", ") };
+  return { ...brief, said: [one("falls", brief.falls), one("with nothing touching", brief.untouched), one("stubs", brief.stubs), one("lift cm", brief.lift), one("backward s", brief.backward), one("picks a second", brief.picks)].filter(Boolean).join(", ") };
 }
 
 /** `values`' mean and its standard error (null for fewer than two), to three places. */
@@ -252,7 +222,9 @@ function meanOf(values) {
  * those that kept them: `landings`, its feet's; `stubs`, those that slid farther than `STUB`,
  * and `stubsAMinute`, over the minutes it was up; `afterStubs`, how many of its falls came
  * within `AFTER` of one, of how many falls; and `slid`, how many of its landings slid each
- * distance over `SLID`, by 5 cm (each bin its least): what `STUB` is set from.
+ * distance over `SLID`, by 5 cm (each bin its least): what `STUB` is set from. And `feet`, over the
+ * bouts that read them, each of a bout's feet in brief (`feetBrief`, by the names a drill trial's
+ * are set beside its baseline's by, `feetOver`; falls are read above), each with its error over the bouts that read it.
  */
 function landingsOf(own) {
   const stubbed = own.map(({ landings: [, kept] }) => kept.filter(([, , slid]) => slid > STUB)), slid = {};
@@ -262,6 +234,7 @@ function landingsOf(own) {
     landings: meanOf(own.map(({ landings: [all] }) => all)), stubs: meanOf(stubbed.map((one) => one.length)),
     stubsAMinute: meanOf(own.flatMap(({ picks }, k) => picks?.[1] > 0 ? [stubbed[k].length / picks[1] * 60] : [])),
     afterStubs: [after.filter(Boolean).length, after.length], slid: Object.fromEntries(Object.entries(slid).sort(([a], [b]) => a - b)),
+    feet: feetOver(own.filter(({ lifts }) => lifts).map(feetBrief)),
   };
 }
 

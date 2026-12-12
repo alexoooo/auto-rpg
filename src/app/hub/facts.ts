@@ -43,6 +43,7 @@
  *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
  * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
  */
+import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import { withVariations } from "../../core/bodies/spec/body.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
@@ -281,6 +282,13 @@ export interface SkillTask {
   readonly with?: readonly string[];
   /** Who asked its bar and on whose word, in their words. */
   readonly note?: string;
+  /**
+   * The readings of the feet it is judged on, where it was opened to be (`FEET`,
+   * `src/evaluation/feet.ts`): a change is better where one of them moved the better way by more than
+   * twice its error, and worse where one, or its falls, moved the worse way so, or its fights read worse
+   * (`judge`).
+   */
+  readonly feet?: readonly FeetMeasure[];
 }
 
 /**
@@ -365,7 +373,21 @@ export interface Count {
   readonly value: number | null;
   readonly trades?: ByOutcome;
   readonly hits?: ByOutcome;
+  /** Where its actor's feet went over its trials (`feetOver`, `src/evaluation/feet.ts`), where its look read them. */
+  readonly feet?: Readonly<Record<FeetMeasure, FeetMean | null>>;
   readonly actor?: Count;
+}
+
+/**
+ * **How one reading of the feet moved** from the code a change is set beside, trial by trial over
+ * the trials both codes read it in (`feetSaid`, `hub/skill.mjs`): the mean change, its error and
+ * over how many trials. Which way is better is the reading's (`FEET`).
+ */
+export interface FeetSaid {
+  readonly name: FeetMeasure;
+  readonly moved: number;
+  readonly se: number;
+  readonly trials: number;
 }
 
 /** A skill's cell: the table's trials of it, what its look plays and draws. */
@@ -391,6 +413,8 @@ export interface Measured extends Count {
    * trial's value.
    */
   readonly drill?: readonly Said[];
+  /** A change's: how its feet moved from its baseline's, trial by trial, where both looks read them. */
+  readonly footing?: readonly FeetSaid[];
   /** A baseline measured again as the referee's files it moved past (`REFEREE`): the measuring changed, nothing judged. */
   readonly measuring?: readonly string[];
 }

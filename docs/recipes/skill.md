@@ -254,6 +254,17 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   bases carried themselves (`carriage`, `carriageOf`, `hub/lapses.mjs`): falls, those with
   nothing touching, stubs, seconds backward and changes of pick, a bout with its error. They
   judge nothing, but where the owner has set a task's trade.
+- **Where the feet go, in drills and bouts alike** (`FeetReader`, `src/evaluation/feet.ts`): each
+  look's trials and each bout's lapses read the same landings and stubs (`STUB`), how far from its
+  step's aim each of balance's own steps landed, each swing's lift at its middle, each start from a
+  stand (the seconds and landings to the pace asked) and each stop (the landings, distance and twist
+  off its heading to standing), and the seconds gone backward while asked forward. A look keeps
+  them by trial and over its trials (`feet` in `look.json`); a change's are set beside its
+  baseline's trial by trial (the fact's `footing`). A task opened with `feet: [<reading>, ...]`
+  (`SkillTask.feet`) is judged on them and its fights both (`judge`): worse where its fights, its
+  falls or a reading named moved the worse way by more than twice their error, better where none
+  did and a reading named moved the better way so. Its cell, the drill it is judged on, is any of
+  the table's.
 - **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub/facts.ts`;
   `POST /tasks/<id>/trade { by: "owner", cost, note }`). Its fight gate asks only that it fight no
   worse; its mirror and trial, that it lose no more than `cost` a bout by more than twice its

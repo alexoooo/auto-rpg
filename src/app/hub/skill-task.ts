@@ -5,9 +5,11 @@
  */
 import {
   CELL, FIGHT_HORIZON,
-  type Changed, type Count, type FightRead, type FightReading, type HubEvent, type Measured, type Said, type SkillEvent, type SkillTask,
+  type Changed, type Count, type FeetSaid, type FightRead, type FightReading, type HubEvent, type Measured, type Said, type SkillEvent,
+  type SkillTask,
   type Tuned, type Tuning, type Verdict,
 } from "./facts.ts";
+import { FEET, type FeetMeasure } from "../../evaluation/feet.ts";
 
 /**
  * **What a change did**, its look `after` against the look of the code it changed `before`. The
@@ -19,12 +21,24 @@ import {
  * head punch's aim at the face read +0.0061 ± 0.0021 there and +0.0022 ± 0.0041 in its fights.
  * Where neither tells, `same`.
  *
+ * A task opened to be judged on its feet (`SkillTask.feet`, `feet` here: the readings it names and how
+ * each moved, `FeetSaid`) is judged on them first, and on its fights no less: `worse` where its fights
+ * read worse, or its falls or one of its readings moved the worse way, by more than twice their error;
+ * `better` where none did and one of its readings moved the better way so; else `same`.
+ *
  * Its cell's counts say nothing of it: a strike's drill told none of its changes the way its
  * fights then did. A look that plays nothing has no fights to be read in, so of it only whether
  * it plays is said: `better` where nothing played before (a skill not written yet) and it plays,
  * `worse` where it played and no longer does.
  */
-export function judge(before: Count, after: Count, { against = null, first = null }: JudgedOn = {}): "better" | "same" | "worse" {
+export function judge(before: Count, after: Count, on: JudgedOn = {}): "better" | "same" | "worse" {
+  const { against = null, first = null, feet = null } = on;
+  if (feet) {
+    const fought = against && Math.abs(against.mean) > 2 * against.se ? Math.sign(against.mean) : 0;
+    const named = feet.said.filter((one) => one.name === "falls" || feet.on.includes(one.name)).map(feetTold);
+    if (fought < 0 || named.includes(-1)) return "worse";
+    return named.includes(1) ? "better" : "same";
+  }
   if (against && Math.abs(against.mean) > 2 * against.se) return against.mean > 0 ? "better" : "worse";
   if (first && told(first)) return told(first) > 0 ? "better" : "worse";
   if (!before.trials !== !after.trials) return after.trials ? "better" : "worse";
@@ -38,7 +52,18 @@ export function judge(before: Count, after: Count, { against = null, first = nul
 interface JudgedOn {
   readonly against?: { readonly mean: number; readonly se: number } | null;
   readonly first?: Said | null;
+  /** The readings of the feet a task is judged on (`SkillTask.feet`) and how each moved (`FeetSaid`). */
+  readonly feet?: { readonly on: readonly FeetMeasure[]; readonly said: readonly FeetSaid[] } | null;
 }
+
+/**
+ * Which way a reading of the feet told a change went: better (1), worse (-1) or neither (0), past
+ * twice its error, by which way it is better (`FEET`).
+ */
+export const feetTold = (said: FeetSaid): -1 | 0 | 1 => {
+  const way = told({ level: said.name, moved: said.moved, se: said.se });
+  return (FEET[said.name] === "lower" ? -way : way) as -1 | 0 | 1;
+};
 
 /** Which way a reading tells a change went: up (1) or down (-1) where it moved past twice its error, else neither (0). */
 export const told = (said: Said): -1 | 0 | 1 => Math.abs(said.moved) > 2 * said.se ? (said.moved > 0 ? 1 : -1) : 0;

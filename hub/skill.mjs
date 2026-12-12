@@ -87,9 +87,10 @@ import { hostname } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { CELL } from "../src/app/hub/facts.ts";
 import { barRefusal, strongest } from "../src/app/hub/ratings.ts";
-import { accompaniedNow, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
+import { accompaniedNow, DEAREST, feetTold, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
 import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
+import { FEET } from "../src/evaluation/feet.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
@@ -123,8 +124,12 @@ const clock = () => { const from = Date.now(); return () => Math.round((Date.now
 const byTrial = (drill) => !drill?.length ? "" : `; trial by trial against its baseline, ${drill.map((one) => `${one.level} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${told(one) ? one.moved > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
 /** The gates of its drill a look's trials fell short of, each with how many (`short`, the look's), in words: a trial fails at the first it misses, and the stop's mends read 8/32 all night while 24 never reached it. */
 const shortOf = (m) => m.short ? `; short of ${Object.entries(m.short).map(([gate, n]) => `${gate} ${n}`).join(", ")}` : "";
+/** Where a look's feet went over its trials (`feet`, `feetOver`), each reading read, in words. */
+const feetOf = (m) => m.feet && Object.values(m.feet).some(Boolean) ? `; feet ${Object.entries(m.feet).filter(([, x]) => x).map(([name, x]) => `${name} ${x.mean}`).join(", ")}` : "";
+/** How a change's feet moved from its baseline's, trial by trial (`feetSaid`), in words, each that told it with which way. */
+const byFeet = (footing) => !footing?.length ? "" : `; its feet against its baseline's, ${footing.map((one) => `${one.name} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${feetTold(one) ? feetTold(one) > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
 /** A look's counts in words. */
-const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${shortOf(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${shortOf(m)}${feetOf(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
 
 /**
  * **Who holds each task, kept across the hub's restarts** in `file`: an agent's hold is written as
@@ -346,7 +351,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
+      input: { instruction: instruction(id, { bar: s.task.bar, feet: s.task.feet, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -360,7 +365,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const eachOf = (read) => {
     const turned = (each) => Object.fromEntries(Object.entries(each).map(([name, value]) => [name, read.better === "lower" ? -value : value]));
     const cell = Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(turned(rung.each ?? {})).map(([name, value]) => [`${protocol} ${name}`, value])));
-    return Object.keys(cell).length ? { [CELL]: cell } : null;
+    // And where its actor's feet went in each (`feet` by its name in each rung), set beside another code's by `feetSaid`.
+    const feet = Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(rung.feet ?? {}).map(([name, one]) => [`${protocol} ${name}`, one])));
+    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}) } : null;
   };
 
   /** What a look kept (`look.json`, or `actor.json`: the same trials with the skill's learned actor) counts: its trials, those passed and down, and their mean value, with what they traded and how their blows met the mark. */
@@ -370,7 +377,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
     // What each outcome's trials traded and how their blows met the mark, where the look says: kept in the fact, which is of its code, as the look's folder is not (a measure of code outside the skill's own plays into the folder of the look before it).
     const blows = ({ trades, hits }) => ({ ...(trades ? { trades } : {}), ...(hits ? { hits } : {}) });
-    return { trials: read.trials, passed: read.passed, down: read.down, value, ...(read.short ? { short: read.short } : {}), ...blows(read) };
+    return { trials: read.trials, passed: read.passed, down: read.down, value, ...(read.short ? { short: read.short } : {}), ...blows(read), ...(read.feet ? { feet: read.feet } : {}) };
   };
 
   /**
@@ -424,9 +431,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     let measured = null;
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
-      const { trials, passed, down, value, short, fights: { against: _, ...fought } = {} } = measure;
+      const { trials, passed, down, value, short, feet, fights: { against: _, ...fought } = {} } = measure;
       const stands = existsSync(join(root, measure.look, "look.json")) && holds(measure.look) === code && accompaniedNow(s, measure.at);
-      measured = { ...(stands ? { look: measure.look, count: { trials, passed, down, value, ...(short ? { short } : {}) } } : {}), fights: current(fought, measure.at),
+      measured = { ...(stands ? { look: measure.look, count: { trials, passed, down, value, ...(short ? { short } : {}), ...(feet ? { feet } : {}) } } : {}), fights: current(fought, measure.at),
         from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
     }
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed), fought = current(probe?.fights, probe?.at);
@@ -539,6 +546,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
+   * **How task `id`'s `code`'s feet moved from `before`'s** (a measured fact; none, nothing), each
+   * reading of `FEET` trial by trial over the trials both looks read it in (`pairedOver`): the mean
+   * change and its error. Read from what `drillSaid` kept of each (`keepEach`), and only where both
+   * looks played their actors alike. None where either kept no trial's feet.
+   */
+  function feetSaid(id, code, before) {
+    const task = stateOf(id)?.task, holds = !!task && hasActor(task.body, task.variation);
+    const was = before && before.code !== code ? keptEach(id, before.code) : null, now = keptEach(id, code);
+    if (!was?.feet || !now?.feet || (was.acted ?? holds) !== (now.acted ?? holds)) return [];
+    const of = (trials, name) => Object.fromEntries(Object.entries(trials).filter(([, one]) => typeof one[name] === "number").map(([trial, one]) => [trial, one[name]]));
+    return Object.keys(FEET).flatMap((name) => { const paired = pairedOver(of(was.feet, name), of(now.feet, name)); return paired ? [{ name, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
+  }
+
+  /**
    * Probe task `id`: look at the working tree as it stands, what is not committed among it, and read
    * it in fights where its game is committed (`fightReader`), judging nothing (`probed`). Its look
    * is kept apart (`probeDir`), so it draws over no look a looker judges. Probed to its cell
@@ -562,9 +583,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const stands = s.baseline?.code === code && !trace ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, { into: probeDir(id, code), tree: tree ?? root, trace: traceFile, withActor: !unreadyToTune(s), beside: s.task.with ?? [] });
       const fought = looked.failed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
-      const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null);
-      record({ type: "probed", at: now(), by, task: id, code, ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${probeDir(id, code)}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${probeDir(id, code)}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(short ? {} : { fights: fought }) }) });
-      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + inMoments(played)}`);
+      const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null), footing = failed ? [] : feetSaid(id, code, s.baseline);
+      record({ type: "probed", at: now(), by, task: id, code, ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${probeDir(id, code)}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${probeDir(id, code)}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) });
+      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + byFeet(footing) + inMoments(played)}`);
     });
   }
 
@@ -648,8 +669,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed && !fought.waits ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
     const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null, fightsOn(s)?.game ?? null);
+    const footing = looked.failed || !change ? [] : feetSaid(id, code, s.baseline);
     const fact = looked.failed ? { type: "measured", at: now(), task: id, of: "change", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING }
-      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, ...(drill.length ? { drill } : {}), fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}), seconds: seconds(),
+      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}), seconds: seconds(),
         ...(measuring?.length ? { measuring } : {}) };
     record(fact);
     if (!change) {
@@ -657,8 +679,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return void carryKept(id);
     }
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
-    const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}`, did = judge(s.baseline, fact, { against, first: drill.find((one) => one.level === FIRST_RUNS) ?? null });
-    const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, { against: pairedWith(best) });
+    // A task opened to be judged on its feet (`SkillTask.feet`) is judged on them and its fights both.
+    const feetOn = (said) => s.task.feet ? { on: s.task.feet, said } : null;
+    const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}${byFeet(footing)}`, did = judge(s.baseline, fact, { against, first: drill.find((one) => one.level === FIRST_RUNS) ?? null, feet: feetOn(footing) });
+    const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, { against: pairedWith(best), feet: feetOn(feetSaid(id, code, best)) });
     record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
     // A search's best written is the settings already looked at: what was said of them is its look's verdict.
     const said = change.by === "search" && !s.verdicts.has(fact.look) ? s.facts.findLast((f) => f.type === "verdict" && f.candidate) : null;
@@ -916,10 +940,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /**
-     * Open a task on `body`'s `variation`, read on its table cell `cell`; held to `bar` where one
-     * is given (`Bar`), its `note` saying on whose word, in their words: a bar is the owner's.
+     * Open a task on `body`'s `variation`, read on its table cell `cell` (any cell of the table's, the
+     * drill it is judged on); held to `bar` where one is given (`Bar`), its `note` saying on whose
+     * word, in their words: a bar is the owner's; judged on its `feet` where they are named (`SkillTask.feet`).
      */
-    open({ by, body, variation, cell, bar, note }) {
+    open({ by, body, variation, cell, bar, note, feet }) {
       if (![body, variation, cell].every((x) => typeof x === "string" && x) || !variation.includes("/"))
         return refuse(400, "a skill task needs { by, workflow: \"skill\", body, variation: \"skill/variation\", cell }: npm run look's arguments");
       const open = skillTasks(facts()).find((s) => !s.closed && s.task.body === body && s.task.variation === variation);
@@ -932,13 +957,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         if (unfit) return refuse(400, `a bar's opponent is a fighter the task can be read against: ${unfit}`);
         if (typeof note !== "string" || !note.trim()) return refuse(400, "a bar is the owner's: say on whose word it is asked, in their words: { note }");
       }
+      if (feet != null && (!Array.isArray(feet) || !feet.length || feet.some((name) => !Object.hasOwn(FEET, name))))
+        return refuse(400, `a task judged on its feet names the readings it is judged on: { feet: [...] }, of ${Object.keys(FEET).join(", ")}`);
       const id = `${body}-${variation.replace("/", "-")}-${Date.now().toString(36)}`;
       // Its panel is read with it open: from here a fighter holding its variation is not rated (`developing`).
       const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell }, panel = strongest([...facts(), opening], body, bar?.against);
       if (!subjectsOf(facts(), { body, variation, panel, bar }).length)
         return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
-      record({ ...opening, panel, ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share }, note: note.trim() } : {}) });
+      record({ ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share }, note: note.trim() } : {}) });
       commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell, judged on and against ${panel.join(", ")}`
+        + (feet ? `; judged on its feet (${feet.join(", ")}) and its fights` : "")
         + (bar ? `; its bar, ${bar.against} beaten within ${bar.within} s in ${Math.round(bar.share * 100)}% of its bouts against it` : ""));
       queue(id);
       return answer(200, shown(stateOf(id)));

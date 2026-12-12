@@ -252,13 +252,15 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
 }
 
-/** What whoever takes skill task `id` is asked to do, held to `bar` where it was opened with one (`Bar`), tuned by `search` where its variation has one (its name). */
-export const instruction = (id, { bar = null, search = null } = {}) => [
+/** What whoever takes skill task `id` is asked to do, held to `bar` where it was opened with one (`Bar`), judged on its `feet` where it was opened to be (`SkillTask.feet`), tuned by `search` where its variation has one (its name). */
+export const instruction = (id, { bar = null, feet = null, search = null } = {}) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + `passing its drill some of the time, ${search ? "tuned, " : ""}installed; then the task closed. Nobody is asked anything on the way.`,
   ...(bar ? [`Its bar, the owner's: its fighters holding the skill beat ${bar.against} within ${bar.within} s of the bout in at least ${Math.round(bar.share * 100)}% of their bouts against it. `
     + `${bar.against} is on its panel, so every measure reads the skill in fights against it apart (its "fights.opponents"), its trial says the bar's share on its strongest fighter's bouts, and its finish (rate) is met only where the bar is. `
     + `What is between the skill and its bar is read from those bouts (GET /bouts/<fighter>), each with the Arena link that plays it again.`] : []),
+  ...(feet ? [`It is judged on its feet (src/evaluation/feet.ts): where its body's feet went in each of its cell's trials, read by the rules a bout's lapses are, set beside its baseline's trial by trial (each fact's "footing"; a look's "feet" over its trials). `
+    + `A change is better where one of ${feet.join(", ")} moved the better way by more than twice its error, and worse where one of them or its falls moved the worse way so, or its fights read worse: a probe to its cell reads its feet in minutes.`] : []),
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
     + `Its step says whose turn it is. At "measure"${search ? ' or "tune"' : ""}, and while it probes or runs a run, the hub is working (a look a few minutes, its fights about an hour, each fact's \"seconds\" what it took${search ? "; a search until its readings stop rising or its budget is spent, the hub ending it" : ""}): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "closed" it is done. The hub stops no task for its changes: it is worked until its skill fights better and is installed.`,
