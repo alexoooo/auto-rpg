@@ -51,6 +51,21 @@ step 2's task is `man-balance-feet-mxjzhzvp`, on the man's run cell, where he wa
 That drill shows the fault: 1.66 ± 0.30 stubs a trial on the old balance, a trial's least lift
 0.62 ± 0.18 cm, where his walk drill showed one stub in 32 trials.
 
+Step 2's first change (`0a5f30a75`): `balance/feet` swings a walk's foot in no less than 0.3 s
+(`BalanceTuning.least`), whatever stride a gait asks. On that drill, 32 trials, the hub read:
+
+| Reading | Old balance | `balance/feet` | Target |
+| --- | --- | --- | --- |
+| Stubs a trial | 1.66 | 0.25 (−1.41 ± 0.35) | none: not met |
+| A swing's lift, cm | 4.04 | 5.22 (+1.18 ± 0.16) | at least 5: met |
+| A trial's least lift, cm | 0.62 | 2.91 (+2.28 ± 0.38) | |
+| Falls | 1 of 32 | 3 of 32 (+0.06 ± 0.06) | no more: within its error |
+| The twist at a stop | 35.4° | 13.4° (−22.0 ± 6.1) | step 3's, under 10° |
+
+It is not read in bouts yet. A catch's quick swing (`BALANCE_RECOVERY.fast`, 0.2 s) is not under
+the floor. When the old balance goes, a swing's time is said once: the run's stride asks 0.2 s
+(`run.json`) and `balance/feet` swings it in 0.3.
+
 The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
 
 | Reading | Old balance |
