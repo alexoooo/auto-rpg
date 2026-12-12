@@ -185,7 +185,15 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   `walk` walks within its walk envelope; `run` hands over to a run cycle fitted
   to motion capture, steered by a learned actor where its record has one. A body on paws holds
   its trot and crawl in Move as two gaits over one `paw-legs`, which changes between them by
-  its own rule.
+  its own rule. A new way of walking is a record of a walk's settings, not new code; balance's
+  settings are numbers that tune its one step rule, and only `StepTuning.fallsToStart` selects a
+  code path. A skill shapes the legs only through the goal's physical fields (`walk`, `heading`,
+  `footing`, `centre`, `height`, `carriage`, `pose`, `swing`, `halt`), never by naming another
+  skill: `LegsGoal.gait` is the Mind's pick reaching Move. The back step is such a skill, an
+  executor over the walk. The legs publish their state (`LegsState`, `BodyView.legs`: the centre
+  of mass, the facing, the ground, each sole, the step under way, the pace) for any skill to
+  read; balance's own reading (`BodyView.balance`) is read only by balance, its walk and the
+  measuring tools, so a piece of balance changes without touching its readers.
 - **Learned decisions** (`Learner`, `src/core/math/learning/learner.ts`): a learned controller
   calls `act` before its step's commands and `ask` after them. An answer acts from the control
   step after its request until the next answer, so native play and training step alike; every

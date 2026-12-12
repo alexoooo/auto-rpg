@@ -61,7 +61,11 @@ of a test.
   so (`scripts/plain-source.mjs`, held by `tests/core-boundary.test.mjs`; run it on a folder to
   read what is left in it).
 - **A name says what the thing is**: a function a verb and its object (`createScriptedMind`), a
-  value a noun. One word has one meaning in a layer.
+  value a noun. One word has one meaning in a layer. In locomotion: **balance** the engine, its
+  pieces **sense**, **step**, **swing** and **carry**, its step settings `StepTuning`; **stance**
+  and **swing** only the two phases of a step; **feet** the ends a body stands on; **gait** only a
+  way of travelling Move switches to (a walk's record, the run, a trot or a crawl); **carriage**
+  how the body stands while it walks; **record** the settings of one of a walk's variations.
 - **What is built in steps that can fail is built in a scope** (`scoped`, `scopedAsync`,
   `src/core/construction.ts`): a throw or a returned refusal disposes what was made so far.
 - **Switch on a union with a `never` default.**

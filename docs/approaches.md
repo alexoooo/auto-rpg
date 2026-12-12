@@ -14,7 +14,7 @@ Confidence: *repeated* (shown three or more times), *shown* (once or twice, plai
 
 ## Travel
 
-**Where it stands.** The fighters walk on the torque stance's walk, which catches shoves by
+**Where it stands.** The fighters walk on balance's walk, which catches shoves by
 capture-point steps and walks to about 1.7 m/s (`af46f126`, `62c7a814`), and run on the clip cycle
 `cycle-run` under one learned actor, which reaches 4 m/s from rest and holds 4.73 (`10097fac`). In
 bouts the walk is not a person's: it crouches with the trunk back, shuffles with the feet together
@@ -69,7 +69,7 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Works**
 
-- **A stance start that falls into its first step (`fallsToStart`) brings the run sooner, at more
+- **A start that falls into its first step (`fallsToStart`) brings the run sooner, at more
   falls.** Run from 2.3 s, 8 of 32 with 4 down (`121cb66d02f2`), but 2.55 to 2.68 m/s at 5.0 s
   against the 3.6 its entry needs. *Shown.*
 
@@ -80,7 +80,7 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
   `4813e84b`, `4582c7c2`). *Repeated.*
 - **A stop from the run loses its time in three places.** About a second near 2.5 m/s, flights that
-  do not brake, and a stance walk that takes the body only under 2 m/s and then needs 0.5 to 0.9 s
+  do not brake, and a balance walk that takes the body only under 2 m/s and then needs 0.5 to 0.9 s
   to stand (`840a8ac0`). *Repeated.*
 - **Height, lean into acceleration and `flies` timing each fail its-way's entry** (3.6 m/s by 5.0
   s; 24 of 32 miss). The run begins only at 2.5 s, its `first-lift` entry never firing, and each
@@ -103,18 +103,18 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Works**
 
-- **The torque stance's walk catches shoves by capture-point steps and walks to about 1.7 m/s**
+- **Balance's walk catches shoves by capture-point steps and walks to about 1.7 m/s**
   (`af46f126`, `62c7a814`); its turns hold near 0.7 m/s (`b61f11d6`).
-- **The stance walk turns on the spot, read from the legs' heading** (`TURN_STEP`,
+- **Balance's walk turns on the spot, read from the legs' heading** (`TURN_STEP`,
   `GaitPart.turnsStanding`). A quarter round in 1.7 s, half in 4.3 s, none falling; read from the
   trunk, the punch's twist cut its drill from 9 landings of 11 to 3. *Built.*
 
 **Does not work, and why**
 
-- **The torque stance holds a constant-height pendulum: no vault, no push-off.** Its ankle does 4
+- **Balance holds a constant-height pendulum: no vault, no push-off.** Its ankle does 4
   to 7 % of the positive work against a person's 54 % (`c364198c`); stride tuning and push-off
   never made a run (`5d764177`, `feedaf18`). *Repeated.*
-- **The stance's walk takes about a second from a stand to travel.** It waits for the capture point
+- **Balance's walk takes about a second from a stand to travel.** It waits for the capture point
   over the bearing sole, 1.2 m/s only from 1.5 s, so it cannot step out of an unforeseen blow; given
   1.5 m/s it falls in 4 of 21 (`fd8ec9d56`). *Shown.*
 - **A walk braked for the edge of its reach stops outside it and steps again.** Braked for the place
@@ -125,7 +125,7 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 ### The walk's height and steps
 
-Deleted (the owner, 2026-12-11): the stance's `upright` (`20bd79928`), and the stance walk's
+Deleted (the owner, 2026-12-11): balance's `upright` (`stance/upright` then, `20bd79928`), and the walk's
 strides, with their long steps, steady gate, vaulting, knee carriage and swinging arms, and its
 footwork, started toward the walk's way (`2765b27ef`). The findings below were read on them; the
 code is at `b33960dee`.
@@ -176,7 +176,7 @@ code is at `b33960dee`.
 
 **Does not work, and why**
 
-- **The stance's catch holds a shove only while no skill holds the legs.** Shoves felled 146 of 198
+- **Balance's catch holds a shove only while no skill holds the legs.** Shoves felled 146 of 198
   during the kick against 151 of 926 still; letting the catch take over cost the kick its value
   (0.472 against 0.613, `4db78ac2f`). *Shown.*
 - **A longer catch holds more shoves and spares none of the bouts' falls** (25.9 % against 29.5 %;
@@ -294,7 +294,7 @@ to 5/6 (`34f7eb6ed`). Not yet working: the last kick read in fights left its kic
 punch's runs end on an arm or on nothing.
 
 Deleted (the owner, 2026-12-11: "we never had punching a downed foe"): the support fold the
-straight punch, head punch and sword thrust struck from, lowering the stance and folding the
+straight punch, head punch and sword thrust struck from, lowering the hips and folding the
 trunk, and the `support` role it alone filled (`9f98eb96e`); its code is at `b33960dee`. A
 strike's asked height is carried by balance alone.
 
@@ -337,7 +337,7 @@ strike's asked height is carried by balance alone.
 
 The owner chose the front push kick at the middle as the kick likeliest to fell (2026-11-23:
 "dynamic and strong, not like today's slow and awkward stomp"): weight onto the standing foot, the
-leg folded to the mark's height and driven out level, the set-down left to the stance
+leg folded to the mark's height and driven out level, the set-down left to balance
 (`src/skills/strikes/kick/`). The Warrior holds the front kick (`kick/front`); the old kick and the
 push kick (`kick/push`) were removed on the owner's word (2026-11-30), and most numbers below are
 theirs. The old kick hit at a person's pace, 1.03 s at 9.1 m/s (`5b6b53f2f`; trained men 1.08 to
@@ -349,15 +349,15 @@ of 32 (`776e9c06e`).
 - **A skill on one foot reads its feet every step.** Read once, the soles' outline went stale and
   every kick stalled in its transfer; read every step, the Mind with the kick beat the one without
   in 0.590 of bouts against 0.024 (`0b6886eac`, `5b6b53f2f`). *Shown.*
-- **A strike that holds the legs gives them back to the stance when it is knocked.** 103 of 217
-  sparring falls began with a blow in the weight shift; released to the stance, none (`6a339ee8f`).
+- **A strike that holds the legs gives them back to balance when it is knocked.** 103 of 217
+  sparring falls began with a blow in the weight shift; released to balance, none (`6a339ee8f`).
   *Shown.*
 - **A drive aimed level at the mark, searched on blows on the mark alone, lands on the mark.** The
   push kick (`466c57285`, `--on-mark` `effcac59c`) landed 11 of 32 against 2 but fell more; the
   Mind with it beat the Mind without in 0.613 of 288 bouts (`research/runs/kick/match/`). The
   owner: "the kick looks better now". *Shown.*
-- **The set-down is the stance's own catch.** Its falls come as the leg comes back; left to the
-  stance, which steps, the kicker was down after 65.7 % of drives against 77.6 % and the Mind scored
+- **The set-down is balance's own catch.** Its falls come as the leg comes back; left to
+  balance, which steps, the kicker was down after 65.7 % of drives against 77.6 % and the Mind scored
   0.483 (0.434 to 0.531) against the one before (`research/runs/falls/`). *Shown.*
 - **The kicker's loss is the foe's trades, not its own kick**: 38.8 HP to the foe's 91.0 over 93
   kicks, mostly the foe's foot while both kicked (`research/runs/kick-look/`). *Shown.*
@@ -797,7 +797,7 @@ Does not work, and why:
 - **A whole-fight learned policy (PPO, NEAT, evolution, cloning) never passed a bar against a
   designed mind**; learning won only on single skills, on the earlier golem physics, untested on
   Rapier (`58afe766`, `c83e592d`). *Repeated.*
-- **The learned chooser with stance walks made the hub frontier only by being cheaper.** 1.62× no-op
+- **The learned chooser with balance's walks made the hub frontier only by being cheaper.** 1.62× no-op
   compute and rating 909 against the stock learner's 1.77× and 984, 6–7–9 against it; with authored
   Walk and run 967 at 1.91×, off the frontier (`844cde0e6`, [Fight and compute record](../hub/log.jsonl)).
 - **Taught the tree's prices on its own stalled approaches, the learner finds legal strikes but
