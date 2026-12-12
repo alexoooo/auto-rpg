@@ -39,6 +39,8 @@ import { footStatesOf, lowestCorner, soleMiddleToRef, type FootState } from "../
 import { atan2, cos, hypot, sin } from "../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../core/constants.ts";
 import { jointAngles } from "../core/bodies/build/joint-state.ts";
+import { massOf } from "../core/bodies/read-motion.ts";
+import { PHYSICS_HZ } from "../core/world/world.ts";
 
 const PI = Math.PI;
 
@@ -92,13 +94,16 @@ export type Slid = readonly [
  * it, deg; and at its
  * middle the swinging knee's bend and the other's, deg, how far the centre of mass had sunk since
  * it began, and how high its path asked the lowest corner then (`BalanceReading.swingPath`), cm
- * (null, it ended before its middle); and the most the corner fell short of the path over it, cm.
+ * (null, it ended before its middle); and the most the corner fell short of the path over it, cm;
+ * and the share of the body's weight the ground pushed up on the swinging foot as it began and the
+ * most it did until the swing's middle (the contacts' impulses, as the physics gave them).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
   pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null, capture: number,
   prior: string | null, seconds: number, length: number, way: number, bent: number, yawed: number,
   knee: number | null, stance: number | null, sank: number | null, path: number | null, short: number,
+  bore: number, boreMost: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -190,6 +195,9 @@ interface Swing {
   middling: readonly [knee: number, stance: number, sank: number, path: number] | null;
   /** The most the lowest corner has been below where the path asked it, m. */
   short: number;
+  /** The share of the body's weight the ground bore on the swinging foot as it began, and the most since, until its middle. */
+  readonly bore: number;
+  boreMost: number;
 }
 
 interface Starting {
@@ -391,11 +399,13 @@ export class FeetReader {
       const { facing } = balance;
       const height = balance.centre.y;
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
-      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0 };
+      const bore = this.borne(body, foot);
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, bore, boreMost: bore };
     }
     const swing = this.swing;
     swing.yawed = off(balance.facing, swing.facing);
     swing.short = Math.max(swing.short, balance.swingPath.y - lowest);
+    if (swing.at === null) swing.boreMost = Math.max(swing.boreMost, this.borne(body, swing.foot));
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
     swing.highest = Math.max(swing.highest, swing.last[1]);
     if (swing.at === null && now >= swing.middle) {
@@ -409,6 +419,21 @@ export class FeetReader {
   }
 
   /** The height of the lowest of `body`'s foot `name`'s sole's corners now, m: its feet read as balance reads them, once. */
+  /**
+   * The share of `body`'s weight the ground pushed up on foot `name` over the last physics step: its
+   * parts' contacts with fixed colliders, each impulse's upward part over the step and the weight.
+   */
+  private borne(body: ReadBody, name: string): number {
+    const weight = massOf([...body.segments.values()]) * -body.physics.gravity[1];
+    let up = 0;
+    for (const { segment } of this.soles!.get(name)!.contactParts) {
+      for (const contact of body.physics.contactsOf(segment.body)) {
+        if (contact.fixed !== null) for (const pair of contact.pairs) up += pair.impulse * -pair.normal[1];
+      }
+    }
+    return weight > 0 ? up * PHYSICS_HZ.value / weight : 0;
+  }
+
   /** Foot `name`'s knee's bend now, deg (its leg's second joint's first freedom). */
   private knee(name: string): number {
     return round(jointAngles(this.soles!.get(name)!.chain[1]!, this.angles)[0]! * 180 / PI);
@@ -423,10 +448,10 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began, yawed, middling, short } = swing;
+    const { from, foot, highest, asked, at, began, yawed, middling, short, bore, boreMost } = swing;
     const late = middling ?? [null, null, null, null];
     const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
-    this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short)]);
+    this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short), round(bore), round(boreMost)]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
