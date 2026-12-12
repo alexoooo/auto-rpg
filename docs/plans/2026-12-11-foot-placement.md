@@ -268,6 +268,19 @@ holds, which is what it cost the run cell.
   is gone): the first change to cut his falls in bouts, at an even score. Its cost is the start,
   which step 3 owes back. The fighter on `balance/feet` keeps its id, so its bouts before that
   commit are the floor's and `option-tuned-d0fae2`'s are what it is now.
+- **With following, a fall starts one ordinary step before its crossings.** His side of the
+  1,332 bouts above: 329 falls (0.247 a bout), 131 with nothing touching (0.098). Lifts with the
+  capture point past the bearing sole across by 0.1 m are 0.58% of 90,474 and 72% go down within
+  1.5 s, but nearly every fall ends an unbroken run of such steps and catches (117 of the 131
+  untouched, a median 3 steps from 0.90 s before; 186 of 198 touched, 2 steps from 0.53 s). The
+  step before an untouched run is no catch: the capture point midway along the feet and 0.11 m
+  to the swinger's side, 0.36 m long, the walk asked at 0.10 m/s having changed 0.37 m/s over
+  its window; by the next lift the capture point is a median 0.16 m past the sole just landed.
+  His Mind was then running the run gait in 38 of the 117, holding in 21, a staggered walk in
+  20. Not read yet: how often a step like it starts no run, whose step it was, and whether the
+  aim, the foot or the capture point's travel after the lift put it short.
+- **Its look is still no** (`238e06ded338`, a fresh looker): a deep-kneed crouch, the feet within
+  a foot's length and never clearly lifting, feet stacked and tilted.
 - **A bout's lapses now keep how each side closed** (`27de6bad0`): every 0.25 s of its first 5 s,
   the two centres' distance and how far that side has gone toward its foe. The bouts above were
   played before it.
