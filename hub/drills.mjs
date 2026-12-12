@@ -17,12 +17,12 @@
  */
 import { STEP_KINDS } from "../src/evaluation/feet.ts";
 
-/** How often a bout is saved as it plays, s; and how long before a kept step's lift its moment's save is, at least, s. */
-export const EVERY = 0.25, LEAD = 1;
+/** How often a bout is saved as it plays, s. */
+export const EVERY = 0.25;
 /** How long after a step's lift a fall counts as the end of a run it began, s. */
 export const RUN = 2.5;
-/** How long a moment is played on, s: from its save, `LEAD` and more before its step, past a run that step began. */
-export const SECONDS = LEAD + RUN + 0.5;
+/** How long `moment` is played on, s: from its save, its kind's lead or more before its step (`STEP_KINDS`), past a run that step began. */
+export const playedFor = (moment) => moment.lift - moment.time + RUN + 0.5;
 /**
  * The velocity a null's draw gives the kept fighter's body as its moment loads, m/s, across the
  * floor (`hub/moments.mjs`): every part of it alike, so it turns nothing; a thousandth of a walk's

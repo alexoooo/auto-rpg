@@ -248,9 +248,10 @@ export interface MomentRead {
   readonly captured: readonly [number, number] | null;
   /**
    * Each of its steps of a kind: its kind, its lift, s from the save, and where it was aimed, landed,
-   * left the capture point, the pendulum foresaw it and its plan put it, m (`Lift`).
+   * left the capture point, the pendulum foresaw it, its plan put it and it would have landed
+   * unreached, m, and its whole time as it last stood, s (`Lift`; older drills, fewer).
    */
-  readonly steps?: readonly (readonly [string, number, number, number, number | null, number, number | null])[];
+  readonly steps?: readonly (readonly [string, number, number, number, number | null, number, number | null, (number | null)?, number?])[];
   /** Each of its own steps' lift, s from the save: where two playings of the moment part. */
   readonly lifts?: readonly number[];
 }
@@ -269,7 +270,8 @@ export interface Drilled {
   readonly set: string;
   readonly fighter: string;
   readonly configuration: Configuration;
-  readonly seconds: number;
+  /** How long each moment was played on, s (older drills; now each its own, `playedFor`). */
+  readonly seconds?: number;
   /** What it read (`drillRead`, `hub/drills.mjs`), and each moment's, in the set's order. */
   readonly read: Readonly<Record<string, unknown>>;
   readonly played?: readonly MomentRead[];

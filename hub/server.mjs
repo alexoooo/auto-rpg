@@ -114,7 +114,7 @@ import { fighterId } from "./fighter.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { STEP_KINDS } from "../src/evaluation/feet.ts";
 import { repository } from "./code.mjs";
-import { besideParted, drillRead, drillsBeside, LEAD, NUDGE, replays, SECONDS } from "./drills.mjs";
+import { besideParted, drillRead, drillsBeside, NUDGE, replays } from "./drills.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -339,19 +339,20 @@ async function drillMoments(asked) {
   const { by, set, fighter, configuration, draws, nudge } = asked, kept = momentsOf(set);
   try {
     const code = drilled.worktreeKey(), changed = drilled.uncommitted();
-    const answer = await ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, seconds: SECONDS, ...(draws ? { draws, nudge } : {}) } });
+    const answer = await ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}) } });
     const playings = answer.draws ?? (answer.played ? [answer.played] : null);
     if (!playings) return console.error(`${set}'s moments were not drilled: ${answer.failed}`);
     if (drilled.worktreeKey() !== code) return console.error(`${set}'s moments were not drilled: the working tree changed while they were played`);
     const kept1 = draws ? { nudge, draws: playings } : { played: playings[0] };
-    record({ type: "drilled", at: now(), by, commit: head(), code, ...(changed.length ? { changed } : {}), set, fighter, configuration, seconds: SECONDS, read: drillRead(kept.moments, playings), ...kept1 });
+    record({ type: "drilled", at: now(), by, commit: head(), code, ...(changed.length ? { changed } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
 /**
  * Each set of moments kept (`POST /moments`), or set `set` alone, newest first: what it kept, by the
  * kind of step each moment was kept before; its nulls, each drill of it in draws (`NUDGE`), with
- * what each read; and each other drill of it (`POST /drills`) with what it read (`drillRead`), what
+ * what each read and, where the set has a replay (below), the share of its falls of each kind the
+ * null still comes to (`keeps`): near 1, a drill of the set credits a change; low, it cannot; and each other drill of it (`POST /drills`) with what it read (`drillRead`), what
  * moved from its first drill (`moved`) and from each null (`beside`, `drillsBeside`), moment by moment;
  * and, where the set has a replay of its moments with their steps' lifts (`replays`), from the null
  * nudged where it parts from that replay (`parted`, `besideParted`): what a change is credited with.
@@ -366,7 +367,8 @@ function setsOf(set = null) {
     const nameOf = (d) => `${(Array.isArray(d.nudge) ? d.nudge : [d.nudge, "load"]).join(" m/s at ")}`;
     return { set: e.set, at: e.at, by: e.by, commit: e.commit, code: e.code, fighter: e.fighter, opponents: e.opponents, starts: e.starts, played: e.played,
       kept: Object.fromEntries(e.kinds.map((kind) => [kind, e.moments.filter((m) => m.kind === kind).length])),
-      nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read })),
+      nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read,
+        ...(exact ? { keeps: Object.fromEntries(Object.keys(d.read).map((kind) => [kind, Math.round(100 * d.read[kind].fell[0] / exact.read[kind].fell[0]) / 100])) } : {}) })),
       drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read,
         ...(d === first ? {} : { moved: drillsBeside(e.moments, playingsOf(first), playingsOf(d)) }),
         ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}),
@@ -561,8 +563,8 @@ createServer(async (request, response) => {
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
-      if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0 && nudge[1] <= LEAD))
-        return send(response, 400, { error: `nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads ("load"), that many s before its kept step lifts (0 to ${LEAD}), or as it lands ("landing")` });
+      if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
+        return send(response, 400, { error: `nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads ("load"), that many s (0 or more) before its kept step lifts, or as it lands ("landing")` });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}), since: now() };
       drilling.push(asked);
       run(() => drillMoments(asked));

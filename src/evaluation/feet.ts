@@ -123,7 +123,8 @@ export type Slid = readonly [
  * transfer's does; null, a step that plans none, a catch's); and where it would have landed had the
  * leg reached the whole of it, across as its aim (`WalkSwing.wanted`, as it last re-aimed; null, as
  * the plan): whether a step that left the capture point outside its sole was cut short by its leg's
- * reach or aimed short.
+ * reach or aimed short; and its whole time as it last stood, s (`SwingGoal.seconds`): below its
+ * time as it began, a swing landed sooner (`BalanceTuning.sooner`).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -134,7 +135,7 @@ export type Lift = readonly [
   bearing: number | null, askUp: number, kneeCeiling: number | null,
   hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
   across: number, ahead: number, span: number, aimed: number, landed: number, captured: number | null,
-  foreseen: number, planned: number | null, wanted: number | null,
+  foreseen: number, planned: number | null, wanted: number | null, timed: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -260,6 +261,8 @@ interface Swing {
    */
   planned: readonly [number, number] | null;
   wanted: readonly [number, number] | null;
+  /** Its whole time as it last stood, s (`SwingGoal.seconds`). */
+  timed: number;
   /** Where the pendulum alone puts the capture point at its planned landing, across from the other sole's middle, m (`foreseen`). */
   readonly foreseen: number;
 }
@@ -334,12 +337,13 @@ function aboutBearer({ ends, centre, velocity, support, facing }: BalanceReading
  */
 function landedOf(
   swing: Swing, balance: BalanceReading | null,
-): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null, wanted: number | null] {
+): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null, wanted: number | null,
+  timed: number] {
   const [bx, bz, side, facing] = swing.bearer;
   const across = ([x, z]: readonly [number, number]): number => round(side * ((x - bx) * cos(facing) - (z - bz) * sin(facing)));
   const other = balance && Object.keys(balance.ends).find((name) => name !== swing.foot);
   return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen,
-    swing.planned && across(swing.planned), swing.wanted && across(swing.wanted)];
+    swing.planned && across(swing.planned), swing.wanted && across(swing.wanted), round(swing.timed)];
 }
 
 /**
@@ -530,13 +534,15 @@ export class FeetReader {
       const planned = swinging.capture ?? null;
       const wanted = swinging.wanted ?? null;
       const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted };
+      const timed = swinging.seconds;
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
-      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame, timed };
     }
     const swing = this.swing;
     swing.aimed = swinging.to;
     swing.planned = swinging.capture ?? null;
     swing.wanted = swinging.wanted ?? null;
+    swing.timed = swinging.seconds;
     swing.sole = [end.middle.x, end.middle.z];
     swing.yawed = off(balance.facing, swing.facing);
     swing.short = Math.max(swing.short, balance.swingPath.y - lowest);
@@ -735,8 +741,21 @@ const OUTSIDE = 0.05;
  */
 const TOWARD = 0.35;
 
+/** A kind of step a drill is made of: its test of a step's row, and how long before its lift a moment of it is kept, s. */
+export interface StepKind {
+  readonly is: (lift: Lift) => boolean;
+  readonly lead: number;
+}
+
 /**
- * **The kinds of step a drill is made of** (`hub/moments.mjs`), each a test of a step's row:
+ * **The kinds of step a drill is made of** (`hub/moments.mjs`), each a test of a step's row and
+ * its lead: how long before the step's lift its moment is kept, the longest at which play nudged
+ * there still comes to four fifths of the falls its steps begin (a set's null, `hub/drills.mjs`). Play
+ * from a save is chaotic at any size: moments kept a second before the feet fighter's own steps of
+ * each kind, nudged 1 mm/s, fell 0.17 of the time before an outside step against 0.63 played
+ * exactly, and nudged 1 µm/s 0.18; nudged 0.5 s before its lift 0.34, 0.25 s 0.52, as it lifted
+ * 0.64. Before a toward step, 0.15, 0.22, 0.24 and 0.24, against 0.25. So a moment kept earlier
+ * than its lead credits a change with the falls it no longer comes to, whatever the change did:
  * - `outside`: an ordinary step (`ordinary`) that left the capture point outside the sole it set
  *   down, by more than `OUTSIDE`. In the bouts of balance with following, the steps that leave it
  *   5 to 10 cm out began a run of catches to a fall 45% of the time, 10 to 20 cm 77%, beyond 95%,
@@ -745,9 +764,9 @@ const TOWARD = 0.35;
  *   whose body goes on toward the foot to swing next, the catch that follows to cross under it.
  *   Those began a run of catches to a fall 5.7% of the time, as many runs as the other kind.
  */
-export const STEP_KINDS: Readonly<Record<string, (lift: Lift) => boolean>> = {
-  outside: (lift) => ordinary(lift) && lift[40]! < -OUTSIDE,
-  toward: (lift) => ordinary(lift) && lift[40]! >= TOWARD,
+export const STEP_KINDS: Readonly<Record<string, StepKind>> = {
+  outside: { is: (lift) => ordinary(lift) && lift[40]! < -OUTSIDE, lead: 0.25 },
+  toward: { is: (lift) => ordinary(lift) && lift[40]! >= TOWARD, lead: 0.5 },
 };
 
 /**
@@ -790,7 +809,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
   return {
     landings, stubs: stubs.length, ownStubs: stubs.filter(([, , , , , aim]) => aim !== null).length,
     crossed: read.lifts.filter((lift) => lift[35] < -CROSSED).length, aim: r(meanOf(read.aims)),
-    outside: read.lifts.filter(STEP_KINDS.outside!).length, toward: read.lifts.filter(STEP_KINDS.toward!).length,
+    outside: read.lifts.filter(STEP_KINDS.outside!.is).length, toward: read.lifts.filter(STEP_KINDS.toward!.is).length,
     lift: r(meanOf(lowests), 10), least: lowests.length ? Math.min(...lowests) : null, middle: r(meanOf(middles), 10),
     stubbed: stubs.map(([, , , , , , , swing]) => swing),
     dragged: stubs.filter(([, , , , , , , , dragged]) => dragged).length,
