@@ -245,10 +245,33 @@ holds, which is what it cost the run cell.
   0.50 ± 0.19 strikes a bout fewer of about 23 and 18. A strike does as much, he is hit no more
   and long bouts are lost no more than short ones. Why he is later to the first blow is not read.
 
-  Following at 0.75 m/s² is played the same way as a variation of its own, `balance/follow`
-  (`0f43ef025`), against the old balance and against the floor, and removed once read.
+  On the timings the bouts hold he is level with the old balance (first lift, seconds to pace,
+  first strike begun); his steps ask 0.3 m more ground by 3 s. Where the two bodies are over
+  the first seconds is not kept, so the closing is not read.
+- **With following at 0.75 m/s² he fights the old balance even and falls a third less.** Played
+  as a variation of its own to be read on the floor's code (`balance/follow`, `0f43ef025`), 666
+  bouts against each, errors over gaps (`d7a7e3006`, `0c81c0f44` and the set after):
 
-Not read yet: what the slower start costs in a fight; why the floor is later to the first blow; which steps make the wide stance with the body going
+  | A bout | Following | The old balance | Following | The floor |
+  | --- | --- | --- | --- | --- |
+  | Score | 0.493 ± 0.019 | | 0.474 ± 0.019 | |
+  | Stubs | 0.467 ± 0.030 | 1.083 ± 0.049 | 0.492 ± 0.032 | 0.790 ± 0.041 |
+  | Falls | 0.240 | 0.336 | 0.254 | 0.350 |
+  | Falls with nothing touching | 0.099 | 0.122 | 0.098 | 0.119 |
+  | Seconds lying | 4.49 | 5.84 | 4.61 | 6.59 |
+  | `held` | 0.181 | 0.173 | 0.183 | 0.174 |
+  | A start asking 0.5 m/s or more, s | 1.12 | 0.80 | 1.09 | 0.86 |
+
+  Falls are fewer by 0.096 ± 0.024 against the old balance and 0.096 ± 0.027 against the floor;
+  falls with nothing touching by 0.023 ± 0.017, not told apart. He lands the first blow as often
+  as the old balance (0.508 ± 0.017) and in bouts holds the ask as well. His first start is
+  slower by 0.40 ± 0.04 s. Between following and the floor the score is not told apart: +0.034 ±
+  0.027 through the old balance, −0.026 ± 0.019 directly.
+- **Following at 0.75 m/s² goes into `balance/feet`** (decided 2026-12-12) and the variation
+  added to read it goes: it is the first change to cut his falls in bouts, at an even score. Its
+  cost is the start, which step 3 owes back.
+
+Not read yet: why the floor alone is later to the first blow; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
 past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
@@ -285,9 +308,11 @@ against its target.
    at the speed asked, or to stop (the capture point), so starting, walking, stopping and catching
    a shove are one rule with different targets. Each change kept is read on that cell for falls,
    on the run cell for balance's own stubs, then in his bouts. Target: no trial down in the
-   `balance` cell's 128 (50 on the old balance) with the pace he holds along the way asked no
-   lower than the floor's by more than twice the error, a walk stopped within two steps (3.2 now), its twist under 10°
-   (17.8 now), a start from a stand no slower than the old balance at each pace asked, step 2's
+   `balance` cell's 128 (50 on the old balance, 4 with following) with the pace he holds along
+   the way asked no lower than following's there (0.144) and in bouts no lower than the old
+   balance's by more than twice the error, a walk stopped within two steps (3.2 now), its twist
+   under 10° (17.8 now), a start from a stand no slower than the old balance at each pace asked
+   (0.40 ± 0.04 s slower in bouts with following), step 2's
    gain kept (balance's own stubs on the run cell and his stubs a bout no worse than the floor's
    by more than twice the error). Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
