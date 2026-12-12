@@ -37,6 +37,7 @@ import { Vector3, type Quaternion } from "../core/math/vector.ts";
 import type { ReadBody } from "../core/bodies/read-body.ts";
 import { footStatesOf, lowestCorner, soleMiddleToRef, type FootState } from "../control/support.ts";
 import { atan2, cos, hypot, sin } from "../core/math/real.ts";
+import { STANDARD_GRAVITY } from "../core/constants.ts";
 
 const PI = Math.PI;
 
@@ -61,6 +62,8 @@ const NEAR = 0.1;
 /** A stop has stood once its centre is slower than `STILL`, m/s, for `HELD`, s. */
 const STILL = 0.1;
 const HELD = 0.5;
+/** How far back a swing's beginning reads the walk asked changing, s. */
+const CHANGED = 0.5;
 
 /**
  * A landing that slid: when, which foot, how far it slid, m, how long the ground bore it, s, balance's
@@ -76,10 +79,17 @@ export type Slid = readonly [
 ];
 /**
  * A swing of balance's own steps: when it began, which foot, at its middle its sole's middle's lift and
- * its lowest corner's, the lowest corner's highest, and the lift asked, cm, and whether it ended
- * before its middle.
+ * its lowest corner's, the lowest corner's highest, and the lift asked, cm, whether it ended
+ * before its middle, and as it began: the pace asked, m/s, the most the walk asked had changed over
+ * the last `CHANGED` seconds, m/s, the seconds the other foot had been down (null, it was not),
+ * what was being done, the share of the ground's force the command counted on that the swinging
+ * foot bore (`FootReading.asked`; null, none counted on), and where the capture point lay along
+ * the way from the other sole's middle to the swinging one's, 0 over the other, 1 over the swinging.
  */
-export type Lift = readonly [time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean];
+export type Lift = readonly [
+  time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
+  pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null, capture: number,
+];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
  * landings, and the seconds before a foot first left the ground (null, none did).
@@ -159,6 +169,9 @@ interface Swing {
   highest: number;
   at: readonly [number, number] | null;
   last: readonly [number, number];
+  /** As it began: the pace asked, how much the walk asked had changed, how long the other foot had borne, and what was being done. */
+  readonly began: readonly [pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null,
+    capture: number];
 }
 
 interface Starting {
@@ -191,6 +204,23 @@ const liftOf = (swing: Swing | null) => {
 /** `a` less `b`, rad, within a half turn. */
 const off = (a: number, b: number) => atan2(sin(a - b), cos(a - b));
 
+/**
+ * As `foot` begins to swing (`balance`'s reading): the share of the ground's upward force its
+ * command counted on that `foot` bears (null, none counted on), and where the capture point lies
+ * along the way from the other sole's middle to `foot`'s, 0 over the other, 1 over `foot`.
+ */
+function loadOf({ ends, centre, velocity, support }: BalanceReading, foot: string): readonly [number | null, number] {
+  const swing = ends[foot]!;
+  const other = Object.entries(ends).find(([name]) => name !== foot)![1];
+  const up = swing.asked.force.y + other.asked.force.y;
+  const load = up > 0 ? round(swing.asked.force.y / up) : null;
+  const time = Math.sqrt(Math.max(centre.y - support.y, 0) / STANDARD_GRAVITY.value);
+  const dx = swing.middle.x - other.middle.x;
+  const dz = swing.middle.z - other.middle.z;
+  const along = (centre.x + velocity.x * time - other.middle.x) * dx + (centre.z + velocity.z * time - other.middle.z) * dz;
+  return [load, round(along / Math.max(dx * dx + dz * dz, 1e-6))];
+}
+
 /** The walk `goal` asks, world (x, z), m/s, or null where it asks none: no goal, a posed one, a halt, or one slower than `ASKS`. */
 function askedOf(goal: BalanceGoal | null): readonly [number, number] | null {
   if (!goal || goal.pose || goal.halt || !goal.walk) return null;
@@ -216,6 +246,8 @@ export class FeetReader {
   private stopping: Stopping | null = null;
   private asked: readonly [number, number] | null = null;
   private readonly trail: [number, number, number][] = [];
+  /** The walk asked over the last `CHANGED` seconds: when, x, z, m/s. */
+  private readonly asks: [number, number, number][] = [];
   private last: number | null = null;
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
@@ -228,6 +260,7 @@ export class FeetReader {
       this.fell();
       return;
     }
+    this.asking(now, seen.goal);
     this.touches(now, seen);
     this.lifted(now, seen);
     this.walked(now, seen);
@@ -250,6 +283,7 @@ export class FeetReader {
     if (this.stopping) this.stopped(null);
     this.asked = null;
     this.trail.length = 0;
+    this.asks.length = 0;
   }
 
   /** Each foot as the ground bears it: each touch counted, how far it slid read while it lasts (`hub/lapses.mjs`'s rule). */
@@ -284,6 +318,13 @@ export class FeetReader {
     }
   }
 
+  /** The walk `goal` asks now, kept `CHANGED` seconds. */
+  private asking(now: number, goal: BalanceGoal | null): void {
+    const [x, z] = askedOf(goal) ?? [0, 0];
+    this.asks.push([now, x, z]);
+    while (this.asks[0]![0] < now - CHANGED) this.asks.shift();
+  }
+
   /** `foot`'s touch is over: kept where it slid farther than `SLID`. */
   private lift(foot: Foot): void {
     const touch = foot.touch!;
@@ -297,7 +338,8 @@ export class FeetReader {
   }
 
   /** Balance's own step's swing: begun, read at its middle and at its highest, and kept as it ends. */
-  private lifted(now: number, { body, balance: { phase, own, ends } }: FeetSeen): void {
+  private lifted(now: number, { body, balance, goal, doing }: FeetSeen): void {
+    const { phase, own, ends } = balance;
     const swinging = phase === "swing" && own ? own : null;
     if (this.swing && this.swing.foot !== swinging?.foot) {
       this.swung(this.swing);
@@ -309,7 +351,12 @@ export class FeetReader {
     if (!this.swing) {
       const base = this.feet.get(swinging.foot)?.ground ?? [end.middle.y, lowest];
       const middle = now + swinging.seconds / 2;
-      this.swing = { foot: swinging.foot, from: now, middle, base, asked: swinging.lift, highest: 0, at: null, last: [0, 0] };
+      const [x, z] = askedOf(goal) ?? [0, 0];
+      const changed = Math.max(0, ...this.asks.map(([, ax, az]) => hypot(x - ax, z - az)));
+      const other = [...this.feet].find(([name]) => name !== swinging.foot)?.[1].touch;
+      const bearing = other ? round(now - other.from) : null;
+      const began = [round(hypot(x, z)), round(changed), bearing, doing, ...loadOf(balance, swinging.foot)] as const;
+      this.swing = { foot: swinging.foot, from: now, middle, base, asked: swinging.lift, highest: 0, at: null, last: [0, 0], began };
     }
     const swing = this.swing;
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
@@ -331,7 +378,8 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    this.lifts.push([round(swing.from), swing.foot, cm(middle), cm(lowest), cm(swing.highest), cm(swing.asked), swing.at === null]);
+    const { from, foot, highest, asked, at, began } = swing;
+    this.lifts.push([round(from), foot, cm(middle), cm(lowest), cm(highest), cm(asked), at === null, ...began]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
