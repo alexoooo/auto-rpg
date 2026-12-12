@@ -223,8 +223,26 @@ holds, which is what it cost the run cell.
   Trial by trial 0.75 m/s² reads falls −0.31 ± 0.05 and `held` −0.046 ± 0.007, a quarter of the
   floor's. So it is not step 3's mend. Whether it is kept for what it does in bouts is decided
   by a fight: the Warrior with it against the Warrior at the floor alone.
+- **Against the old balance the floor stubs less, falls as often and wins a little less.** The
+  Warrior on `balance/feet` at the floor against the Warrior on the old balance, the three gap
+  sets from both sides, 666 bouts (`fb6fed442`, `1bbabb2a6`, `4f771e361`, on `0aff84417`'s code):
+  306 won, 360 lost, 0.459 ± 0.019 a bout against 0.5 even (0.464, 0.455, 0.460 by set), inside
+  the owner's 0.05 and two errors under even. The errors count each bout as its own, each gap
+  being played from both sides.
 
-Not read yet: what the slower start costs in a fight; the old balance's `held`; which steps make the wide stance with the body going
+  | A bout | The floor | The old balance |
+  | --- | --- | --- |
+  | Stubs | 0.80 ± 0.04 | 1.15 ± 0.05 |
+  | Falls | 0.360 ± 0.023 | 0.381 ± 0.024 |
+  | Falls with nothing touching | 0.153 ± 0.015 | 0.150 ± 0.015 |
+  | Life taken | 0.672 ± 0.010 | 0.691 ± 0.010 |
+  | `held` | 0.198 ± 0.008 | 0.155 ± 0.007 |
+  | A start asking 0.5 m/s or more, s | 0.81 ± 0.01 | 0.79 ± 0.02 |
+
+  Following at 0.75 m/s² is played the same way as a variation of its own, `balance/follow`
+  (`0f43ef025`), against the old balance and against the floor, and removed once read.
+
+Not read yet: what the slower start costs in a fight; where the floor's bouts are lost; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
 past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
