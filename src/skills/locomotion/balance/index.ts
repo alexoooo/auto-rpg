@@ -25,11 +25,10 @@ interface BalanceConfig extends Varied {
  * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
  * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
- * (`least`), whatever stride a gait asks. `follow`, added to read in bouts beside `feet` and
- * removed once read, is `feet` with its walk's pace following the walk asked at by 0.75 m/s² at most
- * (`follow`).
+ * (`least`), whatever stride a gait asks, and its walk's pace follows the walk asked at by 0.75 m/s²
+ * at most, speeding up or slowing (`follow`).
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225 }, follow: { least: 0.225, follow: 0.75 } });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 0.75 } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
