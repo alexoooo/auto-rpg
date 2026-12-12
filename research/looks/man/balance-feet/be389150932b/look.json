@@ -111,6 +111,11 @@
    "mean": 0.002,
    "se": 0.002,
    "n": 128
+  },
+  "held": {
+   "mean": 0.144,
+   "se": 0.002,
+   "n": 128
   }
  },
  "rungs": {
@@ -301,6 +306,7 @@
      "unstood": 0,
      "twist": 25.94,
      "backward": 0,
+     "held": 0.14,
      "fallen": null,
      "falls": 0
     },
@@ -325,6 +331,7 @@
      "unstood": 0,
      "twist": 7.29,
      "backward": 0,
+     "held": 0.131,
      "fallen": null,
      "falls": 0
     },
@@ -349,6 +356,7 @@
      "unstood": 0,
      "twist": 8.34,
      "backward": 0,
+     "held": 0.145,
      "fallen": null,
      "falls": 0
     },
@@ -373,6 +381,7 @@
      "unstood": 0,
      "twist": 18.8,
      "backward": 0,
+     "held": 0.152,
      "fallen": null,
      "falls": 0
     },
@@ -397,6 +406,7 @@
      "unstood": 0,
      "twist": 8.92,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -421,6 +431,7 @@
      "unstood": 0,
      "twist": 10.66,
      "backward": 0,
+     "held": 0.137,
      "fallen": null,
      "falls": 0
     },
@@ -445,6 +456,7 @@
      "unstood": 0,
      "twist": 43.89,
      "backward": 0,
+     "held": 0.153,
      "fallen": null,
      "falls": 0
     },
@@ -469,6 +481,7 @@
      "unstood": 0,
      "twist": 9.6,
      "backward": 0,
+     "held": 0.123,
      "fallen": null,
      "falls": 0
     },
@@ -493,6 +506,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -517,6 +531,7 @@
      "unstood": 0,
      "twist": 7.1,
      "backward": 0,
+     "held": 0.138,
      "fallen": null,
      "falls": 0
     },
@@ -541,6 +556,7 @@
      "unstood": 0,
      "twist": 12.74,
      "backward": 0,
+     "held": 0.137,
      "fallen": null,
      "falls": 0
     },
@@ -565,6 +581,7 @@
      "unstood": 0,
      "twist": 41.15,
      "backward": 0,
+     "held": 0.127,
      "fallen": null,
      "falls": 0
     },
@@ -596,6 +613,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.144,
      "fallen": null,
      "falls": 0
     },
@@ -620,6 +638,7 @@
      "unstood": 0,
      "twist": 7.87,
      "backward": 0,
+     "held": 0.129,
      "fallen": null,
      "falls": 0
     },
@@ -644,6 +663,7 @@
      "unstood": 0,
      "twist": 25.08,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -668,6 +688,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.135,
      "fallen": null,
      "falls": 0
     },
@@ -692,6 +713,7 @@
      "unstood": 0,
      "twist": 8.53,
      "backward": 0,
+     "held": 0.151,
      "fallen": null,
      "falls": 0
     },
@@ -716,6 +738,7 @@
      "unstood": 0,
      "twist": 10.67,
      "backward": 0,
+     "held": 0.136,
      "fallen": null,
      "falls": 0
     },
@@ -747,6 +770,7 @@
      "unstood": 0,
      "twist": 21.01,
      "backward": 0,
+     "held": 0.193,
      "fallen": null,
      "falls": 1
     },
@@ -771,6 +795,7 @@
      "unstood": 0,
      "twist": 6.95,
      "backward": 0,
+     "held": 0.136,
      "fallen": null,
      "falls": 0
     },
@@ -795,6 +820,7 @@
      "unstood": 0,
      "twist": 7.49,
      "backward": 0,
+     "held": 0.169,
      "fallen": null,
      "falls": 0
     },
@@ -819,6 +845,7 @@
      "unstood": 0,
      "twist": 15.48,
      "backward": 0,
+     "held": 0.133,
      "fallen": null,
      "falls": 0
     },
@@ -843,6 +870,7 @@
      "unstood": 0,
      "twist": 8.01,
      "backward": 0,
+     "held": 0.141,
      "fallen": null,
      "falls": 0
     },
@@ -867,6 +895,7 @@
      "unstood": 0,
      "twist": 4.95,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -891,6 +920,7 @@
      "unstood": 0,
      "twist": 7.54,
      "backward": 0,
+     "held": 0.18,
      "fallen": null,
      "falls": 0
     },
@@ -915,6 +945,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.128,
      "fallen": null,
      "falls": 0
     },
@@ -939,6 +970,7 @@
      "unstood": 0,
      "twist": 12.93,
      "backward": 0,
+     "held": 0.133,
      "fallen": null,
      "falls": 0
     },
@@ -963,6 +995,7 @@
      "unstood": 0,
      "twist": 7.89,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -987,6 +1020,7 @@
      "unstood": 0,
      "twist": 7.31,
      "backward": 0,
+     "held": 0.157,
      "fallen": null,
      "falls": 0
     },
@@ -1011,6 +1045,7 @@
      "unstood": 0,
      "twist": 35.61,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -1035,6 +1070,7 @@
      "unstood": 0,
      "twist": 8.76,
      "backward": 0,
+     "held": 0.142,
      "fallen": null,
      "falls": 0
     },
@@ -1059,6 +1095,7 @@
      "unstood": 0,
      "twist": 7.6,
      "backward": 0,
+     "held": 0.121,
      "fallen": null,
      "falls": 0
     },
@@ -1090,6 +1127,7 @@
      "unstood": 0,
      "twist": 7.15,
      "backward": 0,
+     "held": 0.152,
      "fallen": null,
      "falls": 0
     },
@@ -1114,6 +1152,7 @@
      "unstood": 0,
      "twist": 19.18,
      "backward": 0,
+     "held": 0.128,
      "fallen": null,
      "falls": 0
     },
@@ -1138,6 +1177,7 @@
      "unstood": 0,
      "twist": 7.39,
      "backward": 0,
+     "held": 0.151,
      "fallen": null,
      "falls": 0
     },
@@ -1162,6 +1202,7 @@
      "unstood": 0,
      "twist": 9.84,
      "backward": 0,
+     "held": 0.119,
      "fallen": null,
      "falls": 0
     },
@@ -1186,6 +1227,7 @@
      "unstood": 0,
      "twist": 7.14,
      "backward": 0,
+     "held": 0.147,
      "fallen": null,
      "falls": 0
     },
@@ -1210,6 +1252,7 @@
      "unstood": 0,
      "twist": 7.19,
      "backward": 0,
+     "held": 0.121,
      "fallen": null,
      "falls": 0
     },
@@ -1234,6 +1277,7 @@
      "unstood": 0,
      "twist": 7.5,
      "backward": 0,
+     "held": 0.137,
      "fallen": null,
      "falls": 0
     },
@@ -1258,6 +1302,7 @@
      "unstood": 0,
      "twist": 10.32,
      "backward": 0,
+     "held": 0.098,
      "fallen": null,
      "falls": 0
     },
@@ -1289,6 +1334,7 @@
      "unstood": 0,
      "twist": 8.29,
      "backward": 0,
+     "held": 0.151,
      "fallen": null,
      "falls": 0
     },
@@ -1313,6 +1359,7 @@
      "unstood": 0,
      "twist": 31.03,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -1337,6 +1384,7 @@
      "unstood": 0,
      "twist": 28.04,
      "backward": 0,
+     "held": 0.148,
      "fallen": null,
      "falls": 0
     },
@@ -1361,6 +1409,7 @@
      "unstood": 0,
      "twist": 7.23,
      "backward": 0,
+     "held": 0.142,
      "fallen": null,
      "falls": 0
     },
@@ -1392,6 +1441,7 @@
      "unstood": 0,
      "twist": 8.54,
      "backward": 0,
+     "held": 0.165,
      "fallen": null,
      "falls": 0
     },
@@ -1416,6 +1466,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.146,
      "fallen": null,
      "falls": 0
     },
@@ -1440,6 +1491,7 @@
      "unstood": 0,
      "twist": 7.67,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -1464,6 +1516,7 @@
      "unstood": 0,
      "twist": 10.54,
      "backward": 0,
+     "held": 0.137,
      "fallen": null,
      "falls": 0
     },
@@ -1488,6 +1541,7 @@
      "unstood": 0,
      "twist": 8.42,
      "backward": 0,
+     "held": 0.151,
      "fallen": null,
      "falls": 0
     },
@@ -1512,6 +1566,7 @@
      "unstood": 0,
      "twist": 10.29,
      "backward": 0,
+     "held": 0.13,
      "fallen": null,
      "falls": 0
     },
@@ -1536,6 +1591,7 @@
      "unstood": 0,
      "twist": 8.77,
      "backward": 0,
+     "held": 0.161,
      "fallen": null,
      "falls": 0
     },
@@ -1567,6 +1623,7 @@
      "unstood": 0,
      "twist": 14.29,
      "backward": 0,
+     "held": 0.178,
      "fallen": null,
      "falls": 0
     },
@@ -1591,6 +1648,7 @@
      "unstood": 0,
      "twist": 9.02,
      "backward": 0,
+     "held": 0.129,
      "fallen": null,
      "falls": 0
     },
@@ -1622,6 +1680,7 @@
      "unstood": 0,
      "twist": 9.59,
      "backward": 0,
+     "held": 0.144,
      "fallen": null,
      "falls": 0
     },
@@ -1646,6 +1705,7 @@
      "unstood": 0,
      "twist": 7.08,
      "backward": 0,
+     "held": 0.124,
      "fallen": null,
      "falls": 0
     },
@@ -1677,6 +1737,7 @@
      "unstood": 0,
      "twist": 10.78,
      "backward": 0,
+     "held": 0.157,
      "fallen": null,
      "falls": 0
     },
@@ -1701,6 +1762,7 @@
      "unstood": 0,
      "twist": 8.57,
      "backward": 0,
+     "held": 0.132,
      "fallen": null,
      "falls": 0
     },
@@ -1725,6 +1787,7 @@
      "unstood": 0,
      "twist": 9.48,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -1749,6 +1812,7 @@
      "unstood": 0,
      "twist": 8.39,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -1786,6 +1850,7 @@
      "unstood": 0,
      "twist": 2.92,
      "backward": 0,
+     "held": 0.153,
      "fallen": null,
      "falls": 0
     },
@@ -1810,6 +1875,7 @@
      "unstood": 0,
      "twist": 6.68,
      "backward": 0,
+     "held": 0.145,
      "fallen": null,
      "falls": 0
     },
@@ -1834,6 +1900,7 @@
      "unstood": 0,
      "twist": 8.29,
      "backward": 0,
+     "held": 0.133,
      "fallen": null,
      "falls": 0
     },
@@ -1858,6 +1925,7 @@
      "unstood": 0,
      "twist": 8.33,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -1897,6 +1965,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0.26,
+     "held": 0.142,
      "fallen": [
       0.23,
       0.23,
@@ -1939,6 +2008,7 @@
      "unstood": 0,
      "twist": 10.28,
      "backward": 0,
+     "held": 0.195,
      "fallen": null,
      "falls": 0
     },
@@ -1970,6 +2040,7 @@
      "unstood": 0,
      "twist": 12.64,
      "backward": 0,
+     "held": 0.171,
      "fallen": null,
      "falls": 0
     },
@@ -1994,6 +2065,7 @@
      "unstood": 0,
      "twist": 14.74,
      "backward": 0,
+     "held": 0.136,
      "fallen": null,
      "falls": 0
     },
@@ -2018,6 +2090,7 @@
      "unstood": 0,
      "twist": 19.98,
      "backward": 0,
+     "held": 0.112,
      "fallen": null,
      "falls": 0
     },
@@ -2042,6 +2115,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.154,
      "fallen": null,
      "falls": 0
     },
@@ -2066,6 +2140,7 @@
      "unstood": 0,
      "twist": 7.28,
      "backward": 0,
+     "held": 0.124,
      "fallen": null,
      "falls": 0
     },
@@ -2097,6 +2172,7 @@
      "unstood": 0,
      "twist": 8.34,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -2121,6 +2197,7 @@
      "unstood": 0,
      "twist": 9.66,
      "backward": 0,
+     "held": 0.134,
      "fallen": null,
      "falls": 0
     },
@@ -2152,6 +2229,7 @@
      "unstood": 0,
      "twist": 8.34,
      "backward": 0,
+     "held": 0.208,
      "fallen": null,
      "falls": 0
     },
@@ -2176,6 +2254,7 @@
      "unstood": 0,
      "twist": 27.4,
      "backward": 0,
+     "held": 0.128,
      "fallen": null,
      "falls": 0
     },
@@ -2200,6 +2279,7 @@
      "unstood": 0,
      "twist": 23.7,
      "backward": 0,
+     "held": 0.142,
      "fallen": null,
      "falls": 0
     },
@@ -2224,6 +2304,7 @@
      "unstood": 0,
      "twist": 29.86,
      "backward": 0,
+     "held": 0.12,
      "fallen": null,
      "falls": 0
     },
@@ -2248,6 +2329,7 @@
      "unstood": 0,
      "twist": 7.15,
      "backward": 0,
+     "held": 0.148,
      "fallen": null,
      "falls": 0
     },
@@ -2279,6 +2361,7 @@
      "unstood": 1,
      "twist": 34.8,
      "backward": 0,
+     "held": 0.146,
      "fallen": [
       0.18,
       0.23,
@@ -2321,6 +2404,7 @@
      "unstood": 0,
      "twist": 24.91,
      "backward": 0,
+     "held": 0.175,
      "fallen": null,
      "falls": 0
     },
@@ -2345,6 +2429,7 @@
      "unstood": 0,
      "twist": 29.78,
      "backward": 0,
+     "held": 0.133,
      "fallen": null,
      "falls": 0
     },
@@ -2376,6 +2461,7 @@
      "unstood": 0,
      "twist": 10.71,
      "backward": 0,
+     "held": 0.152,
      "fallen": null,
      "falls": 0
     },
@@ -2407,6 +2493,7 @@
      "unstood": 0,
      "twist": 31.85,
      "backward": 0,
+     "held": 0.153,
      "fallen": null,
      "falls": 0
     },
@@ -2431,6 +2518,7 @@
      "unstood": 0,
      "twist": 17.8,
      "backward": 0,
+     "held": 0.151,
      "fallen": null,
      "falls": 0
     },
@@ -2462,6 +2550,7 @@
      "unstood": 0,
      "twist": 37.74,
      "backward": 0,
+     "held": 0.122,
      "fallen": null,
      "falls": 0
     },
@@ -2486,6 +2575,7 @@
      "unstood": 0,
      "twist": 31.06,
      "backward": 0,
+     "held": 0.106,
      "fallen": null,
      "falls": 0
     },
@@ -2517,6 +2607,7 @@
      "unstood": 0,
      "twist": 6.17,
      "backward": 0,
+     "held": 0.15,
      "fallen": null,
      "falls": 0
     },
@@ -2548,6 +2639,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -2579,6 +2671,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.178,
      "fallen": null,
      "falls": 0
     },
@@ -2610,6 +2703,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -2634,6 +2728,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.143,
      "fallen": null,
      "falls": 0
     },
@@ -2658,6 +2753,7 @@
      "unstood": 0,
      "twist": 5.21,
      "backward": 0,
+     "held": 0.183,
      "fallen": null,
      "falls": 0
     },
@@ -2689,6 +2785,7 @@
      "unstood": 0,
      "twist": 7.94,
      "backward": 0,
+     "held": 0.164,
      "fallen": null,
      "falls": 0
     },
@@ -2713,6 +2810,7 @@
      "unstood": 0,
      "twist": 35.08,
      "backward": 0,
+     "held": 0.173,
      "fallen": null,
      "falls": 0
     },
@@ -2737,6 +2835,7 @@
      "unstood": 0,
      "twist": 7.73,
      "backward": 0,
+     "held": 0.117,
      "fallen": null,
      "falls": 0
     },
@@ -2761,6 +2860,7 @@
      "unstood": 0,
      "twist": 11.05,
      "backward": 0,
+     "held": 0.176,
      "fallen": null,
      "falls": 0
     },
@@ -2792,6 +2892,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.172,
      "fallen": null,
      "falls": 0
     },
@@ -2816,6 +2917,7 @@
      "unstood": 0,
      "twist": 7.54,
      "backward": 0,
+     "held": 0.141,
      "fallen": null,
      "falls": 0
     },
@@ -2840,6 +2942,7 @@
      "unstood": 0,
      "twist": 11.25,
      "backward": 0,
+     "held": 0.149,
      "fallen": null,
      "falls": 0
     },
@@ -2864,6 +2967,7 @@
      "unstood": 0,
      "twist": 4.79,
      "backward": 0,
+     "held": 0.146,
      "fallen": null,
      "falls": 0
     },
@@ -2888,6 +2992,7 @@
      "unstood": 0,
      "twist": 7.56,
      "backward": 0,
+     "held": 0.145,
      "fallen": null,
      "falls": 0
     },
@@ -2912,6 +3017,7 @@
      "unstood": 0,
      "twist": 33.74,
      "backward": 0,
+     "held": 0.136,
      "fallen": null,
      "falls": 0
     },
@@ -2936,6 +3042,7 @@
      "unstood": 0,
      "twist": 7.29,
      "backward": 0,
+     "held": 0.181,
      "fallen": null,
      "falls": 0
     },
@@ -2960,6 +3067,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.127,
      "fallen": null,
      "falls": 0
     },
@@ -2984,6 +3092,7 @@
      "unstood": 0,
      "twist": 7.56,
      "backward": 0,
+     "held": 0.119,
      "fallen": null,
      "falls": 0
     },
@@ -3015,6 +3124,7 @@
      "unstood": 0,
      "twist": 7.42,
      "backward": 0,
+     "held": 0.134,
      "fallen": null,
      "falls": 0
     },
@@ -3039,6 +3149,7 @@
      "unstood": 0,
      "twist": 6.83,
      "backward": 0,
+     "held": 0.149,
      "fallen": null,
      "falls": 0
     },
@@ -3063,6 +3174,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.131,
      "fallen": null,
      "falls": 0
     },
@@ -3087,6 +3199,7 @@
      "unstood": 0,
      "twist": 20.43,
      "backward": 0,
+     "held": 0.145,
      "fallen": null,
      "falls": 0
     },
@@ -3118,6 +3231,7 @@
      "unstood": 0,
      "twist": 40.67,
      "backward": 0,
+     "held": 0.246,
      "fallen": [
       0.1,
       0.23,
@@ -3160,6 +3274,7 @@
      "unstood": 0,
      "twist": 25.34,
      "backward": 0,
+     "held": 0.131,
      "fallen": null,
      "falls": 0
     },
@@ -3184,6 +3299,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.13,
      "fallen": null,
      "falls": 0
     },
@@ -3215,6 +3331,7 @@
      "unstood": 0,
      "twist": 40.03,
      "backward": 0,
+     "held": 0.179,
      "fallen": null,
      "falls": 0
     },
@@ -3239,6 +3356,7 @@
      "unstood": 0,
      "twist": 27.21,
      "backward": 0,
+     "held": 0.117,
      "fallen": null,
      "falls": 0
     },
@@ -3263,6 +3381,7 @@
      "unstood": 0,
      "twist": 33.81,
      "backward": 0,
+     "held": 0.176,
      "fallen": null,
      "falls": 0
     },
@@ -3294,6 +3413,7 @@
      "unstood": 0,
      "twist": 9.74,
      "backward": 0,
+     "held": 0.129,
      "fallen": null,
      "falls": 0
     },
@@ -3318,6 +3438,7 @@
      "unstood": 0,
      "twist": 7.43,
      "backward": 0,
+     "held": 0.14,
      "fallen": null,
      "falls": 0
     },
@@ -3349,6 +3470,7 @@
      "unstood": 0,
      "twist": 8.98,
      "backward": 0,
+     "held": 0.135,
      "fallen": null,
      "falls": 0
     },
@@ -3380,6 +3502,7 @@
      "unstood": 0,
      "twist": 7.04,
      "backward": 0,
+     "held": 0.141,
      "fallen": null,
      "falls": 0
     },
@@ -3413,6 +3536,7 @@
      "unstood": 0,
      "twist": 16.03,
      "backward": 0,
+     "held": 0.121,
      "fallen": null,
      "falls": 0
     },
@@ -3437,6 +3561,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "held": 0.138,
      "fallen": null,
      "falls": 0
     },
@@ -3461,6 +3586,7 @@
      "unstood": 0,
      "twist": 19.81,
      "backward": 0,
+     "held": 0.149,
      "fallen": null,
      "falls": 0
     },
@@ -3485,6 +3611,7 @@
      "unstood": 0,
      "twist": 8.34,
      "backward": 0,
+     "held": 0.15,
      "fallen": null,
      "falls": 0
     },
@@ -3509,6 +3636,7 @@
      "unstood": 0,
      "twist": 6.88,
      "backward": 0,
+     "held": 0.139,
      "fallen": null,
      "falls": 0
     },
@@ -3540,6 +3668,7 @@
      "unstood": 0,
      "twist": 6.99,
      "backward": 0,
+     "held": 0.151,
      "fallen": null,
      "falls": 0
     },
@@ -3564,6 +3693,7 @@
      "unstood": 0,
      "twist": 7.04,
      "backward": 0,
+     "held": 0.129,
      "fallen": null,
      "falls": 0
     },
@@ -3588,6 +3718,7 @@
      "unstood": 0,
      "twist": 15.64,
      "backward": 0,
+     "held": 0.141,
      "fallen": null,
      "falls": 0
     },
@@ -3612,6 +3743,7 @@
      "unstood": 0,
      "twist": 5.74,
      "backward": 0,
+     "held": 0.127,
      "fallen": null,
      "falls": 0
     },
@@ -3636,6 +3768,7 @@
      "unstood": 0,
      "twist": 6.59,
      "backward": 0,
+     "held": 0.138,
      "fallen": null,
      "falls": 0
     }
