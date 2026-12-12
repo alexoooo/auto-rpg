@@ -133,8 +133,24 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
 - **Stops on that cell**: 3.77 ± 0.23 landings and a twist of 31.3 ± 7.6° on the old balance,
   3.14 ± 0.25 and 16.6 ± 3.1° at the floor.
 
-Not read yet: whether the falls are the swerves that turn toward the bearing foot's side, where
-one foot can push the centre only as far as its sole is wide. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
+- **Two faults, each with its own jump.** Of balance's own swings in the old balance's bouts
+  (`4d356e14c`, the reading `a0b343ebf`), by what the walk asked had done by 0.5 m/s or more in
+  the half second before:
+
+  | The walk asked | Swings | Stay down | A fall with nothing touching within 1 s |
+  | --- | --- | --- | --- |
+  | Jumped along his facing (a start, a reverse) | 916 | 20.3 % | 0.00 % |
+  | Jumped sideways | 891 | 6.4 % | 0.90 % |
+  | Jumped to a stand | 1,005 | 8.9 % | 0.10 % |
+  | Steady | 10,369 | 1.7 to 3.1 % | 0.03 to 0.08 % |
+
+  The stubs are the jumps along his facing, which the run cell plays; the falls are the sideways
+  jumps, which the `balance` cell plays, and 22 of 24 came in a catch. A sideways jump toward the
+  bearing foot's side fells him no more often than one toward the swinging foot's (0.75 % against
+  1.02 %), so the limit of what one sole can push is not why.
+
+Not read yet: what sets off the catch after a sideways jump, and whether the planned pace turning
+at the stride's `accel` puts the capture point past what the soles hold before a step can land. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
