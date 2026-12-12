@@ -16,9 +16,6 @@ be able to test old vs new"; "i want simple and general code".
 4. [The locomotion skills](2026-12-11-locomotion-skills.md): hub work. The run on balance; the run
    cycle goes.
 
-Beside them, [the hub's record leaves Git](2026-12-12-hub-record.md): hub code, done once this
-plan's fight reading of the new balance against the old is read and before the rest of it.
-
 This plan is the second. It is hub work, for the empty-handed warrior alone: the man with both
 hands empty, his drills, his looks and his mirror. The other bodies only keep building and passing
 the checks. It is built as a second variation of balance beside the old one, held by the task's
@@ -267,9 +264,13 @@ holds, which is what it cost the run cell.
   as the old balance (0.508 ± 0.017) and in bouts holds the ask as well. His first start is
   slower by 0.40 ± 0.04 s. Between following and the floor the score is not told apart: +0.034 ±
   0.027 through the old balance, −0.026 ± 0.019 directly.
-- **Following at 0.75 m/s² goes into `balance/feet`** (decided 2026-12-12) and the variation
-  added to read it goes: it is the first change to cut his falls in bouts, at an even score. Its
-  cost is the start, which step 3 owes back.
+- **Following at 0.75 m/s² is in `balance/feet`** (`43e30b789`; the variation added to read it
+  is gone): the first change to cut his falls in bouts, at an even score. Its cost is the start,
+  which step 3 owes back. The fighter on `balance/feet` keeps its id, so its bouts before that
+  commit are the floor's and `option-tuned-d0fae2`'s are what it is now.
+- **A bout's lapses now keep how each side closed** (`27de6bad0`): every 0.25 s of its first 5 s,
+  the two centres' distance and how far that side has gone toward its foe. The bouts above were
+  played before it.
 
 Not read yet: why the floor alone is later to the first blow; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
