@@ -3,7 +3,7 @@ import { fitsAll } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
 import { balanceControl } from "../../../control/balance/balance.ts";
-import { BALANCE_STEP, validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
+import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
 import { walkEnvelope } from "../shared/measured.ts";
@@ -24,10 +24,10 @@ interface BalanceConfig extends Varied {
  * the balance as it is calibrated. How its walk steps is a gait's (`StepTuning`), not balance's.
  * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
- * every other body run as they did. It swings a walk's foot no quicker than balance's own walk does
+ * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.25 s
  * (`least`), whatever stride a gait asks.
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: BALANCE_STEP.seconds } });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.25 } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
