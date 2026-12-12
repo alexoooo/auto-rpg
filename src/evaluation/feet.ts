@@ -85,12 +85,14 @@ export type Slid = readonly [
  * what was being done, the share of the ground's force the command counted on that the swinging
  * foot bore the step before (`FootReading.asked`; null, none counted on), where the capture point
  * lay along the way from the other sole's middle to the swinging one's, 0 over the other, 1 over
- * the swinging, and balance's phase the step before.
+ * the swinging, and balance's phase the step before; and its own goal: its time, s, how far its
+ * sole's middle was asked to go, m, and which way against the way the pelvis faced, deg (0 ahead,
+ * growing to the right, 180 back); and how far the pelvis turned about up over it, deg.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
   pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null, capture: number,
-  prior: string | null,
+  prior: string | null, seconds: number, length: number, way: number, yawed: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -173,7 +175,10 @@ interface Swing {
   last: readonly [number, number];
   /** As it began: the pace asked, how much the walk asked had changed, how long the other foot had borne, and what was being done. */
   readonly began: readonly [pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null,
-    capture: number, prior: string | null];
+    capture: number, prior: string | null, seconds: number, length: number, way: number];
+  /** The way the pelvis faced as it began, rad, and how far it has turned from there since. */
+  readonly facing: number;
+  yawed: number;
 }
 
 interface Starting {
@@ -364,10 +369,17 @@ export class FeetReader {
       const bearing = other ? round(now - other.from) : null;
       const load = before ? shareOf(before.up, swinging.foot) : null;
       const capture = captureOf(balance, swinging.foot);
-      const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null] as const;
-      this.swing = { foot: swinging.foot, from: now, middle, base, asked: swinging.lift, highest: 0, at: null, last: [0, 0], began };
+      const dx = swinging.to[0] - end.middle.x;
+      const dz = swinging.to[1] - end.middle.z;
+      const way = round(off(atan2(dx, dz), balance.facing) * 180 / PI);
+      const own = [round(swinging.seconds), round(hypot(dx, dz)), way] as const;
+      const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null, ...own] as const;
+      const { foot, lift } = swinging;
+      const { facing } = balance;
+      this.swing = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0], began, facing, yawed: 0 };
     }
     const swing = this.swing;
+    swing.yawed = off(balance.facing, swing.facing);
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
     swing.highest = Math.max(swing.highest, swing.last[1]);
     if (swing.at === null && now >= swing.middle) {
@@ -387,8 +399,8 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began } = swing;
-    this.lifts.push([round(from), foot, cm(middle), cm(lowest), cm(highest), cm(asked), at === null, ...began]);
+    const { from, foot, highest, asked, at, began, yawed } = swing;
+    this.lifts.push([round(from), foot, cm(middle), cm(lowest), cm(highest), cm(asked), at === null, ...began, round(yawed * 180 / PI)]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
