@@ -85,8 +85,13 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
 - **A catch's quick swing is not under the floor** (`BALANCE_RECOVERY.fast`, 0.2 s): of the 262
   swings left at 0.2 s on `balance/feet`, 68 stay down.
 
-Not read yet: whether the solve asked the foot to rise, whether the ground still bore it, whether
-the leg was at its strength, and the run's stride's crouch (0.15 m against 0.1). When the old
+- **The swing's time decides it, and the stride's crouch and transfer do not.** On `balance/feet`
+  the run's stride swung in 0.3 s, its crouch and transfer kept, stays down 1.75 % of the time
+  (242 of 13,820); balance's own 0.3 s swings on the old balance, 1.7 %.
+
+Not read yet: what the floor does between 0.2 and 0.3 s, and why a quick swing is not followed
+(whether the solve asked the foot to rise, whether the ground still bore it, whether the leg was
+at its strength). When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in 0.3. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
