@@ -124,8 +124,17 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   trial, `6a5ee0d0a`). Taking the centre's errors up more slowly (`track` 0.3 s, `343ba8137`)
   read the same on the run drill and is reverted.
 
-Not read yet: what a swerve's falls are (which swing, its catch, what the planned pace did through
-the jump). The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
+- **A swerve's fall is a long crossing step.** The last swing before each (`e892c08f3`) reached
+  about a metre, 15 to 139° off his facing, begun with the capture point already past the bearing
+  sole on its own side, the side the swinging foot reaches only by crossing. On the old balance
+  four of the seven stayed on the ground; at the floor all five rose and he went down all the
+  same. Six of the old balance's seven follow the larger jump, 1.39 m/s. The planned pace follows
+  the ask at the stride's `accel`, 2.5 m/s², whichever way it turns (`paceToward`).
+- **Stops on that cell**: 3.77 ± 0.23 landings and a twist of 31.3 ± 7.6° on the old balance,
+  3.14 ± 0.25 and 16.6 ± 3.1° at the floor.
+
+Not read yet: whether the falls are the swerves that turn toward the bearing foot's side, where
+one foot can push the centre only as far as its sole is wide. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
