@@ -273,6 +273,7 @@ export function runMotion(
     get placed() { return !memory.running && legs.placed; },
     get unmet() { return memory.running ? memory.unmet : legs.unmet; },
     leaves: RUN_LEFT,
+    gait: null, gaits: null, limitsOf: () => null,
     resume: walkOn,
     goal(view, goal, dt): LegsDrive {
       const inputHeading = memory.running ? memory.heading : legs.heading;

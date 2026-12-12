@@ -16,7 +16,7 @@ import type { GuardSkill } from "./guard.ts";
 import type { Running } from "./skills.ts";
 import type { VariedConfig } from "./variations.ts";
 import type { NavigationSight, Navigator } from "./navigation.ts";
-import { ALL_MET, type LegsAsked, type LegsField, type LegsGoal, type GaitName } from "./skill.ts";
+import type { LegsAsked, LegsGoal, GaitName } from "./skill.ts";
 import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import { directMovement } from "./movement.ts";
 import { cos, hypot, sin } from "../../core/math/real.ts";
@@ -26,8 +26,6 @@ import { attachment } from "../../core/bodies/read-body.ts";
 
 /** The stops of legs that state none: no stretch, so the speed rule takes them nowhere. */
 const NO_STOPS: readonly GaitStop[] = Object.freeze([]);
-/** The legs' fields left undone where they say none (`SkillsLegs.leaves`). */
-const NO_FIELDS: readonly LegsField[] = Object.freeze([]);
 
 /**
  * What a skill set is made of, each made for its body: the executors and their actions, and the
@@ -196,7 +194,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     covering: false,
   };
   const runningNow = (): readonly Running[] => {
-    const gait = (legs.gait !== undefined && services.gaits?.find((one) => one.name === legs.gait)) || null;
+    const gait = (legs.gait !== null && services.gaits?.find((one) => one.name === legs.gait)) || null;
     const planner = navigation?.selected ?? null;
     const selected = guard.selected ?? null;
     const walking = (legs.pace ?? 0) > 0;
@@ -227,8 +225,8 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     legs: {
       get heading() { return legs.heading; },
       get pace() { return legs.pace; },
-      get reference() { return legs.reference ?? null; },
-      get unmet() { return legs.unmet ?? ALL_MET; },
+      get reference() { return legs.reference; },
+      get unmet() { return legs.unmet; },
     },
     guard: { get covering() { return state.covering; } },
     get navigation() { return navigation?.report; },
@@ -268,15 +266,16 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   let limits: readonly GaitLimits[] = [];
   let envelopes: readonly (WalkEnvelope | null)[] = [];
   const gaitLimits = (): readonly GaitLimits[] => {
-    const names = legs.gaits && legs.limitsOf ? legs.gaits : null;
+    const names = legs.gaits;
     const count = names ? names.length : 1;
     // A gait the legs have no limits for reads as none: no envelope, no stop. A gait's stops are data the legs keep, read as they are.
-    const of = (i: number): Partial<GaitLimits> | null => names ? legs.limitsOf!(names[i]!) : legs;
+    const of = (i: number): GaitLimits | null => names ? legs.limitsOf(names[i]!) : legs;
     let same = limits.length === count;
     for (let i = 0; same && i < count; i++) {
       const was = limits[i]!;
       const one = of(i);
-      same = envelopes[i] === (one?.envelope ?? null) && was.stops === (one?.stops ?? NO_STOPS);
+      same = envelopes[i] === (one?.envelope ?? null) && was.stops === (one?.stops ?? NO_STOPS)
+        && was.turnsOnto === (one?.turnsOnto ?? false);
     }
     if (!same) {
       const given = Array.from({ length: count }, (_, i) => of(i)?.envelope ?? null);
@@ -285,6 +284,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         return {
           envelope: envelope === envelopes[i] ? limits[i]!.envelope : envelope && structuredClone(envelope),
           stops: one?.stops ?? NO_STOPS,
+          turnsOnto: one?.turnsOnto ?? false,
         };
       });
       envelopes = given;
@@ -495,10 +495,10 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   return {
     state, report, resume,
     legs: {
-      get envelope() { return legs.envelope ?? null; },
-      limitsOf: (gait: GaitName) => legs.limitsOf?.(gait) ?? null,
+      get envelope() { return legs.envelope; },
+      limitsOf: (gait: GaitName) => legs.limitsOf(gait),
       get gaits() { return gaitLimits(); },
-      get leaves() { return legs.leaves ?? NO_FIELDS; },
+      get leaves() { return legs.leaves; },
     },
     navigation: { clearance: services.clearance },
     actions: {
@@ -651,7 +651,7 @@ function legsGoal(
  */
 function navigated(navigation: Navigator | null, { sight, legs, envelope, requested, dt, available }: {
   readonly sight: NavigationSight;
-  readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops">;
+  readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops" | "turnsOnto">;
   readonly envelope: WalkEnvelope | null;
   readonly requested: Intent;
   readonly dt: number;

@@ -81,9 +81,8 @@ declare module "../../parts/lookup.ts" {
 
 /**
  * **Legs**: what every locomotion part makes, and all a mind's skills ask of its legs. Each
- * control step the legs complete the legs goal (`goal`) as the legs' command, and say which way
- * they face and how fast they stop. What a walk under the balance says besides is its own
- * (`BalanceWalk`): the readers of it ask whether the legs say it.
+ * control step the legs complete the legs goal (`goal`) as the legs' command, and say what they
+ * can do and how they go, every field of it: null where they do not say.
  */
 export interface Locomotion extends Skill {
   /** The ends whose limb controls belong to this locomotion service, fixed at construction. */
@@ -112,36 +111,36 @@ export interface Locomotion extends Skill {
   readonly stops: readonly GaitStop[];
   /** Its memory (`src/core/state.ts`). */
   readonly state: object;
-  /** The walk's speed asked, m/s (0 standing); absent, legs that do not say. */
-  readonly pace?: number;
-  /** The height the legs hold the centre of mass at, m, null before the body's first step; absent, legs that hold none. */
-  readonly reference?: number | null;
+  /** The walk's speed asked, m/s (0 standing); null, legs that do not say. */
+  readonly pace: number | null;
+  /** The height the legs hold the centre of mass at, m; null before the body's first step, or legs that hold none. */
+  readonly reference: number | null;
   /**
    * What the legs were measured to hold with the body (`WalkEnvelope`), which caps their walk and
-   * turn and which minds plan by (`SkillsLegs.envelope`); null or absent where they state none.
+   * turn and which minds plan by (`SkillsLegs.envelope`); null where they state none.
    */
-  readonly envelope?: WalkEnvelope | null;
+  readonly envelope: WalkEnvelope | null;
   /**
    * Whether it goes only along its heading, turning onto a way asked off it rather than walking
    * across it, as a run does: what it holds a way is then its envelope's along the heading
-   * (`gaitPace`). Absent or false, the way across as asked.
+   * (`gaitPace`). False, the way across as asked.
    */
-  readonly turnsOnto?: boolean;
-  /** Whether the feet have been placed at the footing last asked; absent, legs that place no feet. */
-  readonly placed?: boolean;
-  /** What of its last goal it did not carry out (`LegsUnmet`); absent, legs that say none. */
-  readonly unmet?: LegsUnmet;
+  readonly turnsOnto: boolean;
+  /** Whether the feet have been placed at the footing last asked; null, legs that place no feet. */
+  readonly placed: boolean | null;
+  /** What of its last goal it did not carry out (`LegsUnmet`): all met where it carried all of it out. */
+  readonly unmet: LegsUnmet;
   /**
    * The fields of a legs goal it leaves undone, always or while it goes as it may (`LegsField`):
-   * what a skill that shapes the legs goal reads before it asks them; absent, it says none.
+   * what a skill that shapes the legs goal reads before it asks them; empty, none.
    */
-  readonly leaves?: readonly LegsField[];
-  /** The gait it walks by now, for legs that walk by gaits by name (`Gait.name`); absent, legs that have none. */
-  readonly gait?: GaitName;
-  /** The gaits it walks by, by name, for legs that walk by gaits by name; absent, legs that have none. */
-  readonly gaits?: readonly GaitName[];
+  readonly leaves: readonly LegsField[];
+  /** The gait it walks by now, for legs that walk by gaits by name (`Gait.name`); null, legs that have none. */
+  readonly gait: GaitName | null;
+  /** The gaits it walks by, by name, for legs that walk by gaits by name; null, legs that walk by none by name. */
+  readonly gaits: readonly GaitName[] | null;
   /** The limits it walks by going by `gait` (`GaitLimits`), for legs that walk by gaits by name; null where it has no such gait. */
-  limitsOf?(gait: GaitName): GaitLimits | null;
+  limitsOf(gait: GaitName): GaitLimits | null;
 }
 
 /**

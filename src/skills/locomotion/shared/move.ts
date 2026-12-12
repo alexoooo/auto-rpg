@@ -49,7 +49,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
   const memory = { chosen: false, gait: otherwise, wants: otherwise, driven: false, unmet: { ...ALL_MET } };
   const walks = [...new Set(gaits.map((gait) => gait.legs))];
   /** What each gait's legs say they leave undone (`Locomotion.leaves`), but its gait by name, which Move meets. */
-  const leaves = gaits.map((gait) => Object.freeze((gait.legs.leaves ?? []).filter((field) => field !== "gait")));
+  const leaves = gaits.map((gait) => Object.freeze(gait.legs.leaves.filter((field) => field !== "gait")));
   const state = { gaits: walks.map((walk) => walk.state), choice: memory };
   const now = (): Locomotion => gaits[memory.gait]!.legs;
   /** Whether the gait now is the one wanted, changing to it between steps if not: false while a gait that drives the legs has them. */
@@ -79,7 +79,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
    * meet, a gait by name not the one walked by, and a walk slowed while the gait changes.
    */
   const report = (goal: LegsGoal, drive: LegsDrive, chosen: boolean): LegsDrive => {
-    const inner = now().unmet ?? ALL_MET;
+    const inner = now().unmet;
     const unmet = memory.unmet;
     unmet.fields = fieldsOf(maskOf(inner.fields) & ~FIELD_BIT.gait
       | (goal.gait !== undefined && gaits[memory.gait]!.name !== goal.gait ? FIELD_BIT.gait : 0)

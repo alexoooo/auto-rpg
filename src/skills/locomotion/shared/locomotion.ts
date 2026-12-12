@@ -406,6 +406,7 @@ export function locomotion(
     get reference() { return state.reference; },
     get placed() { return state.placed; },
     get unmet() { return state.unmet; },
+    turnsOnto: false, leaves: [], gait: null, gaits: null, limitsOf: () => null,
     resume(view, heading = facing(view)) {
       state.heading = heading;
       state.pace = 0;

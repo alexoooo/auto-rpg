@@ -72,9 +72,9 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
     get placed() { return legs.placed; },
     get gait() { return legs.gait; },
     get leaves() { return legs.leaves; },
-    ...(legs.gaits ? { gaits: legs.gaits } : {}),
+    gaits: legs.gaits,
     get unmet() { return state.phase === "failed" ? FEET_UNMET : state.phase === "legs" ? legs.unmet : ALL_MET; },
-    ...(legs.limitsOf ? { limitsOf: (gait) => legs.limitsOf!(gait) } : {}),
+    limitsOf: (gait) => legs.limitsOf(gait),
     resume(view) {
       state.phase = "legs";
       state.lowering = -1;
@@ -86,7 +86,7 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
       if (asked < 0) return legs.goal(view, goal, dt);
       if (state.phase === "failed") return legs.goal(view, { ...goal, feet: undefined }, dt);
       const chosen = playable[asked]!;
-      if (state.phase === "legs" && legs.placed === undefined) {
+      if (state.phase === "legs" && legs.placed === null) {
         // Legs that do not say when their feet are placed cannot be waited on.
         state.phase = "failed";
         state.lowering = asked;

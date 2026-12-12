@@ -8,7 +8,7 @@ import { withinSupport } from "../../../../control/support.ts";
 import type { WalkEnvelope } from "../../../../control/balance/walk-envelope.ts";
 import { cos, hypot, sin } from "../../../../core/math/real.ts";
 import { motionAtToRef } from "../../../../core/bodies/read-motion.ts";
-import type { LegsAsked } from "../../../framework/skill.ts";
+import { ALL_MET, type LegsAsked } from "../../../framework/skill.ts";
 import { derive } from "../../../../core/quantity.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import { soleGoal } from "../../../../control/quadruped/motion.ts";
@@ -73,7 +73,7 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
   const stops = Object.fromEntries(names.map(name =>
     [name, deepFreeze([{ below: Infinity, lag: 0, rates: [{ stopping: gaits[name]!.travel.stopping, past: 0 }] }])]));
   const limits: Readonly<Record<string, GaitLimits>> = Object.freeze(Object.fromEntries(names.map(name =>
-    [name, Object.freeze({ envelope: envelopes[name]!, stops: stops[name]! })])));
+    [name, Object.freeze({ envelope: envelopes[name]!, stops: stops[name]!, turnsOnto: false })])));
   const state = {
     kind: names[0]!, reacquire: false, homeAt: 0, stable: 0, pace: 0,
     /** The support's count (`SupportGoal.sequence`): a gait changed or the footing sought afresh. */
@@ -211,6 +211,7 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     get envelope() { return envelopes[state.kind]; },
     gaits: names,
     limitsOf: name => limits[name] ?? null,
+    reference: null, turnsOnto: false, unmet: ALL_MET, leaves: [],
     resume() {
       resumeGaits();
       state.kind = creep ? "crawl" : names[0]!;

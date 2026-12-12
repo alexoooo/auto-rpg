@@ -131,8 +131,8 @@ export function skillOwners(skills: Skills | undefined): SkillOwners | null {
 export interface LegsReport {
   /** The way the legs face, rad from +z toward +x (`Locomotion.heading`). */
   readonly heading: number;
-  /** The walk's speed asked, m/s (`Locomotion.pace`); absent where the legs say none. */
-  readonly pace?: number;
+  /** The walk's speed asked, m/s (`Locomotion.pace`); null where the legs say none. */
+  readonly pace: number | null;
   /** The height the legs hold the centre of mass at, m (`Locomotion.reference`); null before the first step or where the legs hold none. */
   readonly reference: number | null;
   /** What the legs did not carry out of their last goal (`Locomotion.unmet`); all met where the legs say none. */
