@@ -7,17 +7,18 @@ import type { Limb } from "../bearing.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { rotationAtToRef } from "../kinematics.ts";
 import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, type BalanceTuning } from "./tuning.ts";
+import { sense, soleOnGround } from "./sense.ts";
 import { aimRecovery, catchStep, LEAST_HEIGHT, named, otherFoot, ownStep, paceToward, pendulumRate } from "./step.ts";
 import {
   gravityOf, makeBalance, ownOf, recovering, type Balance, type StepUnderway, type Swinging, type Taken, type Whose,
 } from "./state.ts";
 import {
   type FootState, type SoleEnd,
-  bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, groundContact, landingHeading, landingHeight,
-  legLength, lowestCorner, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
+  bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, landingHeading, landingHeight,
+  legLength, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
 } from "../support.ts";
-import { angularMomentumToRef, massCentreToRef, motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
-import { sin, cos, atan2, exp, sinh, cosh, hypot } from "../../core/math/real.ts";
+import { motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
+import { sin, cos, exp, sinh, cosh, hypot } from "../../core/math/real.ts";
 import type { BearingEnd, DofSpec } from "../../core/bodies/spec/body.ts";
 import { spinBetweenToRef, turnAboutToRef, turnBetweenToRef } from "../../core/math/turn.ts";
 import { approachToRef, damping, turnToRef } from "../approach.ts";
@@ -31,9 +32,6 @@ import type { BuiltDof, ReadBody } from "../../core/bodies/read-body.ts";
  * before it, the foot is still leaving the ground.
  */
 const LANDS_FROM = 0.8;
-
-/** How far down the ground's normal at a sole is, as the cosine from up, for its meeting to land the swing: the floor, not a wall. */
-const LANDED_NORMAL = 0.5;
 
 /**
  * How fast a late foot goes on down past its place's height, m/s, and for how long at most, as a
@@ -821,9 +819,6 @@ function aimLimb(s: Balance, foot: FootState, limb: Limb, muscles: MuscleReading
   work.share = 1;
 }
 
-/** What `contactsOf` is asked for when only the ground is wanted. */
-const groundOnly = (other: unknown): boolean => other === null;
-
 /**
  * `foot`'s leg's freedom `k` (of its channels) asked ahead of its task (`Limb.work.ahead`) to take up
  * `error` rad, critically damped at `seconds`, against its rate.
@@ -846,23 +841,6 @@ function preswinging(s: Balance, foot: FootState): boolean {
     return underway.swing.foot === foot.name && (underway.swing.transfer ?? 0) > 0 && foot.memory.rolled !== null;
   }
   return underway.phase === "swing" && underway.swing.foot === foot.name && underway.lifted && reading.ends[foot.name]!.touching;
-}
-
-/** Whether the ground pushed on `foot` in the last step, from below (`LANDED_NORMAL`). */
-function soleOnGround(s: Balance, foot: FootState): boolean {
-  for (const part of foot.contactParts) if (part.chain.every(joint => joint.attached())
-    && s.built.physics.contactsOf(part.segment.body, groundOnly).some(c => groundContact(c, LANDED_NORMAL))) return true;
-  return false;
-}
-
-/** An articulated foot's bearing contact height; a rigid sole retains its geometric reading. */
-function soleGroundHeight(s: Balance, foot: FootState): number {
-  if (foot.contactParts.length === 1) return lowestCorner(foot);
-  let height = Infinity;
-  for (const part of foot.contactParts) if (part.chain.every(joint => joint.attached()))
-    for (const contact of s.built.physics.contactsOf(part.segment.body, groundOnly))
-      if (groundContact(contact, LANDED_NORMAL)) height = Math.min(height, contact.point[1]);
-  return height === Infinity ? lowestCorner(foot) : height;
 }
 
 /** Nothing is driven and nothing asked: where every command begins, and what a reset leaves. */
@@ -936,26 +914,7 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       return s.ask;
     },
     read() {
-      const { feet, pelvis } = s;
-      const { segments, mass } = s.parts();
-      const { reading } = s.state;
-      const { p, v, turn, target, whole } = s.scratch;
-      massCentreToRef(segments, mass, reading.centre, p, reading.velocity);
-      angularMomentumToRef(segments, reading.centre, reading.velocity, reading.momentum, p, v, turn, target);
-      for (const foot of feet) {
-        const hip = foot.chain[0]!;
-        pointOfToRef(hip.parent, hip.spec.centre.value, foot.memory.hip).subtractInPlace(reading.centre);
-      }
-      // The reference pose faces +z: its forward, turned as the pelvis has turned since.
-      p.set(0, 0, 1).applyRotationQuaternionToRef(turnOfToRef(pelvis, whole), p);
-      reading.facing = atan2(p.x, p.z);
-      const on = s.state.plan.bearing;
-      readSupport(feet, on ? feet.filter((foot) => on.includes(foot.name)) : feet, reading.support);
-      for (const foot of feet) {
-        const end = reading.ends[foot.name]!;
-        end.touching = soleOnGround(s, foot);
-        if (end.touching) foot.memory.ground = soleGroundHeight(s, foot);
-      }
+      sense(s, s.state.plan.bearing, s.state.reading);
     },
     command(muscles, goal, dt) {
       commandStep(s, muscles, goal, dt);

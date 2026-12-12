@@ -224,11 +224,11 @@ interface BalanceScratch {
 }
 
 /**
- * **Balance**, as its functions are handed it: what the body and the tuning fix when it is made,
- * its assist, its memory (`state`) and its working values (`scratch`). Its legs are the limbs of
- * the whole-body solve (`solve.ts`), which leaves what it finds in the state's own records.
+ * **Balance's body**, as its pieces are handed it: what the body and the tuning fix when it is made,
+ * its assist and its working values (`scratch`). Its legs are the limbs of the whole-body solve
+ * (`solve.ts`), which leaves what it finds in the records of balance's memory and work.
  */
-export interface Balance {
+export interface BalanceBody {
   readonly built: ReadBody;
   /** What gives the root what the soles miss, within its ceiling (`Assist`); null, nothing does. */
   readonly assist: AssistReading | null;
@@ -257,10 +257,17 @@ export interface Balance {
    * The centre of mass's height over the hip joints' centres as the body was built, m: what a goal's height over the soles leaves the hips.
    */
   readonly rise: number;
-  readonly state: BalanceState;
-  readonly work: BalanceWork;
   readonly scratch: BalanceScratch;
 }
+
+/** **Balance** whole: its body (`BalanceBody`), its memory (`state`) and its command's work (`work`). */
+export interface Balance extends BalanceBody {
+  readonly state: BalanceState;
+  readonly work: BalanceWork;
+}
+
+/** What the reading records (`BalanceReading`), as balance writes it. */
+export type ReadingRecord = BalanceState["reading"];
 
 export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: AssistReading | null): Balance {
   const refused = soleRefusal(built.spec);
