@@ -4,14 +4,18 @@
  * written. They are read once, when it is opened, and held, frozen; a fact appended joins them, so a
  * reader asks for them as often as it likes and parses nothing. A fact's bouts (a `tried`'s, a
  * `lapses`') are megabytes a reading and read by few: they are kept apart, a row of `bouts` named
- * by their fact, and read only when asked for (`boutsOf`).
+ * by their fact, and read only when asked for (`boutsOf`). It is one file on one disk, so the hub
+ * copies it beside itself (`copy`), the newest `COPIES` kept.
  */
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { backup, DatabaseSync } from "node:sqlite";
 
 /** Where the hub keeps its record, from the repository's root. */
 export const RECORD = ".cache/hub/record.sqlite";
+
+/** How many copies of the record are kept, the newest; and how often the hub makes one, ms. */
+export const COPIES = 3, COPY_EVERY = 24 * 60 * 60 * 1000;
 
 /** `value` and everything in it frozen. */
 const frozen = (value) => {
@@ -26,7 +30,8 @@ const frozen = (value) => {
  * The record at `path` (`RECORD` under the repository's root, or a test's own), made where there
  * is none: `facts()`, every fact in the order written, the same frozen array until one is appended;
  * `record(...facts)`, append them, each fact's `bouts` kept apart; `boutsOf(fact)`, a fact's bouts
- * as written, or null where it kept none.
+ * as written, or null where it kept none; `copy()`, a copy of it as it stands (SQLite's own
+ * backup) in `copies/` beside it, named by when, the older past `COPIES` deleted: its path.
  */
 export function openRecord(path) {
   mkdirSync(dirname(resolve(path)), { recursive: true });
@@ -68,6 +73,15 @@ export function openRecord(path) {
     boutsOf(fact) {
       const seq = rowOf.get(fact);
       return seq !== undefined && withBouts.has(seq) ? JSON.parse(readBouts.get(seq).bouts) : null;
+    },
+    async copy() {
+      const dir = join(dirname(resolve(path)), "copies"), name = basename(path, ".sqlite");
+      mkdirSync(dir, { recursive: true });
+      const to = join(dir, `${name}-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
+      await backup(db, to);
+      const kept = readdirSync(dir).filter((file) => file.startsWith(`${name}-`) && file.endsWith(".sqlite")).sort();
+      for (const old of kept.slice(0, -COPIES)) rmSync(join(dir, old));
+      return to;
     },
     close: () => db.close(),
   };

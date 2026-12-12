@@ -101,7 +101,7 @@ import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { lapsesRead } from "./lapses.mjs";
-import { openRecord, RECORD } from "./record.mjs";
+import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
@@ -120,6 +120,11 @@ const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "res
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
 /** The record (`hub/record.mjs`): its facts, the same frozen array until one is appended, and a fact's bouts, kept apart. */
 const store = openRecord(resolve(ROOT, RECORD)), { facts, boutsOf: keptBouts } = store;
+
+/** Copy the record beside itself (`copy`): as the hub starts, then every `COPY_EVERY`. */
+const copyRecord = () => store.copy().then((to) => console.log(`the record copied to ${relative(ROOT, to)}`), (error) => console.error(`the record was not copied: ${error.message}`));
+copyRecord();
+setInterval(copyRecord, COPY_EVERY).unref();
 
 /** Append a fact to the record; one that moves the frontier the game lists (`hub/frontier.mjs`) writes it again where it differs, and commits it. */
 function record(fact) {
