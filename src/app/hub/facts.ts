@@ -240,6 +240,8 @@ export interface MomentsKept {
 export interface MomentRead {
   /** Its fighter's first fall, s after the save, and whether a blow or a clash came before it; null, none. */
   readonly fell: readonly [number, boolean] | null;
+  /** Its feet's landings that were stubs (`STUB`). */
+  readonly stubs?: number;
   /** Of each kind of step, its steps and those that began a run to a fall. */
   readonly kinds: Readonly<Record<string, readonly [number, number]>>;
   /** The least and most the capture point was left from the sole its ordinary steps set down, m; null, none. */

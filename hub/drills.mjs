@@ -31,10 +31,11 @@ function clustered(moments, values, which) {
   return [round(mean), g < 2 ? null : round(Math.sqrt(spread * g / (g - 1)) / n)];
 }
 
-/** What each moment of a playing says, by name: whether it fell untouched and at all, and of each of `STEP_KINDS` its runs to a fall begun and its steps. */
+/** What each moment of a playing says, by name: whether it fell untouched and at all, its stubs, and of each of `STEP_KINDS` its runs to a fall begun and its steps. */
 const valuesOf = (played) => ({
   untouched: played.map((p) => p.fell && !p.fell[1] ? 1 : 0),
   fell: played.map((p) => p.fell ? 1 : 0),
+  stubs: played.map((p) => p.stubs ?? 0),
   ...Object.fromEntries(Object.keys(STEP_KINDS).flatMap((kind) => [[`${kind} runs`, played.map((p) => p.kinds[kind][1])], [`${kind} steps`, played.map((p) => p.kinds[kind][0])]])),
 });
 

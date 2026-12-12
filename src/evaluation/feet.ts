@@ -119,8 +119,11 @@ export type Slid = readonly [
  * and where the pendulum alone puts the capture point at the step's planned landing, across from the
  * other sole's middle, the pressure held at that sole's edge toward the swinging foot (`foreseen`);
  * and where the step's own plan last put the capture point at its landing, across as its aim
- * (`WalkSwing.capture`; null, a step that plans none, a catch's): whether a step that left the
- * capture point outside its sole was aimed short of its plan or its plan short of the pendulum.
+ * (`WalkSwing.capture`, planned at its lift and kept as a walk's re-aims, planned again as a
+ * transfer's does; null, a step that plans none, a catch's); and where it would have landed had the
+ * leg reached the whole of it, across as its aim (`WalkSwing.wanted`, as it last re-aimed; null, as
+ * the plan): whether a step that left the capture point outside its sole was cut short by its leg's
+ * reach or aimed short.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -131,7 +134,7 @@ export type Lift = readonly [
   bearing: number | null, askUp: number, kneeCeiling: number | null,
   hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
   across: number, ahead: number, span: number, aimed: number, landed: number, captured: number | null,
-  foreseen: number, planned: number | null,
+  foreseen: number, planned: number | null, wanted: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -251,8 +254,12 @@ interface Swing {
   readonly bearer: readonly [x: number, z: number, side: number, facing: number];
   aimed: readonly [number, number];
   sole: readonly [number, number];
-  /** Where its plan last put the capture point at its landing, world (x, z); null, a step that plans none. */
+  /**
+   * Where its plan last put the capture point at its landing, and where it would have landed
+   * unreached, world (x, z); null, a step that plans none.
+   */
   planned: readonly [number, number] | null;
+  wanted: readonly [number, number] | null;
   /** Where the pendulum alone puts the capture point at its planned landing, across from the other sole's middle, m (`foreseen`). */
   readonly foreseen: number;
 }
@@ -327,12 +334,12 @@ function aboutBearer({ ends, centre, velocity, support, facing }: BalanceReading
  */
 function landedOf(
   swing: Swing, balance: BalanceReading | null,
-): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null] {
+): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null, wanted: number | null] {
   const [bx, bz, side, facing] = swing.bearer;
   const across = ([x, z]: readonly [number, number]): number => round(side * ((x - bx) * cos(facing) - (z - bz) * sin(facing)));
   const other = balance && Object.keys(balance.ends).find((name) => name !== swing.foot);
   return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen,
-    swing.planned && across(swing.planned)];
+    swing.planned && across(swing.planned), swing.wanted && across(swing.wanted)];
 }
 
 /**
@@ -521,13 +528,15 @@ export class FeetReader {
       const ahead = foreseen(about[0], width / 2, balance.centre.y - balance.support.y, swinging.seconds);
       const sole = [end.middle.x, end.middle.z] as const;
       const planned = swinging.capture ?? null;
-      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned };
+      const wanted = swinging.wanted ?? null;
+      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted };
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
       this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame };
     }
     const swing = this.swing;
     swing.aimed = swinging.to;
     swing.planned = swinging.capture ?? null;
+    swing.wanted = swinging.wanted ?? null;
     swing.sole = [end.middle.x, end.middle.z];
     swing.yawed = off(balance.facing, swing.facing);
     swing.short = Math.max(swing.short, balance.swingPath.y - lowest);

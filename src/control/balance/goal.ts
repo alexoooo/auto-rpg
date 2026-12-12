@@ -96,6 +96,7 @@ interface SwingOf {
 interface PlacedSwing extends SwingOf {
   readonly shift?: boolean;
   readonly capture?: undefined;
+  readonly wanted?: undefined;
   readonly transfer?: undefined;
   readonly handover?: undefined;
   readonly lean?: undefined;
@@ -111,6 +112,7 @@ interface CatchSwing extends SwingOf {
   readonly shift: false;
   readonly early: true;
   readonly capture?: undefined;
+  readonly wanted?: undefined;
   readonly transfer?: undefined;
   readonly handover?: undefined;
   readonly lean?: undefined;
@@ -123,6 +125,11 @@ interface Walked {
    * body falls about in the bearing sole is chosen for it.
    */
   readonly capture: readonly [number, number];
+  /**
+   * Where the step would land had the leg reached the whole of it, world (x, z), m: its landing
+   * before `reachableStep` drew it in; `to` where the leg reaches it.
+   */
+  readonly wanted: readonly [number, number];
   /**
    * How the leg leans from the vertical as the foot lands, rad, ahead and out along the landing's
    * facing (`landingLean`): the foot lands from there on its heel stepping ahead, else as flat as its

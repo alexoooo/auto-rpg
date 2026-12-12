@@ -31,7 +31,7 @@ import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { isMainThread, parentPort, threadId } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { STEP_KINDS, stepsOf } from "../src/evaluation/feet.ts";
+import { STEP_KINDS, stepsOf, STUB } from "../src/evaluation/feet.ts";
 import { builtBout, gapsOf } from "./bout.mjs";
 import { EVERY, LEAD, RUN } from "./drills.mjs";
 import { watchLapses } from "./lapses.mjs";
@@ -75,11 +75,12 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * **What `fighter` does from a moment** (`moment` as kept, its save in `from`, against
  * `opponent`): its bout loaded there and played `seconds` on, or to its verdict. Its fall, if it
  * went down (`[time, touched]`, the first); its own steps of each of `STEP_KINDS` and how many of
- * those began a run to a fall (it fell within `RUN` s of the step's lift); and of its ordinary
+ * those began a run to a fall (it fell within `RUN` s of the step's lift); how many of its feet's
+ * landings were stubs (slid farther than `STUB`); and of its ordinary
  * steps (`stepsOf`), how far the capture point was left from the sole each set down toward the
  * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none;
  * and each of its steps of a kind, its kind, its lift's time from the save, s, and where it was
- * aimed, landed, left the capture point, the pendulum foresaw it and its plan put it (`Lift`).
+ * aimed, landed, left the capture point, the pendulum foresaw it, its plan put it and it would have landed unreached (`Lift`).
  */
 async function readMoment({ fighter, opponent, from, moment, seconds }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
@@ -92,8 +93,9 @@ async function readMoment({ fighter, opponent, from, moment, seconds }) {
     const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
     const kinds = Object.fromEntries(Object.entries(STEP_KINDS).map(([name, is]) => { const steps = own.lifts.filter(is); return [name, [steps.length, steps.filter(began).length]]; }));
     const captured = stepsOf(own.lifts);
-    const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, is]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 43)]));
-    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps };
+    const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, is]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 44)]));
+    const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
+    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps };
   } finally { dispose(); }
 }
 

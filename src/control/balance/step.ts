@@ -763,6 +763,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   };
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
   const [cx0, cz0] = at(tx - b.x, tz - b.z);
+  const wanted: [number, number] = [tx, tz];
   // A step lands within the whole of the leg's reach: the step tuning's reserve is the steady walk's
   // (`stepsWithin`), left for this step's corrections.
   const [wx, wz, within] = reachableStep({
@@ -791,6 +792,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
       lift: tuning.lift,
       shift: !steady,
       capture,
+      wanted,
       ...(steady || !fallsToStart(ask) ? {} : {
         handover: [b.x + (capture[0] - b.x) / grow, b.z + (capture[1] - b.z) / grow] as [number, number],
       }),
@@ -893,6 +895,7 @@ function transferStep(
   tz += (ez - cz) / (F + G);
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
   const [cx0, cz0] = centreAtLanding(b, centre, velocity, w, qx, qz, under ? 0 : Tds, px, pz, swing);
+  const wanted: [number, number] = [tx, tz];
   // A step lands within the whole of the leg's reach: the step tuning's reserve is the steady walk's
   // (`stepsWithin`), left for this step's corrections.
   const [wx, wz, within] = reachableStep({
@@ -921,6 +924,7 @@ function transferStep(
       lift: tuning.lift,
       transfer: Tds,
       capture,
+      wanted,
       handover: [b.x + E * (capture[0] - b.x), b.z + E * (capture[1] - b.z)],
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
@@ -1180,10 +1184,10 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     const ask: WalkAsk = { ...asked, walk: step.striding, hipPlan, last: null, under };
     if (own.transfer !== undefined && own.transfer) {
       const aimed = transferStep(ask).step;
-      underway.swing = { ...own, to: aimed.to, capture: aimed.capture, lean: aimed.lean };
+      underway.swing = { ...own, to: aimed.to, capture: aimed.capture, wanted: aimed.wanted, lean: aimed.lean };
     } else {
       const aimed = walkStep(ask).step;
-      underway.swing = { ...own, to: aimed.to, lean: aimed.lean };
+      underway.swing = { ...own, to: aimed.to, wanted: aimed.wanted, lean: aimed.lean };
     }
   }
   return { whose: underway.whose, swing: underway.swing };
