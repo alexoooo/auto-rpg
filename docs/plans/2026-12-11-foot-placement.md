@@ -43,6 +43,31 @@ the old balance and every other body run as they did.
   it met the ground (`hub/lapses.mjs`); a drill trial holds none of it, and nothing reads the
   swing foot's lift.
 
+## Where it stands
+
+Step 1 is under way (2026-12-12). The hub reads the feet in drills and bouts by one reader
+(`src/evaluation/feet.ts`: `fbd6c8de7`, `6b0406dfb`, `185f8db1a`); the new variation is
+`balance/feet`, empty yet (`c0d26d629`); its task is `man-balance-feet-mxjxdfc2`.
+
+The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
+
+| Reading | Old balance |
+| --- | --- |
+| Stubs, falls | 1 trial of 32 each |
+| A swing's lift at the sole's lowest corner, cm | 4.81 ± 0.50; a trial's least 3.18 ± 0.27 |
+| A start from a stand | 0.83 ± 0.11 s over 1.2 landings, 0.335 ± 0.008 s on both feet before the first lift |
+| A stop | 3.2 ± 0.3 landings over 0.61 m |
+| The twist at a stop | 17.8 ± 4.5° |
+
+- **A swing's lift is read at the sole's lowest corner.** At the drill's one stub the sole's middle
+  read 2.8 cm and its lowest corner 0.4: a foot pitched down drags with its middle up.
+- **The drill does not show the bouts' fault.** Its one stub is a step catching a shove.
+- **Its look does not pass**: a crouch, a shuffle at 0.5 m/s with the feet together, a stop that
+  keeps stepping, a turn on the spot that falls. Its steps come every 0.366 s against a person's
+  0.45 to 0.85.
+- **The bout baseline is playing**: the Warrior as the game holds him against himself, 220 bouts
+  whose feet the hub records and rates nothing by (`POST /lapses`).
+
 ## Steps
 
 Each of steps 2 and 3 is its own hub task, opened in this order, judged first on the drill
@@ -71,12 +96,16 @@ against its target.
    its twist under 10°, step 2's targets kept. Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
    the skeleton's walks, and goes if not; either way the setting goes.
-4. **A look, then the mirror once.** Before the mirror the hub measures the new variation's walk
-   envelope and stops, which the Mind prices travel by. Target: fewer stubs a bout than the old
-   balance by more than twice the error, no more falls with nothing touching, no bout worse.
+4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
+   stops, which the Mind prices travel by. The bouts are step 1's baseline played again with
+   `balance/feet` in the old balance's place, rating nothing. Target: fewer stubs a bout than the
+   old balance by more than twice the error, no more falls with nothing touching. Then the mirror
+   once, to show no bout worse. It waits on two things of the owner's: a trade for the task (with
+   none the hub's mirror asks that its fights be better, which a change to the feet may not show),
+   and a panel that builds (every fighter of the record names a variation the cleanup deleted).
 
 Done when steps 2 and 3 meet their targets in the warrior's drills and step 4 its own in his
-mirror. The old balance goes on the owner's word.
+bouts. The old balance goes on the owner's word.
 
 Not in this plan: the walk's crouch, its pace and its ankle, which are
 [the push-off's](2026-12-11-push-off.md); the run, which is
