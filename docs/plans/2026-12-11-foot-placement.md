@@ -200,15 +200,18 @@ holds, which is what it cost the run cell.
   bearer), a third of them the step after a catch, and fewer than half in his travel (70 "run
   to", 31 a punch, 22 a hold, 19 a quick start). Read along the line between the soles, as
   first, the same count mixed in his strides fore and aft, which are not this fault.
-- **A planned pace that follows the ask at 0.75 m/s² cuts his stubs in bouts** (`follow`,
-  `57c53179e`; two samples): 0.76 a side to 0.54, about three errors; all falls 0.309 a bout to
-  0.265; falls with nothing touching 0.121 to 0.126. At 1.5 m/s² (`40205ab31`) nothing moved. It
-  acts on catches broadly (after a jump along 5.5 % of swings against 8.6), not on the swings
-  that stay down after a jump (14 % against 15). On the run cell own stubs read 0.219 a trial
-  against the floor's 0.125, 7 trials against 4, inside the error. Its cost is not read: the
-  stops, and the pace held against the pace asked.
+- **A planned pace that follows the ask at 0.75 m/s² cuts his stubs and falls in bouts and makes
+  him slower off the mark** (`follow`, `57c53179e`; three samples beside the floor's): stubs 0.754
+  a side to 0.518, each sample lower; all falls 0.306 a bout to 0.249; falls with nothing touching
+  0.120 to 0.119; stops no worse (1.8 landings, 0.13 m against 0.16). A start asking 0.5 m/s or
+  more takes 1.07 s and 3.1 landings against 0.80 s and 2.35. At 1.5 m/s² (`40205ab31`) nothing
+  moved. It acts on catches broadly (after a jump along 5.5 % of swings against 8.6), not on the
+  swings that stay down after a jump (14 % against 15). On the run cell own stubs read 0.219 a
+  trial against the floor's 0.125, inside the error. On the 128 swerves 4 go down against the
+  floor's 44, in part because he no longer turns with the ask within its half second: the cell
+  does not yet read the pace he holds along the way asked.
 
-Not read yet: the pace held to 1.0 m/s² and a third sample at 0.75; which steps make the wide stance with the body going
+Not read yet: the pace held to 1.0 m/s²; what the slower start costs in a fight; which steps make the wide stance with the body going
 past the outer foot, and whether the crossing step or the catch after it fails; how many lifts
 past the bearer by 0.1 m the run cell and the swerve hold. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
@@ -245,7 +248,8 @@ against its target.
    at the speed asked, or to stop (the capture point), so starting, walking, stopping and catching
    a shove are one rule with different targets. Each change kept is read on that cell for falls,
    on the run cell for balance's own stubs, then in his bouts. Target: no trial down in the
-   `balance` cell's 128 (7 of its first 32 on the old balance), a walk stopped within two steps (3.2 now), its twist under 10°
+   `balance` cell's 128 (50 on the old balance) with the pace he holds along the way asked no
+   lower than the floor's by more than twice the error, a walk stopped within two steps (3.2 now), its twist under 10°
    (17.8 now), a start from a stand no slower than the old balance at each pace asked, step 2's
    gain kept (balance's own stubs on the run cell and his stubs a bout no worse than the floor's
    by more than twice the error). Quick-start's lean, a Walk setting the warrior
