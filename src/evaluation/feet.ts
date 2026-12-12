@@ -105,7 +105,9 @@ export type Slid = readonly [
  * upward until its middle, m/s² (`BalanceReading.swingAsk`), and the most share of the knee's
  * strength its motor's ceiling gave it (`MuscleReading.ceiling`; null where the muscles were not seen);
  * and the most share of its strength each freedom of the swinging hip pulled with, in the joint's
- * order, and the most any of the bearing leg's hip's did, until the middle (null, not seen).
+ * order, and the most any of the bearing leg's hip's did, until the middle (null, not seen); whether
+ * it was a catch (`BalanceReading.recoveries` rose as it began); and how fast the walk asked as it
+ * began went to the swinging foot's side of the facing, m/s (to the other side, below 0).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -114,7 +116,7 @@ export type Lift = readonly [
   knee: number | null, stance: number | null, sank: number | null, path: number | null, short: number,
   bore: number, boreMost: number, hipPull: number | null, kneePull: number | null,
   bearing: number | null, askUp: number, kneeCeiling: number | null,
-  hipEach: readonly number[] | null, stanceHip: number | null,
+  hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -220,6 +222,9 @@ interface Swing {
   /** The most the swing asked its sole to speed up upward, m/s², and the knee's ceiling's most share of its strength, until the middle. */
   askUp: number;
   kneeCeiling: number | null;
+  /** Whether it was a catch, and how fast the walk asked went to its side of the facing as it began, m/s. */
+  readonly caught: boolean;
+  readonly aside: number;
 }
 
 interface Starting {
@@ -300,6 +305,8 @@ export class FeetReader {
   private prior: { readonly phase: string; readonly up: Readonly<Record<string, number>> } | null = null;
   private last: number | null = null;
   private down: number | null = null;
+  /** Balance's catches as the last swing began (`BalanceReading.recoveries`). */
+  private caught = 0;
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
   private readonly angles: number[] = [];
@@ -419,12 +426,16 @@ export class FeetReader {
       const bent = this.knee(swinging.foot);
       const own = [round(swinging.seconds), round(hypot(dx, dz)), way, bent] as const;
       const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null, ...own] as const;
+      const caught = balance.recoveries > this.caught;
+      this.caught = balance.recoveries;
+      const right = this.soles!.get(swinging.foot)!.side === "right" ? 1 : -1;
+      const aside = round(right * (x * cos(balance.facing) - z * sin(balance.facing)));
       const { foot, lift } = swinging;
       const { facing } = balance;
       const height = balance.centre.y;
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
       const bore = this.borne(body, foot);
-      const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null };
+      const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside };
       this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read };
     }
     const swing = this.swing;
@@ -510,13 +521,14 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began, yawed, middling, short, bore, boreMost, pulls, bearing, askUp, kneeCeiling } = swing;
+    const { from, foot, highest, asked, at, began, yawed, middling, short } = swing;
+    const { bore, boreMost, pulls, bearing, askUp, kneeCeiling, caught, aside } = swing;
     const late = middling ?? [null, null, null, null];
     const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
     this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short), round(bore), round(boreMost),
       pulls && round(Math.max(...pulls[0])), pulls && round(pulls[1]), bearing,
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
-      pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2])]);
+      pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
@@ -608,7 +620,8 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * seconds it went backward while asked forward; and where it went down, the swing last begun before it
  * (`fallen`): the seconds from its start, its time, length and way, how much the walk asked had
  * changed and where the capture point lay as it began, how high its lowest corner was at its middle
- * and the most it fell short of its path, cm.
+ * and the most it fell short of its path, cm, whether it was a catch and how fast the walk asked went
+ * to its side of the facing, m/s.
  */
 export function feetBrief(read: FeetRead): FeetBrief {
   const [landings, slid] = read.landings;
@@ -638,8 +651,8 @@ export function feetBrief(read: FeetRead): FeetBrief {
 function fallenOf({ down, lifts }: FeetRead): FeetBrief["fallen"] {
   if (down === null) return null;
   const last = lifts.filter(([time]) => time <= down).at(-1);
-  if (!last) return [null, null, null, null, null, null, null, null];
-  return [round(down - last[0]), last[14], last[15], last[16], last[8], last[12], last[3], last[23]];
+  if (!last) return [null, null, null, null, null, null, null, null, null, null];
+  return [round(down - last[0]), last[14], last[15], last[16], last[8], last[12], last[3], last[23], last[33], last[34]];
 }
 
 /** One play's feet in brief (`feetBrief`). */
@@ -664,7 +677,8 @@ export interface FeetBrief {
   readonly twist: number | null;
   readonly backward: number;
   readonly fallen: readonly [before: number | null, seconds: number | null, length: number | null, way: number | null,
-    changed: number | null, capture: number | null, lowest: number | null, short: number | null] | null;
+    changed: number | null, capture: number | null, lowest: number | null, short: number | null,
+    caught: boolean | null, aside: number | null] | null;
 }
 
 /**
