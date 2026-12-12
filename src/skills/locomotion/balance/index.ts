@@ -25,9 +25,10 @@ interface BalanceConfig extends Varied {
  * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
  * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
- * (`least`), whatever stride a gait asks.
+ * (`least`), whatever stride a gait asks, and steps with the foot on the side the body has gone
+ * (`lead`).
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225 } });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, lead: true } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
@@ -45,7 +46,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least"],
+  tuning: ["seconds", "track", "recovery", "step", "least", "lead"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -54,7 +55,9 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.step !== undefined && !validStepTuning(config.tuning.step)
       ? ["balance's tuned steps give every setting of a walk's steps, each valid"]
     : config.tuning.least !== undefined && !(Number.isFinite(config.tuning.least) && config.tuning.least > 0)
-      ? ["balance's least swing time is a time, s, above 0"] : [],
+      ? ["balance's least swing time is a time, s, above 0"]
+    : config.tuning.lead !== undefined && typeof config.tuning.lead !== "boolean"
+      ? ["balance's lead is whether a walk steps with the foot on the side the body has gone: true or false"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },

@@ -88,6 +88,8 @@ interface WalkAsk {
    * it is planned at (`walk`) bent toward what the legs reach.
    */
   readonly start: readonly [number, number];
+  /** Whether a walk's next step is taken by the foot the body has gone past the other's sole toward (`nextSide`). */
+  readonly lead: boolean;
 }
 
 /** A walk's step, and whether the leg lands the whole of its landing (`reachableStep`). */
@@ -321,14 +323,36 @@ function clearOfBearer(bearer: FootState, foot: FootState, x: number, z: number,
  * the sole's end.
  */
 function crossOverBearer(bearer: FootState, foot: FootState, x: number, z: number, clearance: number): [number, number] {
-  const b = bearer.middle;
   const { ax, az, cx, cz, out, along, across, need, clear } = aboutBearer(bearer, foot, x, z, clearance);
   if (clear) return [x, z];
-  let hold = 0;
-  for (const corner of bearingOf(bearer).corners) hold = Math.max(hold, (b.x - corner.x) * cx + (b.z - corner.z) * cz);
-  if (out >= -hold) return [x + (across - out) * cx, z + (across - out) * cz];
+  if (out >= -holdAcross(bearer, cx, cz)) return [x + (across - out) * cx, z + (across - out) * cz];
   const end = foot.leg.range.ahead >= foot.leg.range.behind ? need : -need;
   return [x + (end - along) * ax, z + (end - along) * az];
+}
+
+/** How far what `bearer`'s ankle holds (`bearingOf`) reaches from its sole's middle away from (`cx`, `cz`), across it, m. */
+function holdAcross(bearer: FootState, cx: number, cz: number): number {
+  const b = bearer.middle;
+  let hold = 0;
+  for (const corner of bearingOf(bearer).corners) hold = Math.max(hold, (b.x - corner.x) * cx + (b.z - corner.z) * cz);
+  return hold;
+}
+
+/**
+ * The foot a walk's next step takes after `last`'s step: the other, unless, `lead`, the body's capture
+ * point has gone past `last`'s sole on its far side, beyond what its ankle holds across
+ * (`holdAcross`, as a crossover's landing reads it): then `last`'s foot steps again, on the side the
+ * body goes, its other foot already down beside it. The other would reach the capture point there only
+ * crossing over the bearing leg, a long step landing short of a body falling on away from it.
+ */
+function nextSide({ feet, centre, velocity, g, last, lead }: WalkAsk & { readonly last: Side }): Side {
+  const side = otherSide(last);
+  if (!lead) return side;
+  const bearer = feet.find((f) => f.side === last)!;
+  const foot = feet.find((f) => f.side === side)!;
+  const w = pendulumRate(g, centre.y - bearer.middle.y);
+  const { cx, cz, out } = aboutBearer(bearer, foot, centre.x + velocity.x / w, centre.z + velocity.z / w, 0);
+  return out < -holdAcross(bearer, cx, cz) ? last : side;
 }
 
 /**
@@ -716,7 +740,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  */
 function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start } = ask;
-  const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : startingSide(feet, start, heading);
+  const side: Side = under ? named(feet, under.foot).side : last ? nextSide({ ...ask, last }) : startingSide(feet, start, heading);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
@@ -825,10 +849,9 @@ const PREVIEW_STEPS = 8;
  * moves with. A body on its plan moves nothing; a step planned as if it were, when it is not,
  * lands short of catching it, and the steps after cannot. `hip` and `hipPlan` are as `walkStep`'s.
  */
-function transferStep(
-  { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk,
-): Planned<TransferSwing> {
-  const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
+function transferStep(ask: WalkAsk): Planned<TransferSwing> {
+  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under } = ask;
+  const side: Side = under ? named(feet, under.foot).side : nextSide({ ...ask, last: last ?? "right" });
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
   const b = bearer.middle;
@@ -1115,6 +1138,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     hip: hips,
     bend,
     start: walk ?? [pace[0], pace[1]] as const,
+    lead: s.tuning.lead,
   };
   const underway = step.underway;
   if (underway.phase === "stand") {
