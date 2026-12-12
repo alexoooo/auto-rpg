@@ -160,7 +160,7 @@ interface BalanceState {
  * **What one command works out** for the whole-body solve of its own step, and no later step reads:
  * the step's length, the pose and step pattern asked, the channels driven, the aims and each leg's task.
  */
-interface BalanceWork {
+export interface BalanceWork {
   /** The length of the step the command was given, s: its aims' gains are exact over it (`damping`). */
   dt: number;
   /** The supported root pose requested this step; null uses the walking planner. */
