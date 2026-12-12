@@ -89,3 +89,49 @@ export function drillsBeside(moments, before, after) {
     return [kind, { moments: which.length, ...Object.fromEntries(Object.entries(moved).map(([name, v]) => [name, clustered(moments, v, which)])) }];
   }));
 }
+
+/** Whether `played`, a playing of `moments`, came to each kept step again, at its time: a replay of them, as kept. */
+export const replays = (moments, played) => moments.every((moment, k) => played[k].steps?.some(([kind, lift]) => kind === moment.kind && Math.abs(lift - (moment.lift - moment.time)) < 0.011));
+
+/**
+ * **Where playing `after` of each of \`moments\` first parts from \`exact\`'s** (a playing that came to
+ * every kept step again, with its own steps' lifts), s before the kept step's lift: the lift of the
+ * swing it changed (the last both share before the first that differs), or the save's; null where
+ * the two never part.
+ */
+export function partedAt(moments, exact, after) {
+  return moments.map((moment, k) => {
+    const e = exact[k].lifts, p = after[k].lifts;
+    let i = 0;
+    while (i < e.length && i < p.length && Math.abs(e[i] - p[i]) < 0.006) i++;
+    if (i === e.length && i === p.length) return null;
+    return round(moment.lift - moment.time - (i === 0 ? 0 : e[i - 1]));
+  });
+}
+
+/** A null's lead before the kept step's lift, s (\`Drilled.nudge\`): its save's for one nudged as it loaded, below 0 for one nudged as the step landed. */
+const leadOf = (nudge) => { const at = Array.isArray(nudge) ? nudge[1] : "load"; return at === "load" ? Infinity : at === "landing" ? -Infinity : at === "step" ? 0 : at; };
+
+/**
+ * **Playing \`after\` of \`moments\` set beside \`nulls\` where it parts from \`exact\`** (\`partedAt\`): each
+ * moment beside the null nudged at or before where it parted (the least lead no less than its; one
+ * that never parted, beside the null nudged latest), so a change that sends the play another way
+ * before the fault is read against a play sent another way as early, never credited with the fault
+ * it no longer passes. By the kind each moment was kept before, and all: how many parted at each
+ * null's lead, and the mean change a moment of each value (\`valuesOf\`) and its error over bouts.
+ * Null where \`exact\` or \`after\` kept no lifts, or there is no null.
+ */
+export function besideParted(moments, exact, nulls, after) {
+  if (!nulls.length || !exact[0]?.lifts || !after[0]?.lifts) return null;
+  const leads = nulls.map((one) => leadOf(one.nudge)), parted = partedAt(moments, exact, after);
+  const order = leads.map((_, i) => i).sort((a, b) => leads[a] - leads[b]);
+  const chosen = parted.map((lead) => lead === null ? order[0] : order.find((i) => leads[i] >= lead) ?? order.at(-1));
+  const now = valuesOf([after]), was = nulls.map((one) => valuesOf(one.draws));
+  const moved = Object.fromEntries(Object.keys(now).map((name) => [name, now[name].map((v, k) => v - was[chosen[k]][name][k])]));
+  const named = (i) => String(leads[i] === Infinity ? "load" : leads[i] === -Infinity ? "landing" : leads[i]);
+  return Object.fromEntries(Object.entries(byKind(moments)).map(([kind, group]) => {
+    const which = indicesOf(group), at = {};
+    for (const k of which) at[named(chosen[k])] = (at[named(chosen[k])] ?? 0) + 1;
+    return [kind, { moments: which.length, nulls: at, ...Object.fromEntries(Object.entries(moved).map(([name, v]) => [name, clustered(moments, v, which)])) }];
+  }));
+}

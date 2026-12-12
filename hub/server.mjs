@@ -114,7 +114,7 @@ import { fighterId } from "./fighter.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { STEP_KINDS } from "../src/evaluation/feet.ts";
 import { repository } from "./code.mjs";
-import { drillRead, drillsBeside, LEAD, NUDGE, SECONDS } from "./drills.mjs";
+import { besideParted, drillRead, drillsBeside, LEAD, NUDGE, replays, SECONDS } from "./drills.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -352,12 +352,15 @@ async function drillMoments(asked) {
  * Each set of moments kept (`POST /moments`), or set `set` alone, newest first: what it kept, by the
  * kind of step each moment was kept before; its nulls, each drill of it in draws (`NUDGE`), with
  * what each read; and each other drill of it (`POST /drills`) with what it read (`drillRead`), what
- * moved from its first drill (`moved`) and from each null (`beside`, `drillsBeside`), moment by moment.
+ * moved from its first drill (`moved`) and from each null (`beside`, `drillsBeside`), moment by moment;
+ * and, where the set has a replay of its moments with their steps' lifts (`replays`), from the null
+ * nudged where it parts from that replay (`parted`, `besideParted`): what a change is credited with.
  */
 function setsOf(set = null) {
   const all = facts(), drills = all.filter((e) => e.type === "drilled");
   return all.filter((e) => e.type === "moments" && (set === null || e.set === set)).reverse().map((e) => {
     const all = drills.filter((d) => d.set === e.set), nulls = all.filter((d) => d.draws), mine = all.filter((d) => !d.draws), first = mine[0];
+    const exact = mine.findLast((d) => d.played[0]?.lifts && replays(e.moments, d.played));
     const playingsOf = (d) => d.draws ?? [d.played];
     /** A null's name: its nudge, m/s, and when it was given. */
     const nameOf = (d) => `${(Array.isArray(d.nudge) ? d.nudge : [d.nudge, "load"]).join(" m/s at ")}`;
@@ -366,7 +369,8 @@ function setsOf(set = null) {
       nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read })),
       drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read,
         ...(d === first ? {} : { moved: drillsBeside(e.moments, playingsOf(first), playingsOf(d)) }),
-        ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}) })) };
+        ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}),
+        ...(exact && d !== exact && d.played[0]?.lifts ? { parted: besideParted(e.moments, exact.played, nulls, d.played) } : {}) })) };
   });
 }
 
