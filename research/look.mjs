@@ -2,8 +2,8 @@
  * **A look at a skill's movement** ([the skill recipe](../docs/recipes/skill.md#the-procedure)): a
  * body's skill, as one of its variations, played on its table cell's research trials (its drill's
  * training twin; `--cell` names the table's skill where it is not the skill's own, `punch` for
- * `straight-punch`), how many landed (or reached what the drill asks), went down, and ended where the
- * skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
+ * `straight-punch`; `--trials`, how many of them, spread over them, else its cell's `lookTrials`,
+ * else 32), how many landed (or reached what the drill asks), went down, and ended where the skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
  * strip of frames of a few of them, the first of each way a trial came out among them, drawn from
  * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
@@ -150,7 +150,7 @@ async function main() {
   // A skill that runs a learned actor is looked at alone, its actor off: what its authored part does (the skill recipe's "authored first"); with `--actor`, the same trials with it.
   const learned = hasActor(body, variation) || holdsNetwork(tuning), withActor = args.includes("--actor"), alone = learned && !withActor;
   if (withActor && !learned) throw new Error(`${body}'s ${variation} runs no learned actor${tuning ? " at these settings" : ""}: --actor plays one`);
-  const all = drillTrials(cell, "twin", variation).map((trial) => withVariations(trial, variationsOn)).filter((trial) => offered(trial, valueOf(trial, variationsOn, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
+  const all = drillTrials(cell, "twin", variation).map((trial) => withVariations(trial, variationsOn)).filter((trial) => offered(trial, valueOf(trial, variationsOn, tuning, learned))), count = Math.min(all.length, Number(flag("trials", cell.lookTrials ?? 32)));
   /** At most `most` of `from`, spread evenly over it. */
   const spread = (from, most) => { const length = Math.min(from.length, most); return Array.from({ length }, (_, k) => from[Math.floor(k * from.length / length)]); };
   const trials = spread(all, count);

@@ -59,13 +59,17 @@ export type Reading = {
   readonly byLoadout?: true;
 } & ({ readonly judge: "strike"; readonly hit: HitFigure } | { readonly judge: Exclude<Judge, "strike"> });
 
-/** **A cell**: its body, loadout and skill, what its value is in words (`value`), and its readings. */
+/**
+ * **A cell**: its body, loadout and skill, what its value is in words (`value`), its readings, and
+ * how many of their trials a look at its skill plays, spread over them (`lookTrials`; 32 where none).
+ */
 export type Cell = {
   readonly body: BodyModel;
   readonly loadout: Loadout;
   readonly skill: string;
   readonly value: string;
   readonly readings: readonly Reading[];
+  readonly lookTrials?: number;
 };
 
 /** Whether a hand of `loadout` holds `held`. */
@@ -84,6 +88,7 @@ type Skill = {
   readonly value: string;
   readonly has: (body: BodyModel, loadout: Loadout) => boolean;
   readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[];
+  readonly lookTrials?: number;
 };
 
 /** The bodies with a run to read: the Warrior's Travel drill and the Rogue's Locomotion runs. */
@@ -179,6 +184,8 @@ export const createTableCells = perContext((context: GameContext) => {
       name: "balance",
       has: (body) => body === "man",
       readings: () => [{ drill: "travel", protocol: "swerve", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      // Its falls are near 0.3 a trial: a look's 32 tell a halving at one error, all 128 at three.
+      lookTrials: 128,
       value: `${MOVE}: Warrior, the Travel drill's swerves: faced to his heading, a walk asked 60 degrees to one side of it and `
         + "then the other each half second, at 0.8 m/s, for 14 s, then a stop; calm and gusts, seeds 1 to 32",
     },
@@ -241,6 +248,7 @@ export const createTableCells = perContext((context: GameContext) => {
         skill: skill.name,
         value: skill.value,
         readings: skill.readings(body, loadout),
+        ...(skill.lookTrials === undefined ? {} : { lookTrials: skill.lookTrials }),
       })));
   });
 
