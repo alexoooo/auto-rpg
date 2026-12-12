@@ -8,6 +8,7 @@ import type { Vec3 } from "../core/quantity.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import type { Limb, Row } from "./bearing.ts";
 import { servoAsk, servoSolve, type ServoWork } from "./servo.ts";
+import { DRIVEN_BY, freedomDrives, isServoed, leftBe, servoed, servoOf } from "./drives.ts";
 import { makeWholeBody, solveBody, type WholeBodyAsk, type WholeBodyWork } from "./solve.ts";
 import { type BalanceControl } from "./balance/balance.ts";
 import type { SupportGoal } from "./supported-motor.ts";
@@ -264,6 +265,8 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
   const unmet: MotorUnmet = { pushes: new Uint8Array(freedoms), points: 0 };
   // Each firm freedom's speed at the step's end as the servo asks it (`EffectorGoal.firm`, `FreedomPath.firm`); NaN where none is firm.
   const firm = new Float64Array(freedoms);
+  const drives = freedomDrives(freedoms);
+  const servo = servoOf(drives);
   const state = { pose: options.posture, pushes: NO_PUSHES, points: NO_POINTS, paths: NO_PATHS, standing: null as BalanceGoal | null,
     commanded: commanded.goals, effectors: tracker.state.effectors, reach: tracker.state.reach, balance: balance.state, unmet };
   // Each channel's place by its name, and the first push of each channel this step by the channel's place (-1 for none): read
@@ -300,36 +303,39 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
   const drive = (command: BodyControl, dt: number): void => {
     const { pose, pushes, standing } = state;
     const owned = tracker.step(driver, pose, dt, !!standing?.pose);
-    const path = (i: number): FreedomPath | undefined => state.paths[driver.channels[i]!.name];
     balance.command(driver, standing, dt);
     unmet.pushes.fill(0);
     const pushed = firstPushes(pushes);
-    const work = servoAsk(driver, command.muscles, (i) => {
+    // Who drives each freedom, said once: a push its muscles, the balance's solve the freedoms its legs
+    // drive, its path, its effector's path, or the posture. The balance's solve gives a freedom its
+    // legs drive its own torque, over a push on it.
+    for (let i = 0; i < freedoms; i++) {
       const name = driver.channels[i]!.name;
       const k = pushed[i]!;
-      const push = k < 0 ? undefined : pushes[k];
-      if (!push) return standing && balance.owned[i] ? undefined : path(i)?.angle ?? owned(i)?.[0] ?? pose[name] ?? 0;
-      // The balance's solve gives a freedom its legs drive its own torque, over the push.
-      if (standing && balance.owned[i]) unmet.pushes[i] = 1;
-      command.muscles.velocity[i] = push.speed ?? push.sense * UNREACHABLE;
-      command.muscles.activation[i] = push.level;
-      return undefined;
-    }, seconds, dt, {
-      seconds: (i) => {
-        if (path(i)) return path(i)!.seconds ?? seconds;
-        if (!owned(i)) return standing?.pose?.seconds ?? seconds;
-        const name = driver.channels[i]!.name;
-        return tracker.response(name) ?? seconds;
-      },
-      rate: (i) => path(i)?.rate ?? owned(i)?.[1] ?? 0,
-      acceleration: (i) => path(i)?.acceleration ?? owned(i)?.[2] ?? 0,
-    });
+      const balanced = !!standing && !!balance.owned[i];
+      if (k >= 0) {
+        const push = pushes[k]!;
+        if (balanced) unmet.pushes[i] = 1;
+        command.muscles.velocity[i] = push.speed ?? push.sense * UNREACHABLE;
+        command.muscles.activation[i] = push.level;
+        leftBe(drives, i, DRIVEN_BY.muscles);
+        continue;
+      }
+      if (balanced) {
+        leftBe(drives, i, DRIVEN_BY.solve);
+        continue;
+      }
+      const path = state.paths[name];
+      const tracked = path ? undefined : owned(i);
+      if (path) servoed(drives, i, DRIVEN_BY.path, path.angle, path.rate, path.acceleration, path.seconds ?? NaN, path.firm === true);
+      else if (tracked) {
+        servoed(drives, i, DRIVEN_BY.effector, tracked[0], tracked[1], tracked[2], tracker.response(name) ?? NaN, tracker.firm(i));
+      } else servoed(drives, i, DRIVEN_BY.posture, pose[name] ?? 0, 0, 0, standing?.pose?.seconds ?? NaN, false);
+    }
+    const work = servoAsk(driver, command.muscles, servo.goal, seconds, dt, servo.feed);
     let anyFirm = false;
     for (let i = 0; i < freedoms; i++) {
-      // A path is followed where the balance does not own its freedom (above).
-      const pathed = standing && balance.owned[i] ? undefined : path(i);
-      const firmly = !work.fixed[i] && (pathed ? pathed.firm === true : !path(i) && owned(i) && tracker.firm(i));
-      firm[i] = firmly ? driver.speed(i) + work.accel[i]! * dt : NaN;
+      firm[i] = isServoed(drives, i) && drives.firm[i] ? driver.speed(i) + work.accel[i]! * dt : NaN;
       if (!Number.isNaN(firm[i]!)) anyFirm = true;
     }
     const ask = standing ? balance.ask(driver) : null;

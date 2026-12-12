@@ -173,8 +173,8 @@ export function servoSolve(
  * in rate, so it follows a path rather than lagging it by a time constant.
  */
 interface ServoFeed {
-  /** Optional channel response time, s, for a channel followed at its own (a path's, a support's). */
-  seconds?(channel: number): number;
+  /** Optional channel response time, s, for a channel followed at its own (a path's, a support's); none, the servo's. */
+  seconds?(channel: number): number | undefined;
   rate(channel: number): number;
   acceleration(channel: number): number;
 }

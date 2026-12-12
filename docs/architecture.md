@@ -136,7 +136,10 @@ driven points, a balance goal) into muscle commands.
   A motor is given a step's whole command at once (`MotorControl.step`, `MotorCommand`, which a
   `BodyCommand` extends) and says which goals it carries (`carries`); whoever gives the command
   refuses a goal the motor does not carry. A skill that holds the body with a motor of its own (a
-  way up's regain) steps it the same way.
+  way up's regain) steps it the same way. Each motor says once a step who drives each freedom
+  (`FreedomDrives`, `drives.ts`): a push its muscles, a solve of its own, or the servo toward a
+  path's, an effector's path's or the posture's angle; the servo, its firm freedoms and the paws'
+  support solve read that.
 - **Effector goals** (`EffectorGoal`, `effector-tracker.ts`): named points of an effector follow
   minimum-jerk paths to places in the root's frame, a point's (`PointGoal`) or a line's (`LineGoal`);
   a goal of the path under way (`path`, the same points and time) goes on along it.

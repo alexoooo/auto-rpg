@@ -5,10 +5,11 @@ import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { MotorPart } from "../motor-part.ts";
 import {
   NO_PATHS, NO_PUSHES, UNREACHABLE,
-  type Carrying, type FreedomPath, type MotorBody, type MotorCommand, type MotorOptions, type MotorUnmet,
+  type Carrying, type MotorBody, type MotorCommand, type MotorOptions, type MotorUnmet,
 } from "../motor.ts";
 import { CommandedEffectors, effectorTracker } from "../effector-tracker.ts";
 import { servoAsk, servoSolve } from "../servo.ts";
+import { DRIVEN_BY, freedomDrives, leftBe, servoed, servoOf } from "../drives.ts";
 import { supportedMotor, type SupportedCommand, type SupportGoal } from "../supported-motor.ts";
 import { atan2 } from "../../core/math/real.ts";
 import { angularMomentumToRef, partsOn, turnOfToRef } from "../../core/bodies/read-motion.ts";
@@ -77,11 +78,33 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
     pace: [0, 0] as [number, number],
     shortfall: supported.state.shortfall,
   };
-  /** Channel `i`'s path this step (`FreedomPath`), where one carries it. */
-  const path = (i: number): FreedomPath | undefined => state.paths[channels[i]!.name];
-  const along = (i: number): readonly [number, number, number] | undefined => {
-    const p = path(i);
-    return p ? [p.angle, p.rate, p.acceleration] : undefined;
+  const drives = freedomDrives(channels.length);
+  const servo = servoOf(drives);
+  /**
+   * Who drives each freedom this step, said once: where `pushing`, a push its muscles; its path; its
+   * effector's path (`tracked`); or the posture. A path's time, where it gives none, is its
+   * effector's, as is whether it is driven firm: the paws drive no path firm (`FreedomPath.firm`).
+   */
+  const decide = (
+    tracked: (i: number) => readonly [number, number, number] | undefined, pushing: boolean, muscle: BodyControl["muscles"],
+  ): void => {
+    for (let i = 0; i < channels.length; i++) {
+      const name = channels[i]!.name;
+      const push = pushing ? state.pushes.find((p) => p.channel === name) : undefined;
+      if (push) {
+        muscle.velocity[i] = push.speed ?? push.sense * UNREACHABLE;
+        muscle.activation[i] = push.level;
+        leftBe(drives, i, DRIVEN_BY.muscles);
+        continue;
+      }
+      const path = state.paths[name];
+      const at = path ? undefined : tracked(i);
+      const seconds = tracker.response(name) ?? NaN;
+      const firm = tracker.firm(i);
+      if (path) servoed(drives, i, DRIVEN_BY.path, path.angle, path.rate, path.acceleration, path.seconds ?? seconds, firm);
+      else if (at) servoed(drives, i, DRIVEN_BY.effector, at[0], at[1], at[2], seconds, firm);
+      else servoed(drives, i, DRIVEN_BY.posture, state.pose[name] ?? 0, 0, 0, seconds, firm);
+    }
   };
   const read = (): void => {
     supported.read();
@@ -146,25 +169,13 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
         endpoints: goal.ends,
         posture: state.pose,
       };
-      supported.control(asked, command, dt,
-        (i) => along(i) ?? tracked(i), goal.hold ? PAW_SUPPORT : PAW_TRAVEL,
-        (i) => path(i)?.seconds ?? tracker.response(channels[i]!.name), (i) => tracker.firm(i));
+      decide(tracked, false, command.muscles);
+      supported.control(asked, command, dt, drives, goal.hold ? PAW_SUPPORT : PAW_TRAVEL);
       return;
     }
     const tracked = tracker.step(muscles, state.pose, dt);
-    const work = servoAsk(muscles, command.muscles, (i) => {
-      const name = channels[i]!.name;
-      const push = pushes.find((p) => p.channel === name);
-      if (!push) return path(i)?.angle ?? tracked(i)?.[0] ?? state.pose[name] ?? 0;
-      command.muscles.velocity[i] = push.speed ?? push.sense * UNREACHABLE;
-      command.muscles.activation[i] = push.level;
-      return undefined;
-    }, PAW_SUPPORT.posture, dt, {
-      seconds: (i) => path(i)?.seconds ?? tracker.response(channels[i]!.name) ?? PAW_SUPPORT.posture,
-      rate: (i) => along(i)?.[1] ?? tracked(i)?.[1] ?? 0,
-      acceleration: (i) => along(i)?.[2] ?? tracked(i)?.[2] ?? 0,
-    });
-    servoSolve(muscles, command.muscles, work);
+    decide(tracked, true, command.muscles);
+    servoSolve(muscles, command.muscles, servoAsk(muscles, command.muscles, servo.goal, PAW_SUPPORT.posture, dt, servo.feed));
   };
   read();
   return {

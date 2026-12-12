@@ -12,6 +12,7 @@ import { UNHELD } from "./contact-wrench.ts";
 import { groundContact } from "./support.ts";
 import { massCentreToRef, motionAtToRef, partsOn, pointOfToRef } from "../core/bodies/read-motion.ts";
 import { servoAsk, servoSolve } from "./servo.ts";
+import { servoOf, type FreedomDrives } from "./drives.ts";
 import { approachToRef, damping, turnToRef } from "./approach.ts";
 import { channelName } from "../core/bodies/muscle/driver.ts";
 
@@ -272,10 +273,8 @@ export function supportedMotor(
     command: SupportedCommand,
     control: BodyControl,
     dt: number,
-    tracked: (channel: number) => readonly [number, number, number] | undefined = () => undefined,
+    drives: FreedomDrives,
     timing: Pick<Response, "centre" | "endpoint" | "turn" | "posture"> = response,
-    trackingSeconds?: (channel: number) => number | undefined,
-    firm?: (channel: number) => boolean,
   ) {
     if (command.endpoints.length !== limbs.length) throw new Error("support goal count differs from anatomy");
     const endpoint = damping(1 / timing.endpoint, dt);
@@ -299,12 +298,8 @@ export function supportedMotor(
         task.angular.copyFrom(scratch.angular).scaleInPlace(-endpoint.rate);
       }
     });
-    const angle = (i: number) => tracked(i)?.[0] ?? command.posture[muscles.channels[i]!.name] ?? 0;
-    const work = servoAsk(muscles, control.muscles, angle, timing.posture, dt, {
-      rate: i => tracked(i)?.[1] ?? 0,
-      acceleration: i => tracked(i)?.[2] ?? 0,
-      seconds: i => trackingSeconds?.(i) ?? timing.posture,
-    });
+    const servo = servoOf(drives);
+    const work = servoAsk(muscles, control.muscles, servo.goal, timing.posture, dt, servo.feed);
     definitions.forEach((d, i) => { for (let k = 0; k < d.channels.length; k++) toward[i]![k] = work.accel[d.channels[k]!]!; });
     carryRoot(bearing, muscles, work, state.aim, response.lever);
     limbMotion(bearing, work, scratch.moved);
@@ -325,7 +320,7 @@ export function supportedMotor(
     // Each firm freedom's speed at the step's end as the servo asks it (`EffectorGoal.firm`); NaN where none is firm.
     let anyFirm = false;
     for (let i = 0; i < scratch.firm.length; i++) {
-      scratch.firm[i] = firm && !work.fixed[i] && !scratch.moved[i] && firm(i) ? muscles.speed(i) + work.accel[i]! * dt : NaN;
+      scratch.firm[i] = !work.fixed[i] && !scratch.moved[i] && drives.firm[i] ? muscles.speed(i) + work.accel[i]! * dt : NaN;
       if (!Number.isNaN(scratch.firm[i]!)) anyFirm = true;
     }
     servoSolve(muscles, control.muscles, work, motion.acceleration, scratch.moved);
