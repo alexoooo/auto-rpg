@@ -123,8 +123,13 @@ export function watchLapses(duel) {
     if (now - from >= STRETCH) one.backs.push([round(from), round(now), behind * 2 > now - from, doing]);
     one.back = null;
   };
+  /** Whether a blow or a clash has met `one` within `BEFORE` of `now`. */
+  const struck = (one, now) => {
+    for (let k = duel.blows.length - 1; k >= 0 && duel.blows[k].time >= now - BEFORE; k--) if (duel.blows[k].sides.some((s) => s.fighter === one.me.id)) return true;
+    return false;
+  };
   /** What `one`'s feet show this step (`FeetSeen`, `src/evaluation/feet.ts`), null for a body with no balance. */
-  const feetSeen = (one, seen) => seen.balance ? { body: one.me.built, balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing } : null;
+  const feetSeen = (one, seen, now) => seen.balance ? { body: one.me.built, balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing, struck: struck(one, now) } : null;
   return {
     take() {
       const now = duel.clock, blows = duel.blows, dt = now - last;
@@ -161,7 +166,7 @@ export function watchLapses(duel) {
           one.doing = doing;
         }
         else one.striking = false;
-        one.feet.take(now, feetSeen(one, seen[k]));
+        one.feet.take(now, feetSeen(one, seen[k], now));
         one.down = down;
         if (seen[1 - k].down) { const did = down ? "down" : one.me.minded?.report?.engagement?.kind ?? "none"; one.beside[did] = (one.beside[did] ?? 0) + dt; }
       }

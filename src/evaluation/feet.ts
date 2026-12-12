@@ -64,11 +64,15 @@ const HELD = 0.5;
 
 /**
  * A landing that slid: when, which foot, how far it slid, m, how long the ground bore it, s, balance's
- * step's phase, how far from its step's aim, m, and what was being done.
+ * step's phase, how far from its step's aim, m, what was being done, the lift of the swing that
+ * landed it, and of one of balance's own swings of that foot whose middle came while the ground still
+ * bore it, a swing dragged ([middle, lowest], cm), whether a blow or a clash met the body from
+ * `FeetSeen.struck`'s while before it landed until it lifted, and the pace asked as it landed, m/s.
  */
 export type Slid = readonly [
   time: number, foot: string, slid: number, seconds: number, phase: string, aim: number | null, doing: string | null,
-  swing: readonly [middle: number, lowest: number] | null,
+  swing: readonly [middle: number, lowest: number] | null, dragged: readonly [middle: number, lowest: number] | null,
+  struck: boolean, pace: number,
 ];
 /**
  * A swing of balance's own steps: when it began, which foot, at its middle its sole's middle's lift and
@@ -83,9 +87,11 @@ export type Lift = readonly [time: number, foot: string, middle: number, lowest:
 export type Start = readonly [time: number, asked: number, seconds: number | null, steps: number, lifted: number | null];
 /**
  * A stop: when, the pace it was going, m/s, the seconds to standing (null, never stood), the landings
- * and the distance, m, to then, and the most its pelvis turned off the heading asked, deg.
+ * and the distance, m, to then, the most its pelvis turned off the heading asked, deg, and the most the
+ * heading asked turned from the one asked as it began, deg.
  */
-export type Stop = readonly [time: number, speed: number, seconds: number | null, steps: number, distance: number, twist: number];
+export type Stop = readonly [time: number, speed: number, seconds: number | null, steps: number, distance: number, twist: number,
+  turned: number];
 
 /** **Where a body's feet went**, as `FeetReader.read` gives it. */
 export interface FeetRead {
@@ -102,7 +108,8 @@ export interface FeetRead {
 
 /**
  * What one step shows the reader: the body, balance's reading, the root's turn, the balance goal its motor
- * carries, whether it is down, and what is being done.
+ * carries, whether it is down, what is being done, and whether a blow or a clash has met the body
+ * lately (a bout's `BEFORE`, `hub/lapses.mjs`; a drill, none).
  */
 export interface FeetSeen {
   readonly body: ReadBody;
@@ -111,6 +118,7 @@ export interface FeetSeen {
   readonly goal: BalanceGoal | null;
   readonly down: boolean;
   readonly doing: string | null;
+  readonly struck?: boolean;
 }
 
 interface Touch {
@@ -125,6 +133,10 @@ interface Touch {
   readonly doing: string | null;
   /** The swing of balance's own steps under way as it touched, that foot's. */
   readonly swing: Swing | null;
+  /** A swing of that foot whose middle came while the touch lasted. */
+  dragged: Swing | null;
+  struck: boolean;
+  readonly pace: number;
 }
 
 interface Foot {
@@ -163,12 +175,19 @@ interface Stopping {
   readonly x: number;
   readonly z: number;
   twist: number;
+  readonly heading: number | null;
+  turned: number;
   still: number | null;
 }
 
 const round = (x: number) => Math.round(x * 100) / 100;
 const fine = (x: number) => Math.round(x * 1000) / 1000;
 const cm = (m: number) => Math.round(m * 1000) / 10;
+/** `swing`'s lift at its middle, or as it ended short of it, cm. */
+const liftOf = (swing: Swing | null) => {
+  const lift = swing ? swing.at ?? swing.last : null;
+  return lift ? [cm(lift[0]), cm(lift[1])] as const : null;
+};
 /** `a` less `b`, rad, within a half turn. */
 const off = (a: number, b: number) => atan2(sin(a - b), cos(a - b));
 
@@ -235,7 +254,8 @@ export class FeetReader {
 
   /** Each foot as the ground bears it: each touch counted, how far it slid read while it lasts (`hub/lapses.mjs`'s rule). */
   private touches(now: number, seen: FeetSeen): void {
-    const { balance, doing } = seen;
+    const { balance, doing, goal } = seen;
+    const struck = seen.struck === true;
     const { ends, phase, own } = balance;
     for (const [name, end] of Object.entries(ends)) {
       let foot = this.feet.get(name);
@@ -247,6 +267,7 @@ export class FeetReader {
       if (end.touching) {
         foot.ground = [end.middle.y, this.lowest(seen.body, name)];
         if (foot.touch) {
+          foot.touch.struck ||= struck;
           foot.touch.slid = Math.max(foot.touch.slid, hypot(x - foot.touch.x, z - foot.touch.z));
           foot.touch.on = now;
         } else if (!foot.was) {
@@ -254,7 +275,9 @@ export class FeetReader {
           const aim = own?.foot === name ? round(hypot(x - own.to[0], z - own.to[1])) : null;
           if (aim !== null) this.aims.push(aim);
           const swing = this.swing?.foot === name ? this.swing : null;
-          foot.touch = { name, from: now, on: now, x, z, slid: 0, phase, doing, aim, swing };
+          const asked = askedOf(goal);
+          const pace = asked ? round(hypot(asked[0], asked[1])) : 0;
+          foot.touch = { name, from: now, on: now, x, z, slid: 0, phase, doing, aim, swing, dragged: null, struck, pace };
         }
       } else if (foot.touch && now - foot.touch.on >= GAP) this.lift(foot);
       foot.was = end.touching || !!foot.touch;
@@ -265,10 +288,10 @@ export class FeetReader {
   private lift(foot: Foot): void {
     const touch = foot.touch!;
     if (touch.slid > SLID) {
-      const lift = touch.swing ? touch.swing.at ?? touch.swing.last : null;
-      const swing = lift ? [cm(lift[0]), cm(lift[1])] as const : null;
       const seconds = round(touch.on - touch.from);
-      this.slid.push([round(touch.from), touch.name, fine(touch.slid), seconds, touch.phase, touch.aim, touch.doing, swing]);
+      const { phase, aim, doing, struck, pace } = touch;
+      const lifts = [liftOf(touch.swing), liftOf(touch.dragged)] as const;
+      this.slid.push([round(touch.from), touch.name, fine(touch.slid), seconds, phase, aim, doing, ...lifts, struck, pace]);
     }
     foot.touch = null;
   }
@@ -291,7 +314,11 @@ export class FeetReader {
     const swing = this.swing;
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
     swing.highest = Math.max(swing.highest, swing.last[1]);
-    if (swing.at === null && now >= swing.middle) swing.at = swing.last;
+    if (swing.at === null && now >= swing.middle) {
+      swing.at = swing.last;
+      const touch = this.feet.get(swing.foot)?.touch;
+      if (touch) touch.dragged = swing;
+    }
   }
 
   /** The height of the lowest of `body`'s foot `name`'s sole's corners now, m: its feet read as balance reads them, once. */
@@ -316,7 +343,8 @@ export class FeetReader {
       this.starting = { from: now, landings: this.landed, pace: 0, lifted: null };
     }
     if (!asked && this.asked && speed >= MOVING && !this.stopping) {
-      this.stopping = { from: now, speed, landings: this.landed, x: centre.x, z: centre.z, twist: 0, still: null };
+      const heading = goal?.heading ?? null;
+      this.stopping = { from: now, speed, landings: this.landed, x: centre.x, z: centre.z, twist: 0, heading, turned: 0, still: null };
     }
     this.asked = asked;
     if (this.starting) {
@@ -337,6 +365,7 @@ export class FeetReader {
       return;
     }
     if (goal) stopping.twist = Math.max(stopping.twist, Math.abs(off(balance.facing, goal.heading)));
+    if (goal && stopping.heading !== null) stopping.turned = Math.max(stopping.turned, Math.abs(off(goal.heading, stopping.heading)));
     if (speed >= STILL) stopping.still = null;
     else if (stopping.still === null) stopping.still = now;
     if (stopping.still !== null && now - stopping.still >= HELD) this.stopped(stopping.still, centre);
@@ -350,10 +379,10 @@ export class FeetReader {
   }
 
   private stopped(still: number | null, centre: { readonly x: number; readonly z: number } | null = null): void {
-    const { from, speed, landings, x, z, twist } = this.stopping!;
+    const { from, speed, landings, x, z, twist, turned } = this.stopping!;
     const distance = centre ? hypot(centre.x - x, centre.z - z) : 0;
     this.stops.push([round(from), round(speed), still === null ? null : round(still - from), this.landed - landings, round(distance),
-      round(twist * 180 / PI)]);
+      round(twist * 180 / PI), round(turned * 180 / PI)]);
     this.stopping = null;
   }
 
@@ -385,7 +414,8 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * (`FEET`), null where the play read none: its landings and stubs, the mean distance from its
  * step's aim, m, its swings' mean lift at their middle, the sole's lowest corner's (`lift`) and least
  * (`least`) and its middle's (`middle`), cm, the lifts at the middle (`[middle, lowest]`) of the
- * swings each stub touched in (`stubbed`), its starts' mean seconds and landings to the pace asked,
+ * swings each stub touched in (`stubbed`), how many stubs the ground bore through a swing's middle
+ * (`dragged`), its starts' mean seconds and landings to the pace asked,
  * how many never reached it and the mean seconds on both feet before a foot first lifted
  * (`firstLift`), each start's pace asked, seconds, landings and first lift (`starting`), its stops' mean landings and distance
  * to standing and how many never stood, the most a stop turned off its heading, deg, and the
@@ -403,6 +433,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
     landings, stubs: stubs.length, aim: r(meanOf(read.aims)),
     lift: r(meanOf(lowests), 10), least: lowests.length ? Math.min(...lowests) : null, middle: r(meanOf(middles), 10),
     stubbed: stubs.map(([, , , , , , , swing]) => swing),
+    dragged: stubs.filter(([, , , , , , , , dragged]) => dragged).length,
     start: r(meanOf(reached.map(([, , seconds]) => seconds!))), startSteps: r(meanOf(reached.map(([, , , steps]) => steps))),
     unreached: read.starts.length - reached.length,
     firstLift: r(meanOf(read.starts.flatMap(([, , , , lifted]) => lifted === null ? [] : [lifted]))),
@@ -422,6 +453,7 @@ export interface FeetBrief {
   readonly least: number | null;
   readonly middle: number | null;
   readonly stubbed: readonly (readonly [number, number] | null)[];
+  readonly dragged: number;
   readonly start: number | null;
   readonly startSteps: number | null;
   readonly unreached: number;

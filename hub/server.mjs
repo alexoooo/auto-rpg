@@ -286,14 +286,18 @@ async function readLapses(asked, configurations) {
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }
 
-/** Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again. */
+/**
+ * Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again.
+ * Against itself, a gap played from both sides is one bout seen from each of its two bodies, so it is read from the left alone: its two
+ * sides (`mine`, `theirs`) each a body of every bout, and each error over bouts, not over a bout counted twice.
+ */
 function lapsesOf(id) {
   const { fighters } = pool(facts()), newest = new Map();
   for (const e of facts()) if ((e.type === "lapses" || e.type === "tried") && e.fighter === id) for (const b of e.bouts ?? []) {
     if (b.lapses && !(newest.get(b.opponent)?.at >= e.at)) newest.set(b.opponent, e);
   }
   return Object.fromEntries([...newest].map(([opponent, e]) => {
-    const played = e.bouts.filter((b) => b.opponent === opponent && b.lapses), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
+    const played = e.bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left)), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
     return [opponent, { at: e.at, commit: e.commit, read: lapsesRead(played),
       bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];
   }));
