@@ -23,8 +23,10 @@ import { FEET, type FeetMeasure } from "../../evaluation/feet.ts";
  *
  * A task opened to be judged on its feet (`SkillTask.feet`, `feet` here: the readings it names and how
  * each moved, `FeetSaid`) is judged on them first, and on its fights no less: `worse` where its fights
- * read worse, or its falls or one of its readings moved the worse way, by more than twice their error;
- * `better` where none did and one of its readings moved the better way so; else `same`.
+ * read worse by more than twice their error, or its falls or one of its readings moved the worse way
+ * past their error times `beyondOf` the readings judged; `better` where none did and one of its
+ * readings moved the better way so; else `same`. So a change that does nothing is called either
+ * no more often over all its readings than one reading is at twice its error.
  *
  * Its cell's counts say nothing of it: a strike's drill told none of its changes the way its
  * fights then did. A look that plays nothing has no fights to be read in, so of it only whether
@@ -35,7 +37,9 @@ export function judge(before: Count, after: Count, on: JudgedOn = {}): "better" 
   const { against = null, first = null, feet = null } = on;
   if (feet) {
     const fought = against && Math.abs(against.mean) > 2 * against.se ? Math.sign(against.mean) : 0;
-    const named = feet.said.filter((one) => one.name === "falls" || feet.on.includes(one.name)).map(feetTold);
+    const judged = feet.said.filter((one) => one.name === "falls" || feet.on.includes(one.name));
+    const beyond = beyondOf(new Set(["falls", ...feet.on]).size);
+    const named = judged.map((one) => feetTold(one, beyond));
     if (fought < 0 || named.includes(-1)) return "worse";
     return named.includes(1) ? "better" : "same";
   }
@@ -58,12 +62,37 @@ interface JudgedOn {
 
 /**
  * Which way a reading of the feet told a change went: better (1), worse (-1) or neither (0), past
- * twice its error, by which way it is better (`FEET`).
+ * `beyond` times its error (twice it, read alone), by which way it is better (`FEET`).
  */
-export const feetTold = (said: FeetSaid): -1 | 0 | 1 => {
-  const way = told({ level: said.name, moved: said.moved, se: said.se });
-  return (FEET[said.name] === "lower" ? -way : way) as -1 | 0 | 1;
+export const feetTold = (said: FeetSaid, beyond = 2): -1 | 0 | 1 => {
+  const way = Math.abs(said.moved) > beyond * said.se ? Math.sign(said.moved) : 0;
+  return (FEET[said.name] === "lower" ? -way : way || 0) as -1 | 0 | 1;
 };
+
+/** The share of a normal reading's tails past `z` of its error, both ways (Abramowitz and Stegun 7.1.26, to 1.5e-7). */
+function tails(z: number): number {
+  const x = z / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  return poly * Math.exp(-x * x);
+}
+
+/**
+ * **How many of its errors each of `k` readings judged together must move** for the `k` to call a
+ * change that does nothing either way no more often than one reading at twice its error does
+ * (Šidák): 2 for one, 2.53 for four, 2.76 for eight.
+ */
+export function beyondOf(k: number): number {
+  const share = 1 - (1 - tails(2)) ** (1 / Math.max(1, k));
+  let low = 2;
+  let high = 8;
+  for (let step = 0; step < 60; step++) {
+    const z = (low + high) / 2;
+    if (tails(z) > share) low = z;
+    else high = z;
+  }
+  return Math.round(high * 1000) / 1000;
+}
 
 /** Which way a reading tells a change went: up (1) or down (-1) where it moved past twice its error, else neither (0). */
 export const told = (said: Said): -1 | 0 | 1 => Math.abs(said.moved) > 2 * said.se ? (said.moved > 0 ? 1 : -1) : 0;

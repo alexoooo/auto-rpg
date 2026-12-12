@@ -87,7 +87,7 @@ import { hostname } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { CELL } from "../src/app/hub/facts.ts";
 import { barRefusal, strongest } from "../src/app/hub/ratings.ts";
-import { accompaniedNow, DEAREST, feetTold, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
+import { accompaniedNow, beyondOf, DEAREST, feetTold, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
 import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
 import { FEET } from "../src/evaluation/feet.ts";
@@ -126,8 +126,11 @@ const byTrial = (drill) => !drill?.length ? "" : `; trial by trial against its b
 const shortOf = (m) => m.short ? `; short of ${Object.entries(m.short).map(([gate, n]) => `${gate} ${n}`).join(", ")}` : "";
 /** Where a look's feet went over its trials (`feet`, `feetOver`), each reading read, in words. */
 const feetOf = (m) => m.feet && Object.values(m.feet).some(Boolean) ? `; feet ${Object.entries(m.feet).filter(([, x]) => x).map(([name, x]) => `${name} ${x.mean}`).join(", ")}` : "";
-/** How a change's feet moved from its baseline's, trial by trial (`feetSaid`), in words, each that told it with which way. */
-const byFeet = (footing) => !footing?.length ? "" : `; its feet against its baseline's, ${footing.map((one) => `${one.name} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${feetTold(one) ? feetTold(one) > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
+/** How a change's feet moved from its baseline's, trial by trial (`feetSaid`), in words, each that told it past `beyond` times its error with which way (`beyondOf` the readings task `task` is judged on). */
+const byFeet = (footing, task) => {
+  const beyond = beyondOf(task.feet ? new Set(["falls", ...task.feet]).size : 1), way = (one) => feetTold(one, beyond);
+  return !footing?.length ? "" : `; its feet against its baseline's, past ${beyond} times its error, ${footing.map((one) => `${one.name} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${way(one) ? way(one) > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
+};
 /** A look's counts in words. */
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${shortOf(m)}${feetOf(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
 
@@ -585,7 +588,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
       const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null), footing = failed ? [] : feetSaid(id, code, s.baseline);
       record({ type: "probed", at: now(), by, task: id, code, ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${probeDir(id, code)}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${probeDir(id, code)}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) });
-      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + byFeet(footing) + inMoments(played)}`);
+      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + byFeet(footing, s.task) + inMoments(played)}`);
     });
   }
 
@@ -681,7 +684,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
     // A task opened to be judged on its feet (`SkillTask.feet`) is judged on them and its fights both.
     const feetOn = (said) => s.task.feet ? { on: s.task.feet, said } : null;
-    const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}${byFeet(footing)}`, did = judge(s.baseline, fact, { against, first: drill.find((one) => one.level === FIRST_RUNS) ?? null, feet: feetOn(footing) });
+    const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}${byFeet(footing, s.task)}`, did = judge(s.baseline, fact, { against, first: drill.find((one) => one.level === FIRST_RUNS) ?? null, feet: feetOn(footing) });
     const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, { against: pairedWith(best), feet: feetOn(feetSaid(id, code, best)) });
     record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
     // A search's best written is the settings already looked at: what was said of them is its look's verdict.

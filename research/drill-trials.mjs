@@ -65,7 +65,7 @@ const actorView = (built) => actorBody(built)?.commanded?.view ?? null;
 /** What the actor's feet show this step (`FeetSeen`, `src/evaluation/feet.ts`), null where it has no balance. */
 const feetSeen = (built) => {
   const body = actorBody(built), view = body?.commanded?.view;
-  return view?.balance ? { balance: view.balance, rotation: view.root.rotation, goal: standingOf(body.state), down: view.down, doing: null } : null;
+  return view?.balance ? { body: actorOf(built), balance: view.balance, rotation: view.root.rotation, goal: standingOf(body.state), down: view.down, doing: null } : null;
 };
 
 /** The rates a confirmation plays the cell's cases at, Hz: the game's and a finer one, the worse counting. */

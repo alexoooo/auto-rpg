@@ -257,13 +257,18 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Where the feet go, in drills and bouts alike** (`FeetReader`, `src/evaluation/feet.ts`): each
   look's trials and each bout's lapses read the same landings and stubs (`STUB`), how far from its
   step's aim each of balance's own steps landed, each swing's lift at its middle, each start from a
-  stand (the seconds and landings to the pace asked) and each stop (the landings, distance and twist
-  off its heading to standing), and the seconds gone backward while asked forward. A look keeps
+  stand (the seconds and landings to the pace asked; one whose walk is withdrawn first is none) and
+  each stop (the landings, distance and twist off its heading to standing), and the seconds gone
+  backward while asked forward. A swing's lift is its sole's lowest corner's over the ground, the
+  height that drags, beside its middle's, the height a step asks: a foot pitched heel down drags its
+  heel with its middle centimetres up. A look keeps
   them by trial and over its trials (`feet` in `look.json`); a change's are set beside its
   baseline's trial by trial (the fact's `footing`). A task opened with `feet: [<reading>, ...]`
-  (`SkillTask.feet`) is judged on them and its fights both (`judge`): worse where its fights, its
-  falls or a reading named moved the worse way by more than twice their error, better where none
-  did and a reading named moved the better way so. Its cell, the drill it is judged on, is any of
+  (`SkillTask.feet`) is judged on them and its fights both (`judge`): worse where its fights read
+  worse by twice their error, or its falls or a reading named moved the worse way past their error
+  times the bar for that many readings (`beyondOf`, Šidák: 2 for one, 2.53 for four), so a change
+  that does nothing is called no more often than one reading is at twice its error; better where
+  none did and a reading named moved the better way so. Its cell, the drill it is judged on, is any of
   the table's.
 - **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub/facts.ts`;
   `POST /tasks/<id>/trade { by: "owner", cost, note }`). Its fight gate asks only that it fight no

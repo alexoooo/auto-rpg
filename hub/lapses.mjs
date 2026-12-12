@@ -68,7 +68,7 @@ import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
-import { feetBrief, feetOver, FeetReader, STUB, standingOf } from "../src/evaluation/feet.ts";
+import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB, standingOf } from "../src/evaluation/feet.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
@@ -76,8 +76,6 @@ export const BEFORE = 1;
 export const LATELY = 2;
 /** How long a body is up before it has risen, s: down again sooner, it lies on in the spell it was in. */
 export const UP = 1.5;
-/** Travel is read over this long, s; a body going faster than `MOVING`, m/s, is travelling; within `CONE`, rad, of its facing it goes forward, within it of straight back, backward. */
-export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
 /** The share of a foe's full life a strike took past which it drove: more than a touch or a graze takes. */
 export const DROVE = 0.05;
 /** The shortest stretch of going backward kept as one, s. */
@@ -126,7 +124,7 @@ export function watchLapses(duel) {
     one.back = null;
   };
   /** What `one`'s feet show this step (`FeetSeen`, `src/evaluation/feet.ts`), null for a body with no balance. */
-  const feetSeen = (one, seen) => seen.balance ? { balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing } : null;
+  const feetSeen = (one, seen) => seen.balance ? { body: one.me.built, balance: seen.balance, rotation: seen.rotation, goal: standingOf(one.me.body.state), down: seen.down, doing: one.doing } : null;
   return {
     take() {
       const now = duel.clock, blows = duel.blows, dt = now - last;
