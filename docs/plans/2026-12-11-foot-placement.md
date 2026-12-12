@@ -71,55 +71,25 @@ In his bouts (`e73f8c6ea`, the same 110) it trades stubs for falls, so step 2 is
 | Swings that stay on the ground | 654 of 14,713 | 342 of 14,198 |
 
 The other side of each bout reads the same way (stubs 1.11 to 0.67, those falls 0.091 to 0.264).
-The falls come where the floor lengthened a 0.2 s swing: the stride's pace, crouch, transfer and
-handover were set for 0.2 s. The run's stride differs from balance's own in three settings at
-once (swing 0.2 s against 0.3, transfer 0.04 s against 0.08, crouch 0.15 m against 0.1), so which
-of them keeps the foot down is not read; the next reading is the path the swing asks against the
-path the foot takes, with the knee as the swing begins. A change the hub keeps on the drill is
-read in these bouts before the next builds on it: the drill stands in for them on stubs, not on
-falls.
+What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run drill):
 
-The old balance in the man's walk drill, 32 trials (the look `fad505708264`):
+- **The foot does not follow its path.** At mid-swing the path asked the sole's lowest corner
+  5.3 cm up in the swings that stayed down and 5.0 in those that rose; it reached 0.4 against 4.5.
+  The path is neither late nor low, and the body does not sink.
+- **A straight knee at the lift goes with it and does not make it.** The swings that stayed down
+  began on a knee of 23° against 39°. Holding the foot down until the knee bent (`9f1c7be3d`) felled
+  23 of 32, and bending it sooner (`ef2c78bd0`) read 2.28 stubs a trial; both are reverted.
+- **The floor's falls come as the walk asked jumps**, 0.70 m/s in the half second before against
+  0.31 for all swings, on a long catching step: a 0.3 s step follows a jump less well than a
+  0.2 s one. The old balance's falls look the same.
+- **A catch's quick swing is not under the floor** (`BALANCE_RECOVERY.fast`, 0.2 s): of the 262
+  swings left at 0.2 s on `balance/feet`, 68 stay down.
 
-| Reading | Old balance |
-| --- | --- |
-| Stubs, falls | 1 trial of 32 each |
-| A swing's lift at the sole's lowest corner, cm | 4.81 ± 0.50; a trial's least 3.18 ± 0.27 |
-| A start from a stand | 0.83 ± 0.11 s over 1.2 landings, 0.335 ± 0.008 s on both feet before the first lift |
-| A stop | 3.2 ± 0.3 landings over 0.61 m |
-| The twist at a stop | 17.8 ± 4.5° |
-
-- **A swing's lift is read at the sole's lowest corner.** At the drill's one stub the sole's middle
-  read 2.8 cm and its lowest corner 0.4: a foot pitched down drags with its middle up.
-- **The drill does not show the bouts' fault.** Its one stub is a step catching a shove.
-- **Its look does not pass**: a crouch, a shuffle at 0.5 m/s with the feet together, a stop that
-  keeps stepping, a turn on the spot that falls. Its steps come every 0.366 s against a person's
-  0.45 to 0.85.
-
-The old balance in bouts: the Warrior as the game holds him against himself, 110 bouts, their feet
-recorded and nothing rated (`POST /lapses`, `f4e86701e`):
-
-- **He stubs 1.26 ± 0.12 times a bout** on one side and 1.11 ± 0.12 on the other, and falls with
-  nothing touching 0.118 ± 0.036 times.
-- **Five stubs in six are a dragged swing**: a swing of balance's own that reached its middle with
-  the ground still bearing its foot, the sole's lowest corner 0.4 cm up (218 of 261). One swing in
-  twenty is such (654 of 14,713): asked 5 cm, it reaches 0.8 at its highest and does not end
-  early.
-- **A swing's time decides it.** Asked in under 0.25 s, 9.8 % stay on the ground; asked in 0.29
-  to 0.35 s, 1.7 %, in every activity. Seven in ten of the grounded swings are 0.2 s ones, a
-  stride's or a catch's. They began unloaded (0.27 of the ground's force on the swinging foot
-  against 0.32), and the hip can swing the leg in that time; the foot does not rise. Which part
-  of the swing fails is not read.
-- **A blow or a clash does not tell the stubs apart**: one came in the second before 64 % of them
-  and 79 % of lesser slides.
-- **They come in short walks toward the foe and in holds**, on balance's own steps (81 %), at
-  walking paces: the Mind's travel to a strike, asked again five times a second, has the most, a
-  hold next. No drill of his shows one but a shove's catch.
-- **His bouts ask no start above 1.0 m/s**, nine in ten of them 0.3 m/s or less and most
-  mid-stride. From a stand the drill reads 0.9 m/s in 1.2 s over two landings and 1.39 m/s in
-  1.4 s over three, the first 0.31 to 0.39 s on both feet.
-- **His stops in bouts take 2.4 landings over 0.25 m and twist 45°** (97 stops), 41° where the
-  heading asked moved under 10°.
+Not read yet: whether the solve asked the foot to rise, whether the ground still bore it, whether
+the leg was at its strength, and the run's stride's crouch (0.15 m against 0.1). When the old
+balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
+`balance/feet` swings it in 0.3. A change the hub keeps on the drill is read in these bouts before
+the next builds on it: the drill stands in for them on stubs, not on falls.
 
 ## Steps
 
