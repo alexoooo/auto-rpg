@@ -113,7 +113,12 @@ export type Slid = readonly [
  * began went to the swinging foot's side of the facing, m/s (to the other side, below 0); and as it
  * began, how far the capture point lay from the other sole's middle to the swinging foot's side of
  * the facing and ahead along it, and how far the swinging sole's middle lay to its side, m (`aboutBearer`):
- * past both feet's spread on either side, whichever foot swings.
+ * past both feet's spread on either side, whichever foot swings; and where the step was last aimed
+ * and where its sole was as it ended, across from that sole to that side, and the capture point
+ * then across from the sole set down toward the other foot, m (`landedOf`; below 0, outside it);
+ * and where the pendulum alone puts the capture point at the step's planned landing, across from the
+ * other sole's middle, the pressure held at that sole's edge toward the swinging foot (`foreseen`):
+ * whether a step that left the capture point outside its sole was aimed short or moved under.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -123,7 +128,8 @@ export type Lift = readonly [
   bore: number, boreMost: number, hipPull: number | null, kneePull: number | null,
   bearing: number | null, askUp: number, kneeCeiling: number | null,
   hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
-  across: number, ahead: number, span: number,
+  across: number, ahead: number, span: number, aimed: number, landed: number, captured: number | null,
+  foreseen: number,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -236,6 +242,15 @@ interface Swing {
   readonly aside: number;
   /** As it began, the capture point across and ahead of the other sole's middle, and the swinging sole across, m (`aboutBearer`). */
   readonly about: readonly [across: number, ahead: number, span: number];
+  /**
+   * As it began, the other sole's middle and the swinging foot's side across the facing (`across`);
+   * and, each step since, where its step was aimed and where its sole was, world (x, z).
+   */
+  readonly bearer: readonly [x: number, z: number, side: number, facing: number];
+  aimed: readonly [number, number];
+  sole: readonly [number, number];
+  /** Where the pendulum alone puts the capture point at its planned landing, across from the other sole's middle, m (`foreseen`). */
+  readonly foreseen: number;
 }
 
 interface Starting {
@@ -298,6 +313,31 @@ function aboutBearer({ ends, centre, velocity, support, facing }: BalanceReading
   const z = centre.z + velocity.z * time - other.z;
   const across = (dx: number, dz: number): number => round(side * (dx * cos(facing) - dz * sin(facing)));
   return [across(x, z), round(x * sin(facing) + z * cos(facing)), across(swing.x - other.x, swing.z - other.z)];
+}
+
+/**
+ * Where `swing`'s step was last aimed and where its sole last was, across from the other sole's
+ * middle as it began to the swinging foot's side of the facing then, m; and, read as it ended
+ * (`balance`, none where it ended in a fall or the play's end), the capture point across from the
+ * sole it set down toward the other foot, m (`aboutBearer` of the other foot): below 0, outside it.
+ */
+function landedOf(
+  swing: Swing, balance: BalanceReading | null,
+): [aimed: number, landed: number, captured: number | null, foreseen: number] {
+  const [bx, bz, side, facing] = swing.bearer;
+  const across = ([x, z]: readonly [number, number]): number => round(side * ((x - bx) * cos(facing) - (z - bz) * sin(facing)));
+  const other = balance && Object.keys(balance.ends).find((name) => name !== swing.foot);
+  return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen];
+}
+
+/**
+ * Where the capture point `across` (m, from the bearing sole's middle) comes to after `seconds` of
+ * the pendulum about that sole's edge `edge` across, the centre `height` over the soles: its offset
+ * from the edge grows by e^(rate × seconds), the pendulum's rate √(g / height).
+ */
+function foreseen(across: number, edge: number, height: number, seconds: number): number {
+  const rate = Math.sqrt(STANDARD_GRAVITY.value / Math.max(height, 1e-3));
+  return round(edge + (across - edge) * Math.exp(rate * seconds));
 }
 
 /** The walk `goal` asks, world (x, z), m/s, or null where it asks none: no goal, a posed one, a halt, or one slower than `ASKS`. */
@@ -433,7 +473,7 @@ export class FeetReader {
     this.prior = { phase, up: Object.fromEntries(Object.entries(ends).map(([name, end]) => [name, end.asked.force.y])) };
     const swinging = phase === "swing" && own ? own : null;
     if (this.swing && this.swing.foot !== swinging?.foot) {
-      this.swung(this.swing);
+      this.swung(this.swing, balance);
       this.swing = null;
     }
     if (!swinging) return;
@@ -464,10 +504,17 @@ export class FeetReader {
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
       const bore = this.borne(body, foot);
       const about = aboutBearer(balance, foot, right);
+      const bearer = [...Object.entries(ends)].find(([name]) => name !== foot)![1].middle;
+      const width = [...this.soles!].find(([name]) => name !== foot)![1].width;
+      const ahead = foreseen(about[0], width / 2, balance.centre.y - balance.support.y, swinging.seconds);
+      const sole = [end.middle.x, end.middle.z] as const;
+      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead };
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
-      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame };
     }
     const swing = this.swing;
+    swing.aimed = swinging.to;
+    swing.sole = [end.middle.x, end.middle.z];
     swing.yawed = off(balance.facing, swing.facing);
     swing.short = Math.max(swing.short, balance.swingPath.y - lowest);
     if (swing.at === null) {
@@ -548,7 +595,7 @@ export class FeetReader {
     return lowestCorner(foot);
   }
 
-  private swung(swing: Swing): void {
+  private swung(swing: Swing, balance: BalanceReading | null = null): void {
     const [middle, lowest] = swing.at ?? swing.last;
     const { from, foot, highest, asked, at, began, yawed, middling, short } = swing;
     const { bore, boreMost, pulls, bearing, askUp, kneeCeiling, caught, aside, about } = swing;
@@ -557,7 +604,7 @@ export class FeetReader {
     this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short), round(bore), round(boreMost),
       pulls && round(Math.max(...pulls[0])), pulls && round(pulls[1]), bearing,
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
-      pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about]);
+      pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about, ...landedOf(swing, balance)]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
