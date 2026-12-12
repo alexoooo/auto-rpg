@@ -284,15 +284,23 @@ holds, which is what it cost the run cell.
   95%. Every step that starts an untouched run is balance's own, the run gait's included. At
   their lift those steps aimed as far past the capture point as ordinary ones (a median 0.20 m
   against 0.15) and began with it further across (0.15 m against 0.06); by the next lift it had
-  gone 0.26 m further against 0.08. Not read yet: how much of that travel the pendulum predicts
-  from the lift, where the step under way was re-aimed to and whether reach cut it, and the
-  step under way's landing against its aim.
+  gone 0.26 m further against 0.08.
+- **Those steps are aimed short of where the pendulum foresaw the capture point.** With each own
+  step's aim, landing and foreseen point kept (`c95b98380`), in 666 more bouts against the old
+  balance (falls 0.240 a bout against 0.336, as before): in the 106 steps that left the capture
+  point outside the new sole it came to where the pendulum put it from the lift (a median 0.02 m
+  short of it), the sole reached its aim (0.02 m short), and the aim was 0.09 m short of the
+  foreseen point (quartiles −0.04 and 0.38). Over all 37,721 ordinary steps a fall run begins
+  in 0.8% or fewer where the aim is past the foreseen point, 3.8% where it is short by up to
+  0.05 m, 15% by up to 0.1 m and 58% by more. Those aims are about 0.6 m across from the bearing
+  foot with a 0.30 s swing. Not read yet: whether reach cut them.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
   the pelvis turned over 30°, 4.7% where not): the step goes 78° off his facing and 0.36 m,
   against 35° and 0.18 m, and the catch that follows has to cross under a body going its way.
-  The two kinds are counted apart.
+  The two kinds are counted apart: a bout, 0.171 steps of the first kind running to 0.044 falls
+  with nothing touching and 0.059 touched, and 0.273 of the second to 0.036 and 0.023.
 - **Each own step now keeps where it was aimed, where it landed, where the capture point then
   lay, and where the pendulum foresaw it at the lift** (`c95b98380`).
 - **The hub gets a drill made of the fault** (the owner, 2026-12-12: "I do want any useful hub
