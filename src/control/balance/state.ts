@@ -286,7 +286,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     stepTuning: resolved.step,
     owned: new Uint8Array(0),
     aim: { on: false, spin: new Vector3(), centre: new Vector3(), root: new Float64Array(6) },
-    tasks: feet.map((foot): LimbTask => ({ on: false, bearing: false, linear: new Vector3(), angular: new Vector3(),
+    tasks: feet.map((foot): LimbTask => ({ on: false, bearing: false, weight: 1, linear: new Vector3(), angular: new Vector3(),
       accel: new Float64Array(foot.chain.reduce((count, joint) => count + joint.dofs.length, 0)) })),
   };
   const state: BalanceState = {

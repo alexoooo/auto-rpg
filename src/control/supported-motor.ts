@@ -213,6 +213,7 @@ export function supportedMotor(
     tasks: definitions.map(d => ({
       on: true,
       bearing: false,
+      weight: 1,
       linear: new Vector3(),
       angular: new Vector3(),
       accel: new Float64Array(d.channels.length),

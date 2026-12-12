@@ -40,6 +40,8 @@ export interface LimbTask {
   on: boolean;
   /** Whether it bears on the ground. */
   bearing: boolean;
+  /** How many times a limb's point's weight the solve weighs this task's motion at, 1 most tasks (`WEIGHT.foot`). */
+  weight: number;
   /** The point's asked acceleration, and the segment's spin's, world. */
   readonly linear: Vector3;
   readonly angular: Vector3;
