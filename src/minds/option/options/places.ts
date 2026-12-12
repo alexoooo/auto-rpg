@@ -43,7 +43,7 @@ interface GaitOf {
  */
 export const gaitsOf = (parts: PartLookup, legs: PartConfig, spec: BodySpec): readonly GaitOf[] =>
   (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? []).flatMap(gait => {
-    const part = parts.find("gait", gait.legs) ?? parts.find("paw-gait", gait.legs);
+    const part = parts.find("gait", gait.legs);
     return part !== null && part.fits(spec, gait.legs, parts) === null
       ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true,
         carriage: "carriage" in part ? part.carriage?.(gait.legs, spec) ?? null : null }]

@@ -1,19 +1,18 @@
 import { varied, type Varied } from "../../framework/variations.ts";
-import type { Locomotion } from "../../framework/locomotion-part.ts";
+import type { Gait, GaitPart, Locomotion } from "../../framework/locomotion-part.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import type { Body } from "../../../control/body.ts";
-import type { ConfigFor } from "../../../parts/lookup.ts";
+import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 import { slotOne } from "../../../parts/parts.ts";
 import { whenEmpty } from "../../../parts/tree.ts";
-import type { Legs, LocomotionPart } from "../../framework/locomotion-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { fitsPaws } from "../../../control/quadruped/fit.ts";
-import { pawGaitBody, type Gait } from "../shared/quadruped/parts.ts";
+import { pawGaitBody, type Gait as PawGait } from "../shared/quadruped/parts.ts";
 import { GAIT_NAMES, pawLegs, type PawGaitName } from "../shared/quadruped/paw-legs.ts";
 
 /** **The paw legs**' config: the gait it travels by and the one it crawls by (`PawGaitPart`), the stock ones where it names none. */
-interface PawMoveConfig extends Varied {
-  readonly kind: "paw-move";
+export interface PawLegsConfig extends Varied {
+  readonly kind: "paw-legs";
   readonly trot?: ConfigFor<"paw-gait">;
   readonly crawl?: ConfigFor<"paw-gait">
 }
@@ -32,38 +31,43 @@ const LABELS: Readonly<Record<PawGaitName, string>> = Object.freeze({ trot: "Tro
 const PAW_SLOTS = Object.freeze(GAIT_NAMES.map(name => ({ ...slotOne(name, LABELS[name], "paw-gait", true), skills: true })));
 
 /** The gait part `config` names for its gait `name`, the stock one where it names none. */
-const gaitOf = (config: PawMoveConfig, name: PawGaitName): ConfigFor<"paw-gait"> => config[name] ?? STOCK[name];
+const gaitOf = (config: PawLegsConfig, name: PawGaitName): ConfigFor<"paw-gait"> => config[name] ?? STOCK[name];
 
 /** The paw legs' variations: the paw legs. */
 const VARIATIONS = {
-  "paw-move"(body: Body, config: PawMoveConfig, legs: Legs): Locomotion {
+  "paw-legs"(body: Body, config: PawLegsConfig, parts: PartLookup): Locomotion {
     const over = pawGaitBody(body);
-    const gaits: Partial<Record<PawGaitName, Gait>> = {};
+    const gaits: Partial<Record<PawGaitName, PawGait>> = {};
     for (const name of GAIT_NAMES) {
       const given = gaitOf(config, name);
-      const part = legs.parts.of("paw-gait", given);
-      if (part.fits(body.built.spec, given, legs.parts) === null) gaits[name] = part.make(over, given);
+      const part = parts.of("paw-gait", given);
+      if (part.fits(body.built.spec, given, parts) === null) gaits[name] = part.make(over, given);
     }
     return pawLegs(body, gaits);
   },
 };
 
+/** The stock paw legs, as each of their gaits walks by them. */
+const LEGS: PawLegsConfig = deepFreeze({ kind: "paw-legs" });
+
 /**
- * **The paw legs** (`pawLegs`) as a kind of locomotion: a body on three paws or more (`fitsPaws`),
- * its gaits the parts its config names (`PawGaitPart`).
+ * **The paw legs** (`pawLegs`) as a gait part: a body on three paws or more (`fitsPaws`), its gaits
+ * the parts its config names (`PawGaitPart`). Move holds its trot and its crawl as two gaits over
+ * the one legs (`Gait.legs`, the same config, so Move makes them once): the legs change between
+ * them by their own rule, as they may, and say which they go by (`Locomotion.gait`).
  */
-export const PAW_MOVE = deepFreeze<LocomotionPart<PawMoveConfig>>({
-  role: "locomotion",
+export const PAW_LEGS_PART = deepFreeze<GaitPart<PawLegsConfig>>({
+  role: "gait",
   requires: [SUPPORT_REFERENCE],
-  label: "Paw gaits",
+  label: "Paw legs",
   fields: [],
-  defaults: { kind: "paw-move" },
+  defaults: LEGS,
   keys: { kind: true, variation: true, trot: true, crawl: true },
   slots: PAW_SLOTS,
   supplies: (config) => whenEmpty(PAW_SLOTS, config, STOCK),
   ...varied({
-    skill: "paw-move",
-    label: "paw gaits",
+    skill: "paw-legs",
+    label: "paw legs",
     variations: VARIATIONS,
     of: (body, config) => [body.built.spec, config],
     fits: [
@@ -75,12 +79,12 @@ export const PAW_MOVE = deepFreeze<LocomotionPart<PawMoveConfig>>({
     ],
   }),
   faults: () => [],
-  gaits: (config) => GAIT_NAMES.map((name) => ({ name, label: LABELS[name], legs: gaitOf(config, name) })),
+  gaits: GAIT_NAMES.map((name): Gait => ({ name, label: LABELS[name], legs: LEGS })),
   asSkill: { group: "Travel", ends: ["standing"] },
 });
 
 declare module "../../config.ts" {
-  interface LocomotionConfigs {
-    readonly "paw-move": PawMoveConfig;
+  interface GaitConfigs {
+    readonly "paw-legs": PawLegsConfig;
   }
 }

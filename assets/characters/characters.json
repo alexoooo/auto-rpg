@@ -83,7 +83,8 @@
       "skills": [
         "bite/bite",
         "rest/rest",
-        "paw-move/paw-move",
+        "move/move",
+        "paw-legs/paw-legs",
         "paw-trot/paw-trot",
         "paw-crawl/paw-crawl",
         "righting-recipe/righting-recipe",
@@ -96,7 +97,8 @@
       "skills": [
         "bite/bite",
         "rest/rest",
-        "paw-move/paw-move",
+        "move/move",
+        "paw-legs/paw-legs",
         "paw-trot/paw-trot",
         "paw-crawl/paw-crawl",
         "righting-routes/righting-routes",

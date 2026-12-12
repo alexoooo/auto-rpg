@@ -193,7 +193,7 @@ test(`${name} initializes its own balance when it is the first holder`, async ()
   } finally { body.dispose(); stand.dispose(); }
 });}
 
-import { PAW_MOVE } from "../../src/skills/locomotion/paw-move/index.ts";
+import { PAW_LEGS_PART } from "../../src/skills/locomotion/paw-legs/index.ts";
 import { PAW_MOTOR } from "../../src/control/quadruped/paw-motor.ts";
 
 /**
@@ -215,8 +215,8 @@ test("replacement paw gaits normalize both travel axes and supply their own brak
   });
   try {
     const gaits = { customTrot: gait("trot", 2, .7), customCrawl: gait("crawl", 4, 1.1) };
-    const legs = PAW_MOVE.make(body.commanded, { kind: "paw-move", trot: { kind: "customTrot" }, crawl: { kind: "customCrawl" } },
-      { parts: { of: (_role, config) => ({ fits: () => null, make: () => gaits[config.kind] }) } });
+    const legs = PAW_LEGS_PART.make(body.commanded, { kind: "paw-legs", trot: { kind: "customTrot" }, crawl: { kind: "customCrawl" } },
+      { of: (_role, config) => ({ fits: () => null, make: () => gaits[config.kind] }) });
     legs.goal(body.commanded.view, { walk: [1, .5], face: 0, gait: "trot" }, body.commanded.dt);
     assert.deepEqual(seen.trot, { move: { x: .25, z: .5 }, face: { x: 0, z: 1 }, height: null });
     assert.equal(legs.stops[0].rates[0].stopping, .7);
@@ -264,11 +264,8 @@ test("explicit filled parts obey the same body applicability as automatic select
     assert.match(GAME.stageRefusal(rat, config, []), /guard: .*hand/);
   }
   const humanMotor = partLookup.fitting("motor", stock);
-  const humanLegs = partLookup.fitting("locomotion", stock);
   assert.equal(typeof humanMotor, "object");
-  assert.equal(typeof humanLegs, "object");
   assert.match(filledRefusal(partLookup, rat, { motor: humanMotor }), /motor:/);
-  assert.match(filledRefusal(partLookup, rat, { legs: humanLegs }), /legs:/);
 });
 
 import { labActor } from "../../src/app/node/game.ts";

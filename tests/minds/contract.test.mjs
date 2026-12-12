@@ -26,7 +26,6 @@ import { isOrdersEntry } from "../../src/game/arena/duel.ts";
 import { MOVE_PART } from "../../src/skills/locomotion/move/index.ts";
 import { optionsOf } from "../../src/minds/option/assembly/config.ts";
 import { partLookup } from "../../src/app/catalog.ts";
-import { PAW_MOVE } from "../../src/skills/locomotion/paw-move/index.ts";
 
 /** The command's delay a world is made with to show it: more than one step, so its ring is read through. */
 const SHOWN_DELAY = 2;
@@ -230,7 +229,7 @@ test("recorded orders accept configured gait names across JSON transport", () =>
   assert.ok(stock.length > 0, "the fixture needs a registered gait for its custom name");
   const config = { ...MOVE_PART.defaults, gaits: [...stock, { ...stock[0], name: "entrant-step" }], otherwise: "entrant-step" };
   assert.deepEqual(MOVE_PART.faults(config, partLookup), [], "the locomotion must admit the configured gait");
-  const gaits = [...MOVE_PART.gaits(config, spec, partLookup), ...PAW_MOVE.gaits(PAW_MOVE.defaults, modelSpec("reptile"), partLookup)];
+  const gaits = MOVE_PART.gaits(config, spec, partLookup);
   const tape = gaits.map(({ name }, step) => ({ step, side: "left", orders: { face: null, gait: name } }));
   const transported = JSON.parse(JSON.stringify(tape));
   assert.deepEqual(transported.filter(isOrdersEntry), tape);

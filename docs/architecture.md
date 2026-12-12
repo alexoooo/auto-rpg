@@ -176,8 +176,9 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone
   (`LegsUnmet`). `move` goes by the gait its goal names, else by its config's `otherwise`;
   `walk` walks within its walk envelope; `run` hands over to a run cycle fitted
-  to motion capture, steered by a learned actor where its record has one. A body on paws has
-  `paw-move`.
+  to motion capture, steered by a learned actor where its record has one. A body on paws holds
+  its trot and crawl in Move as two gaits over one `paw-legs`, which changes between them by
+  its own rule.
 - **Learned decisions** (`Learner`, `src/core/math/learning/learner.ts`): a learned controller
   calls `act` before its step's commands and `ask` after them. An answer acts from the control
   step after its request until the next answer, so native play and training step alike; every

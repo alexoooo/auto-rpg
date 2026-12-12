@@ -80,16 +80,18 @@ const VARIATIONS = {
   move(body: Body, config: MoveConfig, legs: Legs): Locomotion {
     const walked = gaitsOf(config, legs.parts)
       .filter(gait => legs.parts.of("gait", gait.legs).fits(body.built.spec, gait.legs, legs.parts) === null);
-    const names = walked.map((gait) => gait.name);
     const built = new Map<string, Locomotion>();
     if (walked.length === 0) return idleLegs(body);
-    const gaits = walked.map((gait): MoveGait => {
+    const made = walked.map((gait): MoveGait => {
       const of: PartConfig = gait.legs;
       const key = JSON.stringify(of);
       if (!built.has(key)) built.set(key, legs.make(body, of));
       return { name: gait.name, legs: built.get(key)! };
     });
-    return move(gaits, Math.max(0, names.indexOf(config.otherwise)));
+    // A gait whose legs go by gaits by name of their own, but not by it, is passed over.
+    const gaits = made.filter((gait) => gait.legs.gaits === null || gait.legs.gaits.includes(gait.name));
+    if (gaits.length === 0) return idleLegs(body);
+    return move(gaits, Math.max(0, gaits.map((gait) => gait.name).indexOf(config.otherwise)));
   },
 };
 

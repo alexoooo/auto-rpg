@@ -101,9 +101,13 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
     get placed() { return now().placed; },
     get unmet() { return memory.unmet; },
     get leaves() { return leaves[memory.gait]!; },
-    get gait() { return gaits[memory.gait]!.name; },
+    // Legs that go by gaits by name of their own say which they go by, and each one's limits.
+    get gait() { return now().gait ?? gaits[memory.gait]!.name; },
     gaits: Object.freeze(gaits.map((one) => one.name)),
-    limitsOf: (name) => gaits.find((one) => one.name === name)?.legs ?? null,
+    limitsOf: (name) => {
+      const legs = gaits.find((one) => one.name === name)?.legs;
+      return legs ? legs.limitsOf(name) ?? legs : null;
+    },
     resume(view) {
       memory.chosen = true;
       memory.gait = memory.wants = otherwise;
