@@ -37,6 +37,10 @@
  *   seconds, those its foe was behind it (it backed toward its foe). And each stretch it went
  *   backward for `STRETCH` seconds or longer: from when to when, whether the foe was behind it
  *   for most of it, and what its Mind was running as it began;
+ * - **how it closed**: every `CLOSING` seconds over the bout's first `OPENING`, how far apart the
+ *   two bodies' centres were and how far it had gone toward its foe itself, its centre's travel
+ *   along the line to the foe summed step by step: the floor of the feet plan was later to the
+ *   first blow, and nothing kept said whether it was later to arrive;
  * - **its feet** (`FeetReader`, `src/evaluation/feet.ts`, which reads a drill trial's by the same
  *   rules): how many times a foot of its balance met the ground while it was up, and each that
  *   **slid** farther than `SLID` (`landings`), with what its Mind was running; how far from its
@@ -83,6 +87,8 @@ export const DROVE = 0.05;
 export const STRETCH = 0.75;
 /** How soon after a stub a fall counts as one that followed it, s. */
 export const AFTER = 1;
+/** How often how each side closed is kept, s, and over how much of the bout's start. */
+export const CLOSING = 0.25, OPENING = 5;
 
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
@@ -97,7 +103,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
- * foe behind], backs: [[from, to, foe behind, doing]], ...its feet (`FeetRead`: landings, aims, lifts,
+ * foe behind], backs: [[from, to, foe behind, doing]], closing: [[time, apart, toward]], ...its feet (`FeetRead`: landings, aims, lifts,
  * starts, stops, backward, held) }`.
  */
 /**
@@ -116,7 +122,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: new FeetReader() }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -142,6 +148,13 @@ export function watchLapses(duel) {
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
       const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
+      // How far each has gone toward the other, along the line between them as it stands each step, kept every `CLOSING` seconds of the opening.
+      if (now <= OPENING + 1e-9) sides.forEach((one, k) => {
+        const c = k === 0 ? a : b, foe = k === 0 ? b : a;
+        if (one.at && apart > 0) one.toward += ((c.x - one.at[0]) * (foe.x - c.x) + (c.z - one.at[1]) * (foe.z - c.z)) / apart;
+        one.at = [c.x, c.z];
+        if (now >= one.closing.length * CLOSING - 1e-9) one.closing.push([round(now), round(apart), round(one.toward)]);
+      });
       // How each stands toward the other (`ownCarriage`, the Mind's own reading), kept a while: a strike is read as its striker stood when it began.
       sides.forEach((one, k) => {
         const view = one.me.body.commanded?.view;
@@ -198,7 +211,7 @@ export function watchLapses(duel) {
     },
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, ...feet.read() }));
+      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, closing, ...feet.read() }));
     },
   };
 }

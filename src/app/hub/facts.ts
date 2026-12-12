@@ -144,6 +144,12 @@ interface Lapses {
    */
   readonly backs: readonly (readonly [from: number, to: number, foeBehind: boolean, doing: string | null])[];
   /**
+   * Every `CLOSING` seconds of the bout's first `OPENING` (`hub/lapses.mjs`): how far apart the
+   * two centres were, m, and how far it had gone toward its foe itself, m (none in a bout read
+   * before it was kept).
+   */
+  readonly closing?: readonly (readonly [time: number, apart: number, toward: number])[];
+  /**
    * How many times a foot of its balance met the ground while it was up, and each that slid along it
    * while the ground bore it: when it met the ground, which foot, how far it slid at the most, m,
    * how long the ground bore it, s, where its balance was in its step, how far from its aim it met
