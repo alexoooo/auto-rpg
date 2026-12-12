@@ -29,15 +29,6 @@ export interface BalanceTuning {
    * ground, against one in sixty asked 0.3 s.
    */
   readonly least?: number;
-  /**
-   * Whether a walk's foot lifts from its double support (`StepTuning.transfer`) only once its knee
-   * has bent to the pre-swing's (`StepTuning.preswing`), or its swing's time has gone since the
-   * transfer's ended; none, on the transfer's time. The pre-swing bends the knee at its constant
-   * through the transfer: on a transfer as short as that constant it reaches a quarter of its bend,
-   * and a foot lifted on a knee that straight stays on the ground (the Warrior's 0.2 s swings that
-   * did began at 23 degrees, those that rose at 39).
-   */
-  readonly bent?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -240,7 +231,6 @@ export interface ResolvedBalance {
   readonly step: StepTuning;
   readonly track: number;
   readonly least: number;
-  readonly bent: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -250,7 +240,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     step: tuning.step ?? BALANCE_STEP,
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
-    bent: tuning.bent ?? false,
   };
 }
 

@@ -173,7 +173,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   const underway = takeStep(s, goal, dt);
   const carried = carryPlan(s, goal, bearerOf(s, goal, underway), underway, dt);
   if (!goal || !carried) return;
-  shiftWeight(s, muscles, underway, carried.height, dt);
+  shiftWeight(s, underway, carried.height, dt);
   const heading = facingOf(s, goal.heading);
   carryAims(s, heading, carried);
   // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
