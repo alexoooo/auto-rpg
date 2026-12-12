@@ -125,6 +125,12 @@ export function swingBowToRef(
 }
 
 /**
+ * The upward acceleration a swing's path asks as it lifts (`swingPathToRef`), per m of its lift over
+ * its time squared: its quartic's at its start.
+ */
+export const LIFT_RISE = 32;
+
+/**
  * **A swing's path**: the sole's middle from `from` to `to` by `u` of the way (`swingProgressToRef`),
  * lifted `lift` m by the quartic 16 tau^2 (1 - tau)^2 of `tau`, its share of the swing's `T` s, and
  * bowed `bow` aside, by minimum jerk of the way to the bow's peak and from it: into `point`, with

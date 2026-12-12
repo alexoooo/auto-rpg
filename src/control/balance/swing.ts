@@ -11,7 +11,7 @@ import { spinBetweenToRef, turnAboutToRef, turnBetweenToRef } from "../../core/m
 import { motionAtToRef } from "../../core/bodies/read-motion.ts";
 import { damping } from "../approach.ts";
 import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../support.ts";
-import { swingBowToRef, swingPathToRef, swingProgressToRef } from "../swing-path.ts";
+import { LIFT_RISE, swingBowToRef, swingPathToRef, swingProgressToRef } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
 import { named, otherFoot } from "./step.ts";
 import { BALANCE_ANKLE_SPARE } from "./tuning.ts";
@@ -180,7 +180,9 @@ export function swingFoot(body: BalanceBody, underway: Swinging, step: StepState
     from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
     clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, heading), bow,
   );
-  swingPathToRef(from, swing.to, swing.lift, bow, tau, T, eased, ds, dds, path, along, accel, progress);
+  // Lifted no more than its time lets it within the balance's most rise (`BalanceTuning.rise`).
+  const lift = Math.min(swing.lift, body.tuning.rise * T * T / LIFT_RISE);
+  swingPathToRef(from, swing.to, lift, bow, tau, T, eased, ds, dds, path, along, accel, progress);
   path.y -= LATE_DESCENT * late;
   if (late > 0) along.y -= LATE_DESCENT;
   turnBetweenToRef(step.lift, level, eased, swingTurn);
