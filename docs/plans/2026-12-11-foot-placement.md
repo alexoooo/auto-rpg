@@ -286,7 +286,19 @@ holds, which is what it cost the run cell.
   against 0.15) and began with it further across (0.15 m against 0.06); by the next lift it had
   gone 0.26 m further against 0.08. Not read yet: how much of that travel the pendulum predicts
   from the lift, where the step under way was re-aimed to and whether reach cut it, and the
-  1,338 steps with the capture point over 0.3 m to the other side, 5.7% of which run to a fall.
+  step under way's landing against its aim.
+- **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
+  the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
+  time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
+  the pelvis turned over 30°, 4.7% where not): the step goes 78° off his facing and 0.36 m,
+  against 35° and 0.18 m, and the catch that follows has to cross under a body going its way.
+  The two kinds are counted apart.
+- **Each own step now keeps where it was aimed, where it landed, where the capture point then
+  lay, and where the pendulum foresaw it at the lift** (`c95b98380`).
+- **The hub gets a drill made of the fault** (the owner, 2026-12-12: "I do want any useful hub
+  enhancements to be built, improving the hub is part of the skills development iteration
+  process"): a level that plays from bouts saved a second before steps chosen by a condition on
+  the lapses' rows, here the two kinds, so a mend is read in minutes and confirmed in bouts once.
 - **Its look is still no** (`238e06ded338`, a fresh looker): a deep-kneed crouch, the feet within
   a foot's length and never clearly lifting, feet stacked and tilted.
 - **A bout's lapses now keep how each side closed** (`27de6bad0`): every 0.25 s of its first 5 s,
