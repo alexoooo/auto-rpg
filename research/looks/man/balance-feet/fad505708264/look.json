@@ -142,6 +142,11 @@
    "se": 0,
    "n": 32
   },
+  "firstLift": {
+   "mean": 0.335,
+   "se": 0.008,
+   "n": 20
+  },
   "stopSteps": {
    "mean": 3.211,
    "se": 0.26,
@@ -545,6 +550,15 @@
      "start": 2.24,
      "startSteps": 5,
      "unreached": 0,
+     "firstLift": 0.39,
+     "starting": [
+      [
+       1.39,
+       2.24,
+       5,
+       0.39
+      ]
+     ],
      "stopSteps": 4,
      "stopDistance": 0.85,
      "unstood": 0,
@@ -563,6 +577,15 @@
      "start": 0.57,
      "startSteps": 1,
      "unreached": 0,
+     "firstLift": 0.38,
+     "starting": [
+      [
+       0.5,
+       0.57,
+       1,
+       0.38
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.43,
      "unstood": 0,
@@ -581,6 +604,15 @@
      "start": 1.38,
      "startSteps": 3,
      "unreached": 0,
+     "firstLift": 0.38,
+     "starting": [
+      [
+       1.39,
+       1.38,
+       3,
+       0.38
+      ]
+     ],
      "stopSteps": 7,
      "stopDistance": 2.11,
      "unstood": 0,
@@ -599,6 +631,15 @@
      "start": 0.57,
      "startSteps": 1,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.74,
+       0.57,
+       1,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.59,
      "unstood": 0,
@@ -617,6 +658,15 @@
      "start": 0.55,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.73,
+       0.55,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.53,
      "unstood": 0,
@@ -635,6 +685,15 @@
      "start": 1.2,
      "startSteps": 2,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.9,
+       1.2,
+       2,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.64,
      "unstood": 0,
@@ -653,6 +712,15 @@
      "start": 1.18,
      "startSteps": 2,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.9,
+       1.18,
+       2,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.58,
      "unstood": 0,
@@ -671,6 +739,15 @@
      "start": 0.5,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.5,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -689,6 +766,15 @@
      "start": 0.5,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.5,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": 2,
      "stopDistance": 0.21,
      "unstood": 0,
@@ -707,6 +793,15 @@
      "start": 0.57,
      "startSteps": 1,
      "unreached": 0,
+     "firstLift": 0.38,
+     "starting": [
+      [
+       0.5,
+       0.57,
+       1,
+       0.38
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.43,
      "unstood": 0,
@@ -725,6 +820,15 @@
      "start": 1.38,
      "startSteps": 3,
      "unreached": 0,
+     "firstLift": 0.38,
+     "starting": [
+      [
+       1.39,
+       1.38,
+       3,
+       0.38
+      ]
+     ],
      "stopSteps": 4,
      "stopDistance": 1.42,
      "unstood": 0,
@@ -743,6 +847,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -761,6 +867,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -779,6 +887,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -797,6 +907,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -815,6 +927,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -833,6 +947,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -851,6 +967,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -874,6 +992,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -892,6 +1012,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -910,6 +1032,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -928,6 +1052,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -946,6 +1072,8 @@
      "start": null,
      "startSteps": null,
      "unreached": 0,
+     "firstLift": null,
+     "starting": [],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -964,6 +1092,15 @@
      "start": 0.38,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.3,
+       0.38,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.17,
      "unstood": 0,
@@ -982,6 +1119,15 @@
      "start": 0.57,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.38,
+     "starting": [
+      [
+       0.5,
+       0.57,
+       0,
+       0.38
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.41,
      "unstood": 0,
@@ -1000,6 +1146,15 @@
      "start": 0.57,
      "startSteps": 1,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.74,
+       0.57,
+       1,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.6,
      "unstood": 0,
@@ -1018,6 +1173,15 @@
      "start": 0.55,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.73,
+       0.55,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.55,
      "unstood": 0,
@@ -1036,6 +1200,15 @@
      "start": 1.21,
      "startSteps": 2,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.9,
+       1.21,
+       2,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.59,
      "unstood": 0,
@@ -1054,6 +1227,15 @@
      "start": 1.18,
      "startSteps": 2,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.9,
+       1.18,
+       2,
+       0.31
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.45,
      "unstood": 0,
@@ -1072,6 +1254,15 @@
      "start": 0.5,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.5,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": 4,
      "stopDistance": 0.35,
      "unstood": 0,
@@ -1090,6 +1281,15 @@
      "start": 0.5,
      "startSteps": 0,
      "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.5,
+       0,
+       0.31
+      ]
+     ],
      "stopSteps": 1,
      "stopDistance": 0.21,
      "unstood": 0,
@@ -1108,6 +1308,15 @@
      "start": 0.57,
      "startSteps": 1,
      "unreached": 0,
+     "firstLift": 0.38,
+     "starting": [
+      [
+       0.5,
+       0.57,
+       1,
+       0.38
+      ]
+     ],
      "stopSteps": 3,
      "stopDistance": 0.43,
      "unstood": 0,
