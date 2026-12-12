@@ -321,14 +321,31 @@ function clearOfBearer(bearer: FootState, foot: FootState, x: number, z: number,
  * the sole's end.
  */
 function crossOverBearer(bearer: FootState, foot: FootState, x: number, z: number, clearance: number): [number, number] {
-  const b = bearer.middle;
   const { ax, az, cx, cz, out, along, across, need, clear } = aboutBearer(bearer, foot, x, z, clearance);
   if (clear) return [x, z];
-  let hold = 0;
-  for (const corner of bearingOf(bearer).corners) hold = Math.max(hold, (b.x - corner.x) * cx + (b.z - corner.z) * cz);
-  if (out >= -hold) return [x + (across - out) * cx, z + (across - out) * cz];
+  if (out >= -holdAcross(bearer, cx, cz)) return [x + (across - out) * cx, z + (across - out) * cz];
   const end = foot.leg.range.ahead >= foot.leg.range.behind ? need : -need;
   return [x + (end - along) * ax, z + (end - along) * az];
+}
+
+/** How far what `bearer`'s ankle holds (`bearingOf`) reaches from its sole's middle away from (`cx`, `cz`), across it, m. */
+function holdAcross(bearer: FootState, cx: number, cz: number): number {
+  const b = bearer.middle;
+  let hold = 0;
+  for (const corner of bearingOf(bearer).corners) hold = Math.max(hold, (b.x - corner.x) * cx + (b.z - corner.z) * cz);
+  return hold;
+}
+
+/**
+ * Whether the body's capture point has gone past `bearer`'s sole on its far side from `foot`, beyond
+ * what its ankle holds across (`holdAcross`, as a crossover's landing reads it): `foot` would reach
+ * it there only crossing over the bearing leg.
+ */
+function pastBearer(s: StepPiece, bearer: FootState, foot: FootState): boolean {
+  const { centre, velocity } = s.state.reading;
+  const w = pendulumRate(gravityOf(s), centre.y - bearer.middle.y);
+  const { cx, cz, out } = aboutBearer(bearer, foot, centre.x + velocity.x / w, centre.z + velocity.z / w, 0);
+  return out < -holdAcross(bearer, cx, cz);
 }
 
 /**
@@ -1101,6 +1118,14 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
   const was = step.underway;
   if ((halted || turned) && was.phase === "shift" && was.whose !== "asked" && !recovering(was)) {
     step.underway = { phase: "stand", whose: was.whose, swing: was.swing };
+  } else if (s.tuning.lead && was.phase === "shift" && was.whose === "walk") {
+    // Leading (`BalanceTuning.lead`), a walk's step whose foot has not lifted, the capture point gone
+    // past the bearing sole away from it, is the bearing foot's: planned again as if the foot had stepped.
+    const foot = named(feet, was.swing.foot);
+    if (pastBearer(s, otherFoot(feet, foot.name), foot)) {
+      step.underway = { phase: "stand", whose: was.whose, swing: was.swing };
+      step.stride = foot.side;
+    }
   }
   // The height the plan holds the hips at: its own less the centre of mass's rise over them, or the goal's before it has one.
   const hipPlan = state.plan.on ? state.plan.at.y - s.rise : hip;
