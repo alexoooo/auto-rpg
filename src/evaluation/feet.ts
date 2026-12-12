@@ -101,7 +101,9 @@ export type Slid = readonly [
  * most share of their strength at their speed the swinging leg's hip's and knee's muscles pulled
  * until its middle (`MuscleReading.pulled`, `strength`; null where the muscles were not seen); and
  * the most share of the up force balance asked of its feet it asked of the swinging one until its
- * middle (`BalanceEnd.asked`; null, it asked none).
+ * middle (`BalanceEnd.asked`; null, it asked none); and the most the swing asked its sole to speed up
+ * upward until its middle, m/s² (`BalanceReading.swingAsk`), and the most share of the knee's
+ * strength its motor's ceiling gave it (`MuscleReading.ceiling`; null where the muscles were not seen).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -109,7 +111,7 @@ export type Lift = readonly [
   prior: string | null, seconds: number, length: number, way: number, bent: number, yawed: number,
   knee: number | null, stance: number | null, sank: number | null, path: number | null, short: number,
   bore: number, boreMost: number, hipPull: number | null, kneePull: number | null,
-  bearing: number | null,
+  bearing: number | null, askUp: number, kneeCeiling: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -210,6 +212,9 @@ interface Swing {
   pulls: [hip: number, knee: number] | null;
   /** The most share of the up force balance asked of the feet it asked of this one, until the middle; null, none asked. */
   bearing: number | null;
+  /** The most the swing asked its sole to speed up upward, m/s², and the knee's ceiling's most share of its strength, until the middle. */
+  askUp: number;
+  kneeCeiling: number | null;
 }
 
 interface Starting {
@@ -412,7 +417,8 @@ export class FeetReader {
       const height = balance.centre.y;
       const start = { foot, from: now, middle, base, asked: lift, highest: 0, at: null, last: [0, 0] as const, began };
       const bore = this.borne(body, foot);
-      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, bore, boreMost: bore, pulls: null, bearing: null };
+      const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null };
+      this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read };
     }
     const swing = this.swing;
     swing.yawed = off(balance.facing, swing.facing);
@@ -421,9 +427,11 @@ export class FeetReader {
       swing.boreMost = Math.max(swing.boreMost, this.borne(body, swing.foot));
       const asked = shareOf(this.prior.up, swing.foot);
       if (asked !== null) swing.bearing = Math.max(swing.bearing ?? asked, asked);
+      swing.askUp = Math.max(swing.askUp, balance.swingAsk.y);
       if (muscles) {
-        const [hip, knee] = this.pulled(muscles, swing.foot);
+        const [hip, knee, ceiling] = this.pulled(muscles, swing.foot);
         swing.pulls = [Math.max(swing.pulls?.[0] ?? 0, hip), Math.max(swing.pulls?.[1] ?? 0, knee)];
+        swing.kneeCeiling = Math.max(swing.kneeCeiling ?? 0, ceiling);
       }
     }
     swing.last = [end.middle.y - swing.base[0], lowest - swing.base[1]];
@@ -456,9 +464,10 @@ export class FeetReader {
   /** Foot `name`'s knee's bend now, deg (its leg's second joint's first freedom). */
   /**
    * The most share of its strength at its speed any freedom of foot `name`'s hip pulls with now, and
-   * its knee's: each channel's torque over the last step over what its muscles give that way.
+   * its knee's: each channel's torque over the last step over what its muscles give that way; and the
+   * most share of what its knee's muscles give that its motor's ceiling allows.
    */
-  private pulled(muscles: MuscleReading, name: string): [hip: number, knee: number] {
+  private pulled(muscles: MuscleReading, name: string): [hip: number, knee: number, ceiling: number] {
     const chain = this.soles!.get(name)!.chain;
     const most = (joint: ReadJoint) => Math.max(0, ...joint.dofs.map((_, k) => {
       const c = muscles.channel(channelName(joint, k));
@@ -466,7 +475,13 @@ export class FeetReader {
       const strength = muscles.strength(c, pulled < 0 ? -1 : 1);
       return strength > 0 ? Math.abs(pulled) / strength : 0;
     }));
-    return [most(chain[0]!), most(chain[1]!)];
+    const knee = chain[1]!;
+    const ceiling = Math.max(0, ...knee.dofs.map((_, k) => {
+      const c = muscles.channel(channelName(knee, k));
+      const strength = Math.max(muscles.strength(c, 1), muscles.strength(c, -1));
+      return strength > 0 ? muscles.ceiling[c]! / strength : 0;
+    }));
+    return [most(chain[0]!), most(knee), ceiling];
   }
 
   private knee(name: string): number {
@@ -483,11 +498,12 @@ export class FeetReader {
 
   private swung(swing: Swing): void {
     const [middle, lowest] = swing.at ?? swing.last;
-    const { from, foot, highest, asked, at, began, yawed, middling, short, bore, boreMost, pulls, bearing } = swing;
+    const { from, foot, highest, asked, at, began, yawed, middling, short, bore, boreMost, pulls, bearing, askUp, kneeCeiling } = swing;
     const late = middling ?? [null, null, null, null];
     const lifted = [cm(middle), cm(lowest), cm(highest), cm(asked), at === null] as const;
     this.lifts.push([round(from), foot, ...lifted, ...began, round(yawed * 180 / PI), ...late, cm(short), round(bore), round(boreMost),
-      pulls && round(pulls[0]), pulls && round(pulls[1]), bearing]);
+      pulls && round(pulls[0]), pulls && round(pulls[1]), bearing,
+      round(askUp), kneeCeiling === null ? null : round(kneeCeiling)]);
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */

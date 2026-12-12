@@ -115,7 +115,11 @@ function publish(s: Balance): void {
   const { reading, step } = s.state;
   reading.phase = step.underway.phase;
   reading.own = ownOf(step.underway);
-  if (step.underway.phase === "swing") reading.swingPath.copyFrom(s.scratch.path);
+  const { underway } = step;
+  if (underway.phase === "swing") {
+    reading.swingPath.copyFrom(s.scratch.path);
+    reading.swingAsk.copyFrom(s.work.tasks[s.feet.findIndex((foot) => foot.name === underway.swing.foot)]!.linear);
+  }
 }
 
 export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: AssistReading | null): BalanceControl {
