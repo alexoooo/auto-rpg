@@ -15,7 +15,10 @@
  * `moments` (as kept) in folder `from`, its bout built again with `fighter` in the kept fighter's
  * place (a configuration of the same body: its skills, settings and mind its own, on the code as
  * it stands) and its opponent, loaded from its save (`Duel.load`) and played `seconds` on, its
- * lapses read from there (`readMoment`). Prints `{ played }`, a reading a moment in their order.
+ * lapses read from there (`readMoment`). Prints `{ played }`, a reading a moment in their order;
+ * given `draws`, a set's null (`NUDGE`, `hub/drills.mjs`), each moment played that many times, the
+ * kept fighter's body given `NUDGE` m/s across the floor as it loads, each draw another way round,
+ * and prints `{ draws }`, a playing a draw.
  *
  * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
  * bout did, to the bit, so its kept step comes again; on other code, the fighter from that state
@@ -33,7 +36,10 @@ import { isMainThread, parentPort, threadId } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { STEP_KINDS, stepsOf, STUB } from "../src/evaluation/feet.ts";
 import { builtBout, gapsOf } from "./bout.mjs";
-import { EVERY, LEAD, RUN } from "./drills.mjs";
+import { Vector3 } from "../src/core/math/vector.ts";
+import { centreOfToRef } from "../src/core/bodies/read-motion.ts";
+import { EVERY, LEAD, NUDGE, RUN } from "./drills.mjs";
+import { SIDES } from "../src/game/arena/duel.ts";
 import { watchLapses } from "./lapses.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
@@ -82,11 +88,12 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * and each of its steps of a kind, its kind, its lift's time from the save, s, and where it was
  * aimed, landed, left the capture point, the pendulum foresaw it, its plan put it and it would have landed unreached (`Lift`).
  */
-async function readMoment({ fighter, opponent, from, moment, seconds }) {
+async function readMoment({ fighter, opponent, from, moment, seconds, nudge = null }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
   const side = moment.left ? 0 : 1;
   try {
     duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file)))));
+    if (nudge !== null) nudged(duel.duelists[SIDES[side]].built, nudge);
     const lapses = watchLapses(duel), until = duel.clock + seconds;
     while (!duel.verdict && duel.clock < until - 1e-9) { world.step(); lapses.take(); }
     const own = lapses.read()[side], fall = own.falls[0] ?? null;
@@ -97,6 +104,15 @@ async function readMoment({ fighter, opponent, from, moment, seconds }) {
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
     return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps };
   } finally { dispose(); }
+}
+
+/** Give `built`'s every part `NUDGE` m/s across the floor at `angle` (rad): an impulse through each part's centre, its mass times that. */
+function nudged(built, angle) {
+  const at = new Vector3(), impulse = new Vector3();
+  for (const part of built.segments.values()) {
+    const m = part.rigid.mass * NUDGE;
+    part.body.applyImpulse(impulse.set(m * Math.cos(angle), 0, m * Math.sin(angle)), centreOfToRef(part, at));
+  }
 }
 
 if (!isMainThread) {
@@ -120,10 +136,11 @@ if (!isMainThread) {
     moments.sort((a, b) => a.file.localeCompare(b.file));
     console.log(JSON.stringify({ moments, bouts: jobs.length }));
   } else {
-    const played = new Array(play.moments.length);
-    await workerJobs(play.moments.map((moment, k) => ({ moment, k })), { ...lanes,
-      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, seconds: play.seconds } }),
-      result: ({ result, error }, job) => { if (error) throw new Error(error); played[job.k] = result; } });
-    console.log(JSON.stringify({ played }));
+    const draws = play.draws ?? 1, playings = Array.from({ length: draws }, () => new Array(play.moments.length));
+    const jobs = play.moments.flatMap((moment, k) => Array.from({ length: draws }, (_, d) => ({ moment, k, d })));
+    await workerJobs(jobs, { ...lanes,
+      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, seconds: play.seconds, nudge: play.draws ? 2 * Math.PI * job.d / draws : null } }),
+      result: ({ result, error }, job) => { if (error) throw new Error(error); playings[job.d][job.k] = result; } });
+    console.log(JSON.stringify(play.draws ? { draws: playings } : { played: playings[0] }));
   }
 }

@@ -270,7 +270,10 @@ export interface Drilled {
   readonly seconds: number;
   /** What it read (`drillRead`, `hub/drills.mjs`), and each moment's, in the set's order. */
   readonly read: Readonly<Record<string, unknown>>;
-  readonly played: readonly MomentRead[];
+  readonly played?: readonly MomentRead[];
+  /** A set's null: the velocity each draw gave the kept fighter (`NUDGE`), m/s, and each draw's playing, in its place. */
+  readonly nudge?: number;
+  readonly draws?: readonly (readonly MomentRead[])[];
 }
 
 /**
