@@ -45,7 +45,8 @@ the old balance and every other body run as they did.
 
 ## Where it stands
 
-Step 1 is done and step 2 is open (2026-12-12). The hub reads the feet in drills and bouts by one
+Step 1 is done, step 2 stands at its kept change with its target not met, and step 3's first
+reading is under way (2026-12-12). The hub reads the feet in drills and bouts by one
 reader (`src/evaluation/feet.ts`); the new variation is `balance/feet`, empty yet (`c0d26d629`);
 step 2's task is `man-balance-feet-mxjzhzvp`, on the man's run cell, where he walks up to his run.
 That drill shows the fault: 1.66 ± 0.30 stubs a trial on the old balance, a trial's least lift
@@ -116,9 +117,15 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   the step 63° off his facing against 40°, and the whole leg driven less (the swing hip's flexion
   0.23 of its strength against 0.47, the bearing hip 0.36 against 0.53).
 
-Not read yet: whether a walk whose ask jumps shows both faults in a drill, and what in balance's
-following of a jump (how fast its centre's errors are taken up, how fast its planned pace follows)
-gives the swing away. When the old
+- **A walk whose ask jumps fells him with nothing touching.** The man's `balance` cell (`8a2cf125c`)
+  asks a walk 60° to one side then the other, every 0.5 s, at 0.4 and 0.8 m/s, his facing held:
+  7 of 32 trials down on the old balance and 5 at the floor, the same within error. It shows few
+  stubs (0.16 and 0.28 own a trial), and his walk cell shows neither fault (0.03 own stubs a
+  trial, `6a5ee0d0a`). Taking the centre's errors up more slowly (`track` 0.3 s, `343ba8137`)
+  read the same on the run drill and is reverted.
+
+Not read yet: what a swerve's falls are (which swing, its catch, what the planned pace did through
+the jump). The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
@@ -147,12 +154,15 @@ against its target.
    the stubs of balance's own steps with nothing touching; the kind with the most of them joins
    the drill, and for it the path the step asks is read against the path the foot takes. Target:
    none of that kind in the drill that shows it, no more falls than the old balance.
-3. **One step rule** (the step piece): the eight become one, step where the body must land to go
-   on at the speed asked, or to stop (the capture point), so starting, walking, stopping and
-   catching a shove are one rule with different targets. Target: no more falls than the old
-   balance in its drills, a walk stopped within two steps (3.2 now), its twist under 10° (17.8
-   now), a start from a stand no slower than the old balance at each pace asked, step 2's targets
-   kept. Quick-start's lean, a Walk setting the warrior
+3. **He follows a walk whose ask jumps** (the step piece). Its drill is the man's `balance` cell,
+   its first reading what the falls there are, and its mend the one the reading names. The form
+   it is to take is one step rule: the eight become one, step where the body must land to go on
+   at the speed asked, or to stop (the capture point), so starting, walking, stopping and catching
+   a shove are one rule with different targets. Each change kept is read on that cell for falls,
+   on the run cell for balance's own stubs, then in his bouts. Target: no trial down in the
+   `balance` cell's 32 (7 now), a walk stopped within two steps (3.2 now), its twist under 10°
+   (17.8 now), a start from a stand no slower than the old balance at each pace asked, step 2's
+   gain kept (balance's own stubs on the run cell and his stubs a bout no more than the floor's). Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
    the skeleton's walks, and goes if not; either way the setting goes.
 4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
