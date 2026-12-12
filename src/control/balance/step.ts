@@ -1189,14 +1189,15 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
       return own.transfer !== undefined && own.transfer ? transferStep(ask) : walkStep(ask);
     };
-    // A landing its leg does not reach by the step's time lands sooner, as a catch's does
-    // (`recoveryStep`): the capture point runs less far the sooner the foot is down. At the longest
-    // time left it reaches it by, to `LANDS_SOONER`, the swing whole no shorter than balance's least
-    // (`BalanceTuning.least`, else its step tuning's); where none is, at the soonest.
+    // Where balance says so (`BalanceTuning.sooner`), a landing its leg does not reach by the step's
+    // time lands sooner, as a catch's does (`recoveryStep`): the capture point runs less far the
+    // sooner the foot is down. At the longest time left it reaches it by, to `LANDS_SOONER`, the
+    // swing whole no shorter than balance's least (`BalanceTuning.least`); where none is, at the
+    // soonest.
     let remaining = under.remaining;
     let aimed = aimAt(remaining);
-    const soonest = Math.max((s.tuning.least ?? stepTuning.seconds) - underway.time, LANDS_SOONER);
-    if (!aimed.within && remaining > soonest) {
+    const soonest = Math.max(s.tuning.least - underway.time, LANDS_SOONER);
+    if (s.tuning.sooner && !aimed.within && remaining > soonest) {
       const first = aimAt(soonest);
       if (!first.within) [remaining, aimed] = [soonest, first];
       else {

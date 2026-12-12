@@ -26,9 +26,10 @@ interface BalanceConfig extends Varied {
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
  * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
  * (`least`), whatever stride a gait asks, and its walk's pace follows the walk asked at by 0.75 m/s²
- * at most, speeding up or slowing (`follow`).
+ * at most, speeding up or slowing (`follow`). A step its leg does not reach by its time lands sooner
+ * (`sooner`).
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 0.75 } });
+const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 0.75, sooner: true } });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
@@ -46,7 +47,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least", "follow"],
+  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "sooner"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -57,7 +58,9 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.least !== undefined && !(Number.isFinite(config.tuning.least) && config.tuning.least > 0)
       ? ["balance's least swing time is a time, s, above 0"]
     : config.tuning.follow !== undefined && !(Number.isFinite(config.tuning.follow) && config.tuning.follow > 0)
-      ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"] : [],
+      ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
+    : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
+      ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },
