@@ -6,223 +6,688 @@
  "alone": false,
  "better": "lower",
  "cell": "man balance travel/swerve-twin",
- "trials": 32,
- "passed": 23,
+ "trials": 128,
+ "passed": 78,
  "landed": 0,
- "down": 3,
+ "down": 18,
  "ends": [
   "standing"
  ],
- "endedAsItMust": 31,
+ "endedAsItMust": 123,
  "outcomes": {
-  "met": 23,
-  "short": 9
+  "met": 78,
+  "short": 50
  },
  "values": {
-  "met": 13.191,
-  "short": 14.054
+  "met": 12.778,
+  "short": 13.991
  },
  "short": {
-  "fall": 3,
-  "stop and settle": 7
+  "fall": 18,
+  "stop and settle": 43
  },
  "feet": {
   "falls": {
-   "mean": 0.094,
-   "se": 0.052,
-   "n": 32
+   "mean": 0.141,
+   "se": 0.031,
+   "n": 128
   },
   "stubs": {
-   "mean": 0.344,
-   "se": 0.106,
-   "n": 32
+   "mean": 0.422,
+   "se": 0.08,
+   "n": 128
   },
   "ownStubs": {
-   "mean": 0.156,
-   "se": 0.079,
-   "n": 32
+   "mean": 0.273,
+   "se": 0.07,
+   "n": 128
   },
   "aim": {
-   "mean": 0.025,
-   "se": 0.003,
-   "n": 32
+   "mean": 0.039,
+   "se": 0.002,
+   "n": 128
   },
   "lift": {
-   "mean": 4.372,
-   "se": 0.038,
-   "n": 32
+   "mean": 4.473,
+   "se": 0.022,
+   "n": 128
   },
   "least": {
-   "mean": 0.581,
-   "se": 0.108,
-   "n": 32
+   "mean": 0.328,
+   "se": 0.067,
+   "n": 128
   },
   "middle": {
-   "mean": 3.8,
-   "se": 0.079,
-   "n": 32
+   "mean": 3.499,
+   "se": 0.019,
+   "n": 128
   },
   "start": {
-   "mean": 3.801,
-   "se": 0.578,
-   "n": 30
+   "mean": 2.787,
+   "se": 0.141,
+   "n": 127
   },
   "startSteps": {
-   "mean": 11.267,
-   "se": 2.132,
-   "n": 30
+   "mean": 7.547,
+   "se": 0.538,
+   "n": 127
   },
   "unreached": {
    "mean": 0,
    "se": 0,
-   "n": 32
+   "n": 128
   },
   "firstLift": {
-   "mean": 0.593,
-   "se": 0.008,
-   "n": 30
+   "mean": 0.561,
+   "se": 0.01,
+   "n": 127
   },
   "stopSteps": {
-   "mean": 3.938,
-   "se": 0.335,
-   "n": 16
+   "mean": 3.611,
+   "se": 0.138,
+   "n": 95
   },
   "stopDistance": {
    "mean": 0.529,
-   "se": 0.081,
-   "n": 16
+   "se": 0.032,
+   "n": 95
   },
   "unstood": {
-   "mean": 0.031,
-   "se": 0.031,
-   "n": 32
+   "mean": 0,
+   "se": 0,
+   "n": 128
   },
   "twist": {
-   "mean": 20.242,
-   "se": 3.771,
-   "n": 17
+   "mean": 30.578,
+   "se": 1.601,
+   "n": 95
   },
   "backward": {
-   "mean": 0.063,
-   "se": 0.022,
-   "n": 32
+   "mean": 0.115,
+   "se": 0.016,
+   "n": 128
   }
  },
  "rungs": {
   "swerve-twin": {
-   "trials": 32,
-   "passed": 23,
+   "trials": 128,
+   "passed": 78,
    "landed": 0,
-   "down": 3,
-   "endedAsItMust": 31,
-   "value": 13.434,
+   "down": 18,
+   "endedAsItMust": 123,
+   "value": 13.252,
    "each": {
-    "e0f3d4b5": 13.7374,
-    "fca0239e": 13.2678,
-    "eeae2b3f": 12.9589,
-    "735c9ff6": 12.5933,
-    "91dfba13": 13.5793,
-    "42f98c85": 13.549,
-    "c4e34c3d": 11.8754,
-    "c4899065": 22.959,
-    "d86e9172": 13.5325,
-    "ae817bc9": 14.0217,
-    "c64c10be": 12.8223,
-    "6cbb6e8d": 11.5045,
-    "ed6a96ee": 13.8126,
-    "7c54e51b": 14.1724,
-    "16f5b8be": 13.1017,
-    "50df4214": 14.0244,
-    "9a6160f4": 13.3267,
-    "259355bc": 13.9101,
-    "485a2d5a": 12.6547,
-    "9a266777": 12.2543,
-    "8a4f939d": 12.8817,
-    "84b1377a": 12.9562,
-    "7fa4e8e4": 14.453,
-    "3856af6b": 13.9465,
-    "409377a2": 13.9056,
-    "cc1e3275": 12.9292,
-    "714a1122": 11.9147,
-    "a7a3380b": 11.9444,
-    "89a7b209": 13.3898,
-    "a163bd87": 13.5988,
-    "38e5dd1b": 11.193,
-    "67e2e36c": 13.1074
+    "95472739": 14.2827,
+    "eb2304ae": 14.1197,
+    "85b08831": 12.3678,
+    "df4b5e13": 11.4221,
+    "3a8bfa07": 13.349,
+    "2b2da44b": 12.7396,
+    "aa49edbc": 13.921,
+    "f21cecf8": 12.039,
+    "91ed8f9c": 12.1107,
+    "391b7d4d": 13.7363,
+    "b22aa69b": 13.0417,
+    "52e2758d": 13.8619,
+    "b40c666e": 13.5454,
+    "2f19ac22": 13.0788,
+    "be357d1e": 12.5393,
+    "a1eee270": 12.4565,
+    "1699826b": 13.8941,
+    "c29e0810": 12.4498,
+    "a026c585": 15.1106,
+    "ff1f0cfe": 12.5653,
+    "2e4e9782": 13.9742,
+    "b080d616": 13.4806,
+    "d7fc6fec": 12.273,
+    "bab0111e": 19.2338,
+    "3eebd055": 13.9183,
+    "a304ba99": 12.1431,
+    "a5ab323c": 12.6665,
+    "db9eb336": 13.6082,
+    "2f28f052": 12.6233,
+    "65c2c6b8": 15.5749,
+    "db6ca696": 12.5378,
+    "0a78bcc7": 13.3727,
+    "e9d846b6": 13.8762,
+    "6e816106": 12.5261,
+    "d4942322": 13.0577,
+    "94154e19": 13.802,
+    "9613fa46": 13.2493,
+    "0e447785": 12.9118,
+    "8ebf0c72": 13.4705,
+    "981e2f72": 13.4674,
+    "4b315158": 13.9257,
+    "054a0ce1": 13.4721,
+    "feb2a3ab": 12.6301,
+    "ef53db55": 13.6501,
+    "b1b090b6": 8.6935,
+    "93ddff20": 12.5346,
+    "e2be880d": 13.4024,
+    "e83147c6": 13.2629,
+    "1bdbd970": 13.2878,
+    "b651751f": 13.6527,
+    "0f5b0d6c": 12.046,
+    "29ce5baa": 11.109,
+    "3cda87e4": 14.8752,
+    "f6d0c42a": 11.985,
+    "19eb1aaf": 13.874,
+    "99f3c867": 12.5095,
+    "172c66e9": 12.6355,
+    "11837a7b": 13.4069,
+    "853135e2": 12.2955,
+    "9748d5e6": 12.2569,
+    "7a421a02": 13.462,
+    "cbc609d0": 13.9432,
+    "ab38e0a3": 12.7114,
+    "14b9b6af": 13.1806,
+    "0424b546": 13.5074,
+    "b4b0c795": 12.0665,
+    "2ff7a618": 21.2809,
+    "92d82c4a": 12.9262,
+    "7759cbd0": 14.1091,
+    "91c331cc": 13.144,
+    "3189ddc7": 13.1861,
+    "a99a7058": 13.4645,
+    "808c188f": 11.9951,
+    "dc34f75e": 12.8682,
+    "060cddc2": 14.4654,
+    "a964eea1": 12.0052,
+    "f2348046": 13.5668,
+    "12dbe12e": 12.9936,
+    "e9569de1": 13.2977,
+    "9c99e644": 13.7415,
+    "b1c34d5a": 12.6918,
+    "be787465": 17.2951,
+    "060178bc": 11.8289,
+    "97e3bac0": 11.2018,
+    "9585a5d8": 13.2635,
+    "1722c27c": 13.1887,
+    "da03507d": 12.7531,
+    "2376b49a": 11.8549,
+    "e615ffbf": 12.9258,
+    "023fdb12": 13.8296,
+    "37d848db": 11.7398,
+    "2c285ba4": 13.5449,
+    "48e89416": 13.0257,
+    "852304c1": 14.5229,
+    "347bd9bc": 13.2003,
+    "8dd14df2": 13.6018,
+    "7eb607b9": 11.8074,
+    "f484482e": 20.8124,
+    "40e62bf3": 12.4062,
+    "852fca5a": 12.9117,
+    "31f68dcb": 12.7945,
+    "9533281c": 15.1999,
+    "e10c5bc5": 12.5042,
+    "109507a9": 13.5122,
+    "ad19f608": 12.0104,
+    "ef6f6194": 14.0424,
+    "c58764d7": 12.2219,
+    "69ac3b9d": 13.2476,
+    "8b41f1c9": 14.9287,
+    "51dd8b5d": 13.9111,
+    "e8bf30ee": 12.8393,
+    "da584429": 12.7675,
+    "69b7274a": 13.7196,
+    "9d83f8f6": 13.323,
+    "0692c6e0": 12.4218,
+    "1ee6818b": 11.6909,
+    "776d0f1b": 12.7127,
+    "a570e877": 12.7932,
+    "f08575b8": 11.8546,
+    "99b4dd8b": 12.9588,
+    "33bed13d": 14.3037,
+    "8b5fd120": 12.9488,
+    "d0707e3e": 12.7516,
+    "34041ca3": 18.2366,
+    "6983dc19": 12.6122,
+    "be6f4d22": 10.483,
+    "d820e3ac": 10.8949,
+    "84b29599": 12.3649
    },
    "missed": {
-    "eeae2b3f": [
-     "fall"
-    ],
-    "c4e34c3d": [
-     "stop and settle"
-    ],
-    "c4899065": [
+    "95472739": [
      "fall",
      "stop and settle"
     ],
-    "c64c10be": [
-     "stop and settle"
-    ],
-    "6cbb6e8d": [
-     "stop and settle"
-    ],
-    "50df4214": [
+    "2b2da44b": [
      "fall"
     ],
-    "7fa4e8e4": [
+    "391b7d4d": [
      "stop and settle"
     ],
-    "3856af6b": [
+    "b22aa69b": [
      "stop and settle"
     ],
-    "a7a3380b": [
+    "b40c666e": [
+     "fall",
+     "stop and settle"
+    ],
+    "be357d1e": [
+     "fall"
+    ],
+    "a1eee270": [
+     "stop and settle"
+    ],
+    "a026c585": [
+     "stop and settle"
+    ],
+    "2e4e9782": [
+     "stop and settle"
+    ],
+    "bab0111e": [
+     "fall",
+     "stop and settle"
+    ],
+    "3eebd055": [
+     "fall"
+    ],
+    "a5ab323c": [
+     "stop and settle"
+    ],
+    "65c2c6b8": [
+     "stop and settle"
+    ],
+    "0a78bcc7": [
+     "stop and settle"
+    ],
+    "94154e19": [
+     "stop and settle"
+    ],
+    "981e2f72": [
+     "stop and settle"
+    ],
+    "4b315158": [
+     "stop and settle"
+    ],
+    "b1b090b6": [
+     "stop and settle"
+    ],
+    "e2be880d": [
+     "stop and settle"
+    ],
+    "b651751f": [
+     "fall"
+    ],
+    "3cda87e4": [
+     "fall",
+     "stop and settle"
+    ],
+    "b4b0c795": [
+     "stop and settle"
+    ],
+    "2ff7a618": [
+     "fall",
+     "stop and settle"
+    ],
+    "7759cbd0": [
+     "stop and settle"
+    ],
+    "060cddc2": [
+     "fall"
+    ],
+    "a964eea1": [
+     "stop and settle"
+    ],
+    "9c99e644": [
+     "fall"
+    ],
+    "b1c34d5a": [
+     "stop and settle"
+    ],
+    "be787465": [
+     "fall",
+     "stop and settle"
+    ],
+    "9585a5d8": [
+     "stop and settle"
+    ],
+    "1722c27c": [
+     "stop and settle"
+    ],
+    "da03507d": [
+     "stop and settle"
+    ],
+    "e615ffbf": [
+     "stop and settle"
+    ],
+    "023fdb12": [
+     "stop and settle"
+    ],
+    "2c285ba4": [
+     "stop and settle"
+    ],
+    "852304c1": [
+     "stop and settle"
+    ],
+    "f484482e": [
+     "fall",
+     "stop and settle"
+    ],
+    "852fca5a": [
+     "stop and settle"
+    ],
+    "9533281c": [
+     "fall",
+     "stop and settle"
+    ],
+    "ef6f6194": [
+     "stop and settle"
+    ],
+    "8b41f1c9": [
+     "fall",
+     "stop and settle"
+    ],
+    "e8bf30ee": [
+     "stop and settle"
+    ],
+    "da584429": [
+     "stop and settle"
+    ],
+    "69b7274a": [
+     "fall",
+     "stop and settle"
+    ],
+    "1ee6818b": [
+     "stop and settle"
+    ],
+    "776d0f1b": [
+     "stop and settle"
+    ],
+    "33bed13d": [
+     "fall"
+    ],
+    "8b5fd120": [
+     "stop and settle"
+    ],
+    "d0707e3e": [
+     "stop and settle"
+    ],
+    "34041ca3": [
+     "fall",
      "stop and settle"
     ]
    },
    "feet": {
-    "e0f3d4b5": {
-     "landings": 52,
+    "95472739": {
+     "landings": 26,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.01,
-     "lift": 4.4,
-     "least": 1.5,
-     "middle": 4.2,
+     "aim": 0.036,
+     "lift": 4.9,
+     "least": -0.1,
+     "middle": 3.8,
      "stubbed": [],
      "dragged": 0,
-     "start": null,
-     "startSteps": null,
+     "start": 3.08,
+     "startSteps": 7,
      "unreached": 0,
-     "firstLift": null,
-     "starting": [],
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       3.08,
+       7,
+       0.58
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.22,
+     "fallen": [
+      0.04,
+      0.23,
+      0.18,
+      -17.76,
+      1.39,
+      -0.32,
+      20.6,
+      1.8,
+      true,
+      -0.36
+     ],
+     "falls": 1
+    },
+    "eb2304ae": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.033,
+     "lift": 4.7,
+     "least": 1.1,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.34,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       1.34,
+       3,
+       0.56
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.74,
+     "unstood": 0,
+     "twist": 32.3,
+     "backward": 0.02,
+     "fallen": null,
+     "falls": 0
+    },
+    "85b08831": {
+     "landings": 56,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.035,
+     "lift": 4.5,
+     "least": 0.1,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       4.2,
+       4.7
+      ]
+     ],
+     "dragged": 1,
+     "start": 2.28,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       2.28,
+       6,
+       0.58
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.42,
+     "unstood": 0,
+     "twist": 41.44,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "df4b5e13": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.047,
+     "lift": 4.3,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.29,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
+      [
+       0.8,
+       2.29,
+       7,
+       0.49
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 32.39,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "3a8bfa07": {
+     "landings": 55,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.037,
+     "lift": 4.6,
+     "least": 0.7,
+     "middle": 3.7,
+     "stubbed": [
+      [
+       1.2,
+       4.5
+      ]
+     ],
+     "dragged": 0,
+     "start": 1.48,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       1.48,
+       4,
+       0.57
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.63,
+     "unstood": 0,
+     "twist": 22.38,
+     "backward": 0.18,
+     "fallen": null,
+     "falls": 0
+    },
+    "2b2da44b": {
+     "landings": 32,
+     "stubs": 4,
+     "ownStubs": 3,
+     "aim": 0.181,
+     "lift": 4,
+     "least": -0.9,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       4.5,
+       0.9
+      ],
+      [
+       5.3,
+       4.4
+      ],
+      [
+       -1,
+       -0.9
+      ],
+      [
+       3.9,
+       3
+      ]
+     ],
+     "dragged": 1,
+     "start": 2,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.53,
+     "starting": [
+      [
+       0.8,
+       2,
+       7,
+       0.53
+      ]
+     ],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
      "backward": 0,
-     "fallen": null,
-     "falls": 0
+     "fallen": [
+      0.31,
+      0.24,
+      1.15,
+      -93.87,
+      1.39,
+      -1.41,
+      9.3,
+      2.6,
+      true,
+      -0.8
+     ],
+     "falls": 1
     },
-    "fca0239e": {
-     "landings": 54,
+    "aa49edbc": {
+     "landings": 57,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.01,
-     "lift": 4.3,
+     "aim": 0.03,
+     "lift": 4.6,
      "least": 0.7,
-     "middle": 4.3,
+     "middle": 3.3,
      "stubbed": [],
      "dragged": 0,
-     "start": 11,
-     "startSteps": 39,
+     "start": 1.48,
+     "startSteps": 4,
      "unreached": 0,
      "firstLift": 0.57,
      "starting": [
       [
-       0.4,
-       11,
-       39,
+       0.8,
+       1.48,
+       4,
+       0.57
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.52,
+     "unstood": 0,
+     "twist": 32.63,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "f21cecf8": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.016,
+     "lift": 4.6,
+     "least": 1.5,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.33,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       2.33,
+       7,
        0.57
       ]
      ],
@@ -234,32 +699,228 @@
      "fallen": null,
      "falls": 0
     },
-    "eeae2b3f": {
-     "landings": 37,
-     "stubs": 2,
-     "ownStubs": 1,
-     "aim": 0.05,
-     "lift": 3.7,
-     "least": 0.2,
-     "middle": 3.5,
-     "stubbed": [
-      [
-       4.6,
-       0.7
-      ],
-      null
-     ],
-     "dragged": 1,
-     "start": 4.13,
-     "startSteps": 13,
+    "91ed8f9c": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.032,
+     "lift": 4.8,
+     "least": 0.7,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 5.29,
+     "startSteps": 18,
      "unreached": 0,
-     "firstLift": 0.56,
+     "firstLift": 0.57,
      "starting": [
       [
        0.8,
-       4.13,
+       5.29,
+       18,
+       0.57
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.36,
+     "unstood": 0,
+     "twist": 12.29,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "391b7d4d": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.036,
+     "lift": 4.6,
+     "least": 0.4,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.1,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       3.1,
+       9,
+       0.57
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.97,
+     "unstood": 0,
+     "twist": 51.93,
+     "backward": 0.01,
+     "fallen": null,
+     "falls": 0
+    },
+    "b22aa69b": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.024,
+     "lift": 4.4,
+     "least": 0.7,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.14,
+     "startSteps": 11,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       3.14,
+       11,
+       0.57
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "52e2758d": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.027,
+     "lift": 4.5,
+     "least": 0.9,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 4.25,
+     "startSteps": 13,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       4.25,
        13,
-       0.56
+       0.57
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.17,
+     "fallen": null,
+     "falls": 0
+    },
+    "b40c666e": {
+     "landings": 30,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.054,
+     "lift": 3.3,
+     "least": -4.6,
+     "middle": 2.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.23,
+     "startSteps": 5.5,
+     "unreached": 0,
+     "firstLift": 0.395,
+     "starting": [
+      [
+       0.8,
+       2.18,
+       5,
+       0.58
+      ],
+      [
+       0.8,
+       2.28,
+       6,
+       0.21
+      ]
+     ],
+     "stopSteps": 1,
+     "stopDistance": 0.24,
+     "unstood": 0,
+     "twist": 42.88,
+     "backward": 0,
+     "fallen": [
+      0.06,
+      0.23,
+      0.97,
+      111.24,
+      1.39,
+      -0.65,
+      0.5,
+      14.1,
+      true,
+      -0.75
+     ],
+     "falls": 1
+    },
+    "2f19ac22": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.038,
+     "lift": 4.4,
+     "least": 0.7,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.1,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       3.1,
+       8,
+       0.57
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.74,
+     "unstood": 0,
+     "twist": 30.77,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "be357d1e": {
+     "landings": 26,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.128,
+     "lift": 4.2,
+     "least": 0,
+     "middle": 3.1,
+     "stubbed": [
+      [
+       1.3,
+       1
+      ]
+     ],
+     "dragged": 1,
+     "start": 3.21,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       3.21,
+       9,
+       0.58
       ]
      ],
      "stopSteps": null,
@@ -269,67 +930,292 @@
      "backward": 0,
      "fallen": [
       0,
-      0.23,
-      1.16,
-      136.8,
+      0.28,
+      0.78,
+      -172.96,
       0,
-      -0.42,
-      0.3,
-      16.2,
+      -1.3,
+      0.8,
+      0,
       false,
       0
      ],
      "falls": 1
     },
-    "735c9ff6": {
-     "landings": 59,
+    "a1eee270": {
+     "landings": 52,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.047,
-     "lift": 4.2,
-     "least": 0.2,
-     "middle": 3.6,
+     "aim": 0.039,
+     "lift": 4.5,
+     "least": 0.7,
+     "middle": 3.3,
      "stubbed": [],
      "dragged": 0,
-     "start": 1.44,
-     "startSteps": 4,
+     "start": 1.55,
+     "startSteps": 2,
      "unreached": 0,
      "firstLift": 0.57,
      "starting": [
       [
        0.8,
-       1.44,
-       4,
+       1.55,
+       2,
        0.57
       ]
      ],
-     "stopSteps": 4,
-     "stopDistance": 0.45,
+     "stopSteps": 3,
+     "stopDistance": 0.17,
      "unstood": 0,
-     "twist": 42.99,
-     "backward": 0.2,
+     "twist": 14.96,
+     "backward": 0.22,
      "fallen": null,
      "falls": 0
     },
-    "91dfba13": {
-     "landings": 53,
+    "1699826b": {
+     "landings": 56,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.01,
-     "lift": 4,
-     "least": 0.5,
-     "middle": 4,
+     "aim": 0.038,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.6,
      "stubbed": [],
      "dragged": 0,
-     "start": 2.5,
-     "startSteps": 6,
+     "start": 2,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       2,
+       4,
+       0.59
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.53,
+     "unstood": 0,
+     "twist": 30.47,
+     "backward": 0.13,
+     "fallen": null,
+     "falls": 0
+    },
+    "c29e0810": {
+     "landings": 54,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.028,
+     "lift": 4.4,
+     "least": 0.5,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       4.8,
+       5
+      ]
+     ],
+     "dragged": 1,
+     "start": 6.09,
+     "startSteps": 19,
      "unreached": 0,
      "firstLift": 0.58,
      "starting": [
       [
-       0.4,
-       2.5,
+       0.8,
+       6.09,
+       19,
+       0.58
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.7,
+     "unstood": 0,
+     "twist": 23.2,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "a026c585": {
+     "landings": 63,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.046,
+     "lift": 4.6,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       11.1,
+       7.4
+      ]
+     ],
+     "dragged": 1,
+     "start": 3.07,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.07,
        6,
+       0.68
+      ]
+     ],
+     "stopSteps": 12,
+     "stopDistance": 2.97,
+     "unstood": 0,
+     "twist": 39.45,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "ff1f0cfe": {
+     "landings": 52,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.025,
+     "lift": 4.8,
+     "least": 0.5,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.33,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       3.33,
+       8,
+       0.58
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.13,
+     "unstood": 0,
+     "twist": 30.4,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "2e4e9782": {
+     "landings": 52,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.037,
+     "lift": 4.1,
+     "least": 0.2,
+     "middle": 3.6,
+     "stubbed": [
+      [
+       3.1,
+       5
+      ]
+     ],
+     "dragged": 1,
+     "start": 2.27,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       2.27,
+       5,
+       0.68
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.79,
+     "unstood": 0,
+     "twist": 74.3,
+     "backward": 0.53,
+     "fallen": null,
+     "falls": 0
+    },
+    "b080d616": {
+     "landings": 59,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.023,
+     "lift": 4.8,
+     "least": 0.5,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.98,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       1.98,
+       4,
+       0.58
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.79,
+     "unstood": 0,
+     "twist": 32.21,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "d7fc6fec": {
+     "landings": 54,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.03,
+     "lift": 4.6,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.29,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.29,
+       9,
+       0.68
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.48,
+     "unstood": 0,
+     "twist": 19.61,
+     "backward": 0.02,
+     "fallen": null,
+     "falls": 0
+    },
+    "bab0111e": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.027,
+     "lift": 4.3,
+     "least": -0.9,
+     "middle": 3.2,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.05,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       3.05,
+       7,
        0.58
       ]
      ],
@@ -337,29 +1223,396 @@
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
-     "backward": 0.35,
-     "fallen": null,
-     "falls": 0
+     "backward": 0.15,
+     "fallen": [
+      0,
+      0.23,
+      0.19,
+      107.72,
+      0,
+      1.56,
+      -0.9,
+      6.5,
+      false,
+      0
+     ],
+     "falls": 1
     },
-    "42f98c85": {
-     "landings": 55,
+    "3eebd055": {
+     "landings": 43,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.011,
-     "lift": 4.4,
-     "least": 0.3,
-     "middle": 4.2,
+     "aim": 0.024,
+     "lift": 4.7,
+     "least": -0.1,
+     "middle": 3.6,
      "stubbed": [],
      "dragged": 0,
-     "start": 2,
-     "startSteps": 4,
+     "start": 8.77,
+     "startSteps": 32,
      "unreached": 0,
      "firstLift": 0.68,
      "starting": [
       [
-       0.4,
+       0.8,
+       8.77,
+       32,
+       0.68
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.18,
+     "fallen": [
+      0.14,
+      0.3,
+      1.88,
+      -179.89,
+      1.39,
+      -0.15,
+      18,
+      18.5,
+      true,
+      -0.25
+     ],
+     "falls": 1
+    },
+    "a304ba99": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.046,
+     "lift": 4.7,
+     "least": 0.5,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.36,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       1.36,
        2,
-       4,
+       0.58
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.32,
+     "unstood": 0,
+     "twist": 27.49,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "a5ab323c": {
+     "landings": 63,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.048,
+     "lift": 4.7,
+     "least": 0.2,
+     "middle": 3.2,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.24,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.24,
+       9,
+       0.68
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.64,
+     "unstood": 0,
+     "twist": 29.23,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "db9eb336": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.027,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.06,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.06,
+       8,
+       0.68
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.72,
+     "unstood": 0,
+     "twist": 8.33,
+     "backward": 0.32,
+     "fallen": null,
+     "falls": 0
+    },
+    "2f28f052": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.037,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.3,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.6,
+     "starting": [
+      [
+       0.8,
+       2.3,
+       6,
+       0.6
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.49,
+     "unstood": 0,
+     "twist": 18.32,
+     "backward": 0.18,
+     "fallen": null,
+     "falls": 0
+    },
+    "65c2c6b8": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.052,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.46,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.79,
+     "starting": [
+      [
+       0.8,
+       1.46,
+       3,
+       0.79
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.25,
+     "unstood": 0,
+     "twist": 33.3,
+     "backward": 0.54,
+     "fallen": null,
+     "falls": 0
+    },
+    "db6ca696": {
+     "landings": 55,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.045,
+     "lift": 4.5,
+     "least": 0.2,
+     "middle": 3.7,
+     "stubbed": [
+      [
+       1.6,
+       1.6
+      ]
+     ],
+     "dragged": 1,
+     "start": 6,
+     "startSteps": 19,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       6,
+       19,
+       0.68
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.42,
+     "unstood": 0,
+     "twist": 53.75,
+     "backward": 0.03,
+     "fallen": null,
+     "falls": 0
+    },
+    "0a78bcc7": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.034,
+     "lift": 4.6,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 6.03,
+     "startSteps": 19,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       6.03,
+       19,
+       0.68
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.52,
+     "unstood": 0,
+     "twist": 10.83,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "e9d846b6": {
+     "landings": 61,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.065,
+     "lift": 4.4,
+     "least": -1,
+     "middle": 3.3,
+     "stubbed": [
+      [
+       2,
+       0.7
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.38,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.48,
+     "starting": [
+      [
+       0.8,
+       1.38,
+       3,
+       0.48
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.46,
+     "unstood": 0,
+     "twist": 41.53,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "6e816106": {
+     "landings": 53,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.03,
+     "lift": 4.3,
+     "least": -1,
+     "middle": 3.3,
+     "stubbed": [
+      [
+       4.9,
+       4.6
+      ]
+     ],
+     "dragged": 1,
+     "start": 4.45,
+     "startSteps": 14,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       4.45,
+       14,
+       0.58
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.17,
+     "unstood": 0,
+     "twist": 45.68,
+     "backward": 0.63,
+     "fallen": null,
+     "falls": 0
+    },
+    "d4942322": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.023,
+     "lift": 4.6,
+     "least": 0.5,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.31,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       2.31,
+       5,
+       0.59
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.48,
+     "unstood": 0,
+     "twist": 24.11,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "94154e19": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.038,
+     "lift": 4.9,
+     "least": 0.2,
+     "middle": 3.2,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 4.04,
+     "startSteps": 12,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       4.04,
+       12,
        0.68
       ]
      ],
@@ -371,44 +1624,1911 @@
      "fallen": null,
      "falls": 0
     },
-    "c4e34c3d": {
-     "landings": 54,
+    "9613fa46": {
+     "landings": 52,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.023,
+     "lift": 4.3,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       3.5,
+       5.3
+      ]
+     ],
+     "dragged": 1,
+     "start": 3,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.6,
+     "starting": [
+      [
+       0.8,
+       3,
+       7,
+       0.6
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.61,
+     "unstood": 0,
+     "twist": 17.03,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "0e447785": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.038,
+     "lift": 4.8,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.34,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       1.34,
+       2,
+       0.59
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.33,
+     "unstood": 0,
+     "twist": 20.5,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "8ebf0c72": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.04,
+     "lift": 4.5,
+     "least": 0.5,
+     "middle": 3.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.29,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       2.29,
+       4,
+       0.59
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.73,
+     "unstood": 0,
+     "twist": 21.97,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "981e2f72": {
+     "landings": 59,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.036,
+     "lift": 4.6,
+     "least": 0.3,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 8.97,
+     "startSteps": 31,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       8.97,
+       31,
+       0.56
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.31,
+     "unstood": 0,
+     "twist": 23.27,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "4b315158": {
+     "landings": 58,
      "stubs": 0,
      "ownStubs": 0,
      "aim": 0.043,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 4.08,
+     "startSteps": 12,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       4.08,
+       12,
+       0.57
+      ]
+     ],
+     "stopSteps": 7,
+     "stopDistance": 0.58,
+     "unstood": 0,
+     "twist": 66.34,
+     "backward": 0.32,
+     "fallen": null,
+     "falls": 0
+    },
+    "054a0ce1": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.052,
+     "lift": 4.5,
+     "least": -0.2,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 9.07,
+     "startSteps": 34,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       9.07,
+       34,
+       0.56
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.58,
+     "unstood": 0,
+     "twist": 7.25,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "feb2a3ab": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.026,
+     "lift": 4.5,
+     "least": 0.7,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.18,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       2.18,
+       6,
+       0.58
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "ef53db55": {
+     "landings": 54,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.027,
+     "lift": 4.4,
+     "least": 1.1,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       1.4,
+       1.7
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.33,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       1.33,
+       3,
+       0.56
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.46,
+     "fallen": null,
+     "falls": 0
+    },
+    "b1b090b6": {
+     "landings": 63,
+     "stubs": 6,
+     "ownStubs": 6,
+     "aim": 0.132,
+     "lift": 3.7,
+     "least": -0.2,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       2.3,
+       4.5
+      ],
+      [
+       2.4,
+       2.1
+      ],
+      [
+       4.4,
+       0.7
+      ],
+      [
+       3.5,
+       2.4
+      ],
+      [
+       4.6,
+       0.6
+      ],
+      [
+       4,
+       0.7
+      ]
+     ],
+     "dragged": 6,
+     "start": 2.28,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       2.28,
+       7,
+       0.58
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "93ddff20": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.02,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.15,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       3.15,
+       7,
+       0.56
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.63,
+     "unstood": 0,
+     "twist": 13.44,
+     "backward": 0.3,
+     "fallen": null,
+     "falls": 0
+    },
+    "e2be880d": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.031,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.43,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.55,
+     "starting": [
+      [
+       0.8,
+       1.43,
+       3,
+       0.55
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "e83147c6": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.047,
+     "lift": 4.3,
+     "least": 0.1,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.02,
+     "startSteps": 10,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       3.02,
+       10,
+       0.59
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.5,
+     "unstood": 0,
+     "twist": 21.09,
+     "backward": 0.09,
+     "fallen": null,
+     "falls": 0
+    },
+    "1bdbd970": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.034,
+     "lift": 4.5,
+     "least": 0.2,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.18,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.69,
+     "starting": [
+      [
+       0.8,
+       2.18,
+       4,
+       0.69
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 12.43,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "b651751f": {
+     "landings": 35,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.046,
+     "lift": 4.3,
+     "least": 1,
+     "middle": 3.7,
+     "stubbed": [
+      [
+       4.3,
+       1
+      ]
+     ],
+     "dragged": 1,
+     "start": 0.985,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.465,
+     "starting": [
+      [
+       0.8,
+       1.35,
+       3,
+       0.55
+      ],
+      [
+       0.71,
+       0.62,
+       1,
+       0.38
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.73,
+     "unstood": 0,
+     "twist": 45.89,
+     "backward": 0.76,
+     "fallen": [
+      0.24,
+      0.23,
+      1.05,
+      -49.92,
+      1.39,
+      0.67,
+      5.2,
+      1.7,
+      true,
+      0.79
+     ],
+     "falls": 1
+    },
+    "0f5b0d6c": {
+     "landings": 56,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.046,
+     "lift": 4.4,
+     "least": 0.2,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       2.2,
+       0.5
+      ]
+     ],
+     "dragged": 1,
+     "start": 2.32,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       2.32,
+       7,
+       0.58
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.54,
+     "unstood": 0,
+     "twist": 25.09,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "29ce5baa": {
+     "landings": 56,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.046,
+     "lift": 4.3,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       4.8,
+       4.6
+      ]
+     ],
+     "dragged": 0,
+     "start": 2.12,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       2.12,
+       4,
+       0.56
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.14,
+     "unstood": 0,
+     "twist": 42.87,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "3cda87e4": {
+     "landings": 41,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.04,
+     "lift": 3.4,
+     "least": -2.6,
+     "middle": 2.8,
+     "stubbed": [
+      [
+       2.9,
+       4.9
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.32,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       1.32,
+       2,
+       0.57
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.06,
+     "fallen": [
+      0.09,
+      0.23,
+      0.69,
+      75,
+      1.39,
+      -0.48,
+      3.8,
+      13.2,
+      true,
+      0.56
+     ],
+     "falls": 1
+    },
+    "f6d0c42a": {
+     "landings": 54,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.022,
+     "lift": 4.6,
+     "least": 0.3,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.2,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       2.2,
+       4,
+       0.56
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.51,
+     "unstood": 0,
+     "twist": 22.76,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "19eb1aaf": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.026,
+     "lift": 4.8,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.29,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       1.29,
+       2,
+       0.56
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.46,
+     "unstood": 0,
+     "twist": 35.91,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "99f3c867": {
+     "landings": 54,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.02,
      "lift": 4.7,
-     "least": 0.5,
+     "least": 0.3,
+     "middle": 3.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.3,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       2.3,
+       6,
+       0.56
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "172c66e9": {
+     "landings": 54,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.038,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       2.7,
+       5.1
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.34,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.55,
+     "starting": [
+      [
+       0.8,
+       1.34,
+       2,
+       0.55
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.61,
+     "unstood": 0,
+     "twist": 69.58,
+     "backward": 0.25,
+     "fallen": null,
+     "falls": 0
+    },
+    "11837a7b": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.02,
+     "lift": 4.7,
+     "least": 0.3,
+     "middle": 3.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.35,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       1.35,
+       2,
+       0.57
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "853135e2": {
+     "landings": 63,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.04,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.08,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       3.08,
+       8,
+       0.56
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.57,
+     "unstood": 0,
+     "twist": 14.05,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "9748d5e6": {
+     "landings": 57,
+     "stubs": 3,
+     "ownStubs": 3,
+     "aim": 0.058,
+     "lift": 4.5,
+     "least": 0.8,
+     "middle": 3.6,
+     "stubbed": [
+      [
+       1.9,
+       5.6
+      ],
+      [
+       0.7,
+       3.2
+      ],
+      [
+       4.9,
+       4.7
+      ]
+     ],
+     "dragged": 3,
+     "start": 2.28,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
+      [
+       0.8,
+       2.28,
+       6,
+       0.49
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.73,
+     "unstood": 0,
+     "twist": 17,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "7a421a02": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.045,
+     "lift": 4.6,
+     "least": 0.4,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 5.17,
+     "startSteps": 16,
+     "unreached": 0,
+     "firstLift": 0.02,
+     "starting": [
+      [
+       0.8,
+       5.17,
+       16,
+       0.02
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "cbc609d0": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.024,
+     "lift": 4.8,
+     "least": 1,
      "middle": 3.2,
      "stubbed": [],
      "dragged": 0,
-     "start": 4.28,
+     "start": null,
+     "startSteps": null,
+     "unreached": 0,
+     "firstLift": null,
+     "starting": [],
+     "stopSteps": 4,
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 20.23,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "ab38e0a3": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.048,
+     "lift": 4.3,
+     "least": 1,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.23,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       2.23,
+       5,
+       0.57
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.45,
+     "unstood": 0,
+     "twist": 67.5,
+     "backward": 0.24,
+     "fallen": null,
+     "falls": 0
+    },
+    "14b9b6af": {
+     "landings": 54,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.028,
+     "lift": 4.3,
+     "least": 0.7,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       5.2,
+       5.1
+      ]
+     ],
+     "dragged": 1,
+     "start": 2.19,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
+      [
+       0.8,
+       2.19,
+       4,
+       0.49
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.96,
+     "unstood": 0,
+     "twist": 17.48,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "0424b546": {
+     "landings": 49,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.024,
+     "lift": 4.4,
+     "least": 0.9,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.31,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       2.31,
+       5,
+       0.57
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.48,
+     "unstood": 0,
+     "twist": 30.21,
+     "backward": 0.2,
+     "fallen": null,
+     "falls": 0
+    },
+    "b4b0c795": {
+     "landings": 57,
+     "stubs": 3,
+     "ownStubs": 1,
+     "aim": 0.052,
+     "lift": 4.3,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       1.9,
+       4.6
+      ],
+      [
+       4.3,
+       3
+      ],
+      [
+       4.4,
+       1.4
+      ]
+     ],
+     "dragged": 1,
+     "start": 0.75,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.55,
+     "starting": [
+      [
+       0.8,
+       0.75,
+       1,
+       0.55
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.58,
+     "unstood": 0,
+     "twist": 35.01,
+     "backward": 0.24,
+     "fallen": null,
+     "falls": 0
+    },
+    "2ff7a618": {
+     "landings": 54,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.033,
+     "lift": 4.7,
+     "least": 0.6,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.33,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       1.33,
+       2,
+       0.57
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": [
+      0.19,
+      0.23,
+      0.86,
+      94.37,
+      1.39,
+      5.25,
+      7.4,
+      2.4,
+      true,
+      -0.51
+     ],
+     "falls": 1
+    },
+    "92d82c4a": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.031,
+     "lift": 4.6,
+     "least": 1.9,
+     "middle": 3.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.29,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
+      [
+       0.8,
+       2.29,
+       7,
+       0.49
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.46,
+     "unstood": 0,
+     "twist": 10.02,
+     "backward": 0.14,
+     "fallen": null,
+     "falls": 0
+    },
+    "7759cbd0": {
+     "landings": 60,
+     "stubs": 2,
+     "ownStubs": 0,
+     "aim": 0.07,
+     "lift": 4.2,
+     "least": -0.3,
+     "middle": 3.7,
+     "stubbed": [
+      null,
+      [
+       4.9,
+       5.2
+      ]
+     ],
+     "dragged": 0,
+     "start": 1.48,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       1.48,
+       4,
+       0.57
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.48,
+     "unstood": 0,
+     "twist": 57.18,
+     "backward": 0.5,
+     "fallen": null,
+     "falls": 0
+    },
+    "91c331cc": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.029,
+     "lift": 4.6,
+     "least": 0.4,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.37,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.53,
+     "starting": [
+      [
+       0.8,
+       1.37,
+       4,
+       0.53
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.53,
+     "unstood": 0,
+     "twist": 34.44,
+     "backward": 0.42,
+     "fallen": null,
+     "falls": 0
+    },
+    "3189ddc7": {
+     "landings": 49,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.028,
+     "lift": 4.4,
+     "least": 0.1,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 4.09,
      "startSteps": 11,
      "unreached": 0,
      "firstLift": 0.58,
      "starting": [
       [
        0.8,
-       4.28,
+       4.09,
        11,
        0.58
       ]
      ],
      "stopSteps": 3,
-     "stopDistance": 0.68,
+     "stopDistance": 0.64,
      "unstood": 0,
-     "twist": 34.71,
+     "twist": 27.23,
+     "backward": 0.57,
+     "fallen": null,
+     "falls": 0
+    },
+    "a99a7058": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.021,
+     "lift": 4.7,
+     "least": 0.5,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.32,
+     "startSteps": 11,
+     "unreached": 0,
+     "firstLift": 0.48,
+     "starting": [
+      [
+       0.8,
+       3.32,
+       11,
+       0.48
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.58,
+     "unstood": 0,
+     "twist": 7.66,
+     "backward": 0.01,
+     "fallen": null,
+     "falls": 0
+    },
+    "808c188f": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.042,
+     "lift": 4.6,
+     "least": 0.7,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.75,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.55,
+     "starting": [
+      [
+       0.8,
+       0.75,
+       1,
+       0.55
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.7,
+     "unstood": 0,
+     "twist": 19.21,
      "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "c4899065": {
+    "dc34f75e": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.021,
+     "lift": 4.5,
+     "least": -0.2,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.13,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       3.13,
+       8,
+       0.57
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.31,
+     "unstood": 0,
+     "twist": 59.55,
+     "backward": 0.46,
+     "fallen": null,
+     "falls": 0
+    },
+    "060cddc2": {
+     "landings": 24,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.051,
+     "lift": 4.1,
+     "least": 0,
+     "middle": 3.9,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.1,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       2.1,
+       6,
+       0.57
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.06,
+     "unstood": 0,
+     "twist": 19.85,
+     "backward": 0,
+     "fallen": [
+      0.2,
+      0.23,
+      0.94,
+      99.96,
+      1.39,
+      1.23,
+      2.7,
+      7.9,
+      true,
+      0.64
+     ],
+     "falls": 1
+    },
+    "a964eea1": {
+     "landings": 60,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.023,
+     "lift": 4.4,
+     "least": 0.7,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.03,
+     "startSteps": 10,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       3.03,
+       10,
+       0.58
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.3,
+     "unstood": 0,
+     "twist": 53.62,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "f2348046": {
+     "landings": 52,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.027,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       3.4,
+       0.3
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.3,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       1.3,
+       2,
+       0.58
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 48.01,
+     "backward": 0.12,
+     "fallen": null,
+     "falls": 0
+    },
+    "12dbe12e": {
+     "landings": 59,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.038,
+     "lift": 4.3,
+     "least": 0.5,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 5.07,
+     "startSteps": 16,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       5.07,
+       16,
+       0.57
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.57,
+     "unstood": 0,
+     "twist": 25.13,
+     "backward": 0.15,
+     "fallen": null,
+     "falls": 0
+    },
+    "e9569de1": {
+     "landings": 56,
+     "stubs": 2,
+     "ownStubs": 0,
+     "aim": 0.035,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.3,
+     "stubbed": [
+      null,
+      null
+     ],
+     "dragged": 2,
+     "start": 4.14,
+     "startSteps": 12,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       4.14,
+       12,
+       0.58
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.45,
+     "unstood": 0,
+     "twist": 31.12,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "9c99e644": {
+     "landings": 37,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.02,
+     "lift": 4.6,
+     "least": 0.7,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.685,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       1.34,
+       3,
+       0.57
+      ],
+      [
+       0.8,
+       2.03,
+       5,
+       0.59
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.44,
+     "fallen": [
+      0.3,
+      0.23,
+      0.56,
+      -96.04,
+      1.39,
+      -0.5,
+      7.7,
+      13,
+      true,
+      -0.68
+     ],
+     "falls": 1
+    },
+    "b1c34d5a": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.06,
+     "lift": 4.7,
+     "least": 0.3,
+     "middle": 3.2,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.18,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.6,
+     "starting": [
+      [
+       0.8,
+       2.18,
+       4,
+       0.6
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.81,
+     "unstood": 0,
+     "twist": 54.63,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "be787465": {
+     "landings": 37,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.048,
+     "lift": 4.1,
+     "least": 0,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       7,
+       3.8
+      ]
+     ],
+     "dragged": 0,
+     "start": 3.21,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       3.21,
+       9,
+       0.59
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.18,
+     "fallen": [
+      0.25,
+      0.23,
+      0.95,
+      99.85,
+      1.39,
+      0.78,
+      3,
+      6.2,
+      true,
+      -0.11
+     ],
+     "falls": 1
+    },
+    "060178bc": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.042,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.35,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.35,
+       9,
+       0.68
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.66,
+     "unstood": 0,
+     "twist": 37.04,
+     "backward": 0.08,
+     "fallen": null,
+     "falls": 0
+    },
+    "97e3bac0": {
+     "landings": 59,
+     "stubs": 4,
+     "ownStubs": 4,
+     "aim": 0.089,
+     "lift": 4,
+     "least": -1.6,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       -3,
+       -0.1
+      ],
+      [
+       0.7,
+       1.9
+      ],
+      [
+       5.6,
+       4.7
+      ],
+      [
+       4.3,
+       4.7
+      ]
+     ],
+     "dragged": 4,
+     "start": 1.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       1.59,
+       1,
+       0.58
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.33,
+     "unstood": 0,
+     "twist": 34.08,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "9585a5d8": {
+     "landings": 55,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.026,
+     "lift": 4.6,
+     "least": -0.2,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       2,
+       5.7
+      ]
+     ],
+     "dragged": 1,
+     "start": 3.12,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.12,
+       8,
+       0.68
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "1722c27c": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.021,
+     "lift": 4.5,
+     "least": 0.5,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.05,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       2.05,
+       5,
+       0.58
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.01,
+     "fallen": null,
+     "falls": 0
+    },
+    "da03507d": {
+     "landings": 55,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.033,
+     "lift": 4.4,
+     "least": 0.3,
+     "middle": 3.3,
+     "stubbed": [
+      null
+     ],
+     "dragged": 1,
+     "start": 3.18,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.18,
+       8,
+       0.68
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.43,
+     "unstood": 0,
+     "twist": 49.48,
+     "backward": 0.05,
+     "fallen": null,
+     "falls": 0
+    },
+    "2376b49a": {
+     "landings": 58,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.025,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.2,
+     "stubbed": [
+      null
+     ],
+     "dragged": 1,
+     "start": 7.09,
+     "startSteps": 26,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       7.09,
+       26,
+       0.68
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 28.53,
+     "backward": 0.18,
+     "fallen": null,
+     "falls": 0
+    },
+    "e615ffbf": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.04,
+     "lift": 4.8,
+     "least": 0.5,
+     "middle": 3.1,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.13,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       3.13,
+       8,
+       0.58
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 18.62,
+     "backward": 0.24,
+     "fallen": null,
+     "falls": 0
+    },
+    "023fdb12": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.036,
+     "lift": 4.2,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.19,
+     "startSteps": 8,
+     "unreached": 0,
+     "firstLift": 0.68,
+     "starting": [
+      [
+       0.8,
+       3.19,
+       8,
+       0.68
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.36,
+     "unstood": 0,
+     "twist": 33.14,
+     "backward": 0.53,
+     "fallen": null,
+     "falls": 0
+    },
+    "37d848db": {
+     "landings": 53,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.034,
+     "lift": 4.2,
+     "least": 0.1,
+     "middle": 3.4,
+     "stubbed": [
+      [
+       -3.6,
+       0.1
+      ]
+     ],
+     "dragged": 0,
+     "start": 4.15,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       4.15,
+       9,
+       0.57
+      ]
+     ],
+     "stopSteps": 6,
+     "stopDistance": 0.42,
+     "unstood": 0,
+     "twist": 49.81,
+     "backward": 0.27,
+     "fallen": null,
+     "falls": 0
+    },
+    "2c285ba4": {
+     "landings": 55,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.04,
+     "lift": 4.4,
+     "least": 1.3,
+     "middle": 3.5,
+     "stubbed": [
+      [
+       5.1,
+       3.8
+      ]
+     ],
+     "dragged": 1,
+     "start": 0.78,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.03,
+     "starting": [
+      [
+       0.8,
+       0.78,
+       1,
+       0.03
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.35,
+     "unstood": 0,
+     "twist": 35.74,
+     "backward": 0.2,
+     "fallen": null,
+     "falls": 0
+    },
+    "48e89416": {
      "landings": 54,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.049,
-     "lift": 4.5,
-     "least": 0,
-     "middle": 3.4,
+     "aim": 0.034,
+     "lift": 4.3,
+     "least": 0.3,
+     "middle": 3.7,
      "stubbed": [],
      "dragged": 0,
      "start": 2.1,
@@ -423,204 +3543,595 @@
        0.68
       ]
      ],
-     "stopSteps": null,
-     "stopDistance": null,
-     "unstood": 1,
-     "twist": 35.09,
-     "backward": 0,
-     "fallen": [
-      0.27,
-      0.23,
-      0.95,
-      -60.86,
-      0.8,
-      -1.49,
-      9.7,
-      4.8,
-      true,
-      0
-     ],
-     "falls": 1
-    },
-    "d86e9172": {
-     "landings": 58,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.009,
-     "lift": 4.3,
-     "least": 0.3,
-     "middle": 4.1,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 2.75,
-     "startSteps": 7,
-     "unreached": 0,
-     "firstLift": 0.59,
-     "starting": [
-      [
-       0.4,
-       2.75,
-       7,
-       0.59
-      ]
-     ],
-     "stopSteps": null,
-     "stopDistance": null,
+     "stopSteps": 3,
+     "stopDistance": 0.78,
      "unstood": 0,
-     "twist": null,
-     "backward": 0,
+     "twist": 24.27,
+     "backward": 0.31,
      "fallen": null,
      "falls": 0
     },
-    "ae817bc9": {
-     "landings": 53,
+    "852304c1": {
+     "landings": 56,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.009,
-     "lift": 4.2,
-     "least": 0.5,
-     "middle": 4.2,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 11,
-     "startSteps": 38,
-     "unreached": 0,
-     "firstLift": 0.59,
-     "starting": [
-      [
-       0.4,
-       11,
-       38,
-       0.59
-      ]
-     ],
-     "stopSteps": null,
-     "stopDistance": null,
-     "unstood": 0,
-     "twist": null,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "c64c10be": {
-     "landings": 57,
-     "stubs": 1,
-     "ownStubs": 1,
-     "aim": 0.054,
-     "lift": 4.3,
-     "least": 0,
+     "aim": 0.032,
+     "lift": 4.7,
+     "least": 0.2,
      "middle": 3.5,
-     "stubbed": [
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.37,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.5,
+     "starting": [
       [
-       1.4,
-       0
+       0.8,
+       1.37,
+       3,
+       0.5
       ]
      ],
-     "dragged": 1,
-     "start": 2.01,
-     "startSteps": 4,
+     "stopSteps": 3,
+     "stopDistance": 0.59,
+     "unstood": 0,
+     "twist": 40.13,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "347bd9bc": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.034,
+     "lift": 4.6,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.1,
+     "startSteps": 7,
      "unreached": 0,
      "firstLift": 0.68,
      "starting": [
       [
        0.8,
-       2.01,
-       4,
+       3.1,
+       7,
        0.68
       ]
      ],
-     "stopSteps": 4,
-     "stopDistance": 0.66,
+     "stopSteps": 3,
+     "stopDistance": 0.93,
      "unstood": 0,
-     "twist": 52.2,
+     "twist": 31.47,
+     "backward": 0.02,
+     "fallen": null,
+     "falls": 0
+    },
+    "8dd14df2": {
+     "landings": 59,
+     "stubs": 1,
+     "ownStubs": 0,
+     "aim": 0.031,
+     "lift": 4.6,
+     "least": 0,
+     "middle": 3.4,
+     "stubbed": [
+      null
+     ],
+     "dragged": 1,
+     "start": 4.02,
+     "startSteps": 14,
+     "unreached": 0,
+     "firstLift": 0.48,
+     "starting": [
+      [
+       0.8,
+       4.02,
+       14,
+       0.48
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
      "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "6cbb6e8d": {
-     "landings": 57,
-     "stubs": 2,
-     "ownStubs": 2,
-     "aim": 0.045,
-     "lift": 4.1,
+    "7eb607b9": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.03,
+     "lift": 4.3,
      "least": 0.5,
-     "middle": 3.3,
-     "stubbed": [
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 4.45,
+     "startSteps": 14,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
       [
-       2.6,
-       4.9
-      ],
-      [
-       1.1,
-       4.5
+       0.8,
+       4.45,
+       14,
+       0.58
       ]
      ],
-     "dragged": 2,
+     "stopSteps": 3,
+     "stopDistance": 0.55,
+     "unstood": 0,
+     "twist": 12.36,
+     "backward": 0.28,
+     "fallen": null,
+     "falls": 0
+    },
+    "f484482e": {
+     "landings": 51,
+     "stubs": 2,
+     "ownStubs": 1,
+     "aim": 0.036,
+     "lift": 4.7,
+     "least": 0.5,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       3.9,
+       4.3
+      ],
+      [
+       6.4,
+       8
+      ]
+     ],
+     "dragged": 1,
+     "start": 2.31,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       2.31,
+       5,
+       0.59
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": [
+      0.15,
+      0.23,
+      0.89,
+      85.73,
+      1.39,
+      4.34,
+      9.1,
+      1.6,
+      true,
+      0.69
+     ],
+     "falls": 1
+    },
+    "40e62bf3": {
+     "landings": 49,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.026,
+     "lift": 4.6,
+     "least": 1.8,
+     "middle": 3.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.75,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.55,
+     "starting": [
+      [
+       0.8,
+       0.75,
+       1,
+       0.55
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.65,
+     "unstood": 0,
+     "twist": 12.45,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "852fca5a": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.044,
+     "lift": 4.6,
+     "least": 0.4,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 5.28,
+     "startSteps": 16,
+     "unreached": 0,
+     "firstLift": 0.54,
+     "starting": [
+      [
+       0.8,
+       5.28,
+       16,
+       0.54
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.44,
+     "unstood": 0,
+     "twist": 29.08,
+     "backward": 0.12,
+     "fallen": null,
+     "falls": 0
+    },
+    "31f68dcb": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.03,
+     "lift": 4.3,
+     "least": 0.3,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.33,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.59,
+     "starting": [
+      [
+       0.8,
+       1.33,
+       2,
+       0.59
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "9533281c": {
+     "landings": 22,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.045,
+     "lift": 4,
+     "least": -1.2,
+     "middle": 4.3,
+     "stubbed": [],
+     "dragged": 0,
      "start": 2.28,
-     "startSteps": 6,
+     "startSteps": 4,
      "unreached": 0,
      "firstLift": 0.59,
      "starting": [
       [
        0.8,
        2.28,
-       6,
+       4,
        0.59
       ]
      ],
-     "stopSteps": 3,
-     "stopDistance": 0.52,
+     "stopSteps": 5,
+     "stopDistance": 0.6,
      "unstood": 0,
-     "twist": 29.26,
+     "twist": 11.64,
+     "backward": 0.52,
+     "fallen": [
+      0.13,
+      0.23,
+      0.99,
+      125.5,
+      1.39,
+      -0.42,
+      10.4,
+      16.9,
+      true,
+      0.28
+     ],
+     "falls": 1
+    },
+    "e10c5bc5": {
+     "landings": 56,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.036,
+     "lift": 4.7,
+     "least": 0.9,
+     "middle": 3.2,
+     "stubbed": [
+      [
+       1.7,
+       4.7
+      ]
+     ],
+     "dragged": 0,
+     "start": 4.33,
+     "startSteps": 13,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       4.33,
+       13,
+       0.56
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.43,
+     "unstood": 0,
+     "twist": 27.74,
      "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "ed6a96ee": {
-     "landings": 54,
+    "109507a9": {
+     "landings": 59,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.011,
-     "lift": 4.4,
-     "least": 0.6,
-     "middle": 4.4,
+     "aim": 0.03,
+     "lift": 4.7,
+     "least": 0.5,
+     "middle": 3.7,
      "stubbed": [],
      "dragged": 0,
-     "start": 13.5,
-     "startSteps": 47,
+     "start": 2.23,
+     "startSteps": 5,
+     "unreached": 0,
+     "firstLift": 0.61,
+     "starting": [
+      [
+       0.8,
+       2.23,
+       5,
+       0.61
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.3,
+     "unstood": 0,
+     "twist": 15.34,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "ad19f608": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.028,
+     "lift": 4.8,
+     "least": 1.2,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.35,
+     "startSteps": 10,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       3.35,
+       10,
+       0.57
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.5,
+     "unstood": 0,
+     "twist": 25.06,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "ef6f6194": {
+     "landings": 57,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.06,
+     "lift": 4.2,
+     "least": 0.2,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.18,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       2.18,
+       6,
+       0.57
+      ]
+     ],
+     "stopSteps": 5,
+     "stopDistance": 0.76,
+     "unstood": 0,
+     "twist": 36.04,
+     "backward": 0.29,
+     "fallen": null,
+     "falls": 0
+    },
+    "c58764d7": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.035,
+     "lift": 4.5,
+     "least": 1,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.38,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
+      [
+       0.8,
+       1.38,
+       3,
+       0.57
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.27,
+     "fallen": null,
+     "falls": 0
+    },
+    "69ac3b9d": {
+     "landings": 56,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.046,
+     "lift": 4.4,
+     "least": 0.2,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.23,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.58,
+     "starting": [
+      [
+       0.8,
+       2.23,
+       6,
+       0.58
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.61,
+     "unstood": 0,
+     "twist": 28.5,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "8b41f1c9": {
+     "landings": 46,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.056,
+     "lift": 4.7,
+     "least": 0.2,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 5.05,
+     "startSteps": 15,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       5.05,
+       15,
+       0.56
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": [
+      0.2,
+      0.23,
+      1.05,
+      -106.91,
+      1.39,
+      -0.79,
+      12.4,
+      3.7,
+      true,
+      -0.79
+     ],
+     "falls": 1
+    },
+    "51dd8b5d": {
+     "landings": 52,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.024,
+     "lift": 4.5,
+     "least": 0.3,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.43,
+     "startSteps": 3,
      "unreached": 0,
      "firstLift": 0.55,
      "starting": [
       [
-       0.4,
-       13.5,
-       47,
+       0.8,
+       1.43,
+       3,
        0.55
       ]
      ],
-     "stopSteps": 3,
-     "stopDistance": 0.14,
+     "stopSteps": 2,
+     "stopDistance": 0.27,
      "unstood": 0,
-     "twist": 3.34,
+     "twist": 10.86,
      "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "7c54e51b": {
-     "landings": 52,
+    "e8bf30ee": {
+     "landings": 59,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.01,
-     "lift": 4.4,
-     "least": 0.5,
-     "middle": 4.4,
+     "aim": 0.032,
+     "lift": 4.3,
+     "least": 0.2,
+     "middle": 3.7,
      "stubbed": [],
      "dragged": 0,
-     "start": null,
-     "startSteps": null,
+     "start": 4.27,
+     "startSteps": 15,
      "unreached": 0,
-     "firstLift": null,
-     "starting": [],
+     "firstLift": 0.5,
+     "starting": [
+      [
+       0.8,
+       4.27,
+       15,
+       0.5
+      ]
+     ],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
@@ -629,21 +4140,46 @@
      "fallen": null,
      "falls": 0
     },
-    "16f5b8be": {
-     "landings": 57,
-     "stubs": 1,
+    "da584429": {
+     "landings": 54,
+     "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.038,
-     "lift": 4,
-     "least": 0.3,
+     "aim": 0.026,
+     "lift": 4.7,
+     "least": 2.8,
      "middle": 3.6,
-     "stubbed": [
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.79,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.57,
+     "starting": [
       [
-       3.4,
-       4.4
+       0.8,
+       0.79,
+       1,
+       0.57
       ]
      ],
-     "dragged": 1,
+     "stopSteps": 2,
+     "stopDistance": 0.33,
+     "unstood": 0,
+     "twist": 68.59,
+     "backward": 0.59,
+     "fallen": null,
+     "falls": 0
+    },
+    "69b7274a": {
+     "landings": 58,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.044,
+     "lift": 4.6,
+     "least": 0.2,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
      "start": 1.35,
      "startSteps": 3,
      "unreached": 0,
@@ -656,509 +4192,254 @@
        0.55
       ]
      ],
-     "stopSteps": 4,
-     "stopDistance": 0.41,
-     "unstood": 0,
-     "twist": 11.78,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "50df4214": {
-     "landings": 31,
-     "stubs": 1,
-     "ownStubs": 0,
-     "aim": 0.049,
-     "lift": 4.6,
-     "least": 1.1,
-     "middle": 2.9,
-     "stubbed": [
-      null
-     ],
-     "dragged": 0,
-     "start": 3,
-     "startSteps": 8,
-     "unreached": 0,
-     "firstLift": 0.57,
-     "starting": [
-      [
-       0.8,
-       3,
-       8,
-       0.57
-      ]
-     ],
      "stopSteps": 3,
-     "stopDistance": 0.49,
+     "stopDistance": 0.55,
      "unstood": 0,
-     "twist": 8.29,
-     "backward": 0.22,
-     "fallen": [
-      0.18,
-      0.26,
-      1.32,
-      11.33,
-      1.39,
-      -0.09,
-      5.6,
-      15.3,
-      true,
-      0.28
-     ],
+     "twist": 24.24,
+     "backward": 0.78,
+     "fallen": null,
      "falls": 1
     },
-    "9a6160f4": {
+    "9d83f8f6": {
      "landings": 55,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.009,
-     "lift": 4.3,
-     "least": 1.3,
-     "middle": 4.1,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 1.63,
-     "startSteps": 4,
-     "unreached": 0,
-     "firstLift": 0.59,
-     "starting": [
-      [
-       0.4,
-       1.63,
-       4,
-       0.59
-      ]
-     ],
-     "stopSteps": 2,
-     "stopDistance": 0.12,
-     "unstood": 0,
-     "twist": 8.36,
-     "backward": 0.22,
-     "fallen": null,
-     "falls": 0
-    },
-    "259355bc": {
-     "landings": 55,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.011,
-     "lift": 4.5,
-     "least": 0.9,
-     "middle": 4.3,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 4.5,
-     "startSteps": 14,
-     "unreached": 0,
-     "firstLift": 0.57,
-     "starting": [
-      [
-       0.4,
-       4.5,
-       14,
-       0.57
-      ]
-     ],
-     "stopSteps": 3,
-     "stopDistance": 0.19,
-     "unstood": 0,
-     "twist": 4.11,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "485a2d5a": {
-     "landings": 55,
-     "stubs": 1,
-     "ownStubs": 0,
-     "aim": 0.027,
-     "lift": 4.5,
-     "least": 1,
-     "middle": 3.7,
-     "stubbed": [
-      [
-       5.8,
-       5
-      ]
-     ],
-     "dragged": 1,
-     "start": 7.3,
-     "startSteps": 23,
-     "unreached": 0,
-     "firstLift": 0.59,
-     "starting": [
-      [
-       0.8,
-       7.3,
-       23,
-       0.59
-      ]
-     ],
-     "stopSteps": 4,
-     "stopDistance": 0.6,
-     "unstood": 0,
-     "twist": 6.84,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "9a266777": {
-     "landings": 55,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.023,
+     "aim": 0.048,
      "lift": 4.5,
      "least": 0.2,
-     "middle": 3.3,
+     "middle": 3.8,
      "stubbed": [],
      "dragged": 0,
-     "start": 2.19,
-     "startSteps": 4,
-     "unreached": 0,
-     "firstLift": 0.57,
-     "starting": [
-      [
-       0.8,
-       2.19,
-       4,
-       0.57
-      ]
-     ],
-     "stopSteps": 4,
-     "stopDistance": 0.56,
-     "unstood": 0,
-     "twist": 11.6,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "8a4f939d": {
-     "landings": 58,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.016,
-     "lift": 4.3,
-     "least": 0.5,
-     "middle": 4,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 4.5,
-     "startSteps": 15,
+     "start": 3.09,
+     "startSteps": 8,
      "unreached": 0,
      "firstLift": 0.58,
      "starting": [
       [
-       0.4,
-       4.5,
-       15,
+       0.8,
+       3.09,
+       8,
        0.58
       ]
      ],
-     "stopSteps": null,
-     "stopDistance": null,
+     "stopSteps": 3,
+     "stopDistance": 0.34,
      "unstood": 0,
-     "twist": null,
+     "twist": 36.12,
      "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "84b1377a": {
+    "0692c6e0": {
      "landings": 53,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.01,
-     "lift": 4.2,
+     "aim": 0.033,
+     "lift": 4.8,
      "least": 0.3,
-     "middle": 4,
+     "middle": 3.4,
      "stubbed": [],
      "dragged": 0,
-     "start": 7,
-     "startSteps": 23,
+     "start": 2.31,
+     "startSteps": 6,
      "unreached": 0,
-     "firstLift": 0.68,
+     "firstLift": 0.56,
      "starting": [
       [
-       0.4,
-       7,
-       23,
-       0.68
+       0.8,
+       2.31,
+       6,
+       0.56
       ]
      ],
      "stopSteps": null,
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
-     "backward": 0,
+     "backward": 0.03,
      "fallen": null,
      "falls": 0
     },
-    "7fa4e8e4": {
+    "1ee6818b": {
      "landings": 61,
      "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.027,
+     "aim": 0.04,
      "lift": 4.6,
-     "least": 0.5,
-     "middle": 3.3,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 3.1,
-     "startSteps": 9,
-     "unreached": 0,
-     "firstLift": 0.58,
-     "starting": [
-      [
-       0.8,
-       3.1,
-       9,
-       0.58
-      ]
-     ],
-     "stopSteps": null,
-     "stopDistance": null,
-     "unstood": 0,
-     "twist": null,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "3856af6b": {
-     "landings": 59,
-     "stubs": 1,
-     "ownStubs": 0,
-     "aim": 0.033,
-     "lift": 4.5,
      "least": 0.3,
-     "middle": 3.5,
-     "stubbed": [
-      null
-     ],
-     "dragged": 1,
-     "start": 5.12,
-     "startSteps": 15,
-     "unreached": 0,
-     "firstLift": 0.68,
-     "starting": [
-      [
-       0.8,
-       5.12,
-       15,
-       0.68
-      ]
-     ],
-     "stopSteps": 6,
-     "stopDistance": 1.18,
-     "unstood": 0,
-     "twist": 27.82,
-     "backward": 0.02,
-     "fallen": null,
-     "falls": 0
-    },
-    "409377a2": {
-     "landings": 56,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.02,
-     "lift": 4.5,
-     "least": 0.5,
-     "middle": 3.9,
+     "middle": 3.8,
      "stubbed": [],
      "dragged": 0,
-     "start": 2.72,
-     "startSteps": 7,
-     "unreached": 0,
-     "firstLift": 0.6,
-     "starting": [
-      [
-       0.4,
-       2.72,
-       7,
-       0.6
-      ]
-     ],
-     "stopSteps": null,
-     "stopDistance": null,
-     "unstood": 0,
-     "twist": null,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "cc1e3275": {
-     "landings": 59,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.011,
-     "lift": 4.3,
-     "least": 0.8,
-     "middle": 4.1,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 1.5,
-     "startSteps": 4,
-     "unreached": 0,
-     "firstLift": 0.57,
-     "starting": [
-      [
-       0.4,
-       1.5,
-       4,
-       0.57
-      ]
-     ],
-     "stopSteps": null,
-     "stopDistance": null,
-     "unstood": 0,
-     "twist": null,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "714a1122": {
-     "landings": 55,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.031,
-     "lift": 4.5,
-     "least": 0.5,
-     "middle": 3.2,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 2.3,
-     "startSteps": 7,
-     "unreached": 0,
-     "firstLift": 0.6,
-     "starting": [
-      [
-       0.8,
-       2.3,
-       7,
-       0.6
-      ]
-     ],
-     "stopSteps": 6,
-     "stopDistance": 1.22,
-     "unstood": 0,
-     "twist": 36.15,
-     "backward": 0.29,
-     "fallen": null,
-     "falls": 0
-    },
-    "a7a3380b": {
-     "landings": 54,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.027,
-     "lift": 4.5,
-     "least": 0.8,
-     "middle": 3.5,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 2.28,
-     "startSteps": 6,
+     "start": 1.29,
+     "startSteps": 2,
      "unreached": 0,
      "firstLift": 0.57,
      "starting": [
       [
        0.8,
-       2.28,
-       6,
+       1.29,
+       2,
        0.57
       ]
      ],
-     "stopSteps": 4,
-     "stopDistance": 0.55,
+     "stopSteps": 2,
+     "stopDistance": 0.35,
      "unstood": 0,
-     "twist": 17.2,
+     "twist": 30.28,
      "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "89a7b209": {
-     "landings": 55,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.011,
-     "lift": 4.5,
-     "least": 0.3,
-     "middle": 4.2,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 0.95,
-     "startSteps": 1,
-     "unreached": 0,
-     "firstLift": 0.57,
-     "starting": [
-      [
-       0.4,
-       0.95,
-       1,
-       0.57
-      ]
-     ],
-     "stopSteps": null,
-     "stopDistance": null,
-     "unstood": 0,
-     "twist": null,
-     "backward": 0,
-     "fallen": null,
-     "falls": 0
-    },
-    "a163bd87": {
-     "landings": 53,
-     "stubs": 0,
-     "ownStubs": 0,
-     "aim": 0.012,
-     "lift": 4.7,
-     "least": 3.2,
-     "middle": 4.7,
-     "stubbed": [],
-     "dragged": 0,
-     "start": 0.66,
-     "startSteps": 0,
-     "unreached": 0,
-     "firstLift": 0.57,
-     "starting": [
-      [
-       0.4,
-       0.66,
-       0,
-       0.57
-      ]
-     ],
-     "stopSteps": 3,
-     "stopDistance": 0.13,
-     "unstood": 0,
-     "twist": 6.26,
-     "backward": 0.41,
-     "fallen": null,
-     "falls": 0
-    },
-    "38e5dd1b": {
-     "landings": 57,
+    "776d0f1b": {
+     "landings": 51,
      "stubs": 1,
      "ownStubs": 1,
-     "aim": 0.055,
+     "aim": 0.035,
+     "lift": 4.4,
+     "least": 0.1,
+     "middle": 3.2,
+     "stubbed": [
+      [
+       -1.5,
+       1
+      ]
+     ],
+     "dragged": 0,
+     "start": 2.31,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.52,
+     "starting": [
+      [
+       0.8,
+       2.31,
+       4,
+       0.52
+      ]
+     ],
+     "stopSteps": 2,
+     "stopDistance": 0.2,
+     "unstood": 0,
+     "twist": 31.34,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "a570e877": {
+     "landings": 56,
+     "stubs": 1,
+     "ownStubs": 1,
+     "aim": 0.046,
      "lift": 4.4,
      "least": 0.2,
      "middle": 3.5,
      "stubbed": [
       [
-       2.4,
-       0.4
+       -3.1,
+       0.7
       ]
      ],
-     "dragged": 1,
-     "start": 2.32,
-     "startSteps": 6,
+     "dragged": 0,
+     "start": 3.39,
+     "startSteps": 8,
      "unreached": 0,
-     "firstLift": 0.57,
+     "firstLift": 0.62,
      "starting": [
       [
        0.8,
-       2.32,
-       6,
-       0.57
+       3.39,
+       8,
+       0.62
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.28,
+     "fallen": null,
+     "falls": 0
+    },
+    "f08575b8": {
+     "landings": 51,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.042,
+     "lift": 4.4,
+     "least": 0.5,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.27,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.5,
+     "starting": [
+      [
+       0.8,
+       1.27,
+       3,
+       0.5
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.81,
+     "unstood": 0,
+     "twist": 44.25,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "99b4dd8b": {
+     "landings": 50,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.029,
+     "lift": 4.5,
+     "least": -0.1,
+     "middle": 3.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.31,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.63,
+     "starting": [
+      [
+       0.8,
+       1.31,
+       2,
+       0.63
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0.12,
+     "fallen": null,
+     "falls": 0
+    },
+    "33bed13d": {
+     "landings": 27,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.063,
+     "lift": 4,
+     "least": 0,
+     "middle": 3.1,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.08,
+     "startSteps": 4,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       2.08,
+       4,
+       0.56
       ]
      ],
      "stopSteps": null,
@@ -1166,41 +4447,238 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": [
+      0.2,
+      0.23,
+      0.22,
+      127.12,
+      1.39,
+      1.07,
+      2.5,
+      3.8,
+      false,
+      0.22
+     ],
+     "falls": 1
+    },
+    "8b5fd120": {
+     "landings": 54,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.037,
+     "lift": 4.8,
+     "least": 0.3,
+     "middle": 3.3,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 5.34,
+     "startSteps": 18,
+     "unreached": 0,
+     "firstLift": 0.56,
+     "starting": [
+      [
+       0.8,
+       5.34,
+       18,
+       0.56
+      ]
+     ],
+     "stopSteps": 3,
+     "stopDistance": 0.3,
+     "unstood": 0,
+     "twist": 18.07,
+     "backward": 0,
      "fallen": null,
      "falls": 0
     },
-    "67e2e36c": {
+    "d0707e3e": {
      "landings": 54,
-     "stubs": 1,
+     "stubs": 0,
      "ownStubs": 0,
-     "aim": 0.02,
-     "lift": 4.6,
-     "least": -0.4,
-     "middle": 3.5,
-     "stubbed": [
+     "aim": 0.029,
+     "lift": 4.8,
+     "least": 0.3,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.36,
+     "startSteps": 7,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
       [
-       4.1,
-       5
+       0.8,
+       2.36,
+       7,
+       0.49
       ]
      ],
-     "dragged": 1,
-     "start": 2.61,
-     "startSteps": 6,
+     "stopSteps": 2,
+     "stopDistance": 0.3,
+     "unstood": 0,
+     "twist": 7.25,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "34041ca3": {
+     "landings": 34,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.034,
+     "lift": 4.7,
+     "least": 1.5,
+     "middle": 3.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.2,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.02,
+     "starting": [
+      [
+       0.8,
+       3.2,
+       9,
+       0.02
+      ]
+     ],
+     "stopSteps": null,
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "fallen": [
+      0.08,
+      0.23,
+      0.88,
+      -57.95,
+      1.39,
+      2.17,
+      7,
+      1.5,
+      true,
+      0.56
+     ],
+     "falls": 1
+    },
+    "6983dc19": {
+     "landings": 55,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.034,
+     "lift": 4.7,
+     "least": 1,
+     "middle": 3.4,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 3.35,
+     "startSteps": 9,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
+      [
+       0.8,
+       3.35,
+       9,
+       0.49
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.52,
+     "unstood": 0,
+     "twist": 14.56,
+     "backward": 0,
+     "fallen": null,
+     "falls": 0
+    },
+    "be6f4d22": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.027,
+     "lift": 4.5,
+     "least": 1.4,
+     "middle": 3.8,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.23,
+     "startSteps": 5,
      "unreached": 0,
      "firstLift": 0.57,
      "starting": [
       [
        0.8,
-       2.61,
-       6,
+       2.23,
+       5,
        0.57
       ]
      ],
-     "stopSteps": 7,
-     "stopDistance": 0.56,
+     "stopSteps": 3,
+     "stopDistance": 0.42,
      "unstood": 0,
-     "twist": 8.11,
-     "backward": 0.32,
+     "twist": 14.11,
+     "backward": 0.07,
+     "fallen": null,
+     "falls": 0
+    },
+    "d820e3ac": {
+     "landings": 53,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.049,
+     "lift": 4.4,
+     "least": 0.4,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 2.27,
+     "startSteps": 6,
+     "unreached": 0,
+     "firstLift": 0.49,
+     "starting": [
+      [
+       0.8,
+       2.27,
+       6,
+       0.49
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.77,
+     "unstood": 0,
+     "twist": 25.84,
+     "backward": 0.03,
+     "fallen": null,
+     "falls": 0
+    },
+    "84b29599": {
+     "landings": 59,
+     "stubs": 0,
+     "ownStubs": 0,
+     "aim": 0.023,
+     "lift": 4.4,
+     "least": 1.4,
+     "middle": 3.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.32,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.03,
+     "starting": [
+      [
+       0.8,
+       1.32,
+       3,
+       0.03
+      ]
+     ],
+     "stopSteps": 4,
+     "stopDistance": 0.49,
+     "unstood": 0,
+     "twist": 48.13,
+     "backward": 0,
      "fallen": null,
      "falls": 0
     }
@@ -1210,7 +4688,7 @@
  "strips": [
   {
    "strip": "strip-0.png",
-   "trial": "e0f3d4b5",
+   "trial": "eb2304ae",
    "rung": "swerve-twin",
    "drill": "travel",
    "condition": {
@@ -1220,12 +4698,12 @@
      "right": "empty"
     },
     "gusts": false,
-    "seed": 5,
-    "heading": 0.7853981633974483,
+    "seed": 33,
+    "heading": 0.09817477042468103,
     "mode": "swerve",
     "way": 60,
     "sense": -1,
-    "pace": 0.4
+    "pace": 0.8
    },
    "outcome": "met",
    "down": false,
@@ -1282,7 +4760,7 @@
   },
   {
    "strip": "strip-1.png",
-   "trial": "eeae2b3f",
+   "trial": "2b2da44b",
    "rung": "swerve-twin",
    "drill": "travel",
    "condition": {
@@ -1292,8 +4770,8 @@
      "right": "empty"
     },
     "gusts": false,
-    "seed": 5,
-    "heading": 0.7853981633974483,
+    "seed": 35,
+    "heading": 0.4908738521234052,
     "mode": "swerve",
     "way": 60,
     "sense": -1,
@@ -1323,31 +4801,35 @@
      "stage": "balance:travelling"
     },
     {
-     "time": 9.475,
+     "time": 6.375,
      "stage": "balance:travelling"
     },
     {
-     "time": 9.575,
+     "time": 6.475,
      "stage": "balance:travelling"
     },
     {
-     "time": 9.675,
+     "time": 6.575,
      "stage": "balance:travelling"
     },
     {
-     "time": 10.025,
+     "time": 7.7,
      "stage": "balance:down"
     },
     {
-     "time": 10.033,
-     "stage": "balance:travelling"
-    },
-    {
-     "time": 10.05,
+     "time": 12.6,
      "stage": "balance:down"
     },
     {
-     "time": 14.658,
+     "time": 12.7,
+     "stage": "balance:down"
+    },
+    {
+     "time": 12.8,
+     "stage": "balance:down"
+    },
+    {
+     "time": 14.258,
      "stage": "balance:travelling"
     },
     {
@@ -1358,7 +4840,7 @@
   },
   {
    "strip": "strip-2.png",
-   "trial": "d86e9172",
+   "trial": "6e816106",
    "rung": "swerve-twin",
    "drill": "travel",
    "condition": {
@@ -1368,12 +4850,12 @@
      "right": "empty"
     },
     "gusts": false,
-    "seed": 7,
-    "heading": 3.9269908169872414,
+    "seed": 49,
+    "heading": 3.2397674240144743,
     "mode": "swerve",
     "way": 60,
     "sense": -1,
-    "pace": 0.4
+    "pace": 0.8
    },
    "outcome": "met",
    "down": false,
@@ -1430,7 +4912,7 @@
   },
   {
    "strip": "strip-3.png",
-   "trial": "9a6160f4",
+   "trial": "b4b0c795",
    "rung": "swerve-twin",
    "drill": "travel",
    "condition": {
@@ -1440,14 +4922,14 @@
      "right": "empty"
     },
     "gusts": true,
-    "seed": 5,
-    "heading": 0.7853981633974483,
+    "seed": 33,
+    "heading": 0.09817477042468103,
     "mode": "swerve",
     "way": 60,
     "sense": -1,
-    "pace": 0.4
+    "pace": 0.8
    },
-   "outcome": "met",
+   "outcome": "short",
    "down": false,
    "frames": [
     {
