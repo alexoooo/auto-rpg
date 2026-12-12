@@ -90,6 +90,9 @@ interface WalkAsk {
   readonly start: readonly [number, number];
 }
 
+/** How finely, s, a walk's step under way finds the time left it lands sooner by, and the least it is left (`ownStep`). */
+const LANDS_SOONER = 0.01;
+
 /** A walk's step, and whether the leg lands the whole of its landing (`reachableStep`). */
 interface Planned<S extends SwingGoal> {
   readonly step: S;
@@ -1181,14 +1184,36 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       shift: step.shift.capture,
     };
     // (`step.striding` is the pace the step was planned at.)
-    const ask: WalkAsk = { ...asked, walk: step.striding, hipPlan, last: null, under };
-    if (own.transfer !== undefined && own.transfer) {
-      const aimed = transferStep(ask).step;
-      underway.swing = { ...own, to: aimed.to, capture: aimed.capture, wanted: aimed.wanted, lean: aimed.lean };
-    } else {
-      const aimed = walkStep(ask).step;
-      underway.swing = { ...own, to: aimed.to, wanted: aimed.wanted, lean: aimed.lean };
+    const striding = step.striding;
+    const aimAt = (remaining: number): Planned<WalkSwing | TransferSwing> => {
+      const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
+      return own.transfer !== undefined && own.transfer ? transferStep(ask) : walkStep(ask);
+    };
+    // A landing its leg does not reach by the step's time lands sooner, as a catch's does
+    // (`recoveryStep`): the capture point runs less far the sooner the foot is down. At the longest
+    // time left it reaches it by, to `LANDS_SOONER`, the swing whole no shorter than balance's least
+    // (`BalanceTuning.least`, else its step tuning's); where none is, at the soonest.
+    let remaining = under.remaining;
+    let aimed = aimAt(remaining);
+    const soonest = Math.max((s.tuning.least ?? stepTuning.seconds) - underway.time, LANDS_SOONER);
+    if (!aimed.within && remaining > soonest) {
+      const first = aimAt(soonest);
+      if (!first.within) [remaining, aimed] = [soonest, first];
+      else {
+        let low = soonest;
+        let high = remaining;
+        while (high - low > LANDS_SOONER) {
+          const mid = (low + high) / 2;
+          if (aimAt(mid).within) low = mid; else high = mid;
+        }
+        [remaining, aimed] = [low, aimAt(low)];
+      }
     }
+    const { to, capture, wanted, lean } = aimed.step;
+    const seconds = remaining === under.remaining ? own.seconds : underway.time + remaining;
+    underway.swing = own.transfer !== undefined && own.transfer
+      ? { ...own, to, capture, wanted, lean, seconds }
+      : { ...own, to, wanted, lean, seconds };
   }
   return { whose: underway.whose, swing: underway.swing };
 }
