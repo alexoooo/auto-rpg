@@ -45,7 +45,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "lead"],
+  tuning: ["seconds", "track", "recovery", "step", "least", "follow"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -56,9 +56,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.least !== undefined && !(Number.isFinite(config.tuning.least) && config.tuning.least > 0)
       ? ["balance's least swing time is a time, s, above 0"]
     : config.tuning.follow !== undefined && !(Number.isFinite(config.tuning.follow) && config.tuning.follow > 0)
-      ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"]
-    : config.tuning.lead !== undefined && typeof config.tuning.lead !== "boolean"
-      ? ["balance's lead is whether a walk steps with the foot on the side the body has gone: true or false"] : [],
+      ? ["balance's follow is the most a walk's pace follows the walk asked at, m/s², above 0"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },

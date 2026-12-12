@@ -37,15 +37,6 @@ export interface BalanceTuning {
    * one in fifty while it held, and the falls with nothing touching came after jumps.
    */
   readonly follow?: number;
-  /**
-   * Whether a walk's step is taken by the foot on the side the body has gone, where its capture point
-   * goes past the other's sole on its far side before the foot planned lifts; none, the feet take turns. Of
-   * the Warrior's walk steps in bouts, the one in twenty that lifted with the capture point past the
-   * bearing sole that way was followed by a fall with nothing touching 25 to 50 times as often as one
-   * lifted with it between the feet: the swinging foot crossed over, landed short, and a long catch
-   * from both feet failed.
-   */
-  readonly lead?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -249,7 +240,6 @@ export interface ResolvedBalance {
   readonly track: number;
   readonly least: number;
   readonly follow: number;
-  readonly lead: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -260,7 +250,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
-    lead: tuning.lead ?? false,
   };
 }
 
