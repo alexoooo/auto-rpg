@@ -99,7 +99,7 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -193,6 +193,19 @@ const shown = () => ({ ...task, results: results() });
 
 /** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those: its answer, or `{ failed }`. */
 const bouts = (configuration, opponents, starts = null) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}) });
+/** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
+const played = repository(ROOT, ["hub/play.mjs"]);
+
+/**
+ * `run`'s answer, played on the working tree as `code` (a `repository`) reads it, with its key as
+ * it began; `{ moved }` where the tree's code moved while it ran: a script's workers start as the
+ * machine's lanes come free, so those started after an edit play the edited code, and what it
+ * played is no one code's.
+ */
+async function onOneCode(code, run) {
+  const key = code.worktreeKey(), answer = await run();
+  return code.worktreeKey() === key ? { key, answer } : { key, moved: true };
+}
 
 /** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
 async function ranScript(script, input) {
@@ -325,9 +338,11 @@ const drilling = [];
 async function keepMoments(asked, configurations) {
   const { by, fighter, opponents, starts, kinds, set } = asked;
   try {
-    const answer = await ranScript("hub/moments.mjs", { keep: { fighter: configurations[fighter], opponents: opponents.map((id) => ({ id, configuration: configurations[id] })), starts, kinds, into: resolve(ROOT, MOMENTS, set) } });
+    const into = resolve(ROOT, MOMENTS, set);
+    const { key, answer, moved } = await onOneCode(drilled, () => ranScript("hub/moments.mjs", { keep: { fighter: configurations[fighter], opponents: opponents.map((id) => ({ id, configuration: configurations[id] })), starts, kinds, into } }));
+    if (moved) { rmSync(into, { recursive: true, force: true }); return console.error(`${fighter}'s moments were not kept: the working tree's code changed while they were`); }
     if (!answer.moments) return console.error(`${fighter}'s moments were not kept: ${answer.failed}`);
-    record({ type: "moments", at: now(), by, commit: head(), code: drilled.worktreeKey(), fighter, configurations, opponents, starts, kinds, set, played: answer.bouts, moments: answer.moments });
+    record({ type: "moments", at: now(), by, commit: head(), code: key, fighter, configurations, opponents, starts, kinds, set, played: answer.bouts, moments: answer.moments });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
@@ -338,11 +353,11 @@ const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set
 async function drillMoments(asked) {
   const { by, set, fighter, configuration, draws, nudge } = asked, kept = momentsOf(set);
   try {
-    const code = drilled.worktreeKey(), changed = drilled.uncommitted();
-    const answer = await ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}) } });
+    const changed = drilled.uncommitted();
+    const { key: code, answer, moved } = await onOneCode(drilled, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}) } }));
+    if (moved) return console.error(`${set}'s moments were not drilled: the working tree's code changed while they were played`);
     const playings = answer.draws ?? (answer.played ? [answer.played] : null);
     if (!playings) return console.error(`${set}'s moments were not drilled: ${answer.failed}`);
-    if (drilled.worktreeKey() !== code) return console.error(`${set}'s moments were not drilled: the working tree changed while they were played`);
     const kept1 = draws ? { nudge, draws: playings } : { played: playings[0] };
     record({ type: "drilled", at: now(), by, commit: head(), code, ...(changed.length ? { changed } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
@@ -383,7 +398,8 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 async function readLapses(asked, configurations) {
   const { by, fighter, opponents, starts } = asked;
   try {
-    const answer = await bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts);
+    const { answer, moved } = await onOneCode(played, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts));
+    if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
     record({ type: "lapses", at: now(), by, commit: head(), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
