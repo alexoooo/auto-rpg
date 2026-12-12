@@ -763,7 +763,8 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * **One play's feet in brief**, each a number a drill trial is set beside its baseline's by
  * (`FEET`), null where the play read none: its landings and stubs, and the stubs of balance's own
  * steps (`ownStubs`: those with an aim, not a gait's cycle's), the swings that began with the capture
- * point past the other sole, across, away from the swinging foot by more than `CROSSED` (`crossed`), the mean distance from its
+ * point past the other sole, across, away from the swinging foot by more than `CROSSED` (`crossed`), its
+ * steps of each of `STEP_KINDS` (`outside`, `toward`), the mean distance from its
  * step's aim, m, its swings' mean lift at their middle, the sole's lowest corner's (`lift`) and least
  * (`least`) and its middle's (`middle`), cm, the lifts at the middle (`[middle, lowest]`) of the
  * swings each stub touched in (`stubbed`), how many stubs the ground bore through a swing's middle
@@ -789,6 +790,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
   return {
     landings, stubs: stubs.length, ownStubs: stubs.filter(([, , , , , aim]) => aim !== null).length,
     crossed: read.lifts.filter((lift) => lift[35] < -CROSSED).length, aim: r(meanOf(read.aims)),
+    outside: read.lifts.filter(STEP_KINDS.outside!).length, toward: read.lifts.filter(STEP_KINDS.toward!).length,
     lift: r(meanOf(lowests), 10), least: lowests.length ? Math.min(...lowests) : null, middle: r(meanOf(middles), 10),
     stubbed: stubs.map(([, , , , , , , swing]) => swing),
     dragged: stubs.filter(([, , , , , , , , dragged]) => dragged).length,
@@ -818,6 +820,8 @@ export interface FeetBrief {
   readonly stubs: number;
   readonly ownStubs: number;
   readonly crossed: number;
+  readonly outside: number;
+  readonly toward: number;
   readonly aim: number | null;
   readonly lift: number | null;
   readonly least: number | null;
@@ -842,11 +846,13 @@ export interface FeetBrief {
 
 /**
  * **The feet readings a drill trial is set beside its baseline's by**, each with which way is
- * better: fewer stubs and falls, landing nearer the aim, a higher lift, a quicker start, a shorter
- * stop, less twist, less backward. A task may be judged on them (`SkillTask.feet`).
+ * better: fewer stubs and falls, fewer steps of each kind that begins one (`STEP_KINDS`), landing
+ * nearer the aim, a higher lift, a quicker start, a shorter stop, less twist, less backward. A task
+ * may be judged on them (`SkillTask.feet`).
  */
 export const FEET = Object.freeze({
-  falls: "lower", stubs: "lower", ownStubs: "lower", crossed: "lower", aim: "lower", lift: "higher", least: "higher", middle: "higher",
+  falls: "lower", stubs: "lower", ownStubs: "lower", crossed: "lower", outside: "lower", toward: "lower", aim: "lower",
+  lift: "higher", least: "higher", middle: "higher",
   start: "lower", startSteps: "lower", unreached: "lower", firstLift: "lower", stopSteps: "lower", stopDistance: "lower",
   unstood: "lower", twist: "lower", backward: "lower", held: "higher",
 } as const);
