@@ -625,13 +625,22 @@ export class FeetReader {
   }
 }
 
+/**
+ * How far past the other sole, across the facing away from the swinging foot, m, the capture point
+ * lies as a swing of balance's own begins for it to have crossed (`FeetBrief.crossed`): in the
+ * Warrior's bouts, of his own swings begun so, more than half were followed by a fall within 1.5 s,
+ * against one in ten of those begun 0.03 to 0.1 m past and one in a hundred and fifty between his feet.
+ */
+const CROSSED = 0.1;
+
 /** The mean of `values`, null where there are none. */
 const meanOf = (values: readonly number[]): number | null => values.length ? values.reduce((a, x) => a + x, 0) / values.length : null;
 
 /**
  * **One play's feet in brief**, each a number a drill trial is set beside its baseline's by
  * (`FEET`), null where the play read none: its landings and stubs, and the stubs of balance's own
- * steps (`ownStubs`: those with an aim, not a gait's cycle's), the mean distance from its
+ * steps (`ownStubs`: those with an aim, not a gait's cycle's), the swings that began with the capture
+ * point past the other sole, across, away from the swinging foot by more than `CROSSED` (`crossed`), the mean distance from its
  * step's aim, m, its swings' mean lift at their middle, the sole's lowest corner's (`lift`) and least
  * (`least`) and its middle's (`middle`), cm, the lifts at the middle (`[middle, lowest]`) of the
  * swings each stub touched in (`stubbed`), how many stubs the ground bore through a swing's middle
@@ -654,7 +663,8 @@ export function feetBrief(read: FeetRead): FeetBrief {
   const stubs = slid.filter(([, , far]) => far > STUB);
   const r = (x: number | null, k = 1000) => x === null ? null : Math.round(x * k) / k;
   return {
-    landings, stubs: stubs.length, ownStubs: stubs.filter(([, , , , , aim]) => aim !== null).length, aim: r(meanOf(read.aims)),
+    landings, stubs: stubs.length, ownStubs: stubs.filter(([, , , , , aim]) => aim !== null).length,
+    crossed: read.lifts.filter((lift) => lift[35] < -CROSSED).length, aim: r(meanOf(read.aims)),
     lift: r(meanOf(lowests), 10), least: lowests.length ? Math.min(...lowests) : null, middle: r(meanOf(middles), 10),
     stubbed: stubs.map(([, , , , , , , swing]) => swing),
     dragged: stubs.filter(([, , , , , , , , dragged]) => dragged).length,
@@ -682,6 +692,7 @@ export interface FeetBrief {
   readonly landings: number;
   readonly stubs: number;
   readonly ownStubs: number;
+  readonly crossed: number;
   readonly aim: number | null;
   readonly lift: number | null;
   readonly least: number | null;
@@ -709,7 +720,7 @@ export interface FeetBrief {
  * stop, less twist, less backward. A task may be judged on them (`SkillTask.feet`).
  */
 export const FEET = Object.freeze({
-  falls: "lower", stubs: "lower", ownStubs: "lower", aim: "lower", lift: "higher", least: "higher", middle: "higher",
+  falls: "lower", stubs: "lower", ownStubs: "lower", crossed: "lower", aim: "lower", lift: "higher", least: "higher", middle: "higher",
   start: "lower", startSteps: "lower", unreached: "lower", firstLift: "lower", stopSteps: "lower", stopDistance: "lower",
   unstood: "lower", twist: "lower", backward: "lower",
 } as const);
