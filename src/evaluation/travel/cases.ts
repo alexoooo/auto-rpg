@@ -60,19 +60,20 @@ function conditions({ confirmation, twin = false, bar }: TravelChoice): TravelCo
 }
 
 /**
- * The swerves: a walk faced to its heading and asked to one side of it and the other (`TRAVEL.swerve`),
- * at a walk's pace and a quicker one, each side first, on four seeds, calm and in gusts, its twin
- * on the next four. In the Warrior's bouts the swings that stayed on the ground and the falls with
- * nothing touching came as the walk asked jumped by 0.7 to 0.8 m/s in half a second, some 60 degrees
- * off his facing, where other swings saw a third of that.
+ * The swerves: a walk faced to its heading and asked to one side of it and the other (`TRAVEL.swerve`)
+ * at `swervePace`, each side first, on 32 seeds, calm and in gusts, its twin on the next 32. In the
+ * Warrior's bouts the falls with nothing touching came as the walk asked jumped by 0.7 to 0.8 m/s in
+ * half a second, some 60 degrees off his facing, where other swings saw a third of that; on these
+ * swerves at 0.4 and 0.8 m/s, 6 of the old balance's 7 falls in 32 trials came at 0.8. A mend that
+ * halves the falls from near 0.37 a trial is told at about three times its error over 128.
  */
 function swerves(twin: boolean): TravelCondition[] {
-  const seeds = [1, 2, 3, 4];
+  const seeds = Array.from({ length: 32 }, (_, k) => k + 1);
   return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) =>
-    [0.4, 0.8].flatMap(pace => [-1, 1].map((sense): TravelCondition => ({
-      model: "man", loadout, gusts, seed, heading: k * Math.PI / 2 + (twin ? Math.PI / 4 : 0),
-      mode: "swerve", way: TRAVEL.swerveWay, sense: sense as 1 | -1, pace,
-    }))))));
+    [-1, 1].map((sense): TravelCondition => ({
+      model: "man", loadout, gusts, seed, heading: k * Math.PI / 16 + (twin ? Math.PI / 32 : 0),
+      mode: "swerve", way: TRAVEL.swerveWay, sense: sense as 1 | -1, pace: TRAVEL.swervePace,
+    })))));
 }
 
 export const createTravelCases = perContext((context: GameContext) => {

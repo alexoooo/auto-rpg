@@ -11,13 +11,13 @@ import type { LoneCue } from "../lone.ts";
  * `aside` m to one side; a moved goal is `ahead` m ahead until `moved` s after the start, when it
  * moves `aside` m to one side; a place is met within the commanders' arrival (`ARRIVAL.point`). A
  * swerve faces its heading and is asked its way `swerveWay` deg to one side of it and then the
- * other, each for `swerve` s, asked again `reask` times a second, as a Mind's travel asks.
+ * other at `swervePace`, each for `swerve` s, asked again `reask` times a second, as a Mind's travel asks.
  */
 export const TRAVEL = Object.freeze({ start: 1, forward: 4, directional: 1, entry: 4, headingEntry: 6,
   hold: 10, circleSpeed: 2, circleRate: 1, corner: 5, reverse: 7, tangent: 2,
   stop: 2, quiet: 2, still: .15, corridor: 1, angle: 20 * Math.PI / 180, hz: 120,
   reverseGuide: .5, stepClear: .05, walked: 3, leg: 24, aside: 12, ahead: 40, moved: 6, near: ARRIVAL.point,
-  swerve: .5, swerveWay: 60, reask: 8 });
+  swerve: .5, swerveWay: 60, swervePace: .8, reask: 8 });
 
 /**
  * **What a trial is held to, where it is eased**: the share of its pace the body must reach by the
