@@ -1,4 +1,4 @@
-import type { BalanceGoal, SwingGoal } from "../../../control/balance/goal.ts";
+import type { BalanceGoal, PosedGoal, SteppingGoal, SwingGoal } from "../../../control/balance/goal.ts";
 import type { GaitStop, LegsDrive, Locomotion } from "../../framework/locomotion-part.ts";
 import { supportHeight } from "../../../control/support-reference.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
@@ -140,7 +140,7 @@ interface BalanceLegs {
     walk: readonly [forward: number, right: number] | null,
     height?: number,
     walkHeading?: number,
-  ): BalanceGoal | null;
+  ): SteppingGoal | null;
 }
 
 interface LegsMemory {
@@ -216,9 +216,15 @@ interface WalkOptions {
 export function completed(balance: BalanceGoal | null, goal: SidedAsk): BalanceGoal | null {
   if (!balance || goal.feet === undefined && goal.heading === undefined && goal.centre === undefined && goal.pose === undefined
     && goal.swing === undefined && !goal.halt) return balance;
-  return { ...balance, ...(goal.feet === undefined ? {} : { feet: goal.feet }), ...(goal.halt ? { halt: true } : {}),
+  const merged = { ...balance, ...(goal.feet === undefined ? {} : { feet: goal.feet }), ...(goal.halt ? { halt: true } : {}),
     ...(goal.heading === undefined ? {} : { heading: goal.heading }), ...(goal.centre === undefined ? {} : { centre: goal.centre }),
     ...(goal.pose === undefined ? {} : { pose: goal.pose }), ...(goal.swing === undefined ? {} : { swing: goal.swing }) };
+  if (merged.pose === undefined) return merged as SteppingGoal;
+  // A posed goal walks and swings no foot (`PosedGoal`), as balance refuses.
+  if (merged.swing || merged.walk) {
+    throw new Error("a supported root pose requires a finite pitch, positive response and one or two planted feet");
+  }
+  return merged as PosedGoal;
 }
 
 /** The balance goal a legs' command asks (`LegsDrive`), or none where the legs drive themselves. */

@@ -11,10 +11,11 @@ interface SoleAnchor {
 }
 
 /**
- * **What balance is asked for**: which feet bear the body, where its centre of mass goes, and which
- * way its pelvis faces. A foot is named by its end (`BearingEnd`, `FootState.name`): a human's `foot.left`.
+ * **What balance is asked for**, whatever its kind: which feet bear the body, where its centre of
+ * mass goes, and which way its pelvis faces. A foot is named by its end (`BearingEnd`,
+ * `FootState.name`): a human's `foot.left`.
  */
-export interface BalanceGoal {
+interface GoalOf {
   /** The ends bearing weight, of the balance's feet; the other leg is left to the posture. */
   readonly feet: readonly BearingEnd[];
   /** The centre of mass's place over the ground, world (x, z), m; null for the middle of the balance feet. */
@@ -23,17 +24,30 @@ export interface BalanceGoal {
   readonly height: number;
   /** The pelvis's heading, rad about the world's up: 0 faces it as in the reference pose. */
   readonly heading: number;
-  /**
-   * A supported root pitch, rad, and response time, s: the bearing feet stay planted, no step is
-   * taken, and a walk or swing with it is refused. The body still reports a fall from it: a posed
-   * body is asked no lower than its fall bar under its standing height (`uprightness`, `down`).
-   */
-  readonly pose?: {
+}
+
+/**
+ * **A posed goal**: a supported root pitch, rad, and response time, s: the bearing feet stay
+ * planted, no step is taken, and a walk or swing with it is refused. The body still reports a fall
+ * from it: a posed body is asked no lower than its fall bar under its standing height
+ * (`uprightness`, `down`).
+ */
+export interface PosedGoal extends GoalOf {
+  readonly pose: {
     readonly pitch: number;
     readonly seconds: number;
     /** Captured bearing soles, world position and rotation since reference; errors are corrected through muscles. */
     readonly anchors?: Readonly<Partial<Record<BearingEnd, SoleAnchor>>>;
   };
+  readonly swing?: null;
+  readonly walk?: null;
+  readonly step?: StepTuning;
+  readonly halt?: boolean;
+}
+
+/** **A stepping goal**: balance stands, steps of itself or takes the swing asked. */
+export interface SteppingGoal extends GoalOf {
+  readonly pose?: undefined;
   /** A foot not in `feet` carried to a landing place; none, and the other leg is left to the posture. */
   readonly swing?: SwingGoal | null;
   /**
@@ -55,13 +69,16 @@ export interface BalanceGoal {
   readonly halt?: boolean;
 }
 
+/** **What balance is asked for**, by kind: posed (`PosedGoal`) or stepping (`SteppingGoal`). */
+export type BalanceGoal = PosedGoal | SteppingGoal;
+
 /**
- * **A step's swing**: the foot lifted and carried to where its sole's middle lands, over the ground,
- * on a minimum-jerk path lifted by `lift` at its middle, its turn carried from the one it left the
- * ground with to flat and facing the heading as it lands. A goal equal to the last keeps its path;
- * a new one starts from where the foot is.
+ * **A step's swing**, whatever its kind: the foot lifted and carried to where its sole's middle
+ * lands, over the ground, on a minimum-jerk path lifted by `lift` at its middle, its turn carried
+ * from the one it left the ground with to flat and facing the heading as it lands. A goal equal to
+ * the last keeps its path; a new one starts from where the foot is.
  */
-export interface SwingGoal {
+interface SwingOf {
   readonly foot: BearingEnd;
   /** The sole's middle's landing place, world (x, z), m. */
   readonly to: readonly [number, number];
@@ -69,48 +86,82 @@ export interface SwingGoal {
   readonly seconds: number;
   /** How high the sole's middle is lifted at the swing's middle, m. */
   readonly lift: number;
-  /**
-   * Whether the weight is first shifted onto the other foot (the default): the foot leaves the
-   * ground once the body's capture point is over the other sole. A step to catch a fall lifts at
-   * once.
-   */
-  readonly shift?: boolean;
-  /**
-   * Where the capture point is brought by the time the foot lands, world (x, z), m: the pivot the
-   * body falls about in the bearing sole is chosen for it. None, and the middle of the balance the
-   * step lands in.
-   */
-  readonly capture?: readonly [number, number];
-  /**
-   * A walk's double support before the lift, s (`transferStep`): both soles bear, and the foot lifts
-   * when it is over, not on the capture point; the plan brings its capture point to `handover` by then.
-   * A step from a stand that falls to start (`walkStep`, `StepTuning.fallsToStart`) has a
-   * `handover` and no double support: its shift falls about both soles toward it, and the foot
-   * lifts on reaching it or once the swing's time has gone.
-   */
-  readonly transfer?: number;
-  readonly handover?: readonly [number, number];
-  /**
-   * How the leg leans from the vertical as the foot lands, rad, ahead and out along the landing's
-   * facing (`landingLean`): the foot lands from there on its heel stepping ahead, else as flat as its
-   * ankle's range lets it (`landingTurnToRef`). None, flat.
-   */
-  readonly lean?: readonly [number, number];
-  /**
-   * Whether the swing ends as soon as its sole meets the ground from `LANDS_FROM` of its time, as a
-   * catch's does; none, it ends on its time once its sole has met the ground from then, so a walk's
-   * steps keep their time: a sole that met it rests there at its time, most often with no weight on
-   * it yet, which the ground does not push. Either way a foot that has not met the ground by its
-   * time goes on down past its place's height (`LATE_DESCENT`) until it meets it, or for
-   * `LATE_MOST` of its time again.
-   */
-  readonly early?: boolean;
 }
 
 /**
- * **Balance's own reading**: what the legs publish (`LegsState`), and what balance keeps to itself,
- * its walk and the tools that measure it.
+ * **A placed step**: a skill's, or the step that ends a walk. `shift`: whether the weight is first
+ * shifted onto the other foot (the default): the foot leaves the ground once the body's capture
+ * point is over the other sole.
  */
+export interface PlacedSwing extends SwingOf {
+  readonly shift?: boolean;
+  readonly capture?: undefined;
+  readonly transfer?: undefined;
+  readonly handover?: undefined;
+  readonly lean?: undefined;
+  readonly early?: undefined;
+}
+
+/**
+ * **A step to catch a fall**: it lifts at once, and ends as soon as its sole meets the ground from
+ * `LANDS_FROM` of its time. Either way a foot that has not met the ground by its time goes on down
+ * past its place's height (`LATE_DESCENT`) until it meets it, or for `LATE_MOST` of its time again.
+ */
+export interface CatchSwing extends SwingOf {
+  readonly shift: false;
+  readonly early: true;
+  readonly capture?: undefined;
+  readonly transfer?: undefined;
+  readonly handover?: undefined;
+  readonly lean?: undefined;
+}
+
+/** What a walk's step carries besides its swing (`WalkSwing`, `TransferSwing`). */
+interface Walked {
+  /**
+   * Where the capture point is brought by the time the foot lands, world (x, z), m: the pivot the
+   * body falls about in the bearing sole is chosen for it.
+   */
+  readonly capture: readonly [number, number];
+  /**
+   * How the leg leans from the vertical as the foot lands, rad, ahead and out along the landing's
+   * facing (`landingLean`): the foot lands from there on its heel stepping ahead, else as flat as its
+   * ankle's range lets it (`landingTurnToRef`).
+   */
+  readonly lean: readonly [number, number];
+  /**
+   * A walk's step ends on its time once its sole has met the ground from `LANDS_FROM` of it, so its
+   * steps keep their time: a sole that met it rests there at its time, most often with no weight on it yet.
+   */
+  readonly early?: undefined;
+}
+
+/**
+ * **A walk's step** from a stand or under way: shifting the weight first or not (`shift`); one from
+ * a stand that falls to start (`walkStep`, `StepTuning.fallsToStart`) has a `handover` and no double
+ * support: its shift falls about both soles toward it, and the foot lifts on reaching it or once the
+ * swing's time has gone.
+ */
+export interface WalkSwing extends SwingOf, Walked {
+  readonly shift: boolean;
+  readonly handover?: readonly [number, number];
+  readonly transfer?: undefined;
+}
+
+/**
+ * **A walk's step with a double support before the lift** (`transferStep`), `transfer` s: both soles
+ * bear, and the foot lifts when it is over, not on the capture point; the plan brings its capture
+ * point to `handover` by then.
+ */
+export interface TransferSwing extends SwingOf, Walked {
+  readonly transfer: number;
+  readonly handover: readonly [number, number];
+  readonly shift?: undefined;
+}
+
+/** **A step's swing**, by kind: placed, a catch, a walk's, or a walk's with a double support. */
+export type SwingGoal = PlacedSwing | CatchSwing | WalkSwing | TransferSwing;
+
 export interface BalanceReading extends LegsState {
   /**
    * The body's angular momentum about its centre of mass, world, kg m^2/s (`angularMomentumToRef`):

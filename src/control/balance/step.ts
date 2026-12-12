@@ -4,7 +4,7 @@
  * body's capture point; and which of them balance takes, and when (`ownStep`), at the pace its
  * walk has reached (`paceToward`).
  */
-import type { BalanceGoal, SwingGoal } from "./goal.ts";
+import type { BalanceGoal, SwingGoal, TransferSwing, WalkSwing } from "./goal.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import { gravityOf, type Balance } from "./state.ts";
 import { BALANCE_KNEE_BEND, type StepTuning, type RecoveryTuning } from "./tuning.ts";
@@ -80,8 +80,8 @@ interface WalkAsk {
 }
 
 /** A walk's step, and whether the leg lands the whole of its landing (`reachableStep`). */
-interface Planned {
-  readonly step: SwingGoal;
+interface Planned<S extends SwingGoal> {
+  readonly step: S;
   readonly within: boolean
 }
 
@@ -702,7 +702,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  * time left. The step is planned with the hips `hip` over the soles, the walk's crouch; the foot
  * lands leaning from `hipPlan`, the height the plan holds them at (`landingLeanOf`).
  */
-function walkStep(ask: WalkAsk): Planned {
+function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start } = ask;
   const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : startingSide(feet, start, heading);
   const foot = feet.find((f) => f.side === side)!;
@@ -813,7 +813,9 @@ const PREVIEW_STEPS = 8;
  * moves with. A body on its plan moves nothing; a step planned as if it were, when it is not,
  * lands short of catching it, and the steps after cannot. `hip` and `hipPlan` are as `walkStep`'s.
  */
-function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk): Planned {
+function transferStep(
+  { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk,
+): Planned<TransferSwing> {
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
@@ -1147,7 +1149,8 @@ export function ownStep(s: Balance, { heading, hip, halted, walk }: OwnStepAsk):
     state.stride = state.striding && reading.own ? named(feet, reading.own.foot).side : null;
   } else if (reading.own && step.recovering) {
     aimRecovery(s);
-  } else if (reading.own && state.striding && reading.phase === "swing" && step.lifted && step.swing === reading.own) {
+  } else if (reading.own?.capture !== undefined && state.striding && reading.phase === "swing" && step.lifted
+    && step.swing === reading.own) {
     // A walk's step under way lands where the body's capture point, measured, says it must: the
     // body lags its plan, and a landing fixed at lift carries the lag into the next step.
     const under: Underway = {
@@ -1158,12 +1161,14 @@ export function ownStep(s: Balance, { heading, hip, halted, walk }: OwnStepAsk):
     };
     // (`state.striding` is the pace the step was planned at.)
     const ask: WalkAsk = { ...asked, walk: state.striding, hipPlan, last: null, under };
-    if (reading.own.transfer) {
+    // A walk's own step is the one under way while it strides and catches nothing (`step.recovering`).
+    const own = reading.own;
+    if (own.transfer !== undefined && own.transfer) {
       const aimed = transferStep(ask).step;
-      reading.own = step.swing = { ...reading.own, to: aimed.to, capture: aimed.capture!, lean: aimed.lean };
+      reading.own = step.swing = { ...own, to: aimed.to, capture: aimed.capture, lean: aimed.lean };
     } else {
       const aimed = walkStep(ask).step;
-      reading.own = step.swing = { ...reading.own, to: aimed.to, lean: aimed.lean };
+      reading.own = step.swing = { ...own, to: aimed.to, lean: aimed.lean };
     }
   }
 }
