@@ -108,10 +108,17 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   1.09 own stubs a trial with 6 of 32 down, and 0.41 with 10 down (`54c364092`, `19282f36b`): both
   reverted. Turning the trade toward the foot takes what holds him up.
 
-Not read yet: which freedom of the hip is past its strength in a quarter of those swings and
-against which of the root's aims, and whether a quick swing that asks a lower lift (the rise a
-swing asks goes as its lift over the square of its time) keeps the floor's gain and a 0.2 s
-landing. When the old
+- **It is the swing's time, not what the swing asks.** A quick swing given a lower lift, so that
+  it asks its sole no more rise than balance's own walk does (2.2 cm at 0.2 s, `806d474df`), read
+  1.09 ± 0.36 own stubs a trial on the run drill, near the old balance's 1.28: reverted.
+- **The swings that stay down follow a walk asked that jumped**, as the falls with nothing
+  touching do: it changed 0.82 m/s in the half second before against 0.34 for those that rose,
+  the step 63° off his facing against 40°, and the whole leg driven less (the swing hip's flexion
+  0.23 of its strength against 0.47, the bearing hip 0.36 against 0.53).
+
+Not read yet: whether a walk whose ask jumps shows both faults in a drill, and what in balance's
+following of a jump (how fast its centre's errors are taken up, how fast its planned pace follows)
+gives the swing away. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
