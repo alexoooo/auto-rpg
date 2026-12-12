@@ -251,6 +251,8 @@ export interface MomentRead {
    * left the capture point, the pendulum foresaw it and its plan put it, m (`Lift`).
    */
   readonly steps?: readonly (readonly [string, number, number, number, number | null, number, number | null])[];
+  /** Each of its own steps' lift, s from the save: where two playings of the moment part. */
+  readonly lifts?: readonly number[];
 }
 
 /**
@@ -275,7 +277,7 @@ export interface Drilled {
    * A set's null: the velocity each draw gave the kept fighter, m/s, and when (as it loaded, or as
    * its kept step lifted); and each draw's playing, in its place.
    */
-  readonly nudge?: number | readonly [number, "load" | "step"];
+  readonly nudge?: number | readonly [number, "load" | "step" | "landing" | number];
   readonly draws?: readonly (readonly MomentRead[])[];
 }
 

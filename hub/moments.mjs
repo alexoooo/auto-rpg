@@ -18,8 +18,9 @@
  * lapses read from there (`readMoment`). Prints `{ played }`, a reading a moment in their order;
  * given `draws`, a set's null (`NUDGE`, `hub/drills.mjs`), each moment played that many times, the
  * kept fighter's body given `nudge` (`[speed, at]`; `NUDGE` as it loads where none is given) m/s
- * across the floor as it loads (`at` "load") or as the kept step lifts ("step"), each draw another
- * way round, and prints `{ draws }`, a playing a draw.
+ * across the floor as it loads (`at` "load"), `at` s before the kept step lifts (a number; 0 as it
+ * lifts), or as that step lands ("landing"), each draw another way round, and prints `{ draws }`,
+ * a playing a draw.
  *
  * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
  * bout did, to the bit, so its kept step comes again; on other code, the fighter from that state
@@ -87,7 +88,8 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * steps (`stepsOf`), how far the capture point was left from the sole each set down toward the
  * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none;
  * and each of its steps of a kind, its kind, its lift's time from the save, s, and where it was
- * aimed, landed, left the capture point, the pendulum foresaw it, its plan put it and it would have landed unreached (`Lift`).
+ * aimed, landed, left the capture point, the pendulum foresaw it, its plan put it and it would have landed unreached (`Lift`);
+ * and each of its own steps' lift, s from the save: where two playings of a moment part.
  */
 async function readMoment({ fighter, opponent, from, moment, seconds, nudge = null }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
@@ -95,12 +97,14 @@ async function readMoment({ fighter, opponent, from, moment, seconds, nudge = nu
   try {
     duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file)))));
     // A null's nudge, as it loads or as the kept step lifts.
-    const at = nudge === null ? Infinity : nudge.at === "step" ? moment.lift - 1e-9 : -Infinity;
+    // A null's nudge, as it loads, `at` s before its kept step lifts, or as that step lands (its row read).
+    let at = nudge === null ? Infinity : typeof nudge.at === "number" ? moment.lift - nudge.at - 1e-9 : nudge.at === "load" ? -Infinity : Infinity;
     let pending = nudge !== null;
     const lapses = watchLapses(duel), until = duel.clock + seconds;
     while (!duel.verdict && duel.clock < until - 1e-9) {
       if (pending && duel.clock >= at) { nudged(duel.duelists[SIDES[side]].built, nudge); pending = false; }
       world.step(); lapses.take();
+      if (pending && nudge.at === "landing" && lapses.lifts(side).some((row) => Math.abs(row[0] - moment.lift) < 0.006)) at = -Infinity;
     }
     const own = lapses.read()[side], fall = own.falls[0] ?? null;
     const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
@@ -108,7 +112,8 @@ async function readMoment({ fighter, opponent, from, moment, seconds, nudge = nu
     const captured = stepsOf(own.lifts);
     const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, is]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 44)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
-    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps };
+    const lifts = own.lifts.map((step) => round(step[0] - moment.time));
+    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };
   } finally { dispose(); }
 }
 

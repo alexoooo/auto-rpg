@@ -54,7 +54,8 @@
  * own where none is given) in its fighter's place, a few seconds each, and records what it read
  * (`drillRead`, `hub/drills.mjs`); with `draws`, a null of the set, each moment played that many
  * times, the kept fighter nudged `nudge` m/s (`NUDGE` where none is given) as it loads, or with `at`
- * "step" as its kept step lifts, which each other drill is set beside (`beside`): a change to what a skill does read in minutes on the states its
+ * that many s before its kept step lifts, or "landing" as it lands, which each other drill is set
+ * beside (`beside`): a change to what a skill does read in minutes on the states its
  * fault came from. `GET /moments` is every set, each drill of it and how each moved from the first
  * (`drillsBeside`), and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
@@ -113,7 +114,7 @@ import { fighterId } from "./fighter.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { STEP_KINDS } from "../src/evaluation/feet.ts";
 import { repository } from "./code.mjs";
-import { drillRead, drillsBeside, NUDGE, SECONDS } from "./drills.mjs";
+import { drillRead, drillsBeside, LEAD, NUDGE, SECONDS } from "./drills.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -556,7 +557,8 @@ createServer(async (request, response) => {
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
-      if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !["load", "step"].includes(nudge[1])) return send(response, 400, { error: "nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads (\"load\") or as its kept step lifts (\"step\")" });
+      if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0 && nudge[1] <= LEAD))
+        return send(response, 400, { error: `nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads ("load"), that many s before its kept step lifts (0 to ${LEAD}), or as it lands ("landing")` });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}), since: now() };
       drilling.push(asked);
       run(() => drillMoments(asked));
