@@ -83,12 +83,14 @@ export type Slid = readonly [
  * before its middle, and as it began: the pace asked, m/s, the most the walk asked had changed over
  * the last `CHANGED` seconds, m/s, the seconds the other foot had been down (null, it was not),
  * what was being done, the share of the ground's force the command counted on that the swinging
- * foot bore (`FootReading.asked`; null, none counted on), and where the capture point lay along
- * the way from the other sole's middle to the swinging one's, 0 over the other, 1 over the swinging.
+ * foot bore the step before (`FootReading.asked`; null, none counted on), where the capture point
+ * lay along the way from the other sole's middle to the swinging one's, 0 over the other, 1 over
+ * the swinging, and balance's phase the step before.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
   pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null, capture: number,
+  prior: string | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -171,7 +173,7 @@ interface Swing {
   last: readonly [number, number];
   /** As it began: the pace asked, how much the walk asked had changed, how long the other foot had borne, and what was being done. */
   readonly began: readonly [pace: number, changed: number, bearing: number | null, doing: string | null, load: number | null,
-    capture: number];
+    capture: number, prior: string | null];
 }
 
 interface Starting {
@@ -204,21 +206,21 @@ const liftOf = (swing: Swing | null) => {
 /** `a` less `b`, rad, within a half turn. */
 const off = (a: number, b: number) => atan2(sin(a - b), cos(a - b));
 
-/**
- * As `foot` begins to swing (`balance`'s reading): the share of the ground's upward force its
- * command counted on that `foot` bears (null, none counted on), and where the capture point lies
- * along the way from the other sole's middle to `foot`'s, 0 over the other, 1 over `foot`.
- */
-function loadOf({ ends, centre, velocity, support }: BalanceReading, foot: string): readonly [number | null, number] {
+/** The share of the ground's upward force `up` (by foot) that `foot` bears; null where none. */
+function shareOf(up: Readonly<Record<string, number>>, foot: string): number | null {
+  const all = Object.values(up).reduce((sum, one) => sum + one, 0);
+  return all > 0 ? round(up[foot]! / all) : null;
+}
+
+/** Where `balance`'s capture point lies along the way from the other sole's middle to `foot`'s, 0 over the other, 1 over `foot`. */
+function captureOf({ ends, centre, velocity, support }: BalanceReading, foot: string): number {
   const swing = ends[foot]!;
   const other = Object.entries(ends).find(([name]) => name !== foot)![1];
-  const up = swing.asked.force.y + other.asked.force.y;
-  const load = up > 0 ? round(swing.asked.force.y / up) : null;
   const time = Math.sqrt(Math.max(centre.y - support.y, 0) / STANDARD_GRAVITY.value);
   const dx = swing.middle.x - other.middle.x;
   const dz = swing.middle.z - other.middle.z;
   const along = (centre.x + velocity.x * time - other.middle.x) * dx + (centre.z + velocity.z * time - other.middle.z) * dz;
-  return [load, round(along / Math.max(dx * dx + dz * dz, 1e-6))];
+  return round(along / Math.max(dx * dx + dz * dz, 1e-6));
 }
 
 /** The walk `goal` asks, world (x, z), m/s, or null where it asks none: no goal, a posed one, a halt, or one slower than `ASKS`. */
@@ -248,6 +250,8 @@ export class FeetReader {
   private readonly trail: [number, number, number][] = [];
   /** The walk asked over the last `CHANGED` seconds: when, x, z, m/s. */
   private readonly asks: [number, number, number][] = [];
+  /** Balance's phase and the ground's upward force its command counted on at each sole, N, the step before. */
+  private prior: { readonly phase: string; readonly up: Readonly<Record<string, number>> } | null = null;
   private last: number | null = null;
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
@@ -284,6 +288,7 @@ export class FeetReader {
     this.asked = null;
     this.trail.length = 0;
     this.asks.length = 0;
+    this.prior = null;
   }
 
   /** Each foot as the ground bears it: each touch counted, how far it slid read while it lasts (`hub/lapses.mjs`'s rule). */
@@ -340,6 +345,8 @@ export class FeetReader {
   /** Balance's own step's swing: begun, read at its middle and at its highest, and kept as it ends. */
   private lifted(now: number, { body, balance, goal, doing }: FeetSeen): void {
     const { phase, own, ends } = balance;
+    const before = this.prior;
+    this.prior = { phase, up: Object.fromEntries(Object.entries(ends).map(([name, end]) => [name, end.asked.force.y])) };
     const swinging = phase === "swing" && own ? own : null;
     if (this.swing && this.swing.foot !== swinging?.foot) {
       this.swung(this.swing);
@@ -355,7 +362,9 @@ export class FeetReader {
       const changed = Math.max(0, ...this.asks.map(([, ax, az]) => hypot(x - ax, z - az)));
       const other = [...this.feet].find(([name]) => name !== swinging.foot)?.[1].touch;
       const bearing = other ? round(now - other.from) : null;
-      const began = [round(hypot(x, z)), round(changed), bearing, doing, ...loadOf(balance, swinging.foot)] as const;
+      const load = before ? shareOf(before.up, swinging.foot) : null;
+      const capture = captureOf(balance, swinging.foot);
+      const began = [round(hypot(x, z)), round(changed), bearing, doing, load, capture, before?.phase ?? null] as const;
       this.swing = { foot: swinging.foot, from: now, middle, base, asked: swinging.lift, highest: 0, at: null, last: [0, 0], began };
     }
     const swing = this.swing;
