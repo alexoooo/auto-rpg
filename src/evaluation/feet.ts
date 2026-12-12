@@ -117,8 +117,10 @@ export type Slid = readonly [
  * and where its sole was as it ended, across from that sole to that side, and the capture point
  * then across from the sole set down toward the other foot, m (`landedOf`; below 0, outside it);
  * and where the pendulum alone puts the capture point at the step's planned landing, across from the
- * other sole's middle, the pressure held at that sole's edge toward the swinging foot (`foreseen`):
- * whether a step that left the capture point outside its sole was aimed short or moved under.
+ * other sole's middle, the pressure held at that sole's edge toward the swinging foot (`foreseen`);
+ * and where the step's own plan last put the capture point at its landing, across as its aim
+ * (`WalkSwing.capture`; null, a step that plans none, a catch's): whether a step that left the
+ * capture point outside its sole was aimed short of its plan or its plan short of the pendulum.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -129,7 +131,7 @@ export type Lift = readonly [
   bearing: number | null, askUp: number, kneeCeiling: number | null,
   hipEach: readonly number[] | null, stanceHip: number | null, caught: boolean, aside: number,
   across: number, ahead: number, span: number, aimed: number, landed: number, captured: number | null,
-  foreseen: number,
+  foreseen: number, planned: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -249,6 +251,8 @@ interface Swing {
   readonly bearer: readonly [x: number, z: number, side: number, facing: number];
   aimed: readonly [number, number];
   sole: readonly [number, number];
+  /** Where its plan last put the capture point at its landing, world (x, z); null, a step that plans none. */
+  planned: readonly [number, number] | null;
   /** Where the pendulum alone puts the capture point at its planned landing, across from the other sole's middle, m (`foreseen`). */
   readonly foreseen: number;
 }
@@ -323,11 +327,12 @@ function aboutBearer({ ends, centre, velocity, support, facing }: BalanceReading
  */
 function landedOf(
   swing: Swing, balance: BalanceReading | null,
-): [aimed: number, landed: number, captured: number | null, foreseen: number] {
+): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null] {
   const [bx, bz, side, facing] = swing.bearer;
   const across = ([x, z]: readonly [number, number]): number => round(side * ((x - bx) * cos(facing) - (z - bz) * sin(facing)));
   const other = balance && Object.keys(balance.ends).find((name) => name !== swing.foot);
-  return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen];
+  return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen,
+    swing.planned && across(swing.planned)];
 }
 
 /**
@@ -511,12 +516,14 @@ export class FeetReader {
       const width = [...this.soles!].find(([name]) => name !== foot)![1].width;
       const ahead = foreseen(about[0], width / 2, balance.centre.y - balance.support.y, swinging.seconds);
       const sole = [end.middle.x, end.middle.z] as const;
-      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead };
+      const planned = swinging.capture ?? null;
+      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned };
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
       this.swing = { ...start, facing, yawed: 0, height, middling: null, short: 0, ...read, ...frame };
     }
     const swing = this.swing;
     swing.aimed = swinging.to;
+    swing.planned = swinging.capture ?? null;
     swing.sole = [end.middle.x, end.middle.z];
     swing.yawed = off(balance.facing, swing.facing);
     swing.short = Math.max(swing.short, balance.swingPath.y - lowest);
