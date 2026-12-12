@@ -293,7 +293,30 @@ holds, which is what it cost the run cell.
   foreseen point (quartiles −0.04 and 0.38). Over all 37,721 ordinary steps a fall run begins
   in 0.8% or fewer where the aim is past the foreseen point, 3.8% where it is short by up to
   0.05 m, 15% by up to 0.1 m and 58% by more. Those aims are about 0.6 m across from the bearing
-  foot with a 0.30 s swing. Not read yet: whether reach cut them.
+  foot with a 0.30 s swing.
+- **The leg's reach cuts those aims during the swing.** With the landing a walk's step wanted
+  before reach drew it in kept (`b8919f7df`), 195 of 208 such steps were cut, by a median
+  0.22 m: the landing wanted, 0.84 m across, lay past the pendulum's point at 0.71. At the lift
+  the plan put the capture point at 0.46 m, within reach. The second kind is another fault:
+  reach cut 24 of its 226.
+- **The hub drills a fault from its own moments** (`69eb3c755` and after; `POST /moments`,
+  `POST /drills`, `GET /moments`): it plays a fighter's bouts, keeps the save a second before
+  each own step of a named kind (`STEP_KINDS`, `src/evaluation/feet.ts`), and plays each on for
+  4 s on the working tree. The first set is 545 moments of 1,200 bouts (218 of the first kind,
+  327 of the second), 224 s a drill; on the code that kept them all 545 bring their step back.
+- **A drill credits a change only from where the change first acts.** Nudged by 1 mm/s, or by
+  1 µm/s, as the save loads, the unchanged code falls in 0.17 of the first kind's moments against
+  the exact replay's 0.63, and the kept step comes again in a tenth of them: play from a save
+  scatters at any size of difference a second on. Nudged as the kept step lifts it falls in
+  0.64. So a drill is read against the null nudged where the change first parts from the
+  replay, and a change that acts before the fault is read in bouts, by its rate a step.
+- **A walk's step that reach cuts lands sooner: on the drill, not yet in bouts.** The step under
+  way lands at the longest time left at which the leg reaches its landing, the whole swing no
+  shorter than `least`; it is the rule a catch already has. Against the null at the lift the
+  first kind's moments fall less by 0.359 ± 0.032, with nothing touching by 0.123 ± 0.025, and
+  stubs over all moments by 0.139 ± 0.024; in 63 of the 545 it parts from the replay before
+  the lift, where that null flatters it. By arithmetic a swing at the floor reaches the
+  pendulum's point in 61 of 114 such steps.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
@@ -303,10 +326,9 @@ holds, which is what it cost the run cell.
   with nothing touching and 0.059 touched, and 0.273 of the second to 0.036 and 0.023.
 - **Each own step now keeps where it was aimed, where it landed, where the capture point then
   lay, and where the pendulum foresaw it at the lift** (`c95b98380`).
-- **The hub gets a drill made of the fault** (the owner, 2026-12-12: "I do want any useful hub
+- **A useful hub enhancement is built** (the owner, 2026-12-12: "I do want any useful hub
   enhancements to be built, improving the hub is part of the skills development iteration
-  process"): a level that plays from bouts saved a second before steps chosen by a condition on
-  the lapses' rows, here the two kinds, so a mend is read in minutes and confirmed in bouts once.
+  process").
 - **Its look is still no** (`238e06ded338`, a fresh looker): a deep-kneed crouch, the feet within
   a foot's length and never clearly lifting, feet stacked and tilted.
 - **A bout's lapses now keep how each side closed** (`27de6bad0`): every 0.25 s of its first 5 s,
