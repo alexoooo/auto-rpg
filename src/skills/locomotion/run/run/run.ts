@@ -1,12 +1,12 @@
 import type { GaitStop, LegsDrive, Locomotion } from "../../../framework/locomotion-part.ts";
 import { runEnvelope } from "./envelope.ts";
-import { feetOf, footOn, sideOf, standingFooting } from "../../../../control/support.ts";
+import { feetOf, footOn, standingFooting } from "../../../../control/support.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../../control/body.ts";
 import { gaitPace, quickened, validWalkEnvelope, type WalkEnvelope } from "../../../../control/balance/walk-envelope.ts";
 import { hasteOver } from "../../../../core/bodies/human/attributes.ts";
 
-import { atan2, cos, sin } from "../../../../core/math/real.ts";
+import { atan2 } from "../../../../core/math/real.ts";
 import { wrap } from "../../../../core/math/turn.ts";
 import { locomotion } from "../../shared/locomotion.ts";
 import { gaitAssist, type GaitAssistMemory } from "./gait-assist.ts";
@@ -16,7 +16,8 @@ import { legOf } from "../../shared/leg.ts";
 import { BALANCE_STEP, validStepTuning, type StepTuning } from "../../../../control/balance/tuning.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import { ALL_MET, fieldsOf, maskOf, setIn, type LegsField } from "../../../framework/skill.ts";
-import { otherSide, type Side } from "../../../../core/bodies/bilateral.ts";
+import type { Side } from "../../../../core/bodies/bilateral.ts";
+import { handover, RUN_SWITCH, RUN_WAY, type HandoverMemory } from "./handover.ts";
 
 /** **The walk and run's settings** (`runMotion`): when it runs, and how its heading turns running. */
 export interface RunSettings {
@@ -87,35 +88,6 @@ const RUN_STOPPING = 0.2;
 const RUN_RATES: GaitStop["rates"] = deepFreeze([{ stopping: RUN_STOPPING, past: 0 }]);
 
 /**
- * Changing between the walk and the run as a foot lands, m/s: the run begins once the walk asked
- * is `past` over the run's pace, the body has faced the way asked within `facing` rad for `settled`
- * s, its pelvis's facing taken over the walk's sway (followed with the time constant `sway` s: a
- * walk swings the pelvis round past `facing` at every stride), and its pelvis faces it within
- * `swayed` rad as the foot lands (a run goes where its pelvis faces, and one begun with the body
- * still turning onto it falls), and goes that way no slower than `short` under the run's pace, or
- * under the walk's own pace where the walk's envelope holds it slower, or the walk asked has stood
- * there `top` s with the body facing that way (a walk whose legs cap it under its envelope's pace;
- * a body still turning round has not been capped, and a run begun from it standing falls). It takes
- * over from that foot once its sole bears alone, the other's off the ground: a sole that has only
- * touched down still leaves the body on the other, and a run that swings that other leg drops it.
- * Once it has landed `landings` times, it gives way to the walk once the pace asked has come down `below`
- * under it, and the body's ground speed, across its heading as well
- * as along it, has slowed to the run's pace, its landings braking it until then, or, asked to stand,
- * to a braking step's (`stepBrake`), which would stop it: a run's step braked to a standstill
- * vaults the body up over its sole and lands it behind, where the walk's step stops it on the ground; a walk handed a
- * body going faster than it walks cannot catch it, nor one still going sideways off a run that drifted. A run
- * that gives way at its first landing hands the walk a body just come down from the run's first
- * flight.
- */
-const RUN_SWITCH = { past: 0.05, short: 0.1, below: 0.2, top: 2, landings: 2, facing: 0.15, settled: 0.6, sway: 0.5, swayed: 0.2 } as const;
-
-/**
- * Forward alignment for run entry, rad: numerical heading mismatch is tolerated, while a
- * diagonal or sideways order retains its requested facing and uses the walking stride.
- */
-const RUN_WAY = 0.01;
-
-/**
  * Running, the farthest the face asked may be from the run's heading for it to run on, rad: past
  * it, the run brakes, and the walk turns the body round.
  */
@@ -129,28 +101,7 @@ const RUN_ROUND = Math.PI / 2;
 const REACH = 0.2;
 
 /** **What the walk and run remembers**, besides the balance's legs' own (`locomotion`) and the run's (`runCycle`). */
-interface RunMemory {
-  /** Whether it runs. */
-  running: boolean;
-  /** The foot the balance's walk swung at its last step until that sole is on the ground, its landing; null once it is. */
-  swinging: Side | null;
-  /** The sole the run takes over from, landed, until it bears alone (`RUN_SWITCH`); null when none waits. */
-  bearing: Side | null;
-  /**
-   * How long the walk asked has stood past the run's pace a way it runs (`RUN_WAY`), s; and how
-   * long of it the body has faced that way (`RUN_SWITCH.settled`, `RUN_SWITCH.top`).
-   */
-  capped: number;
-  faced: number;
-  /**
-   * The pelvis's facing over the walk's sway, rad: followed with the time constant
-   * `RUN_SWITCH.sway` while the walk asked stands past the run's pace, the pelvis's own until then.
-   */
-  facing: number;
-  /** How many times the run has landed since it began (`RUN_SWITCH.landings`), and the sole that landed last: a sole that
-   * touches down again before the other has landed has bounced in its stance, and has not landed. */
-  ran: number;
-  landed: Side;
+interface RunMemory extends HandoverMemory {
   /** Running: the heading, rad, its turn, rad/s, and the way asked at the last step, rad; and the pace it is asked, m/s. */
   heading: number;
   spin: number;
@@ -186,7 +137,7 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * run takes over as the balance's next step lands, from that foot, at the pace the body goes;
  * running, it goes the way asked, turning only by its heading, and a run landing gives the legs
  * back to the balance's walk once the pace asked has come down under the run's, or the way asked has
- * gone round past `RUN_WAY`, and the body has slowed to it (`RUN_SWITCH`). The balance takes the
+ * gone round past `RUN_WAY`, and the body has slowed to it (`handover`). The balance takes the
  * body up as it is, moving (`Locomotion.resume`). Asked to stand while running, the run brakes and
  * the walk stops the body.
  *
@@ -197,8 +148,7 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * settings and the run's are taken scaled to the body's leg (`scaledGait`, `legOf`) from the leg
  * they were set for, and quickened by its haste (`quickness`), as the run's envelope is; so is
  * the stride its walk steps by, `stride` (the balance's own, `BALANCE_STEP`, where none is given).
- * The optional first-lift entry takes the first clear swinging foot after facing settles,
- * beginning the cycle on the opposite planted sole; landing entry waits for a walking landing.
+ * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`).
  */
 export function runMotion(
   body: Body,
@@ -250,6 +200,7 @@ export function runMotion(
     heading: 0, spin: 0, face: 0, pace: 0,
     assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET } };
   const state = { legs: legs.state, runMotion: memory, run: cycle.state };
+  const hands = handover(feet, touching, { run: settings.run, may, entry, stepBrake: brakes.stepBrake ?? 0 }, memory);
 
   /** The balance's walk takes the legs, and the body up as it is, from the run or from another skill (`Locomotion.resume`). */
   const walkOn = (view: BodyView, heading?: number): void => {
@@ -302,9 +253,6 @@ export function runMotion(
    */
   const walkable = (asked: readonly [number, number] | null): readonly [number, number] | null =>
     may && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
-  /** Whether the way `asked` is one it runs (`RUN_WAY`): along the legs' heading. */
-  const runsWay = (asked: readonly [number, number] | null): boolean =>
-    asked !== null && Math.abs(atan2(asked[1], asked[0])) <= RUN_WAY;
 
   return {
     state,
@@ -328,8 +276,6 @@ export function runMotion(
     resume: walkOn,
     goal(view, goal, dt): LegsDrive {
       const inputHeading = memory.running ? memory.heading : legs.heading;
-      const s = view.balance;
-      const v = s.velocity;
       const asked = goal.walk;
       const face = goal.face;
       if (goal.footing) {
@@ -341,43 +287,9 @@ export function runMotion(
         return legs.goal(view, { ...goal, walk: null }, dt);
       }
       if (!memory.running) {
-        const h = legs.heading;
-        const along = v.x * sin(h) + v.z * cos(h);
-        const speed = asked ? Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]) : 0;
-        memory.capped = may && runsWay(asked) && speed > settings.run + RUN_SWITCH.past ? memory.capped + dt : 0;
-        // A step of the balance's walk ends as its foot lands: the run takes over from that foot. A step
-        // whose landing was given up in the air has not landed until its sole is on the ground.
-        let landed: Side | null = null;
-        if (s.phase === "swing") memory.swinging = s.own ? sideOf(feet, s.own.foot)! : null;
-        else if (memory.swinging !== null && touching(view, memory.swinging)) {
-          landed = memory.swinging;
-          memory.swinging = null;
-        }
-        // Entering the run, the walk keeps its requested world direction while turning to face it.
-        memory.facing = memory.capped > 0 ? memory.facing + wrap(s.facing - memory.facing) * Math.min(1, dt / RUN_SWITCH.sway) : s.facing;
-        const way = memory.capped > 0 ? inputHeading + atan2(asked![1], asked![0]) : face;
-        const facing = Math.abs(wrap(way - memory.facing)) <= RUN_SWITCH.facing;
-        memory.faced = memory.capped > 0 && facing ? memory.faced + dt : 0;
-        if (landed && memory.capped > 0 && memory.faced >= RUN_SWITCH.settled && Math.abs(wrap(way - s.facing)) <= RUN_SWITCH.swayed
-          && (along >= Math.min(settings.run, legs.pace) - RUN_SWITCH.short || memory.faced >= RUN_SWITCH.top)) {
-          memory.bearing = landed;
-        }
-        if (entry === "first-lift" && memory.bearing === null && memory.capped > 0 && memory.faced >= RUN_SWITCH.settled
-          && Math.abs(wrap(way - s.facing)) <= RUN_SWITCH.swayed && s.phase === "swing" && s.own) {
-          const swung = sideOf(feet, s.own.foot);
-          if (swung && touching(view, otherSide(swung)) && !touching(view, swung)) memory.bearing = otherSide(swung);
-        }
-        // A sole that leaves the ground again before it bears alone has not landed; one asked no longer to run waits no more.
-        if (memory.bearing !== null && !touching(view, memory.bearing)) {
-          memory.swinging = memory.bearing;
-          memory.bearing = null;
-        }
-        if (memory.capped === 0) memory.bearing = null;
-        if (memory.bearing !== null && !touching(view, otherSide(memory.bearing))) {
-          runFrom(view, memory.bearing, way);
-          memory.bearing = null;
-        }
-        else return legs.goal(view, { ...goal, walk: walkable(asked), face: way }, dt);
+        const { way, from } = hands.fromWalk(view, asked, face, legs.heading, legs.pace, dt);
+        if (from === null) return legs.goal(view, { ...goal, walk: walkable(asked), face: way }, dt);
+        runFrom(view, from, way);
       }
       // Running: along the heading, turning toward the way asked, at what the run's envelope holds; braking to turn round past
       // `RUN_ROUND`, and, asked to stand or a way it does not run, along the heading as it is. Asked slower than its walk takes over
@@ -395,13 +307,7 @@ export function runMotion(
       const h = memory.heading;
       const driven = cycle.drive(view, dt, h, memory.pace);
       memory.unmet.fields = fieldsOf(setIn(goal, RUN_LEAVES));
-      const landing = driven.landed !== null && driven.landed !== memory.landed;
-      if (landing) {
-        memory.landed = driven.landed!;
-        memory.ran += 1;
-      }
-      if (landing && memory.ran >= RUN_SWITCH.landings && memory.pace <= settings.run - RUN_SWITCH.below
-        && Math.sqrt(v.x * v.x + v.z * v.z) <= Math.max(settings.run, memory.pace === 0 ? brakes.stepBrake ?? 0 : 0)) {
+      if (hands.toWalk(view, driven.landed, memory.pace)) {
         walkOn(view);
         return legs.goal(view, goal, dt);
       }
