@@ -169,7 +169,10 @@ type Slide = readonly [
  * **A fighter's bouts played for their lapses**, against the opponents its `bouts` name
  * (`POST /lapses`, `hub/server.mjs`). It makes no fighter of the record and nothing of the
  * ratings reads it: its fighter and opponents may be none of the record's (the Arena's own
- * Warrior), so it keeps each one's configuration by its id.
+ * Warrior), so it keeps each one's configuration by its id. Its bouts, each with every swing's row,
+ * are megabytes a reading: they are kept in a file beside the record that Git does not keep
+ * (`rows`), and the fact keeps how many and what they read against each opponent. One written
+ * before they were kept apart keeps its bouts (`bouts`) and none of the rest.
  */
 export interface LapsesRead {
   readonly type: "lapses";
@@ -179,7 +182,14 @@ export interface LapsesRead {
   readonly commit: string;
   readonly fighter: string;
   readonly configurations: Readonly<Record<string, Configuration>>;
-  readonly bouts: readonly Bout[];
+  readonly opponents?: readonly string[];
+  /** How many bouts were played. */
+  readonly count?: number;
+  /** What the bouts against each opponent read together (`lapsesRead`, `hub/lapses.mjs`), by opponent. */
+  readonly read?: Readonly<Record<string, unknown>>;
+  /** The bouts (`Bout[]`), as JSON: the file's path from the repository's root, under `.cache/lapses/`. */
+  readonly rows?: string;
+  readonly bouts?: readonly Bout[];
 }
 
 /**

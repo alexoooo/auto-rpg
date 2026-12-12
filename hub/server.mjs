@@ -40,7 +40,8 @@
  * fighter and those it meets, each a fighter of the record's id or a configuration: the Arena's
  * own Warrior is no fighter of the record) plays the fighter's bouts against each for them, the
  * bouts their recipes fix (at the league's gaps, or with `starts` at that many gaps spread over
- * them, from both sides: a reading that needs more bouts than the league's 22), and records them (`LapsesRead`): nothing of the ratings, and no
+ * them, from both sides: a reading that needs more bouts than the league's 22), and records them (`LapsesRead`: the bouts
+ * themselves in a file under `.cache/lapses/`, which Git does not keep): nothing of the ratings, and no
  * fighter of the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
  * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
@@ -85,7 +86,7 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -275,16 +276,41 @@ const run = scheduler(3);
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
 
+/**
+ * Where a lapses fact's bouts are kept (`LapsesRead.rows`), a file each, beside the record and not in Git: each
+ * swing's row of each bout is megabytes a reading, and the record is read whole on every request.
+ */
+const LAPSES = resolve(ROOT, ".cache/lapses");
+
+/** Fighter `id`'s bouts of `bouts` against `opponent`, those that kept their lapses: against itself, from the left alone (`lapsesOf`). */
+const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left));
+
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
 async function readLapses(asked, configurations) {
   const { by, fighter, opponents, starts } = asked;
   try {
     const answer = await bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
-    record({ type: "lapses", at: now(), by, commit: head(), fighter, configurations, bouts: answer.bouts });
+    const at = now(), rows = keepRows(fighter, at, answer.bouts);
+    const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
+    record({ type: "lapses", at, by, commit: head(), fighter, configurations, opponents, count: answer.bouts.length, read, rows });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }
+
+/** Keep `fighter`'s bouts read at `at` under `LAPSES`: the file's path from the repository's root. */
+function keepRows(fighter, at, played) {
+  mkdirSync(LAPSES, { recursive: true });
+  const file = resolve(LAPSES, `${fighter}-${at.replace(/[:.]/g, "-")}.json`);
+  writeFileSync(file, JSON.stringify(played));
+  return relative(ROOT, file).replaceAll("\\", "/");
+}
+
+/**
+ * A fact's bouts: a lapses fact's from its file (`LapsesRead.rows`), none where the file is not on this machine;
+ * one written before they were kept apart, and a `tried` fact, its own.
+ */
+const keptBouts = (e) => e.rows === undefined ? e.bouts ?? [] : existsSync(resolve(ROOT, e.rows)) ? JSON.parse(readFileSync(resolve(ROOT, e.rows), "utf8")) : [];
 
 /**
  * Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again.
@@ -292,12 +318,15 @@ async function readLapses(asked, configurations) {
  * sides (`mine`, `theirs`) each a body of every bout, and each error over bouts, not over a bout counted twice.
  */
 function lapsesOf(id) {
-  const { fighters } = pool(facts()), newest = new Map();
-  for (const e of facts()) if ((e.type === "lapses" || e.type === "tried") && e.fighter === id) for (const b of e.bouts ?? []) {
-    if (b.lapses && !(newest.get(b.opponent)?.at >= e.at)) newest.set(b.opponent, e);
+  const all = facts(), { fighters } = pool(all), newest = new Map();
+  for (const e of all) if (e.fighter === id) {
+    const against = e.type !== "lapses" && e.type !== "tried" ? [] : e.opponents ?? (e.bouts ?? []).filter((b) => b.lapses).map((b) => b.opponent);
+    for (const opponent of against) if (!(newest.get(opponent)?.at >= e.at)) newest.set(opponent, e);
   }
+  const rows = new Map();
   return Object.fromEntries([...newest].map(([opponent, e]) => {
-    const played = e.bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left)), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
+    if (!rows.has(e)) rows.set(e, keptBouts(e));
+    const played = playedAgainst(rows.get(e), opponent, id), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
     return [opponent, { at: e.at, commit: e.commit, read: lapsesRead(played),
       bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];
   }));

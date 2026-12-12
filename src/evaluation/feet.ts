@@ -664,7 +664,7 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * (`firstLift`), each start's pace asked, seconds, landings and first lift (`starting`), its stops' mean landings and distance
  * to standing and how many never stood, the most a stop turned off its heading, deg, and the
  * seconds it went backward while asked forward; the share of the walk asked its centre went the way
- * asked (`held`; null, none asked); and where it went down, the swing last begun before it
+ * asked (`held`; null, none asked, or read before it was kept); and where it went down, the swing last begun before it
  * (`fallen`): the seconds from its start, its time, length and way, how much the walk asked had
  * changed and where the capture point lay as it began, how high its lowest corner was at its middle
  * and the most it fell short of its path, cm, whether it was a catch and how fast the walk asked went
@@ -691,7 +691,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
     stopSteps: r(meanOf(stood.map(([, , , steps]) => steps))), stopDistance: r(meanOf(stood.map(([, , , , distance]) => distance))),
     unstood: read.stops.length - stood.length, twist: read.stops.length ? Math.max(...read.stops.map(([, , , , , twist]) => twist)) : null,
     backward: read.backward,
-    held: read.held[1] > 0 ? r(read.held[0] / read.held[1]) : null,
+    held: read.held?.[1] ? r(read.held[0] / read.held[1]) : null,
     fallen: fallenOf(read),
   };
 }
