@@ -145,12 +145,21 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   | Steady | 10,369 | 1.7 to 3.1 % | 0.03 to 0.08 % |
 
   The stubs are the jumps along his facing, which the run cell plays; the falls are the sideways
-  jumps, which the `balance` cell plays, and 22 of 24 came in a catch. A sideways jump toward the
-  bearing foot's side fells him no more often than one toward the swinging foot's (0.75 % against
-  1.02 %), so the limit of what one sole can push is not why.
+  jumps, which the `balance` cell plays, and 22 of 24 came in a catch. Which side the ask jumped
+  to does not tell them (0.75 % toward the bearing foot's side, 1.02 % toward the swinging
+  foot's): the ask flips each half second.
+- **The falls are the steps lifted with the body already going past the bearing foot's far side.**
+  One own step in twenty lifts with the capture point there (663 of 13,181), and 2.4 to 2.7 % of
+  those are followed by a fall with nothing touching, against 0.05 to 0.1 % of steps lifted with
+  it between the feet. On one foot the pendulum pushes the centre only away from that foot, and
+  toward its far side by no more than the sole is wide. The swinging foot must then cross: its
+  step lands short of where the centre is going, he stands 0.05 s, and a catch of 0.9 m crosses
+  and goes down (50 of the 53 falling catches began from a stand, against 41 % of those that
+  held). The swings that stay down peak elsewhere, with the capture point between the feet.
 
-Not read yet: what sets off the catch after a sideways jump, and whether the planned pace turning
-at the stride's `accel` puts the capture point past what the soles hold before a step can land. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
+The mend this names, not yet made: a step that lifts with the capture point past the bearing
+sole's far side is set down short beside it, and the other foot steps out on the side he is going;
+or the planned pace's turn toward the bearing side is held to what that sole gives. The task is now `man-balance-feet-mxk76pu6`, on the `balance` cell. When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
