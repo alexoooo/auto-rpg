@@ -64,10 +64,12 @@ bout apart:
 | 0.3 s (`7818a99cc`) | 0.57 ± 0.09, 0.52 ± 0.08 | 0.264 ± 0.048, 0.200 ± 0.038 | 261 of 13,984 |
 
 At 0.225 s the stubs are down a third (−0.44 ± 0.16, −0.43 ± 0.15) and those falls no more
-(−0.01 ± 0.05, +0.04 ± 0.04); past it the falls rise with the floor. The value was chosen on these
-bouts and is not yet read on others. On the run drill at 0.225 s the hub reads 0.375 ± 0.12 stubs
-a trial against 1.66, falls 1 of 32 against 1; at 0.3 s it read 0.25 stubs, 3 falls and a twist
-at a stop of 13.4° against 35.4°. Six of the eight stubs left there at 0.3 s came on the run
+(−0.01 ± 0.05, +0.04 ± 0.04); past it the falls rise with the floor. On 111 bouts at other gaps
+than it was chosen on (`a819e4e0f`, `08f5f058c`) it holds: stubs 1.24 and 1.14 to 0.69 and 0.79
+(−0.55 ± 0.14, −0.34 ± 0.16), those falls 0.099 and 0.117 to 0.081 and 0.144. On the run drill at
+0.225 s the hub reads 0.375 ± 0.12 stubs a trial against 1.66, falls 1 of 32 against 1, and a
+twist at a stop of 26.9 ± 3.2° against 35.4°, which is step 3's baseline; the twist falls as the
+floor rises, to 13.4° at 0.3 s. Six of the eight stubs left there at 0.3 s came on the run
 cycle's own steps, which are not this step's. Step 2 stays open: its target is no stubs of
 balance's own swings in the drill.
 
@@ -87,8 +89,13 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   the run's stride swung in 0.3 s, its crouch and transfer kept, stays down 1.75 % of the time
   (242 of 13,820); balance's own 0.3 s swings on the old balance, 1.7 %.
 
-Not read yet: why a quick swing is not followed (whether the solve asked the foot to rise, whether
-the ground still bore it, whether the leg was at its strength). When the old
+- **The foot lifts unloaded and is then pressed down.** The ground's push on the swinging foot
+  (`98b0c2723`) is 0.02 of his weight at the lift in the swings that stay down and 0.01 in those
+  that rise; by the swing's middle it has reached 0.11 at the median and 0.68 at the 90th
+  percentile in the first, 0.01 in the second. The weight was where the command thought.
+
+Not read yet: what drives the swinging foot down (whether the solve asked the sole to rise, whether
+the leg was at its strength). When the old
 balance goes, a swing's time is said once: the run's stride asks 0.2 s (`run.json`) and
 `balance/feet` swings it in no less than its floor. A change the hub keeps on the drill is read in these bouts before
 the next builds on it: the drill stands in for them on stubs, not on falls.
