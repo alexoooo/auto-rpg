@@ -21,6 +21,9 @@ public/assets/generated/
 # The fight record: a bout a row, by matchup (research/minds/record.mjs). `npm run clean` leaves it.
 .cache/record/
 
+# The hub's record, its facts and their bouts (hub/record.mjs): one hub's own. `npm run clean` leaves it.
+.cache/hub/
+
 # The hub's lapses readings' bouts, a file a reading, each named by its fact in hub/log.jsonl (hub/server.mjs). `npm run clean` leaves them.
 .cache/lapses/
 

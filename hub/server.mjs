@@ -4,11 +4,11 @@
  * Agents read it and report to it; it never calls them. Anyone may run one on their copy of the
  * project.
  *
- * Its record is `hub/log.jsonl`, the facts only (`src/app/hub/facts.ts`): each fighter tried and
- * each reading of a fighter's compute, appended and committed, that file alone. Git merges two
- * people's lines by keeping both (`.gitattributes`); the hub reads it afresh at each use, so a pull
- * reaches a running hub. Ratings, their history and the frontier are
- * worked out from it. What is in flight (who holds the task, the fighter being played) is this
+ * Its record is the facts only (`src/app/hub/facts.ts`): each fighter tried and each reading of a
+ * fighter's compute, and the skill workflow's facts, kept in a SQLite file Git does not see
+ * (`hub/record.mjs`), one hub's alone. It commits none of it: what it commits is what a fact names
+ * to be kept in Git (a look's files). Ratings, their history and the frontier are worked out from
+ * it, once for the facts as they stand. What is in flight (who holds the task, the fighter being played) is this
  * hub's alone and never written: started, the hub is idle, playing, writing and committing nothing
  * until asked; stopped, what was in flight is gone, to be proposed again, or for a skill task asked
  * again by `POST /resume { by }` (a probe asked and not ended, a search or a write under way).
@@ -40,9 +40,9 @@
  * fighter and those it meets, each a fighter of the record's id or a configuration: the Arena's
  * own Warrior is no fighter of the record) plays the fighter's bouts against each for them, the
  * bouts their recipes fix (at the league's gaps, or with `starts` at that many gaps spread over
- * them, from both sides: a reading that needs more bouts than the league's 22), and records them (`LapsesRead`: the bouts
- * themselves in a file under `.cache/lapses/`, which Git does not keep): nothing of the ratings, and no
- * fighter of the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
+ * them, from both sides: a reading that needs more bouts than the league's 22), and records them
+ * (`LapsesRead`, its bouts kept apart in the record): nothing of the ratings, and no fighter of
+ * the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
  * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
@@ -86,19 +86,20 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutSearch, COMPUTE_METHOD, readRecord } from "../src/app/hub/facts.ts";
-import { belowFrontier, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf } from "../src/app/hub/ratings.ts";
+import { boutSearch, COMPUTE_METHOD } from "../src/app/hub/facts.ts";
+import * as ratings from "../src/app/hub/ratings.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { lapsesRead } from "./lapses.mjs";
+import { openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
@@ -112,24 +113,33 @@ if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The game a bout's link opens. */
 const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
-const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
+const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
-/** The record as it stands, read afresh each time: what a pull or a merge brings in reaches a running hub. */
-const facts = () => existsSync(LOG) ? readRecord(readFileSync(LOG, "utf8")) : [];
+/** The record (`hub/record.mjs`): its facts, the same frozen array until one is appended, and a fact's bouts, kept apart. */
+const store = openRecord(resolve(ROOT, RECORD)), { facts, boutsOf: keptBouts } = store;
 
 /** Append a fact to the record. */
-function record(event) {
-  appendFileSync(LOG, JSON.stringify(event) + "\n");
+const record = (fact) => store.record(fact);
+
+/** Say what the hub did, `message`, and commit `paths` (a look's verdict and counts) with it, those files alone, where it names any. */
+function commit(message, paths = []) {
+  console.log(`hub: ${message.split("\n")[0]}`);
+  if (!paths.length) return;
+  try {
+    execFileSync("git", ["add", "-f", ...paths], { cwd: ROOT });
+    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", ...paths], { cwd: ROOT });
+  } catch (error) { console.error(`${paths.join(", ")} written but not committed: ${error.message}`); }
 }
 
-/** Commit the record, and with it `paths` (a look's verdict and counts), those files alone. */
-function commit(message, paths = []) {
-  try {
-    execFileSync("git", ["add", "-f", "hub/log.jsonl", ...paths], { cwd: ROOT });
-    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl", ...paths], { cwd: ROOT });
-  } catch (error) { console.error(`the record is written but not committed: ${error.message}`); }
-}
+/** `read` of the facts, worked out once for the facts as they stand (`facts()` is the same array until one is appended). */
+const once = (read) => {
+  let of = null, value;
+  return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
+};
+const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf);
+const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier);
+const { describe, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 const now = () => new Date().toISOString();
@@ -205,9 +215,9 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   const { fighters } = pool(facts()), id = fighterId(configuration), game = gameCommit(proposedAt || "HEAD");
   const opponents = named ? named.map((o) => ({ id: o, configuration: fighters.get(o) })) : opponentsOf(configuration);
   const key = (ids) => [...ids].sort().join(",");
-  const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.bouts && e.commit && gameCommit(e.commit) === game
-    && key([...Object.keys(e.games), ...Object.keys(e.skipped ?? {})]) === key(opponents.map((o) => o.id)));
-  if (played) return { fighter: id, games: played.games, bouts: played.bouts, same: true };
+  const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.games && e.commit && gameCommit(e.commit) === game
+    && key([...Object.keys(e.games), ...Object.keys(e.skipped ?? {})]) === key(opponents.map((o) => o.id)) && keptBouts(e));
+  if (played) return { fighter: id, games: played.games, bouts: keptBouts(played), same: true };
   const answer = await bouts(configuration, opponents);
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
@@ -254,7 +264,7 @@ async function measureMissing() {
 /** Every bout `id` played, as the fighter or as an opponent, from its side, newest first, each with the Arena link that plays it again. */
 function boutsOf(id) {
   const { fighters } = pool(facts()), turned = { won: "lost", drawn: "drawn", lost: "won" };
-  return facts().filter((e) => e.type === "tried" && e.bouts && (e.fighter === id || e.games?.[id])).reverse().flatMap((e) => e.bouts
+  return facts().filter((e) => e.type === "tried" && (e.fighter === id || e.games?.[id])).reverse().flatMap((e) => (keptBouts(e) ?? [])
     .filter((b) => e.fighter === id || b.opponent === id)
     .map((b) => {
       const mine = e.fighter === id, opponent = mine ? b.opponent : e.fighter, left = mine === b.left;
@@ -276,12 +286,6 @@ const run = scheduler(3);
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
 
-/**
- * Where a lapses fact's bouts are kept (`LapsesRead.rows`), a file each, beside the record and not in Git: each
- * swing's row of each bout is megabytes a reading, and the record is read whole on every request.
- */
-const LAPSES = resolve(ROOT, ".cache/lapses");
-
 /** Fighter `id`'s bouts of `bouts` against `opponent`, those that kept their lapses: against itself, from the left alone (`lapsesOf`). */
 const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left));
 
@@ -291,26 +295,11 @@ async function readLapses(asked, configurations) {
   try {
     const answer = await bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
-    const at = now(), rows = keepRows(fighter, at, answer.bouts);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
-    record({ type: "lapses", at, by, commit: head(), fighter, configurations, opponents, count: answer.bouts.length, read, rows });
+    record({ type: "lapses", at: now(), by, commit: head(), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }
-
-/** Keep `fighter`'s bouts read at `at` under `LAPSES`: the file's path from the repository's root. */
-function keepRows(fighter, at, played) {
-  mkdirSync(LAPSES, { recursive: true });
-  const file = resolve(LAPSES, `${fighter}-${at.replace(/[:.]/g, "-")}.json`);
-  writeFileSync(file, JSON.stringify(played));
-  return relative(ROOT, file).replaceAll("\\", "/");
-}
-
-/**
- * A fact's bouts: a lapses fact's from its file (`LapsesRead.rows`), none where the file is not on this machine;
- * one written before they were kept apart, and a `tried` fact, its own.
- */
-const keptBouts = (e) => e.rows === undefined ? e.bouts ?? [] : existsSync(resolve(ROOT, e.rows)) ? JSON.parse(readFileSync(resolve(ROOT, e.rows), "utf8")) : [];
 
 /**
  * Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again.
@@ -320,12 +309,12 @@ const keptBouts = (e) => e.rows === undefined ? e.bouts ?? [] : existsSync(resol
 function lapsesOf(id) {
   const all = facts(), { fighters } = pool(all), newest = new Map();
   for (const e of all) if (e.fighter === id) {
-    const against = e.type !== "lapses" && e.type !== "tried" ? [] : e.opponents ?? (e.bouts ?? []).filter((b) => b.lapses).map((b) => b.opponent);
+    const against = e.type === "lapses" ? e.opponents : e.type === "tried" ? (keptBouts(e) ?? []).filter((b) => b.lapses).map((b) => b.opponent) : [];
     for (const opponent of against) if (!(newest.get(opponent)?.at >= e.at)) newest.set(opponent, e);
   }
   const rows = new Map();
   return Object.fromEntries([...newest].map(([opponent, e]) => {
-    if (!rows.has(e)) rows.set(e, keptBouts(e));
+    if (!rows.has(e)) rows.set(e, keptBouts(e) ?? []);
     const played = playedAgainst(rows.get(e), opponent, id), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
     return [opponent, { at: e.at, commit: e.commit, read: lapsesRead(played),
       bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];

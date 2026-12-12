@@ -70,7 +70,10 @@ export interface Tried {
   readonly fighter: string;
   readonly configuration: Configuration;
   readonly games?: Readonly<Record<string, readonly [number, number, number]>>;
-  /** Each bout behind `games`, the Arena's to play again (`boutSearch`). */
+  /**
+   * Each bout behind `games`, the Arena's to play again (`boutSearch`): written with the fact, and
+   * kept apart from it in the record (`hub/record.mjs`), read by `boutsOf`.
+   */
   readonly bouts?: readonly Bout[];
   /** The opponents not played, the game refusing them on this code, with why (`hub/play.mjs`). */
   readonly skipped?: Readonly<Record<string, string>>;
@@ -170,9 +173,8 @@ type Slide = readonly [
  * (`POST /lapses`, `hub/server.mjs`). It makes no fighter of the record and nothing of the
  * ratings reads it: its fighter and opponents may be none of the record's (the Arena's own
  * Warrior), so it keeps each one's configuration by its id. Its bouts, each with every swing's row,
- * are megabytes a reading: they are kept in a file beside the record that Git does not keep
- * (`rows`), and the fact keeps how many and what they read against each opponent. One written
- * before they were kept apart keeps its bouts (`bouts`) and none of the rest.
+ * are megabytes a reading: they are kept apart from it in the record (`hub/record.mjs`), read by
+ * `boutsOf`, and the fact keeps how many and what they read against each opponent.
  */
 export interface LapsesRead {
   readonly type: "lapses";
@@ -182,13 +184,12 @@ export interface LapsesRead {
   readonly commit: string;
   readonly fighter: string;
   readonly configurations: Readonly<Record<string, Configuration>>;
-  readonly opponents?: readonly string[];
+  readonly opponents: readonly string[];
   /** How many bouts were played. */
-  readonly count?: number;
+  readonly count: number;
   /** What the bouts against each opponent read together (`lapsesRead`, `hub/lapses.mjs`), by opponent. */
-  readonly read?: Readonly<Record<string, unknown>>;
-  /** The bouts (`Bout[]`), as JSON: the file's path from the repository's root, under `.cache/lapses/`. */
-  readonly rows?: string;
+  readonly read: Readonly<Record<string, unknown>>;
+  /** The bouts, written with the fact and kept apart from it. */
   readonly bouts?: readonly Bout[];
 }
 
