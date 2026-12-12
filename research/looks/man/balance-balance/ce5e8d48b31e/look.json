@@ -222,6 +222,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "fca0239e": {
@@ -251,6 +252,7 @@
      "unstood": 0,
      "twist": 37.52,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "eeae2b3f": {
@@ -286,6 +288,7 @@
      "unstood": 0,
      "twist": 15.74,
      "backward": 0.16,
+     "fallen": null,
      "falls": 0
     },
     "735c9ff6": {
@@ -308,6 +311,7 @@
      "unstood": 0,
      "twist": 9.51,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "91dfba13": {
@@ -337,6 +341,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "42f98c85": {
@@ -366,6 +371,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "c4e34c3d": {
@@ -388,6 +394,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "c4899065": {
@@ -419,6 +426,16 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": [
+      0.17,
+      0.25,
+      1.32,
+      39.1,
+      1.39,
+      -0.23,
+      0.6,
+      15.9
+     ],
      "falls": 1
     },
     "d86e9172": {
@@ -448,6 +465,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "ae817bc9": {
@@ -477,6 +495,7 @@
      "unstood": 0,
      "twist": 29.18,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "c64c10be": {
@@ -511,6 +530,7 @@
      "unstood": 0,
      "twist": 38.24,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "6cbb6e8d": {
@@ -540,6 +560,16 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": [
+      0.01,
+      0.28,
+      1.53,
+      139.12,
+      1.39,
+      -0.29,
+      2.3,
+      12.8
+     ],
      "falls": 1
     },
     "ed6a96ee": {
@@ -569,6 +599,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "7c54e51b": {
@@ -598,6 +629,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "16f5b8be": {
@@ -629,6 +661,16 @@
      "unstood": 0,
      "twist": null,
      "backward": 0.08,
+     "fallen": [
+      0.16,
+      0.2,
+      0.74,
+      99.6,
+      1.39,
+      2.2,
+      -0.2,
+      6.5
+     ],
      "falls": 1
     },
     "50df4214": {
@@ -663,6 +705,16 @@
      "unstood": 0,
      "twist": null,
      "backward": 0.02,
+     "fallen": [
+      0.09,
+      0.2,
+      0.35,
+      -69.5,
+      1.39,
+      1.65,
+      -0.4,
+      8
+     ],
      "falls": 1
     },
     "9a6160f4": {
@@ -692,6 +744,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "259355bc": {
@@ -723,6 +776,16 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": [
+      0.15,
+      0.25,
+      1.25,
+      30.41,
+      0.69,
+      -4.76,
+      28.6,
+      2.4
+     ],
      "falls": 1
     },
     "485a2d5a": {
@@ -752,6 +815,7 @@
      "unstood": 0,
      "twist": 22.78,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "9a266777": {
@@ -781,6 +845,7 @@
      "unstood": 0,
      "twist": 25.32,
      "backward": 0.17,
+     "fallen": null,
      "falls": 0
     },
     "8a4f939d": {
@@ -810,6 +875,7 @@
      "unstood": 0,
      "twist": 10.81,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "84b1377a": {
@@ -841,6 +907,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "7fa4e8e4": {
@@ -870,6 +937,16 @@
      "unstood": 0,
      "twist": null,
      "backward": 0.04,
+     "fallen": [
+      0.1,
+      0.28,
+      1.88,
+      112.17,
+      1.39,
+      -0.42,
+      27.7,
+      16.9
+     ],
      "falls": 1
     },
     "3856af6b": {
@@ -899,6 +976,7 @@
      "unstood": 0,
      "twist": 47.17,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "409377a2": {
@@ -928,6 +1006,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "cc1e3275": {
@@ -957,6 +1036,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "714a1122": {
@@ -991,6 +1071,7 @@
      "unstood": 0,
      "twist": 15.07,
      "backward": 0.15,
+     "fallen": null,
      "falls": 0
     },
     "a7a3380b": {
@@ -1038,6 +1119,16 @@
      "unstood": 1,
      "twist": 120.23,
      "backward": 0.14,
+     "fallen": [
+      0.6,
+      0.3,
+      1.17,
+      -15.39,
+      1.39,
+      -0.03,
+      -0.1,
+      15.5
+     ],
      "falls": 1
     },
     "89a7b209": {
@@ -1067,6 +1158,7 @@
      "unstood": 0,
      "twist": null,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "a163bd87": {
@@ -1096,6 +1188,7 @@
      "unstood": 0,
      "twist": 8.21,
      "backward": 0.29,
+     "fallen": null,
      "falls": 0
     },
     "38e5dd1b": {
@@ -1125,6 +1218,7 @@
      "unstood": 0,
      "twist": 37.14,
      "backward": 0,
+     "fallen": null,
      "falls": 0
     },
     "67e2e36c": {
@@ -1154,6 +1248,7 @@
      "unstood": 0,
      "twist": 21.42,
      "backward": 0.26,
+     "fallen": null,
      "falls": 0
     }
    }
