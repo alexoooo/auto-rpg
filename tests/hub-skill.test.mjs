@@ -673,7 +673,7 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
 });
 
 // Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.
-test("a body down as its lapses are first read lies on, and a fall says when it last stood tall and upright", () => {
+test("a body down as its lapses are first read lies on, a fall says when it last stood tall and upright, and a spell sunk is kept", () => {
   const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;
   const legs = { centre: { x: 0, y: 0.95, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, facing: 0, phase: "stand", own: null, ends: {} };
   const view = { down: true, standing: 0.95, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, legs, balance: legs,
@@ -696,6 +696,7 @@ test("a body down as its lapses are first read lies on, and a fall says when it 
   const own = lapses.read()[0];
   assert.deepEqual(own.lay[0], [0.1, 0.2, null], "lying as it was first read: a spell, and no fall");
   assert.deepEqual(own.falls, [[2.5, false, null, 3, 0, 0.5, 0.5]], "its fall, half a second after it last stood tall and upright");
+  assert.deepEqual(own.sinks, [[2.3, null, 0.3, null]], "it sank from 2.3 s, 0.3 m under its height, and went down before it stood tall again");
 });
 
 // Upright's mirror lost a fifth of what each moving punch dealt, and nothing a bout kept said how its striker stood as it threw.

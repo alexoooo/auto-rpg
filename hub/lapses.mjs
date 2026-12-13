@@ -29,6 +29,10 @@
  * - **what it did while its foe lay**: the seconds its foe was down, by what it was doing then:
  *   down itself, or what kind of course its Mind was running (`Engagement.kind`: a walk, a
  *   strike, a hold). Where the seconds a foe lies go that no blow is begun in;
+ * - **each spell it stood sunk**: each stretch it was up and stood lower than `TALL` under the
+ *   height it stands at (as its falls' last tall): from when to when it stood tall again (null, it went
+ *   down first or the bout ended), how far under at most, m, and what its Mind was running as it
+ *   began: how often a body sinks and stands again, beside its falls' last tall;
  * - **its picks**: how many times what its Mind ran changed while it was up (a walk by another
  *   gait or to another place, a hold, a blow: `Engagement.phase`), and the seconds it was up;
  * - **each spell it lay**: from when to when (its rising, or the bout's end), and how long after it
@@ -111,7 +115,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
- * foe behind], backs: [[from, to, foe behind, doing]], closing: [[time, apart, toward]], ...its feet (`FeetRead`: landings, aims, lifts,
+ * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing]], closing: [[time, apart, toward]], ...its feet (`FeetRead`: landings, aims, lifts,
  * starts, stops, backward, held) }`.
  */
 /**
@@ -130,7 +134,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, feet: new FeetReader() }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -168,7 +172,12 @@ export function watchLapses(duel) {
         const view = one.me.body.commanded?.view;
         const carriage = seen[k].balance && view ? ownCarriage(one.me.built.spec, view, seen[1 - k].centre) : null;
         one.stood.push([now, carriage ? [carriage.stagger, carriage.width, carriage.height] : null]);
-        if (carriage && carriage.height >= view.standing - TALL) one.tall = now;
+        const under = carriage ? view.standing - carriage.height : null;
+        if (under !== null && under <= TALL) one.tall = now;
+        if (under !== null && under > TALL && !one.down) {
+          if (one.sink) one.sink[2] = Math.max(one.sink[2], fine(under));
+          else one.sinks.push(one.sink = [round(now), null, fine(under), one.doing]);
+        } else if (one.sink) { if (!one.down) one.sink[1] = round(now); one.sink = null; }
         while (one.stood[0][0] < now - STOOD) one.stood.shift();
       });
       for (const [k, one] of sides.entries()) {
@@ -226,7 +235,7 @@ export function watchLapses(duel) {
     falls: (k) => sides[k].falls,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, closing, ...feet.read() }));
+      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, sinks, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, closing, ...feet.read() }));
     },
   };
 }

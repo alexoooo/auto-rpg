@@ -144,6 +144,12 @@ interface Lapses {
    */
   readonly backs: readonly (readonly [from: number, to: number, foeBehind: boolean, doing: string | null])[];
   /**
+   * Each stretch it stood sunk while up (`TALL`, `hub/lapses.mjs`): from when to when it stood tall
+   * again (null, it went down first or the bout ended), how far under its height at most, m, and
+   * what its Mind was running as it began (none in a bout read before it was kept).
+   */
+  readonly sinks?: readonly (readonly [from: number, to: number | null, under: number, doing: string | null])[];
+  /**
    * Every `CLOSING` seconds of the bout's first `OPENING` (`hub/lapses.mjs`): how far apart the
    * two centres were, m, and how far it had gone toward its foe itself, m (none in a bout read
    * before it was kept).
