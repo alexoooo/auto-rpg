@@ -98,7 +98,10 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
   const side = moment.left ? 0 : 1;
   try {
-    duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file)))));
+    // A save of Minds whose memory this code builds otherwise loads them fresh (`Duel.load`): played on, it is another bout than the one kept.
+    if (duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file))))).length > 0) {
+      throw new Error(`${moment.file} holds Minds whose memory this code builds otherwise: played on, they would start fresh; keep the set again on this code`);
+    }
     // A null's nudge, as it loads, `at` s before its kept row's time, or as a kept step lands (its row read).
     let at = nudge === null ? Infinity : typeof nudge.at === "number" ? moment.lift - nudge.at - 1e-9 : nudge.at === "load" ? -Infinity : Infinity;
     let pending = nudge !== null;
