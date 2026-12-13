@@ -57,18 +57,26 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * reading (`moved` on its fact), never its failure. A task closes only once every run has run, and
  * each `final` one, compared, on the code it closes on. What each `does` is said on the hub's page.
  * A run that prices the skill's own Option (`own`: its bank, forks, predictor and its reading)
- * is asked of no variation that makes none (balance, `installOf`).
+ * is asked of no variation that makes none (balance, `installOf`); a run `of` a skill is asked
+ * only of its variations: balance's measure what a Mind prices travel by, its walk's and its run's
+ * envelopes and its stops, on the variation and the task's body.
  */
 export const INSTALL = Object.freeze([
   { run: "fingerprint", after: [], prices: true, does: "What the game computes, a fight of every mind and a trial of every skill's drill: kept as the reference now, compared with it once installed.", keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "inventory", after: [], prices: true, does: "What each body's Mind reads to price a fight: kept as the reference now, compared with it once installed.", keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "envelope", after: ["fingerprint", "inventory"], prices: true, of: "balance", does: "The walk's envelope on the variation, measured on the task's body: how fast it walks each way and turns, which its Mind prices travel by.",
+    args: (t) => ["research/skills/locomotion/walk/walk-envelope.mjs", "--balance", t.variation, "--models", t.body, "--add"] },
+  { run: "run-envelope", after: ["envelope"], prices: true, of: "balance", does: "The walk and run's envelope on the variation, measured on the task's body, calm and in gusts.",
+    args: (t) => ["research/skills/locomotion/walk/walk-envelope.mjs", "--legs", "run", "--walks", "--gusts", "1:5:1,2,3,4", "--balance", t.variation, "--models", t.body, "--add"] },
+  { run: "stops", after: ["envelope"], prices: true, of: "balance", does: "Each walk's stops on the variation, measured on the task's body: how far past a place it goes at each rate of braking.",
+    args: (t) => ["research/skills/locomotion/walk/walk-stops.mjs", "--balance", t.variation, "--models", t.body, "--write"] },
   { run: "bank", after: ["fingerprint", "inventory"], prices: true, own: true, does: "Bouts of the Warrior holding the skill against itself, their states saved to fork from.", args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
   { run: "fork", after: ["bank"], prices: true, own: true, does: "Each banked state where the skill is on offer played on with it taken: what it brings.", args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
   { run: "fit", after: ["fork"], prices: true, own: true, does: "The skill's predictor fitted from its forks: the price the Mind gives it.", args: () => ["research/skills/predictors.mjs", "--write"],
     refuses: (t, exported) => exported("research/skills/predictors.mjs", "PREDICTOR_BANKS").some((bank) => bank.includes(t.entrant)) ? null
       : `${t.entrant} is not in PREDICTOR_BANKS (research/skills/predictors.mjs): add it as a change` },
   { run: "read", after: ["fit"], prices: true, own: true, does: "How well the predictor foretells what the forks did.", args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
-  { run: "brings", after: ["fit"], prices: true, does: "What each Option brings, fitted again with the skill among them.", args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
+  { run: "brings", after: ["fit", "run-envelope", "stops"], prices: true, does: "What each Option brings, fitted again with the skill among them.", args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
   { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
   { run: "rate", after: ["table"], final: true, rates: true,
@@ -106,12 +114,12 @@ export const optionlessOf = (s) => !!s.facts.findLast((f) => f.type === "measure
 
 /**
  * **The install runs task state `s` asks**, in their order: every one, but for a variation that
- * makes no Option (`optionlessOf`) those that price its own (`own`), each of the rest waiting
- * only on those it asks.
+ * makes no Option (`optionlessOf`) those that price its own (`own`), and of a skill's (`of`) only
+ * its variations', each of the rest waiting only on those it asks.
  */
 export const installOf = (s) => {
-  if (!optionlessOf(s)) return INSTALL;
-  const asked = INSTALL.filter((one) => !one.own), named = new Set(asked.map((one) => one.run));
+  const skill = s.task.variation.split("/")[0], optionless = optionlessOf(s);
+  const asked = INSTALL.filter((one) => !(optionless && one.own) && (!one.of || one.of === skill)), named = new Set(asked.map((one) => one.run));
   return asked.map((one) => ({ ...one, after: one.after.filter((before) => named.has(before)) }));
 };
 
@@ -255,7 +263,7 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
 }
 
 /** What whoever takes skill task `id` is asked to do, held to `bar` where it was opened with one (`Bar`), judged on its `feet` where it was opened to be (`SkillTask.feet`), tuned by `search` where its variation has one (its name). */
-export const instruction = (id, { bar = null, feet = null, search = null } = {}) => [
+export const instruction = (id, { bar = null, feet = null, search = null, runs = INSTALL } = {}) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + `passing its drill some of the time, ${search ? "tuned, " : ""}installed; then the task closed. Nobody is asked anything on the way.`,
   ...(bar ? [`Its bar, the owner's: its fighters holding the skill beat ${bar.against} within ${bar.within} s of the bout in at least ${Math.round(bar.share * 100)}% of their bouts against it. `
@@ -292,7 +300,7 @@ export const instruction = (id, { bar = null, feet = null, search = null } = {})
     + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is installed until it is met.",
   ...(search ? [`   - To tune it, at any time its code has been looked at and passes a trial: POST /tasks/${id}/tune { "by" } has the hub run its search (${search}: the recipe's step 4, timings and gains, never its shape). `
     + `Its best comes back at "look" as the look of its settings, and its verdict, a yes or a no, writes it as a change. Where it has more than one ("input.searches", each named "<its variation>/<which>"), each is a tune of its own: { "by", "search": "<its name>" }.`] : []),
-  `   - ${search ? "Tuned (its search ended)" : "Its trial met"}: installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
+  `   - ${search ? "Tuned (its search ended)" : "Its trial met"}: installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${runs.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `

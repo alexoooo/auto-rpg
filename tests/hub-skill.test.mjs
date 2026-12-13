@@ -452,8 +452,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual(next(), [null, null], "and closed, it asks nothing");
     assert.equal(step(), "closed");
     assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
-    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [["mirror", false], ...RUNS.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
-      "each run ran once in the recipe's order, its mirror a second time at the bouts asked, the first fingerprint and inventory its reference, then each compared with it");
+    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [["mirror", false], ...RUNS.filter((one) => !one.of).map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
+      "each run ran once in the recipe's order (none another skill's), its mirror a second time at the bouts asked, the first fingerprint and inventory its reference, then each compared with it");
     assert.equal(facts.filter((f) => f.type === "ran" && f.run === "fingerprint").at(-1).moved, true, "the fingerprint's cases moved are its reading, and the task closes on it");
 
     const said = (f) => [f.type, f.run ?? "", f.of ?? f.by ?? "", f.failed ? "failed" : "", f.kept === undefined ? "" : f.kept, f.did ?? "", f.reverted ? "reverted" : "", f.looks === undefined ? "" : f.looks]

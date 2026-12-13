@@ -141,7 +141,8 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * body up as it is, moving (`Locomotion.resume`). Asked to stand while running, the run brakes and
  * the walk stops the body.
  *
- * Its envelope is its run's (`runEnvelope`, or `envelope`), and it stops by two stretches, its
+ * Its envelope is its run's (`runEnvelope`, on its balance variation: none where that variation
+ * was measured on none; or `envelope`), and it stops by two stretches, its
  * walk's under the pace its walk is held under (`run`) and its run's, each at `RUN_STOPPING` with
  * no lag. A run whose envelope holds it no faster forward than the balance's walk's
  * (`Body.envelope`) is not run, and it walks by that envelope, stopping as its walk does. Its
@@ -185,7 +186,8 @@ export function runMotion(
   const cycle = runCycle(body, running, legOf(body.built.spec), quick, brakes, { trim, steer });
   const steady = gaitAssist(body.assist, [...body.built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0));
   const aim = { heading: 0, lean: 0, bank: 0 };
-  const cycleEnvelope = envelope ? quickened(envelope, quick) : body.envelope ? quickened(runEnvelope(body.built.spec), quick) : null;
+  const measured = body.envelope ? runEnvelope(body.built.spec) : null;
+  const cycleEnvelope = envelope ? quickened(envelope, quick) : measured ? quickened(measured, quick) : null;
   const travelStride = scaledStride(stride, k, quick);
   // A run whose envelope holds it no faster forward than the walk's holds the walk is not run: the walk and run walks.
   const may = cycleEnvelope === null || body.envelope === null || cycleEnvelope.ways.forward.value > body.envelope.ways.forward.value;

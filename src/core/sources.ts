@@ -481,8 +481,8 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "0.2-0.7 m/s five ways and the turn battery's half-turns at 0.25-4 rad/s both ways, walking at each "
       + "speed up to the fastest walk, begun from 0 to 1.5 s after the walk sets off and under way; how many "
       + "held at each, and the fastest held by the rule of "
-      + "src/control/balance/walk-envelope.ts; written by research/skills/locomotion/walk/walk-envelope.mjs --write, whose "
-      + "harness it names.",
+      + "src/control/balance/walk-envelope.ts, kept by the balance variation it was measured on; written by "
+      + "research/skills/locomotion/walk/walk-envelope.mjs --write (--balance <variation> --add for another), whose harness it names.",
   },
   "travel-training-ceiling": {
     kind: "tuned",
@@ -495,7 +495,8 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "way with each body as a fight "
       + "plays it, with each thing held: the fastest speed, 0.2-4.5 m/s, at which every walk held, calm and in the lab's "
       + "5 N gusts on four seeds; written by research/skills/locomotion/walk/walk-envelope.mjs --legs run --walks "
-      + "--gusts 1:5:1,2,3,4 --write, whose harness it names. It measured no turns.",
+      + "--gusts 1:5:1,2,3,4 --write (--balance <variation> --add for another), whose harness it names, kept by the balance "
+      + "variation it was measured on. It measured no turns.",
   },
   "core-grip": {
     kind: "tuned",

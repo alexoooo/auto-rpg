@@ -354,7 +354,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id, { bar: s.task.bar, feet: s.task.feet, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
+      input: { instruction: instruction(id, { bar: s.task.bar, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -852,7 +852,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (!s || !mine(s)) return;
     if (step.rates) return rate(id, step, by, bouts);
     const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
-    const args = step.args({ entrant: entrantOf(s.task), skill: variation.split("/")[0], body, cell, file, kept });
+    const [skill, named] = variation.split("/");
+    const args = step.args({ entrant: entrantOf(s.task), skill, variation: named, body, cell, file, kept });
     await asHub(id, async () => {
       mkdirSync(join(root, dir), { recursive: true });
       const code = codeKey(), seconds = clock(), ran = await script(id, args, hours), files = repo.written(), log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
@@ -1095,7 +1096,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     install(id, { by, run: name, hours, bouts }) {
       const s = stateOf(id), asked = [...RUNS.filter((one) => !INSTALL.includes(one)), ...installOf(s)], step = asked.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
-      if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${s.task.variation} makes no Option of the Mind, so it has no price of its own: ${name} is not asked of it`);
+      if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${name} is not asked of ${s.task.variation}: ${INSTALL.find((one) => one.run === name)?.of ? `it is ${INSTALL.find((one) => one.run === name).of}'s` : "it makes no Option of the Mind, so it has no price of its own"}`);
       if (!step) return refuse(400, `run: one of ${asked.map((one) => one.run).join(", ")}`);
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);

@@ -1,4 +1,4 @@
-import { variationItHas, variationFault, type Varied, type Variations } from "../../framework/variations.ts";
+import { chosenVariation, variationItHas, variationFault, type Varied, type Variations } from "../../framework/variations.ts";
 import { fitsAll } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
@@ -29,15 +29,18 @@ interface BalanceConfig extends Varied {
  * at most (`follow`), but a jump mostly along its facing that speeds it up forward at its stride's
  * own (`ahead`). A step its leg does not reach by its time lands sooner (`sooner`).
  */
-const VARIATIONS: Variations<BalanceTuning> = deepFreeze({ balance: {}, feet: { least: 0.225, follow: 0.75, ahead: true, sooner: true } });
+export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
+  balance: {},
+  feet: { least: 0.225, follow: 0.75, ahead: true, sooner: true },
+});
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
 const tuned = (config: BalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
 
 /**
  * **Balance**, the game's balance part, in the variation its body's character has
- * (`variationItHas`). Each variation reads the one envelope, measured on the balance as it is
- * calibrated (`walkEnvelope`). A tuned balance, by its config or an experiment's, was not
+ * (`variationItHas`). Each variation reads the envelope measured on it (`walkEnvelope`), none
+ * where it was measured on no body. A tuned balance, by its config or an experiment's, was not
  * measured, so it reads no envelope, as the envelope's own measurement reads none.
  */
 export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
@@ -49,7 +52,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   keys: { kind: true, variation: true, tuning: true },
   tuning: ["seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner"],
   reference: { fits: soleRefusal, read: standingHeight },
-  fits: fitsAll(soleRefusal, variationFault("balance", "balance", VARIATIONS)),
+  fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
     : typeof config.tuning !== "object" || config.tuning === null || Array.isArray(config.tuning)
       ? ["balance's tuning is a record of its settings (`BalanceTuning`)"]
@@ -65,13 +68,17 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
-    { ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, VARIATIONS), ...config.tuning, ...tuning },
+    {
+      ...balanceCalibration(built.spec.model), ...variationItHas(built.spec, "balance", config, BALANCE_VARIATIONS),
+      ...config.tuning, ...tuning,
+    },
     assist,
   ),
   envelope: (spec, config, experiment) =>
-    !experiment.measuring && !tuned(config) && Object.keys(experiment.balance ?? {}).length === 0 ? walkEnvelope(spec) : null,
+    !experiment.measuring && !tuned(config) && Object.keys(experiment.balance ?? {}).length === 0
+      ? walkEnvelope(spec, chosenVariation(spec, "balance", config)) : null,
   asSkill: { group: "Balance", ends: ["standing"] },
-  variations: Object.keys(VARIATIONS),
+  variations: Object.keys(BALANCE_VARIATIONS),
 });
 
 declare module "../../../control/balance-part.ts" {

@@ -35,12 +35,13 @@ const TURNS = new WeakMap<BodySpec, number>();
 
 /**
  * **How fast a body of `spec` turns to face**, rad/s: its measured turn walking slowest (`turnAt`,
- * `walkEnvelope`); where it turned none, what it is taken for (`UNMEASURED_TURN`).
+ * `walkEnvelope`); where it turned none, or its balance was measured on none, what it is taken for (`UNMEASURED_TURN`).
  */
 function turnOf(spec: BodySpec): number {
   const known = TURNS.get(spec);
   if (known !== undefined) return known;
-  const turn = turnAt(walkEnvelope(spec), 0);
+  const measured = walkEnvelope(spec);
+  const turn = measured ? turnAt(measured, 0) : 0;
   const rate = turn > 0 ? turn : UNMEASURED_TURN;
   TURNS.set(spec, rate);
   return rate;

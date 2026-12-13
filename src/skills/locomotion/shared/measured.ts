@@ -10,6 +10,7 @@ import { deepFreeze } from "../../../core/state.ts";
 import type { WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
 import type { GaitStop } from "../../framework/locomotion-part.ts";
 import { measuredBody, nearestBody, validBodies, type MeasuredBody } from "../../framework/profile/measured-body.ts";
+import { chosenVariation } from "../../framework/variations.ts";
 import type { CarriageNumbers } from "../../framework/profile/profile.ts";
 
 /**
@@ -49,8 +50,17 @@ import type { CarriageNumbers } from "../../framework/profile/profile.ts";
  *   walking in has none.
  *
  * An asset that keys its readings by model names each model's numbers beside them (`bodies`,
- * `bodiesOf`), and is read by those numbers alone.
+ * `bodiesOf`), and is read by those numbers alone. The envelopes and the stops are kept by the
+ * balance variation they were measured on (`variations`, `BalanceVariation`): a body reads those of
+ * the variation it runs, and a variation measured on no body reads none.
  */
+
+/**
+ * **The balance variation a body of `spec` runs** (`chosenVariation`), whose envelopes and stops
+ * it reads; the balance's own where its character has no balance, as every body read before the
+ * variations were measured apart.
+ */
+export const balanceOf = (spec: Pick<BodySpec, "skills">): string => chosenVariation(spec, "balance", { kind: "balance" }) ?? "balance";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -122,10 +132,10 @@ type EnvelopeModel = EnvelopeEntry & { readonly holds?: Readonly<Record<string, 
  * to the right of forward), and each model's readings (`EnvelopeModel`).
  */
 interface EnvelopeTable {
-  readonly bodies: Bodies;
   readonly speeds: readonly number[];
   readonly ways: readonly number[];
-  readonly models: Readonly<Record<string, EnvelopeModel>>;
+  /** By the balance variation measured: its bodies' numbers and each model's readings. */
+  readonly variations: Readonly<Record<string, { readonly bodies: Bodies; readonly models: Readonly<Record<string, EnvelopeModel>> }>>;
 }
 
 /** The ways `WalkEnvelope.ways` names, by their degrees to the right of forward. */
@@ -136,12 +146,12 @@ const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
  * of `spec` carries (`carriedIn`) where the asset measured that apart, and over everything it
  * measured carried where not: `what` walks, for an error.
  */
-function envelopeIn(table: EnvelopeTable, source: SourceKey, key: string, model: EnvelopeModel, spec: BodySpec,
+function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, key: string, model: EnvelopeModel, spec: BodySpec,
   what: string): WalkEnvelope {
   const carried = carriedIn(spec, "right");
   const own = carried === null ? undefined : model.holds?.[carried];
   const entry = own ?? model;
-  const at = own ? `/models/${key}/holds/${carried}` : `/models/${key}`;
+  const at = `/variations/${variation}` + (own ? `/models/${key}/holds/${carried}` : `/models/${key}`);
   const { wayTrials, wayHeld } = entry;
   const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
@@ -184,21 +194,30 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, key: string, model:
   };
 }
 
-/** An envelope's asset as a lookup: the envelope of the measured body nearest a spec. */
-function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec: BodySpec) => WalkEnvelope {
-  const bodies = byModel(table.bodies, table.models, `${what}'s envelope`);
-  return (spec) => {
-    const found = nearest(bodies, spec);
-    if (!found) throw new Error(`${what}'s envelope was measured on no body`);
-    return envelopeIn(table, source, found.key, found.row, spec, what);
+/**
+ * An envelope's asset as a lookup: the envelope of the body nearest a spec measured on the balance
+ * variation asked (`balanceOf` the spec's where none is); null where that variation measured none.
+ */
+function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec: BodySpec, variation?: string) => WalkEnvelope | null {
+  const byVariation = new Map(Object.entries(table.variations).map(([variation, { bodies, models }]) =>
+    [variation, byModel(bodies, models, `${what}'s envelope on ${variation}`)]));
+  return (spec, variation = balanceOf(spec)) => {
+    const found = nearest(byVariation.get(variation) ?? [], spec);
+    return found ? envelopeIn(table, source, variation, found.key, found.row, spec, what) : null;
   };
 }
 
-/** **The balance's own walk's envelope** for a body of `spec`, measured on the body nearest it. */
-export const walkEnvelope: (spec: BodySpec) => WalkEnvelope = envelopes(walkMeasured, "walk-envelope", "the balance");
+/**
+ * **The balance's walk's envelope** for a body of `spec` on its balance variation, measured on the
+ * body nearest it; null, none measured.
+ */
+export const walkEnvelope = envelopes(walkMeasured, "walk-envelope", "the balance");
 
-/** **The walk and run's envelope** for a body of `spec`, free to run, measured on the body nearest it. */
-export const runEnvelope: (spec: BodySpec) => WalkEnvelope = envelopes(runMeasured, "run-envelope", "the walk and run");
+/**
+ * **The walk and run's envelope** for a body of `spec` on its balance variation, free to run,
+ * measured on the body nearest it; null, none measured.
+ */
+export const runEnvelope = envelopes(runMeasured, "run-envelope", "the walk and run");
 
 /**
  * A gait's stops as the asset keeps them: at each of its rates, the farthest past (null where
@@ -210,10 +229,16 @@ interface Curve {
   readonly fell: readonly number[]
 }
 
-/** The stops asset: the rates every curve was braked at, m/s², and each body's gaits' stops by what its right hand holds. */
+/**
+ * The stops asset: the rates every curve was braked at, m/s², and by the balance variation measured,
+ * its bodies' numbers and each body's gaits' stops by what its right hand holds.
+ */
 interface StopsTable {
   readonly rates: readonly number[];
-  readonly models: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, Curve>>>>>>;
+  readonly variations: Readonly<Record<string, {
+    readonly bodies: Bodies;
+    readonly models: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, Curve>>>>>>;
+  }>>;
 }
 
 /** Why `value` is no curve over `count` rates (`Curve`); null where it is one. */
@@ -241,15 +266,17 @@ function stopsTable(asset: unknown): StopsTable {
   const rates = value.rates;
   if (!Array.isArray(rates) || !rates.length || !rates.every((rate, i) => finite(rate) && rate > 0 && (i === 0 || rate > rates[i - 1])))
     return bad("rates", "are not rates above 0, slowest first");
-  if (!isRecord(value.models)) return bad("models", "is not an object");
-  for (const [model, byCarried] of Object.entries(value.models)) {
-    if (!isRecord(byCarried)) return bad(`/models/${model}`, "is not an object");
-    for (const [carried, byGait] of Object.entries(byCarried)) {
-      if (!isRecord(byGait)) return bad(`/models/${model}/${carried}`, "is not an object");
-      for (const [gait, one] of Object.entries(byGait)) {
-        const at = `/models/${model}/${carried}/${gait}`;
-        const fault = curveFault(one, rates.length);
-        if (fault) return bad(at, fault);
+  if (!isRecord(value.variations)) return bad("variations", "is not an object");
+  for (const [variation, measured] of Object.entries(value.variations)) {
+    if (!isRecord(measured) || !isRecord(measured.models)) return bad(`/variations/${variation}/models`, "is not an object");
+    for (const [model, byCarried] of Object.entries(measured.models)) {
+      if (!isRecord(byCarried)) return bad(`/variations/${variation}/models/${model}`, "is not an object");
+      for (const [carried, byGait] of Object.entries(byCarried)) {
+        if (!isRecord(byGait)) return bad(`/variations/${variation}/models/${model}/${carried}`, "is not an object");
+        for (const [gait, one] of Object.entries(byGait)) {
+          const fault = curveFault(one, rates.length);
+          if (fault) return bad(`/variations/${variation}/models/${model}/${carried}/${gait}`, fault);
+        }
       }
     }
   }
@@ -257,20 +284,22 @@ function stopsTable(asset: unknown): StopsTable {
 }
 
 const STOPS = stopsTable(stopsMeasured);
-const STOPPED = byModel(stopsMeasured.bodies, STOPS.models, "the stops asset");
+const STOPPED = new Map(Object.entries(STOPS.variations).map(([variation, { bodies, models }]) =>
+  [variation, byModel(bodies, models, `the stops asset on ${variation}`)]));
 
 /** A curve as the speed rule reads it (`GaitStop`), at every speed: a rate at which any trial fell is never within a place. */
 const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag,
   rates: STOPS.rates.map((stopping, i) => ({ stopping, past: fell[i]! > 0 || past[i] === null ? Infinity : past[i]! })) });
 
 /**
- * **How a body of `spec` stops walking by the legs `key` names**, as measured on the body nearest
- * it holding what its right hand carries (`carriedIn`), at every speed. Null where that body, so
- * armed, was not measured walking by them.
+ * **How a body of `spec` stops walking by the legs `key` names** on its balance variation
+ * (`balanceOf`), as measured on the body nearest it holding what its right hand carries
+ * (`carriedIn`), at every speed. Null where that body, so armed, was not measured walking by them
+ * on that variation.
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
   const carried = carriedIn(spec, "right");
-  const one = carried === null ? undefined : nearest(STOPPED, spec)?.row[carried]?.[key];
+  const one = carried === null ? undefined : nearest(STOPPED.get(balanceOf(spec)) ?? [], spec)?.row[carried]?.[key];
   return one ? deepFreeze([stopOf(one)]) : null;
 }
 

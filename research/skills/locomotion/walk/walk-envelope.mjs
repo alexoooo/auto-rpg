@@ -12,7 +12,7 @@
  * begun are not played. A trial is played once a run: the readings over every thing held read the
  * trials each thing's own played.
  *
- *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run] [--write] [--add] [--out file]
+ *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run] [--balance feet] [--write] [--add] [--out file]
  *     [--models man,...] [--holds empty,club] [--walks] [--gusts 1:5:1,2,3,4] [--workers 30]
  *     [--physique '{"speed":1.25}']
  *
@@ -26,6 +26,8 @@
  *
  * `--add` writes the bodies measured into the asset as it stands, each with the day it was measured,
  * and keeps the others: the asset's grid (speeds, ways, rates, holds and the rest) must be this run's.
+ * `--balance` names the balance variation each body walks on (`BALANCE_VARIATIONS`), its own
+ * (`balance`) where none is named; the asset keeps each variation's bodies apart (`variations`).
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -33,6 +35,7 @@ import { CARRIED } from "../../../../src/core/bodies/items/carried.ts";
 import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotion/acceptance.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
 import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
+import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/index.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 import { CORE_HARNESS } from "./walk-trials.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
@@ -73,7 +76,11 @@ const TURNINGS = ["along", "onto"];
 
 const { values } = parseArgs({ options: { write: { type: "boolean", default: false }, add: { type: "boolean", default: false }, workers: { type: "string" }, legs: { type: "string" },
   out: { type: "string" }, physique: { type: "string" }, walks: { type: "boolean", default: false }, gusts: { type: "string" },
-  models: { type: "string" }, holds: { type: "string" } } });
+  models: { type: "string" }, holds: { type: "string" }, balance: { type: "string" } } });
+/** The balance variation measured, and the tuning each trial's balance is given for it. */
+const variation = values.balance ?? "balance";
+if (!Object.hasOwn(BALANCE_VARIATIONS, variation)) throw new Error(`no balance variation ${variation}`);
+const tuning = BALANCE_VARIATIONS[variation];
 const legs = values.legs ?? "balance";
 if (!Object.hasOwn(SPEEDS_OF, legs)) throw new Error(`no envelope is measured for legs ${legs}`);
 /** What each trial walks by: the legs' name, none for the balance's own. */
@@ -175,8 +182,8 @@ async function fastest(levels, trialsAt, ok) {
   return { top: 0, tried };
 }
 
-const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: {}, legs: walker, physique, wind, ...TIMES_OF[legs] });
-const turnJob = (model, held, speed, rate, sense, after, onto) => ({ trial: "turn", model, speed, rate, sense, held, after, hz, balance: {}, legs: walker, physique, ...(onto ? { onto } : {}) });
+const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: tuning, legs: walker, physique, wind, ...TIMES_OF[legs] });
+const turnJob = (model, held, speed, rate, sense, after, onto) => ({ trial: "turn", model, speed, rate, sense, held, after, hz, balance: tuning, legs: walker, physique, ...(onto ? { onto } : {}) });
 // A walk held if it did not fall and, calm, went the way asked at the pace asked: a gust throws a slow walk off its way, and is there to throw the body down.
 const walked = (job, result) => !result.fell && (job.wind !== null || wentAsAsked(result.along, result.across, job.speed));
 const turned = (_, result) => !result.fell && turnedAsAsked(result.lag);
@@ -225,14 +232,16 @@ const envelope = { harness: CORE_HARNESS, played: "each body built in the guard 
   + (walker ? `, walking by the ${legs}` : "") + (TIMES_OF[legs]?.setOff ? `, each walk set off ${TIMES_OF[legs].setOff} s before it is measured and resting ${TIMES_OF[legs].rest} s after` : "")
   + (WINDS.length > 1 ? ", each walk calm and in each of `winds`" : "") + "; each way's and speed's fastest is the fastest at which every trial held, searched down from the fastest, and a level not played through is null",
   ...(walker ? { legs } : {}), ...TIMES_OF[legs], hz, measured: today,
-  speeds: SPEEDS, ways: WAYS, rates: RATES, senses: SENSES, turnings: TURNINGS, holds, afters: AFTERS, ...(WINDS.length > 1 ? { winds: WINDS.slice(1) } : {}), bodies: bodiesOf(all, modelSpec), models: all };
+  speeds: SPEEDS, ways: WAYS, rates: RATES, senses: SENSES, turnings: TURNINGS, holds, afters: AFTERS, ...(WINDS.length > 1 ? { winds: WINDS.slice(1) } : {}),
+  variations: { [variation]: { bodies: bodiesOf(all, modelSpec), models: all } } };
 const asset = new URL(`../../../../assets/skills/locomotion/${legs}/${legs}-envelope.json`, import.meta.url);
 if (values.add) {
   // The asset as it stands takes this run's bodies, its grid unchanged: a body measured on another grid is no body of it.
   const kept = JSON.parse(await readFile(asset, "utf8"));
   for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "holds", "afters", "winds"])
     if (JSON.stringify(kept[field]) !== JSON.stringify(envelope[field])) throw new Error(`the asset's ${field} is not this run's: ${JSON.stringify(kept[field])} against ${JSON.stringify(envelope[field])}`);
-  Object.assign(envelope, { ...kept, bodies: bodiesOf({ ...kept.models, ...all }, modelSpec), models: { ...kept.models, ...all } });
+  const models = { ...kept.variations?.[variation]?.models, ...all };
+  Object.assign(envelope, { ...kept, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
 }
 console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts.reused} kept, ${counts.skipped} not begun, in ${((Date.now() - started) / 1000).toFixed(0)} s`);
 // Two-space JSON with each list of numbers on one line.
