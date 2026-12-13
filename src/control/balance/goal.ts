@@ -192,6 +192,19 @@ export interface BalanceReading extends LegsState {
   /** Whose the step under way is (`Whose`): a goal's, or which of balance's own; null, none. */
   readonly whose: Whose | null;
   /**
+   * How far its capture point, at the velocity the trunk carries (`carriedVelocity`), lies outside
+   * what the feet holding the body hold (`holding`) past the catch's margin and the assist's reach,
+   * m, read each step: above 0, where nothing else is under way, a catch is due. Null, a balance with
+   * no catch.
+   */
+  readonly unheld: number | null;
+  /**
+   * Whether, as it last planned a walk's step, a pace had a step its leg reaches (`reachablePace`):
+   * while one does, a walk's step is taken however far its capture point is out, and only where none
+   * does is the step a catch. Null, no walk's step planned yet.
+   */
+  readonly reached: boolean | null;
+  /**
    * What the last command asked of the ground and the bearing soles could not give
    * (`shareGroundWrench`): a force, and a moment about the root's centre of mass, world, N and N m.
    * None with no balance, or no sole bearing. The root was asked for the motion that the wrench

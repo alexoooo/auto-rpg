@@ -116,7 +116,7 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
       return [name, [steps.length, steps.filter(began).length]];
     }));
     const captured = stepsOf(own.lifts);
-    const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 52)]));
+    const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 54)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
     const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
     return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };

@@ -673,7 +673,7 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
 });
 
 // Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.
-test("a body down as its lapses are first read lies on, a fall says when it last stood tall and upright, and a spell sunk, its seconds by how low it stood and each touch on it are kept", () => {
+test("a body down as its lapses are first read lies on, a fall says when it last stood tall and upright, and a spell sunk, its seconds by how low it stood, each touch on it and each spell no catch stepped are kept", () => {
   const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;
   const legs = { centre: { x: 0, y: 0.95, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, facing: 0, phase: "stand", own: null, ends: {} };
   const view = { down: true, standing: 0.95, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, legs, balance: legs,
@@ -691,6 +691,8 @@ test("a body down as its lapses are first read lies on, a fall says when it last
   duel.blows.push({ time: 2.2, kind: "impact", energy: 12.345, sides: [{ fighter: "b", segment: "hand.right", damage: 0, wound: null }, { fighter: "a", segment: "upperTrunk", damage: 1, wound: { life: 0.1 } }] });
   // It sinks and leans from 2 s on, and is down at 2.5.
   legs.centre.y = 0.7;
+  // Its capture point lies past where a catch steps, and balance lifts none.
+  Object.assign(legs, { unheld: 0.05, whose: null });
   view.root.rotation = { x: 0.3, y: 0, z: 0, w: Math.sqrt(1 - 0.09) };
   at(2.3);
   view.down = true;
@@ -700,6 +702,7 @@ test("a body down as its lapses are first read lies on, a fall says when it last
   assert.deepEqual(own.falls, [[2.5, true, null, 3, 0, 0.5, 0.5]], "its fall, touched, half a second after it last stood tall and upright");
   assert.deepEqual(own.sinks, [[2.3, null, 0.3, null, 0.4, 0, 0.68]], "it sank from 2.3 s, 0.3 m under its height, its feet 0.4 m apart and its centre over the line between them, and went down before it stood tall again");
   assert.deepEqual(own.stance, { 0.04: 1.9, 0.3: 0.3 }, "its seconds up by how far under its height it stood");
+  assert.deepEqual(own.unheld, [[2.3, null, 0.05, null, "stand", null]], "its capture point past where a catch steps from 2.3 s, no step lifted, until it went down");
   assert.deepEqual(own.touches, [[2.2, "impact", "upperTrunk", "hand.right", 0.1, false, false, 12.35]], "the fist that met it");
 });
 

@@ -128,7 +128,9 @@ export type Slid = readonly [
  * first was, s (null, never); whose it was as it began (`BalanceReading.whose`); how long it took,
  * s; where it was aimed at its middle and `AIMED_LATE` before it ended, across as its last aim;
  * and how far its sole ended short of its last aim along the way from where it lifted, and off
- * that way to either side, m: a swing cut off, or one that could not follow its aim.
+ * that way to either side, m: a swing cut off, or one that could not follow its aim; and as it
+ * began, how far its capture point lay past where a catch steps (`BalanceReading.unheld`, m) and
+ * whether a walk's pace had a step the leg reached as it was planned (`BalanceReading.reached`).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -141,6 +143,7 @@ export type Lift = readonly [
   across: number, ahead: number, span: number, aimed: number, landed: number, captured: number | null,
   foreseen: number, planned: number | null, wanted: number | null, timed: number, sooner: number | null,
   whose: string | null, took: number, aimedMiddle: number, aimedLate: number, shortAlong: number, offWay: number,
+  unheld: number | null, reached: boolean | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -155,6 +158,14 @@ export type Start = readonly [time: number, asked: number, seconds: number | nul
 export type Stop = readonly [time: number, speed: number, seconds: number | null, steps: number, distance: number, twist: number,
   turned: number];
 
+/**
+ * A spell balance's capture point lay past where its catch steps (`BalanceReading.unheld` above 0):
+ * from when to when (null, it went down or the play ended), the most past, m, whose step was under
+ * way and balance's phase as it began, and whose was the first of its own steps lifted in it (null,
+ * none): a body going while no catch steps.
+ */
+export type Unheld = readonly [from: number, to: number | null, most: number, whose: string | null, phase: string, stepped: string | null];
+
 /** **Where a body's feet went**, as `FeetReader.read` gives it. */
 export interface FeetRead {
   /** How many times a foot met the ground, and each that slid farther than `SLID`. */
@@ -164,6 +175,8 @@ export interface FeetRead {
   readonly lifts: readonly Lift[];
   readonly starts: readonly Start[];
   readonly stops: readonly Stop[];
+  /** Each spell its capture point lay past where a catch steps (`Unheld`). */
+  readonly unheld: readonly Unheld[];
   /** The seconds it went backward while asked forward. */
   readonly backward: number;
   /** How far its centre went the way a walk asked while one was, and how far the walk asked would have taken it, m. */
@@ -271,6 +284,9 @@ interface Swing {
   sooner: number | null;
   /** Whose it was as it began (`BalanceReading.whose`), and where its sole lifted, world (x, z). */
   readonly whose: string | null;
+  /** As it began, how far its capture point lay past where a catch steps, m, and whether a walk's pace reached (`BalanceReading`). */
+  readonly unheld: number | null;
+  readonly reached: boolean | null;
   readonly start: readonly [number, number];
   /** Each step's time and its aim then, world (x, z). */
   readonly aims: [number, number, number][];
@@ -350,13 +366,13 @@ function landedOf(
   swing: Swing, balance: BalanceReading | null,
 ): [aimed: number, landed: number, captured: number | null, foreseen: number, planned: number | null, wanted: number | null,
   timed: number, sooner: number | null, whose: string | null, took: number, aimedMiddle: number, aimedLate: number,
-  shortAlong: number, offWay: number] {
+  shortAlong: number, offWay: number, unheld: number | null, reached: boolean | null] {
   const [bx, bz, side, facing] = swing.bearer;
   const across = ([x, z]: readonly [number, number]): number => round(side * ((x - bx) * cos(facing) - (z - bz) * sin(facing)));
   const other = balance && Object.keys(balance.ends).find((name) => name !== swing.foot);
   return [across(swing.aimed), across(swing.sole), other ? aboutBearer(balance, other, -side)[0] : null, swing.foreseen,
     swing.planned && across(swing.planned), swing.wanted && across(swing.wanted), round(swing.timed),
-    swing.sooner && round(swing.sooner), ...aimingOf(swing, across)];
+    swing.sooner && round(swing.sooner), ...aimingOf(swing, across), swing.unheld, swing.reached];
 }
 
 /** How long before a swing's end its aim is read again (`Lift`'s `aimedLate`), s. */
@@ -413,6 +429,8 @@ export class FeetReader {
   private readonly lifts: Lift[] = [];
   private readonly starts: Start[] = [];
   private readonly stops: Stop[] = [];
+  private readonly unheld: [number, number | null, number, string | null, string, string | null][] = [];
+  private spell: [number, number | null, number, string | null, string, string | null] | null = null;
   private backward = 0;
   private held: [number, number] = [0, 0];
   private swing: Swing | null = null;
@@ -448,6 +466,7 @@ export class FeetReader {
     this.asking(now, seen.goal);
     this.touches(now, seen);
     this.lifted(now, seen);
+    this.unheldOf(now, seen.balance);
     this.walked(now, seen);
     this.went(now, dt, seen);
   }
@@ -458,6 +477,7 @@ export class FeetReader {
   read(): FeetRead {
     this.fell();
     return { landings: [this.landed, this.slid], aims: this.aims, lifts: this.lifts, starts: this.starts, stops: this.stops,
+      unheld: this.unheld,
       backward: round(this.backward), held: [round(this.held[0]), round(this.held[1])],
       down: this.down === null ? null : round(this.down) };
   }
@@ -468,6 +488,7 @@ export class FeetReader {
     this.feet.clear();
     if (this.swing) this.swung(this.swing);
     this.swing = null;
+    this.spell = null;
     if (this.starting) this.started(null);
     if (this.stopping) this.stopped(null);
     this.asked = null;
@@ -569,7 +590,8 @@ export class FeetReader {
       const width = [...this.soles!].find(([name]) => name !== foot)![1].width;
       const ahead = foreseen(about[0], width / 2, balance.centre.y - balance.support.y, swinging.seconds);
       const sole = [end.middle.x, end.middle.z] as const;
-      const aiming = { whose: balance.whose, start: sole, aims: [] as [number, number, number][] };
+      const unheld = balance.unheld === null ? null : round(balance.unheld);
+      const aiming = { whose: balance.whose, start: sole, aims: [] as [number, number, number][], unheld, reached: balance.reached };
       const planned = swinging.capture ?? null;
       const wanted = swinging.wanted ?? null;
       const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted };
@@ -675,6 +697,20 @@ export class FeetReader {
       pulls && round(Math.max(...pulls[0])), pulls && round(pulls[1]), bearing,
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
       pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about, ...landedOf(swing, balance)]);
+  }
+
+  /** A spell its capture point lay past where a catch steps (`Unheld`): begun, read on, or ended (a fall ends it unended, `fell`). */
+  private unheldOf(now: number, balance: BalanceReading): void {
+    const past = balance.unheld !== null && balance.unheld > 0 ? round(balance.unheld) : null;
+    const spell = this.spell;
+    if (past !== null && !spell) this.unheld.push(this.spell = [round(now), null, past, balance.whose, balance.phase, null]);
+    else if (past !== null && spell) {
+      spell[2] = Math.max(spell[2], past);
+      if (spell[5] === null && this.swing && this.swing.from >= spell[0] - 1e-9) spell[5] = this.swing.whose;
+    } else if (past === null && spell) {
+      spell[1] = round(now);
+      this.spell = null;
+    }
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */

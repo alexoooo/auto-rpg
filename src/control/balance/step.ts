@@ -1104,6 +1104,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
   const { recovery } = s.tuning;
   const bend = BALANCE_KNEE_BEND;
   const hips = hip - state.plan.crouch;
+  reading.unheld = recovery ? outside(s, carriedVelocity(s), holding(s)) - recovery.margin - assistReach(s) : null;
   const turned = !!walk && !!step.striding && walk[0] * step.striding[0] + walk[1] * step.striding[1] <= 0;
   const was = step.underway;
   if ((halted || turned) && was.phase === "shift" && was.whose !== "asked" && !recovering(was)) {
@@ -1145,6 +1146,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
         pace[1] = reach[1];
       }
       step.striding = reach ? [reach[0], reach[1]] : [pace[0], pace[1]];
+      reading.reached = reach !== null;
       const caught = reach || !unheld(s, hold, recovery.margin + assistMargin)
         ? null
         : recoveryStep(s, { recovery, holding: hold, under: null });

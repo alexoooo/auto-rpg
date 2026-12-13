@@ -314,6 +314,8 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       phase: "stand",
       own: null,
       whose: null,
+      unheld: null,
+      reached: null,
       recoveries: 0,
       strides: 0,
       pace,

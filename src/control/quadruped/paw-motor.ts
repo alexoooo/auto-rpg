@@ -74,6 +74,8 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
     phase: "stand" as BalanceReading["phase"],
     own: null,
     whose: null,
+    unheld: null,
+    reached: null,
     recoveries: 0,
     strides: 0,
     pace: [0, 0] as [number, number],
