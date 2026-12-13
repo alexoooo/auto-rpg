@@ -48,7 +48,7 @@
  * `GET /lapses`, what is being played now. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
  * { by, fighter, opponents, starts, kinds }` plays the fighter's bouts as `/lapses` does and keeps,
  * under `.cache/hub/moments/<set>/`, a save of the bout a second before each of its own steps of
- * `kinds` (`STEP_KINDS`, all where none are named): a set of moments, recorded with the code that kept
+ * `kinds` (`MOMENT_KINDS`, all where none are named): a set of moments, recorded with the code that kept
  * them; `POST /drills { by, moments, fighter }` plays each moment of set `moments` on from its save
  * on the working tree as it stands, committed or not, with `fighter` (of the same body; the set's
  * own where none is given) in its fighter's place, a few seconds each, and records what it read
@@ -112,9 +112,9 @@ import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
-import { STEP_KINDS } from "../src/evaluation/feet.ts";
+import { MOMENT_KINDS } from "../src/evaluation/feet.ts";
 import { repository } from "./code.mjs";
-import { besideParted, drillRead, drillsBeside, NUDGE, replays } from "./drills.mjs";
+import { besideParted, decidedRead, drillRead, drillsBeside, NUDGE, replays } from "./drills.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -372,12 +372,16 @@ async function drillMoments(asked) {
  * and, where the set has a replay of its moments with their steps' lifts (`replays`, a drill on committed
  * code), from the null
  * nudged where it parts from that replay (`parted`, `besideParted`): what a change is credited with.
+ * Where its nulls on committed code are nudged at two leads or more before the kept rows, when each
+ * moment's fall was decided, the same fall (`decided`, `decidedRead`): by how many of each kind each lead decided,
+ * and each moment's lead.
  */
 function setsOf(set = null) {
   const all = facts(), drills = all.filter((e) => e.type === "drilled");
   return all.filter((e) => e.type === "moments" && (set === null || e.set === set)).reverse().map((e) => {
     const all = drills.filter((d) => d.set === e.set), nulls = all.filter((d) => d.draws), mine = all.filter((d) => !d.draws), first = mine[0];
     const exact = mine.findLast((d) => !d.changed && d.played[0]?.lifts && replays(e.moments, d.played));
+    const decided = decidedRead(e.moments, nulls.filter((d) => !d.changed));
     const playingsOf = (d) => d.draws ?? [d.played];
     /** A null's name: its nudge, m/s, and when it was given. */
     const nameOf = (d) => `${(Array.isArray(d.nudge) ? d.nudge : [d.nudge, "load"]).join(" m/s at ")}`;
@@ -385,6 +389,7 @@ function setsOf(set = null) {
       kept: Object.fromEntries(e.kinds.map((kind) => [kind, e.moments.filter((m) => m.kind === kind).length])),
       nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read,
         ...(exact ? { keeps: Object.fromEntries(Object.keys(d.read).map((kind) => [kind, Math.round(100 * d.read[kind].fell[0] / exact.read[kind].fell[0]) / 100])) } : {}) })),
+      ...(decided ? { decided } : {}),
       drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read,
         ...(d === first ? {} : { moved: drillsBeside(e.moments, playingsOf(first), playingsOf(d)) }),
         ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}),
@@ -565,10 +570,10 @@ createServer(async (request, response) => {
       if (!named(body.by)) return send(response, 400, WHO);
       const asConfiguration = (one) => typeof one === "string" && fighters.has(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
       if (path === "/moments") {
-        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration), kinds = body.kinds ?? Object.keys(STEP_KINDS);
+        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration), kinds = body.kinds ?? Object.keys(MOMENT_KINDS);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents, starts, kinds }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
-        if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in STEP_KINDS)) return send(response, 400, { error: `kinds: the kinds of step its moments are kept before, of ${Object.keys(STEP_KINDS).join(", ")}` });
+        if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in MOMENT_KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(MOMENT_KINDS).join(", ")}` });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
         run(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
@@ -582,7 +587,9 @@ createServer(async (request, response) => {
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
-        return send(response, 400, { error: `nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads ("load"), that many s (0 or more) before its kept step lifts, or as it lands ("landing")` });
+        return send(response, 400, { error: `nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads ("load"), that many s (0 or more) before its kept row's time, or as a kept step lands ("landing")` });
+      if (nudge[1] === "landing" && kept.moments.some((moment) => MOMENT_KINDS[moment.kind]?.of !== "lift"))
+        return send(response, 400, { error: `at: "landing" is a kept step's, and set ${kept.set} holds moments kept before other rows` });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}), since: now() };
       drilling.push(asked);
       run(() => drillMoments(asked));

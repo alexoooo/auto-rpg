@@ -773,25 +773,41 @@ const ordinary = (lift: Lift): boolean => !lift[33] && lift[35] >= -CROSSED && !
 
 /**
  * How far the capture point lies past the sole a step set down, m, for the step to have left it
- * outside (`STEP_KINDS.outside`): past its edge, half a sole's width, by as much again.
+ * outside (`MOMENT_KINDS.outside`): past its edge, half a sole's width, by as much again.
  */
 const OUTSIDE = 0.05;
 /**
  * How far the capture point lies from the sole a step set down toward the other foot, m, for the
- * step to have left the body falling that way (`STEP_KINDS.toward`).
+ * step to have left the body falling that way (`MOMENT_KINDS.toward`).
  */
 const TOWARD = 0.35;
 
-/** A kind of step a drill is made of: its test of a step's row, and how long before its lift a moment of it is kept, s. */
-export interface StepKind {
-  readonly is: (lift: Lift) => boolean;
-  readonly lead: number;
-}
+/** Whether `lift` is an ordinary step that left the capture point outside the sole it set down (`MOMENT_KINDS.outside`). */
+const outsideStep = (lift: Lift): boolean => ordinary(lift) && lift[40]! < -OUTSIDE;
+/** Whether `lift` is an ordinary step that left the body falling toward the other foot (`MOMENT_KINDS.toward`). */
+const towardStep = (lift: Lift): boolean => ordinary(lift) && lift[40]! >= TOWARD;
+
+/** One of a body's falls as its bout's lapses keep it (`hub/lapses.mjs`): when, s, and whether a blow or a clash met it just before. */
+export type FallRow = readonly [time: number, touched: boolean, ...rest: unknown[]];
 
 /**
- * **The kinds of step a drill is made of** (`hub/moments.mjs`), each a test of a step's row and
- * its lead: how long before the step's lift its moment is kept, the longest at which play nudged
- * there still comes to four fifths of the falls its steps begin (a set's null, `hub/drills.mjs`). Play
+ * A kind of moment a drill is made of: the rows it is read from, one of balance's own steps
+ * (`Lift`) or one of the body's falls (`FallRow`), its test of such a row, and how long before the
+ * row's time (a step's lift, a fall's start) a moment of it is kept, s.
+ */
+export type MomentKind =
+  | { readonly of: "lift"; readonly is: (lift: Lift) => boolean; readonly lead: number }
+  | { readonly of: "fall"; readonly is: (fall: FallRow) => boolean; readonly lead: number };
+
+/** How long before a fall a moment of it is kept, s (`MOMENT_KINDS.fall`): longer than any step kind's lead has needed. */
+const FALL_LEAD = 3;
+
+/**
+ * **The kinds of moment a drill is made of** (`hub/moments.mjs`), each a test of a row and its
+ * lead: for a kind of step, how long before the step's lift its moment is kept, the longest at which
+ * play nudged there still comes to four fifths of the falls its steps begin (a set's null,
+ * `hub/drills.mjs`); for a kind of fall, long enough before it that its nulls nudged nearer say when
+ * each was decided (`decidedOf`). Play
  * from a save is chaotic at any size: moments kept a second before the feet fighter's own steps of
  * each kind, nudged 1 mm/s, fell 0.17 of the time before an outside step against 0.63 played
  * exactly, and nudged 1 µm/s 0.18; nudged 0.5 s before its lift 0.34, 0.25 s 0.52, as it lifted
@@ -809,12 +825,16 @@ export interface StepKind {
  *   and two thirds of them began a run to a fall, most untouched: as many untouched runs as there
  *   were untouched falls. Kept a second before its lift and nudged there 0.27 of its moments fell,
  *   0.5 s before 0.54, 0.25 s 0.61, as it lifted 0.66 and as it landed 0.69, against 0.68 played
- *   exactly: its falls are decided within half a second of its lift.
+ *   exactly: its falls are decided within half a second of its lift;
+ * - `fall`: a fall of the body's own with nothing touching, kept `FALL_LEAD` before it. Each kind of
+ *   step above turned out to follow something earlier, each found by how often a fall came after
+ *   it; a fall kept for itself says by its nulls when it was decided, and what came before then.
  */
-export const STEP_KINDS: Readonly<Record<string, StepKind>> = {
-  outside: { is: (lift) => ordinary(lift) && lift[40]! < -OUTSIDE, lead: 0.25 },
-  toward: { is: (lift) => ordinary(lift) && lift[40]! >= TOWARD, lead: 0.5 },
-  caught: { is: (lift) => !!lift[33] && lift[40] !== null && lift[40] < -OUTSIDE, lead: 0.25 },
+export const MOMENT_KINDS: Readonly<Record<string, MomentKind>> = {
+  outside: { of: "lift", is: outsideStep, lead: 0.25 },
+  toward: { of: "lift", is: towardStep, lead: 0.5 },
+  caught: { of: "lift", is: (lift) => !!lift[33] && lift[40] !== null && lift[40] < -OUTSIDE, lead: 0.25 },
+  fall: { of: "fall", is: (fall) => !fall[1], lead: FALL_LEAD },
 };
 
 /**
@@ -831,7 +851,7 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * (`FEET`), null where the play read none: its landings and stubs, and the stubs of balance's own
  * steps (`ownStubs`: those with an aim, not a gait's cycle's), the swings that began with the capture
  * point past the other sole, across, away from the swinging foot by more than `CROSSED` (`crossed`), its
- * steps of each of `STEP_KINDS` (`outside`, `toward`), the mean distance from its
+ * steps of each kind of `MOMENT_KINDS` (`outside`, `toward`), the mean distance from its
  * step's aim, m, its swings' mean lift at their middle, the sole's lowest corner's (`lift`) and least
  * (`least`) and its middle's (`middle`), cm, the lifts at the middle (`[middle, lowest]`) of the
  * swings each stub touched in (`stubbed`), how many stubs the ground bore through a swing's middle
@@ -857,7 +877,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
   return {
     landings, stubs: stubs.length, ownStubs: stubs.filter(([, , , , , aim]) => aim !== null).length,
     crossed: read.lifts.filter((lift) => lift[35] < -CROSSED).length, aim: r(meanOf(read.aims)),
-    outside: read.lifts.filter(STEP_KINDS.outside!.is).length, toward: read.lifts.filter(STEP_KINDS.toward!.is).length,
+    outside: read.lifts.filter(outsideStep).length, toward: read.lifts.filter(towardStep).length,
     lift: r(meanOf(lowests), 10), least: lowests.length ? Math.min(...lowests) : null, middle: r(meanOf(middles), 10),
     stubbed: stubs.map(([, , , , , , , swing]) => swing),
     dragged: stubs.filter(([, , , , , , , , dragged]) => dragged).length,
@@ -913,7 +933,7 @@ export interface FeetBrief {
 
 /**
  * **The feet readings a drill trial is set beside its baseline's by**, each with which way is
- * better: fewer stubs and falls, fewer steps of each kind that begins one (`STEP_KINDS`), landing
+ * better: fewer stubs and falls, fewer steps of each kind that begins one (`MOMENT_KINDS`), landing
  * nearer the aim, a higher lift, a quicker start, a shorter stop, less twist, less backward. A task
  * may be judged on them (`SkillTask.feet`).
  */

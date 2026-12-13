@@ -210,7 +210,7 @@ export interface Moment {
   readonly gap: number;
   readonly left: boolean;
   readonly time: number;
-  /** The kind of step (`STEP_KINDS`, `src/evaluation/feet.ts`) and its lift's time, s. */
+  /** The kind of moment (`MOMENT_KINDS`, `src/evaluation/feet.ts`) and its row's time, s: a step's lift, a fall's start. */
   readonly kind: string;
   readonly lift: number;
 }

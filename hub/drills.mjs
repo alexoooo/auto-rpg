@@ -15,13 +15,13 @@
  * that fell after the next. So each error is over bouts (a fighter, its foe, the gap and its side),
  * each bout's moments summed (`clustered`), not over moments counted as apart.
  */
-import { STEP_KINDS } from "../src/evaluation/feet.ts";
+import { MOMENT_KINDS } from "../src/evaluation/feet.ts";
 
 /** How often a bout is saved as it plays, s. */
 export const EVERY = 0.25;
 /** How long after a step's lift a fall counts as the end of a run it began, s. */
 export const RUN = 2.5;
-/** How long `moment` is played on, s: from its save, its kind's lead or more before its step (`STEP_KINDS`), past a run that step began. */
+/** How long `moment` is played on, s: from its save, its kind's lead or more before its row (`MOMENT_KINDS`), past a run that row began. */
 export const playedFor = (moment) => moment.lift - moment.time + RUN + 0.5;
 /**
  * The velocity a null's draw gives the kept fighter's body as its moment loads, m/s, across the
@@ -47,15 +47,15 @@ function clustered(moments, values, which) {
 
 /**
  * What each moment of a playing says, by name: whether it fell untouched and at all, its stubs, its
- * own steps landed sooner, and of each of `STEP_KINDS` it read (a playing before a kind was, none of
- * it) its runs to a fall begun and its steps.
+ * own steps landed sooner, and of each kind of `MOMENT_KINDS` it read (a playing before a kind was, none of
+ * it) its runs to a fall begun and its steps, or its falls.
  */
 const valuesOf1 = (played) => ({
   untouched: played.map((p) => p.fell && !p.fell[1] ? 1 : 0),
   fell: played.map((p) => p.fell ? 1 : 0),
   stubs: played.map((p) => p.stubs ?? 0),
   sooner: played.map((p) => p.sooner ?? 0),
-  ...Object.fromEntries(Object.keys(STEP_KINDS).filter((kind) => played.every((p) => p.kinds[kind])).flatMap((kind) => [
+  ...Object.fromEntries(Object.keys(MOMENT_KINDS).filter((kind) => played.every((p) => p.kinds[kind])).flatMap((kind) => [
     [`${kind} runs`, played.map((p) => p.kinds[kind][1])], [`${kind} steps`, played.map((p) => p.kinds[kind][0])],
   ])),
 });
@@ -98,13 +98,15 @@ export function drillsBeside(moments, before, after) {
 }
 
 /**
- * Whether `played`, a playing of `moments`, came to each kept step again, at its time, or fell
- * before it, the fall ending its play (a moment kept as a fall began, the step it was kept before
- * part of it): a replay of them, as kept.
+ * Whether `played`, a playing of `moments`, came to each kept row again, at its time (a step of its
+ * kind lifting, or a fall of its kind beginning), or fell before it, the fall ending its play (a
+ * moment kept as a fall began, the step it was kept before part of it): a replay of them, as kept.
  */
 export const replays = (moments, played) => moments.every((moment, k) => {
-  const at = moment.lift - moment.time;
-  return played[k].steps?.some(([kind, lift]) => kind === moment.kind && Math.abs(lift - at) < 0.011) || played[k].fell && played[k].fell[0] < at;
+  const at = moment.lift - moment.time, { fell, steps } = played[k], kind = MOMENT_KINDS[moment.kind];
+  const came = kind?.of === "fall" ? fell && Math.abs(fell[0] - at) < 0.011 && kind.is(fell)
+    : steps?.some(([name, lift]) => name === moment.kind && Math.abs(lift - at) < 0.011);
+  return came || fell && fell[0] < at;
 });
 
 /**
@@ -123,8 +125,60 @@ export function partedAt(moments, exact, after) {
   });
 }
 
-/** A null's lead before the kept step's lift, s (\`Drilled.nudge\`): its save's for one nudged as it loaded, below 0 for one nudged as the step landed. */
+/** A null's lead before the kept row's time, s (\`Drilled.nudge\`): its save's for one nudged as it loaded, below 0 for one nudged as the step landed. */
 const leadOf = (nudge) => { const at = Array.isArray(nudge) ? nudge[1] : "load"; return at === "load" ? Infinity : at === "landing" ? -Infinity : at === "step" ? 0 : at; };
+
+/** The share of the draws nudged at a lead that still come to a moment's fall for it to have been decided by that lead (`decidedOf`). */
+const KEPT = 0.5;
+/** How far from a kept fall's time a draw's fall may begin and be the same fall, s (`keepsFall`). */
+const SAME = 0.5;
+
+/**
+ * Whether `played`, a playing of `moment`, came to the fall its kept row stands for: for a kind of
+ * fall, its first fall of that kind, begun within `SAME` of the kept fall's time; for a kind of
+ * step, a fall within `RUN` after the kept step's lift (a run it began). A draw that stays up then,
+ * or goes down another way or at another time, did not.
+ */
+function keepsFall(moment, played) {
+  const at = moment.lift - moment.time, kind = MOMENT_KINDS[moment.kind], { fell } = played;
+  if (!fell) return false;
+  return kind?.of === "fall" ? kind.is(fell) && Math.abs(fell[0] - at) <= SAME : fell[0] >= at - 1e-9 && fell[0] - at <= RUN;
+}
+
+/**
+ * **When each of `moments` was decided**, by `nulls` nudged at leads before its kept row (`leadOf`;
+ * one nudged as it loaded, at its save's; the draws of nulls at one lead pooled): the longest lead
+ * at which, and at every shorter lead, at least `KEPT` of the draws still came to the same fall
+ * (`keepsFall`); null where the shortest lead's did not (a fall a nudge there undoes: decided after
+ * it, or not at all). None where the nulls are at fewer than two leads before the row.
+ */
+export function decidedOf(moments, nulls) {
+  const pooled = new Map();
+  for (const n of nulls) { const lead = leadOf(n.nudge); if (lead >= 0) pooled.set(lead, [...pooled.get(lead) ?? [], ...n.draws]); }
+  if (pooled.size < 2) return null;
+  return moments.map((moment, k) => {
+    const leads = [...pooled].map(([lead, draws]) => [lead === Infinity ? moment.lift - moment.time : lead, draws.filter((d) => keepsFall(moment, d[k])).length / draws.length]);
+    leads.sort((a, b) => a[0] - b[0]);
+    let decided = null;
+    for (const [lead, kept] of leads) {
+      if (kept < KEPT) break;
+      decided = round(lead);
+    }
+    return decided;
+  });
+}
+
+/** How many of `moments` were decided by each lead (`decidedOf`; `never`, none), by the kind of row each was kept before, and all; and each moment's. */
+export function decidedRead(moments, nulls) {
+  const decided = decidedOf(moments, nulls);
+  if (!decided) return null;
+  const tally = (which) => {
+    const out = {};
+    for (const k of which) { const at = decided[k] === null ? "never" : String(decided[k]); out[at] = (out[at] ?? 0) + 1; }
+    return out;
+  };
+  return { ...Object.fromEntries(Object.entries(byKind(moments)).map(([kind, group]) => [kind, tally(indicesOf(group))])), moments: decided };
+}
 
 /**
  * **Playing \`after\` of \`moments\` set beside \`nulls\` where it parts from \`exact\`** (\`partedAt\`): each

@@ -4,12 +4,13 @@
  *
  * `{ keep: { fighter, opponents: [{ id, configuration }], starts, kinds, into } }`: the fighter's
  * bouts against each, as `hub/play.mjs` plays them (`gapsOf`), each saved every `EVERY` s as it
- * plays (`Duel.save`). Where one of the fighter's own steps is of one of `kinds` (`STEP_KINDS`,
- * `src/evaluation/feet.ts`, read from its lapses' rows as it ends), the last save at least its
- * kind's lead before that step's lift is kept as a moment, a file of its own in `into`: one save is one
- * moment however many steps of the kinds follow it, kept for the first. Prints `{ moments, bouts }`,
+ * plays (`Duel.save`). Where one of the fighter's own steps, or one of its falls, is of one of
+ * `kinds` (`MOMENT_KINDS`, `src/evaluation/feet.ts`, read from its lapses' rows: a step's as it
+ * ends, a fall's as it begins), the last save at least its kind's lead before the row's time (the
+ * step's lift, the fall's start) is kept as a moment, a file of its own in `into`: one save is one
+ * moment however many rows of the kinds follow it, kept for the first. Prints `{ moments, bouts }`,
  * each moment its `file`, `opponent`, `gap`, `left` (the fighter's side), `time` (its save's, s),
- * `kind` and `lift` (the step's).
+ * `kind` and `lift` (its row's time).
  *
  * `{ play: { fighter, opponents: { <id>: configuration }, from, moments } }`: each of `moments` (as
  * kept) in folder `from`, its bout built again with `fighter` in the kept fighter's place (a
@@ -19,8 +20,8 @@
  * lapses read from there (`readMoment`). Prints `{ played }`, a reading a moment in their order;
  * given `draws`, a set's null (`NUDGE`, `hub/drills.mjs`), each moment played that many times, the
  * kept fighter's body given `nudge` (`[speed, at]`; `NUDGE` as it loads where none is given) m/s
- * across the floor as it loads (`at` "load"), `at` s before the kept step lifts (a number; 0 as it
- * lifts), or as that step lands ("landing"), each draw another way round, and prints `{ draws }`,
+ * across the floor as it loads (`at` "load"), `at` s before its kept row's time (a number; 0 as the
+ * step lifts or the fall begins), or as a kept step lands ("landing"), each draw another way round, and prints `{ draws }`,
  * a playing a draw.
  *
  * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
@@ -37,7 +38,7 @@ import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { isMainThread, parentPort, threadId } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { STEP_KINDS, stepsOf, STUB } from "../src/evaluation/feet.ts";
+import { MOMENT_KINDS, stepsOf, STUB } from "../src/evaluation/feet.ts";
 import { builtBout, gapsOf } from "./bout.mjs";
 import { Vector3 } from "../src/core/math/vector.ts";
 import { centreOfToRef } from "../src/core/bodies/read-motion.ts";
@@ -48,7 +49,7 @@ import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
 /** How long a bout's saves are held as it plays, s: a step's row is read as it ends, its lift up to 2 s before, its moment a kind's lead before that. */
-const HELD = Math.max(...Object.values(STEP_KINDS).map((kind) => kind.lead)) + 2;
+const HELD = Math.max(...Object.values(MOMENT_KINDS).map((kind) => kind.lead)) + 2;
 
 const round = (x) => Math.round(x * 100) / 100;
 
@@ -58,18 +59,17 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
   const side = left ? 0 : 1, moments = [];
   try {
     const lapses = watchLapses(duel), held = [{ time: duel.clock, saved: duel.save() }];
-    let read = 0;
+    const rowsOf = { lift: () => lapses.lifts(side), fall: () => lapses.falls(side) }, read = { lift: 0, fall: 0 };
     while (!duel.verdict) {
       world.step(); lapses.take();
       if (duel.clock - held.at(-1).time >= EVERY - 1e-9) {
         held.push({ time: duel.clock, saved: duel.save() });
         while (held[0].time < duel.clock - HELD - EVERY) held.shift();
       }
-      const rows = lapses.lifts(side);
-      for (; read < rows.length; read++) {
-        const row = rows[read], kind = kinds.find((name) => STEP_KINDS[name].is(row));
-        const save = kind && held.findLast((one) => one.time <= row[0] - STEP_KINDS[kind].lead + 1e-9);
-        if (!save || moments.at(-1)?.time === round(save.time)) continue;
+      for (const [of, rowsNow] of Object.entries(rowsOf)) for (const rows = rowsNow(); read[of] < rows.length; read[of]++) {
+        const row = rows[read[of]], kind = kinds.find((name) => MOMENT_KINDS[name].of === of && MOMENT_KINDS[name].is(row));
+        const save = kind && held.findLast((one) => one.time <= row[0] - MOMENT_KINDS[kind].lead + 1e-9);
+        if (!save || moments.some((one) => one.time === round(save.time))) continue;
         const file = `${o.id.replace(/[^\w.+-]/g, "_")}-${gap}-${left ? "L" : "R"}-${round(save.time)}.moment`, part = join(into, `${file}.${process.pid}-${threadId}.part`);
         writeFileSync(part, gzipSync(serialize(save.saved)));
         renameSync(part, join(into, file));
@@ -83,8 +83,8 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
 /**
  * **What `fighter` does from a moment** (`moment` as kept, its save in `from`, against
  * `opponent`): its bout loaded there and played on `playedFor` it, or to its verdict. Its fall, if it
- * went down (`[time, touched]`, the first); its own steps of each of `STEP_KINDS` and how many of
- * those began a run to a fall (it fell within `RUN` s of the step's lift); how many of its feet's
+ * went down (`[time, touched]`, the first); of each kind of `MOMENT_KINDS`, its own steps and how
+ * many of those began a run to a fall (it fell within `RUN` s of the step's lift), or its falls; how many of its feet's
  * landings were stubs (slid farther than `STUB`); and of its ordinary
  * steps (`stepsOf`), how far the capture point was left from the sole each set down toward the
  * other foot at most and at least, m (`[least, most]`; below 0, outside it), null where it made none;
@@ -99,8 +99,7 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
   const side = moment.left ? 0 : 1;
   try {
     duel.load(deserialize(gunzipSync(readFileSync(join(from, moment.file)))));
-    // A null's nudge, as it loads or as the kept step lifts.
-    // A null's nudge, as it loads, `at` s before its kept step lifts, or as that step lands (its row read).
+    // A null's nudge, as it loads, `at` s before its kept row's time, or as a kept step lands (its row read).
     let at = nudge === null ? Infinity : typeof nudge.at === "number" ? moment.lift - nudge.at - 1e-9 : nudge.at === "load" ? -Infinity : Infinity;
     let pending = nudge !== null;
     const lapses = watchLapses(duel), until = duel.clock + playedFor(moment);
@@ -111,9 +110,13 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
     }
     const own = lapses.read()[side], fall = own.falls[0] ?? null;
     const began = (step) => fall !== null && fall[0] >= step[0] && fall[0] - step[0] <= RUN;
-    const kinds = Object.fromEntries(Object.entries(STEP_KINDS).map(([name, { is }]) => { const steps = own.lifts.filter(is); return [name, [steps.length, steps.filter(began).length]]; }));
+    const kinds = Object.fromEntries(Object.entries(MOMENT_KINDS).map(([name, kind]) => {
+      if (kind.of === "fall") { const falls = own.falls.filter(kind.is).length; return [name, [falls, falls]]; }
+      const steps = own.lifts.filter(kind.is);
+      return [name, [steps.length, steps.filter(began).length]];
+    }));
     const captured = stepsOf(own.lifts);
-    const steps = own.lifts.flatMap((step) => Object.entries(STEP_KINDS).filter(([, { is }]) => is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 52)]));
+    const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 52)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
     const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
     return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };
@@ -140,8 +143,8 @@ if (!isMainThread) {
   const { keep, play } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   const lanes = { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal }) };
   if (keep) {
-    const unknown = keep.kinds.filter((name) => !STEP_KINDS[name]);
-    if (unknown.length) throw new Error(`no kind of step called ${unknown.join(", ")}: ${Object.keys(STEP_KINDS).join(", ")}`);
+    const unknown = keep.kinds.filter((name) => !MOMENT_KINDS[name]);
+    if (unknown.length) throw new Error(`no kind of moment called ${unknown.join(", ")}: ${Object.keys(MOMENT_KINDS).join(", ")}`);
     mkdirSync(keep.into, { recursive: true });
     const jobs = keep.opponents.flatMap((o) => gapsOf(keep.starts).flatMap((gap) => [{ o, gap, left: true }, { o, gap, left: false }])), moments = [];
     await workerJobs(jobs, { ...lanes,

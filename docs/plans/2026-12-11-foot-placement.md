@@ -301,7 +301,7 @@ holds, which is what it cost the run cell.
   reach cut 24 of its 226.
 - **The hub drills a fault from its own moments** (`69eb3c755` and after; `POST /moments`,
   `POST /drills`, `GET /moments`): it plays a fighter's bouts, keeps the save a second before
-  each own step of a named kind (`STEP_KINDS`, `src/evaluation/feet.ts`), and plays each on for
+  each own step of a named kind (`MOMENT_KINDS`, `src/evaluation/feet.ts`), and plays each on for
   4 s on the working tree. The first set is 545 moments of 1,200 bouts (218 of the first kind,
   327 of the second), 224 s a drill; on the code that kept them all 545 bring their step back.
 - **A drill credits a change only from where the change first acts.** Nudged by 1 mm/s, or by

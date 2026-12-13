@@ -97,7 +97,7 @@ const STOOD = 5;
 const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.[1] ?? null;
 
 /**
- * Watch `duel`: `take()` after each step of its world, `lifts(k)` as it plays, `read()` once it is over, each side's
+ * Watch `duel`: `take()` after each step of its world, `lifts(k)` and `falls(k)` as it plays, `read()` once it is over, each side's
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
@@ -211,6 +211,8 @@ export function watchLapses(duel) {
     },
     /** Each of balance's own steps side `k` (of `SIDES`) has ended so far (`FeetReader.liftsSoFar`). */
     lifts: (k) => sides[k].feet.liftsSoFar,
+    /** Each time side `k` has gone down so far, as `read` gives it. */
+    falls: (k) => sides[k].falls,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
       return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, closing, ...feet.read() }));
