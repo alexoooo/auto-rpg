@@ -421,6 +421,15 @@ holds, which is what it cost the run cell.
   path is 0.92 of the way; a walk's step takes 0.93 to 0.96 of its time and lands on its aim.
   That is 0.16 m of the 0.39 m those catches are short of the pendulum's point; the rest is
   reach. The mend is the foot at its place by the time it may land, as a setting feet holds.
+- **On the drill that mend cuts the falls with nothing touching a catch begins, and falls
+  overall hardly move.** A kind for it (`caught`, `8a61032bd`), 253 moments of 1,200 bouts. Its
+  nulls fall in 0.27 of them nudged a second before, 0.54 at 0.5 s, 0.61 at 0.25 s, 0.66 at the
+  lift, against the replay's 0.68: decided within half a second of the catch's lift. The way
+  eased over the time the foot may land in and the aim's pendulum run to that time, beside
+  the null at the lift: falls −0.078 ± 0.036, with nothing touching −0.157 ± 0.037, runs of
+  the kind −0.567 ± 0.083, stubs −0.177 ± 0.082; beside the null at 0.25 s, −0.031 ± 0.035 and
+  −0.111 ± 0.032. Each part alone carries most of it. Falls touched rise by about 0.08 a
+  moment. Not read yet: `parted`, and his bouts.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
