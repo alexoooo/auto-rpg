@@ -453,10 +453,13 @@ holds, which is what it cost the run cell.
   catch 14% against 2.0% (the falling run's own, or an earlier one's); a kick being gone to
   20% against 9.4%, a walk asked changing 59% against 41%, a turn 47% against 31%, a strike
   of his own begun 19% against 30%. The other way, no pick, strike, turn or ask has more than
-  0.34% of its times in a bracket that holds 0.12% of his time up. By the settled time 58 of
-  105 were already more than 0.1 m under his standing height. Not read yet: whether a touch
-  came in or before the bracket (a touch counts for a fall only within 1 s of the ground),
-  and what that sinking is: the feet apart, the centre gone from over them, or the knees.
+  0.34% of its times in a bracket that holds 0.12% of his time up. Standing low is not it
+  either: 0.1 m under his standing height is how he stands (39,654 such spells in those bouts,
+  66 a minute, the middle one 0.113 m deep; of 36,185 no deeper than 0.3 m none ends in a
+  fall, of 216 past 0.4 m 93% do, which is the topple). The 18 with no run went down with
+  the walk stepping on, 4 with no step in their last 1.7 to 2.5 s, balance lifting no catch.
+  Not read yet: whether a touch came in or before the bracket (a touch counts for a fall
+  only within 1 s of the ground), and why no catch was lifted in those 18.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
