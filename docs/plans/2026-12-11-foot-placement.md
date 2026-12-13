@@ -535,8 +535,12 @@ holds, which is what it cost the run cell.
   0.2 s after a stop asked at 0.4 m/s, and the step then under way goes on to where it was
   planned at the old pace: he carries 0.36 to 0.42 m/s through it, settles, and drifts half
   a second. The twist is in those steps, not in where the last foot lands (it grows with
-  pace back and to the side, 18 to 31°). The mend it names, the one attempt: the step under
-  way as a stop is asked aims at a standstill.
+  pace back and to the side, 18 to 31°). The mend it names, the one attempt, is not kept:
+  the step under way as a stop is asked aimed at a standstill, beside the stop at `follow`
+  alone on `paces`, landings +0.071 ± 0.055, those after the plan stood +0.365 ± 0.072,
+  0.067 m shorter, falls and own stubs within error.
+- **The stop lands as it was** (`2406ba999`, a stop at `follow`; the owner, 2026-12-13): on
+  `paces` 4.36 landings and 2 down, on the swerve 3.73 landings, twist 14.5°, 3 down.
 - **`ahead` is forward only** (`e8ddcc23e`): thrown into a walk back at 1 m/s at the
   stride's rate he fell in 4 of `paces`' 8 trials, eased into it at `follow` in none (5 down
   to 1 on the cell); the walk back then plays its whole 14 s and stubs about 2 more a trial.
@@ -615,7 +619,7 @@ against its target.
    twist and slow-pace starts at their measured values if today's one attempt does not reach
    the targets, and record the backward and sideways stubbing as a known fault?": "yes, go
    ahead"): the stop gets one attempt, and it, its twist and the start then land at what they
-   measure (3.4 landings and 13 to 14° on `paces` now; a start from a stand 0.04 to 0.06 s
+   measure (4.4 landings and 13 to 14° on `paces`, the attempt made and not kept; a start from a stand 0.04 to 0.06 s
    slower than the old balance at 0.4 m/s, the floor's cost); the eight step rules made one
    is not this plan's; the stubs of his walks back and to the side go in the approaches.
 4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
