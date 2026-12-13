@@ -399,6 +399,15 @@ holds, which is what it cost the run cell.
   catches, which the first kind did not count. The far foot, whose turn it is, cannot reach
   under him. A mend at that lift would be `lead` again, which lost in bouts; the mend is the
   landing before. For a walk's step landing sooner acts; for a catch nothing does yet.
+- **Most of his falls with nothing touching begin at a catch that lands outside.** Of 2,734
+  catches in those 666 bouts (4.11 a bout), 116 leave the capture point 0.05 m or more outside
+  their sole, 0.174 a bout; 75 begin a run to a fall, 61 with nothing touching, 0.092 a bout
+  beside 0.084 such falls and four times the walk's 0.021. By how far outside: 34% of those at
+  0.05 to 0.1 m, 69% at 0.1 to 0.2 m, 92% beyond. The catches that run to a fall are aimed
+  0.39 m short of the pendulum's point, 0.86 m long, begun with the capture point 0.50 m
+  across from the bearer. And every catch, falling or not, lands 0.13 m short of its own aim,
+  where a walk's step lands on it. Not read yet: whether that is the aim running ahead of the
+  foot or the swing falling short, and whether reach cuts a catch's aim.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
