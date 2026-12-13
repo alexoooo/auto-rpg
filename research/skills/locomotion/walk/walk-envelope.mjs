@@ -17,7 +17,8 @@
  *     [--physique '{"speed":1.25}']
  *
  * `--legs` names the walk measured: the balance's own (`balance`, the default), or the walk and run
- * free to run; `--write` writes its asset (`ASSET_OF`), `--add` adds this run's bodies to it, `--out`
+ * free to run; `--write` writes its asset (`ASSET_OF`), `--add` adds this run's bodies to it, `--trials`
+ * keeps every trial it played, each its job and its result, where it can be read afterwards, `--out`
  * that file in place of it. `--models` and `--holds` screen a few bodies or things held first.
  * `--walks` measures the walks alone, with no turns. `--gusts rate:strength:seeds` walks each walk
  * calm and again in the lab's gusts (`startWind`) on each seed, and a speed holds only if every one
@@ -78,7 +79,7 @@ const TURNINGS = ["along", "onto"];
 
 const { values } = parseArgs({ options: { write: { type: "boolean", default: false }, add: { type: "boolean", default: false }, workers: { type: "string" }, legs: { type: "string" },
   out: { type: "string" }, physique: { type: "string" }, walks: { type: "boolean", default: false }, gusts: { type: "string" },
-  models: { type: "string" }, holds: { type: "string" }, balance: { type: "string" } } });
+  models: { type: "string" }, holds: { type: "string" }, balance: { type: "string" }, trials: { type: "string" } } });
 /** The balance variation measured, and the tuning each trial's balance is given for it. */
 const variation = values.balance ?? "balance";
 if (!Object.hasOwn(BALANCE_VARIATIONS, variation)) throw new Error(`no balance variation ${variation}`);
@@ -256,6 +257,7 @@ if (values.add) {
 console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts.reused} kept, ${counts.skipped} not begun, in ${((Date.now() - started) / 1000).toFixed(0)} s`);
 // Two-space JSON with each list of numbers on one line.
 const text = `${JSON.stringify(envelope, null, 2).replace(/\[[-\d.,\s(null)]*\]/g, (list) => list.replace(/\s+/g, "").replaceAll(",", ", "))}\n`;
+if (values.trials) await writeFile(values.trials, `${JSON.stringify([...kept].map(([key, result]) => [JSON.parse(key), result]))}\n`);
 if (values.out) await writeFile(values.out, text);
 else if (values.write || values.add) await writeFile(asset, text);
 else console.log(text);

@@ -38,7 +38,7 @@ const GAITS = {
 };
 
 const { values } = parseArgs({ options: { models: { type: "string" }, holds: { type: "string" }, gaits: { type: "string" }, workers: { type: "string" },
-  write: { type: "boolean", default: false }, out: { type: "string" }, balance: { type: "string" } } });
+  write: { type: "boolean", default: false }, out: { type: "string" }, balance: { type: "string" }, trials: { type: "string" } } });
 /** The balance variation measured, and the tuning each trial's balance is given for it. */
 const variation = values.balance ?? "balance";
 if (!Object.hasOwn(BALANCE_VARIATIONS, variation)) throw new Error(`no balance variation ${variation}`);
@@ -53,7 +53,14 @@ let played = 0, asked = 0;
 const started = Date.now();
 const pool = workerJobPool({ lanes, create: (signal) => simulationWorker(new URL("./walk-worker.mjs", import.meta.url), { signal }),
   message: (job) => ({ ...job, id: 0 }), result: ({ result }) => { played++; return result; } });
-const play = async (job) => { asked++; return (await pool.run([job]))[0]; };
+/** Every trial played, its job and its result, kept where `--trials` asks. */
+const trials = [];
+const play = async (job) => {
+  asked++;
+  const result = (await pool.run([job]))[0];
+  trials.push([job, result]);
+  return result;
+};
 const progress = setInterval(() => console.error(`${((Date.now() - started) / 1000).toFixed(0)} s: ${played} played, ${asked - played} to play`), 20_000);
 
 /**
@@ -83,6 +90,7 @@ try {
   await pool.close();
 }
 
+if (values.trials) await writeFile(values.trials, `${JSON.stringify(trials)}\n`);
 const today = new Date().toISOString().slice(0, 10);
 const asset = new URL("../../../../assets/skills/locomotion/stops.json", import.meta.url);
 const kept = values.write ? JSON.parse(await readFile(asset, "utf8").catch(() => "{}")) : {};
