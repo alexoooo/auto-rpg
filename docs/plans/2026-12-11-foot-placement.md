@@ -42,8 +42,12 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
 
 1. **Quick-start's lean**, a Walk setting the warrior alone holds: it becomes how every walk
    starts if the drills read it no worse for the rogue's and the skeleton's walks, and goes if
-   not; either way the setting goes. The skeleton's is being read
-   (`skeleton-walk-square-mxmbcv9d`). The rogue's task the hub will not open until a fighter of
+   not; either way the setting goes. The skeleton's is read and is no worse
+   (`skeleton-walk-square-mxmbcv9d`, its walk cell's 32 trials beside its baseline on
+   `860bca4df`, every walk leaning): 32 passed and none down against 30 and 2; a start
+   1.267 to 1.072 s (−0.194 ± 0.103) in 0.62 ± 0.30 fewer steps; the first lift 0.054 ±
+   0.017 s later, the lean waiting on the weight; stubs, a stop and its twist within their
+   errors. The rogue's task the hub will not open until a fighter of
    hers is on the frontier, which is the frontier's own work after this plan: her reading is taken
    then, and until it is the warrior holds `walk/quick-start` as he does.
 2. **Who holds `balance/feet`** is the owner's word, as the old balance's going is. No character
