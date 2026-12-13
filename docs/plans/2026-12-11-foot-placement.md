@@ -439,13 +439,24 @@ holds, which is what it cost the run cell.
   `fall` kept 3 s before each, and for each the lead its nulls still keep it from
   (`04dda44da`).
 - **His falls with nothing touching are settled a second or more before he is down.** 106 of
-  them kept from 1,200 bouts. A nudge of 1 mm/s keeps the same fall (one with nothing
-  touching within 0.5 s of its time) in 0.18 of its draws 3 s before, 0.39 at 2 s, 0.59 at
-  1.5 s, 0.85 at 1 s, 0.94 at 0.75 s, 0.98 at 0.5 s. By moment, the longest lead from which
-  half its draws still fall: 3 at 3 s, 9 at 2 s, 26 at 1.5 s, 27 at 1 s, 20 at 0.75 s, 6 at
-  0.5 s, 7 at 0.25 s; 8 did not replay. So 73 of 98 are settled between 2 s and 0.75 s
-  before, earlier than the steps mended so far. Not read yet: what he is doing in each
-  fall's bracket, and where the first catch and the topple's start lie against it.
+  them kept 3 s before each from 1,200 bouts (`04dda44da`, `4cdaeb72a`); a fall is recorded as
+  a segment but his feet and hands meets the ground. Nudged by 1 mm/s the play falls 0.13 as
+  often as the replay 3 s before, 0.35 at 2 s, 0.60 at 1.5 s, 0.84 at 1 s, 0.94 at 0.75 s.
+  By fall, the longest lead from which half its draws still come to the same fall: 4 at 3 s,
+  10 at 2 s, 26 at 1.5 s, 30 at 1 s, 21 at 0.75 s, 6 at 0.5 s, 8 at 0.25 s.
+- **A fall is settled before balance lifts its first catch, and nothing his Mind picks stands
+  out before it.** Medians before the recorded fall: he last stood within 0.1 m of his
+  standing height 1.11 s before, last within 20° of upright 0.60 s, the first step of the run
+  of catches lifted 0.56 s, the last ordinary step landed 0.53 s. Of the 87 falls with such a
+  run 59 were settled before its first step lifted; 18 had no run. In the bracket where each
+  was settled, against calm windows of the same bouts: a recovery step 42% against 3.4%, a
+  catch 14% against 2.0% (the falling run's own, or an earlier one's); a kick being gone to
+  20% against 9.4%, a walk asked changing 59% against 41%, a turn 47% against 31%, a strike
+  of his own begun 19% against 30%. The other way, no pick, strike, turn or ask has more than
+  0.34% of its times in a bracket that holds 0.12% of his time up. By the settled time 58 of
+  105 were already more than 0.1 m under his standing height. Not read yet: whether a touch
+  came in or before the bracket (a touch counts for a fall only within 1 s of the ground),
+  and what that sinking is: the feet apart, the centre gone from over them, or the knees.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
