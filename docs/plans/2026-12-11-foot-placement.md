@@ -578,10 +578,7 @@ against its target.
    'no worse than the current reading by more than twice the error'" and "Shall I reword the
    two zero bars that way in the plan?": "Go ahead").
 3. **He follows a walk whose ask jumps** (the step piece). Its drill is the man's `balance` cell,
-   its first reading what the falls there are, and its mend the one the reading names. The form
-   it is to take is one step rule: the eight become one, step where the body must land to go on
-   at the speed asked, or to stop (the capture point), so starting, walking, stopping and catching
-   a shove are one rule with different targets. Each change kept is read on that cell for falls,
+   its first reading what the falls there are, and its mend the one the reading names. Each change kept is read on that cell for falls,
    on the run cell for balance's own stubs, then in his bouts. Target: no more trials down in
    the `balance` cell's 128 than the 3 it reads now by more than twice the error (50 on the
    old balance, 4 with following) with the pace he holds along
@@ -593,6 +590,13 @@ against its target.
    by more than twice the error). Quick-start's lean, a Walk setting the warrior
    alone holds, becomes how every walk starts if the drills read it no worse for the rogue's and
    the skeleton's walks, and goes if not; either way the setting goes.
+   What lands, by the owner's word (2026-12-13, to "take the one-rule rewrite out, land stops,
+   twist and slow-pace starts at their measured values if today's one attempt does not reach
+   the targets, and record the backward and sideways stubbing as a known fault?": "yes, go
+   ahead"): the stop gets one attempt, and it, its twist and the start then land at what they
+   measure (3.4 landings and 13 to 14° on `paces` now; a start from a stand 0.04 to 0.06 s
+   slower than the old balance at 0.4 m/s, the floor's cost); the eight step rules made one
+   is not this plan's; the stubs of his walks back and to the side go in the approaches.
 4. **A look, then his bouts.** Before them the hub measures the new variation's walk envelope and
    stops, which the Mind prices travel by. The bouts are step 1's baseline played again with
    `balance/feet` in the old balance's place, rating nothing. Target: fewer stubs a bout than the
@@ -607,7 +611,8 @@ Done when steps 2 and 3 meet their targets in the warrior's drills and step 4 it
 bouts. The old balance goes on the owner's word.
 
 Not in this plan: the frontier's fighters made again on today's code, its own work after this
-plan (the owner, 2026-12-12); the walk's crouch, its pace and its ankle, which are
+plan (the owner, 2026-12-12); balance's eight step rules made one, a cleanup after it that is
+to change nothing (the owner, 2026-12-13); the walk's crouch, its pace and its ankle, which are
 [the push-off's](2026-12-11-push-off.md); the run, which is
 [the locomotion skills'](2026-12-11-locomotion-skills.md); a strike that steps into its punch and
 bracing, each its own after them. The last look's other faults (a shuffle with the feet together,
