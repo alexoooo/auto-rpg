@@ -45,13 +45,19 @@ function clustered(moments, values, which) {
   return [round(mean), g < 2 ? null : round(Math.sqrt(spread * g / (g - 1)) / n)];
 }
 
-/** What each moment of a playing says, by name: whether it fell untouched and at all, its stubs, its own steps landed sooner, and of each of `STEP_KINDS` its runs to a fall begun and its steps. */
+/**
+ * What each moment of a playing says, by name: whether it fell untouched and at all, its stubs, its
+ * own steps landed sooner, and of each of `STEP_KINDS` it read (a playing before a kind was, none of
+ * it) its runs to a fall begun and its steps.
+ */
 const valuesOf1 = (played) => ({
   untouched: played.map((p) => p.fell && !p.fell[1] ? 1 : 0),
   fell: played.map((p) => p.fell ? 1 : 0),
   stubs: played.map((p) => p.stubs ?? 0),
   sooner: played.map((p) => p.sooner ?? 0),
-  ...Object.fromEntries(Object.keys(STEP_KINDS).flatMap((kind) => [[`${kind} runs`, played.map((p) => p.kinds[kind][1])], [`${kind} steps`, played.map((p) => p.kinds[kind][0])]])),
+  ...Object.fromEntries(Object.keys(STEP_KINDS).filter((kind) => played.every((p) => p.kinds[kind])).flatMap((kind) => [
+    [`${kind} runs`, played.map((p) => p.kinds[kind][1])], [`${kind} steps`, played.map((p) => p.kinds[kind][0])],
+  ])),
 });
 
 /** What each moment of `playings` (one or more, a null's draws) says, by name: the mean of their values (`valuesOf1`). */
@@ -80,11 +86,11 @@ export function drillRead(moments, playings) {
 /**
  * **Playings `after` of `moments` set beside playings `before`** (each one, or a null's draws), moment
  * by moment: by the kind of step each was kept before, and all, the mean change a moment of each
- * value (`valuesOf`) and its error over bouts (`clustered`): `{ <kind>: { moments, <value>: [moved, se] } }`.
+ * value both read (`valuesOf`) and its error over bouts (`clustered`): `{ <kind>: { moments, <value>: [moved, se] } }`.
  */
 export function drillsBeside(moments, before, after) {
   const was = valuesOf(before), now = valuesOf(after);
-  const moved = Object.fromEntries(Object.keys(was).map((name) => [name, now[name].map((v, k) => v - was[name][k])]));
+  const moved = Object.fromEntries(Object.keys(was).filter((name) => name in now).map((name) => [name, now[name].map((v, k) => v - was[name][k])]));
   return Object.fromEntries(Object.entries(byKind(moments)).map(([kind, group]) => {
     const which = indicesOf(group);
     return [kind, { moments: which.length, ...Object.fromEntries(Object.entries(moved).map(([name, v]) => [name, clustered(moments, v, which)])) }];
