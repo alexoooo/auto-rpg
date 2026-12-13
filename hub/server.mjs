@@ -102,7 +102,7 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { boutSearch, COMPUTE_METHOD } from "../src/app/hub/facts.ts";
@@ -155,6 +155,8 @@ function commit(message, paths = []) {
   if (!paths.length) return;
   try {
     execFileSync("git", ["add", "-f", ...paths], { cwd: ROOT });
+    // A look measured again whose files say what they said changes nothing: nothing to commit, and nothing failed.
+    if (spawnSync("git", ["diff", "--cached", "--quiet", "--", ...paths], { cwd: ROOT }).status === 0) return;
     execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", ...paths], { cwd: ROOT });
   } catch (error) { console.error(`${paths.join(", ")} written but not committed: ${error.message}`); }
 }

@@ -245,8 +245,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /** Probe task `id` as asked on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`). */
-  const probeQueued = (id, by, to, design, tree, trace) => queueJob(id, "probe", (task) => probe(task, by, to, design, tree, trace),
-    { asked: JSON.stringify([by, to, design, tree, trace]), kept: { by, to, design, tree: tree === null ? null : relative(root, tree).replaceAll("\\", "/"), trace } });
+  const probeQueued = (id, by, to, design, tree, trace, cell) => queueJob(id, "probe", (task) => probe(task, by, to, design, tree, trace, cell),
+    { asked: JSON.stringify([by, to, design, tree, trace, cell]), kept: { by, to, design, tree: tree === null ? null : relative(root, tree).replaceAll("\\", "/"), trace, cell } });
 
   /**
    * **A verdict written as `look`'s `verdict.md`** (`LOOKS_LINE`): its title, whether it looks like the motion, what its frames show, and who said
@@ -571,24 +571,28 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * baseline's fights are played by themselves on the tree besides (`momentsAt`), committed or
    * not: what its fights say of a change to what the skill does, of the forks it ran in alone, in
    * minutes; with a `design`, each moment under one of its points, many settings read from the one
-   * playing. Either reads no fights.
+   * playing. Either reads no fights. Probed on another cell of the table (`named`), to its cell
+   * alone, its trials are kept as that cell's (`keyOf`) and set beside its baseline's code's on
+   * that cell where one was probed: what a change does on a drill the task is not judged on, the
+   * run cell's stubs of a change judged on the swerves.
    */
-  async function probe(id, by, to = null, design = null, tree = null, trace = null) {
+  async function probe(id, by, to = null, design = null, tree = null, trace = null, named = null) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
-    const at = tree ? repository(tree, [LOOK, ...FIGHTS]) : repo, { body, variation, cell } = s.task, code = at.worktreeKey(), files = at.changed(), seconds = clock();
+    const at = tree ? repository(tree, [LOOK, ...FIGHTS]) : repo, { body, variation } = s.task, cell = named ?? s.task.cell, code = at.worktreeKey(), files = at.changed(), seconds = clock();
+    const keyOf = (one) => named ? `${named}-${one}` : one, before = named ? s.baseline && { code: keyOf(s.baseline.code) } : s.baseline;
     const short = to === CELL || to === FIRST_RUNS;
     await asHub(id, async () => {
       // A trace is played, never a look that stands: its trials traced tick by tick, kept beside the probe's look (`trace.json`).
-      const traceFile = trace ? join(root, ".tmp", "hub", id, `trace-${Date.now()}.json`) : null;
+      const traceFile = trace ? join(root, ".tmp", "hub", id, `trace-${Date.now()}.json`) : null, dir = probeDir(id, keyOf(code));
       if (traceFile) { mkdirSync(dirname(traceFile), { recursive: true }); writeFileSync(traceFile, JSON.stringify(trace)); }
       // A skill below its tune's gate is looked at alone, its learned actor not played: one trained on an authored motion since changed tells nothing of the change, and played it doubled each probe of the run's (the owner, 2026-12-10: "stop wasting time on running something that can't help us").
-      const stands = s.baseline?.code === code && !trace ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, { into: probeDir(id, code), tree: tree ?? root, trace: traceFile, withActor: !unreadyToTune(s), beside: s.task.with ?? [] });
+      const stands = s.baseline?.code === code && !trace && !named ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, { into: dir, tree: tree ?? root, trace: traceFile, withActor: !unreadyToTune(s), beside: s.task.with ?? [] });
       const fought = looked.failed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
-      const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null), footing = failed ? [] : feetSaid(id, code, s.baseline);
-      record({ type: "probed", at: now(), by, task: id, code, ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${probeDir(id, code)}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${probeDir(id, code)}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) });
-      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + byFeet(footing, s.task) + inMoments(played)}`);
+      const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, keyOf(code), looked, before, named ? null : fightsOn(s)?.game ?? null), footing = failed ? [] : feetSaid(id, keyOf(code), before);
+      record({ type: "probed", at: now(), by, task: id, code, ...(named ? { cell: named } : {}), ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${dir}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${dir}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) });
+      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${named ? ` on its ${named} cell` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + byFeet(footing, s.task) + inMoments(played)}`);
     });
   }
 
@@ -929,7 +933,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      * someone works the task (it is read by itself, `get`, or taken). The jobs it queued.
      */
     resume: () => {
-      for (const { id, by, to, design, tree, trace } of probesAsked.all()) probeQueued(id, by, to, design, tree === null ? null : resolve(root, tree), trace);
+      for (const { id, by, to, design, tree, trace, cell } of probesAsked.all()) probeQueued(id, by, to, design, tree === null ? null : resolve(root, tree), trace, cell ?? null);
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
@@ -1112,7 +1116,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of its curriculum where given (`LEVELS`), else its look and its fights. */
-    probe(id, { by, to, design, tree, trace }) {
+    probe(id, { by, to, design, tree, trace, cell }) {
       // A worker's own tree probed to its cell, by one who has worked on the skill, runs beside the hub's own work on it (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`). The run's worker was refused each probe for the hour its measure held the task.
       // And while its measure waits its turn, held by none: the run's worker was refused "take it first" at its step "measure", and a measure may not be taken.
       const s = stateOf(id), holder = s ? holders.get(id) : undefined;
@@ -1135,8 +1139,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
       if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 4) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
         return refuse(400, `trace: probed to "${CELL}", { trials: [up to 4 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
+      // Another cell of the table's, to its cell alone (`probe`'s `named`): a cell no look knows fails as the look does.
+      if (cell !== undefined && (typeof cell !== "string" || !/^[a-z][a-z0-9-]*$/.test(cell) || cell === s.task.cell || to !== CELL))
+        return refuse(400, `cell: another cell of the table's than its own ("${s.task.cell}"), probed to "${CELL}"`);
       if (!beside) holders.delete(id);
-      probeQueued(id, by, to ?? null, design ?? null, inTree, trace ?? null);
+      probeQueued(id, by, to ?? null, design ?? null, inTree, trace ?? null, cell ?? null);
       return answer(200, shown(stateOf(id)));
     },
 

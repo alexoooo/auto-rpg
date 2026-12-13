@@ -55,9 +55,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0, withActors = [], besides = [];
+    let looks = 0, withActors = [], besides = [], cells = [];
     const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, beside = [] } = {}) => {
-      looks++; withActors.push(withActor); besides.push(beside);
+      looks++; withActors.push(withActor); besides.push(beside); cells.push(cell);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
@@ -244,6 +244,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     assert.deepEqual([facts.at(-1).to, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill], ["its cell", false, 0, [moved]],
       "probed to its cell, its fights are not read; its trials are set beside its baseline's as any probe's");
+    // A change judged on one drill moves another: the man's start, judged on the swerves, stubs on the run cell if anywhere (2026-12-13), which its task could not read.
+    ok(hub.take(id, agent));
+    assert.match(hub.probe(id, { by: agent, to: "its cell", cell: "kick" }).body.error, /cell: another cell of the table's than its own \("kick"\), probed to "its cell"/,
+      "a probe on a named cell is of another cell than its own, to its cell alone");
+    ok(hub.probe(id, { by: agent, to: "its cell", cell: "run" }));
+    await settled();
+    assert.deepEqual([cells.at(-1), facts.at(-1).cell, "drill" in facts.at(-1)], ["run", "run", false],
+      "probed on another cell, it is that cell's look, set beside nothing where its baseline's code was not probed there");
     // A reading in fights is of committed code and most of an hour, so every try at the head punch was committed to be read (2026-12-07): probed to its first runs in fights, the moments of its baseline's fights are played by themselves on the tree as it stands.
     ok(hub.take(id, agent));
     ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
@@ -463,7 +471,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same",
-      "probed agent", "probed agent", "probed agent", "probed agent", "probed agent",
+      "probed agent", "probed agent", "probed agent", "probed agent", "probed agent", "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
