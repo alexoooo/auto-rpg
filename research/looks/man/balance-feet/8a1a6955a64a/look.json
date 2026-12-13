@@ -102,6 +102,11 @@
    "se": 0.067,
    "n": 111
   },
+  "stopSettled": {
+   "mean": 0.207,
+   "se": 0.045,
+   "n": 111
+  },
   "stopDistance": {
    "mean": 0.388,
    "se": 0.008,
@@ -317,6 +322,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.31,
+       4,
+       0,
+       23.57,
+       "foot.left",
+       -0.05,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.54,
      "unstood": 0,
      "twist": 23.57,
@@ -344,6 +361,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.42,
+       3,
+       0,
+       7.29,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 7.29,
@@ -371,6 +400,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       8.34,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 8.34,
@@ -398,6 +439,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.29,
+       5,
+       1,
+       17.84,
+       "foot.right",
+       -0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.29,
      "unstood": 0,
      "twist": 17.84,
@@ -425,6 +478,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.55,
+       3,
+       0,
+       8.92,
+       "foot.left",
+       -0.01,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 8.92,
@@ -452,6 +517,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.38,
+       3,
+       0,
+       5.32,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 5.32,
@@ -479,6 +556,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.25,
+       5,
+       1,
+       43.89,
+       "foot.left",
+       -0.04,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.48,
      "unstood": 0,
      "twist": 43.89,
@@ -506,6 +595,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       9.6,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 9.6,
@@ -533,6 +634,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -560,6 +663,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.41,
+       3,
+       0,
+       7.1,
+       "foot.right",
+       -0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 7.1,
@@ -587,6 +702,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.4,
+       5,
+       0,
+       16.63,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.48,
      "unstood": 0,
      "twist": 16.63,
@@ -614,6 +741,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.34,
+       5,
+       1,
+       41.15,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 41.15,
@@ -648,6 +787,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -675,6 +816,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       7.87,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 7.87,
@@ -702,6 +855,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.34,
+       4,
+       0,
+       25.41,
+       "foot.right",
+       -0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.5,
      "unstood": 0,
      "twist": 25.41,
@@ -729,6 +894,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -756,6 +923,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.46,
+       3,
+       0,
+       8.53,
+       "foot.left",
+       -0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 8.53,
@@ -783,6 +962,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.37,
+       3,
+       0,
+       4.83,
+       "foot.left",
+       -0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 4.83,
@@ -817,6 +1008,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.3,
+       3,
+       0,
+       21.01,
+       "foot.right",
+       0.31,
+       0.39
+      ]
+     ],
      "stopDistance": 0.27,
      "unstood": 0,
      "twist": 21.01,
@@ -844,6 +1047,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       6.95,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 6.95,
@@ -871,6 +1086,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.61,
+       5,
+       1,
+       10.17,
+       "foot.left",
+       -0.05,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.47,
      "unstood": 0,
      "twist": 10.17,
@@ -898,6 +1125,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.46,
+       4,
+       0,
+       15.94,
+       "foot.left",
+       -0.01,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.45,
      "unstood": 0,
      "twist": 15.94,
@@ -925,6 +1164,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       8.01,
+       "foot.left",
+       -0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 8.01,
@@ -952,6 +1203,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.44,
+       3,
+       0,
+       4.95,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 4.95,
@@ -979,6 +1242,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.47,
+       3,
+       0,
+       7.54,
+       "foot.right",
+       0.01,
+       0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 7.54,
@@ -1006,6 +1281,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -1033,6 +1310,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       3,
+       0,
+       12.93,
+       "foot.left",
+       -0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 12.93,
@@ -1060,6 +1349,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       7.89,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 7.89,
@@ -1087,6 +1388,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.44,
+       3,
+       0,
+       7.31,
+       "foot.left",
+       0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 7.31,
@@ -1114,6 +1427,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 6,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.3,
+       6,
+       0,
+       35.61,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.58,
      "unstood": 0,
      "twist": 35.61,
@@ -1141,6 +1466,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       8.76,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 8.76,
@@ -1168,6 +1505,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       7.6,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 7.6,
@@ -1202,6 +1551,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       3,
+       0,
+       6.39,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 6.39,
@@ -1229,6 +1590,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.42,
+       5,
+       0,
+       19.18,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.55,
      "unstood": 0,
      "twist": 19.18,
@@ -1256,6 +1629,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       3,
+       0,
+       4.54,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 4.54,
@@ -1283,6 +1668,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       9.84,
+       "foot.right",
+       -0.01,
+       0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 9.84,
@@ -1310,6 +1707,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       3,
+       0,
+       7.03,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 7.03,
@@ -1337,6 +1746,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.44,
+       3,
+       0,
+       4.5,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 4.5,
@@ -1364,6 +1785,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.34,
+       3,
+       0,
+       5.33,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 5.33,
@@ -1391,6 +1824,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.39,
+       3,
+       0,
+       5.33,
+       "foot.left",
+       0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 5.33,
@@ -1425,6 +1870,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.47,
+       3,
+       0,
+       7.88,
+       "foot.left",
+       0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 7.88,
@@ -1452,6 +1909,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.32,
+       5,
+       0,
+       31.03,
+       "foot.right",
+       -0.04,
+       0.39
+      ]
+     ],
      "stopDistance": 0.49,
      "unstood": 0,
      "twist": 31.03,
@@ -1479,6 +1948,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.37,
+       3,
+       1,
+       28.03,
+       "foot.left",
+       0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 28.03,
@@ -1506,6 +1987,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.4,
+       3,
+       0,
+       6.34,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 6.34,
@@ -1540,6 +2033,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       8.59,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 8.59,
@@ -1567,6 +2072,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -1594,6 +2101,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.35,
+       3,
+       0,
+       6.8,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 6.8,
@@ -1621,6 +2140,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.41,
+       4,
+       0,
+       13.09,
+       "foot.left",
+       0.01,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.42,
      "unstood": 0,
      "twist": 13.09,
@@ -1648,6 +2179,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       8.48,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 8.48,
@@ -1675,6 +2218,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       3,
+       0,
+       10.3,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.39,
      "unstood": 0,
      "twist": 10.3,
@@ -1702,6 +2257,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       8.8,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 8.8,
@@ -1736,6 +2303,18 @@
       ]
      ],
      "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.6,
+       4,
+       1,
+       19.4,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.71,
      "unstood": 0,
      "twist": 19.4,
@@ -1763,6 +2342,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.51,
+       3,
+       0,
+       9.02,
+       "foot.left",
+       0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 9.02,
@@ -1797,6 +2388,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.4,
+       3,
+       0,
+       6.05,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 6.05,
@@ -1824,6 +2427,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       3,
+       0,
+       4.97,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 4.97,
@@ -1858,6 +2473,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.4,
+       3,
+       0,
+       10.78,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.42,
      "unstood": 0,
      "twist": 10.78,
@@ -1885,6 +2512,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.44,
+       3,
+       0,
+       6.79,
+       "foot.left",
+       0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.37,
      "unstood": 0,
      "twist": 6.79,
@@ -1912,6 +2551,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.38,
+       3,
+       0,
+       5.9,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 5.9,
@@ -1939,6 +2590,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.44,
+       3,
+       0,
+       7.45,
+       "foot.left",
+       0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 7.45,
@@ -1979,6 +2642,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.41,
+       3,
+       0,
+       3.5,
+       "foot.right",
+       -0.03,
+       0.4
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 3.5,
@@ -2006,6 +2681,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.37,
+       3,
+       0,
+       4.64,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 4.64,
@@ -2033,6 +2720,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.49,
+       3,
+       0,
+       8.29,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.37,
      "unstood": 0,
      "twist": 8.29,
@@ -2060,6 +2759,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       3,
+       0,
+       6.24,
+       "foot.left",
+       0.02,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 6.24,
@@ -2101,6 +2812,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -2146,6 +2859,18 @@
       ]
      ],
      "stopSteps": 2,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.5,
+       2,
+       0,
+       11.71,
+       "foot.left",
+       0.28,
+       -0.43
+      ]
+     ],
      "stopDistance": 0.32,
      "unstood": 0,
      "twist": 11.71,
@@ -2180,6 +2905,18 @@
       ]
      ],
      "stopSteps": 2,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.77,
+       2,
+       0,
+       11.3,
+       "foot.right",
+       0.21,
+       0.41
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 11.3,
@@ -2207,6 +2944,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.57,
+       3,
+       0,
+       14.74,
+       "foot.left",
+       0.02,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.46,
      "unstood": 0,
      "twist": 14.74,
@@ -2234,6 +2983,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.4,
+       4,
+       1,
+       19.98,
+       "foot.right",
+       -0.31,
+       0.58
+      ]
+     ],
      "stopDistance": 0.27,
      "unstood": 0,
      "twist": 19.98,
@@ -2261,6 +3022,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -2288,6 +3051,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       3,
+       0,
+       7.28,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 7.28,
@@ -2322,6 +3097,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.38,
+       3,
+       0,
+       8.34,
+       "foot.right",
+       0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 8.34,
@@ -2349,6 +3136,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.47,
+       3,
+       0,
+       9.66,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 9.66,
@@ -2383,6 +3182,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.41,
+       3,
+       1,
+       8.34,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 8.34,
@@ -2410,6 +3221,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.29,
+       4,
+       1,
+       27.4,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 27.4,
@@ -2437,6 +3260,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.31,
+       4,
+       1,
+       23.7,
+       "foot.left",
+       -0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 23.7,
@@ -2464,6 +3299,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.32,
+       3,
+       1,
+       29.86,
+       "foot.right",
+       -0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.33,
      "unstood": 0,
      "twist": 29.86,
@@ -2491,6 +3338,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       7.15,
+       "foot.left",
+       -0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 7.15,
@@ -2525,6 +3384,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 1,
      "twist": 34.8,
@@ -2570,6 +3431,18 @@
       ]
      ],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.64,
+       4,
+       0,
+       25.64,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.84,
      "unstood": 0,
      "twist": 25.64,
@@ -2597,6 +3470,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.35,
+       3,
+       1,
+       29.78,
+       "foot.right",
+       0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.31,
      "unstood": 0,
      "twist": 29.78,
@@ -2631,6 +3516,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.6,
+       3,
+       0,
+       10.71,
+       "foot.left",
+       -0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 10.71,
@@ -2665,6 +3562,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.38,
+       3,
+       1,
+       31.85,
+       "foot.right",
+       0.04,
+       0.39
+      ]
+     ],
      "stopDistance": 0.34,
      "unstood": 0,
      "twist": 31.85,
@@ -2692,6 +3601,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.57,
+       4,
+       0,
+       20.86,
+       "foot.right",
+       0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 20.86,
@@ -2726,6 +3647,18 @@
       ]
      ],
      "stopSteps": 4,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       0.3,
+       4,
+       2,
+       37.74,
+       "foot.right",
+       0.05,
+       0.39
+      ]
+     ],
      "stopDistance": 0.3,
      "unstood": 0,
      "twist": 37.74,
@@ -2753,6 +3686,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.29,
+       5,
+       1,
+       31.04,
+       "foot.left",
+       0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.29,
      "unstood": 0,
      "twist": 31.04,
@@ -2787,6 +3732,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.47,
+       3,
+       0,
+       6.17,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
      "stopDistance": 0.37,
      "unstood": 0,
      "twist": 6.17,
@@ -2821,6 +3778,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -2855,6 +3814,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -2889,6 +3850,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -2916,6 +3879,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -2943,6 +3908,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.47,
+       3,
+       0,
+       9.4,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.39,
      "unstood": 0,
      "twist": 9.4,
@@ -2977,6 +3954,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.4,
+       3,
+       0,
+       7.94,
+       "foot.left",
+       -0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.42,
      "unstood": 0,
      "twist": 7.94,
@@ -3004,6 +3993,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 2,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       2,
+       0,
+       35.08,
+       "foot.left",
+       0.22,
+       -0.43
+      ]
+     ],
      "stopDistance": 0.26,
      "unstood": 0,
      "twist": 35.08,
@@ -3031,6 +4032,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.4,
+       3,
+       0,
+       7.73,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.43,
      "unstood": 0,
      "twist": 7.73,
@@ -3058,6 +4071,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.36,
+       3,
+       0,
+       11.05,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.43,
      "unstood": 0,
      "twist": 11.05,
@@ -3092,6 +4117,8 @@
       ]
      ],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -3119,6 +4146,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.46,
+       3,
+       0,
+       6.45,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 6.45,
@@ -3146,6 +4185,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.34,
+       4,
+       0,
+       6.5,
+       "foot.right",
+       -0.03,
+       0.4
+      ]
+     ],
      "stopDistance": 0.42,
      "unstood": 0,
      "twist": 6.5,
@@ -3173,6 +4224,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.33,
+       3,
+       0,
+       4.79,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 4.79,
@@ -3200,6 +4263,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.33,
+       3,
+       0,
+       5.07,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 5.07,
@@ -3227,6 +4302,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 2,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.32,
+       2,
+       0,
+       26.56,
+       "foot.left",
+       0.27,
+       -0.45
+      ]
+     ],
      "stopDistance": 0.23,
      "unstood": 0,
      "twist": 26.56,
@@ -3254,6 +4341,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.49,
+       3,
+       0,
+       7.29,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.32,
      "unstood": 0,
      "twist": 7.29,
@@ -3281,6 +4380,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -3308,6 +4409,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       3,
+       0,
+       11.41,
+       "foot.left",
+       0.01,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.45,
      "unstood": 0,
      "twist": 11.41,
@@ -3342,6 +4455,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.45,
+       3,
+       0,
+       4.6,
+       "foot.right",
+       -0.04,
+       0.39
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 4.6,
@@ -3369,6 +4494,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.34,
+       3,
+       0,
+       5.83,
+       "foot.right",
+       -0.04,
+       0.39
+      ]
+     ],
      "stopDistance": 0.43,
      "unstood": 0,
      "twist": 5.83,
@@ -3396,6 +4533,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -3423,6 +4562,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.33,
+       3,
+       0,
+       20.43,
+       "foot.right",
+       -0.04,
+       0.39
+      ]
+     ],
      "stopDistance": 0.39,
      "unstood": 0,
      "twist": 20.43,
@@ -3457,6 +4608,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       0.29,
+       3,
+       2,
+       42.84,
+       "foot.left",
+       0.02,
+       -0.42
+      ]
+     ],
      "stopDistance": 0.06,
      "unstood": 0,
      "twist": 42.84,
@@ -3502,6 +4665,18 @@
       ]
      ],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.28,
+       4,
+       0,
+       25.34,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.51,
      "unstood": 0,
      "twist": 25.34,
@@ -3529,6 +4704,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -3563,6 +4740,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.61,
+       3,
+       1,
+       45.86,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.58,
      "unstood": 0,
      "twist": 45.86,
@@ -3590,6 +4779,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.28,
+       3,
+       1,
+       27.21,
+       "foot.right",
+       0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 27.21,
@@ -3617,6 +4818,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.49,
+       3,
+       0,
+       33.04,
+       "foot.right",
+       -0.03,
+       0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 33.04,
@@ -3651,6 +4864,18 @@
       ]
      ],
      "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.37,
+       4,
+       0,
+       8.99,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.39,
      "unstood": 0,
      "twist": 8.99,
@@ -3678,6 +4903,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 4,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       0.45,
+       4,
+       2,
+       7.43,
+       "foot.left",
+       0.02,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 7.43,
@@ -3712,6 +4949,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.43,
+       3,
+       0,
+       8.98,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
      "stopDistance": 0.37,
      "unstood": 0,
      "twist": 8.98,
@@ -3746,6 +4995,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.37,
+       3,
+       0,
+       5.18,
+       "foot.right",
+       -0.03,
+       0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 5.18,
@@ -3782,6 +5043,18 @@
       ]
      ],
      "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.27,
+       4,
+       1,
+       16.03,
+       "foot.right",
+       -0.01,
+       0.4
+      ]
+     ],
      "stopDistance": 0.28,
      "unstood": 0,
      "twist": 16.03,
@@ -3809,6 +5082,8 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
      "stopDistance": null,
      "unstood": 0,
      "twist": null,
@@ -3836,6 +5111,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 5,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.41,
+       5,
+       0,
+       19.81,
+       "foot.left",
+       0.03,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.55,
      "unstood": 0,
      "twist": 19.81,
@@ -3863,6 +5150,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.44,
+       3,
+       0,
+       7.6,
+       "foot.left",
+       0.02,
+       -0.4
+      ]
+     ],
      "stopDistance": 0.38,
      "unstood": 0,
      "twist": 7.6,
@@ -3890,6 +5189,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.41,
+       3,
+       0,
+       6.31,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.35,
      "unstood": 0,
      "twist": 6.31,
@@ -3924,6 +5235,18 @@
       ]
      ],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.37,
+       3,
+       0,
+       4.67,
+       "foot.right",
+       -0.02,
+       0.4
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 4.67,
@@ -3951,6 +5274,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.41,
+       3,
+       0,
+       5.8,
+       "foot.left",
+       0.02,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.46,
      "unstood": 0,
      "twist": 5.8,
@@ -3978,6 +5313,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.53,
+       3,
+       0,
+       15.64,
+       "foot.left",
+       -0.04,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.39,
      "unstood": 0,
      "twist": 15.64,
@@ -4005,6 +5352,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.39,
+       3,
+       0,
+       10.75,
+       "foot.left",
+       0.02,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.4,
      "unstood": 0,
      "twist": 10.75,
@@ -4032,6 +5391,18 @@
      "firstLift": null,
      "starting": [],
      "stopSteps": 3,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.55,
+       3,
+       0,
+       8.01,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
      "stopDistance": 0.36,
      "unstood": 0,
      "twist": 8.01,
