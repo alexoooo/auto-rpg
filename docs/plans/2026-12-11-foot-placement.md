@@ -374,8 +374,14 @@ holds, which is what it cost the run cell.
 
   It decides at the step's first re-aim, 0.01 s after the lift. So the steps it lands sooner
   beyond its fault are not waste, and the drill shows no stub cost; the margin, a setting added
-  to read this, goes (`40929f0bc`). Whether his own stubs with nothing touching rose is settled
-  in bouts, the same pairing at three more gap sets.
+  to read this, goes (`40929f0bc`).
+- **Over six gap sets landing sooner cuts his falls by a third and his stubs are as they
+  were.** With and without the setting against the old balance, gap sets 110 to 115, 1,350
+  bouts a side: falls 0.266 to 0.183 (−0.083 ± 0.021), with nothing touching 0.107 to 0.081
+  (−0.026 ± 0.014), seconds lying 4.72 to 3.21, the first kind's runs 0.044 to 0.018 untouched
+  and 0.064 to 0.027 touched; the score +0.015 ± 0.023; his own stubs +0.019 ± 0.031 and all
+  stubs +0.004 ± 0.039. The rise of the first three sets was those sets' (−0.037 ± 0.041 on
+  the other three).
 - **What the rule does not reach is beyond the leg in any swing.** Of the 130 steps of the first
   kind left in 1,200 bouts with it: 65 were cut, landed sooner and were still outside (44 fell),
   cut short by a median 0.24 m; 39 were cut and not landed sooner (25 fell); 26 were not cut
