@@ -496,8 +496,25 @@ holds, which is what it cost the run cell.
   `held` 0.144. Along and across each held to `follow` apart read 11 and 12 down there
   (together they move at up to 1.06 m/s²) and were not kept. Most starts in a bout are asked
   off his facing and still ramp at 0.75 m/s²: the medians are 0.94 s and 1.16 s against the
-  old balance's 0.72 s and 0.66 s. No drill read a clean start, stop or twist; one is being
-  added (`paces`: ahead, back and to each side at four paces, then a stop).
+  old balance's 0.72 s and 0.66 s.
+- **A drill reads a start, a stop and its twist alone** (the man's `paces` cell, `3dd2a1318`:
+  from a stand a walk asked ahead, back or to either side at 0.4, 0.6, 0.8 or 1 m/s, held,
+  then a stop; 128 trials; a probe may name it, `4b7b139b5`). Its first readings:
+
+  | 128 trials | Feet | Feet without `ahead` | The floor | The old balance |
+  | --- | --- | --- | --- | --- |
+  | Down | 4 | 1 | 4 | 12 |
+  | A start, s | 1.278 | 1.305 | 1.228 | 1.270 |
+  | The first lift after the ask, s | 0.584 | 0.584 | 0.583 | 0.585 |
+  | A stop's landings, its distance | 4.39, 0.65 m | 4.38, 0.66 m | 3.37, 0.52 m | 4.15, 0.68 m |
+  | Twist at the stop | 13.3° | 14.1° | 16.1° | 22.6° |
+  | His own stubs a trial | 1.25 | 1.58 | 1.21 | 2.28 |
+
+  From a stand a start is no slower than the old balance's (−0.007 ± 0.014 s): every one
+  waits 0.58 s on both feet before its first lift, so the time owed in bouts is in starts
+  made while already stepping. Following costs a stop one landing (the floor −1.01 ± 0.09):
+  the pace follows down at 0.75 m/s². The twist is the lowest of the four and over its
+  10°. The walks back and to the side stub ten times as often as the run cell's.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
