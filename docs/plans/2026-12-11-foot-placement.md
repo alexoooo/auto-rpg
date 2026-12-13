@@ -578,8 +578,8 @@ holds, which is what it cost the run cell.
 - **Empty-handed he walks 1.7 m/s ahead and 0.7 m/s back, where the old balance walks 2 and
   1.2; holding the club he falls from 1.2 m/s ahead.** Feet's walk envelope on the man
   (`9215fb1fc`; a pace is held where no trial falls, he goes 0.7 of it along and no more
-  than 0.35 of it across, over 3 s after 5 s; one figure for each thing held), as
-  [ahead, right, back, left]: empty, sword and buckler [1.7, 0.7, 0.7, 0.7], the club
+  than 0.35 of it across, over 3 s after 5 s; one figure for each thing held), ahead,
+  to the right, back and to the left: empty, sword and buckler [1.7, 0.7, 0.7, 0.7], the club
   [1.4, 0.7, 1.5, 0.7]; the old balance [2, 0.7, 1.2, 0.7] and the club [2, 0.7, 1.5, 0.5].
   Empty-handed he holds 1.2, 1.5 and 1.7 ahead, is 5% short at 1.4, and at 2 asked his
   legs cap the pace at 1.49; back he falls at 1 and 1.2 after 7 to 9 strides and goes
