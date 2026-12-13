@@ -38,6 +38,14 @@ export interface BalanceTuning {
    */
   readonly follow?: number;
   /**
+   * Whether a walk's pace follows a jump along its facing alone, speeding it up along it, forward or
+   * back, at its stride's own acceleration (`StepTuning.accel`), `follow` holding every other
+   * change; none, `follow` holds all of them. Following at 0.75 m/s² alone, the man's start from a
+   * stand to 0.75 to 1 m/s asked took 1.23 s in his bouts, 1.01 s of it the ramp, against the old
+   * balance's 0.66 s; his falls after the walk asked jumped came after it swerved.
+   */
+  readonly ahead?: boolean;
+  /**
    * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
    * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
@@ -246,6 +254,7 @@ export interface ResolvedBalance {
   readonly track: number;
   readonly least: number;
   readonly follow: number;
+  readonly ahead: boolean;
   readonly sooner: boolean;
 }
 
@@ -257,6 +266,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
+    ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
   };
 }
