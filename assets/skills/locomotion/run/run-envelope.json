@@ -406,6 +406,79 @@
           }
         }
       }
+    },
+    "feet": {
+      "bodies": {
+        "man": {
+          "stature": 1.77,
+          "mass": 79
+        }
+      },
+      "models": {
+        "man": {
+          "measured": "2026-12-13",
+          "byWay": [4, 0.7, 0.7, 1],
+          "wayTrials": 20,
+          "wayHeld": [
+            [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 20, 4],
+            [null, null, null, null, 20, 19, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
+            [null, null, null, null, 20, 17, 12, 3, 7, 5, 0, 4, 1, 1, 2, 3],
+            [null, null, null, null, null, 20, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]
+          ],
+          "turns": [],
+          "turnHeld": [],
+          "holds": {
+            "empty": {
+              "byWay": [4, 1, 0.7, 1],
+              "wayTrials": 5,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 5, 1],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+                [null, null, null, null, 5, 4, 3, 0, 2, 1, 0, 1, 0, 0, 0, 1],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+              ],
+              "turns": [],
+              "turnHeld": []
+            },
+            "club": {
+              "byWay": [4, 0.7, 1, 1],
+              "wayTrials": 5,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 5, 1],
+                [null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+                [null, null, null, null, null, 5, 3, 3, 1, 2, 0, 1, 1, 1, 2, 0],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+              ],
+              "turns": [],
+              "turnHeld": []
+            },
+            "buckler": {
+              "byWay": [4, 1, 0.7, 1],
+              "wayTrials": 5,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 5, 1],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+                [null, null, null, null, 5, 4, 3, 0, 2, 1, 0, 1, 0, 0, 0, 1],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+              ],
+              "turns": [],
+              "turnHeld": []
+            },
+            "sword": {
+              "byWay": [4, 1, 0.7, 1],
+              "wayTrials": 5,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 5, 1],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+                [null, null, null, null, 5, 4, 3, 0, 2, 1, 0, 1, 0, 0, 0, 1],
+                [null, null, null, null, null, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+              ],
+              "turns": [],
+              "turnHeld": []
+            }
+          }
+        }
+      }
     }
   }
 }
