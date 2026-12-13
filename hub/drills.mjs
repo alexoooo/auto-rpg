@@ -97,8 +97,15 @@ export function drillsBeside(moments, before, after) {
   }));
 }
 
-/** Whether `played`, a playing of `moments`, came to each kept step again, at its time: a replay of them, as kept. */
-export const replays = (moments, played) => moments.every((moment, k) => played[k].steps?.some(([kind, lift]) => kind === moment.kind && Math.abs(lift - (moment.lift - moment.time)) < 0.011));
+/**
+ * Whether `played`, a playing of `moments`, came to each kept step again, at its time, or fell
+ * before it, the fall ending its play (a moment kept as a fall began, the step it was kept before
+ * part of it): a replay of them, as kept.
+ */
+export const replays = (moments, played) => moments.every((moment, k) => {
+  const at = moment.lift - moment.time;
+  return played[k].steps?.some(([kind, lift]) => kind === moment.kind && Math.abs(lift - at) < 0.011) || played[k].fell && played[k].fell[0] < at;
+});
 
 /**
  * **Where playing `after` of each of \`moments\` first parts from \`exact\`'s** (a playing that came to
