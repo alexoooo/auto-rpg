@@ -45,8 +45,8 @@ the old balance and every other body run as they did.
 
 ## Where it stands
 
-Step 1 is done, step 2 stands at its kept change with its target not met, and step 3's first
-reading is under way (2026-12-12). The hub reads the feet in drills and bouts by one
+Step 1 is done, step 2 is met at its kept change by its target as the owner reworded it
+(2026-12-13), and step 3 is under way. The hub reads the feet in drills and bouts by one
 reader (`src/evaluation/feet.ts`); the new variation is `balance/feet`, empty yet (`c0d26d629`);
 step 2's task is `man-balance-feet-mxjzhzvp`, on the man's run cell, where he walks up to his run.
 That drill shows the fault: 1.66 ± 0.30 stubs a trial on the old balance, a trial's least lift
@@ -71,8 +71,8 @@ than it was chosen on (`a819e4e0f`, `08f5f058c`) it holds: stubs 1.24 and 1.14 t
 0.225 s the hub reads 0.375 ± 0.12 stubs a trial against 1.66, falls 1 of 32 against 1, and a
 twist at a stop of 26.9 ± 3.2° against 35.4°, which is step 3's baseline; the twist falls as the
 floor rises, to 13.4° at 0.3 s. Six of the eight stubs left there at 0.3 s came on the run
-cycle's own steps, which are not this step's. Step 2 stays open: its target is no stubs of
-balance's own swings in the drill.
+cycle's own steps, which are not this step's. Step 2's target is the reading its change gave
+(below), no longer none: keeping it is step 3's.
 
 What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run drill):
 
@@ -494,14 +494,20 @@ against its target.
    (balance's own, a strike's, or the run cycle's, whose feet no balance places). This step's are
    the stubs of balance's own steps with nothing touching; the kind with the most of them joins
    the drill, and for it the path the step asks is read against the path the foot takes. Target:
-   none of that kind in the drill that shows it, no more falls than the old balance.
+   no more of that kind in the drill that shows it than its change read there (0.125 ± 0.074 a
+   trial, 1.281 on the old balance) by more than twice the error, no more falls than the old
+   balance. Neither this nor step 3's count of trials down is none: play is chaotic, and any
+   change moves which few trials fall (the owner, 2026-12-13, to "Reword the two zero bars as
+   'no worse than the current reading by more than twice the error'" and "Shall I reword the
+   two zero bars that way in the plan?": "Go ahead").
 3. **He follows a walk whose ask jumps** (the step piece). Its drill is the man's `balance` cell,
    its first reading what the falls there are, and its mend the one the reading names. The form
    it is to take is one step rule: the eight become one, step where the body must land to go on
    at the speed asked, or to stop (the capture point), so starting, walking, stopping and catching
    a shove are one rule with different targets. Each change kept is read on that cell for falls,
-   on the run cell for balance's own stubs, then in his bouts. Target: no trial down in the
-   `balance` cell's 128 (50 on the old balance, 4 with following) with the pace he holds along
+   on the run cell for balance's own stubs, then in his bouts. Target: no more trials down in
+   the `balance` cell's 128 than the 3 it reads now by more than twice the error (50 on the
+   old balance, 4 with following) with the pace he holds along
    the way asked no lower than following's there (0.144) and in bouts no lower than the old
    balance's by more than twice the error, a walk stopped within two steps (3.2 now), its twist
    under 10° (17.8 now), a start from a stand no slower than the old balance at each pace asked
