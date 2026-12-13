@@ -672,6 +672,32 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
   assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
 });
 
+// Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.
+test("a body down as its lapses are first read lies on, and a fall says when it last stood tall and upright", () => {
+  const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;
+  const legs = { centre: { x: 0, y: 0.95, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, facing: 0, phase: "stand", own: null, ends: {} };
+  const view = { down: true, standing: 0.95, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, legs, balance: legs,
+    segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: 0 } }, [foot("right")]: { position: { x: -0.2, y: 0.05, z: 0 } } } };
+  const other = { ...view, down: false, balance: { ...legs, centre: { x: 0, y: 0.95, z: 3 } } };
+  other.legs = other.balance;
+  const duelist = (id, seen) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } }, body: { state: { mind: {} }, commanded: { view: seen } } });
+  const duel = { duelists: { left: duelist("a", view), right: duelist("b", other) }, clock: 0, blows: [], verdict: null }, lapses = watchLapses(duel);
+  const at = (time) => { duel.clock = time; lapses.take(); };
+  at(0.1);
+  view.down = false;
+  at(0.2);
+  at(2);
+  // It sinks and leans from 2 s on, and is down at 2.5.
+  legs.centre.y = 0.7;
+  view.root.rotation = { x: 0.3, y: 0, z: 0, w: Math.sqrt(1 - 0.09) };
+  at(2.3);
+  view.down = true;
+  at(2.5);
+  const own = lapses.read()[0];
+  assert.deepEqual(own.lay[0], [0.1, 0.2, null], "lying as it was first read: a spell, and no fall");
+  assert.deepEqual(own.falls, [[2.5, false, null, 3, 0, 0.5, 0.5]], "its fall, half a second after it last stood tall and upright");
+});
+
 // Upright's mirror lost a fifth of what each moving punch dealt, and nothing a bout kept said how its striker stood as it threw.
 test("each strike a bout keeps says how its striker stood as it began", () => {
   const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;

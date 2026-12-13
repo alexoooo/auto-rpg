@@ -7,8 +7,11 @@
  * - **its falls**: each time it went down, when, whether a blow or a clash met it in the `BEFORE`
  *   seconds before (`Duel.blows` holds every new closing touch of the two bodies, wounding or
  *   not), what its Mind was running the step before it was down, how far apart the two
- *   bodies' centres were, and how many times what its Mind ran changed in the `LATELY` seconds
- *   before. A fall no touch came before is one "with nothing touching";
+ *   bodies' centres were, how many times what its Mind ran changed in the `LATELY` seconds
+ *   before, and how long before it the body last stood tall (its centre over its feet,
+ *   `ownCarriage`, no more than `TALL` under the height it stands at, `BodyView.standing`) and
+ *   upright (its root within `UPRIGHT` of upright): it is down only once a segment but its feet
+ *   and hands meets the ground, and the topple runs before that. A fall no touch came before is one "with nothing touching";
  * - **the blows that wounded it**: how many while it stood and while it lay, and the share of its
  *   full life each lot took (`lifeTaken` over its pool's full life): what striking a body lying
  *   is worth beside striking it standing;
@@ -64,7 +67,8 @@
  * posture's, and a body rolling or on its hands and knees crosses it): two of the first four
  * falls with nothing touching a fresh looker was shown were a body that had never got up. So a
  * body down again within `UP` seconds of being down has not risen: its spell goes on, and it is
- * no new fall.
+ * no new fall. A body down as it is first watched (a bout loaded where it lay) lies in a spell begun
+ * before: no fall of its.
  */
 import { SIDES } from "../src/game/arena/duel.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
@@ -85,12 +89,16 @@ export const UP = 1.5;
 export const DROVE = 0.05;
 /** The shortest stretch of going backward kept as one, s. */
 export const STRETCH = 0.75;
+/** How far under its standing height, m, and how far from upright, rad, a body stands as it stands: a fall says how long before it it last did. */
+export const TALL = 0.1, UPRIGHT = Math.PI / 9;
 /** How soon after a stub a fall counts as one that followed it, s. */
 export const AFTER = 1;
 /** How often how each side closed is kept, s, and over how much of the bout's start. */
 export const CLOSING = 0.25, OPENING = 5;
 
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
+/** How long before `now` a time `at` was, s; null where there was none. */
+const sinceOf = (at, now) => at === null ? null : round(now - at);
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
 const STOOD = 5;
 /** How `one` stood at `time` (`[stagger, width, height]`, m, `CarriageNumbers`): the last kept at or before it, null where none is or it was not read. */
@@ -98,7 +106,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
 
 /**
  * Watch `duel`: `take()` after each step of its world, `lifts(k)` and `falls(k)` as it plays, `read()` once it is over, each side's
- * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately]], lay: [[from,
+ * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately, last tall, last upright]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
@@ -122,7 +130,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, feet: new FeetReader() }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -160,15 +168,18 @@ export function watchLapses(duel) {
         const view = one.me.body.commanded?.view;
         const carriage = seen[k].balance && view ? ownCarriage(one.me.built.spec, view, seen[1 - k].centre) : null;
         one.stood.push([now, carriage ? [carriage.stagger, carriage.width, carriage.height] : null]);
+        if (carriage && carriage.height >= view.standing - TALL) one.tall = now;
         while (one.stood[0][0] < now - STOOD) one.stood.shift();
       });
       for (const [k, one] of sides.entries()) {
-        const down = seen[k].down;
+        const down = seen[k].down, { x, z } = seen[k].rotation;
+        if (1 - 2 * (x * x + z * z) >= Math.cos(UPRIGHT)) one.upright = now;
         const spell = one.lay.at(-1);
         if (down && !one.down && spell && now - spell[1] < UP) spell[1] = null;
+        else if (down && one.down === null) one.lay.push([round(now), null, null]);
         else if (down && !one.down) {
           const touched = blows.some((blow) => blow.time >= now - BEFORE && blow.sides.some((s) => s.fighter === one.me.id));
-          one.falls.push([round(now), touched, one.doing, round(apart), one.changed.filter((at) => at >= now - LATELY).length]);
+          one.falls.push([round(now), touched, one.doing, round(apart), one.changed.filter((at) => at >= now - LATELY).length, sinceOf(one.tall, now), sinceOf(one.upright, now)]);
           one.lay.push([round(now), null, null]);
         } else if (!down && one.down) one.lay.at(-1)[1] = round(now);
         if (!down) {

@@ -374,14 +374,14 @@ async function drillMoments(asked) {
  * nudged where it parts from that replay (`parted`, `besideParted`): what a change is credited with.
  * Where its nulls on committed code are nudged at two leads or more before the kept rows, when each
  * moment's fall was decided, the same fall (`decided`, `decidedRead`): by how many of each kind each lead decided,
- * and each moment's lead.
+ * and each moment's lead, from the nulls of the newest code alone (`code`): draws pool where they play and read alike.
  */
 function setsOf(set = null) {
   const all = facts(), drills = all.filter((e) => e.type === "drilled");
   return all.filter((e) => e.type === "moments" && (set === null || e.set === set)).reverse().map((e) => {
     const all = drills.filter((d) => d.set === e.set), nulls = all.filter((d) => d.draws), mine = all.filter((d) => !d.draws), first = mine[0];
     const exact = mine.findLast((d) => !d.changed && d.played[0]?.lifts && replays(e.moments, d.played));
-    const decided = decidedRead(e.moments, nulls.filter((d) => !d.changed));
+    const fresh = nulls.filter((d) => !d.changed), newest = fresh.at(-1)?.code, decided = decidedRead(e.moments, fresh.filter((d) => d.code === newest));
     const playingsOf = (d) => d.draws ?? [d.played];
     /** A null's name: its nudge, m/s, and when it was given. */
     const nameOf = (d) => `${(Array.isArray(d.nudge) ? d.nudge : [d.nudge, "load"]).join(" m/s at ")}`;
@@ -389,7 +389,7 @@ function setsOf(set = null) {
       kept: Object.fromEntries(e.kinds.map((kind) => [kind, e.moments.filter((m) => m.kind === kind).length])),
       nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read,
         ...(exact ? { keeps: Object.fromEntries(Object.keys(d.read).map((kind) => [kind, Math.round(100 * d.read[kind].fell[0] / exact.read[kind].fell[0]) / 100])) } : {}) })),
-      ...(decided ? { decided } : {}),
+      ...(decided ? { decided: { code: newest, ...decided } } : {}),
       drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read,
         ...(d === first ? {} : { moved: drillsBeside(e.moments, playingsOf(first), playingsOf(d)) }),
         ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}),

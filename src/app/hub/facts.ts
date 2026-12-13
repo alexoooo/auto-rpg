@@ -160,7 +160,10 @@ interface Lapses {
 }
 
 /** A fall in a bout (`Lapses.falls`). */
-type Fall = readonly [time: number, touched: boolean, doing: string | null, apart: number, picks?: number];
+type Fall = readonly [
+  time: number, touched: boolean, doing: string | null, apart: number, picks?: number,
+  lastTall?: number | null, lastUpright?: number | null,
+];
 
 /** A strike ended in a bout (`Lapses.ends`). */
 type StrikeEnd = readonly [
@@ -240,8 +243,11 @@ export interface MomentsKept {
 
 /** What a moment played on said (`readMoment`, `hub/moments.mjs`). */
 export interface MomentRead {
-  /** Its fighter's first fall, s after the save, and whether a blow or a clash came before it; null, none. */
-  readonly fell: readonly [number, boolean] | null;
+  /**
+   * Its fighter's first fall, s after the save, whether a blow or a clash came before it, and how
+   * long before it it last stood tall and upright (`TALL`, `UPRIGHT`), s; null, none.
+   */
+  readonly fell: readonly [time: number, touched: boolean, lastTall?: number | null, lastUpright?: number | null] | null;
   /** Its feet's landings that were stubs (`STUB`). */
   readonly stubs?: number;
   /** Of each kind of step, its steps and those that began a run to a fall. */

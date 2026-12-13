@@ -83,7 +83,7 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
 /**
  * **What `fighter` does from a moment** (`moment` as kept, its save in `from`, against
  * `opponent`): its bout loaded there and played on `playedFor` it, or to its verdict. Its fall, if it
- * went down (`[time, touched]`, the first); of each kind of `MOMENT_KINDS`, its own steps and how
+ * went down (`[time, touched, last tall, last upright]`, the first, the last two s before it, `hub/lapses.mjs`); of each kind of `MOMENT_KINDS`, its own steps and how
  * many of those began a run to a fall (it fell within `RUN` s of the step's lift), or its falls; how many of its feet's
  * landings were stubs (slid farther than `STUB`); and of its ordinary
  * steps (`stepsOf`), how far the capture point was left from the sole each set down toward the
@@ -119,7 +119,7 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null }) {
     const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 52)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
     const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
-    return { fell: fall && [round(fall[0] - moment.time), fall[1]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };
+    return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts };
   } finally { dispose(); }
 }
 
