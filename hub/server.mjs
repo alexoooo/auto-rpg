@@ -41,7 +41,8 @@
  * fighter and those it meets, each a fighter of the record's id or a configuration: the Arena's
  * own Warrior is no fighter of the record) plays the fighter's bouts against each for them, the
  * bouts their recipes fix (at the league's gaps, or with `starts` at that many gaps spread over
- * them, from both sides: a reading that needs more bouts than the league's 22), and records them
+ * them, from both sides: a reading that needs more bouts than the league's 22; with `tree`, a
+ * worktree of the repository's, played on its code as a probe plays one), and records them
  * (`LapsesRead`, its bouts kept apart in the record): nothing of the ratings, and no fighter of
  * the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
@@ -194,7 +195,7 @@ const results = () => facts().filter((e) => e.type === "tried")
 const shown = () => ({ ...task, results: results() });
 
 /** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those: its answer, or `{ failed }`. */
-const bouts = (configuration, opponents, starts = null) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}) });
+const bouts = (configuration, opponents, starts = null, tree = ROOT) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}) }, tree);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -210,9 +211,9 @@ async function onOneCode(code, run) {
 }
 
 /** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
-async function ranScript(script, input) {
+async function ranScript(script, input, cwd = ROOT) {
   // Its error kept with its failure: strides' trial failed "exit 1", its cause only in the hub's own output.
-  const child = spawn(process.execPath, [script], { cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [script], { cwd, stdio: ["pipe", "pipe", "pipe"] });
   child.stdin.end(JSON.stringify(input));
   let out = "", err = "";
   child.stderr.on("data", (chunk) => { err += chunk; process.stderr.write(chunk); });
@@ -404,14 +405,15 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
 async function readLapses(asked, configurations) {
-  const { by, fighter, opponents, starts } = asked;
+  const { by, fighter, opponents, starts, tree } = asked;
   try {
-    const changed = played.uncommitted();
-    const { key, answer, moved } = await onOneCode(played, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts));
+    // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
+    const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted();
+    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT));
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
-    record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(changed.length ? { changed } : {}), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
+    record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }
@@ -606,7 +608,9 @@ createServer(async (request, response) => {
         const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
-        const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, starts: body.starts ?? null, since: now() };
+        const trees = played.worktrees(), tree = body.tree === undefined ? null : trees.find((one) => one === resolve(ROOT, String(body.tree))) ?? null;
+        if (body.tree !== undefined && !tree) return send(response, 400, { error: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` });
+        const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, starts: body.starts ?? null, ...(tree ? { tree } : {}), since: now() };
         reading.push(asked);
         run(() => readLapses(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
         return send(response, 202, { reading, then: `GET /lapses/${fighter}` });
