@@ -374,8 +374,22 @@ holds, which is what it cost the run cell.
 
   It decides at the step's first re-aim, 0.01 s after the lift. So the steps it lands sooner
   beyond its fault are not waste, and the drill shows no stub cost; the margin, a setting added
-  to read this, goes. Whether his own stubs with nothing touching rose is settled in bouts, the
-  same pairing at three more gap sets.
+  to read this, goes (`40929f0bc`). Whether his own stubs with nothing touching rose is settled
+  in bouts, the same pairing at three more gap sets.
+- **What the rule does not reach is beyond the leg in any swing.** Of the 130 steps of the first
+  kind left in 1,200 bouts with it: 65 were cut, landed sooner and were still outside (44 fell),
+  cut short by a median 0.24 m; 39 were cut and not landed sooner (25 fell); 26 were not cut
+  (8 fell). With it a bout holds 0.021 untouched and 0.027 touched runs of the first kind, and
+  0.032 and 0.018 of the second.
+- **The second kind is lost at the side-step itself, which balance chooses.** 163 such steps in
+  666 bouts, 33 running to a fall (21 with nothing touching). The walk asked nothing to the
+  side and a pace near zero, his Mind holding in 11 of the 33; the step comes from a weight
+  shift, lands where it was aimed, and is 0.60 m long against 0.39 in those that go on, leaving
+  the capture point 0.59 m toward the other foot against 0.39. In 21 runs the catch that
+  follows aims at the leg's limit, 0.91 m across, with the pendulum putting the capture point
+  at 1.28; in 12 the same foot steps back in and he goes over the other way. A drill at the
+  0.5 s lead keeps 0.80 of this kind's falls under its null, so it can credit a mend there.
+  Not read yet: which planner makes that step and what it was answering.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
