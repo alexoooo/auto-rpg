@@ -251,11 +251,13 @@ export interface MomentRead {
   /**
    * Each of its steps of a kind: its kind, its lift, s from the save, and where it was aimed, landed,
    * left the capture point, the pendulum foresaw it, its plan put it and it would have landed
-   * unreached, m, its whole time as it last stood and how long after its lift it first shortened, s
-   * (`Lift`; older drills, fewer).
+   * unreached, m, its whole time as it last stood and how long after its lift it first shortened, s;
+   * whose it was, how long it took, s, where it was aimed at its middle and just before its end, and
+   * how far it landed short of its last aim along its way and off it, m (`Lift`; older drills, fewer).
    */
   readonly steps?: readonly (readonly [
     string, number, number, number, number | null, number, number | null, (number | null)?, number?, (number | null)?,
+    (string | null)?, number?, number?, number?, number?, number?,
   ])[];
   /** How many of its own steps landed sooner (`BalanceTuning.sooner`). */
   readonly sooner?: number;

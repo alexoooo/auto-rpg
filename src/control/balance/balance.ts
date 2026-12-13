@@ -116,6 +116,7 @@ function publish(s: Balance): void {
   reading.phase = step.underway.phase;
   reading.own = ownOf(step.underway);
   const { underway } = step;
+  reading.whose = underway.phase === "stand" ? null : underway.whose;
   if (underway.phase === "swing") {
     reading.swingPath.copyFrom(s.scratch.path);
     reading.swingAsk.copyFrom(s.work.tasks[s.feet.findIndex((foot) => foot.name === underway.swing.foot)]!.linear);

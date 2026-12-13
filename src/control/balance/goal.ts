@@ -3,6 +3,7 @@ import type { Vec3 } from "../../core/quantity.ts";
 import type { StepTuning } from "./tuning.ts";
 import { Vector3 } from "../../core/math/vector.ts";
 import type { LegsState, SoleState } from "../legs-state.ts";
+import type { Whose } from "./state.ts";
 
 /** **A captured bearing sole**: its place, world, m, and its rotation since the reference pose. */
 interface SoleAnchor {
@@ -188,6 +189,8 @@ export interface BalanceReading extends LegsState {
   /** How many steps the balance has taken to catch a push, and to walk. */
   readonly recoveries: number;
   readonly strides: number;
+  /** Whose the step under way is (`Whose`): a goal's, or which of balance's own; null, none. */
+  readonly whose: Whose | null;
   /**
    * What the last command asked of the ground and the bearing soles could not give
    * (`shareGroundWrench`): a force, and a moment about the root's centre of mass, world, N and N m.
