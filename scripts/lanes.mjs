@@ -3,8 +3,9 @@
  * on it, and the priority they play at. A simulation's worker thread plays on a lane of its own
  * (`simulationWorker`), so however many runs overlap, the machine plays no more workers than it has
  * lanes, and holds no more of their memory. The lanes leave the machine one core (`CORE`), and play
- * below normal priority, so the system and its graphics driver are served first.
+ * below normal priority and off that core, so the system and its graphics driver are served first.
  */
+import { spawnSync } from "node:child_process";
 import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, constants, setPriority, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,12 +31,28 @@ export const defaultLanes = () => {
   throw new Error(`AUTO_RPG_LANES is "${set}": it must be a whole number of lanes from 1, or a share of the hardware threads from 1% to 100%`);
 };
 
+/** Whether this process is below normal and off the core the lanes leave (`belowNormal`). */
+let lowered = false;
+
 /**
- * Put this process below normal priority: its worker threads with it (a thread has no priority of
- * its own here), and the processes it starts after (they take their parent's class).
+ * Put this process below normal priority and off the machine's last core, its last `CORE` hardware
+ * threads: its worker threads with it (a thread has no priority or affinity of its own here), and
+ * the processes it starts after (they take their parent's class and affinity). Fewer lanes alone
+ * left no core idle: V8's own threads take what the lanes leave, and the system spreads every
+ * thread it can run over every hardware thread (at 28 lanes of 32, each of the 32 was 90% busy or
+ * more). The affinity is set by the command the system has for it, Windows' `ProcessorAffinity` or
+ * Linux's `taskset`; elsewhere, or past the 64 hardware threads one mask holds, the priority alone.
  */
 export function belowNormal() {
+  if (lowered) return;
+  lowered = true;
   setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+  const threads = availableParallelism();
+  if (threads <= CORE || threads > 64) return;
+  const mask = (1n << BigInt(threads - CORE)) - 1n;
+  if (process.platform === "win32") {
+    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${process.pid}).ProcessorAffinity = ${mask}`], { stdio: "ignore" });
+  } else if (process.platform === "linux") spawnSync("taskset", ["-a", "-p", mask.toString(16), String(process.pid)], { stdio: "ignore" });
 }
 
 /** How long a run waiting for a lane waits before it looks again, ms. */
