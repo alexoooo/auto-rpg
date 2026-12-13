@@ -27,11 +27,16 @@ interface BalanceConfig extends Varied {
  * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
  * (`least`), whatever stride a gait asks, and its walk's pace follows the walk asked at by 0.75 m/s²
  * at most (`follow`), but a jump that speeds it up forward along its facing at its stride's
- * own (`ahead`). A step its leg does not reach by its time lands sooner (`sooner`).
+ * own (`ahead`). A step its leg does not reach by its time lands sooner (`sooner`). `push` is the
+ * empty-handed man's, where his bearing leg vaults and pushes off,
+ * developed beside `feet` so the two are read on the same drills: `feet`'s settings, and each one
+ * it holds that `feet` does not.
  */
+const FEET = { least: 0.225, follow: 0.75, ahead: true, sooner: true } as const;
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   balance: {},
-  feet: { least: 0.225, follow: 0.75, ahead: true, sooner: true },
+  feet: FEET,
+  push: FEET,
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
