@@ -11,8 +11,8 @@ obviously can't work".
 
 1. The cleanup, landed 2026-12-11 (`2366b5648` to `7576b1433`): code only, the hub run zero
    times. It ended with balance in four pieces (sense, step, swing, carry) and nothing dead.
-2. [The feet](2026-12-11-foot-placement.md): hub work. The hub reads where the feet go, then the
-   swing foot stops dragging, then one step rule.
+2. [The feet](2026-12-11-foot-placement.md): hub work, read 2026-12-13. The hub reads where the
+   feet go, the swing foot drags half as often and he falls half as often.
 3. [The push-off](2026-12-11-push-off.md): hub work. The walk vaults, then it pushes off, then it
    is read with a tendon.
 4. [The locomotion skills](2026-12-11-locomotion-skills.md): hub work. The run on balance; the run
