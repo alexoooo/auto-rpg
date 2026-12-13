@@ -486,6 +486,18 @@ holds, which is what it cost the run cell.
   0.03 s after the ask). No drill reads a clean start: bouts do. The change to read: the
   pace follows at the stride's own rate where it speeds up along his facing, and at
   `follow` where it slows, reverses or goes across, which is where the swerve's falls were.
+- **A pace that speeds up along his facing at the stride's own rate gives back 0.15 s of a
+  start's 0.40 s and costs nothing read** (`BalanceTuning.ahead`, `d5626d839`, feet alone:
+  a change of the ask whose across part is met within the tick and which speeds the pace up
+  along his facing follows at 2.5 m/s², every other at `follow`). The same 1,200 bouts,
+  paired: a start asking 0.5 m/s or more 1.066 s to 0.914 s (−0.152 ± 0.017); falls
+  +0.009 ± 0.020, with nothing touching −0.014 ± 0.012, his own stubs +0.001 ± 0.031, the
+  first blow −0.018 ± 0.017, the score −0.020 ± 0.020. On the swerve it never fires: 3 down,
+  `held` 0.144. Along and across each held to `follow` apart read 11 and 12 down there
+  (together they move at up to 1.06 m/s²) and were not kept. Most starts in a bout are asked
+  off his facing and still ramp at 0.75 m/s²: the medians are 0.94 s and 1.16 s against the
+  old balance's 0.72 s and 0.66 s. No drill read a clean start, stop or twist; one is being
+  added (`paces`: ahead, back and to each side at four paces, then a stop).
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
