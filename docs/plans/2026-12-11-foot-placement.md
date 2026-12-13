@@ -360,9 +360,22 @@ holds, which is what it cost the run cell.
   stub at 1.4% in 0.225 to 0.25 s against 0.5% as planned, 17 stubs in all and 15 of them
   struck; the two swings after one stub with nothing touching at 2.8 in a thousand against
   1.0. That is about 7 of the 22 more untouched own stubs (32 to 54); the rest, struck or
-  elsewhere, is within the error. So what is mended is when the rule acts, not how short a
-  swing may be: it is to act only where the landing reached would leave the foreseen capture
-  point outside the sole set down.
+  elsewhere, is within the error.
+- **Narrowing the rule gives up falls and buys back no stubs: it stays as it is.** Read on the
+  set kept before the rule (545 moments, each margin beside the rule off on the same code), the
+  rule acting only where the plan puts the capture point past the landing by a margin:
+
+  | Margin, m | Falls, first kind | Falls, second kind | Stubs, first and second |
+  | --- | --- | --- | --- |
+  | Any cut step (as it is) | −0.312 ± 0.034 | −0.070 ± 0.018 | −0.028, −0.113 ± 0.032 |
+  | 0 | −0.248 ± 0.031 | −0.052 ± 0.013 | +0.018, −0.064 |
+  | 0.05 | −0.225 | −0.043 | +0.041, −0.034 |
+  | 0.15 | −0.202 ± 0.030 | −0.012 ± 0.007 | +0.050, −0.003 |
+
+  It decides at the step's first re-aim, 0.01 s after the lift. So the steps it lands sooner
+  beyond its fault are not waste, and the drill shows no stub cost; the margin, a setting added
+  to read this, goes. Whether his own stubs with nothing touching rose is settled in bouts, the
+  same pairing at three more gap sets.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
