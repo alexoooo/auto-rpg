@@ -389,7 +389,16 @@ holds, which is what it cost the run cell.
   follows aims at the leg's limit, 0.91 m across, with the pendulum putting the capture point
   at 1.28; in 12 the same foot steps back in and he goes over the other way. A drill at the
   0.5 s lead keeps 0.80 of this kind's falls under its null, so it can credit a mend there.
-  Not read yet: which planner makes that step and what it was answering.
+- **The second kind is what follows the first: one fault, a landing that leaves the capture
+  point outside its own sole.** Of 15,196 own steps lifted from a shift at a pace asked near
+  zero, a run to a fall begins in 61% of the 36 lifted with the capture point more than 0.1 m
+  past the bearing sole on its far side, 21% of the 48 at 0.05 to 0.1 m, 5.8% of the 225 up to
+  0.05 m, and under 1% of the rest: the crossing read at the start of this plan. The shift does
+  not carry it there (it moves it 0.06 m): the bearer's own landing, the step before, left it
+  0.10 m outside, aimed 0.11 m short of the pendulum's point, and 14 of those 31 landings were
+  catches, which the first kind did not count. The far foot, whose turn it is, cannot reach
+  under him. A mend at that lift would be `lead` again, which lost in bouts; the mend is the
+  landing before. For a walk's step landing sooner acts; for a catch nothing does yet.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
