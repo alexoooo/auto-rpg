@@ -190,6 +190,16 @@ export const createTableCells = perContext((context: GameContext) => {
         + "then the other each half second, at 0.8 m/s, for 14 s, then a stop; calm and gusts, seeds 1 to 32",
     },
     {
+      name: "ahead",
+      has: (body) => body === "man",
+      readings: () => [{ drill: "travel", protocol: "ahead", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      // As many trials as the paces', a pace's 32 telling the pace it holds.
+      lookTrials: 128,
+      value: `${MOVE}: Warrior, the Travel drill's walks ahead: from a stand, faced to his heading, a walk asked straight ahead `
+        + "at 0.5, 1.2, 1.6 or 2 m/s, held 14 s, then a stop, held to the eased bar (nine tenths of the pace, "
+        + "still within 3 s of the stop); calm and gusts, seeds 1 to 16, each its own heading",
+    },
+    {
       name: "paces",
       has: (body) => body === "man",
       readings: () => [{ drill: "travel", protocol: "paces", subject: TABLE_MIND, judge: "orders", byLoadout: true }],

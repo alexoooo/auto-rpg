@@ -20,6 +20,8 @@ interface TravelChoice {
   readonly swerve?: boolean;
   /** The paces (`paces`) in their place. */
   readonly paces?: boolean;
+  /** The walks ahead (`aheads`) in their place. */
+  readonly ahead?: boolean;
   readonly twin?: boolean;
   readonly bar?: TravelBar;
 }
@@ -100,11 +102,30 @@ function paces(twin: boolean): TravelCondition[] {
     }))))));
 }
 
+/** The paces a walk ahead is asked, m/s: a slow walk's and a brisk one's, a walk past where a flat walk holds, and between. */
+const AHEAD: readonly number[] = [0.5, 1.2, 1.6, 2];
+
+/**
+ * The walks ahead: from a stand, faced to his heading, a walk asked straight ahead at one pace
+ * (`AHEAD`), held, then stopped: the pace held, the steps' forecasts, the stance's rise, the stance
+ * knee and the ankle's work, read on a walk that goes the way he faces. Held to the eased bar
+ * (`EASED`), as `paces`. Calm and in gusts, on 16 seeds, each its own heading, so a calm walk is
+ * read at 16 headings, as many trials as `paces`; its twin on the next 16, headings between.
+ */
+function aheads(twin: boolean): TravelCondition[] {
+  const seeds = Array.from({ length: 16 }, (_, k) => k + 1);
+  return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) =>
+    AHEAD.map((pace): TravelCondition => ({
+      model: "man", loadout, gusts, seed, heading: k * Math.PI / 8 + (twin ? Math.PI / 16 : Math.PI / 32),
+      mode: "facing", way: 0, sense: 1, pace, bar: EASED,
+    })))));
+}
+
 export const createTravelCases = perContext((context: GameContext) => {
   const admission = createLocomotionCases(context).LOCOMOTION_CASES.run!;
   const protocol = (choice: TravelChoice): Cases<TravelCondition, TravelReading, BuiltLone> => {
-    const { confirmation, twin = false, bar, swerve = false, paces: paced = false } = choice;
-    const cases = swerve ? swerves(twin) : paced ? paces(twin) : conditions({ confirmation, twin, bar });
+    const { confirmation, twin = false, bar, swerve = false, paces: paced = false, ahead = false } = choice;
+    const cases = swerve ? swerves(twin) : paced ? paces(twin) : ahead ? aheads(twin) : conditions({ confirmation, twin, bar });
     return {
       arity: 1,
       engine: DEFAULT_ENGINE,
@@ -132,5 +153,7 @@ export const createTravelCases = perContext((context: GameContext) => {
     "swerve-twin": protocol({ confirmation: true, twin: true, swerve: true }),
     paces: { ...protocol({ confirmation: true, paces: true }), twin: "paces-twin" },
     "paces-twin": protocol({ confirmation: true, twin: true, paces: true }),
+    ahead: { ...protocol({ confirmation: true, ahead: true }), twin: "ahead-twin" },
+    "ahead-twin": protocol({ confirmation: true, twin: true, ahead: true }),
   }) };
 });
