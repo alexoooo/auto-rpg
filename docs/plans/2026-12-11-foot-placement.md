@@ -430,7 +430,14 @@ holds, which is what it cost the run cell.
   catches landing outside from a moment, and over all moments beside the null at the lift
   read −0.157 ± 0.037 falls with nothing touching, which over-credits them: in the 100
   moments where the mend first parts from the replay at the kept catch, it falls in 0.59 and
-  untouched in 0.26, against that null's 0.54 and 0.29. Not read yet: his bouts.
+  untouched in 0.26, against that null's 0.54 and 0.29. In bouts it is far worse and is out,
+  nothing of it committed: 1,350 a side at gap sets 110 to 115 beside feet as it stands,
+  falls 0.183 to 0.470 (+0.287 ± 0.024), with nothing touching 0.081 to 0.262, seconds lying
+  3.21 to 8.60, the score −0.064 ± 0.022. The catches go from 4.28 to 7.21 a bout, 1.55 of
+  them planned longer because the leg cannot carry the way in the shorter time, and a longer
+  catch lands later. What decides these falls is read next from the falls themselves: a kind
+  `fall` kept 3 s before each, and for each the lead its nulls still keep it from
+  (`04dda44da`).
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
