@@ -38,12 +38,11 @@ export interface BalanceTuning {
    */
   readonly follow?: number;
   /**
-   * How far out past its landing's middle, m, a walk's step under way that its leg does not reach
-   * by its time may leave the capture point as it lands before it lands sooner, as a catch's does
-   * (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts the leg's
-   * reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
+   * Whether a walk's step under way that its leg does not reach by its time lands sooner, as a
+   * catch's does (`ownStep`); none, it lands as planned, reach cutting it short. In the man's bouts
+   * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
    */
-  readonly sooner?: number;
+  readonly sooner?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -247,7 +246,7 @@ export interface ResolvedBalance {
   readonly track: number;
   readonly least: number;
   readonly follow: number;
-  readonly sooner: number;
+  readonly sooner: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -258,7 +257,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     track: tuning.track ?? BALANCE_TRACK,
     least: tuning.least ?? 0,
     follow: tuning.follow ?? Infinity,
-    sooner: tuning.sooner ?? Infinity,
+    sooner: tuning.sooner ?? false,
   };
 }
 

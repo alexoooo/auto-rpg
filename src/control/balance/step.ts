@@ -93,15 +93,10 @@ interface WalkAsk {
 /** How finely, s, a walk's step under way finds the time left it lands sooner by, and the least it is left (`ownStep`). */
 const LANDS_SOONER = 0.01;
 
-/**
- * A walk's step, whether the leg lands the whole of its landing (`reachableStep`), and how far out
- * past the landing's middle, away from the bearing foot across the facing, the capture point will
- * be as it lands, m (below 0, in toward that foot).
- */
+/** A walk's step, and whether the leg lands the whole of its landing (`reachableStep`). */
 interface Planned<S extends SwingGoal> {
   readonly step: S;
-  readonly within: boolean;
-  readonly outside: number;
+  readonly within: boolean
 }
 
 /** The soles' middles' distance apart across `heading` (rad about up, 0 facing +z), m. */
@@ -807,7 +802,6 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
     within,
-    outside: sign * ((ex - tx) * rx + (ez - tz) * rz),
   };
 }
 
@@ -938,7 +932,6 @@ function transferStep(
       lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
     within,
-    outside: sign * ((ex - tx) * rx + (ez - tz) * rz),
   };
 }
 
@@ -1196,15 +1189,15 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
       return own.transfer !== undefined && own.transfer ? transferStep(ask) : walkStep(ask);
     };
-    // A landing its leg does not reach by the step's time, where it would leave the capture point out
-    // past it by more than balance's `sooner` (`BalanceTuning.sooner`), lands sooner, as a catch's
-    // does (`recoveryStep`): the capture point runs less far the sooner the foot is down. At the
-    // longest time left it reaches it by, to `LANDS_SOONER`, the swing whole no shorter than
-    // balance's least (`BalanceTuning.least`); where none is, at the soonest.
+    // Where balance says so (`BalanceTuning.sooner`), a landing its leg does not reach by the step's
+    // time lands sooner, as a catch's does (`recoveryStep`): the capture point runs less far the
+    // sooner the foot is down. At the longest time left it reaches it by, to `LANDS_SOONER`, the
+    // swing whole no shorter than balance's least (`BalanceTuning.least`); where none is, at the
+    // soonest.
     let remaining = under.remaining;
     let aimed = aimAt(remaining);
     const soonest = Math.max(s.tuning.least - underway.time, LANDS_SOONER);
-    if (!aimed.within && aimed.outside > s.tuning.sooner && remaining > soonest) {
+    if (s.tuning.sooner && !aimed.within && remaining > soonest) {
       const first = aimAt(soonest);
       if (!first.within) [remaining, aimed] = [soonest, first];
       else {
