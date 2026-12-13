@@ -26,7 +26,7 @@ interface BalanceConfig extends Varied {
  * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
  * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
  * (`least`), whatever stride a gait asks, and its walk's pace follows the walk asked at by 0.75 m/s²
- * at most (`follow`), but a jump mostly along its facing that speeds it up forward at its stride's
+ * at most (`follow`), but a jump that speeds it up forward along its facing at its stride's
  * own (`ahead`). A step its leg does not reach by its time lands sooner (`sooner`).
  */
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
