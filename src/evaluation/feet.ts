@@ -803,11 +803,17 @@ export interface StepKind {
  *   and those leaving it inside almost never (17 in 70,446);
  * - `toward`: an ordinary step that left it `TOWARD` or more toward the other foot: a long side-step
  *   whose body goes on toward the foot to swing next, the catch that follows to cross under it.
- *   Those began a run of catches to a fall 5.7% of the time, as many runs as the other kind.
+ *   Those began a run of catches to a fall 5.7% of the time, as many runs as the other kind;
+ * - `caught`: a catch of balance's own (`Lift`'s `caught`) that left the capture point outside the
+ *   sole it set down, by more than `OUTSIDE`. In the bouts of balance landing sooner, 0.17 a bout,
+ *   and two thirds of them began a run to a fall, most untouched: as many untouched runs as there
+ *   were untouched falls. Its lead is not yet read: kept a second before its lift, the longest, its
+ *   nulls nudged nearer give it.
  */
 export const STEP_KINDS: Readonly<Record<string, StepKind>> = {
   outside: { is: (lift) => ordinary(lift) && lift[40]! < -OUTSIDE, lead: 0.25 },
   toward: { is: (lift) => ordinary(lift) && lift[40]! >= TOWARD, lead: 0.5 },
+  caught: { is: (lift) => !!lift[33] && lift[40] !== null && lift[40] < -OUTSIDE, lead: 1 },
 };
 
 /**
