@@ -412,8 +412,15 @@ holds, which is what it cost the run cell.
   0.05 to 0.1 m, 69% at 0.1 to 0.2 m, 92% beyond. The catches that run to a fall are aimed
   0.39 m short of the pendulum's point, 0.86 m long, begun with the capture point 0.50 m
   across from the bearer. And every catch, falling or not, lands 0.13 m short of its own aim,
-  where a walk's step lands on it. Not read yet: whether that is the aim running ahead of the
-  foot or the swing falling short, and whether reach cuts a catch's aim.
+  where a walk's step lands on it.
+- **A catch's swing is cut off before its foot is at its place.** With each step's planner, its
+  real time and its aim through the swing kept (`8a3f25289`), 666 bouts: the recovery steps
+  that land outside (0.155 a bout, 57 untouched runs) have an aim that stands still over their
+  last 0.05 s and land 0.16 m short of it along their own line, 0.02 m off it, having taken
+  0.77 of their time. A catch ends as its sole meets the ground from 0.8 of its time, where its
+  path is 0.92 of the way; a walk's step takes 0.93 to 0.96 of its time and lands on its aim.
+  That is 0.16 m of the 0.39 m those catches are short of the pendulum's point; the rest is
+  reach. The mend is the foot at its place by the time it may land, as a setting feet holds.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
