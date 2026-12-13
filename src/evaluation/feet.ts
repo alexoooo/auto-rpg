@@ -807,13 +807,14 @@ export interface StepKind {
  * - `caught`: a catch of balance's own (`Lift`'s `caught`) that left the capture point outside the
  *   sole it set down, by more than `OUTSIDE`. In the bouts of balance landing sooner, 0.17 a bout,
  *   and two thirds of them began a run to a fall, most untouched: as many untouched runs as there
- *   were untouched falls. Its lead is not yet read: kept a second before its lift, the longest, its
- *   nulls nudged nearer give it.
+ *   were untouched falls. Kept a second before its lift and nudged there 0.27 of its moments fell,
+ *   0.5 s before 0.54, 0.25 s 0.61, as it lifted 0.66 and as it landed 0.69, against 0.68 played
+ *   exactly: its falls are decided within half a second of its lift.
  */
 export const STEP_KINDS: Readonly<Record<string, StepKind>> = {
   outside: { is: (lift) => ordinary(lift) && lift[40]! < -OUTSIDE, lead: 0.25 },
   toward: { is: (lift) => ordinary(lift) && lift[40]! >= TOWARD, lead: 0.5 },
-  caught: { is: (lift) => !!lift[33] && lift[40] !== null && lift[40] < -OUTSIDE, lead: 1 },
+  caught: { is: (lift) => !!lift[33] && lift[40] !== null && lift[40] < -OUTSIDE, lead: 0.25 },
 };
 
 /**
