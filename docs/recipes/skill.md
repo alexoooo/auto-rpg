@@ -270,6 +270,38 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   that does nothing is called no more often than one reading is at twice its error; better where
   none did and a reading named moved the better way so. Its cell, the drill it is judged on, is any of
   the table's.
+- **A fault its drills do not show is drilled from its bouts' own moments** (`POST /moments`,
+  `POST /drills`, `GET /moments`, `hub/drills.mjs`; `MOMENT_KINDS`, `src/evaluation/feet.ts`). The
+  hub plays a fighter's bouts, keeps the save a lead before each of balance's own steps of a named
+  kind (a landing that leaves the capture point outside its sole, a catch that does) or 3 s before
+  each fall with nothing touching, and plays each on for 4 s on the working tree: 545 moments of
+  1,200 bouts, 224 s a drill. A change to what a Mind or a skill remembers loads those saves'
+  Minds fresh, so a drill refuses the set and it is kept again.
+- **A drill of moments credits a change only beside the null nudged where the change first parts
+  from the replay** (`parted`). Play from a save scatters at any difference a second on: nudged
+  by 1 mm/s as the save loads, the unchanged code fell in 0.17 of the moments whose exact replay
+  fell in 0.63. A mend read beside the null nudged at its step's lift took 0.157 ± 0.037 falls off
+  a moment, beside the null nudged where it parted none, and in bouts it fell two and a half times
+  as often. A change that acts before the kept step is read in bouts, by its rate a step.
+- **When a fault is decided is read before it is mended** (`decided`): for each kept fall, the
+  longest lead from which half its nudged plays still come to the same fall. The man's falls with
+  nothing touching were settled 0.75 to 2 s before the ground, most before the catch a mend had
+  been aimed at.
+- **A drill stands in for bouts on stubs, not on falls.** Three changes read better on a drill
+  and worse in bouts (a step led to the side the body went; a catch brought to its place; a stop
+  braked at the stride's rate), and one read better on a start and walked him into the first blow.
+  Each change the hub keeps on a drill is read in bouts before the next builds on it: 1,200 of
+  them (`POST /lapses { starts: 600 }`), paired bout by bout with the reading before, tell 0.02 a
+  bout; the first blow and how each side closed are read beside the score.
+- **A form that may not land is read in bouts from a worktree** (`POST /lapses { tree }`): main is
+  not moved for it and back.
+- **A balance variation's bouts are believed on its own walk envelope, run envelope and stops**
+  (its task's install runs `envelope`, `run-envelope` and `stops`; the assets are read by the
+  variation a body holds, `src/skills/locomotion/shared/measured.ts`). The walk clips each ask to
+  them and the Mind prices travel by them, and they ask paces no drill does: `balance/feet`'s cap
+  ahead and its falls walking back were first seen there, on the day it was to land.
+- **A reading is opened with its bar named and ends at it**: what it is to decide and which answer
+  does what, said before it is played.
 - **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub/facts.ts`;
   `POST /tasks/<id>/trade { by: "owner", cost, note }`). Its fight gate asks only that it fight no
   worse; its mirror and trial, that it lose no more than `cost` a bout by more than twice its

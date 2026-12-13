@@ -18,7 +18,10 @@ Confidence: *repeated* (shown three or more times), *shown* (once or twice, plai
 capture-point steps and walks to about 1.7 m/s (`af46f126`, `62c7a814`), and run on the clip cycle
 `cycle-run` under one learned actor, which reaches 4 m/s from rest and holds 4.73 (`10097fac`). In
 bouts the walk is not a person's: it crouches with the trunk back, shuffles with the feet together
-and drags its swing foot, 0.82 stubs a bout in the Warrior's mirror (`db4dc7ce8`). The run holds its
+and drags its swing foot, 0.82 stubs a bout in the Warrior's mirror (`db4dc7ce8`). The
+empty-handed man has a second balance to pick, `balance/feet`, which stubs and falls about half as
+often and fights the first even, crouching and shuffling as it does
+([where the feet go](#where-the-feet-go)); no character holds it by its own choice. The run holds its
 speed but cannot start from a stand, go below 2.75 m/s or stop quickly (`0c959c5a`, `840a8ac0`). The
 authored its-way run passed 6 of its cell's 32 trials, slow off the start and falling in the stop
 (`4aa252347`); it, the quick-start run and the authored run were deleted (the owner, 2026-12-11;
@@ -182,6 +185,115 @@ code is at `b33960dee`.
 - **A longer catch holds more shoves and spares none of the bouts' falls** (25.9 % against 29.5 %;
   2.08 a minute against 2.03), which follow light blows during the own kick (`0dfed461f`). *Shown.*
 
+### Where the feet go
+
+The man's `balance/feet`: four settings the old balance does not hold (`least`, `follow`, `sooner`,
+`ahead`, `src/skills/locomotion/balance/index.ts`), developed beside it and read by one reader in
+drills and bouts (`src/evaluation/feet.ts`) on the man's run cell, his `balance` cell (a walk asked
+60° to one side then the other each half second, 128 trials) and his `paces` cell (a start from a
+stand, a walk held, a stop, in four directions at four paces, 128 trials).
+
+**Works**
+
+- **A swing no quicker than 0.225 s takes a third off his stubs** (`least`, `ef7d864ed`,
+  `508cae637`). In his bouts 1.26 and 1.11 stubs a bout to 0.83 and 0.68, held at other gaps; on
+  the run cell balance's own swings stub 0.125 times a trial against 1.281. Past it his falls with
+  nothing touching rise with the floor (0.200 a bout at 0.25 s and 0.264 at 0.3 s against 0.118).
+  It is the swing's time and nothing the swing asks: a quick swing asked a lower lift stubbed as
+  before (`1484f3c82`). *Repeated.*
+- **A planned pace that follows the walk asked at 0.75 m/s² takes a third off his falls**
+  (`follow`, `d2b2ceb3e`, `416ee9312`). 666 bouts against the old balance: falls 0.240 against
+  0.336 (−0.096 ± 0.024), stubs 0.467 against 1.083, the score 0.493 ± 0.019. On the `balance`
+  cell 44 of 128 down to 4, by not chasing the ask: the way he holds along it 0.191 to 0.144. At
+  1.5 m/s² nothing moved. It costs a start 0.40 ± 0.04 s and a stop a landing. *Repeated.*
+- **A walk's step its leg does not reach by its time lands sooner** (`sooner`, `b8283cfb3`), the
+  rule a catch already had. 1,350 bouts a side: falls 0.266 to 0.183 (−0.083 ± 0.021), with
+  nothing touching 0.107 to 0.081, seconds lying 4.72 to 3.21, stubs as they were. It acts thirty
+  times as often as the fault it was made for, and narrowed to the fault it gives up falls and
+  buys back no stubs (`edb3814c4`). *Repeated.*
+- **A pace that speeds up forward along his facing at the stride's own rate gives back 0.15 s of
+  the start** (`ahead`, `d5626d839`, `e8ddcc23e`, `a6d2d0acc`: a change whose across part is met,
+  forward only). 1,200 bouts paired: a start asking 0.5 m/s or more 1.066 to 0.914 s, falls,
+  stubs, the first blow and the score not told apart. *Shown.*
+- **With the four he stubs and falls about half as often as on the old balance and fights it
+  even.** 1,200 bouts against the Warrior on the old balance, his Mind pricing his own walk
+  envelope, run envelope and stops (`860bca4df`), a bout: stubs −0.526 ± 0.042, balance's own
+  −0.412 ± 0.035, falls −0.151 ± 0.020, with nothing touching −0.072 ± 0.013, the score +0.004 ±
+  0.014. On the old balance's envelope the same form read the same (the score −0.011 ± 0.020
+  between them, the first blow −0.007 ± 0.015). *Repeated.*
+
+**Does not work, and why**
+
+- **A straight knee at the lift goes with a dragged foot and does not make it.** The swings that
+  stay down begin on a knee of 23° against 39°; holding the foot down until the knee bent felled
+  23 of 32 and bending it sooner read 2.28 stubs a trial (`02cc14b8a`, `2c28a5229`, reverted). The
+  foot lifts unloaded and is pressed down by mid-swing: the solve gives the knee 0.05 of its
+  strength and the hip lifts the foot or presses it. *Shown.*
+- **Weighing the swinging foot more in the solve takes what holds him up.** A limb's point weighs
+  1e-4 against the root's 1; at 10 and 100 times that 6 and 10 of 32 went down (`15534d17a`,
+  `dc1b3272c`, reverted). *Shown.*
+- **A step taken with the foot on the side the body has gone (`lead`) mends the drill and loses in
+  bouts.** The `balance` cell 44 of 128 down to 18; in 332 bouts falls 0.306 to 0.405, and on the
+  run cell 7 of 32 down against 1 (`e79d5fb2b`, `90fa41e73`, off). In bouts it seldom fires.
+  *Shown.*
+- **A catch brought to its place by the time it may land halves the catches that land outside and
+  falls more.** A catch ends as its sole meets the ground from 0.8 of its time, 0.16 m short of
+  its aim; eased to reach it (`reaches`, not committed) the drill read −0.157 ± 0.037 falls
+  beside the wrong null and nothing beside the right one, and 1,350 bouts a side read falls 0.183
+  to 0.470. Such a catch is mostly a fall already under way, and a longer catch lands later.
+  *Shown.*
+- **A stop braked at the stride's own rate is a landing shorter on the drill and falls more in
+  bouts.** `paces` 4.39 to 3.42 landings; 1,200 bouts falls +0.045 ± 0.020, +0.036 of it with a
+  stop asked in the second before, own stubs +0.154 ± 0.031 (`905203484`, out `2406ba999`).
+  Braking every slowing so fell in 44 of the `balance` cell's 128. A fight asks a stop mid-step
+  and off his facing; the drill's are straight. *Shown.*
+- **A stop's landings are the step under way, landed as a walking step.** Balance's pace is at
+  nought 0.2 s after a stop asked at 0.4 m/s and the step in the air goes where it was planned at
+  the old pace (`22de91d88`). Aimed at a standstill instead it took no fewer landings (+0.071 ±
+  0.055) and 0.365 more after the plan stood. A stop stays 4.4 landings on `paces` (4.2 on the old
+  balance), its twist 13 to 14° (22.6°), growing with pace back and to the side. *Shown.*
+- **A start taken at the stride's rate wherever the change is more along his facing than across
+  it walks him into the first blow.** 0.17 s sooner off the mark and 0.28 m further in by 3 s,
+  his own strike no sooner: the first blow his in 0.087 ± 0.015 fewer bouts, the score 0.060 ±
+  0.020 lower (`203f165e2`, out `a6d2d0acc`). *Shown.*
+- **Thrown into a walk back at 1 m/s at the stride's rate he falls in 4 of 8; eased into it at
+  `follow`, in none** (`e8ddcc23e`). *Shown.*
+- **His falls with nothing touching are settled 0.75 to 2 s before he is down, before balance
+  lifts its first catch.** 106 falls kept 3 s before and played on nudged by 1 mm/s: the same
+  fall comes in 0.13 of the plays from 3 s, 0.60 from 1.5 s, 0.94 from 0.75 s (`4602217d4`,
+  `83fbb1795`); 59 of 87 were settled before the first catch lifted. Nothing his Mind picks
+  stands out before them; after a hard touch balance steps as soon whether he then falls or
+  stands (0.19 and 0.20 s). What decides them is a landing that leaves the capture point outside
+  its own sole: inside it 17 runs to a fall in 70,446 steps, 0.1 to 0.2 m outside 77%. About a
+  fifth of them follow a blow by 1 to 1.5 s, outside the second that counts a touch. *Shown.*
+- **Empty-handed he walks 1.7 m/s ahead and 0.7 m/s back where the old balance walks 2 and 1.2,
+  and holding the club he falls from 1.2 m/s ahead.** His measured envelope (`9215fb1fc`): at 2
+  asked his legs cap the pace at 1.49; back he falls at 1 and 1.2 after 7 to 9 strides. No one
+  setting makes it: on `paces` at 1 to 2 m/s ahead and back, 17 of 64 down as it is, `follow` off
+  23, `least` off 33, `sooner` and `ahead` never acting, the old balance 28. It was read for
+  empty hands alone. His stops measure later at middle brakes (0.57 m past the place against
+  0.02 m, 1.08 m against 0.71 m; `860bca4df`). *Shown.*
+- **His walks back and to the side stub ten times as often as his walk up to a run**: 1.25 of
+  balance's own stubs a trial on `paces` (2.28 on the old balance) against 0.125 on the run cell.
+  Not read why. *Shown.*
+- **A start from a stand is 0.04 to 0.06 s slower than the old balance's at 0.4 m/s**, quicker or
+  the same at the other paces: the floor raises a catch's swing and the slow starts take a catch
+  more. Every start waits 0.58 s on both feet before its first lift, on either balance. *Shown.*
+- **Its look is still no** (`238e06ded338`): a deep-kneed crouch, the feet within a foot's length
+  and never clearly lifting. Nothing here changes how he stands or how far he steps. *Shown.*
+
+**Not yet tried**
+
+- **A landing that keeps the capture point inside its own sole**, for a catch as landing sooner is
+  for a walk's step: where most of what is left of his falls begins.
+- **The wider test of `ahead` with his Mind pricing his own approach** (`203f165e2`'s two lines).
+- **Balance's eight step rules made one**, a cleanup that is to change nothing (the owner,
+  2026-12-13).
+- **Why the walks back and to the side stub.**
+
+The long form of every reading is the feet plan at `225b2b4da`
+(`git show 225b2b4da:docs/plans/2026-12-11-foot-placement.md`).
+
 ### In the game
 
 **Works**
@@ -193,7 +305,8 @@ code is at `b33960dee`.
 
 - **The man's walk in bouts trips over itself, mostly by a dragged swing foot.** At `db4dc7ce8`,
   0.82 ± 0.18 stubs a bout in the Warrior's mirror and 1.32 ± 0.30 against the Skeleton; every stub
-  of 0.3 m or more was a swing foot lifted under 1 to 2 cm (`2850ca034`). *Shown.*
+  of 0.3 m or more was a swing foot lifted under 1 to 2 cm (`2850ca034`). On `balance/feet` he
+  stubs half as often ([where the feet go](#where-the-feet-go)). *Shown.*
 - **A fresh look at the walk and a turn passed neither.** Largest first: a crouch with the trunk
   back, a shuffle with the feet together, feet set on end, a straddle turning, the back step
   folding, an irregular rhythm. *Shown.*
