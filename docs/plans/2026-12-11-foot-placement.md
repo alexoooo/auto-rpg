@@ -477,6 +477,15 @@ holds, which is what it cost the run cell.
   2.0% with both feet down). What it leaves kept is landing sooner; what is left of his
   falls is settled before balance's steps can answer. The work goes on to this step's start,
   stops and twist.
+- **A start's lost time is the planned pace's ramp, nothing else.** In those bouts, from a
+  stand to within 0.1 m/s of the pace asked (medians): asked 0.5 to 0.75 m/s, 0.99 s on feet
+  against 0.72 s on the old balance; asked 0.75 to 1 m/s, 1.23 s against 0.66 s; asked under
+  0.5 m/s, 0.13 s against 0.14 s. The ramp at 0.75 m/s² alone takes 0.71 s and 1.01 s of
+  feet's, the old balance's at 2.5 m/s² 0.21 s and 0.32 s; past its ramp feet takes 0.19 to
+  0.29 s and the old balance 0.31 to 0.50 s. Both lift the first step at once (0.00 to
+  0.03 s after the ask). No drill reads a clean start: bouts do. The change to read: the
+  pace follows at the stride's own rate where it speeds up along his facing, and at
+  `follow` where it slows, reverses or goes across, which is where the swerve's falls were.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
