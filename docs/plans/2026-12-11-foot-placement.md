@@ -552,8 +552,7 @@ holds, which is what it cost the run cell.
   fewer of the bouts (0.091 ± 0.017 fewer than before `ahead`), quicker off the mark as he
   is. Step 4's two targets are met. His Mind still prices travel by the old balance's
   walk envelope and stops (`BALANCE_PART.envelope`), which are not his: the hub run that
-  measures them on the variation a body holds is being built, and these bouts are played
-  once more with them, read for the first blow and the score. On that form the run cell
+  measures them on the variation a body holds is built (below). On that form the run cell
   reads 0.156 own stubs a trial and none of 32 down, the swerve 3 of 128 down: steps 2's
   and 3's targets. Its look plays no trial that what changed since acts in, and stands.
 - **The wider test of `ahead` takes him into the first blow.** Between the first `ahead`
@@ -561,10 +560,22 @@ holds, which is what it cost the run cell.
   goes from his in 686 bouts and the old balance's in 434 to 625 and 514. By 3 s he has
   gone 1.60 m toward his foe against 1.38 m before, the old balance 1.32 m; as the old
   balance lands first he has gone 1.71 m against its 1.32 m, and his own strike is running
-  in 47% of them, as before. He arrives sooner and strikes no sooner. The last bouts
-  decide it: with his Mind on his own envelope, the first blow and the score no lower than
-  the first `ahead` run's by more than twice the error and the test stays; otherwise it
-  goes back to the across part met (`d5626d839`), forward only, and that form lands.
+  in 47% of them, as before. He arrives sooner and strikes no sooner.
+- **With the across part met again he fights the old balance a little above even: that form
+  lands.** `ahead` where the change's across part is met (`d5626d839`'s test), forward
+  only, the stop at `follow`: 1,200 bouts played from a worktree (`6a8ceb7f4`, `POST
+  /lapses` with `tree`), on the old envelope. Against the old balance in the same bouts:
+  stubs −0.543 ± 0.040, his own −0.413 ± 0.034, falls −0.147 ± 0.020, with nothing touching
+  −0.070 ± 0.014, the score +0.015 ± 0.014. Against the wider test: score +0.060 ± 0.020,
+  the first blow his in 0.087 ± 0.015 more of the bouts, falls and stubs not told apart, a
+  start asking 0.5 m/s or more 0.171 ± 0.011 s slower (0.986 s). Gone toward his foe at
+  3 s: 1.35 m, the old balance 1.37 m. Whether the wider test pays once his Mind prices
+  his own approach is not read.
+- **The Mind's walk envelope, run envelope and stops are read by the balance variation a
+  body holds** (`d641ae0e8`; the old readings under `balance`, unchanged; three hub install
+  runs asked of a balance task). Until feet's are measured his Mind reads none. They are
+  measured on the form that lands, and the bouts against the old balance played once more
+  with them: step 4's.
 - **`ahead` is forward only** (`e8ddcc23e`): thrown into a walk back at 1 m/s at the
   stride's rate he fell in 4 of `paces`' 8 trials, eased into it at `follow` in none (5 down
   to 1 on the cell); the walk back then plays its whole 14 s and stubs about 2 more a trial.
