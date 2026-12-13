@@ -541,6 +541,19 @@ holds, which is what it cost the run cell.
   0.067 m shorter, falls and own stubs within error.
 - **The stop lands as it was** (`2406ba999`, a stop at `follow`; the owner, 2026-12-13): on
   `paces` 4.36 landings and 2 down, on the swerve 3.73 landings, twist 14.5°, 3 down.
+- **The form that lands, in 1,200 bouts against the old balance** (`2406ba999`: the floor,
+  following, landing sooner, `ahead` forward only), paired bout by bout, feet and the old
+  balance: stubs 0.621 and 1.143 (−0.522 ± 0.042), his own 0.458 and 0.829 (−0.371 ±
+  0.034), falls 0.218 and 0.396 (−0.177 ± 0.019), with nothing touching 0.070 and 0.148
+  (−0.078 ± 0.013); the score 0.455, −0.045 ± 0.014 a bout, inside the owner's 0.05 at its
+  middle and not by its error. Beside the first `ahead` run: falls −0.007 ± 0.020, own
+  stubs +0.028 ± 0.030, a start asking 0.5 m/s or more 0.961 to 0.809 s, falls with a stop
+  asked in the second before back to 0.087 a bout, and the first blow his in 0.073 ± 0.016
+  fewer of the bouts (0.091 ± 0.017 fewer than before `ahead`), quicker off the mark as he
+  is. Step 4's two targets are met. His Mind still prices travel by the old balance's
+  walk envelope and stops (`BALANCE_PART.envelope`), which are not his: the hub run that
+  measures them on the variation a body holds is being built, and these bouts are played
+  once more with them, read for the first blow and the score.
 - **`ahead` is forward only** (`e8ddcc23e`): thrown into a walk back at 1 m/s at the
   stride's rate he fell in 4 of `paces`' 8 trials, eased into it at `follow` in none (5 down
   to 1 on the cell); the walk back then plays its whole 14 s and stubs about 2 more a trial.
