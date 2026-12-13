@@ -1057,9 +1057,10 @@ export function aimRecovery(s: StepPiece): void {
 /**
  * `pace` gone toward `walk` over `seconds` at the step tuning's acceleration. Following ahead
  * (`BalanceTuning.ahead`), that is a stop's (`walk` none) and a change's more along `heading`'s
- * facing than across it that speeds the pace up along it: every other change goes at
- * `BalanceTuning.follow`, no faster. In the old balance's bouts the jumps of the walk asked along
- * his facing and to a stand were followed by no fall with nothing touching, the sideways jumps by
+ * facing than across it that speeds the pace up forward: every other change goes at
+ * `BalanceTuning.follow`, no faster. Backward at 1 m/s on the paces cell he walked eased into it at
+ * `follow`, and fell in 4 of 8 trials thrown into it at the stride's own. In the old balance's
+ * bouts the jumps of the walk asked along his facing and to a stand were followed by no fall with nothing touching, the sideways jumps by
  * 0.9 %. A jump along the facing told by what it asks across it met within the tick missed most
  * at 0.8 m/s and over, the drill's and a Mind's steering asking a little across; on the swerve,
  * every change along the way the pace went taken at the stride's own fell in 44 of 128 trials.
@@ -1076,7 +1077,7 @@ function towardWalk(
     const fz = cos(heading);
     const along = dx * fx + dz * fz;
     const stop = walk[0] === 0 && walk[1] === 0;
-    const ahead = Math.abs(dx * fz - dz * fx) <= Math.abs(along) && along * (pace[0] * fx + pace[1] * fz) >= 0;
+    const ahead = Math.abs(dx * fz - dz * fx) <= along && pace[0] * fx + pace[1] * fz >= 0;
     if (!stop && !ahead) rate = Math.min(accel, s.tuning.follow);
   }
   const by = rate * seconds;
