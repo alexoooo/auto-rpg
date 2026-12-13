@@ -515,14 +515,35 @@ holds, which is what it cost the run cell.
   made while already stepping. Following costs a stop one landing (the floor −1.01 ± 0.09):
   the pace follows down at 0.75 m/s². The twist is the lowest of the four and over its
   10°. The walks back and to the side stub ten times as often as the run cell's.
-- **A stop asked brakes at the stride's own rate and takes a landing less on the drill**
-  (`905203484`, with `ahead`, feet alone: the walk asked none brakes the pace at 2.5 m/s²;
-  every other change but a jump along his facing is held to `follow`). On `paces`, trial by
-  trial: a stop 4.39 to 3.42 landings (−0.976 ± 0.079) and 0.15 m shorter; falls, stubs and
-  starts the same; twist 13.8° (+0.46 ± 0.41); 4 down as before. On the swerve 3 down,
-  `held` 0.144. Braking every slowing along the way the pace went, a swerve's half second
-  with it, cut the stops the same and fell in 44 of the swerve's 128: not kept. Not read
-  yet: his bouts, and what a stop's landings past two are.
+- **A stop braked at the stride's own rate takes a landing less on the drill and falls more
+  in bouts: out** (`905203484`, with `ahead`: the walk asked none brakes the pace at
+  2.5 m/s²). On `paces`, trial by trial: a stop 4.39 to 3.42 landings (−0.976 ± 0.079) and
+  0.15 m shorter; falls, stubs and starts the same; twist 13.8°; 4 down as before; the
+  swerve 3 down. Braking every slowing so fell in 44 of the swerve's 128. In 1,200 bouts on
+  `e8ddcc23e` (it, the test of `203f165e2` and `ahead` forward only), paired with the first
+  `ahead` run: falls +0.045 ± 0.020 a bout, +0.036 of it falls with a stop asked in the
+  second before (0.092 to 0.128); untouched +0.022 ± 0.012; own stubs +0.154 ± 0.031 (0.430
+  to 0.584), not yet laid to one of the three; a stop 3.04 to 2.31 landings; twist 42 to
+  56°; a start asking 0.5 m/s or more 0.961 to 0.814 s; first blow −0.050 ± 0.016; score
+  +0.023 ± 0.021. Against the old balance in the same bouts that form still met step 4:
+  falls −0.075 ± 0.020, untouched −0.032 ± 0.013, own stubs −0.228 ± 0.036, score −0.010 ±
+  0.014. The drill's stops are straight and from a steady walk; a fight's are not.
+- **A stop's landings are the step under way, which lands as a walking step.** On `paces`
+  (`22de91d88`), of 3.41 landings a stop 2.67 come while balance's plan still moves and
+  0.74 after; ahead a stop is nearly all the first, a slow stop to the side one landing and
+  then 2.3 to settle, the feet ending 0.4 m apart. Traced, balance's pace is at nought
+  0.2 s after a stop asked at 0.4 m/s, and the step then under way goes on to where it was
+  planned at the old pace: he carries 0.36 to 0.42 m/s through it, settles, and drifts half
+  a second. The twist is in those steps, not in where the last foot lands (it grows with
+  pace back and to the side, 18 to 31°). The mend it names, the one attempt: the step under
+  way as a stop is asked aims at a standstill.
+- **`ahead` is forward only** (`e8ddcc23e`): thrown into a walk back at 1 m/s at the
+  stride's rate he fell in 4 of `paces`' 8 trials, eased into it at `follow` in none (5 down
+  to 1 on the cell); the walk back then plays its whole 14 s and stubs about 2 more a trial.
+- **A start from a stand is 0.04 to 0.06 s slower than the old balance at 0.4 m/s** ahead,
+  back and right and at 0.6 ahead, quicker or within error in the cell's other ten (8
+  paired trials each). The floor's: it raises a catch's swing from 0.2 to 0.225 s and
+  never a walk's 0.3 s, and the slow starts take a catch more.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
