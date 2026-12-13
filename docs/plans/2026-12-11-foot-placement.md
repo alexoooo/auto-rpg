@@ -438,6 +438,14 @@ holds, which is what it cost the run cell.
   catch lands later. What decides these falls is read next from the falls themselves: a kind
   `fall` kept 3 s before each, and for each the lead its nulls still keep it from
   (`04dda44da`).
+- **His falls with nothing touching are settled a second or more before he is down.** 106 of
+  them kept from 1,200 bouts. A nudge of 1 mm/s keeps the same fall (one with nothing
+  touching within 0.5 s of its time) in 0.18 of its draws 3 s before, 0.39 at 2 s, 0.59 at
+  1.5 s, 0.85 at 1 s, 0.94 at 0.75 s, 0.98 at 0.5 s. By moment, the longest lead from which
+  half its draws still fall: 3 at 3 s, 9 at 2 s, 26 at 1.5 s, 27 at 1 s, 20 at 0.75 s, 6 at
+  0.5 s, 7 at 0.25 s; 8 did not replay. So 73 of 98 are settled between 2 s and 0.75 s
+  before, earlier than the steps mended so far. Not read yet: what he is doing in each
+  fall's bracket, and where the first catch and the topple's start lie against it.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
