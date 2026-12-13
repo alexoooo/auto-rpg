@@ -53,20 +53,20 @@ That drill shows the fault: 1.66 ± 0.30 stubs a trial on the old balance, a tri
 0.62 ± 0.18 cm, where his walk drill showed one stub in 32 trials.
 
 Step 2's change so far: `balance/feet` swings a foot in no less than 0.225 s
-(`BalanceTuning.least`), a walk's step whatever stride a gait asks (`0a5f30a75`) and a catch's
-(`7818a99cc`). The floor's value was read in his bouts, the same 110 at each, the two bodies of a
+(`BalanceTuning.least`), a walk's step whatever stride a gait asks (`ef7d864ed`) and a catch's
+(`508cae637`). The floor's value was read in his bouts, the same 110 at each, the two bodies of a
 bout apart:
 
 | The floor | Stubs a bout | Falls with nothing touching | Swings that stay down |
 | --- | --- | --- | --- |
 | None, the old balance | 1.26 ± 0.12, 1.11 ± 0.12 | 0.118 ± 0.036, 0.091 ± 0.028 | 654 of 14,713 |
-| 0.225 s (`13c6f8dde`) | 0.83 ± 0.11, 0.68 ± 0.09 | 0.109 ± 0.030, 0.127 ± 0.034 | 502 of 14,721 |
-| 0.25 s (`87dfe8f8e`) | 0.71 ± 0.11, 0.60 ± 0.09 | 0.200 ± 0.044, 0.136 ± 0.033 | 511 of 14,346 |
-| 0.3 s (`7818a99cc`) | 0.57 ± 0.09, 0.52 ± 0.08 | 0.264 ± 0.048, 0.200 ± 0.038 | 261 of 13,984 |
+| 0.225 s (`31dccab6f`) | 0.83 ± 0.11, 0.68 ± 0.09 | 0.109 ± 0.030, 0.127 ± 0.034 | 502 of 14,721 |
+| 0.25 s (`b53480978`) | 0.71 ± 0.11, 0.60 ± 0.09 | 0.200 ± 0.044, 0.136 ± 0.033 | 511 of 14,346 |
+| 0.3 s (`508cae637`) | 0.57 ± 0.09, 0.52 ± 0.08 | 0.264 ± 0.048, 0.200 ± 0.038 | 261 of 13,984 |
 
 At 0.225 s the stubs are down a third (−0.44 ± 0.16, −0.43 ± 0.15) and those falls no more
 (−0.01 ± 0.05, +0.04 ± 0.04); past it the falls rise with the floor. On 111 bouts at other gaps
-than it was chosen on (`a819e4e0f`, `08f5f058c`) it holds: stubs 1.24 and 1.14 to 0.69 and 0.79
+than it was chosen on it holds: stubs 1.24 and 1.14 to 0.69 and 0.79
 (−0.55 ± 0.14, −0.34 ± 0.16), those falls 0.099 and 0.117 to 0.081 and 0.144. On the run drill at
 0.225 s the hub reads 0.375 ± 0.12 stubs a trial against 1.66, falls 1 of 32 against 1, and a
 twist at a stop of 26.9 ± 3.2° against 35.4°, which is step 3's baseline; the twist falls as the
@@ -74,14 +74,14 @@ floor rises, to 13.4° at 0.3 s. Six of the eight stubs left there at 0.3 s came
 cycle's own steps, which are not this step's. Step 2's target is the reading its change gave
 (below), no longer none: keeping it is step 3's.
 
-What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run drill):
+What is read of why since (the old balance's bouts and the run drill):
 
 - **The foot does not follow its path.** At mid-swing the path asked the sole's lowest corner
   5.3 cm up in the swings that stayed down and 5.0 in those that rose; it reached 0.4 against 4.5.
   The path is neither late nor low, and the body does not sink.
 - **A straight knee at the lift goes with it and does not make it.** The swings that stayed down
-  began on a knee of 23° against 39°. Holding the foot down until the knee bent (`9f1c7be3d`) felled
-  23 of 32, and bending it sooner (`ef2c78bd0`) read 2.28 stubs a trial; both are reverted.
+  began on a knee of 23° against 39°. Holding the foot down until the knee bent (`02cc14b8a`) felled
+  23 of 32, and bending it sooner (`2c28a5229`) read 2.28 stubs a trial; both are reverted.
 - **The floor's falls come as the walk asked jumps**, 0.70 m/s in the half second before against
   0.31 for all swings, on a long catching step: a 0.3 s step follows a jump less well than a
   0.2 s one. The old balance's falls look the same.
@@ -91,40 +91,40 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   (242 of 13,820); balance's own 0.3 s swings on the old balance, 1.7 %.
 
 - **The foot lifts unloaded and is then pressed down.** The ground's push on the swinging foot
-  (`98b0c2723`) is 0.02 of his weight at the lift in the swings that stay down and 0.01 in those
+  (`452d2189b`) is 0.02 of his weight at the lift in the swings that stay down and 0.01 in those
   that rise; by the swing's middle it has reached 0.11 at the median and 0.68 at the 90th
   percentile in the first, 0.01 in the second. The weight was where the command thought.
 
 - **The swing asks the foot up and the solve gives the knee next to nothing.** In every 0.2 s swing
-  the swing asks the sole up at about 43 m/s² (`fb51a432d`), in those that stay down as in those
+  the swing asks the sole up at about 43 m/s² (`e120fea94`), in those that stay down as in those
   that rise. The command's ceiling on the knee's motor is 0.05 of its strength in the first and
   0.08 in the second, and the knee pulls at it; the hip pulls 0.33 of its strength, past it in a
   quarter of them. Balance asks the swinging foot to bear nothing. A foot that rises is lifted by
   the hip and the pelvis, not the knee; one that stays down is pressed by them.
 - **On the run drill balance's own swings stub a tenth as often**: 0.125 ± 0.074 times a trial at
-  0.225 s against 1.281 ± 0.23 on the old balance (`3064d3a97`); the run cycle's steps stub 0.25
+  0.225 s against 1.281 ± 0.23 on the old balance; the run cycle's steps stub 0.25
   and 0.375.
 - **The solve trades the swing away for the root.** A limb's point weighs 1e-4 in it and the root's
   aims 1 (`WEIGHT`, `solve.ts`). Weighing the swinging foot 10 and 100 times a limb's point read
-  1.09 own stubs a trial with 6 of 32 down, and 0.41 with 10 down (`54c364092`, `19282f36b`): both
+  1.09 own stubs a trial with 6 of 32 down, and 0.41 with 10 down (`15534d17a`, `dc1b3272c`): both
   reverted. Turning the trade toward the foot takes what holds him up.
 
 - **It is the swing's time, not what the swing asks.** A quick swing given a lower lift, so that
-  it asks its sole no more rise than balance's own walk does (2.2 cm at 0.2 s, `806d474df`), read
+  it asks its sole no more rise than balance's own walk does (2.2 cm at 0.2 s, `1484f3c82`), read
   1.09 ± 0.36 own stubs a trial on the run drill, near the old balance's 1.28: reverted.
 - **The swings that stay down follow a walk asked that jumped**, as the falls with nothing
   touching do: it changed 0.82 m/s in the half second before against 0.34 for those that rose,
   the step 63° off his facing against 40°, and the whole leg driven less (the swing hip's flexion
   0.23 of its strength against 0.47, the bearing hip 0.36 against 0.53).
 
-- **A walk whose ask jumps fells him with nothing touching.** The man's `balance` cell (`8a2cf125c`)
+- **A walk whose ask jumps fells him with nothing touching.** The man's `balance` cell (`5ff59413b`)
   asks a walk 60° to one side then the other, every 0.5 s, at 0.4 and 0.8 m/s, his facing held:
   7 of 32 trials down on the old balance and 5 at the floor, the same within error. It shows few
   stubs (0.16 and 0.28 own a trial), and his walk cell shows neither fault (0.03 own stubs a
-  trial, `6a5ee0d0a`). Taking the centre's errors up more slowly (`track` 0.3 s, `343ba8137`)
+  trial). Taking the centre's errors up more slowly (`track` 0.3 s, `746772168`)
   read the same on the run drill and is reverted.
 
-- **A swerve's fall is a long crossing step.** The last swing before each (`e892c08f3`) reached
+- **A swerve's fall is a long crossing step.** The last swing before each (`06c8e80ba`) reached
   about a metre, 15 to 139° off his facing, begun with the capture point already past the bearing
   sole on its own side, the side the swinging foot reaches only by crossing. On the old balance
   four of the seven stayed on the ground; at the floor all five rose and he went down all the
@@ -134,7 +134,7 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
   3.14 ± 0.25 and 16.6 ± 3.1° at the floor.
 
 - **Two faults, each with its own jump.** Of balance's own swings in the old balance's bouts
-  (`4d356e14c`, the reading `a0b343ebf`), by what the walk asked had done by 0.5 m/s or more in
+  (the reading `eb2b0946f`), by what the walk asked had done by 0.5 m/s or more in
   the half second before:
 
   | The walk asked | Swings | Stay down | A fall with nothing touching within 1 s |
@@ -160,7 +160,7 @@ What is read of why since (the old balance's bouts, `4b53d0a2c`, and the run dri
 The mend this names: a step that lifts with the capture point past the bearing sole's far side is
 set down short beside it, and the other foot steps out on the side he is going; or the planned
 pace's turn toward the bearing side is held to what that sole gives. The first, decided as the
-step is planned (`lead`, `101876001`), moved neither reading and is reverted: 3 of 32 down on the
+step is planned (`lead`, `e79d5fb2b`), moved neither reading and is reverted: 3 of 32 down on the
 `balance` cell against the floor's 5, falls with nothing touching 0.102 a bout over both samples
 against 0.115, and the steps lifting with the capture point past the bearer still 5.2 % of them.
 The shift after the plan carries the capture point out, so the moment that matters is the lift.
@@ -168,10 +168,10 @@ The shift after the plan carries the capture point out, so the moment that matte
 A falls mend is judged first on what it is to change, counted in thousands: the share of own
 steps lifting with the capture point past the bearer's far side, and the catches begun from a
 stand. The falls themselves are too few to tell a halving in 32 swerves or 111 bouts, so the
-`balance` cell now plays its 0.8 m/s swerves alone over 32 seeds, 128 trials (`57cdd9800`), and
+`balance` cell now plays its 0.8 m/s swerves alone over 32 seeds, 128 trials (`702ecbcf5`), and
 the bouts' falls are read over both samples as one.
 
-The same rule looked at until the foot lifts (`lead`, `bcc2b62d5`) mends the swerve, does not
+The same rule looked at until the foot lifts (`lead`, `90fa41e73`) mends the swerve, does not
 show in his bouts and fells him on the run cell (7 of 32 down against the floor's 1, own stubs
 0.50 a trial against 0.125). It comes off `balance/feet`; the setting stays in the code:
 
@@ -192,7 +192,7 @@ looked at a walk's step in its shift alone, and swapped at any distance past wha
 holds, which is what it cost the run cell.
 
 - **Crossing is a fight's fault, few in count and deadly a step.** Read across his facing as a
-  foot lifts (`7bad71c5a`, the floor's bouts at a third set of gaps), 155 of 13,934 own steps
+  foot lifts (`11bb8b1c3`, the floor's bouts at a third set of gaps), 155 of 13,934 own steps
   lift with the capture point past the bearing sole away from the swinging foot. They carry 38
   of about 147 falls and 15 of the 43 with nothing touching: of the 45 lifted more than 0.1 m
   past it, 26 are down within 1.5 s; of the 110 at 0.03 to 0.1 m, 12; of the 13,327 lifted with
@@ -201,28 +201,28 @@ holds, which is what it cost the run cell.
   to", 31 a punch, 22 a hold, 19 a quick start). Read along the line between the soles, as
   first, the same count mixed in his strides fore and aft, which are not this fault.
 - **A planned pace that follows the ask at 0.75 m/s² cuts his stubs and falls in bouts and makes
-  him slower off the mark** (`follow`, `57c53179e`; three samples beside the floor's): stubs 0.754
+  him slower off the mark** (`follow`, `d2b2ceb3e`; three samples beside the floor's): stubs 0.754
   a side to 0.518, each sample lower; all falls 0.306 a bout to 0.249; falls with nothing touching
   0.120 to 0.119; stops no worse (1.8 landings, 0.13 m against 0.16). A start asking 0.5 m/s or
-  more takes 1.07 s and 3.1 landings against 0.80 s and 2.35. At 1.5 m/s² (`40205ab31`) nothing
+  more takes 1.07 s and 3.1 landings against 0.80 s and 2.35. At 1.5 m/s² (`72c651036`) nothing
   moved. It acts on catches broadly (after a jump along 5.5 % of swings against 8.6), not on the
   swings that stay down after a jump (14 % against 15). On the run cell own stubs read 0.219 a
   trial against the floor's 0.125, inside the error.
 - **On the swerve it stops the falls by not chasing.** The cell now reads how far he went the way
-  asked against how far the walk asked would take him (`held`, `3210356ca`). Over its 128:
+  asked against how far the walk asked would take him (`held`, `72701cccc`). Over its 128:
 
   | `balance/feet` | Down | `held` | A start, s |
   | --- | --- | --- | --- |
-  | The floor (`a5feeef63`) | 44 | 0.191 ± 0.007 | 2.8 |
-  | Following at 1.0 m/s² (`51f66b01d`) | 34 | 0.167 ± 0.004 | 6.2 |
-  | Following at 0.75 m/s² (`c68fb5ed8`) | 4 | 0.144 ± 0.002 | 6.0 |
+  | The floor (`a2653ec33`) | 44 | 0.191 ± 0.007 | 2.8 |
+  | Following at 1.0 m/s² (`7687bd7b4`) | 34 | 0.167 ± 0.004 | 6.2 |
+  | Following at 0.75 m/s² (`74c476418`) | 4 | 0.144 ± 0.002 | 6.0 |
 
   Trial by trial 0.75 m/s² reads falls −0.31 ± 0.05 and `held` −0.046 ± 0.007, a quarter of the
   floor's. So it is not step 3's mend. Whether it is kept for what it does in bouts is decided
   by a fight: the Warrior with it against the Warrior at the floor alone.
 - **Against the old balance the floor stubs less, falls as often and wins a little less.** The
   Warrior on `balance/feet` at the floor against the Warrior on the old balance, the three gap
-  sets from both sides, 666 bouts (`fb6fed442`, `1bbabb2a6`, `4f771e361`, on `0aff84417`'s code):
+  sets from both sides, 666 bouts (on `9668d7cff`'s code):
   306 won, 360 lost, 0.459 ± 0.019 a bout against 0.5 even (0.464, 0.455, 0.460 by set), inside
   the owner's 0.05 and 2.1 errors under even, the error taken over the 333 gaps, each played
   from both sides.
@@ -246,8 +246,8 @@ holds, which is what it cost the run cell.
   first strike begun); his steps ask 0.3 m more ground by 3 s. Where the two bodies are over
   the first seconds is not kept, so the closing is not read.
 - **With following at 0.75 m/s² he fights the old balance even and falls a third less.** Played
-  as a variation of its own to be read on the floor's code (`balance/follow`, `0f43ef025`), 666
-  bouts against each, errors over gaps (`d7a7e3006`, `0c81c0f44` and the set after):
+  as a variation of its own to be read on the floor's code (`balance/follow`, `e6300a4b5`), 666
+  bouts against each, errors over gaps:
 
   | A bout | Following | The old balance | Following | The floor |
   | --- | --- | --- | --- | --- |
@@ -264,7 +264,7 @@ holds, which is what it cost the run cell.
   as the old balance (0.508 ± 0.017) and in bouts holds the ask as well. His first start is
   slower by 0.40 ± 0.04 s. Between following and the floor the score is not told apart: +0.034 ±
   0.027 through the old balance, −0.026 ± 0.019 directly.
-- **Following at 0.75 m/s² is in `balance/feet`** (`43e30b789`; the variation added to read it
+- **Following at 0.75 m/s² is in `balance/feet`** (`416ee9312`; the variation added to read it
   is gone): the first change to cut his falls in bouts, at an even score. Its cost is the start,
   which step 3 owes back. The fighter on `balance/feet` keeps its id, so its bouts before that
   commit are the floor's and `option-tuned-d0fae2`'s are what it is now.
@@ -286,7 +286,7 @@ holds, which is what it cost the run cell.
   against 0.15) and began with it further across (0.15 m against 0.06); by the next lift it had
   gone 0.26 m further against 0.08.
 - **Those steps are aimed short of where the pendulum foresaw the capture point.** With each own
-  step's aim, landing and foreseen point kept (`c95b98380`), in 666 more bouts against the old
+  step's aim, landing and foreseen point kept (`b6bdf83fd`), in 666 more bouts against the old
   balance (falls 0.240 a bout against 0.336, as before): in the 106 steps that left the capture
   point outside the new sole it came to where the pendulum put it from the lift (a median 0.02 m
   short of it), the sole reached its aim (0.02 m short), and the aim was 0.09 m short of the
@@ -295,11 +295,11 @@ holds, which is what it cost the run cell.
   0.05 m, 15% by up to 0.1 m and 58% by more. Those aims are about 0.6 m across from the bearing
   foot with a 0.30 s swing.
 - **The leg's reach cuts those aims during the swing.** With the landing a walk's step wanted
-  before reach drew it in kept (`b8919f7df`), 195 of 208 such steps were cut, by a median
+  before reach drew it in kept (`c35619ef0`), 195 of 208 such steps were cut, by a median
   0.22 m: the landing wanted, 0.84 m across, lay past the pendulum's point at 0.71. At the lift
   the plan put the capture point at 0.46 m, within reach. The second kind is another fault:
   reach cut 24 of its 226.
-- **The hub drills a fault from its own moments** (`69eb3c755` and after; `POST /moments`,
+- **The hub drills a fault from its own moments** (`ba4576ea0` and after; `POST /moments`,
   `POST /drills`, `GET /moments`): it plays a fighter's bouts, keeps the save a second before
   each own step of a named kind (`MOMENT_KINDS`, `src/evaluation/feet.ts`), and plays each on for
   4 s on the working tree. The first set is 545 moments of 1,200 bouts (218 of the first kind,
@@ -309,7 +309,7 @@ holds, which is what it cost the run cell.
   the exact replay's 0.63, and the kept step comes again in a tenth of them: play from a save
   scatters at any size of difference a second on. Nudged as the kept step lifts it falls in
   0.64. So a drill is read against the null nudged where the change first parts from the
-  replay, moment by moment (`parted`, `cbe1237db`), and a change that acts before the fault is
+  replay, moment by moment (`parted`, `9268325fd`), and a change that acts before the fault is
   read in bouts, by its rate a step. Falls a moment by where the null is nudged:
 
   | Nudged | The first kind | The second |
@@ -326,16 +326,16 @@ holds, which is what it cost the run cell.
 - **A walk's step that reach cuts lands sooner: on the drill, not yet in bouts.** The step under
   way lands at the longest time left at which the leg reaches its landing, the whole swing no
   shorter than `least`; it is the rule a catch already has, and a setting `balance/feet` alone
-  holds (`sooner`, `f2f96574c`; the fingerprint moves no case). Each moment set beside the
+  holds (`sooner`, `b8283cfb3`; the fingerprint moves no case). Each moment set beside the
   null nudged where the mend parted from the replay, the first kind's moments fall less by
   0.267 ± 0.030 and with nothing touching by 0.098 ± 0.024; the second kind's by 0.039 ± 0.017,
   its own runs unmoved; stubs are not told apart (−0.017 ± 0.023). A first drill played with
-  the rule in the shared step, the foe's too (`5e191191b`), read more on the second kind and on
+  the rule in the shared step, the foe's too (`d6850eb05`), read more on the second kind and on
   stubs and is withdrawn. By arithmetic a swing at the floor reaches the pendulum's point in 61
   of 114 such steps.
 - **In bouts landing sooner halves the first kind and its falls, and balance's own swings stub
   more.** The same pairing as following's 666 bouts against the old balance, played again with
-  the setting (`f2f96574c`), errors over gaps:
+  the setting (`b8283cfb3`), errors over gaps:
 
   | A bout | Before | With it | Change |
   | --- | --- | --- | --- |
@@ -355,7 +355,7 @@ holds, which is what it cost the run cell.
   the starts, the stops, the twist and who lands first are as they were. The setting stays in
   `balance/feet`; what it owes back is its own steps' stubs.
 - **The rule acts thirty times as often as its fault.** With each swing's whole time kept
-  (`ba2b9f493`), the same bouts: 2.62 steps a bout land sooner, by a median 0.07 s, against the
+  (`ec2c22c72`), the same bouts: 2.62 steps a bout land sooner, by a median 0.07 s, against the
   0.092 of the first kind; 1,659 of the 1,746 are ordinary steps reach had cut. Those swings
   stub at 1.4% in 0.225 to 0.25 s against 0.5% as planned, 17 stubs in all and 15 of them
   struck; the two swings after one stub with nothing touching at 2.8 in a thousand against
@@ -374,7 +374,7 @@ holds, which is what it cost the run cell.
 
   It decides at the step's first re-aim, 0.01 s after the lift. So the steps it lands sooner
   beyond its fault are not waste, and the drill shows no stub cost; the margin, a setting added
-  to read this, goes (`40929f0bc`).
+  to read this, goes (`edb3814c4`).
 - **Over six gap sets landing sooner cuts his falls by a third and his stubs are as they
   were.** With and without the setting against the old balance, gap sets 110 to 115, 1,350
   bouts a side: falls 0.266 to 0.183 (−0.083 ± 0.021), with nothing touching 0.107 to 0.081
@@ -414,7 +414,7 @@ holds, which is what it cost the run cell.
   across from the bearer. And every catch, falling or not, lands 0.13 m short of its own aim,
   where a walk's step lands on it.
 - **A catch's swing is cut off before its foot is at its place.** With each step's planner, its
-  real time and its aim through the swing kept (`8a3f25289`), 666 bouts: the recovery steps
+  real time and its aim through the swing kept (`cf8b80ae1`), 666 bouts: the recovery steps
   that land outside (0.155 a bout, 57 untouched runs) have an aim that stands still over their
   last 0.05 s and land 0.16 m short of it along their own line, 0.02 m off it, having taken
   0.77 of their time. A catch ends as its sole meets the ground from 0.8 of its time, where its
@@ -422,7 +422,7 @@ holds, which is what it cost the run cell.
   That is 0.16 m of the 0.39 m those catches are short of the pendulum's point; the rest is
   reach. The mend is the foot at its place by the time it may land, as a setting feet holds.
 - **On the drill that mend halves the catches that land outside and earns no fall: such a
-  catch is mostly a fall already under way.** A kind for it (`caught`, `8a61032bd`), 253
+  catch is mostly a fall already under way.** A kind for it (`caught`, `1c7f3de6a`), 253
   moments of 1,200 bouts. Of the replay's falls its nulls keep 0.39 nudged a second before the
   catch's lift, 0.79 at 0.5 s, 0.89 at 0.25 s, 0.96 at the lift: more are decided between a
   second and half a second before the lift than after. The way eased over the time the foot
@@ -437,9 +437,9 @@ holds, which is what it cost the run cell.
   them planned longer because the leg cannot carry the way in the shorter time, and a longer
   catch lands later. What decides these falls is read next from the falls themselves: a kind
   `fall` kept 3 s before each, and for each the lead its nulls still keep it from
-  (`04dda44da`).
+  (`4602217d4`).
 - **His falls with nothing touching are settled a second or more before he is down.** 106 of
-  them kept 3 s before each from 1,200 bouts (`04dda44da`, `4cdaeb72a`); a fall is recorded as
+  them kept 3 s before each from 1,200 bouts (`4602217d4`, `83fbb1795`); a fall is recorded as
   a segment but his feet and hands meets the ground. Nudged by 1 mm/s the play falls 0.13 as
   often as the replay 3 s before, 0.35 at 2 s, 0.60 at 1.5 s, 0.84 at 1 s, 0.94 at 0.75 s.
   By fall, the longest lead from which half its draws still come to the same fall: 4 at 3 s,
@@ -468,13 +468,13 @@ holds, which is what it cost the run cell.
   The two kinds are counted apart: a bout, 0.171 steps of the first kind running to 0.044 falls
   with nothing touching and 0.059 touched, and 0.273 of the second to 0.036 and 0.023.
 - **Each own step now keeps where it was aimed, where it landed, where the capture point then
-  lay, and where the pendulum foresaw it at the lift** (`c95b98380`).
+  lay, and where the pendulum foresaw it at the lift** (`b6bdf83fd`).
 - **A useful hub enhancement is built** (the owner, 2026-12-12: "I do want any useful hub
   enhancements to be built, improving the hub is part of the skills development iteration
   process").
 - **Its look is still no** (`238e06ded338`, a fresh looker): a deep-kneed crouch, the feet within
   a foot's length and never clearly lifting, feet stacked and tilted.
-- **A bout's lapses now keep how each side closed** (`27de6bad0`): every 0.25 s of its first 5 s,
+- **A bout's lapses now keep how each side closed** (`4329c7a2d`): every 0.25 s of its first 5 s,
   the two centres' distance and how far that side has gone toward its foe. The bouts above were
   played before it.
 

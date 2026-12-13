@@ -529,7 +529,7 @@ Works:
   price repairs had them fight, 46 of 48 knocked out (`b188c2d3f`, `54dc338cc`). *Shown.*
 - **Of `option-tuned`'s settings moved a step at a time on the hub, only initiative 0.5 beats it.**
   It won 15–0–7 and rated 1196 at 3.08× no-op compute against 1132 at 4.08×; 0.6 lost 8–0–14
-  (`5a8550c23`, `1d389bb9f`; the fight and compute record, `hub/log.jsonl` at `e4a5718d0`, the hub's record before it left Git). *Shown.*
+  (`5a8550c23`, `1d389bb9f`; the fight and compute record, `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git). *Shown.*
 
 Does not work, and why:
 - **An objective that charges contact without paying damage teaches stand-off** (`a9c7a28c`,
@@ -799,7 +799,7 @@ Does not work, and why:
   Rapier (`58afe766`, `c83e592d`). *Repeated.*
 - **The learned chooser with balance's walks made the hub frontier only by being cheaper.** 1.62× no-op
   compute and rating 909 against the stock learner's 1.77× and 984, 6–7–9 against it; with authored
-  Walk and run 967 at 1.91×, off the frontier (`844cde0e6`, the fight and compute record, `hub/log.jsonl` at `e4a5718d0`, the hub's record before it left Git).
+  Walk and run 967 at 1.91×, off the frontier (`844cde0e6`, the fight and compute record, `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git).
 - **Taught the tree's prices on its own stalled approaches, the learner finds legal strikes but
   wins by drain.** It went from 0 legal strike decisions to 69, chose none, and lost 9–13 to the
   frozen learner at 3.02× no-op compute (`e5d89360b`). Pickable in the Mind editor; [matched replays, held-out fights and timings](plans/2026-12-02-learned-chooser.md#learning-from-the-warriors-stalled-approaches).

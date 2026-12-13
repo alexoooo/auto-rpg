@@ -109,7 +109,7 @@ Both seed-0 learned mirrors reached life drain. A fresh outcome-fit mirror at 4 
 
 ## Learning from the Warrior’s stalled approaches
 
-The empty-handed Warrior experiment uses the frozen Learned from tree fighter (`option-imitator-20184b`), tuned tree (`option-tuned-4c8515`) and Bare with At rest (`bare-02f344`). The original hub record gave the learner 4 wins, 17 draws and 1 loss against Bare. The tuned Warrior went 20/1/1 against the same fighter. Both sides played at each of the league’s eleven gaps. Hub results: `hub/log.jsonl` at `e4a5718d0`, the hub's record before it left Git.
+The empty-handed Warrior experiment uses the frozen Learned from tree fighter (`option-imitator-20184b`), tuned tree (`option-tuned-4c8515`) and Bare with At rest (`bare-02f344`). The original hub record gave the learner 4 wins, 17 draws and 1 loss against Bare. The tuned Warrior went 20/1/1 against the same fighter. Both sides played at each of the league’s eleven gaps. Hub results: `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git.
 
 ### Matched replays
 
@@ -123,7 +123,7 @@ Switching just the offer prices to the tree for six seconds from 60.2 s and 75.2
 
 The candidate is **Learned from tree on learner decisions (unarmed Warrior)** (`option-relabelled`). From Arena setup choose the empty-handed Warrior’s **Learned from tree** controller, open **Mind**, open the chooser’s settings and select **Tree on learner decisions** under **Trained on**. The candidate ran against the frozen Bare fighter from that screen. It fits the original five teacher bouts plus 401 learner decisions at 4 m on the left and 389 at 3.6 m on the right, both against Bare. Each additional label is a cold tree search on a restored learner state. The [fit](../../research/minds/fit-chooser.py) uses the original input features and scoring rule.
 
-The merge at `37d568944` includes a new six-opponent run for the tuned Warrior and changes the hub’s timing unit. Just before judging the candidate, the frozen learner was rated 1015 at 1.77 times the no-op Mind’s compute, and the frozen tuned tree 1139 at 3.87 times. The hub fits ratings from all played bouts. Hub record: `hub/log.jsonl` at `e4a5718d0`, the hub's record before it left Git · [Compute and rating definitions](../../src/app/hub/ratings.ts)
+The merge at `37d568944` includes a new six-opponent run for the tuned Warrior and changes the hub’s timing unit. Just before judging the candidate, the frozen learner was rated 1015 at 1.77 times the no-op Mind’s compute, and the frozen tuned tree 1139 at 3.87 times. The hub fits ratings from all played bouts. Hub record: `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git · [Compute and rating definitions](../../src/app/hub/ratings.ts)
 
 ### Results at the reserved starts
 
@@ -140,7 +140,7 @@ In the separate **4 m diagnostic** at `e5d89360b`, the candidate won by drain at
 
 ### Hub rating and compute
 
-The hub rated `option-relabelled-28f7d8` at **1099** across 132 bouts. The frozen learner was rated **1021** after those results. The new fighter won 78, drew 6 and lost 48. These league results include the two gaps used to gather new labels. The reserved comparison above excludes them. Bout record: `hub/log.jsonl` at `e4a5718d0`, the hub's record before it left Git.
+The hub rated `option-relabelled-28f7d8` at **1099** across 132 bouts. The frozen learner was rated **1021** after those results. The new fighter won 78, drew 6 and lost 48. These league results include the two gaps used to gather new labels. The reserved comparison above excludes them. Bout record: `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git.
 
 | Opponent | Candidate wins / draws / losses |
 | --- | ---: |
