@@ -1056,11 +1056,12 @@ export function aimRecovery(s: StepPiece): void {
 
 /**
  * `pace` gone toward `walk` over `seconds` at the step tuning's acceleration. Following ahead
- * (`BalanceTuning.ahead`), that is a jump's along `heading`'s facing alone, one that speeds the pace
- * up along it with what it asks across the facing met within the time: every other change goes at
- * `BalanceTuning.follow`, no faster. On the swerve, asked a constant pace along the facing and the
- * other way across it each half second, a change's parts held each to `follow` apart fell in 11 of
- * 128 trials against 3 held whole: the two together go faster than either.
+ * (`BalanceTuning.ahead`), that is a stop's (`walk` none) and a jump's along `heading`'s facing
+ * alone, one that speeds the pace up along it with what it asks across the facing met within the
+ * time: every other change goes at `BalanceTuning.follow`, no faster. On the swerve, asked a
+ * constant pace along the facing and the other way across it each half second, a change's parts
+ * held each to `follow` apart fell in 11 of 128 trials against 3 held whole: the two together go
+ * faster than either; and every change along the way the pace went at the stride's own, 44.
  */
 function towardWalk(
   s: StepPiece, pace: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
@@ -1069,7 +1070,8 @@ function towardWalk(
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   const by = (s.tuning.ahead ? Math.min(accel, s.tuning.follow) : accel) * seconds;
-  if (s.tuning.ahead) {
+  const stop = walk[0] === 0 && walk[1] === 0;
+  if (s.tuning.ahead && !stop) {
     const fx = sin(heading);
     const fz = cos(heading);
     const along = dx * fx + dz * fz;
@@ -1079,8 +1081,9 @@ function towardWalk(
       return [pace[0] + dx + along * fx * k, pace[1] + dz + along * fz * k];
     }
   }
+  const most = s.tuning.ahead && stop ? accel * seconds : by;
   const d = hypot(dx, dz);
-  const k = d > by ? by / d : 1;
+  const k = d > most ? most / d : 1;
   return [pace[0] + dx * k, pace[1] + dz * k];
 }
 

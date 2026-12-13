@@ -38,11 +38,12 @@ export interface BalanceTuning {
    */
   readonly follow?: number;
   /**
-   * Whether a walk's pace follows a jump along its facing alone, speeding it up along it, forward or
-   * back, at its stride's own acceleration (`StepTuning.accel`), `follow` holding every other
-   * change; none, `follow` holds all of them. Following at 0.75 m/s² alone, the man's start from a
-   * stand to 0.75 to 1 m/s asked took 1.23 s in his bouts, 1.01 s of it the ramp, against the old
-   * balance's 0.66 s; his falls after the walk asked jumped came after it swerved.
+   * Whether a walk's pace follows a stop, and a jump along its facing alone that speeds it up along
+   * it, forward or back, at its stride's own acceleration (`StepTuning.accel`), `follow` holding
+   * every other change; none, `follow` holds all of them. Following at 0.75 m/s² alone, the man's
+   * start from a stand to 0.75 to 1 m/s asked took 1.23 s in his bouts, 1.01 s of it the ramp,
+   * against the old balance's 0.66 s, and a stop on the paces cell 4.39 landings against 3.37 at
+   * the stride's own; his falls after the walk asked jumped came after it swerved.
    */
   readonly ahead?: boolean;
   /**
