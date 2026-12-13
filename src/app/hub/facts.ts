@@ -146,9 +146,22 @@ interface Lapses {
   /**
    * Each stretch it stood sunk while up (`TALL`, `hub/lapses.mjs`): from when to when it stood tall
    * again (null, it went down first or the bout ended), how far under its height at most, m, and
-   * what its Mind was running as it began (none in a bout read before it was kept).
+   * what its Mind was running as it began, and as it began its feet's span, its centre off the line
+   * between them and its mean distance from them, m (`overFeet`; none in a bout read before it was kept).
    */
-  readonly sinks?: readonly (readonly [from: number, to: number | null, under: number, doing: string | null])[];
+  readonly sinks?: readonly (readonly [
+    from: number, to: number | null, under: number, doing: string | null, span?: number | null, off?: number | null, reach?: number | null,
+  ])[];
+  /** Its seconds up by how far under its height it stood, m, each bin `STANCE` from its key (none in a bout read before it was kept). */
+  readonly stance?: Readonly<Record<string, number>>;
+  /**
+   * Every closing touch it was in (`Duel.blows`): when, an impact or a load, its segment and the
+   * other's, the share of its full life it took, whether its strike and its foe's ran, and the
+   * impact's energy, J, or the load's impulse, N s (none in a bout read before it was kept).
+   */
+  readonly touches?: readonly (readonly [
+    time: number, kind: string, segment: string, other: string | null, life: number, striking: boolean, foeStriking: boolean, push: number,
+  ])[];
   /**
    * Every `CLOSING` seconds of the bout's first `OPENING` (`hub/lapses.mjs`): how far apart the
    * two centres were, m, and how far it had gone toward its foe itself, m (none in a bout read

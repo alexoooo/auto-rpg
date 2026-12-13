@@ -12,6 +12,11 @@
  *   `ownCarriage`, no more than `TALL` under the height it stands at, `BodyView.standing`) and
  *   upright (its root within `UPRIGHT` of upright): it is down only once a segment but its feet
  *   and hands meets the ground, and the topple runs before that. A fall no touch came before is one "with nothing touching";
+ * - **each touch on it**: every closing touch of the two bodies it was in (`Duel.blows`, wounding
+ *   or not): when, an impact or a load, its segment and the other's, the share of its full life it
+ *   took, whether a strike of its own and of its foe's was running, and the impact's energy, J, or
+ *   the load's impulse, N s. A fall's own `touched` looks back `BEFORE` from the ground, and falls
+ *   are decided a second and more before it: what met it before that;
  * - **the blows that wounded it**: how many while it stood and while it lay, and the share of its
  *   full life each lot took (`lifeTaken` over its pool's full life): what striking a body lying
  *   is worth beside striking it standing;
@@ -32,7 +37,10 @@
  * - **each spell it stood sunk**: each stretch it was up and stood lower than `TALL` under the
  *   height it stands at (as its falls' last tall): from when to when it stood tall again (null, it went
  *   down first or the bout ended), how far under at most, m, and what its Mind was running as it
- *   began: how often a body sinks and stands again, beside its falls' last tall;
+ *   began; and as it began, the span between its feet over the ground, how far its centre lay off the
+ *   line between them over the ground, and its mean distance from them, m (`overFeet`): feet spread
+ *   and a centre gone off its support lower it with no knee yielding. And its seconds up by how far
+ *   under that height it stood, a bin each `STANCE`: what it stands at in a fight;
  * - **its picks**: how many times what its Mind ran changed while it was up (a walk by another
  *   gait or to another place, a hold, a blow: `Engagement.phase`), and the seconds it was up;
  * - **each spell it lay**: from when to when (its rising, or the bout's end), and how long after it
@@ -81,6 +89,7 @@ import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
+import { feetOf } from "../src/control/support.ts";
 import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB, standingOf } from "../src/evaluation/feet.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
@@ -95,6 +104,8 @@ export const DROVE = 0.05;
 export const STRETCH = 0.75;
 /** How far under its standing height, m, and how far from upright, rad, a body stands as it stands: a fall says how long before it it last did. */
 export const TALL = 0.1, UPRIGHT = Math.PI / 9;
+/** The bins its seconds up are kept in by how far under its height it stood, m. */
+export const STANCE = 0.02;
 /** How soon after a stub a fall counts as one that followed it, s. */
 export const AFTER = 1;
 /** How often how each side closed is kept, s, and over how much of the bout's start. */
@@ -105,6 +116,18 @@ const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 100
 const sinceOf = (at, now) => at === null ? null : round(now - at);
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
 const STOOD = 5;
+/**
+ * How a body of `spec` seen in `view` stands over its feet (`feetOf`, their segments' origins): the
+ * span between them over the ground, how far its centre lies off the line between them over the
+ * ground, and its mean distance from them, m; null where a foot is not seen.
+ */
+function overFeet(spec, view) {
+  const [l, r] = ["left", "right"].map((side) => view.segments[feetOf(spec).find((one) => one.side === side)?.end.segment]?.position), c = view.balance.centre;
+  if (!l || !r) return null;
+  const sx = r.x - l.x, sz = r.z - l.z, span = Math.hypot(sx, sz), along = span > 0 ? Math.max(0, Math.min(1, ((c.x - l.x) * sx + (c.z - l.z) * sz) / (span * span))) : 0;
+  const off = Math.hypot(c.x - l.x - along * sx, c.z - l.z - along * sz), reach = (Math.hypot(c.x - l.x, c.y - l.y, c.z - l.z) + Math.hypot(c.x - r.x, c.y - r.y, c.z - r.z)) / 2;
+  return [fine(span), fine(off), fine(reach)];
+}
 /** How `one` stood at `time` (`[stagger, width, height]`, m, `CarriageNumbers`): the last kept at or before it, null where none is or it was not read. */
 const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.[1] ?? null;
 
@@ -115,7 +138,8 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
- * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing]], closing: [[time, apart, toward]], ...its feet (`FeetRead`: landings, aims, lifts,
+ * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
+ * other's, life, striking, foe striking, energy or impulse]], closing: [[time, apart, toward]], ...its feet (`FeetRead`: landings, aims, lifts,
  * starts, stops, backward, held) }`.
  */
 /**
@@ -134,7 +158,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, feet: new FeetReader() }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, stance: {}, touches: [], feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -157,6 +181,8 @@ export function watchLapses(duel) {
       for (; read < blows.length; read++) for (const [k, one] of sides.entries()) {
         const spell = one.down ? one.lay.at(-1) : null;
         if (spell && spell[2] === null && blows[read].sides.some((s) => s.fighter === one.me.id && s.damage > 0)) spell[2] = round(blows[read].time - spell[0]);
+        const blow = blows[read], mine = blow.sides.find((s) => s.fighter === one.me.id), theirs = blow.sides.find((s) => s !== mine);
+        if (mine) one.touches.push([round(blow.time), blow.kind, mine.segment, theirs?.segment ?? null, fine(lifeTaken(mine) / one.me.pool.total), one.striking, sides[1 - k].striking, round(blow.kind === "impact" ? blow.energy : Math.hypot(...blow.impulse))]);
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
       const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
@@ -174,9 +200,10 @@ export function watchLapses(duel) {
         one.stood.push([now, carriage ? [carriage.stagger, carriage.width, carriage.height] : null]);
         const under = carriage ? view.standing - carriage.height : null;
         if (under !== null && under <= TALL) one.tall = now;
+        if (under !== null && !seen[k].down) { const bin = fine(Math.floor(under / STANCE + 1e-9) * STANCE); one.stance[bin] = (one.stance[bin] ?? 0) + dt; }
         if (under !== null && under > TALL && !one.down) {
           if (one.sink) one.sink[2] = Math.max(one.sink[2], fine(under));
-          else one.sinks.push(one.sink = [round(now), null, fine(under), one.doing]);
+          else one.sinks.push(one.sink = [round(now), null, fine(under), one.doing, ...(overFeet(one.me.built.spec, view) ?? [null, null, null])]);
         } else if (one.sink) { if (!one.down) one.sink[1] = round(now); one.sink = null; }
         while (one.stood[0][0] < now - STOOD) one.stood.shift();
       });
@@ -235,7 +262,7 @@ export function watchLapses(duel) {
     falls: (k) => sides[k].falls,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, sinks, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, closing, ...feet.read() }));
+      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), touches, closing, ...feet.read() }));
     },
   };
 }
