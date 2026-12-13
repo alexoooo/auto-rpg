@@ -515,6 +515,14 @@ holds, which is what it cost the run cell.
   made while already stepping. Following costs a stop one landing (the floor −1.01 ± 0.09):
   the pace follows down at 0.75 m/s². The twist is the lowest of the four and over its
   10°. The walks back and to the side stub ten times as often as the run cell's.
+- **A stop asked brakes at the stride's own rate and takes a landing less on the drill**
+  (`905203484`, with `ahead`, feet alone: the walk asked none brakes the pace at 2.5 m/s²;
+  every other change but a jump along his facing is held to `follow`). On `paces`, trial by
+  trial: a stop 4.39 to 3.42 landings (−0.976 ± 0.079) and 0.15 m shorter; falls, stubs and
+  starts the same; twist 13.8° (+0.46 ± 0.41); 4 down as before. On the swerve 3 down,
+  `held` 0.144. Braking every slowing along the way the pace went, a swerve's half second
+  with it, cut the stops the same and fell in 44 of the swerve's 128: not kept. Not read
+  yet: his bouts, and what a stop's landings past two are.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
