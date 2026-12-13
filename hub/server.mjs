@@ -398,11 +398,12 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 async function readLapses(asked, configurations) {
   const { by, fighter, opponents, starts } = asked;
   try {
-    const { answer, moved } = await onOneCode(played, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts));
+    const changed = played.uncommitted();
+    const { key, answer, moved } = await onOneCode(played, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts));
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
-    record({ type: "lapses", at: now(), by, commit: head(), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
+    record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(changed.length ? { changed } : {}), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }

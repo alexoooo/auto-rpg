@@ -185,8 +185,10 @@ export interface LapsesRead {
   readonly type: "lapses";
   readonly at: string;
   readonly by: string;
-  /** The commit they were played on. */
+  /** The commit they were played on; the code they played (`hub/play.mjs`'s, `worktreeKey`), and its files not committed. */
   readonly commit: string;
+  readonly code?: string;
+  readonly changed?: readonly string[];
   readonly fighter: string;
   readonly configurations: Readonly<Record<string, Configuration>>;
   readonly opponents: readonly string[];
