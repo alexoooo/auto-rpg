@@ -18,6 +18,8 @@ interface TravelChoice {
   readonly confirmation: boolean;
   /** The swerves (`swerves`) in place of the confirmation's or the minimum's trials. */
   readonly swerve?: boolean;
+  /** The paces (`paces`) in their place. */
+  readonly paces?: boolean;
   readonly twin?: boolean;
   readonly bar?: TravelBar;
 }
@@ -76,11 +78,33 @@ function swerves(twin: boolean): TravelCondition[] {
     })))));
 }
 
+/** The ways the paces are asked, each `[way, sense]`: ahead, back and to each side of the heading. */
+const PACE_WAYS: readonly (readonly [number, 1 | -1])[] = [[0, 1], [180, 1], [90, 1], [90, -1]];
+/** The paces asked, m/s: those a walk is asked at in the man's bouts, 0.3 to 1. */
+const PACES: readonly number[] = [0.4, 0.6, 0.8, 1];
+
+/**
+ * The paces: from a stand, a walk faced to its heading asked one way at one pace (`PACE_WAYS`,
+ * `PACES`), held, then stopped, so a start from a stand, a stop and its twist are each read alone.
+ * On the swerves the walk asked jumps each half second, so their 34 starts read 6 s and 19 steps to
+ * their pace: a start is read there of a walk asked anew, not from a stand. Held to the eased bar
+ * (`EASED`), as the run cell's: the bar as set is met by none. Calm and in gusts, on 4 seeds, its
+ * twin on the next 4: 128 trials, as the swerves'.
+ */
+function paces(twin: boolean): TravelCondition[] {
+  const seeds = [1, 2, 3, 4];
+  return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) =>
+    PACE_WAYS.flatMap(([way, sense]) => PACES.map((pace): TravelCondition => ({
+      model: "man", loadout, gusts, seed, heading: k * Math.PI / 2 + (twin ? Math.PI / 4 : Math.PI / 8),
+      mode: "facing", way, sense, pace, bar: EASED,
+    }))))));
+}
+
 export const createTravelCases = perContext((context: GameContext) => {
   const admission = createLocomotionCases(context).LOCOMOTION_CASES.run!;
   const protocol = (choice: TravelChoice): Cases<TravelCondition, TravelReading, BuiltLone> => {
-    const { confirmation, twin = false, bar, swerve = false } = choice;
-    const cases = swerve ? swerves(twin) : conditions({ confirmation, twin, bar });
+    const { confirmation, twin = false, bar, swerve = false, paces: paced = false } = choice;
+    const cases = swerve ? swerves(twin) : paced ? paces(twin) : conditions({ confirmation, twin, bar });
     return {
       arity: 1,
       engine: DEFAULT_ENGINE,
@@ -106,5 +130,7 @@ export const createTravelCases = perContext((context: GameContext) => {
     "eased-confirmation-twin": protocol({ confirmation: true, twin: true, bar: EASED }),
     swerve: { ...protocol({ confirmation: true, swerve: true }), twin: "swerve-twin" },
     "swerve-twin": protocol({ confirmation: true, twin: true, swerve: true }),
+    paces: { ...protocol({ confirmation: true, paces: true }), twin: "paces-twin" },
+    "paces-twin": protocol({ confirmation: true, twin: true, paces: true }),
   }) };
 });
