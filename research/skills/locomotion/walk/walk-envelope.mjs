@@ -163,18 +163,26 @@ const progress = setInterval(() => {
   console.error(`${seconds.toFixed(0)} s: ${counts.played} played (${(counts.played / seconds).toFixed(1)} a second), ${counts.reused} kept, ${counts.skipped} not begun, ${queue.length} queued`);
 }, 20_000);
 
+/** Trial `job`, which did not hold, and what it did: its fall, its pace along and across its way, the pace its legs capped it at, its lag. */
+const unheld = (job, result) => {
+  const asked = Object.entries(job).filter(([key, value]) => ["trial", "model", "degrees", "speed", "rate", "sense", "after", "onto", "held"].includes(key) && value !== undefined && value !== null);
+  const did = Object.entries(result).filter(([, value]) => typeof value === "number" || typeof value === "boolean").map(([key, value]) => [key, typeof value === "number" ? Number(value.toFixed(3)) : value]);
+  console.error(`unheld: ${JSON.stringify(Object.fromEntries([...asked, ...(job.wind ? [["wind", job.wind.seed]] : [])]))} ${JSON.stringify(Object.fromEntries(did))}`);
+};
+
 /**
  * **The fastest level at which every trial held**, searching down from the fastest (`levels`
  * slowest first): each level's trials (`trialsAt`) together, given up at the first that did not
  * hold (`ok`); 0 where none held. Each level tried gives how many of its trials held, or null where
- * the search gave up on it before all were played.
+ * the search gave up on it before all were played. Each trial that did not hold is said (`unheld`),
+ * so a run's log says why a level failed.
  */
 async function fastest(levels, trialsAt, ok) {
   const tried = new Map();
   for (const level of [...levels].reverse()) {
     const group = { done: false }, jobs = trialsAt(level);
     const results = await Promise.all(jobs.map((job) => play(job, group).then((result) => {
-      if (result !== null && !ok(job, result)) group.done = true;
+      if (result !== null && !ok(job, result)) { group.done = true; unheld(job, result); }
       return result;
     })));
     const held = results.filter((result, i) => result !== null && ok(jobs[i], result)).length;
