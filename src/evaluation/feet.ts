@@ -141,9 +141,10 @@ export type Slid = readonly [
  * whether a walk's pace had a step the leg reached as it was planned (`BalanceReading.reached`);
  * and how far its centre of mass rose over the stance it swung in, its highest less its lowest from
  * its lift to its landing, cm (a person's 4 to 5); and as it landed, where the capture point was
- * (`captureOf`'s rule, the step piece's pendulum) against where its plan last put it
- * (`WalkSwing.capture`), ahead along the facing as it began and to its side, m (null, a step that
- * plans none, or one ended in a fall or the play's end): above 0 ahead, the body ran on past it.
+ * (`captureOf`'s rule, the step piece's pendulum) against where its plan put it at its lift
+ * (`WalkSwing.capture` as it began: its re-aims forecast again on a horizon that shrinks to its
+ * landing), ahead along the facing as it began and to its side, m (null, a step that plans none, or
+ * one ended in a fall or the play's end): above 0 ahead, the body ran on past it.
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -302,6 +303,8 @@ interface Swing {
    */
   planned: readonly [number, number] | null;
   wanted: readonly [number, number] | null;
+  /** Where its plan put the capture point at its landing as it began, world (x, z); null, none. */
+  readonly forecast: readonly [number, number] | null;
   /** Its whole time as it last stood, s (`SwingGoal.seconds`), and how long after its lift it first shortened, s (null, never). */
   timed: number;
   sooner: number | null;
@@ -403,16 +406,16 @@ function landedOf(
 }
 
 /**
- * Where `balance`'s capture point was as `swing` landed (`captureOf`'s rule) less where its plan last
- * put it (`Swing.planned`), ahead along the facing as it began and to the swinging foot's side, m;
- * null where it planned none or ended in a fall or the play's end.
+ * Where `balance`'s capture point was as `swing` landed (`captureOf`'s rule) less where its plan put
+ * it as it began (`Swing.forecast`), ahead along the facing as it began and to the swinging foot's
+ * side, m; null where it planned none or ended in a fall or the play's end.
  */
 function missOf(swing: Swing, balance: BalanceReading | null): [ahead: number | null, aside: number | null] {
-  if (!balance || !swing.planned) return [null, null];
+  if (!balance || !swing.forecast) return [null, null];
   const { centre, velocity, support } = balance;
   const time = Math.sqrt(Math.max(centre.y - support.y, 0) / STANDARD_GRAVITY.value);
-  const dx = centre.x + velocity.x * time - swing.planned[0];
-  const dz = centre.z + velocity.z * time - swing.planned[1];
+  const dx = centre.x + velocity.x * time - swing.forecast[0];
+  const dz = centre.z + velocity.z * time - swing.forecast[1];
   const [, , side, facing] = swing.bearer;
   return [round(dx * sin(facing) + dz * cos(facing)), round(side * (dx * cos(facing) - dz * sin(facing)))];
 }
@@ -649,7 +652,8 @@ export class FeetReader {
       const aiming = { whose: balance.whose, start: sole, aims: [] as [number, number, number][], unheld, reached: balance.reached };
       const planned = swinging.capture ?? null;
       const wanted = swinging.wanted ?? null;
-      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted };
+      const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted,
+        forecast: planned };
       const timed = swinging.seconds;
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
       const centre = { height, low: height, high: height };
