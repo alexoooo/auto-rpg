@@ -457,9 +457,18 @@ holds, which is what it cost the run cell.
   either: 0.1 m under his standing height is how he stands (39,654 such spells in those bouts,
   66 a minute, the middle one 0.113 m deep; of 36,185 no deeper than 0.3 m none ends in a
   fall, of 216 past 0.4 m 93% do, which is the topple). The 18 with no run went down with
-  the walk stepping on, 4 with no step in their last 1.7 to 2.5 s, balance lifting no catch.
-  Not read yet: whether a touch came in or before the bracket (a touch counts for a fall
-  only within 1 s of the ground), and why no catch was lifted in those 18.
+  the walk stepping on; no rule failed in them: all 18 had the capture point past the line a
+  catch steps at, no leg held by his Mind, and at equal depth past that line a catch fares
+  no better than the walk's step (0.2 to 0.3 m past: 17.8% of 259 walk steps fall within
+  1.5 s, 20.2% of 248 recovery steps; 0.3 to 0.4 m: 53.8% and 50.0%).
+- **About a fifth of the falls counted with nothing touching follow a blow by 1 to 1.5 s.** A
+  touch counts for a fall only within 1 s of the ground, and touches are everywhere (302 a
+  minute up). Against 18,908 calm times of the same bouts with no touch in the second
+  before, the last touch came 1 to 1.5 s before the ground in 42.9% of the 105 falls and
+  20.4% of the calm times; an impact over 20 J in 26.7% and 8.8%. That is about 20 falls,
+  and their window is the bracket (1.5, 1] that settles 30 of the 105. The count keeps its
+  one second: it sets feet against the old balance alike. Not read yet: what balance does in
+  the second after a hard touch, in those that fall and those that stand.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
