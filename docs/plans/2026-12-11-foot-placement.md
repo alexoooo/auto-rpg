@@ -573,9 +573,23 @@ holds, which is what it cost the run cell.
   his own approach is not read.
 - **The Mind's walk envelope, run envelope and stops are read by the balance variation a
   body holds** (`d641ae0e8`; the old readings under `balance`, unchanged; three hub install
-  runs asked of a balance task). Until feet's are measured his Mind reads none. They are
-  measured on the form that lands, and the bouts against the old balance played once more
-  with them: step 4's.
+  runs asked of a balance task). They are measured on the form that lands, and the bouts
+  against the old balance played once more with them: step 4's.
+- **Empty-handed he walks 1.7 m/s ahead and 0.7 m/s back, where the old balance walks 2 and
+  1.2; holding the club he falls from 1.2 m/s ahead.** Feet's walk envelope on the man
+  (`9215fb1fc`; a pace is held where no trial falls, he goes 0.7 of it along and no more
+  than 0.35 of it across, over 3 s after 5 s; one figure for each thing held), as
+  [ahead, right, back, left]: empty, sword and buckler [1.7, 0.7, 0.7, 0.7], the club
+  [1.4, 0.7, 1.5, 0.7]; the old balance [2, 0.7, 1.2, 0.7] and the club [2, 0.7, 1.5, 0.5].
+  Empty-handed he holds 1.2, 1.5 and 1.7 ahead, is 5% short at 1.4, and at 2 asked his
+  legs cap the pace at 1.49; back he falls at 1 and 1.2 after 7 to 9 strides and goes
+  slower than asked past them. With the club he falls ahead at 1.2, 1.5 and 1.7. No one
+  setting makes it: on `paces` at 1 to 2 m/s ahead and back, unclipped, 8 seeds, feet 17
+  of 64 down, `sooner` off the same to the digit, `ahead` off 17, `follow` off 23, `least`
+  off 33, the old balance 28 (back at 1.2 it falls in 7 of 8 where feet falls in 1). It
+  lands as it measures. The walk clips each ask to its body's envelope along the ask's
+  own direction (`within`), so on feet's own the swerve asks 2% less: 10 of 128 down
+  against 3, paired +0.039 ± 0.030 a trial, not told apart.
 - **`ahead` is forward only** (`e8ddcc23e`): thrown into a walk back at 1 m/s at the
   stride's rate he fell in 4 of `paces`' 8 trials, eased into it at `follow` in none (5 down
   to 1 on the cell); the walk back then plays its whole 14 s and stubs about 2 more a trial.
