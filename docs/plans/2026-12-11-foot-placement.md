@@ -467,8 +467,16 @@ holds, which is what it cost the run cell.
   before, the last touch came 1 to 1.5 s before the ground in 42.9% of the 105 falls and
   20.4% of the calm times; an impact over 20 J in 26.7% and 8.8%. That is about 20 falls,
   and their window is the bracket (1.5, 1] that settles 30 of the 105. The count keeps its
-  one second: it sets feet against the old balance alike. Not read yet: what balance does in
-  the second after a hard touch, in those that fall and those that stand.
+  one second: it sets feet against the old balance alike.
+- **After a hard touch balance steps as soon whether he then falls or stands: no mend there,
+  and the reading of his falls ends here.** Of 7,193 impacts over 20 J on him while up in
+  those bouts, 125 were followed by a fall within 2.5 s. The first step lifted 0.20 s after
+  the touch in those that stood and 0.19 s in those that fell (medians), and the share that
+  fell is flat across that delay, 1.3 to 2.2%. What differs is the state he was struck in: a
+  recovery step already in the air (15.0% of 120 fall, against 1.1% under a walk's step and
+  2.0% with both feet down). What it leaves kept is landing sooner; what is left of his
+  falls is settled before balance's steps can answer. The work goes on to this step's start,
+  stops and twist.
 - **A second kind of fall, as large: after a long side-step.** The 1,338 ordinary steps that leave
   the capture point 0.35 m or more toward the foot about to swing run to a fall 5.7% of the
   time, 76 runs (35 untouched) against the first kind's 138 (64). They are not turns (7.8% where
