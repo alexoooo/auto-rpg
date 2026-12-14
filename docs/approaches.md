@@ -274,6 +274,12 @@ asked 0.954, where the man's walk hands over to his run).
   23, `least` off 33, `sooner` and `ahead` never acting, the old balance 28. It was read for
   empty hands alone. His stops measure later at middle brakes (0.57 m past the place against
   0.02 m, 1.08 m against 0.71 m; `860bca4df`). *Shown.*
+- **His Mind prices his walk at a pace he does not go.** The envelope's 1.7 m/s ahead is a pace
+  held to 0.7 of the ask (`WENT.along`). Asked directly the balance's walk goes 1.26 to 1.35 m/s
+  at 1.5 to 2 asked; from a stand, as a fight orders it through Move, 1.08 m/s whether asked 1.2,
+  1.6 or 1.7, the balance planning 1.2 to 1.49 and the body behind its plan on steps of 0.32 m at
+  3.4 a second that no ask lengthens (`ecc1ef425`, the man's `ahead` cell). Read on feet's
+  settings; the old balance's is not read. *Shown.*
 - **His walks back and to the side stub ten times as often as his walk up to a run**: 1.25 of
   balance's own stubs a trial on `paces` (2.28 on the old balance) against 0.125 on the run cell.
   Not read why. *Shown.*
