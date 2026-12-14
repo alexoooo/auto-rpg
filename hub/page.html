@@ -51,6 +51,21 @@
   .machine.away { color: #e8c37a; border: 1px solid #8e7050; }
   #here { margin-left: 10px; }
   .away-note { color: var(--dim); margin: 4px 0 10px; }
+  #span { margin-left: 14px; font: 13px system-ui, sans-serif; color: var(--dim); }
+  #span select { font: inherit; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; }
+  #now { margin-bottom: 16px; }
+  #now td { white-space: normal; }
+  #now td:nth-child(1), #now td:nth-child(2), #now td:nth-child(3), #now td:nth-child(4) { white-space: nowrap; }
+  #now td:nth-child(5), #now td:nth-child(6) { min-width: 14em; }
+  #now .machine { display: block; margin: 2px 0 0; width: fit-content; font-size: 11.5px; }
+  #now a { color: var(--head); }
+  .turn { display: inline-block; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); }
+  .turn.hub { color: #111012; background: #f0c070; border-color: #f0c070; animation: work 1.6s ease-in-out infinite; }
+  .turn.you { color: #e8e1d2; border-color: #8e7050; }
+  @keyframes work { 50% { opacity: .55; } }
+  details.fold { margin: 6px 0 14px; }
+  details.fold > summary { cursor: pointer; font: 400 16px Georgia, serif; color: var(--head); }
+  details.fold > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -59,7 +74,9 @@
     <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
     <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
   </select> the frontier <small id="shown"></small></label></header>
-<section><h2>In flight</h2><div id="flight"></div></section>
+<section><h2>In flight <label id="span">charts show <select>
+    <option value="3">the last 3 hours</option><option value="24" selected>the last 24 hours</option><option value="72">the last 3 days</option><option value="Infinity">everything</option>
+  </select></label></h2><div id="flight"></div></section>
 <section><h2>Ratings over time</h2><div id="ratings"></div></section>
 <section><h2>Rating against compute</h2><div id="scatter"></div></section>
 <section><h2>Fighters</h2><div id="fighters"></div></section>
@@ -93,11 +110,84 @@ const byMachine = (tasks, draw) => {
   return [...mine.map(draw), ...away.length ? [el("h3", { className: "away-note", textContent: `On other machines (${away.length}): read only here, as of the last pull. Each is worked on by its own machine's hub.` }), ...away.map(draw)] : []];
 };
 
-/** What is in flight: each open skill task where it stands in the recipe (`flow`), this machine's first, then each task held, by whom and since when. */
+/** How long ago `at` was, in the largest unit that reads: 12 min, 3 h, 2 d. */
+const ago = (at) => {
+  const minutes = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60_000));
+  return minutes < 60 ? `${minutes} min` : minutes < 48 * 60 ? `${Math.round(minutes / 60)} h` : `${Math.round(minutes / 1440)} d`;
+};
+
+/** Each fold the owner opened or shut, by its key: what is in flight is drawn again every 10 s and keeps them. */
+const folds = new Map();
+/** `children` folded under `summary`, `open` unless the owner last set it otherwise. */
+const fold = (key, summary, open, ...children) => {
+  const head = el("summary", {}, ...[summary].flat()), details = el("details", { className: "fold", open: folds.get(key) ?? open }, head, ...children);
+  head.addEventListener("click", () => folds.set(key, !details.open));
+  return details;
+};
+
+/** The facts of `list` within the span the owner picked (the last one where none is), and how many came before them. */
+const inSpan = (list) => {
+  const since = Date.now() - Number(document.querySelector("#span select").value) * 3_600_000, recent = list.filter((f) => Date.parse(f.at) >= since);
+  const shown = recent.length ? recent : list.slice(-1);
+  return { shown, earlier: list.length - shown.length };
+};
+/** A chart's left time label: when what it shows begins, and how many came before and are not shown. */
+const beginsText = (shown, earlier) => `${timeText(shown[0].at)}${earlier ? ` · ${earlier} earlier not shown` : ""}`;
+/**
+ * Where a chart's items pass midnight: a dashed line between the two, and the day that begins there
+ * named along the bottom at `y` where it is clear of the end labels (`clear`, its left and right px).
+ */
+const dayMarks = (add, items, x, top, bottom, y, clear) => items.forEach((item, k) => {
+  const day = new Date(item.at).toDateString();
+  if (k === 0 || day === new Date(items[k - 1].at).toDateString()) return;
+  const at = (x(k - 1) + x(k)) / 2;
+  add("line", { x1: at, x2: at, y1: top, y2: bottom, stroke: "#c9b59650", "stroke-dasharray": "2 4" });
+  if (at > clear[0] && at < clear[1]) add("text", { x: at, y, "text-anchor": "middle" }, { text: new Date(item.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }) });
+});
+
+/** The stage a skill task is at: the one at work or queued, else the one failed, to run again or next; none, closed. */
+const currentOf = (task) => task.stages.find(working) ?? task.stages.find((one) => ["failed", "again", "next"].includes(one.state));
+/** Whose turn a skill task is, as a pill: the hub's (at work, and it pulses), its agent's, a looker's, or no one's. */
+const turnOf = (task) => {
+  const who = task.next?.who ?? "none";
+  const text = who === "hub" ? "the hub, at work" : who === "you" ? (task.step === "look" ? "a looker" : "its agent") : "no one";
+  return el("span", { className: `turn ${who}`, textContent: task.holder && who !== "hub" ? `${text} · held by ${task.holder.by}` : text });
+};
+/** The last thing that happened in a skill task, coloured as its dot is. */
+const lastOf = (task) => {
+  const notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
+  const last = task.facts.findLast((f) => ["judged", "verdict", "ran", "probed", "measured", "closed", "reopened"].includes(f.type));
+  if (!last) return "";
+  const text = firstLine(factText(last, notes));
+  return el("span", { title: text }, el("span", { className: "swatch", style: `background: ${markOf(last)}` }), text.length > 120 ? `${text.slice(0, 120)}…` : text);
+};
+
+/**
+ * What is in flight. First, a row for each open skill task, this machine's first and the one the
+ * hub is at work on above the rest: where it is in the recipe, whose turn it is, since when, the
+ * last thing that happened and what is next. Then each task's charts, folded away but for the one at
+ * work or held; a task's name in the table opens its charts. Then each task held.
+ */
 const inFlight = (tasks) => {
-  const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed"), held = tasks.filter((task) => task.holder !== null);
+  const order = (task) => (task.mine ? 0 : 2) + (task.next?.who === "hub" ? 0 : 1);
+  const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed").sort((a, b) => order(a) - order(b) || Date.parse(b.facts.at(-1).at) - Date.parse(a.facts.at(-1).at));
+  const held = tasks.filter((task) => task.holder !== null), named = (task) => `${task.input.body}'s ${task.input.variation}`;
+  const whereOf = (task) => { const at = currentOf(task); return at ? `${PHASES[at.phase]}: ${at.name}, ${STATES[at.state]}` : "closed"; };
+  const charts = new Map(open.map((task) => [task.id, fold(`flight ${task.id}`, [named(task), machineOf(task), el("small", { textContent: `${whereOf(task)} · ${task.input.cell} cell` })],
+    task.next?.who === "hub" || task.holder !== null, workflowChart(task), progressChart(task), foretoldTable(task))]));
+  const show = (task) => (event) => {
+    event.preventDefault();
+    const details = charts.get(task.id);
+    folds.set(`flight ${task.id}`, true);
+    details.open = true;
+    details.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const next = (task) => { const say = (task.next?.say ?? "").replace(/: GET \S+ returns once it moves$/, "").replace(/^take it, then: /, ""); return el("span", { title: say, textContent: say.length > 150 ? `${say.slice(0, 150)}…` : say }); };
+  const now = el("div", { id: "now" }, table(["Task", "Where it is", "Whose turn", "Last moved", "The last thing that happened", "Next"], open.map((task) => [
+    el("span", {}, el("a", { href: "#", textContent: named(task), onclick: show(task) }), task.mine ? null : el("span", { className: "machine away", textContent: `on ${task.input.hub}, read only` })),
+    whereOf(task), turnOf(task), `${ago(task.facts.at(-1).at)} ago`, lastOf(task), next(task)])));
   return el("div", {}, open.some((task) => task.mine) ? null : note("No skill task open on this machine."),
-    ...byMachine(open, (task) => el("div", { className: "skill" }, el("h3", {}, `${task.input.body}'s ${task.input.variation}`, machineOf(task)), workflowChart(task), progressChart(task), foretoldTable(task))),
+    open.length ? now : null, ...open.map((task) => charts.get(task.id)),
     held.length === 0 ? note("Nothing is held.") : table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
       const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
       return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
@@ -218,7 +308,7 @@ const factText = (f, notes) => ({
  */
 const workflowChart = (task) => {
   const { stages } = task, notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
-  const facts = task.facts.filter((f) => stages.some((one) => one.name === laneOf(f)));
+  const { shown: facts, earlier } = inSpan(task.facts.filter((f) => stages.some((one) => one.name === laneOf(f))));
   const LANE = 18, LEFT = 150, RIGHT = 40, width = 1000, height = stages.length * LANE + 26, { add, done } = chart(width, height);
   const y = (name) => stages.findIndex((one) => one.name === name) * LANE + LANE / 2 + 4;
   const x = (k) => LEFT + (facts.length < 2 ? 0.5 : k / (facts.length - 1)) * (width - LEFT - RIGHT);
@@ -233,9 +323,10 @@ const workflowChart = (task) => {
       { text: one.name, tip: [`${one.name}: ${STATES[one.state]}`, one.at ? `last ${timeText(one.at)}` : "", one.said].filter(Boolean).join("\n") });
     add("text", { x: LEFT - 12, y: y(one.name) + 4, "text-anchor": "middle", class: "info" }, { text: "ⓘ", tip: `${one.name}: ${one.does}` });
   }
+  dayMarks(add, facts, x, 4, stages.length * LANE + 4, height - 4, [LEFT + 190, width - RIGHT - 110]);
   add("polyline", { points: facts.map((f, k) => `${x(k)},${y(laneOf(f))}`).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
   facts.forEach((f, k) => add("circle", { cx: x(k), cy: y(laneOf(f)), r: 4.5, fill: markOf(f) }, { tip: `${timeText(f.at)}\n${factText(f, notes)}` }));
-  const current = stages.find(working) ?? stages.find((one) => ["failed", "again", "next"].includes(one.state));
+  const current = currentOf(task);
   if (current && facts.length) {
     const end = width - RIGHT / 2, last = facts.length - 1;
     add("line", { x1: x(last), y1: y(laneOf(facts[last])), x2: end, y2: y(current.name), stroke: STATE_COLOR[current.state], "stroke-dasharray": "3 3" });
@@ -243,7 +334,7 @@ const workflowChart = (task) => {
       { tip: `${current.name}: ${STATES[current.state]}${current.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : ""}` });
   }
   if (facts.length) {
-    add("text", { x: LEFT, y: height - 4 }, { text: timeText(facts[0].at) });
+    add("text", { x: LEFT, y: height - 4 }, { text: beginsText(facts, earlier) });
     add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: timeText(facts.at(-1).at) });
   }
   const since = current?.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : "";
@@ -265,9 +356,10 @@ const workflowChart = (task) => {
  */
 const progressChart = (task) => {
   // A probe's counts are its `count`; a measure's are its own.
-  const columns = task.facts.filter((f) => (f.type === "measured" || f.type === "probed") && !f.failed).map((f) => f.type === "probed" ? { ...f, ...f.count, probe: true } : f);
+  const every = task.facts.filter((f) => (f.type === "measured" || f.type === "probed") && !f.failed).map((f) => f.type === "probed" ? { ...f, ...f.count, probe: true } : f);
+  if (every.length === 0) return null;
+  const { shown: columns, earlier } = inSpan(every);
   const measures = columns.filter((c) => !c.probe), notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
-  if (columns.length === 0) return null;
   const verdicts = new Map(task.facts.filter((f) => f.type === "verdict").map((f) => [f.look, f.looks]));
   const share = (m) => m.trials ? m.passed / m.trials : 0;
   const LEFT = 150, RIGHT = 40, width = 1000, TOP = 14, FIGHTS = 130, GAP = 22, DRILL = 80, height = TOP + FIGHTS + GAP + DRILL + 22, { add, done } = chart(width, height);
@@ -294,6 +386,7 @@ const progressChart = (task) => {
     add("line", { x1: at, x2: at, y1: TOP - 6, y2: drillTop + DRILL, stroke: "#e8b07a", "stroke-dasharray": "3 3" },
       { tip: `${timeText(drawn.at)}\nits panel drawn again: readings to the left were against other opponents\nnow ${drawn.panel.join(", ")}` });
   }
+  dayMarks(add, columns, x, TOP - 6, drillTop + DRILL, height - 4, [LEFT + 190, width - RIGHT - 360]);
   add("polyline", { points: columns.map((m, k) => m.probe ? null : `${x(k)},${yDrill(share(m))}`).filter(Boolean).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
   columns.forEach((m, k) => {
     const f = read[k], faint = m.probe ? { opacity: 0.55 } : {}, size = m.probe ? 3 : 4.5, looks = verdicts.get(m.look), by = Object.entries(f?.opponents ?? {}).filter(([, r]) => r.read).map(([o, r]) => `  ${o} ${signed(r.gap)} ± ${r.se} at ${r.read}`);
@@ -309,7 +402,7 @@ const progressChart = (task) => {
     add("circle", { cx: x(k), cy: yDrill(share(m)), r: size, fill: looks === undefined ? PLAIN : looks ? GOOD : BAD }, { tip, ...faint });
     if (m.down > 0) add("text", { x: x(k), y: yDrill(share(m)) + 16, "text-anchor": "middle", style: `fill: ${BAD}` }, { text: `▾${m.down}`, tip });
   });
-  add("text", { x: LEFT, y: height - 4 }, { text: timeText(columns[0].at) });
+  add("text", { x: LEFT, y: height - 4 }, { text: beginsText(columns, earlier) });
   add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: `${timeText(columns.at(-1).at)}, ${measures.length} measures and ${columns.length - measures.length} probes in order` });
   return done(note("Each column a code the hub measured, and, fainter and smaller, each probe between them: a look at the tree before it was committed, read on its drill in a few minutes and in fights only where nothing of the game was left uncommitted. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its cell's trials it passed, which is shown and judges nothing of a change (its fights do, and their first runs where they do not tell); the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Hover for the numbers."));
 };
@@ -362,7 +455,7 @@ const skillTask = (task) => {
         el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })]))) : null);
 };
 
-/** The ratings task in a line, each skill task as `skillTask` draws it, and the form that opens one, held to a bar where its opponent is named. */
+/** The ratings task in a line, each open skill task as `skillTask` draws it, the closed ones folded away beneath, and the form that opens one, held to a bar where its opponent is named. */
 const allTasks = (tasks) => {
   const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true }), bar = (name, hint) => el("input", { name, placeholder: hint });
   const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
@@ -374,8 +467,9 @@ const allTasks = (tasks) => {
     post("/tasks", { workflow: "skill", ...task, ...(against || within || share || note ? { bar: { against, within: Number(within), share: Number(share) }, note } : {}) }, said);
   });
   const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
+  const open = skills.filter((task) => task.step !== "closed"), closed = skills.filter((task) => task.step === "closed");
   return el("div", {}, table(["Task", "Workflow", "Step", "Held by"], ratings.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""])),
-    ...byMachine(skills, skillTask), form);
+    ...byMachine(open, skillTask), closed.length ? fold("closed tasks", `Closed tasks (${closed.length})`, false, ...byMachine(closed, skillTask)) : null, form);
 };
 
 /**
@@ -568,6 +662,7 @@ const draw = () => {
 };
 document.getElementById("refresh").addEventListener("click", () => void refresh());
 document.querySelector("#near select").addEventListener("change", draw);
+document.querySelector("#span select").addEventListener("change", () => document.getElementById("flight").replaceChildren(inFlight(tasks)));
 await refresh();
 /** Every 10 s while the page is seen: what is in flight read again and drawn in place, the rest left as it is. */
 setInterval(async () => {
