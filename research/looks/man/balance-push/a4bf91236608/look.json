@@ -10354,31 +10354,35 @@
    "down": false,
    "frames": [
     {
-     "time": 7.3,
+     "time": 7.117,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.325,
+     "time": 7.192,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.35,
+     "time": 7.292,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.375,
+     "time": 7.367,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.4,
+     "time": 7.442,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.425,
+     "time": 7.517,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.433,
+     "time": 7.617,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.692,
      "stage": "travel:travelling"
     }
    ]
@@ -10416,7 +10420,31 @@
      "stage": "travel:travelling"
     },
     {
-     "time": 7.15,
+     "time": 7.233,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.333,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.433,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.558,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.658,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.758,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.85,
      "stage": "travel:travelling"
     }
    ]
@@ -10450,19 +10478,35 @@
    "down": false,
    "frames": [
     {
-     "time": 7.267,
+     "time": 7.392,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.292,
+     "time": 7.492,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.317,
+     "time": 7.592,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.333,
+     "time": 7.692,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.792,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.892,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.992,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 8.092,
      "stage": "travel:travelling"
     }
    ]
@@ -10496,15 +10540,23 @@
    "down": false,
    "frames": [
     {
-     "time": 7.45,
+     "time": 7.075,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.5,
+     "time": 7.175,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.525,
+     "time": 7.275,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.375,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.475,
      "stage": "travel:travelling"
     },
     {
@@ -10512,19 +10564,11 @@
      "stage": "travel:travelling"
     },
     {
-     "time": 7.625,
-     "stage": "travel:travelling"
-    },
-    {
      "time": 7.675,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.7,
-     "stage": "travel:travelling"
-    },
-    {
-     "time": 7.742,
+     "time": 7.767,
      "stage": "travel:travelling"
     }
    ]
