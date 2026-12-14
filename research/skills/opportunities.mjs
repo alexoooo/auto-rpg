@@ -59,6 +59,33 @@ function summary(rows, prediction) {
     share: captured + missed > 0 ? captured / (captured + missed) : null };
 }
 
+/** What taking an offer brought above the fighter's usual action over the same interval.
+ * Starts of one bout can overlap. Estimate the error from independent bouts, keeping
+ * the mean weighted by starts, including bouts in which the skill made no offer. */
+function trade(rows, admit) {
+  let offers = 0, dealt = 0, taken = 0, ordinaryDealt = 0, ordinaryTaken = 0;
+  const bouts = new Map();
+  for (const row of rows) {
+    const group = bouts.get(row.bout) ?? { n: 0, net: 0 };
+    bouts.set(row.bout, group);
+    if (!admit(row)) continue;
+    const { with: swing, without: ordinary } = row.baseline;
+    offers++;
+    dealt += swing.dealt;
+    taken += swing.taken;
+    ordinaryDealt += ordinary.dealt;
+    ordinaryTaken += ordinary.taken;
+    group.n++;
+    group.net += swing.dealt - swing.taken - ordinary.dealt + ordinary.taken;
+  }
+  const gain = dealt - taken - ordinaryDealt + ordinaryTaken;
+  const mean = offers ? gain / offers : null;
+  const n = bouts.size;
+  const se = offers && n > 1 ? Math.sqrt(n / (n - 1) * [...bouts.values()].reduce((sum, group) =>
+    sum + (group.net - group.n * mean) ** 2, 0)) / offers : null;
+  return { offers, bouts: n, dealt, taken, ordinaryDealt, ordinaryTaken, gain, mean, se };
+}
+
 async function sample({ entrants, bank, variation, compare, limb, count, split }) {
   const folder = bankFor([entrants[0], entrants[1] ?? entrants[0]], bank);
   const states = readFileSync(join(folder, "bank.jsonl"), "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
@@ -86,6 +113,9 @@ async function sample({ entrants, bank, variation, compare, limb, count, split }
     byStage[stage] = { strike: summary(rows, "ready"), ...(compare ? { comparison: summary(rows, "compared") } : {}) };
   }
   console.log(JSON.stringify({ starts: results.length, executed: played.length, strike: summary(played, "ready"),
+    trade: trade(played, row => row.ready),
+    ...(compare ? { newlyOffered: trade(played, row => row.ready && !row.compared),
+      bothOffered: trade(played, row => row.ready && row.compared) } : {}),
     ...(compare ? { comparison: summary(played, "compared") } : {}), byStage }));
   if (!played.length) throw new Error("none of the requested strikes ran");
 }
