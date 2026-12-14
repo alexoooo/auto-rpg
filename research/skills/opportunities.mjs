@@ -110,6 +110,8 @@ async function worker() {
       let began = null;
       let ended = null;
       let ending = null;
+      let reason = null;
+      let start = null;
       let foeDown = null;
       let fell = false;
       let forecast = null;
@@ -127,7 +129,15 @@ async function worker() {
           delete this.sweep;
           if (!original && forecast?.hit?.time > 0) paired = pairedOffers(this, ask, forecast);
           original ??= ready.kind;
-          foeDown ??= view.senses.others.find(foe => foe.side !== side)?.down ?? null;
+          const foe = view.senses.others.find(foe => foe.side !== side);
+          foeDown ??= foe?.down ?? null;
+          const legs = view.legs;
+          start ??= {
+            centre: legs.centre.asArray(), velocity: legs.velocity.asArray(), facing: legs.facing, phase: legs.phase,
+            feet: Object.fromEntries(Object.entries(legs.ends).map(([name, end]) =>
+              [name, { at: end.middle.asArray(), touching: end.touching }])),
+            foe: foe && { centre: foe.centre.asArray(), velocity: foe.velocity.asArray(), time: foe.time },
+          };
           if (observe || (ready.kind !== "position" && ready.kind !== "beyond")) return ready;
           return { kind: "ready", window: ready.window };
         },
@@ -156,6 +166,7 @@ async function worker() {
           if (item !== live) return;
           ended = time;
           ending = what.kind;
+          reason = what.reason ?? null;
         },
       };
       const option = observe ? { side, offers: true } : { side, name, measure: { until: 3 } };
@@ -191,7 +202,7 @@ async function worker() {
         baseline = { first, without: life(base), with: life(row) };
       }
       return { file, bout: state.key, side, original, ready: original === "ready", foeDown, began, ended, ending, fell,
-        stages, path, contacts, damage, impacts, baseline, forecast, paired, decisionMs };
+        start, reason, stages, path, contacts, damage, impacts, baseline, forecast, paired, decisionMs };
     }
     const other = compare ? await play(compare, true) : null;
     const result = await play(variation, false);
