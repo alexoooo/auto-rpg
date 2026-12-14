@@ -50,9 +50,9 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
    errors. The rogue's task the hub will not open until a fighter of
    hers is on the frontier, which is the frontier's own work after this plan: her reading is taken
    then, and until it is the warrior holds `walk/quick-start` as he does.
-2. **Who holds `balance/feet`** is the owner's word, as the old balance's going is. No character
-   holds it by its own choice; it is picked in the Arena's skills. It was read for empty hands
-   alone, and holding the club he falls on it from 1.2 m/s ahead.
+2. **The Warrior holds `balance/feet` where his hands are empty, and only there** (the owner,
+   2026-12-13: "sure empty-handed warrior"): hub work, not yet made. Holding the club he falls
+   on it from 1.2 m/s ahead and keeps the old balance; every other character is as it is.
 
 Not in this plan: the frontier's fighters made again on today's code, its own work after this
 plan (the owner, 2026-12-12); balance's eight step rules made one, a cleanup after it that is
