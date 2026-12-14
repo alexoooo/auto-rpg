@@ -298,6 +298,12 @@ asked 0.954, where the man's walk hands over to his run).
   error on the next landing is what keeps him up. *Shown on the drill.*
 - **The walk going on from a catch at the body's own speed changes nothing but the miss**
   (−0.010 ± 0.003 m): falls 0.094, the pace off 0.312, the catches as many. *Shown on the drill.*
+- **A catch on a walk under way that lands as a walk step does holds the pace and crosses his
+  feet.** Short of the capture point by the steady walk's offset in place of on it: 1.09 m/s at
+  1.2 asked (the pace off 0.073 where it was 0.116), the held walk's speed 0.82 to 1.53 m/s
+  where it was 0.49 to 1.60; twice the catches, one every second step; at 1.6 and 1.7 asked
+  falls 0.22 and 0.32 a trial against 0.06 and 0.13, the feet crossed +1.47 ± 0.16 a trial, the
+  pelvis' twist +25 ± 3°. The swerve does not move. *Shown on the drill.*
 - **The step piece's forecast is moved back while the foot is in the air, and the carry meets
   the moved one.** The capture point at a landing against the forecast at the lift follows how
   far the forecast moved under way (slope 0.98 ± 0.02, r² 0.99); reach draws no landing in, the
