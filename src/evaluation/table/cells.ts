@@ -229,6 +229,16 @@ export const createTableCells = perContext((context: GameContext) => {
         + "still within 3 s of the stop); calm and gusts, seeds 1 to 4",
     },
     {
+      name: "fight",
+      has: (body) => body === "man",
+      readings: () => [{ drill: "travel", protocol: "fight", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      // As many trials as the walks ahead'.
+      lookTrials: 128,
+      value: `${MOVE}: Warrior, the Travel drill's fight walks: faced to his heading, the balance's own walk asked as a `
+        + "fight asks it, for 14 s: the walks of the Warrior's own bouts, each its seconds, pace and way, after a stand as "
+        + "long as his, most too short for a step; then a stop; calm and gusts, seeds 1 to 64, each its own heading",
+    },
+    {
       name: "punch",
       has: struck("straight-punch"),
       readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
