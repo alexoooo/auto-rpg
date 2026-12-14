@@ -455,10 +455,10 @@ interface StepTimes {
 
 /**
  * A step's swing and transfer times, s: the swing the step tuning's, or longer if the swing hip needs it
- * at the walk's `pace`, m/s (`swingSeconds`); the transfer the step tuning's.
+ * at the walk's `pace`, m/s (`swingSeconds`); the transfer the step tuning's, or `transfer`.
  */
-function stepTimes(foot: FootState, pace: number, tuning: StepTuning): StepTimes {
-  return { swing: Math.max(tuning.seconds, swingSeconds(foot.leg, pace, tuning.transfer, tuning.effort)), transfer: tuning.transfer };
+function stepTimes(foot: FootState, pace: number, tuning: StepTuning, transfer = tuning.transfer): StepTimes {
+  return { swing: Math.max(tuning.seconds, swingSeconds(foot.leg, pace, transfer, tuning.effort)), transfer };
 }
 
 /**
@@ -843,7 +843,19 @@ function transferStep(
   const facing = landingHeading(bearer, heading);
   const rx = cos(facing);
   const rz = -sin(facing);
-  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning);
+  // Launched where the walk leaves the trailing foot off its toes (`StepTuning.launch`), its way out
+  // through the front edge from the sole's middle, as the foot rolls onto that edge to be turned up
+  // about it (`rollFeet`); any other way it swings from rest after the stride's own double support:
+  // turned up about its toes, a foot goes on along itself, and a walk to the side launched so
+  // stepped toward the other foot three or four times a trial where it had none.
+  const toes = foot.ends.front.middle;
+  const ux = toes.x - foot.middle.x;
+  const uz = toes.z - foot.middle.z;
+  const toward = walk[0] * ux + walk[1] * uz;
+  const aside = Math.abs(walk[0] * uz - walk[1] * ux);
+  const launch = tuning.launch !== undefined && toward > 0 && aside * foot.reach <= toward * foot.width / 2 ? tuning.launch : null;
+  const transfer = launch === null ? tuning.transfer : Math.max(tuning.transfer, launch.seconds);
+  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning, transfer);
   const Tss = times.swing;
   const Tds = times.transfer;
   const T = Tss + Tds;
@@ -928,7 +940,7 @@ function transferStep(
       seconds: Tss,
       lift: tuning.lift,
       transfer: Tds,
-      ...(tuning.peak === undefined || Tds <= 0 ? {} : { peak: tuning.peak }),
+      ...(launch === null || Tds <= 0 ? {} : { peak: launch.peak }),
       capture,
       wanted,
       handover: [b.x + E * (capture[0] - b.x), b.z + E * (capture[1] - b.z)],

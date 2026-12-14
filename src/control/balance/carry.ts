@@ -277,7 +277,8 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
  * sole bears, which a foot kept rolled bears only on its edge. It is flat again whenever it
  * leaves the ground. Through a walk's double support the trailing foot rolls for its
  * pre-swing onto the end the body goes toward: off its toes going forward, off its heel going
- * backward.
+ * backward; a launched step's (`SwingGoal.peak`) off its toes, as its plan launched it
+ * (`transferStep`), so its roll, its turn and its swing's way agree.
  */
 function rollFeet(
   s: CarryPiece,
@@ -311,7 +312,7 @@ function rollFeet(
     const front = trailing.ends.front.middle;
     if (balance.includes(trailing)) {
       const forward = u.x * (front.x - trailing.middle.x) + u.z * (front.z - trailing.middle.z) > 0;
-      trailing.memory.rolled = forward ? "front" : "heel";
+      trailing.memory.rolled = swing.peak !== undefined || forward ? "front" : "heel";
     }
   }
 }
