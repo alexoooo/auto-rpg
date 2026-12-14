@@ -307,7 +307,7 @@ export function frontKickExecutor(
       live.aimHip = Math.min(Math.max(atan2(target.z - leg.hip[2], leg.hip[1] - target.y) - rests[foot], 0), hipsMost[foot]);
     }
     const goals: Record<string, number> = {};
-    if (swings) {
+    if (swings && !(live.intercept && next === "extend")) {
       const swing = swings[foot][next];
       for (const f of leg.free) goals[f.name] = swing[f.name] ?? 0;
     } else if (next === "extend") {
@@ -345,6 +345,8 @@ export function frontKickExecutor(
     height: number;
     bearing: Footing;
     posture: Pose;
+    /** Whether aim is a predicted crossing, fixed before the weight shifts. */
+    intercept: boolean;
     aim: Vec3;
     touched: number | null;
     withdrawn: boolean;
@@ -444,6 +446,9 @@ export function frontKickExecutor(
       const rz = -sin(heading);
       const across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
       const inward = Math.abs(across) > ownWidth / 2 ? across - Math.sign(across) * ownWidth / 2 : 0;
+      const approach = swings && resolve(view, request.target, request.action, request.effector);
+      const projection = approach && swings?.[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
+      const intercept = projection?.kind === "ready" ? projection.window?.at ?? null : null;
       state.live = {
         request: { ...request },
         foot,
@@ -456,7 +461,8 @@ export function frontKickExecutor(
         height: supportHeight(view) - around.lower - tuning.lower,
         bearing: footing(view, otherSide(foot)),
         posture: {},
-        aim: [0, 0, 0],
+        intercept: !!intercept,
+        aim: intercept ?? [0, 0, 0],
         touched: null,
         withdrawn: false,
         ending: { kind: "completed" },
@@ -476,7 +482,7 @@ export function frontKickExecutor(
       if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
       const request = continued.find((one) => one.id === live.request.id);
       if (!request) live.withdrawn = true;
-      const at = resolve(view, (request ?? live.request).target, live.request.action, live.request.effector);
+      const at = live.intercept ? live.aim : resolve(view, (request ?? live.request).target, live.request.action, live.request.effector);
       if (at) live.aim = [at[0], at[1], at[2]];
       if (live.phase === "prepare" && (live.withdrawn || !at)) {
         release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" }, "recenter");

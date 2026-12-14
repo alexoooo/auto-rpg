@@ -18,7 +18,7 @@
       "across": 0.17,
       "facing": 0.45,
       "admitSpeed": 0.6,
-      "chamberSeconds": 0.21,
+      "chamberSeconds": 0.12,
       "chamberLift": 0.8,
       "chamberKnee": 2.05,
       "extendSeconds": 0.14,
