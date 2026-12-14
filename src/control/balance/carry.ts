@@ -192,8 +192,7 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
 
 /**
  * The plan's height limits. No higher than the goal's height less the walk's crouch for its steps
- * (`paceToward`), or, the balance's own walk vaulting (`BalanceTuning.vault`), than the legs reach
- * alone (the goal's height where no leg caps it), nor than each leg reaches with its knee bent by `BALANCE_KNEE_BEND`,
+ * (`paceToward`), nor than each leg reaches with its knee bent by `BALANCE_KNEE_BEND`,
  * its hip carried as the plan carries the centre of mass: a stance leg from its ankle, a swinging
  * leg from where its ankle will be when its sole lands, its hip where the plan will have it then
  * (the pendulum about the place, over the swing's time left). Taken from the hip where it is, a
@@ -215,8 +214,7 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  const vaults = s.tuning.vault && step.striding;
-  let high = vaults ? Infinity : goal.height - plan.crouch;
+  let high = goal.height - plan.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x;
   let landZ = r.z;
@@ -258,7 +256,7 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
     const kneeSpread = hypot(hx - kneeAt.x, hz - kneeAt.z);
     if (kneeSpread < a) floors.push([foot, kneeAt.y + Math.sqrt(a * a - kneeSpread * kneeSpread) + rise, end]);
   }
-  return { high: high === Infinity ? goal.height : high, floors };
+  return { high, floors };
 }
 
 /**

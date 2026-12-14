@@ -36,7 +36,7 @@ const FEET = { least: 0.225, follow: 0.75, ahead: true, sooner: true } as const;
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   balance: {},
   feet: FEET,
-  push: { ...FEET, vault: true },
+  push: FEET,
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
@@ -55,7 +55,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "vault"],
+  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -70,9 +70,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.ahead !== undefined && typeof config.tuning.ahead !== "boolean"
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
-      ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"]
-    : config.tuning.vault !== undefined && typeof config.tuning.vault !== "boolean"
-      ? ["balance's vault is whether its own walk's ceiling is the legs' reach alone, true or false"] : [],
+      ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     {
