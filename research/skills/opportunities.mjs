@@ -76,10 +76,15 @@ async function worker() {
       let began = null;
       let ended = null;
       let ending = null;
+      let foeDown = null;
+      let fell = false;
+      const stages = [];
+      const path = [];
       globalThis.__attempt = {
         read(view, action, effector, ready) {
           if (view.senses.side !== side || action + " " + effector !== name || live) return ready;
           original ??= ready.kind;
+          foeDown ??= view.senses.others.find(foe => foe.side !== side)?.down ?? null;
           if (observe || (ready.kind !== "position" && ready.kind !== "beyond")) return ready;
           return { kind: "ready", window: ready.window };
         },
@@ -87,6 +92,22 @@ async function worker() {
           if (view.senses.side !== side || item.status.action + " " + item.status.effector !== name || live) return;
           live = item;
           began = view.time;
+        },
+        stage(item, time) {
+          if (item !== live) return;
+          const { phase, stage, aim } = item.status;
+          const last = stages.at(-1);
+          if (phase !== last?.phase || stage !== last?.stage) stages.push({ time, phase, stage, aim });
+        },
+        trace(view) {
+          if (!live || view.senses.side !== side || ended !== null) return;
+          fell ||= view.down;
+          const point = view.effectors[limb]?.points.strike;
+          if (point && live.status.phase === "commit") {
+            const world = point.clone();
+            point.applyRotationQuaternionToRef(view.root.rotation, world).addInPlace(view.root.position);
+            path.push([view.time, world.x, world.y, world.z]);
+          }
         },
         end(item, what, time) {
           if (item !== live) return;
@@ -100,8 +121,14 @@ async function worker() {
       if (observe) return original;
       const wounds = row.blows.filter(([t, struck, , by]) => struck !== side && by === limb &&
         began !== null && t + from / 120 >= began && (ended === null || t + from / 120 <= ended));
-      const damage = began === null ? null : wounds.reduce((total, wound) => total + wound[4], 0);
-      return { file, bout: state.key, side, original, ready: original === "ready", began, ended, ending, wounds, damage };
+      const contacts = wounds.map(([t, , on, , life]) => {
+        const time = t + from / 120;
+        const stage = stages.findLast(one => one.time < time);
+        return { time, on, life, stage: stage?.stage, phase: stage?.phase };
+      });
+      const damage = began === null ? null : contacts.reduce((sum, c) => sum + (c.phase === "commit" ? c.life : 0), 0);
+      return { file, bout: state.key, side, original, ready: original === "ready", foeDown, began, ended, ending, fell,
+        stages, path, contacts, damage };
     }
     const other = compare ? await play(compare, true) : null;
     const result = await play(variation, false);

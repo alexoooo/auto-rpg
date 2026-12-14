@@ -499,7 +499,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   disjoint by bout. The diagnostic samples before checking reach. Its worker alone
   admits a strike the executor puts out of position or beyond reach, keeping physical
   refusals and resource conflicts. It counts only actions actually begun and reports
-  how many starts that leaves. It attributes damage to the named limb during its action.
+  how many starts that leaves. It lists wounds from the named limb through recovery
+  and counts the life dealt during commitment. Each row keeps the stage times, whether
+  the striker fell and its striking point's world path during commitment.
   Compare the life missed per start beside how many swings hit, missed, were correctly
   declined or were declined despite dealing damage. The comparison changes which
   swings would be offered, holding the motion fixed. The task's ordinary fights still

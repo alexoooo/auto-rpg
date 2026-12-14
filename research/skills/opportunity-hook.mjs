@@ -7,6 +7,8 @@ const edits = [
   ["const own = executor.readiness(view, action, effector, target, around);",
     "const own = globalThis.__attempt.read(view, action, effector, executor.readiness(view, action, effector, target, around));"],
   ["state.live.push(item);", "state.live.push(item); globalThis.__attempt.start(view, item);"],
+  ["item.committed ||= change.phase", "globalThis.__attempt.stage(item, time); item.committed ||= change.phase"],
+  ["const ids = new Set<number>();", "globalThis.__attempt.trace(view); const ids = new Set<number>();"],
   ["record(item, ending, time);", "globalThis.__attempt.end(item, ending, time); record(item, ending, time);"],
 ];
 
