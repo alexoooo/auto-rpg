@@ -72,26 +72,26 @@ export interface BalanceTuning {
   readonly landings?: number;
   /**
    * Whether a walk's steady steps are launched: none, a step's swing begins from rest as its foot
-   * lifts; given, each leaving its trailing foot off its toes (`transferStep`), its double support
-   * lasts at least `seconds` and its swing's progress begins as the double support does, the
-   * trailing foot turning up about its front edge, the ankle pushing, until it lifts, its rate
-   * peaking at `peak` of the double support and the swing together and falling over the rest
-   * (`StepTuning.launch`, `launchedProgressToRef`), as a person launches the leg before it lifts.
-   * Sized on the man's leg (`swingShiftToRef`'s model): a 0.48 m step swung over 0.3 s from rest
-   * throws the body back 0.31 to 0.34 m in the swing's first third, as far as a sole holds three
-   * times over; launched over 0.1 s and peaking at 0.4, no sixth of the swing asks more than 0.08 m
-   * but one, 0.15 m as the shank and foot stop, and the launch asks the pressure 0.21 m behind the
-   * bearing foot at most, of the 0.4 m between the two feet. Over the walk's 0.08 s it leaves 0.3 m
-   * in the first sixth. The heel rises about the front edge no more than `rise`, rad, a person's
-   * toe-off, and the way past it is the swing's: launched as a share of the whole way, a long step
-   * asked the man's heel up past 55 degrees on 12 of 35 lifts, 3 of them on end.
+   * lifts; given, each leaving its trailing foot off its toes (`transferStep`) has its swing's
+   * progress begin as the stride's own double support does, the trailing foot turning up about its
+   * front edge, the ankle pushing, until it lifts, its rate peaking at `peak` of the double support
+   * and the swing together and falling over the rest (`StepTuning.launch`, `launchedProgressToRef`),
+   * as a person launches the leg before it lifts. Sized on the man's leg (`swingShiftToRef`'s model):
+   * a 0.48 m step swung over 0.3 s from rest throws the body back 0.31 to 0.34 m in the swing's first
+   * third, as far as a sole holds three times over; launched over 0.1 s and peaking at 0.4, no sixth
+   * of the swing asks more than 0.08 m but one, 0.15 m as the shank and foot stop. The double support
+   * is the stride's: a fight asks a walk for a third of a second, and held to 0.1 s on both feet a
+   * launched one covered less of it than the stride's own, where the launch's lift is what keeps a
+   * fast walk from stubbing (at 1.43 m/s a launched step's foot cleared 4.2 to 4.8 cm at mid-swing, an
+   * unlaunched one 1.4 to 2.6). The heel rises about the front edge no more than `rise`, rad, a
+   * person's toe-off, and the way past it is the swing's: launched as a share of the whole way, a long
+   * step asked the man's heel up past 55 degrees on 12 of 35 lifts, 3 of them on end.
    */
   readonly launch?: Launch;
 }
 
 /** A walk's steady steps' launch (`BalanceTuning.launch`). */
 export interface Launch {
-  readonly seconds: number;
   readonly peak: number;
   readonly rise: number;
 }
@@ -159,12 +159,11 @@ export interface StepTuning {
   /**
    * Whether a steady step leaving its trailing foot off its toes is launched in its double support
    * (`BalanceTuning.launch`, `transferStep`): none, its swing's progress is minimum jerk from the
-   * lift; given, its double support lasts at least `seconds`, and its progress begins as the double
-   * support does, its rate peaking at `peak` of the double support and the swing together, 0 to 1
-   * (`swingWayToRef`). A step another way is not: its swing begins from rest after the stride's own
-   * double support.
+   * lift; given, its progress begins as the stride's double support does, its rate peaking at `peak`
+   * of the double support and the swing together, 0 to 1 (`swingWayToRef`). A step another way is
+   * not: its swing begins from rest after the double support.
    */
-  readonly launch?: { readonly seconds: number; readonly peak: number };
+  readonly launch?: { readonly peak: number };
   /**
    * Whether a walk from a stand falls the way it goes before its first lift (`SwingGoal.handover`),
    * its first step planned at the pace the walk will have as it lands; false or none, it shifts
@@ -260,7 +259,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && step.lift >= 0 && step.width >= 0 && step.clearance >= 0 && step.crouch >= 0
     && step.reserve > 0 && step.reserve <= 1 && step.effort > 0 && step.effort <= 1
     && step.transfer >= 0 && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
-      && Number.isFinite(step.launch.seconds) && step.launch.seconds > 0 && step.launch.peak > 0 && step.launch.peak < 1)
+      && step.launch.peak > 0 && step.launch.peak < 1)
     && (step.preswing !== null && typeof step.preswing === "object" && !Array.isArray(step.preswing)
       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
       && Number.isFinite(step.preswing.knee) && step.preswing.knee >= 0
@@ -350,10 +349,10 @@ export function strideWithin(step: StepTuning, least: number, follow: number, la
   if (step.seconds >= least && step.accel <= follow && launch === null) return step;
   let by = HELD.get(step);
   if (!by) HELD.set(step, by = new Map());
-  const key = `${least} ${follow} ${launch?.seconds} ${launch?.peak}`;
+  const key = `${least} ${follow} ${launch?.peak}`;
   let held = by.get(key);
   if (!held) {
-    const launched = launch === null ? {} : { launch: { seconds: launch.seconds, peak: launch.peak } };
+    const launched = launch === null ? {} : { launch: { peak: launch.peak } };
     held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow), ...launched });
     by.set(key, held);
   }

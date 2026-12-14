@@ -43,7 +43,7 @@ const FEET = { least: 0.225, follow: 0.75, ahead: true, sooner: true } as const;
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   balance: {},
   feet: FEET,
-  push: { ...FEET, quicker: true, landings: 3, launch: { seconds: 0.1, peak: 0.4, rise: 1 } },
+  push: { ...FEET, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 } },
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
@@ -83,11 +83,10 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.landings !== undefined && !(Number.isInteger(config.tuning.landings) && config.tuning.landings > 0)
       ? ["balance's landings is how many landings the plan takes the capture point's miss over, a whole number above 0"]
     : config.tuning.launch !== undefined && !(typeof config.tuning.launch === "object" && config.tuning.launch !== null
-      && Number.isFinite(config.tuning.launch.seconds) && config.tuning.launch.seconds > 0
       && config.tuning.launch.peak > 0 && config.tuning.launch.peak < 1
       && config.tuning.launch.rise > 0 && config.tuning.launch.rise < Math.PI / 2)
-      ? [["balance's launch is a double support's least time, s, above 0, the share of it and the swing its way peaks at,",
-        "0 to 1, and the heel's most rise, rad, 0 to a right angle"].join(" ")]
+      ? [["balance's launch is the share of the double support and the swing its way peaks at, 0 to 1,",
+        "and the heel's most rise, rad, 0 to a right angle"].join(" ")]
     : config.tuning.quicker && config.tuning.least === undefined
       ? ["balance's quicker takes a step down to its least swing time, so it needs least"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(

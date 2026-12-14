@@ -455,9 +455,10 @@ interface StepTimes {
 
 /**
  * A step's swing and transfer times, s: the swing the step tuning's, or longer if the swing hip needs it
- * at the walk's `pace`, m/s (`swingSeconds`); the transfer the step tuning's, or `transfer`.
+ * at the walk's `pace`, m/s (`swingSeconds`); the transfer the step tuning's.
  */
-function stepTimes(foot: FootState, pace: number, tuning: StepTuning, transfer = tuning.transfer): StepTimes {
+function stepTimes(foot: FootState, pace: number, tuning: StepTuning): StepTimes {
+  const { transfer } = tuning;
   return { swing: Math.max(tuning.seconds, swingSeconds(foot.leg, pace, transfer, tuning.effort)), transfer };
 }
 
@@ -475,17 +476,6 @@ function launchOf(
   const toward = x * fx + z * fz;
   const aside = Math.abs(x * fz - z * fx);
   return tuning.launch !== undefined && toward > 0 && aside * foot.reach <= toward * foot.width / 2 ? tuning.launch : null;
-}
-
-/**
- * A step's double support, s: the stride's own, or the launch's where it is `launch`ed and that is
- * longer. A walk's steady steps are priced over it (`stepsWithin`): priced over the stride's own,
- * a launched walk was let go at a pace and height whose next step, the body further on by the
- * launch's longer double support, its leg did not reach: at the hips of a person's walk, walking
- * ahead it fell 9 times in three readings of the fight's paces, priced over the launch's 2.
- */
-function transferOf(tuning: StepTuning, launch: StepTuning["launch"] | null): number {
-  return launch ? Math.max(tuning.transfer, launch.seconds) : tuning.transfer;
 }
 
 /**
@@ -623,8 +613,7 @@ function centreAtLanding(
 /**
  * Whether the legs, their hips `hip` over the soles, can take whole a walk's steady steps at `v`
  * m/s the way (`ux`, `uz`), unit, facing `heading`: `transferStep`'s, each the pace over the swing's
- * own times, its swing and transfer (`stepTimes`), a launched way's over the launch's double support
- * (`launchOf`), the width (`stepWidth`) across, the body midway
+ * own times, its swing and transfer (`stepTimes`), the width (`stepWidth`) across, the body midway
  * between the soles as the foot lands; the landing leg reaching the step straight (`reachableStep`)
  * and the bearing leg keeping its sole (`bearingShare`). A steady step back is not taken further by
  * the knee's bend, which a catch or a stop may take: a swing reaching behind past the hip's range on
@@ -641,8 +630,7 @@ function stepsWithin(
     const bearer = feet[1 - k]!;
     const sign = foot.side === "right" ? 1 : -1;
     const aside = v * Math.abs(ux * rx + uz * rz);
-    const launch = launchOf(foot, tuning, ux, uz, sin(heading), cos(heading));
-    const { swing, transfer } = stepTimes(foot, v, tuning, transferOf(tuning, launch));
+    const { swing, transfer } = stepTimes(foot, v, tuning);
     const T = swing + transfer;
     const W = stepWidth(foot, aside, T, tuning);
     const dx = v * ux * T + sign * W * rx;
@@ -874,7 +862,7 @@ function transferStep(
   const rz = -sin(facing);
   const toes = foot.ends.front.middle;
   const launch = launchOf(foot, tuning, walk[0], walk[1], toes.x - foot.middle.x, toes.z - foot.middle.z);
-  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning, transferOf(tuning, launch));
+  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning);
   const Tss = times.swing;
   const Tds = times.transfer;
   const T = Tss + Tds;
