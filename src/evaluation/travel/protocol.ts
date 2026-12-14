@@ -1,6 +1,7 @@
 import { sin, cos } from "../../core/math/real.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { Orders } from "../../minds/orders.ts";
+import type { GaitName } from "../../skills/framework/skill.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { ARRIVAL } from "../../minds/command/goals.ts";
 import type { LoneCue } from "../lone.ts";
@@ -46,7 +47,9 @@ export type TravelCondition = { readonly model: "man"; readonly mode: TravelMode
   readonly way: number; readonly sense: 1 | -1; readonly pace: number; readonly heading: number;
   readonly loadout: Loadout; readonly seed: number; readonly gusts: boolean;
   /** Its bar where eased (`TravelBar`); as `TRAVEL` sets it where none. */
-  readonly bar?: TravelBar };
+  readonly bar?: TravelBar;
+  /** The gait its orders name (`Orders.gait`); the walk and run where none. */
+  readonly gait?: GaitName };
 
 const travelWay = (angle: number) => ({ x: sin(angle), z: cos(angle) });
 export const travelTurns = (mode: TravelMode): boolean => mode === "circle" || mode === "corner" || mode === "reverse";
@@ -81,9 +84,9 @@ export function travelScript(c: TravelCondition) {
   const stop = placed ? begin + deadline + course / c.pace : holdFrom + (circle ? TRAVEL.tangent : TRAVEL.hold);
   const facing = c.mode === "facing" || c.mode === "swerve";
   const order = (angle: number, face: Orders["face"] = facing ? travelWay(c.heading) : null): Orders =>
-    ({ move: { kind: "direct", direction: travelWay(angle) }, pace: c.pace, gait: "run", face });
+    ({ move: { kind: "direct", direction: travelWay(angle) }, pace: c.pace, gait: c.gait ?? "run", face });
   const place = (points: readonly GroundPoint[]): Orders =>
-    ({ move: { kind: "place", points, near: TRAVEL.near }, pace: c.pace, gait: "run", face: null });
+    ({ move: { kind: "place", points, near: TRAVEL.near }, pace: c.pace, gait: c.gait ?? "run", face: null });
   const origin = { x: 0, z: 0 };
   const corner = ahead(origin, c.heading, TRAVEL.leg);
   const far = ahead(origin, c.heading, TRAVEL.ahead);

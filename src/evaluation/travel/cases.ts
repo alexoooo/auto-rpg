@@ -108,7 +108,9 @@ const AHEAD: readonly number[] = [0.5, 1.2, 1.6, 2];
 /**
  * The walks ahead: from a stand, faced to his heading, a walk asked straight ahead at one pace
  * (`AHEAD`), held, then stopped: the pace held, the steps' forecasts, the stance's rise, the stance
- * knee and the ankle's work, read on a walk that goes the way he faces. Held to the eased bar
+ * knee and the ankle's work, read on a walk that goes the way he faces. The balance's own walk is
+ * asked, its carriage the balance's (the walk's `square`), so its steps are the balance's at every
+ * pace, the run never taking them over; the ask clipped to its walk envelope, as any walk's is. Held to the eased bar
  * (`EASED`), as `paces`. Calm and in gusts, on 16 seeds, each its own heading, so a calm walk is
  * read at 16 headings, as many trials as `paces`; its twin on the next 16, headings between.
  */
@@ -117,7 +119,7 @@ function aheads(twin: boolean): TravelCondition[] {
   return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) =>
     AHEAD.map((pace): TravelCondition => ({
       model: "man", loadout, gusts, seed, heading: k * Math.PI / 8 + (twin ? Math.PI / 16 : Math.PI / 32),
-      mode: "facing", way: 0, sense: 1, pace, bar: EASED,
+      mode: "facing", way: 0, sense: 1, pace, bar: EASED, gait: "square",
     })))));
 }
 
