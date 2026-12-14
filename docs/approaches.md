@@ -282,10 +282,27 @@ asked 0.954, where the man's walk hands over to his run).
   settings; the old balance's is not read. *Shown.*
 - **Past 1.2 m/s asked his walk is not steady: it is caught every fourth step.** In a walk held
   8 s at 1.2 and 1.6 m/s asked, 5 to 6 catches beside 16 to 20 walk steps, the speed swinging
-  from 0.5 to 1.4 or 1.6 m/s within a stride about a mean of 1.03 to 1.12. At each landing the
-  body's capture point is 0.02 to 0.07 m short of where the step's forecast put it, more the
-  more is asked, and he brakes on the foot; the body follows the carry's plan within 0.02 m,
-  and the plan falls short of the forecast (`31399c8d0`, the `ahead` cell's traces). *Shown.*
+  from 0.5 to 1.4 or 1.6 m/s within a stride about a mean of 1.03 to 1.12: he goes 1.04 m/s
+  whatever is asked past it. The catch lands on his capture point, a step to a stand, and takes
+  him from 1.27 to 0.8 m/s; the walk's step after it is planned 0.19 m long (0.08 m at 1.6
+  asked) for a body 0.4 m/s under its reference; standing on that short step he gains 0.31 m/s
+  in the next stride (the speed gained over a step against how far his centre stands ahead of
+  the bearing foot at its lift: slope 2.25 ± 0.17, r² 0.79, 46 steps); two strides on the walk's
+  step for a body ahead is 0.16 to 0.46 m past the leg's reach, and that calls the catch
+  (`31399c8d0`, the `ahead` cell's traces). *Shown.*
+- **A walk step past reach landed at reach in place of the catch runs on and falls.** At 1.2 m/s
+  asked he goes 1.37 and falls two times in three (falls a trial 0.086 to 0.438 over the cell,
+  own stubs +3.8 ± 0.4): the catch holds a walk that would not hold itself. *Shown on the drill.*
+- **The walk's correction taking a share of the capture error a step fells him**: at a half he
+  falls in 0.75 of the cell's trials, at a quarter in 0.98, where he falls in 0.086. The whole
+  error on the next landing is what keeps him up. *Shown on the drill.*
+- **The walk going on from a catch at the body's own speed changes nothing but the miss**
+  (−0.010 ± 0.003 m): falls 0.094, the pace off 0.312, the catches as many. *Shown on the drill.*
+- **The step piece's forecast is moved back while the foot is in the air, and the carry meets
+  the moved one.** The capture point at a landing against the forecast at the lift follows how
+  far the forecast moved under way (slope 0.98 ± 0.02, r² 0.99); reach draws no landing in, the
+  sole's limit does not explain it, and the double support's model is within 0.005 m. A carry
+  run as one pendulum under a higher ceiling doubles it. *Shown.*
 - **His walks back and to the side stub ten times as often as his walk up to a run**: 1.25 of
   balance's own stubs a trial on `paces` (2.28 on the old balance) against 0.125 on the run cell.
   Not read why. *Shown.*
