@@ -434,7 +434,7 @@ export function frontKickExecutor(
     start(view, request, around) {
       if (state.live) throw new Error("kick executor already owns an instance");
       const foot = sideOf(request.effector);
-      const heading = around.heading;
+      const heading = swings ? view.legs.facing : around.heading;
       // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
       // balance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
       // to go across onto it than from the middle of the body's own balance.

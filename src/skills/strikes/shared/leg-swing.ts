@@ -55,8 +55,8 @@ export function legSwing({ spec, side, path, reach }: {
     readiness({ view, target, around, approach, bearing }) {
       const foe = sensedActionTarget(view, target);
       if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
-      const forward = sin(around.heading);
-      const right = cos(around.heading);
+      const forward = sin(view.legs.facing);
+      const right = cos(view.legs.facing);
       const y = bearing.y - sole[1] - path.lower - around.lower;
       const samples = stroke.map(sample => ({
         time: sample.time + Math.max(0, view.time - (foe.time ?? view.time)),
