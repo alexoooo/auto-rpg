@@ -245,6 +245,12 @@ and steps landed outside 0.064 more. *Shown.*
 
 **Does not work, and why**
 
+- **Every step with a double support launched, whichever way it goes** (`46d3a1595`, mended
+  `0eed36c17`): a step back or across swung on the launched profile from a foot not turned, and
+  paid its longer shift. On `paces` 15 of 128 down for 2, 0.375 falls a trial walking back for
+  0.063, 3 to 4 steps toward the other foot walking to a side for none; in bouts 0.07 more
+  falls and 0.2 more own stubs. A step is launched only where its way leaves through its
+  trailing sole's front edge.
 - **Every step of a fast walk given a double support to launch its leg in** (a probe, never on
   main): with 0.10 s of shift before each quicker step too, 12 of 128 trials down on `ahead`
   where none were, 0.88 m/s for 1.2 asked and 1.13 for 1.6. The steps are too short for a
