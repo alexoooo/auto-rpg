@@ -19,7 +19,7 @@ export async function load(url, context, next) {
     if (!source.includes("export function firstCrossing(")) throw new Error("cannot observe a sweep");
     return { ...result, source: source.replace("export function firstCrossing(", "function crossing(") + `
       export function firstCrossing(foe, path) {
-        const hit = crossing(foe, path);
+        const hit = crossing(globalThis.__attempt?.project?.(foe) ?? foe, path);
         globalThis.__attempt?.sweep?.(path, hit);
         return hit;
       }` };

@@ -16,6 +16,32 @@ import { bankFor, gameCommit } from "../minds/record.mjs";
 
 const digest = (key) => createHash("sha256").update(key).digest("hex");
 
+/** A perception check only. Shift the first surface sideways by half a stroke. Keep all
+ * other poses and velocities, then let that surface travel in or out by the contact time.
+ * The actual replay always uses the original senses. Other surfaces may still intercept. */
+function pairedOffers(observer, ask, { samples, hit }) {
+  const start = samples[0].points[0];
+  const end = samples.at(-1).points[0];
+  const x = (end[2] - start[2]) / 2;
+  const z = (start[0] - end[0]) / 2;
+  const offer = (distance, speed) => {
+    observer.project = foe => {
+      const part = foe.segments.get(hit.segment);
+      const position = part.position.clone();
+      const velocity = part.velocity.clone();
+      position.x += x * distance;
+      position.z += z * distance;
+      velocity.x += x * speed / hit.time;
+      velocity.z += z * speed / hit.time;
+      return { ...foe, segments: new Map(foe.segments).set(hit.segment, { ...part, position, velocity }) };
+    };
+    try { return ask().kind; }
+    finally { delete observer.project; }
+  };
+  return { segment: hit.segment, offset: [x, 0, z], seconds: hit.time,
+    away: offer(1, 0), entering: offer(1, -1), leaving: offer(0, 1) };
+}
+
 function summary(rows, prediction) {
   const counts = { hit: 0, empty: 0, missed: 0, clear: 0 };
   let captured = 0;
@@ -87,6 +113,7 @@ async function worker() {
       let foeDown = null;
       let fell = false;
       let forecast = null;
+      let paired = null;
       let decisionMs = null;
       const stages = [];
       const path = [];
@@ -98,6 +125,7 @@ async function worker() {
           const ready = ask();
           decisionMs ??= performance.now() - before;
           delete this.sweep;
+          if (!original && forecast?.hit?.time > 0) paired = pairedOffers(this, ask, forecast);
           original ??= ready.kind;
           foeDown ??= view.senses.others.find(foe => foe.side !== side)?.down ?? null;
           if (observe || (ready.kind !== "position" && ready.kind !== "beyond")) return ready;
@@ -163,7 +191,7 @@ async function worker() {
         baseline = { first, without: life(base), with: life(row) };
       }
       return { file, bout: state.key, side, original, ready: original === "ready", foeDown, began, ended, ending, fell,
-        stages, path, contacts, damage, impacts, baseline, forecast, decisionMs };
+        stages, path, contacts, damage, impacts, baseline, forecast, paired, decisionMs };
     }
     const other = compare ? await play(compare, true) : null;
     const result = await play(variation, false);
