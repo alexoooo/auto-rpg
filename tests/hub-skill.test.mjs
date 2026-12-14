@@ -62,7 +62,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(beside.length ? { count, beside } : count)).digest("hex").slice(0, 12);
-      const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
+      const home = `research/looks/${body}/${variation.replace("/", "-")}/${code}`, dir = into ?? home;
       mkdirSync(join(root, dir), { recursive: true });
       // Its one strip draws what it counts with its actor off, on the walk held: a learned actor moves no frame of it.
       const { actor: _, ...drawn } = count;
@@ -70,7 +70,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
-      return { look: dir, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
+      return { look: dir, home, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
     };
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
     const best = { trials: 4, passed: 1, down: 1, value: 0.3 }, trained = { ...best, actor: "trained" }, found = (args) => args[1].endsWith("/actor") ? trained : best;
@@ -102,8 +102,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     // A first run's value is over a second of a fork, and whose second is the reading's it is set beside: here each game's windows read every code half a bar further than the game before's.
     let error = 0, unbanked = false, scribbled = false, fightsRead = 0;
     const windows = new Map(), over = (game) => windows.get(game) ?? windows.set(game, windows.size * 0.5).get(game);
+    // What of a measure under way its task says it plays, as its fights are read.
+    const during = [];
     const fights = async (task, beside) => {
       fightsRead++;
+      during.push(hub.list().find((one) => one.id === task.task)?.measuring?.on ?? null);
       if (scribbled) writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it is measured\n");
       scribbled = false;
       const file = join(root, "src/skill.json");
@@ -293,6 +296,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
     assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, /src\/played.mjs changed and not committed while it was measured/.test(ok(hub.get(id)).error)], [0, true],
       "a file changed while a measure played leaves nothing measured: what was played may not be the committed code");
+    // The skeleton walk's committed look held a later code's play, its measure ended by a commit before its fights and never recorded.
+    assert.equal(git("status", "--porcelain", "--", "research"), "", "and none of a look kept: its look was played apart, and moves into its folder only as its fact is recorded");
+    // A reviewer read a task the hub was measuring as one waiting on its agent, and its agent read one waiting as measured and committed into it.
+    assert.deepEqual([during.at(-1), ok(hub.get(id)).measuring], ["fights", null], "a task under measure says what of it plays, its fights here, and says none once it ends");
     await settled();
     assert.match(ok(hub.get(id)).error, /not measured: src\/played.mjs changed/, "read while the edit stands, it is tried and stopped again");
     git("checkout", "--", "src/played.mjs");

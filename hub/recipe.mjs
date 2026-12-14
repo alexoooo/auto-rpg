@@ -228,7 +228,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, unready = null, asked = true } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, unready = null, asked = true, measuring = null } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
@@ -243,7 +243,9 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
   // A measure no one has asked for is not under way: the hub measures a task for whoever works it, not for being started or its tasks listed.
   if (step === "measure" && !asked) return { who: "you", say: `its code has moved since the hub measured it, and no one has worked it since: GET /tasks/${id}?wait=${WAIT} has the hub measure it: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet`, call: null };
-  if (step === "measure") return hub("the hub is measuring the code as it stands: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet");
+  // A measure under way says what of it plays and since when, and one asked says it waits its turn: a reviewer read a task the hub was measuring as one waiting on its agent, and its agent read one waiting as measured, and committed into it.
+  if (step === "measure" && measuring) return hub(`the hub is measuring the code as it stands, its ${measuring.on} since ${measuring.since}${measuring.on === "look" ? " (minutes; then its fights, about an hour where they are not read yet, once its motion has been ready to tune)" : " (about an hour)"}. A commit that moves its code now ends it, and it is measured again from the start`);
+  if (step === "measure") return hub("the hub is to measure the code as it stands once its queue comes to it: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
   // A probe is the hub's turn at a step that is otherwise an agent's: a wait on it is held as a measure's is (forty asked within a minute, each answered at once).
   if (probing) return hub("the hub is probing the working tree as it stands, its look a few minutes, its fights where it is committed about an hour");
