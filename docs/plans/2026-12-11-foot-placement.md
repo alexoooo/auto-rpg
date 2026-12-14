@@ -51,8 +51,10 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
    hers is on the frontier, which is the frontier's own work after this plan: her reading is taken
    then, and until it is the warrior holds `walk/quick-start` as he does.
 2. **The Warrior holds `balance/feet`, whatever is in his hands** (the owner, 2026-12-13: "hold
-   it always then", a character's config having no way to say empty hands only): hub work, not
-   yet made. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
+   it always then", a character's config having no way to say empty hands only): made,
+   `272fe9739`, 69 of the fingerprint's cases moved, each with a Warrior in it. The inventory
+   showed no row moved though his envelopes differ; it does not read a balance variation's
+   envelopes and stops, and is to be mended so that it does. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
    ahead, and his Mind prices the club on feet's own envelope (1.4 m/s ahead). Every other
    character is as it is, and the old balance stays pickable.
 
