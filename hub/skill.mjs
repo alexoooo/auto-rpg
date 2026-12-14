@@ -1118,7 +1118,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     install(id, { by, run: name, hours, bouts }) {
       const s = stateOf(id), asked = [...RUNS.filter((one) => !INSTALL.includes(one)), ...installOf(s)], step = asked.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
-      if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${name} is not asked of ${s.task.variation}: ${INSTALL.find((one) => one.run === name)?.of ? `it is ${INSTALL.find((one) => one.run === name).of}'s` : "it makes no Option of the Mind, so it has no price of its own"}`);
+      if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${name} is not asked of ${s.task.variation}: ${INSTALL.find((one) => one.run === name)?.of ? `it is ${INSTALL.find((one) => one.run === name).of.join(" and ")}'s` : "it makes no Option of the Mind, so it has no price of its own"}`);
       if (!step) return refuse(400, `run: one of ${asked.map((one) => one.run).join(", ")}`);
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);

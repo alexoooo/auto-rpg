@@ -12,12 +12,14 @@
  * begun are not played. A trial is played once a run: the readings over every thing held read the
  * trials each thing's own played.
  *
- *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run] [--balance feet] [--write] [--add] [--out file]
+ *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run|upright] [--balance feet] [--write] [--add] [--out file]
  *     [--models man,...] [--holds empty,club] [--walks] [--gusts 1:5:1,2,3,4] [--workers 30]
  *     [--physique '{"speed":1.25}']
  *
- * `--legs` names the walk measured: the balance's own (`balance`, the default), or the walk and run
- * free to run; `--write` writes its asset (`ASSET_OF`), `--add` adds this run's bodies to it, `--trials`
+ * `--legs` names the walk measured: the balance's own (`balance`, the default), the walk and run
+ * free to run (`run`), or one of the balance walk's gaits by its name (`WALK_PART.gaits`), measured
+ * on the balance's grid and kept in its asset apart (`walks`, by `walk/<variation>`), beside the
+ * readings of every other walk and body; `--write` writes its asset (`ASSET_OF`), `--add` adds this run's bodies to it, `--trials`
  * keeps every trial it played, each its job and its result, where it can be read afterwards, `--out`
  * that file in place of it. `--models` and `--holds` screen a few bodies or things held first.
  * `--walks` measures the walks alone, with no turns. `--gusts rate:strength:seeds` walks each walk
@@ -37,6 +39,7 @@ import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotio
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
 import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
 import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/index.ts";
+import { WALK_PART } from "../../../../src/skills/locomotion/walk/index.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 import { CORE_HARNESS } from "./walk-trials.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
@@ -85,7 +88,11 @@ const variation = values.balance ?? "balance";
 if (!Object.hasOwn(BALANCE_VARIATIONS, variation)) throw new Error(`no balance variation ${variation}`);
 const tuning = BALANCE_VARIATIONS[variation];
 const legs = values.legs ?? "balance";
-if (!Object.hasOwn(SPEEDS_OF, legs)) throw new Error(`no envelope is measured for legs ${legs}`);
+/** A gait of the balance walk's that `--legs` names (`WALK_PART.gaits`), measured as the balance's own is; none, the balance's own or the run. */
+const gait = WALK_PART.gaits.find((one) => one.name === legs);
+/** The grid the legs are measured on, by `SPEEDS_OF`'s names: a gait of the balance walk's on the balance's. */
+const grid = gait ? "balance" : legs;
+if (!Object.hasOwn(SPEEDS_OF, grid)) throw new Error(`no envelope is measured for legs ${legs}`);
 /** What each trial walks by: the legs' name, none for the balance's own. */
 const walker = legs === "balance" ? null : legs;
 /** The character each trial's body is built with (`modelSpec`): the physique asked. */
@@ -105,7 +112,7 @@ const pick = (given, all, what) => {
   return asked;
 };
 const models = pick(values.models, MODELS, "model"), holds = pick(values.holds, CARRIED, "thing carried");
-const SPEEDS = SPEEDS_OF[legs], RATES = RATES_OF[legs], hz = PHYSICS_HZ.value;
+const SPEEDS = SPEEDS_OF[grid], RATES = RATES_OF[grid], TIMES = TIMES_OF[grid], hz = PHYSICS_HZ.value;
 
 /** The trials this run has played, by their inputs. */
 const kept = new Map();
@@ -197,7 +204,7 @@ async function fastest(levels, trialsAt, ok, pace = null) {
   return { top: 0, tried, went };
 }
 
-const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: tuning, legs: walker, physique, wind, ...TIMES_OF[legs] });
+const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: tuning, legs: walker, physique, wind, ...TIMES });
 const turnJob = (model, held, speed, rate, sense, after, onto) => ({ trial: "turn", model, speed, rate, sense, held, after, hz, balance: tuning, legs: walker, physique, ...(onto ? { onto } : {}) });
 // A walk held if it did not fall and, calm, went the way asked at the pace asked: a gust throws a slow walk off its way, and is there to throw the body down.
 const walked = (job, result) => !result.fell && (job.wind !== null || wentAsAsked(result.along, result.across, job.speed));
@@ -251,20 +258,28 @@ all = Object.fromEntries(await Promise.all(models.map(async (model) => {
 }
 
 const envelope = { harness: CORE_HARNESS, played: "each body built in the guard and holding it, under its character's steadiness (the rulebook's per cent), with each of `holds` in its right hand"
-  + (walker ? `, walking by the ${legs}` : "") + (TIMES_OF[legs]?.setOff ? `, each walk set off ${TIMES_OF[legs].setOff} s before it is measured and resting ${TIMES_OF[legs].rest} s after` : "")
+  + (walker && !gait ? `, walking by the ${legs}` : "") + (TIMES.setOff ? `, each walk set off ${TIMES.setOff} s before it is measured and resting ${TIMES.rest} s after` : "")
   + (WINDS.length > 1 ? ", each walk calm and in each of `winds`" : "") + "; each way's and speed's fastest is the fastest at which every trial held, searched down from the fastest, and a level not played through is null"
   + "; `wayWent` is the least pace a calm walk that held went along its way at each speed",
-  ...(walker ? { legs } : {}), ...TIMES_OF[legs], hz, measured: today,
+  ...(walker && !gait ? { legs } : {}), ...TIMES, hz, measured: today,
   speeds: SPEEDS, ways: WAYS, rates: RATES, senses: SENSES, turnings: TURNINGS, holds, afters: AFTERS, ...(WINDS.length > 1 ? { winds: WINDS.slice(1) } : {}),
   variations: { [variation]: { bodies: bodiesOf(all, modelSpec), models: all } } };
-const asset = new URL(`../../../../assets/skills/locomotion/${ASSET_OF[legs]}`, import.meta.url);
-if (values.add) {
-  // The asset as it stands takes this run's bodies, its grid unchanged: a body measured on another grid is no body of it.
+const asset = new URL(`../../../../assets/skills/locomotion/${ASSET_OF[grid]}`, import.meta.url);
+if (values.add || gait) {
+  // The asset as it stands takes this run's bodies, its grid unchanged: a body measured on another grid is no body of it. A gait
+  // of the balance walk's is kept apart in it (`walks`), every other walk's and body's readings kept: it adds its bodies, or with
+  // no `--add` stands for that gait's alone.
   const kept = JSON.parse(await readFile(asset, "utf8"));
   for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "holds", "afters", "winds"])
     if (JSON.stringify(kept[field]) !== JSON.stringify(envelope[field])) throw new Error(`the asset's ${field} is not this run's: ${JSON.stringify(kept[field])} against ${JSON.stringify(envelope[field])}`);
-  const models = { ...kept.variations?.[variation]?.models, ...all };
-  Object.assign(envelope, { ...kept, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
+  if (gait) {
+    const key = `walk/${gait.legs.variation}`, walked = kept.walks?.[key]?.variations;
+    const models = { ...(values.add ? walked?.[variation]?.models : {}), ...all };
+    Object.assign(envelope, { ...kept, walks: { ...kept.walks, [key]: { measured: today, variations: { ...walked, [variation]: { bodies: bodiesOf(models, modelSpec), models } } } } });
+  } else {
+    const models = { ...kept.variations?.[variation]?.models, ...all };
+    Object.assign(envelope, { ...kept, variations: { ...kept.variations, [variation]: { bodies: bodiesOf(models, modelSpec), models } } });
+  }
 }
 console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts.reused} kept, ${counts.skipped} not begun, in ${((Date.now() - started) / 1000).toFixed(0)} s`);
 // Two-space JSON with each list of numbers on one line.

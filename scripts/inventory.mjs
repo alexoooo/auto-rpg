@@ -11,7 +11,8 @@
  *
  * Then how each body moves as its Mind prices it, holding each thing its right hand can: the
  * balance variation its character holds (`balanceOf`), and that variation's walk and run
- * envelopes and its stops by each gait, each with where in its asset it was read.
+ * envelopes, the walk's envelope again holding each of the walk's gaits alone, and its stops by
+ * each gait, each with where in its asset it was read.
  *
  * Then each record those Minds read (`treeData`), with what it recorded of where it came from
  * beside the same today.
@@ -90,6 +91,8 @@ import { digestOf, recordDigest, specDigest, techniqueDigest } from "../research
 import { dataOf } from "../src/core/data/store.ts";
 import { balanceOf, measuredStops, runEnvelope, walkEnvelope } from "../src/skills/locomotion/shared/measured.ts";
 import stopsMeasured from "../assets/skills/locomotion/stops.json" with { type: "json" };
+import { WALK_PART } from "../src/skills/locomotion/walk/index.ts";
+import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { strikeKey, strikesOf } from "../research/skills/strikes/strike-keys.mjs";
 
 const KNOWN = new URL("./inventory-known.json", import.meta.url);
@@ -211,15 +214,20 @@ function placesOf(quantity, out = new Set()) {
 
 /**
  * **How a body of `spec` moves as its Mind prices it**: its balance variation (`balanceOf`), that
- * variation's walk and run envelopes (`walkEnvelope`, `runEnvelope`) each way, and its stops by each
- * gait measured (`measuredStops`): at each braking rate, how far past it went, or that a trial fell.
- * Each with where in its asset it was read; "none measured" where the variation measured none for it.
+ * variation's walk and run envelopes (`walkEnvelope`, `runEnvelope`) each way, the walk's again as
+ * a body of it holding each of the walk's gaits alone would read it (`WALK_PART.gaits`,
+ * `withVariations`), and its stops by each gait measured (`measuredStops`): at each braking rate,
+ * how far past it went, or that a trial fell. Each with where in its asset it was read; "none
+ * measured" where the variation measured none for it.
  */
 function movesOf(spec) {
   const variation = balanceOf(spec), out = { balance: variation };
-  for (const [what, envelope] of [["walk envelope", walkEnvelope(spec)], ["run envelope", runEnvelope(spec)]]) {
-    out[what] = !envelope ? `none measured on ${variation}`
-      : `${ENVELOPE_WAYS.map((way) => `${way} ${third(envelope.ways[way].value)}`).join(", ")} m/s; read at ${[...placesOf(envelope.ways.forward)].filter((place) => place.includes("/models/")).join(", ")}`;
+  const envelopeRow = (envelope) => !envelope ? `none measured on ${variation}`
+    : `${ENVELOPE_WAYS.map((way) => `${way} ${third(envelope.ways[way].value)}`).join(", ")} m/s; read at ${[...placesOf(envelope.ways.forward)].filter((place) => place.includes("/models/")).join(", ")}`;
+  for (const [what, envelope] of [["walk envelope", walkEnvelope(spec)], ["run envelope", runEnvelope(spec)]]) out[what] = envelopeRow(envelope);
+  for (const { legs } of WALK_PART.gaits) {
+    const walk = `walk/${legs.variation}`;
+    out[`walk envelope, holding ${walk} alone`] = envelopeRow(walkEnvelope(spec.skills ? { ...spec, skills: withVariations(spec.skills, [walk]) } : spec));
   }
   for (const gait of STOP_GAITS) {
     const stops = measuredStops(spec, gait);

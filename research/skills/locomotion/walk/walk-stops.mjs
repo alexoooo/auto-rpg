@@ -21,6 +21,7 @@ import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
 import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
 import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/index.ts";
+import { WALK_PART } from "../../../../src/skills/locomotion/walk/index.ts";
 
 /** The stopping rates the speed rule is given, m/s². */
 const RATES = [0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 2, 3];
@@ -30,12 +31,8 @@ const RATES = [0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 2, 3];
  * (`arrive`'s `reachable`) is no trial of that rate.
  */
 const WALKS = { distances: [0.5, 1, 2, 4], walking: [0, 1] };
-/** The gaits measured, by the name a trial builds its legs by (`skillOf`), and the key the asset keeps them under. */
-const GAITS = {
-  "square": "walk/square",
-  "quick-start": "walk/quick-start",
-  "staggered": "walk/staggered",
-};
+/** The gaits measured, each of the walk's (`WALK_PART.gaits`) by the name a trial builds its legs by (`skillOf`), and the key the asset keeps them under. */
+const GAITS = Object.fromEntries(WALK_PART.gaits.map((gait) => [gait.name, `walk/${gait.legs.variation}`]));
 
 const { values } = parseArgs({ options: { models: { type: "string" }, holds: { type: "string" }, gaits: { type: "string" }, workers: { type: "string" },
   write: { type: "boolean", default: false }, out: { type: "string" }, balance: { type: "string" }, trials: { type: "string" } } });

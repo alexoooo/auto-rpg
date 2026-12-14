@@ -181,18 +181,16 @@ function shoveTrunk(stand, impulse, way) {
 /**
  * The locomotion skill `legs` names, driving `b`: null for the balance's own walk, which a trial asks
  * of the balance's goal itself; `"run"` for the walk and run (`src/skills/locomotion/run/run/run.ts`),
- * free to run; `"square"`, `"staggered"` and `"quick-start"` for the balance walk's variations (`WALK_PART`), named, as a body may hold several.
+ * free to run; and each of the balance walk's gaits by its name (`WALK_PART.gaits`: square, upright,
+ * staggered, the quick start), as a body may hold several.
  */
 function skillOf(legs, b, stride) {
-  switch (legs) {
-    case null: case undefined: return null;
-    // The walk and run as the game builds it, from the body's record and its learned corrections; a stride searched, over the defaults.
-    case "run": return stride === undefined ? RUN_PART.make(b.commanded, { kind: "run" }) : runMotion(b.commanded, RUN_SETTINGS, RUN_CYCLE, { stride });
-    case "square": return WALK_PART.make(b.commanded, { kind: "walk", variation: "square" });
-    case "staggered": return WALK_PART.make(b.commanded, { kind: "walk", variation: "staggered" });
-    case "quick-start": return WALK_PART.make(b.commanded, { kind: "walk", variation: "quick-start" });
-    default: throw new Error(`no locomotion skill named ${legs}`);
-  }
+  if (legs === null || legs === undefined) return null;
+  // The walk and run as the game builds it, from the body's record and its learned corrections; a stride searched, over the defaults.
+  if (legs === "run") return stride === undefined ? RUN_PART.make(b.commanded, { kind: "run" }) : runMotion(b.commanded, RUN_SETTINGS, RUN_CYCLE, { stride });
+  const gait = WALK_PART.gaits.find((one) => one.name === legs);
+  if (gait === undefined) throw new Error(`no locomotion skill named ${legs}`);
+  return WALK_PART.make(b.commanded, gait.legs);
 }
 
 /**
