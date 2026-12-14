@@ -131,6 +131,15 @@ export interface PlanState {
    * How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing.
    */
   crouch: number;
+  /**
+   * The one pendulum a vaulting walk's plan falls as (`BalanceTuning.vault`): its rate, 1/s, the
+   * goal's height's, which the step piece forecasts by too; 0 where the plan falls at its own
+   * height's as it stands. And the pivot it falls about at that rate, world (x, z): the centre of
+   * pressure (`BalanceReading.place`), moved by the height's acceleration; that place where the
+   * rate is the height's own.
+   */
+  rate: number;
+  readonly pivot: Vector3;
   /** The feet the last command had bear the body, by name; null if it asked for no balance. */
   bearing: readonly BearingEnd[] | null;
 }
@@ -301,7 +310,9 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] },
     },
     pace,
-    plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null },
+    plan: {
+      on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, rate: 0, pivot: new Vector3(), bearing: null,
+    },
     reading: {
       centre: new Vector3(),
       velocity: new Vector3(),
