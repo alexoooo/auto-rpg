@@ -709,7 +709,7 @@ function nearestWithin(drawn: readonly (readonly [number, number])[], x: number,
 }
 
 /** A stance sole: its corners, world, the ground level, y up. */
-export type Sole = { readonly corners: readonly Vector3[] };
+type Sole = { readonly corners: readonly Vector3[] };
 
 /** The middle of `foot`'s sole's corners, world, now. */
 export function soleMiddleToRef(foot: FootState, out: Vector3): Vector3 {

@@ -15,7 +15,7 @@ import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type 
 import {
   type FootState, type SoleEnd,
   bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, landingHeight,
-  legLength, pivotWithin, pressureRegions, readSupport, type Sole, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
+  legLength, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
 } from "../support.ts";
 import { motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { exp, sinh, cosh, hypot } from "../../core/math/real.ts";
@@ -80,9 +80,6 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
   holdBalance(s, carried.balance, e);
 }
 
-/** The least the ground presses a vaulting plan with, m/s²: a numeric floor, since a pendulum pressed with nothing has no pivot. */
-const LEAST_PRESS = 1e-3;
-
 /**
  * The least time, s, a pivot is chosen for (`planAcross`): a phase whose time has run out is still
  * aimed, its pivot at the edge of what the ankles hold. A numeric setting.
@@ -90,49 +87,10 @@ const LEAST_PRESS = 1e-3;
 const PIVOT_FLOOR = 1e-3;
 /**
  * The plan's acceleration across the ground (x, z) by the balance's phase, and the place it is
- * held toward, into the reading. `pendulum` is g over the plan's height, and `pressing` what the
- * ground presses it with over its height: the same, but where the walk vaults, g and the height's
- * acceleration. Vaulting, the plan falls as the one pendulum (`PlanState.rate`): its closed forms
- * at that rate about the pivot (`PlanState.pivot`) that the place, pressed so, is to it (Englsberger,
- * Ott and Albu-Schäffer 2015, "Three-dimensional bipedal walking control based on divergent component
- * of motion", IEEE T-RO): the pivot asked is held within the sole as the place, so what the sole holds
- * shrinks as the body comes over the leg's top and grows as it is pushed up.
+ * held toward, into the reading. `pendulum` is g over the plan's height.
  */
-function planAcross(
-  s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number, pressing: number,
-): [number, number] {
-  const across = pendulumAcross(s, goal, balance, underway, pendulum, pressing);
-  const { plan, reading } = s.state;
-  const r = plan.at;
-  // The pivot the place is at the one rate: that place itself where the rate is the height's own.
-  if (plan.rate) {
-    const k = pressing / (plan.rate * plan.rate);
-    plan.pivot.set(r.x - (r.x - reading.place.x) * k, 0, r.z - (r.z - reading.place.z) * k);
-  } else plan.pivot.copyFrom(reading.place);
-  return across;
-}
-
-/**
- * Where the place is that the plan's pendulum, at its rate, falls about the pivot asked (`x`, `z`)
- * from its capture point (`fx`, `fz`), within what `soles` hold (`pivotWithin`), into the
- * reading: the pivot and the capture point taken to the place's measure about the plan
- * (`PlanState.pivot`), held there, and the place set.
- */
-function placeWithin(
-  s: CarryPiece, soles: readonly Sole[], fx: number, fz: number, x: number, z: number, pressing: number,
-): void {
-  const { plan, reading } = s.state;
-  const r = plan.at;
-  const k = plan.rate ? plan.rate * plan.rate / pressing : 1;
-  const [px, pz] = k === 1 ? pivotWithin(soles, fx, fz, x, z, 0)
-    : pivotWithin(soles, r.x - (r.x - fx) * k, r.z - (r.z - fz) * k, r.x - (r.x - x) * k, r.z - (r.z - z) * k, 0);
-  reading.place.set(px, 0, pz);
-}
-
-/** `planAcross` by the phase: the plan's acceleration across, and its place set. */
-function pendulumAcross(
-  s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number, pressing: number,
-): [number, number] {
+function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number):
+  [number, number] {
   const { plan, reading, step } = s.state;
   const { stepTuning } = s.work;
   const { seconds } = s.tuning;
@@ -152,7 +110,7 @@ function pendulumAcross(
     // falls toward its new balance. It is chosen while no less than the horizon is left
     // (`StepTuning.horizon`), and held after; a phase that begins within it is chosen once, for the
     // time it has (`PIVOT_FLOOR`).
-    const w = plan.rate || Math.sqrt(pendulum);
+    const w = Math.sqrt(pendulum);
     const left = swing.seconds - (underway.lifted ? underway.time : 0);
     // The swing leg's reaction (`swingShiftToRef`): the pivot the plan falls about is the centre of
     // pressure shifted by it, now and, folded over the time left, as the foot lands; the centre of
@@ -167,7 +125,7 @@ function pendulumAcross(
     );
     const since = underway.lifted ? underway.time : 0;
     swingShiftToRef(foot.leg, foot.ankle, foot.back, goal.heading, hipAt, reading.centre, swing, bow, from, since,
-      plan.pivot, r, u, w, s.parts().mass * gravityOf(s), progress, path, along, accel, shiftWork, step.shift);
+      reading.place, r, u, w, s.parts().mass * gravityOf(s), progress, path, along, accel, shiftWork, step.shift);
     const [tx, tz] = swing.capture ?? [(bearer.middle.x + swing.to[0]) / 2, (bearer.middle.z + swing.to[1]) / 2];
     const { capture: [cx, cz], now: [nx, nz] } = step.shift;
     if (left >= stepTuning.horizon || !underway.pivoted) {
@@ -175,10 +133,11 @@ function pendulumAcross(
       // The plan's capture point.
       const xi = r.x + u.x / w;
       const zi = r.z + u.z / w;
-      placeWithin(s, [bearingOf(bearer)], xi, zi, (tx + cx - xi * grow) / (1 - grow), (tz + cz - zi * grow) / (1 - grow), pressing);
+      const [px, pz] = pivotWithin([bearingOf(bearer)], xi, zi, (tx + cx - xi * grow) / (1 - grow), (tz + cz - zi * grow) / (1 - grow), 0);
+      reading.place.set(px, 0, pz);
       underway.pivoted = true;
     }
-    return [pressing * (r.x - reading.place.x - nx), pressing * (r.z - reading.place.z - nz)];
+    return [pendulum * (r.x - reading.place.x - nx), pendulum * (r.z - reading.place.z - nz)];
   }
   if (underway.phase === "shift" && underway.swing.transfer) {
     // A walk's double support: both soles bear, and the plan falls as the pendulum about a
@@ -189,17 +148,18 @@ function pendulumAcross(
     // the pivot cross from the trailing sole's middle to the leading one's (`transferStep`). It is
     // chosen while no less than the horizon is left before the handover, and held after: a double
     // support shorter than the horizon is chosen once, for the time it has.
-    const w = plan.rate || Math.sqrt(pendulum);
+    const w = Math.sqrt(pendulum);
     const left = underway.swing.transfer - underway.held;
     if (left >= stepTuning.horizon || !underway.pivoted) {
       const grow = exp(w * Math.max(left, PIVOT_FLOOR));
       const [tx, tz] = underway.swing.handover!;
       const xi = r.x + u.x / w;
       const zi = r.z + u.z / w;
-      placeWithin(s, pressureRegions(balance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), pressing);
+      const [px, pz] = pivotWithin(pressureRegions(balance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
+      reading.place.set(px, 0, pz);
       underway.pivoted = true;
     }
-    return [pressing * (r.x - reading.place.x), pressing * (r.z - reading.place.z)];
+    return [pendulum * (r.x - reading.place.x), pendulum * (r.z - reading.place.z)];
   }
   if (underway.phase === "shift" && underway.swing.handover) {
     // A step from a stand falling to start (`StepTuning.fallsToStart`): the plan falls as the
@@ -208,13 +168,14 @@ function pendulumAcross(
     // from a body already going the way it walks. A shift to the bearing sole's middle lifts it
     // from a body standing still, and the step, re-aimed from its capture point, lands where it
     // stood.
-    const w = plan.rate || Math.sqrt(pendulum);
+    const w = Math.sqrt(pendulum);
     const grow = exp(w * Math.max(underway.swing.seconds - underway.held, PIVOT_FLOOR));
     const [tx, tz] = underway.swing.handover;
     const xi = r.x + u.x / w;
     const zi = r.z + u.z / w;
-    placeWithin(s, pressureRegions(balance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), pressing);
-    return [pressing * (r.x - reading.place.x), pressing * (r.z - reading.place.z)];
+    const [px, pz] = pivotWithin(pressureRegions(balance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
+    reading.place.set(px, 0, pz);
+    return [pendulum * (r.x - reading.place.x), pendulum * (r.z - reading.place.z)];
   }
   if (underway.phase === "shift") {
     // Before a step the plan goes toward the bearing sole's middle, as fast as its constant
@@ -231,8 +192,7 @@ function pendulumAcross(
 
 /**
  * The plan's height limits. No higher than the goal's height less the walk's crouch for its steps
- * (`paceToward`), or, the balance's own walk vaulting (`BalanceTuning.vault`), than the legs reach
- * alone (the goal's height where no leg caps it), nor than each leg reaches with its knee bent by `BALANCE_KNEE_BEND`,
+ * (`paceToward`), nor than each leg reaches with its knee bent by `BALANCE_KNEE_BEND`,
  * its hip carried as the plan carries the centre of mass: a stance leg from its ankle, a swinging
  * leg from where its ankle will be when its sole lands, its hip where the plan will have it then
  * (the pendulum about the place, over the swing's time left). Taken from the hip where it is, a
@@ -254,20 +214,18 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  const vaults = s.tuning.vault && step.striding;
-  let high = vaults ? Infinity : goal.height - plan.crouch;
+  let high = goal.height - plan.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x;
   let landZ = r.z;
   const landing = underway.phase === "swing" ? underway : null;
   if (landing) {
-    const w = plan.rate || Math.sqrt(pendulum);
+    const w = Math.sqrt(pendulum);
     const left = Math.max(landing.swing.seconds - (landing.lifted ? landing.time : 0), 0);
     const ch = cosh(w * left);
     const sh = sinh(w * left);
-    const p = plan.pivot;
-    landX = p.x + (r.x - p.x) * ch + u.x / w * sh - step.shift.centre[0];
-    landZ = p.z + (r.z - p.z) * ch + u.z / w * sh - step.shift.centre[1];
+    landX = reading.place.x + (r.x - reading.place.x) * ch + u.x / w * sh - step.shift.centre[0];
+    landZ = reading.place.z + (r.z - reading.place.z) * ch + u.z / w * sh - step.shift.centre[1];
   }
   for (const foot of landing ? feet : balance) {
     const [hip, knee, ankle] = foot.chain;
@@ -298,7 +256,7 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
     const kneeSpread = hypot(hx - kneeAt.x, hz - kneeAt.z);
     if (kneeSpread < a) floors.push([foot, kneeAt.y + Math.sqrt(a * a - kneeSpread * kneeSpread) + rise, end]);
   }
-  return { high: high === Infinity ? goal.height : high, floors };
+  return { high, floors };
 }
 
 /**
@@ -375,17 +333,11 @@ function advancePlan(
   pendulum: number,
   dt: number,
 ): [number, number, number] {
-  const { plan, reading, step } = s.state;
+  const { plan, reading } = s.state;
   const { seconds } = s.tuning;
   const r = plan.at;
   const u = plan.velocity;
-  const g = gravityOf(s);
-  // Vaulting, the plan falls as the one pendulum, the goal's height's (`PlanState.rate`).
-  const vaults = s.tuning.vault && step.striding !== null;
-  plan.rate = vaults ? Math.sqrt(g / Math.max(goal.height, LEAST_HEIGHT)) : 0;
-  // Not vaulting, the plan goes across first, its height's limits read about the place it sets;
-  // vaulting, across waits on the height's acceleration, its limits read about the last pivot.
-  const flat = vaults ? null : planAcross(s, goal, balance, underway, pendulum, pendulum);
+  const [ax, az] = planAcross(s, goal, balance, underway, pendulum);
   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
   const limits = heightLimits(s, goal, balance, underway, pendulum);
   rollFeet(s, balance, underway, limits.floors, limits.high);
@@ -394,9 +346,6 @@ function advancePlan(
   const high = Math.max(limits.high, low);
   const gain = damping(1 / seconds.height, dt);
   const ay = gain.error * (high - r.y) - gain.rate * u.y;
-  // The ground presses a body pushed up at ay with g + ay: across, it turns it by that over its
-  // height; a body it presses with nothing it turns by nothing (`LEAST_PRESS`, a numeric floor).
-  const [ax, az] = flat ?? planAcross(s, goal, balance, underway, pendulum, Math.max(g + ay, LEAST_PRESS) / Math.max(r.y, LEAST_HEIGHT));
   const m = plan.missed;
   const over = 1 / s.parts().mass;
   u.addInPlaceFromFloats((ax - m.x * over) * dt, (ay - m.y * over) * dt, (az - m.z * over) * dt);

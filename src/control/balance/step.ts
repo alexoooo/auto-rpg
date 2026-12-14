@@ -74,8 +74,6 @@ interface WalkAsk {
   readonly centre: Vector3;
   readonly velocity: Vector3;
   readonly g: number;
-  /** The one pendulum's rate a vaulting walk falls at (`PlanState.rate`); 0, the height's as it stands. */
-  readonly rate: number;
   readonly walk: readonly [number, number];
   readonly heading: number;
   readonly tuning: StepTuning;
@@ -175,7 +173,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const { clearance, effort } = stepping;
   const rx = cos(facing);
   const rz = -sin(facing);
-  const w = s.state.plan.rate || pendulumRate(g, overSoles(feet, centre));
+  const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
   // Where a step of `foot` lands from `bearer` over `seconds`: the
@@ -361,7 +359,7 @@ function carriedVelocity(s: StepPiece): Vector3 {
  */
 function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): number {
   const centre = s.state.reading.centre;
-  const w = s.state.plan.rate || pendulumRate(gravityOf(s), overSoles(s.feet, centre));
+  const w = pendulumRate(gravityOf(s), overSoles(s.feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
   const [hx, hz] = withinSupport(pressureRegions(of), xi, zi, 0);
@@ -376,9 +374,9 @@ function outside(s: StepPiece, velocity: Vector3, of: readonly FootState[]): num
  * walks. A body taken over moving, with no stride of its own, is not standing, and is caught as it
  * goes; one stood on a foot ahead of it, as a step back leaves it, would fall back off it.
  */
-function fallsToStart({ feet, centre, velocity, g, rate, start, heading, tuning, last, under }: WalkAsk): boolean {
+function fallsToStart({ feet, centre, velocity, g, start, heading, tuning, last, under }: WalkAsk): boolean {
   if (!tuning.fallsToStart || last || under) return false;
-  const w = rate || pendulumRate(g, overSoles(feet, centre));
+  const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
   const [hx, hz] = withinSupport(pressureRegions(feet), xi, zi, 0);
@@ -391,7 +389,7 @@ function fallsToStart({ feet, centre, velocity, g, rate, start, heading, tuning,
 /** How far the balance's body's capture point, at `velocity`, is from `handover`, m. */
 function fromHandover(s: StepPiece, velocity: Vector3, handover: readonly [number, number]): number {
   const centre = s.state.reading.centre;
-  const w = s.state.plan.rate || pendulumRate(gravityOf(s), overSoles(s.feet, centre));
+  const w = pendulumRate(gravityOf(s), overSoles(s.feet, centre));
   return hypot(centre.x + velocity.x / w - handover[0], centre.z + velocity.z / w - handover[1]);
 }
 
@@ -720,7 +718,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  * lands leaning from `hipPlan`, the height the plan holds them at (`landingLeanOf`).
  */
 function walkStep(ask: WalkAsk): Planned<WalkSwing> {
-  const { feet, centre, velocity, g, rate, walk, heading, tuning, hip, hipPlan, bend, last, under, start } = ask;
+  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start } = ask;
   const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : startingSide(feet, start, heading);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
@@ -731,7 +729,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   const rx = cos(facing);
   const rz = -sin(facing);
   const T = stepTimes(foot, hypot(walk[0], walk[1]), tuning).swing;
-  const w = rate || pendulumRate(g, centre.y - b.y);
+  const w = pendulumRate(g, centre.y - b.y);
   const grow = exp(w * T);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
   // Under way, the capture point runs from the pivot the body falls about for what is left of the
@@ -833,7 +831,7 @@ const PREVIEW_STEPS = 8;
  * lands short of catching it, and the steps after cannot. `hip` and `hipPlan` are as `walkStep`'s.
  */
 function transferStep(
-  { feet, centre, velocity, g, rate, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk,
+  { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk,
 ): Planned<TransferSwing> {
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!;
@@ -847,7 +845,7 @@ function transferStep(
   const Tss = times.swing;
   const Tds = times.transfer;
   const T = Tss + Tds;
-  const w = rate || pendulumRate(g, centre.y - b.y);
+  const w = pendulumRate(g, centre.y - b.y);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
   const E = exp(-w * Tss);
   const F = exp(-w * Tds);
@@ -1042,13 +1040,13 @@ export function catchStep(s: StepPiece): SwingGoal | null {
  */
 export function aimRecovery(s: StepPiece): void {
   const { feet, state } = s;
-  const { step } = state;
+  const { reading, step } = state;
   const { underway } = step;
   const { recovery } = s.tuning;
   if (!recovery || underway.phase !== "swing" || !recovering(underway) || !underway.lifted) return;
   const under: Underway = {
     foot: underway.swing.foot,
-    pivot: state.plan.pivot,
+    pivot: reading.place,
     remaining: underway.swing.seconds - underway.time,
     shift: step.shift.capture,
   };
@@ -1138,7 +1136,6 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     centre: reading.centre,
     velocity: reading.velocity,
     g: gravityOf(s),
-    rate: state.plan.rate,
     heading,
     tuning: stepTuning,
     hip: hips,
@@ -1202,7 +1199,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     const own = underway.swing;
     const under: Underway = {
       foot: own.foot,
-      pivot: state.plan.pivot,
+      pivot: reading.place,
       remaining: own.seconds - underway.time,
       shift: step.shift.capture,
     };
@@ -1302,7 +1299,7 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
     const c = reading.centre;
     const vel = reading.velocity;
     const g = gravityOf(s);
-    const w = s.state.plan.rate || pendulumRate(g, height);
+    const w = pendulumRate(g, height);
     const cx = c.x + vel.x / w;
     const cz = c.z + vel.z / w;
     if (swing.handover) {
