@@ -62,7 +62,11 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
    sword and with the buckler, and 1.07 ahead and 1.06 back with the club: 4 inventory rows,
    53 fingerprint cases moved (every man against woman entrant, the arena's fights with a man,
    the empty mirror at 1.2 m and from 1.8 m, the crowd's two, the crypt's two, the swerve). Its
-   run envelope is run again after the task's look. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
+   run envelope is run again after the task's look. That look, of the swerve's strips by a
+   fresh agent: looks false, motion false; a deep crouch in every frame of travel, hips back
+   and trunk pitched forward, the feet bunched within a foot's length under the hips and both
+   flat, no heel landed ahead, no push behind, no lean into the swerve. They are the faults
+   the [push-off plan](2026-12-11-push-off.md) works, seen on feet as on push. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
    ahead, and his Mind prices the club on feet's own envelope (1.4 m/s ahead). Every other
    character is as it is, and the old balance stays pickable.
 
