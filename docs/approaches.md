@@ -223,6 +223,14 @@ asked 0.954, where the man's walk hands over to his run).
   0.014. On the old balance's envelope the same form read the same (the score −0.011 ± 0.020
   between them, the first blow −0.007 ± 0.015). *Repeated.*
 
+- **A walk's step at reach's edge taken on a quicker beat, not handed to a catch, and its
+  forecast taking the gap its last landings measured along the walk** (`quicker`, `747bae7cc`;
+  `landings`, `4efa241ca`; push alone holds them). On the `ahead` cell none of 128 down where 11
+  were, 1.47 m/s held at 1.6 asked where 1.04 was, no catch in a held walk; with the measured
+  gap the pace off at 1.2 asked 0.129 to 0.070 and the forecast within 0.7 cm at a landing. It
+  costs the stance knee 4°, the rise 0.5 cm and, at 0.5 m/s asked, 0.03 m/s of pace. Under 1 m/s
+  asked, a fight's walk, nothing moves. *Shown on the drill; its bouts not read.*
+
 **Does not work, and why**
 
 - **A straight knee at the lift goes with a dragged foot and does not make it.** The swings that
