@@ -37,7 +37,7 @@ import { describeMind } from "../../minds/catalog/catalog.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { kitOf, kitOffers, type KitEntry } from "../../skills/framework/menu.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
-import { type BodyModel, modelHolding, modelSpec } from "../../core/bodies/models.ts";
+import { type BodyModel, characterSkills, modelHolding, modelSpec } from "../../core/bodies/models.ts";
 import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
@@ -639,10 +639,10 @@ export const createStrikeCases = perContext((context: GameContext) => {
    * **Whether `mind` strikes by `skill` on `model` holding `held`**: its kit there has the skill
    * with a limb at a region (`kitOn`). A mind that describes nothing of what it builds is taken to.
    */
-  function strikesBy({ mind, skill, model, carried, mark }: {
-    mind: MindConfig; skill: string; model: BodyModel; carried: Loadout; mark: Mark | null;
+  function strikesBy({ mind, skill, model, carried, mark, variation }: {
+    mind: MindConfig; skill: string; model: BodyModel; carried: Loadout; mark: Mark | null; variation?: string;
   }): boolean {
-    const kit = kitOn(mind, modelHolding(model, carried));
+    const kit = kitOn(mind, modelHolding(model, carried, undefined, characterSkills(model, variation ? [variation] : undefined)));
     return kit === null || kit.some(entry => entry.kind === skill && entry.limbs.length > 0
       && entry.regions.some(region => mark === null || region.kind === "mark" && region.mark === mark));
   }

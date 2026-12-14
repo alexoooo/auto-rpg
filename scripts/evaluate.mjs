@@ -360,6 +360,6 @@ function trialRows(evaluation, rows, judged) {
 
 // `table` reads the table of every body, loadout and skill (`scripts/table.mjs`).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.argv[2] === "table") (await import("./table.mjs")).main();
+  if (process.argv[2] === "table") await (await import("./table.mjs")).main();
   else await main();
 }

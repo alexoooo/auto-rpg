@@ -176,6 +176,8 @@ export const createTableCells = perContext((context: GameContext) => {
   const blowRungs = (action: string, hit: HitFigure, body: BodyModel, loadout: Loadout): readonly Reading[] =>
     ["still", "walk"].map((rung) => strikeRung(rung, hit, action, body, loadout));
 
+  /** A cell for an optional strike checks and plays the same variation, independently of the default kit. */
+  const swing = "low-kick/swing";
   /** **Every skill the table reads**, in the order it prints them. */
   const TABLE_SKILLS: readonly Skill[] = Object.freeze([
     ...drillWaysUp().map(wayUp),
@@ -241,8 +243,12 @@ export const createTableCells = perContext((context: GameContext) => {
     },
     {
       name: "low-swing",
-      has: struck("low-kick", "any"),
-      readings: (body, loadout) => ["low", "low-lying"].map(rung => strikeRung(rung, "foot", "low-kick", body, loadout)),
+      has: (model, carried) => model === "man" && carried.left === "empty" && carried.right === "empty"
+        && strikesBy({ mind: context.catalog.minds[TABLE_MIND]!.config, skill: "low-kick", model, carried, mark: "any", variation: swing }),
+      readings: (body, loadout) => ["low", "low-lying"].map(rung => {
+        const reading = strikeRung(rung, "foot", "low-kick", body, loadout);
+        return { ...reading, subject: `${reading.subject}+${swing}` };
+      }),
       value: `${BLOW} anywhere on a standing or fallen opponent`,
     },
     {
