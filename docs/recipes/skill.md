@@ -441,7 +441,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   Mind naming no Options fights by every registered one (`optionsOf`), so there is no list.
 - **Install its record and its predictor in one change.** The game prices a skill by its
   predictor, fitted from forks of fights (`node research/skills/predictors.mjs --write`, past the
-  gate on its look): the banks of `PREDICTOR_BANKS`, each a matchup's fights
+  gate on its look). The full fit uses all banks of `PREDICTOR_BANKS`. The hub's fit
+  uses `--entrant` to read the task's matchup and keeps predictors it did not fork.
+  Each bank holds a matchup's fights
   (`node research/minds/bank.mjs <entrant> --every 10`), forked where the skill is on offer, every
   Option there held to its exit (`node research/minds/fork-bank.mjs <entrant> --only '^<skill> '`).
   A skill the Warrior does not hold is a matchup of its own, a Warrior holding it
