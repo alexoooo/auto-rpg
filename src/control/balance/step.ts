@@ -462,6 +462,33 @@ function stepTimes(foot: FootState, pace: number, tuning: StepTuning, transfer =
 }
 
 /**
+ * The launch of `foot`'s step in a walk going (`x`, `z`), its toes the way (`fx`, `fz`) from the
+ * sole's middle (`StepTuning.launch`), or null: launched where the walk leaves the trailing foot off
+ * its toes, its way out through the front edge from the sole's middle, as the foot rolls onto that
+ * edge to be turned up about it (`rollFeet`); any other way it swings from rest after the stride's
+ * own double support: turned up about its toes, a foot goes on along itself, and a walk to the side
+ * launched so stepped toward the other foot three or four times a trial where it had none.
+ */
+function launchOf(
+  foot: FootState, tuning: StepTuning, x: number, z: number, fx: number, fz: number,
+): NonNullable<StepTuning["launch"]> | null {
+  const toward = x * fx + z * fz;
+  const aside = Math.abs(x * fz - z * fx);
+  return tuning.launch !== undefined && toward > 0 && aside * foot.reach <= toward * foot.width / 2 ? tuning.launch : null;
+}
+
+/**
+ * A step's double support, s: the stride's own, or the launch's where it is `launch`ed and that is
+ * longer. A walk's steady steps are priced over it (`stepsWithin`): priced over the stride's own,
+ * a launched walk was let go at a pace and height whose next step, the body further on by the
+ * launch's longer double support, its leg did not reach: at the hips of a person's walk, walking
+ * ahead it fell 9 times in three readings of the fight's paces, priced over the launch's 2.
+ */
+function transferOf(tuning: StepTuning, launch: StepTuning["launch"] | null): number {
+  return launch ? Math.max(tuning.transfer, launch.seconds) : tuning.transfer;
+}
+
+/**
  * The soles' middles' distance apart across the heading in a walk going `across` it, m/s, m: the
  * step tuning's width, or a sole's width, the swing's clearance and the walk's distance across the heading
  * over `T` if that is more, so that the feet do not cross and the swing clears the bearing foot.
@@ -596,7 +623,8 @@ function centreAtLanding(
 /**
  * Whether the legs, their hips `hip` over the soles, can take whole a walk's steady steps at `v`
  * m/s the way (`ux`, `uz`), unit, facing `heading`: `transferStep`'s, each the pace over the swing's
- * own times, its swing and transfer (`stepTimes`), the width (`stepWidth`) across, the body midway
+ * own times, its swing and transfer (`stepTimes`), a launched way's over the launch's double support
+ * (`launchOf`), the width (`stepWidth`) across, the body midway
  * between the soles as the foot lands; the landing leg reaching the step straight (`reachableStep`)
  * and the bearing leg keeping its sole (`bearingShare`). A steady step back is not taken further by
  * the knee's bend, which a catch or a stop may take: a swing reaching behind past the hip's range on
@@ -613,7 +641,8 @@ function stepsWithin(
     const bearer = feet[1 - k]!;
     const sign = foot.side === "right" ? 1 : -1;
     const aside = v * Math.abs(ux * rx + uz * rz);
-    const { swing, transfer } = stepTimes(foot, v, tuning);
+    const launch = launchOf(foot, tuning, ux, uz, sin(heading), cos(heading));
+    const { swing, transfer } = stepTimes(foot, v, tuning, transferOf(tuning, launch));
     const T = swing + transfer;
     const W = stepWidth(foot, aside, T, tuning);
     const dx = v * ux * T + sign * W * rx;
@@ -843,19 +872,9 @@ function transferStep(
   const facing = landingHeading(bearer, heading);
   const rx = cos(facing);
   const rz = -sin(facing);
-  // Launched where the walk leaves the trailing foot off its toes (`StepTuning.launch`), its way out
-  // through the front edge from the sole's middle, as the foot rolls onto that edge to be turned up
-  // about it (`rollFeet`); any other way it swings from rest after the stride's own double support:
-  // turned up about its toes, a foot goes on along itself, and a walk to the side launched so
-  // stepped toward the other foot three or four times a trial where it had none.
   const toes = foot.ends.front.middle;
-  const ux = toes.x - foot.middle.x;
-  const uz = toes.z - foot.middle.z;
-  const toward = walk[0] * ux + walk[1] * uz;
-  const aside = Math.abs(walk[0] * uz - walk[1] * ux);
-  const launch = tuning.launch !== undefined && toward > 0 && aside * foot.reach <= toward * foot.width / 2 ? tuning.launch : null;
-  const transfer = launch === null ? tuning.transfer : Math.max(tuning.transfer, launch.seconds);
-  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning, transfer);
+  const launch = launchOf(foot, tuning, walk[0], walk[1], toes.x - foot.middle.x, toes.z - foot.middle.z);
+  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning, transferOf(tuning, launch));
   const Tss = times.swing;
   const Tds = times.transfer;
   const T = Tss + Tds;
