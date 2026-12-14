@@ -5,7 +5,7 @@
  */
 const edits = [
   ["const own = executor.readiness(view, action, effector, target, around);",
-    "const own = globalThis.__attempt.read(view, action, effector, executor.readiness(view, action, effector, target, around));"],
+    "const own = globalThis.__attempt.read(view, action, effector, () => executor.readiness(view, action, effector, target, around));"],
   ["state.live.push(item);", "state.live.push(item); globalThis.__attempt.start(view, item);"],
   ["item.committed ||= change.phase", "globalThis.__attempt.stage(item, time); item.committed ||= change.phase"],
   ["const ids = new Set<number>();", "globalThis.__attempt.trace(view); const ids = new Set<number>();"],
@@ -14,6 +14,16 @@ const edits = [
 
 export async function load(url, context, next) {
   const result = await next(url, context);
+  if (url.endsWith("/src/skills/perception/sweep.ts")) {
+    const source = typeof result.source === "string" ? result.source : new TextDecoder().decode(result.source);
+    if (!source.includes("export function firstCrossing(")) throw new Error("cannot observe a sweep");
+    return { ...result, source: source.replace("export function firstCrossing(", "function crossing(") + `
+      export function firstCrossing(foe, path) {
+        const hit = crossing(foe, path);
+        globalThis.__attempt?.sweep?.(path, hit);
+        return hit;
+      }` };
+  }
   if (!url.endsWith("/src/skills/framework/action-instances.ts")) return result;
   let text = typeof result.source === "string" ? result.source : new TextDecoder().decode(result.source);
   for (const [was, now] of edits) {

@@ -51,8 +51,16 @@ async function sample({ entrants, bank, variation, compare, limb, count, split }
     result: ({ result }) => { console.log(JSON.stringify(result)); return result; },
   });
   const played = results.filter(r => r.damage !== null);
+  // Show each drive apart from incidental wounds in other stages of the same commitment.
+  const stages = new Set(played.flatMap(row => row.stages.filter(s => s.phase === "commit").map(s => s.stage)));
+  const byStage = {};
+  for (const stage of stages) {
+    const rows = played.map(row => ({ ...row, damage: row.contacts.reduce((n, c) =>
+      n + (c.phase === "commit" && c.stage === stage ? c.life : 0), 0) }));
+    byStage[stage] = { strike: summary(rows, "ready"), ...(compare ? { comparison: summary(rows, "compared") } : {}) };
+  }
   console.log(JSON.stringify({ starts: results.length, executed: played.length, strike: summary(played, "ready"),
-    ...(compare ? { comparison: summary(played, "compared") } : {}) }));
+    ...(compare ? { comparison: summary(played, "compared") } : {}), byStage }));
   if (!played.length) throw new Error("none of the requested strikes ran");
 }
 
@@ -78,11 +86,18 @@ async function worker() {
       let ending = null;
       let foeDown = null;
       let fell = false;
+      let forecast = null;
+      let decisionMs = null;
       const stages = [];
       const path = [];
       globalThis.__attempt = {
-        read(view, action, effector, ready) {
-          if (view.senses.side !== side || action + " " + effector !== name || live) return ready;
+        read(view, action, effector, ask) {
+          if (view.senses.side !== side || action + " " + effector !== name || live) return ask();
+          if (!original) this.sweep = (samples, hit) => { forecast = { samples, hit }; };
+          const before = performance.now();
+          const ready = ask();
+          decisionMs ??= performance.now() - before;
+          delete this.sweep;
           original ??= ready.kind;
           foeDown ??= view.senses.others.find(foe => foe.side !== side)?.down ?? null;
           if (observe || (ready.kind !== "position" && ready.kind !== "beyond")) return ready;
@@ -116,7 +131,7 @@ async function worker() {
         },
       };
       const option = observe ? { side, offers: true } : { side, name, measure: { until: 3 } };
-      const row = await rollout({ recipe, save, fresh: true, from, steps: 360, option, blows: !observe });
+      const row = await rollout({ recipe, save, fresh: true, from, steps: 360, option, blows: !observe, impacts: !observe });
       if (row.at !== state.at) throw new Error(`fork moved from ${file}`);
       if (observe) return original;
       const wounds = row.blows.filter(([t, struck, , by]) => struck !== side && by === limb &&
@@ -127,8 +142,28 @@ async function worker() {
         return { time, on, life, stage: stage?.stage, phase: stage?.phase };
       });
       const damage = began === null ? null : contacts.reduce((sum, c) => sum + (c.phase === "commit" ? c.life : 0), 0);
+      const impacts = row.impacts.filter(hit => hit.sides.some(s => s.side === side && s.part === limb));
+      // Play the unchanged fighter for exactly as long, from the same state. Observe its first action.
+      let baseline = null;
+      if (began !== null) {
+        let first = null;
+        globalThis.__attempt = {
+          read: (view, action, effector, ask) => ask(),
+          start(view, item) {
+            if (view.senses.side === side) first ??= item.status.action + " " + item.status.effector;
+          },
+          stage() {}, trace() {}, end() {},
+        };
+        const base = await rollout({ recipe: save.recipe, save, fresh: true, from, steps: row.steps - from, blows: true });
+        if (base.at !== state.at) throw new Error(`baseline moved from ${file}`);
+        const life = r => r.blows.reduce((sum, [, struck, , , value]) => {
+          sum[struck === side ? "taken" : "dealt"] += value;
+          return sum;
+        }, { dealt: 0, taken: 0 });
+        baseline = { first, without: life(base), with: life(row) };
+      }
       return { file, bout: state.key, side, original, ready: original === "ready", foeDown, began, ended, ending, fell,
-        stages, path, contacts, damage };
+        stages, path, contacts, damage, impacts, baseline, forecast, decisionMs };
     }
     const other = compare ? await play(compare, true) : null;
     const result = await play(variation, false);
