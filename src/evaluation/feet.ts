@@ -12,9 +12,11 @@
  *   ground before it is set down and goes on along it (`hub/lapses.mjs` says how `STUB` was set).
  *   Beside them, how far from its step's aim each landing of balance's own steps met the ground;
  * - **each swing's lift**: each swing of balance's own steps, at the swing's middle (its planned
- *   time's half, or its end where it ended sooner), its sole's middle over where it stood last, the
- *   height a step asks (`SwingGoal.lift`), and its sole's lowest corner over where that stood last,
- *   the height that drags: a foot pitched heel down drags its heel with its middle centimetres up;
+ *   time's half, or its end where it ended sooner), its sole's middle over where it last stood
+ *   level, the height a step asks (`SwingGoal.lift`), and its sole's lowest corner over where that
+ *   stood level, the height that drags: a foot pitched heel down drags its heel with its middle
+ *   centimetres up (where it stood level, as a sole up on its toes stands its corners over the
+ *   floor: read from there, a launched swing's lift read a centimetre low);
  *   and the lowest corner's highest over the swing, beside the lift asked, cm;
  * - **each start**: from a walk asked of a body standing (going slower than `MOVING`), the seconds
  *   and the landings until its centre goes the way asked within `NEAR` of the pace asked, and the
@@ -47,7 +49,7 @@ import type { BalanceGoal, BalanceReading } from "../control/balance/goal.ts";
 import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { ReadBody, ReadJoint } from "../core/bodies/read-body.ts";
 import { channelName, type MuscleReading } from "../core/bodies/muscle/driver.ts";
-import { footStatesOf, lowestCorner, soleMiddleToRef, type FootState } from "../control/support.ts";
+import { DOWN, footStatesOf, lowestCorner, soleMiddleToRef, type FootState } from "../control/support.ts";
 import { atan2, cos, hypot, sin } from "../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../core/constants.ts";
 import { jointAngles } from "../core/bodies/build/joint-state.ts";
@@ -260,7 +262,10 @@ interface Touch {
 interface Foot {
   touch: Touch | null;
   was: boolean;
-  /** Its sole's middle's and lowest corner's heights as the ground last bore it, m. */
+  /**
+   * Its sole's middle's and lowest corner's heights as the ground last bore it level (`level`), m:
+   * the floor a swing's lift is read from.
+   */
   ground: readonly [number, number] | null;
 }
 
@@ -588,7 +593,8 @@ export class FeetReader {
       }
       const { x, z } = end.middle;
       if (end.touching) {
-        foot.ground = [end.middle.y, this.lowest(seen.body, name)];
+        const lowest = this.lowest(seen.body, name);
+        if (this.level(name)) foot.ground = [end.middle.y, lowest];
         if (foot.touch) {
           foot.touch.struck ||= struck;
           foot.touch.slid = Math.max(foot.touch.slid, hypot(x - foot.touch.x, z - foot.touch.z));
@@ -833,6 +839,22 @@ export class FeetReader {
     const foot = this.soles.get(name)!;
     soleMiddleToRef(foot, this.sole);
     return lowestCorner(foot);
+  }
+
+  /**
+   * Whether foot `name`'s sole, as `lowest` last read it, lies level: its corners within `DOWN` of
+   * one another, as balance reads a sole on neither end alone. Up on one edge, its corners stand over
+   * the floor it bears on.
+   */
+  private level(name: string): boolean {
+    const { corners } = this.soles!.get(name)!;
+    let low = Infinity;
+    let high = -Infinity;
+    for (const { y } of corners) {
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+    return high - low <= DOWN;
   }
 
   private swung(swing: Swing, balance: BalanceReading | null = null): void {
