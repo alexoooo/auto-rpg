@@ -36,7 +36,10 @@
  * - **the pace held along the walk asked**: over the seconds a walk is asked, how far its centre went
  *   the way asked against how far the walk asked would have taken it, m: a body that stands while
  *   asked to walk holds none of it; and the same once its start is over, with those seconds
- *   (`paced`): the pace it walks at against the pace asked, its start apart;
+ *   (`paced`): the pace it walks at against the pace asked, its start apart; and each walk asked
+ *   alone (`walks`), from when it is asked to when it is not, its seconds and the same by the way it
+ *   asked against the way its pelvis faced (within `CONE` of ahead, of straight back, or aside): a
+ *   fight's walks, short and every way, told apart;
  * - **the legs' positive work**: while a walk is asked, the work each leg's hip, knee and ankle did
  *   where it did work, both legs, J: each freedom's torque over the last step by its speed
  *   (`MuscleReading.pulled`, `speed`), where it was above 0 (none where the muscles were not seen).
@@ -196,6 +199,14 @@ export type Stop = readonly [time: number, speed: number, seconds: number | null
  */
 export type Unheld = readonly [from: number, to: number | null, most: number, whose: string | null, phase: string, stepped: string | null];
 
+/**
+ * A walk asked: when it was first asked, its seconds asked, and how far its centre went the way
+ * asked and how far the walk would have taken it, m, while the walk asked lay ahead of its pelvis,
+ * aside, and back (`CONE`).
+ */
+export type Walk = readonly [from: number, seconds: number, aheadWent: number, aheadAsked: number,
+  asideWent: number, asideAsked: number, backWent: number, backAsked: number];
+
 /** **Where a body's feet went**, as `FeetReader.read` gives it. */
 export interface FeetRead {
   /** How many times a foot met the ground, and each that slid farther than `SLID`. */
@@ -213,6 +224,8 @@ export interface FeetRead {
   readonly held: readonly [went: number, asked: number];
   /** As `held`, once each start is over, m, and its seconds: the pace held against the pace asked. */
   readonly paced: readonly [went: number, asked: number, seconds: number];
+  /** Each walk asked (`Walk`). Absent from a play read before it was kept. */
+  readonly walks?: readonly Walk[];
   /** The positive work the legs' hips, knees and ankles did while a walk was asked, both legs, J. */
   readonly work: readonly [hip: number, knee: number, ankle: number];
   /**
@@ -506,6 +519,9 @@ export class FeetReader {
   private backward = 0;
   private held: [number, number] = [0, 0];
   private readonly paced: [number, number, number] = [0, 0, 0];
+  private readonly walks: Walk[] = [];
+  /** The walk asked now (`Walk`), its sums open, null while none is. */
+  private walk: [number, number, number, number, number, number, number, number] | null = null;
   private readonly work: [number, number, number] = [0, 0, 0];
   private readonly thrust: [number, number][] = Array.from({ length: THRUST }, (): [number, number] => [0, 0]);
   /** The body's mass, kg, once read; and its centre's speed along the walk asked at the last step of a swing, null between swings. */
@@ -562,6 +578,7 @@ export class FeetReader {
       unheld: this.unheld,
       backward: round(this.backward), held: [round(this.held[0]), round(this.held[1])],
       paced: [round(this.paced[0]), round(this.paced[1]), round(this.paced[2])],
+      walks: this.walks,
       work: [round(this.work[0]), round(this.work[1]), round(this.work[2])],
       thrust: this.thrust.map(([impulse, seconds]) => [round(impulse), fine(seconds)] as const),
       down: this.down === null ? null : round(this.down) };
@@ -576,6 +593,7 @@ export class FeetReader {
     this.spell = null;
     if (this.starting) this.started(null);
     if (this.stopping) this.stopped(null);
+    this.walkEnded();
     this.asked = null;
     this.trail.length = 0;
     this.asks.length = 0;
@@ -890,6 +908,15 @@ export class FeetReader {
     }
   }
 
+  /** The walk asked now kept (`walks`), where one is. */
+  private walkEnded(): void {
+    if (!this.walk) return;
+    const [from, seconds, aheadWent, aheadAsked, asideWent, asideAsked, backWent, backAsked] = this.walk;
+    this.walks.push([from, round(seconds), round(aheadWent), round(aheadAsked), round(asideWent), round(asideAsked),
+      round(backWent), round(backAsked)]);
+    this.walk = null;
+  }
+
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
   private walked(now: number, { balance, goal }: FeetSeen): void {
     const asked = askedOf(goal);
@@ -905,6 +932,8 @@ export class FeetReader {
         braked: null, last: null,
       };
     }
+    if (asked && !this.asked) this.walk = [round(now), 0, 0, 0, 0, 0, 0, 0];
+    if (!asked && this.asked) this.walkEnded();
     this.asked = asked;
     if (this.starting) {
       const starting = this.starting;
@@ -953,9 +982,14 @@ export class FeetReader {
    */
   private went(now: number, dt: number, { balance, rotation }: FeetSeen): void {
     const { centre, velocity } = balance;
-    if (this.asked) {
-      const pace = hypot(this.asked[0], this.asked[1]);
-      const went = dt * (velocity.x * this.asked[0] + velocity.z * this.asked[1]) / pace;
+    const q = rotation;
+    const yaw = atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
+    const face = [sin(yaw), cos(yaw)] as const;
+    const asked = this.asked;
+    const toward = asked ? (asked[0] * face[0] + asked[1] * face[1]) / hypot(asked[0], asked[1]) : 0;
+    if (asked) {
+      const pace = hypot(asked[0], asked[1]);
+      const went = dt * (velocity.x * asked[0] + velocity.z * asked[1]) / pace;
       this.held[0] += went;
       this.held[1] += dt * pace;
       if (!this.starting) {
@@ -963,6 +997,11 @@ export class FeetReader {
         this.paced[1] += dt * pace;
         this.paced[2] += dt;
       }
+      const walk = this.walk!;
+      const way = toward > cos(CONE) ? 2 : toward < -cos(CONE) ? 6 : 4;
+      walk[1] += dt;
+      walk[way] += went;
+      walk[way + 1] += dt * pace;
     }
     this.trail.push([now, centre.x, centre.z]);
     while (this.trail[0]![0] < now - OVER) this.trail.shift();
@@ -971,13 +1010,8 @@ export class FeetReader {
     const dx = centre.x - x;
     const dz = centre.z - z;
     const far = hypot(dx, dz);
-    const q = rotation;
-    const yaw = atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
-    const face = [sin(yaw), cos(yaw)] as const;
-    const asked = this.asked;
     if (!asked || span < OVER / 2 || far < MOVING * span) return;
-    const ahead = (asked[0] * face[0] + asked[1] * face[1]) / hypot(asked[0], asked[1]) > cos(CONE);
-    if (ahead && (dx * face[0] + dz * face[1]) / far < -cos(CONE)) this.backward += dt;
+    if (toward > cos(CONE) && (dx * face[0] + dz * face[1]) / far < -cos(CONE)) this.backward += dt;
   }
 }
 
