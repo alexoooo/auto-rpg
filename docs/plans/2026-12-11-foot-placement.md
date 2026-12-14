@@ -53,8 +53,10 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
 2. **The Warrior holds `balance/feet`, whatever is in his hands** (the owner, 2026-12-13: "hold
    it always then", a character's config having no way to say empty hands only): made,
    `272fe9739`, 69 of the fingerprint's cases moved, each with a Warrior in it. The inventory
-   showed no row moved though his envelopes differ; it does not read a balance variation's
-   envelopes and stops, and is to be mended so that it does. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
+   now lists each body's balance variation, envelopes and stops by thing held (`3c6a86f51`), and
+   across this change 24 rows move, all the man's: his walk ahead 2 to 1.7 m/s and back 1.2 to
+   0.7 empty-handed, with the sword and with the buckler, ahead 2 to 1.4 with the club; a stop
+   is measured empty-handed alone, so holding anything his Mind has no stop of his to read. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
    ahead, and his Mind prices the club on feet's own envelope (1.4 m/s ahead). Every other
    character is as it is, and the old balance stays pickable.
 
