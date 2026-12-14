@@ -8284,7 +8284,7 @@
  "strips": [
   {
    "strip": "strip-0.png",
-   "trial": "67d83343",
+   "trial": "7da0b129",
    "rung": "ahead-twin",
    "drill": "travel",
    "condition": {
@@ -8299,7 +8299,7 @@
     "mode": "facing",
     "way": 0,
     "sense": 1,
-    "pace": 1.2,
+    "pace": 0.5,
     "bar": {
      "share": 0.9,
      "stop": 3,
@@ -8307,39 +8307,39 @@
     },
     "gait": "square"
    },
-   "outcome": "short",
+   "outcome": "met",
    "down": false,
    "frames": [
     {
-     "time": 7.158,
+     "time": 7.2,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.233,
+     "time": 7.325,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.333,
+     "time": 7.425,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.408,
+     "time": 7.55,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.508,
+     "time": 7.65,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.583,
+     "time": 7.775,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.683,
+     "time": 7.875,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.758,
+     "time": 8,
      "stage": "travel:travelling"
     }
    ]
@@ -8408,7 +8408,7 @@
   },
   {
    "strip": "strip-2.png",
-   "trial": "46f59ca5",
+   "trial": "f11542b7",
    "rung": "ahead-twin",
    "drill": "travel",
    "condition": {
@@ -8423,7 +8423,7 @@
     "mode": "facing",
     "way": 0,
     "sense": 1,
-    "pace": 1.2,
+    "pace": 0.5,
     "bar": {
      "share": 0.9,
      "stop": 3,
@@ -8431,27 +8431,23 @@
     },
     "gait": "square"
    },
-   "outcome": "short",
+   "outcome": "met",
    "down": false,
    "frames": [
     {
-     "time": 7.225,
+     "time": 7.2,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.3,
+     "time": 7.325,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.4,
+     "time": 7.425,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.475,
-     "stage": "travel:travelling"
-    },
-    {
-     "time": 7.575,
+     "time": 7.55,
      "stage": "travel:travelling"
     },
     {
@@ -8459,11 +8455,15 @@
      "stage": "travel:travelling"
     },
     {
-     "time": 7.75,
+     "time": 7.775,
      "stage": "travel:travelling"
     },
     {
-     "time": 7.825,
+     "time": 7.875,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 8,
      "stage": "travel:travelling"
     }
    ]
