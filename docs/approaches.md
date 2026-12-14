@@ -239,8 +239,9 @@ and steps landed outside 0.064 more. *Shown.*
   none of 128 down, own stubs 3.2 to 0.41 a trial, the twist 12° less, the ankle's share of the
   work at 0.5 m/s 0.08 to 0.21. It needs a foot on one end of its sole to keep the ground it
   stood on (`e8261bb73`), or the swing lands late on a floor read 1 cm high. It costs the start
-  0.31 s. A quicker step has no double support and is not launched. *Shown on the drill; its
-  bouts and look not read.*
+  0.31 s on the drill and nothing in a fight. A quicker step has no double support and is not
+  launched. In 1,200 bouts against the Warrior on feet the score is 0.590 for 0.506 before it
+  (+0.085 ± 0.021), with 0.07 more falls and 0.2 more own stubs a bout. *Shown.*
 
 **Does not work, and why**
 
