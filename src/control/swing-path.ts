@@ -21,6 +21,69 @@ export function swingProgressToRef(tau: number, out: Vector3): Vector3 {
   );
 }
 
+/** Minimum jerk's way at `s` of its time, its rate's own way: the integral of 10 s^3 - 15 s^4 + 6 s^5 from 0 to `s`. */
+const easedWay = (s: number): number => s * s * s * s * (2.5 - 3 * s + s * s);
+
+/**
+ * **A launched swing's progress** at `tau`, its share of the launch and the swing together, into
+ * `out` as `swingProgressToRef` gives it: its rate rising as minimum jerk's way does to its peak at
+ * `peak` of the time, then falling as it over the rest, so that the brake is spread over all that
+ * follows the peak, where minimum jerk's is as hard as its throw. A person's swing brakes over its
+ * whole second half and more, its throw made in the double support (Winter 1991, "The
+ * Biomechanics and Motor Control of Human Gait").
+ */
+export function launchedProgressToRef(tau: number, peak: number, out: Vector3): Vector3 {
+  if (tau <= 0) return out.set(0, 0, 0);
+  if (tau >= 1) return out.set(1, 0, 0);
+  if (tau <= peak) {
+    const x = tau / peak;
+    return out.set(2 * peak * easedWay(x), 2 * eased(x), 60 * x * x * (1 - x) * (1 - x) / peak);
+  }
+  const y = (tau - peak) / (1 - peak);
+  return out.set(peak + 2 * (1 - peak) * (y - easedWay(y)), 2 * (1 - eased(y)), -60 * y * y * (1 - y) * (1 - y) / (1 - peak));
+}
+
+/** A swing as its progress reads it: its time, s, and the double support before its lift and its peak, where launched. */
+export interface Timed {
+  readonly seconds: number;
+  readonly transfer?: number;
+  readonly peak?: number;
+}
+
+/**
+ * **A swing's way along its path** at `time` s after its lift, into `out`: x its share of the way
+ * from where the foot lifted, y its rate per second and z that rate's. A launched swing
+ * (`Timed.peak`, with a double support) began its progress as the double support did, the foot's
+ * way to the lift made turning up about its front edge (`launchToRef`): its path from the lift is the rest
+ * of that progress, as a share of what was left. Any other's is minimum jerk over its time.
+ */
+export function swingWayToRef(swing: Timed, time: number, out: Vector3): Vector3 {
+  const T = swing.seconds;
+  const launch = swing.peak === undefined ? 0 : swing.transfer ?? 0;
+  if (launch <= 0) {
+    swingProgressToRef(Math.min(1, time / T), out);
+    return out.set(out.x, out.y / T, out.z / (T * T));
+  }
+  const total = launch + T;
+  const lifted = launchedProgressToRef(launch / total, swing.peak!, out).x;
+  launchedProgressToRef(Math.min(1, (launch + time) / total), swing.peak!, out);
+  const left = 1 - lifted;
+  return out.set((out.x - lifted) / left, out.y / (total * left), out.z / (total * total * left));
+}
+
+/**
+ * **A launched swing's launch** `held` s into its double support (`swingWayToRef`), into `out`: x
+ * its share of the whole way from where the foot stood, y its rate per second and z that rate's;
+ * none, a swing not launched.
+ */
+export function launchToRef(swing: Timed, held: number, out: Vector3): Vector3 {
+  const launch = swing.peak === undefined ? 0 : swing.transfer ?? 0;
+  if (launch <= 0) return out.set(0, 0, 0);
+  const total = launch + swing.seconds;
+  launchedProgressToRef(Math.min(held, launch) / total, swing.peak!, out);
+  return out.set(out.x, out.y / total, out.z / (total * total));
+}
+
 /**
  * How a swing's path bows clear of the bearing sole (`swingBowToRef`): `aside` how far, m, as the
  * world's (x, z), at `at` of the way, rising from nothing at either end as minimum jerk does.

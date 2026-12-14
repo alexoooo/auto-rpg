@@ -928,6 +928,7 @@ function transferStep(
       seconds: Tss,
       lift: tuning.lift,
       transfer: Tds,
+      ...(tuning.peak === undefined || Tds <= 0 ? {} : { peak: tuning.peak }),
       capture,
       wanted,
       handover: [b.x + E * (capture[0] - b.x), b.z + E * (capture[1] - b.z)],

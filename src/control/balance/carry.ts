@@ -18,11 +18,11 @@ import {
   legLength, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
 } from "../support.ts";
 import { motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
-import { exp, sinh, cosh, hypot } from "../../core/math/real.ts";
+import { exp, sinh, cosh, hypot, acos, atan2, cos, sin } from "../../core/math/real.ts";
 import type { BearingEnd, DofSpec } from "../../core/bodies/spec/body.ts";
 import { turnAboutToRef } from "../../core/math/turn.ts";
 import { approachToRef, damping, turnToRef } from "../approach.ts";
-import { swingBowToRef } from "../swing-path.ts";
+import { launchToRef, swingBowToRef } from "../swing-path.ts";
 import { reachedHeight, swingShiftToRef } from "../swing-leg.ts";
 
 
@@ -397,10 +397,62 @@ function holdBalance(s: CarryPiece, balance: readonly FootState[], e: number): v
     task.linear.scaleInPlace(-gain.decay);
     task.linear.y = -gain.error * soleHeight(foot) - gain.rate * down;
     task.angular.scaleInPlace(-gain.decay);
+    if (launching(s, foot)) launchFoot(s, foot, task.angular);
     task.on = true;
     task.bearing = true;
     for (const i of foot.memory.channels) s.work.owned[i] = 1;
   }
+}
+
+/**
+ * Whether `foot` is being launched: the step under way is its own launched step (`SwingGoal.peak`),
+ * in the double support before its lift, the foot rolled onto its front edge.
+ */
+function launching(s: CarryPiece, foot: FootState): boolean {
+  const { underway } = s.state.step;
+  return underway.phase === "shift" && underway.swing.foot === foot.name && !!underway.swing.transfer
+    && underway.swing.peak !== undefined && foot.memory.rolled === "front";
+}
+
+/**
+ * **The launch**: the trailing foot of a launched step (`launching`), bearing on its front edge, is
+ * turned up about it so that its ankle goes on toward the landing by the launch's share of the way
+ * (`launchToRef`), from where the ankle stood flat: the ankle `r` from the edge, `rho` above the
+ * ground as seen from it, goes on r (cos rho - cos (rho + theta)) as the heel rises theta. Its spin
+ * about the edge, which a foot on its edge has free (`rolledRows`), is asked the heel's rise's
+ * acceleration and its errors taken up critically damped at the swing's constant, into `angular`,
+ * the foot's spin's acceleration asked: the leg carries the body on by the push its ankle gives, and
+ * the swing goes on from the speed the foot has as it lifts. The ankle goes no further than over the edge.
+ */
+function launchFoot(s: CarryPiece, foot: FootState, angular: Vector3): void {
+  const { underway } = s.state.step;
+  if (underway.phase !== "shift") return;
+  const { swing } = underway;
+  const { edge, heel, along, spin, progress } = s.scratch.launch;
+  const front = foot.ends.front;
+  edge.copyFrom(front.axis).normalize();
+  // About +edge the heel rises.
+  heel.copyFrom(foot.ends.heel.middle).subtractInPlace(front.middle);
+  if (Vector3.Cross(edge, heel).y < 0) edge.scaleInPlace(-1);
+  along.copyFrom(front.middle).subtractInPlace(foot.ends.heel.middle);
+  along.y = 0;
+  along.normalize();
+  const r = hypot(foot.reach + foot.back, foot.ankle);
+  const rho = atan2(foot.ankle, foot.reach + foot.back);
+  // The whole way, from the sole's middle as it stood flat behind the edge to the landing.
+  const way = hypot(swing.to[0] - (front.middle.x - along.x * foot.reach), swing.to[1] - (front.middle.z - along.z * foot.reach));
+  launchToRef(swing, underway.held, progress);
+  // The heel no higher than the launch's rise: the way past it is the swing's.
+  const most = rho + s.tuning.launch!.rise;
+  const c = cos(rho) - way * progress.x / r;
+  const held = c <= cos(most);
+  const phi = held ? most : acos(c);
+  const rate = held ? 0 : way * progress.y / (r * sin(phi));
+  const accel = held ? 0 : (way * progress.z - r * c * rate * rate) / (r * sin(phi));
+  motionAtToRef(foot.segment, front.middle, s.scratch.v, spin);
+  const gain = damping(1 / s.tuning.seconds.swing, s.work.dt);
+  const want = accel + gain.error * (phi - rho - soleFlatTurn(foot)) + gain.rate * (rate - Vector3.Dot(spin, edge));
+  angular.addInPlace(edge.scale(want - Vector3.Dot(angular, edge)));
 }
 
 /**
@@ -444,7 +496,8 @@ export function aimLimb(s: CarryPiece, foot: FootState, limb: Limb, muscles: Mus
     // foot's height hardly moves with the knee, so the task asks the knee almost nothing to lift the
     // foot, and the hip drags it along the ground instead. A lifted knee bent further, a crouch's,
     // is left to the task: straightened, it would press the foot down.
-    if (lifting && (underway.phase !== "swing" || !underway.lifted || flexed < stepTuning.preswing.knee)) {
+    // A foot being launched (`launchFoot`) has its turn asked whole, which sets the knee.
+    if (lifting && !launching(s, foot) && (underway.phase !== "swing" || !underway.lifted || flexed < stepTuning.preswing.knee)) {
       aimFreedom(s, foot, muscles, ahead, knee, stepTuning.preswing.knee - flexed, stepTuning.preswing.seconds);
     }
     // A knee past straight is on the Jacobian's other branch, where the leg shortens by extending
@@ -455,7 +508,7 @@ export function aimLimb(s: CarryPiece, foot: FootState, limb: Limb, muscles: Mus
   // On one end of its sole, the foot's turn about the edge it bears on is free: the leg pivots on
   // the edge. Of the spin's rows the task keeps the one about the level normal to the edge, and
   // the one about up.
-  work.rows = task.bearing && bearingEnd(foot) !== null ? rolledRows(foot) : null;
+  work.rows = task.bearing && bearingEnd(foot) !== null && !launching(s, foot) ? rolledRows(foot) : null;
   if (task.bearing && foot.memory.rolled) {
     // Rolled, the ankle is held at that end's stop less the spare (the front's the dorsiflexion
     // stop, the heel's the plantar flexion stop), at the height's constant; pre-swinging, it goes

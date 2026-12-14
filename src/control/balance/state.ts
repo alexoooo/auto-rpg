@@ -216,11 +216,19 @@ interface BalanceScratch {
   readonly ankleHeld: Quaternion;
   readonly ankleRelative: Quaternion;
   readonly ankleInverse: Quaternion;
-  /**
-   * A swing's progress at a time: the share of the way, and its rates per share of the swing's time
-   * and per its square (`swingProgressToRef`).
-   */
+  /** A swing's way at a time: its share of the way, and its rates per second and per second squared (`swingWayToRef`). */
   readonly progress: Vector3;
+  /**
+   * A launched foot's edge's axis, the way its heel lies from the edge and along the foot, its spin,
+   * and its launch's way (`launchFoot`).
+   */
+  readonly launch: {
+    readonly edge: Vector3;
+    readonly heel: Vector3;
+    readonly along: Vector3;
+    readonly spin: Vector3;
+    readonly progress: Vector3;
+  };
   /** The body's velocity with what its angular momentum brings it (`carriedVelocity`). */
   readonly carried: Vector3;
   /** What the swing's reaction works in (`swingShiftToRef`). */
@@ -373,6 +381,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       ankleRelative: new Quaternion(),
       ankleInverse: new Quaternion(),
       progress: new Vector3(),
+      launch: { edge: new Vector3(), heel: new Vector3(), along: new Vector3(), spin: new Vector3(), progress: new Vector3() },
       carried: new Vector3(),
       swingTurn: new Quaternion(),
       shiftWork: makeSwingShiftWork(),
