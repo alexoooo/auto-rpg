@@ -125,6 +125,7 @@ async function worker() {
   register("../minds/move-prior-hook.mjs", import.meta.url);
   register("./opportunity-hook.mjs", import.meta.url);
   const { rollout } = await import("../rollouts.mjs");
+  const { GAP, STUB } = await import("../../src/evaluation/feet.ts");
   const { modelSpec } = await import("../../src/core/bodies/models.ts");
   const { withVariations } = await import("../../src/core/bodies/spec/body.ts");
 
@@ -144,6 +145,10 @@ async function worker() {
       let start = null;
       let foeDown = null;
       let fell = false;
+      let fall = null;
+      let firstTrace = null;
+      const ground = [];
+      const bearing = new Map();
       let forecast = null;
       let paired = null;
       let decisionMs = null;
@@ -185,7 +190,40 @@ async function worker() {
         },
         trace(view) {
           if (!live || view.senses.side !== side || ended !== null) return;
+          firstTrace ??= view.time;
+          const { stage } = live.status;
+          const { centre, velocity, ends } = view.legs;
+          const current = stages.at(-1);
+          if (current && !current.centre) {
+            current.centre = centre.asArray();
+            current.velocity = velocity.asArray();
+            current.feet = Object.fromEntries(Object.entries(ends).map(([name, end]) => [name, end.middle.asArray()]));
+          }
           fell ||= view.down;
+          if (view.down) fall ??= { time: view.time, stage };
+          // Use the feet reading's contact gap and slide threshold. Keep contacts already
+          // underway at admission separate from new landings, including the support foot.
+          for (const [foot, end] of Object.entries(ends)) {
+            const contact = bearing.get(foot);
+            if (!end.touching) {
+              if (contact && view.time - contact.last >= GAP) bearing.delete(foot);
+              continue;
+            }
+            const { x, z } = end.middle;
+            if (!contact) {
+              const landed = { foot, time: view.time, last: view.time, stage, x, z, slid: 0,
+                initial: view.time === firstTrace, stub: false };
+              bearing.set(foot, landed);
+              ground.push(landed);
+            } else {
+              contact.last = view.time;
+              contact.slid = Math.max(contact.slid, Math.hypot(x - contact.x, z - contact.z));
+              if (!contact.stub && contact.slid > STUB) {
+                contact.stub = true;
+                contact.stubStage = stage;
+              }
+            }
+          }
           const point = view.effectors[limb]?.points.strike;
           if (point && live.status.phase === "commit") {
             const world = point.clone();
@@ -232,7 +270,9 @@ async function worker() {
         }, { dealt: 0, taken: 0 });
         baseline = { first, without: life(base), with: life(row) };
       }
-      return { file, bout: state.key, side, original, ready: original === "ready", foeDown, began, ended, ending, fell,
+      const firstImpact = began === null ? null : row.impacts.find(hit => hit.time >= began && (ended === null || hit.time <= ended));
+      return { file, bout: state.key, side, limb, original, ready: original === "ready", foeDown, began, ended, ending, fell,
+        fall, ground, firstImpact,
         start, reason, stages, path, contacts, damage, impacts, baseline, forecast, paired, decisionMs };
     }
     const other = compare ? await play(compare, true) : null;
