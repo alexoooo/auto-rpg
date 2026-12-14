@@ -56,7 +56,13 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
    now lists each body's balance variation, envelopes and stops by thing held (`3c6a86f51`), and
    across this change 24 rows move, all the man's: his walk ahead 2 to 1.7 m/s and back 1.2 to
    0.7 empty-handed, with the sword and with the buckler, ahead 2 to 1.4 with the club; a stop
-   is measured empty-handed alone, so holding anything his Mind has no stop of his to read. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
+   is measured empty-handed alone, so holding anything his Mind has no stop of his to read.
+   Those envelopes claimed the pace asked; read as the pace he went (`77a242d26`, feet's run
+   again `c0c287d1c`) his walk is 1.26 m/s ahead and 0.67 each other way empty-handed, with the
+   sword and with the buckler, and 1.07 ahead and 1.06 back with the club: 4 inventory rows,
+   53 fingerprint cases moved (every man against woman entrant, the arena's fights with a man,
+   the empty mirror at 1.2 m and from 1.8 m, the crowd's two, the crypt's two, the swerve). Its
+   run envelope is run again after the task's look. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
    ahead, and his Mind prices the club on feet's own envelope (1.4 m/s ahead). Every other
    character is as it is, and the old balance stays pickable.
 
