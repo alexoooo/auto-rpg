@@ -121,6 +121,11 @@ interface EnvelopeEntry {
   /** How many walks each way walked at each speed, and how many of them held at each, null where not all were played. */
   readonly wayTrials?: number;
   readonly wayHeld?: readonly (readonly (number | null)[])[];
+  /**
+   * The least pace a calm walk that held went along its way at each speed, null where none held; a
+   * reading measured before the asset kept it has none, and is taken to have gone as asked.
+   */
+  readonly wayWent?: readonly (readonly (number | null)[])[];
   readonly turns: readonly number[];
 }
 
@@ -152,7 +157,7 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, 
   const own = carried === null ? undefined : model.holds?.[carried];
   const entry = own ?? model;
   const at = `/variations/${variation}` + (own ? `/models/${key}/holds/${carried}` : `/models/${key}`);
-  const { wayTrials, wayHeld } = entry;
+  const { wayTrials, wayHeld, wayWent } = entry;
   const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
   const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
@@ -162,14 +167,31 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, 
     return wayHeld[i]!.map((count, j) => count === null ? derive("1", "a speed the battery did not play through held none", [], () => 0)
       : sourced(count, "1", source, `${at}/wayHeld/${i}/${j}`));
   };
+  // The pace the slowest walk that held went at each speed, no faster than asked: as asked where the reading kept none.
+  const wayPaces = (degrees: number): readonly Quantity<number>[] => {
+    const i = table.ways.indexOf(degrees);
+    if (!wayWent) {
+      const asked = "the speed asked: a reading measured before the asset kept the pace went";
+      return speeds.map((speed) => derive("m/s", asked, [speed], (v) => v));
+    }
+    return wayWent[i]!.map((pace, j) => pace === null ? derive("m/s", "no walk held at this speed", [], () => 0)
+      : derive("m/s", "the pace the slowest walk that held went, no faster than asked",
+        [sourced(pace, "m/s", source, `${at}/wayWent/${i}/${j}`), speeds[j]!], (went, asked) => Math.min(went, asked)));
+  };
   const way = (degrees: number): Quantity<number> => {
     if (trials === null || !wayHeld) {
       if (entry.walk === undefined) throw new Error(`${what}'s envelope has neither each way's walks nor one fastest walk`);
       return sourced(entry.walk, "m/s", source, `${at}/walk`);
     }
     const counts = wayCounts(degrees);
-    return derive("m/s", "the fastest speed at which every walk that way held (fastestEvery)", [trials, ...speeds, ...counts],
-      (n, ...values) => fastestEvery(values.slice(0, speeds.length), n, values.slice(speeds.length)));
+    const paces = wayPaces(degrees);
+    return derive("m/s", "the pace went at the fastest speed at which every walk that way held (fastestEvery)",
+      [trials, ...speeds, ...counts, ...paces],
+      (n, ...values) => {
+        const top = fastestEvery(values.slice(0, speeds.length), n, values.slice(speeds.length, 2 * speeds.length));
+        const k = values.slice(0, speeds.length).indexOf(top);
+        return k < 0 ? 0 : values[2 * speeds.length + k]!;
+      });
   };
   return {
     ways: { forward: way(CARDINAL.forward), right: way(CARDINAL.right), back: way(CARDINAL.back), left: way(CARDINAL.left) },
@@ -180,6 +202,12 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, 
         right: wayCounts(CARDINAL.right),
         back: wayCounts(CARDINAL.back),
         left: wayCounts(CARDINAL.left),
+      },
+      went: {
+        forward: wayPaces(CARDINAL.forward),
+        right: wayPaces(CARDINAL.right),
+        back: wayPaces(CARDINAL.back),
+        left: wayPaces(CARDINAL.left),
       },
     },
     turns: turnsRead.map((_, i) => ({

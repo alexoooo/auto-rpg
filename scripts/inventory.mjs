@@ -204,7 +204,7 @@ const third = (x) => Number(x.toFixed(3));
 /** Where a quantity was read: its sources' places, each once, a derived one's by its inputs'. */
 function placesOf(quantity, out = new Set()) {
   const { provenance } = quantity;
-  if (provenance.kind === "source") out.add(`${provenance.source} ${provenance.where.replace(/\/(wayHeld|wayTrials|turns|walk)(\/.*)?$/, "")}`);
+  if (provenance.kind === "source") out.add(`${provenance.source} ${provenance.where.replace(/\/(wayHeld|wayTrials|wayWent|turns|walk)(\/.*)?$/, "")}`);
   else for (const input of provenance.inputs) placesOf(input, out);
   return out;
 }

@@ -2,9 +2,9 @@
  * A gait's envelope (`src/control/balance/walk-envelope.ts`): on each core body as a fight plays it
  * with each thing its right hand holds (`HOLDS`: in the guard, under its character's steadiness), at
  * the game's rate, the fastest speed it walks each way (forward, right, back, left) at which every
- * trial held, and walking forward at each speed up to that, the fastest rate its heading turns half
- * round at which every trial held. Each body's readings are over every thing held, and again over
- * each alone (`holds`), which a body holding it reads.
+ * trial held, with the pace those walks went there, and walking forward at each speed up to that,
+ * the fastest rate its heading turns half round at which every trial held. Each body's readings are
+ * over every thing held, and again over each alone (`holds`), which a body holding it reads.
  *
  * It plays only what that rule reads. Each way searches down from the fastest speed and stops at the
  * first speed whose trials all held; a speed stops at its first trial that did not hold (a fall, or
@@ -175,22 +175,26 @@ const unheld = (job, result) => {
  * **The fastest level at which every trial held**, searching down from the fastest (`levels`
  * slowest first): each level's trials (`trialsAt`) together, given up at the first that did not
  * hold (`ok`); 0 where none held. Each level tried gives how many of its trials held, or null where
- * the search gave up on it before all were played. Each trial that did not hold is said (`unheld`),
- * so a run's log says why a level failed.
+ * the search gave up on it before all were played; and, given `pace`, the least `pace` of a trial
+ * that held there (a walk's pace along its way, `went`), null where none held or none had one. Each
+ * trial that did not hold is said (`unheld`), so a run's log says why a level failed.
  */
-async function fastest(levels, trialsAt, ok) {
-  const tried = new Map();
+async function fastest(levels, trialsAt, ok, pace = null) {
+  const tried = new Map(), went = new Map();
   for (const level of [...levels].reverse()) {
     const group = { done: false }, jobs = trialsAt(level);
     const results = await Promise.all(jobs.map((job) => play(job, group).then((result) => {
       if (result !== null && !ok(job, result)) { group.done = true; unheld(job, result); }
       return result;
     })));
-    const held = results.filter((result, i) => result !== null && ok(jobs[i], result)).length;
+    const holding = results.map((result, i) => result !== null && ok(jobs[i], result));
+    const held = holding.filter(Boolean).length;
     tried.set(level, results.includes(null) ? null : held);
-    if (held === jobs.length) return { top: level, tried };
+    const paces = pace ? results.flatMap((result, i) => holding[i] ? [pace(jobs[i], result)].filter((p) => p !== null) : []) : [];
+    went.set(level, results.includes(null) || paces.length === 0 ? null : Math.min(...paces));
+    if (held === jobs.length) return { top: level, tried, went };
   }
-  return { top: 0, tried };
+  return { top: 0, tried, went };
 }
 
 const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: tuning, legs: walker, physique, wind, ...TIMES_OF[legs] });
@@ -198,10 +202,12 @@ const turnJob = (model, held, speed, rate, sense, after, onto) => ({ trial: "tur
 // A walk held if it did not fall and, calm, went the way asked at the pace asked: a gust throws a slow walk off its way, and is there to throw the body down.
 const walked = (job, result) => !result.fell && (job.wind !== null || wentAsAsked(result.along, result.across, job.speed));
 const turned = (_, result) => !result.fell && turnedAsAsked(result.lag);
+/** The pace a walk went along its way, m/s: calm, where it is held to the pace asked; none in the gusts. */
+const went = (job, result) => job.wind === null ? result.along : null;
 
 /** `model`'s walks each way over `held`, each way's search together. */
 const walksOf = (model, held) => Promise.all(WAYS.map((degrees) =>
-  fastest(SPEEDS, (speed) => held.flatMap((h) => WINDS.map((wind) => walkJob(model, h, degrees, speed, wind))), walked)));
+  fastest(SPEEDS, (speed) => held.flatMap((h) => WINDS.map((wind) => walkJob(model, h, degrees, speed, wind))), walked, went)));
 /**
  * `model`'s turns over `held` at each speed up to the fastest walk forward of its `ways` (`walksOf`),
  * each speed's search together: each turning of `TURNINGS`, a turn onto a way within that side's fastest walk.
@@ -209,11 +215,16 @@ const walksOf = (model, held) => Promise.all(WAYS.map((degrees) =>
 const turnsOf = (model, held, ways) => values.walks ? Promise.resolve([]) : Promise.all(SPEEDS.filter((speed) => speed <= ways[0].top).map((speed) =>
   fastest(RATES, (rate) => held.flatMap((h) => SENSES.flatMap((sense) => TURNINGS.flatMap((turning) => AFTERS.map((after) =>
     turnJob(model, h, speed, rate, sense, after, turning === "onto" ? { side: ways[sense > 0 ? 1 : 3].top } : null))))), turned)));
-/** A reading as the asset keeps it: each way's fastest (`byWay`), and how many held at each level it tried, null where not played through. */
+/**
+ * A reading as the asset keeps it: each way's fastest (`byWay`), how many held at each level it
+ * tried, null where not played through, and at each speed the least pace a walk that held went
+ * along its way (`wayWent`, to the millimetre a second), null where none did.
+ */
 const reading = (ways, turns, held) => ({
   byWay: ways.map((w) => w.top),
   wayTrials: held.length * WINDS.length,
   wayHeld: ways.map((w) => SPEEDS.map((speed) => w.tried.get(speed) ?? null)),
+  wayWent: ways.map((w) => SPEEDS.map((speed) => { const pace = w.went.get(speed); return pace == null ? null : Math.round(pace * 1000) / 1000; })),
   turns: turns.map((t) => t.top),
   turnHeld: turns.map((t) => RATES.map((rate) => t.tried.get(rate) ?? null)),
 });
@@ -241,7 +252,8 @@ all = Object.fromEntries(await Promise.all(models.map(async (model) => {
 
 const envelope = { harness: CORE_HARNESS, played: "each body built in the guard and holding it, under its character's steadiness (the rulebook's per cent), with each of `holds` in its right hand"
   + (walker ? `, walking by the ${legs}` : "") + (TIMES_OF[legs]?.setOff ? `, each walk set off ${TIMES_OF[legs].setOff} s before it is measured and resting ${TIMES_OF[legs].rest} s after` : "")
-  + (WINDS.length > 1 ? ", each walk calm and in each of `winds`" : "") + "; each way's and speed's fastest is the fastest at which every trial held, searched down from the fastest, and a level not played through is null",
+  + (WINDS.length > 1 ? ", each walk calm and in each of `winds`" : "") + "; each way's and speed's fastest is the fastest at which every trial held, searched down from the fastest, and a level not played through is null"
+  + "; `wayWent` is the least pace a calm walk that held went along its way at each speed",
   ...(walker ? { legs } : {}), ...TIMES_OF[legs], hz, measured: today,
   speeds: SPEEDS, ways: WAYS, rates: RATES, senses: SENSES, turnings: TURNINGS, holds, afters: AFTERS, ...(WINDS.length > 1 ? { winds: WINDS.slice(1) } : {}),
   variations: { [variation]: { bodies: bodiesOf(all, modelSpec), models: all } } };

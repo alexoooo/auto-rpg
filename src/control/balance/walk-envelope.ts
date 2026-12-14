@@ -11,9 +11,10 @@ type Way = (typeof WAYS)[number];
  */
 export interface WalkEnvelope {
   /**
-   * The fastest walk held each way, m/s: forward, to the right, back and to the left, the fastest
-   * speed at which every one of that way's trials held (`fastestEvery`; `envelopePace` reads between
-   * them). Where the asset measured no way by itself, each is its one fastest walk.
+   * The fastest walk held each way, m/s: forward, to the right, back and to the left, the pace the
+   * body went, no faster than asked, at the fastest speed at which every one of that way's trials
+   * held (`fastestEvery`; `envelopePace` reads between them), so that no reader asks or prices a
+   * pace it does not reach. Where the asset measured no way by itself, each is its one fastest walk.
    */
   readonly ways: { readonly [W in Way]: Quantity<number> };
   /**
@@ -25,14 +26,16 @@ export interface WalkEnvelope {
   readonly turns: readonly { readonly speed: Quantity<number>; readonly turn: Quantity<number> }[];
   /**
    * Each way's trials, where the asset measured each way by itself: at each speed of the gait
-   * battery, slowest first, how many of that way's walks held of how many it walked. `ways` reads
-   * them by the rule; a caller that would go faster than that reads what it risks (`envelopePace`'s
-   * share). Null where the asset did not keep them.
+   * battery, slowest first, how many of that way's walks held of how many it walked, and the pace
+   * the slowest of those that held went, no faster than asked (`went`). `ways` reads them by the
+   * rule; a caller that would go faster than that reads what it risks (`envelopePace`'s share).
+   * Null where the asset did not keep them.
    */
   readonly tried: {
     readonly speeds: readonly Quantity<number>[];
     readonly trials: Quantity<number>;
     readonly held: { readonly [W in Way]: readonly Quantity<number>[] };
+    readonly went: { readonly [W in Way]: readonly Quantity<number>[] };
   } | null;
 }
 
@@ -47,11 +50,14 @@ export function validWalkEnvelope(value: unknown): value is WalkEnvelope {
     && (i === 0 || row.speed.value > envelope.turns[i - 1]!.speed.value))) return false;
   const tried = envelope.tried;
   return tried === null || !!tried && Array.isArray(tried.speeds) && quantity(tried.trials, "1") && tried.trials.value > 0
-    && tried.speeds.every(speed => quantity(speed, "m/s")) && !!tried.held
+    && tried.speeds.every(speed => quantity(speed, "m/s")) && !!tried.held && !!tried.went
     && WAYS.every(way => {
       const counts = tried.held[way];
+      const paces = tried.went[way];
       return Array.isArray(counts) && counts.length === tried.speeds.length
-        && counts.every(count => quantity(count, "1") && count.value <= tried.trials.value);
+        && counts.every(count => quantity(count, "1") && count.value <= tried.trials.value)
+        && Array.isArray(paces) && paces.length === tried.speeds.length
+        && paces.every((pace, i) => quantity(pace, "m/s") && pace.value <= tried.speeds[i]!.value);
     });
 }
 
@@ -85,15 +91,15 @@ export function gaitPace(envelope: WalkEnvelope, forward: number, right: number,
 }
 
 /**
- * The fastest walk `way` that held at least `share` of its trials at its speed, or by the rule
- * (`WalkEnvelope.ways`) where that is faster, m/s.
+ * The fastest pace walks `way` went at a speed at which at least `share` of them held, or by the
+ * rule (`WalkEnvelope.ways`) where that is faster, m/s.
  */
 function risked({ ways, tried }: WalkEnvelope, way: Way, share: number): number {
   let fastest = ways[way].value;
   if (share >= 1 || !tried) return fastest;
   const counts = tried.held[way];
   const trials = tried.trials.value;
-  for (let i = 0; i < counts.length; i++) if (counts[i]!.value >= share * trials) fastest = Math.max(fastest, tried.speeds[i]!.value);
+  for (let i = 0; i < counts.length; i++) if (counts[i]!.value >= share * trials) fastest = Math.max(fastest, tried.went[way][i]!.value);
   return fastest;
 }
 
@@ -154,7 +160,16 @@ export function quickened(envelope: WalkEnvelope, quick: number): WalkEnvelope {
   const { ways, tried, turns } = envelope;
   return {
     ways: { forward: faster(ways.forward), right: faster(ways.right), back: faster(ways.back), left: faster(ways.left) },
-    tried: tried && { ...tried, speeds: tried.speeds.map(faster) },
+    tried: tried && {
+      ...tried,
+      speeds: tried.speeds.map(faster),
+      went: {
+        forward: tried.went.forward.map(faster),
+        right: tried.went.right.map(faster),
+        back: tried.went.back.map(faster),
+        left: tried.went.left.map(faster),
+      },
+    },
     turns: turns.map(({ speed, turn }) => ({ speed: faster(speed), turn: faster(turn) })),
   };
 }
