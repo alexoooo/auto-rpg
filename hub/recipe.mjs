@@ -6,6 +6,7 @@
 import { readNow } from "../src/app/hub/skill-task.ts";
 import { balanceOf } from "../src/skills/locomotion/shared/measured.ts";
 import { modelSpec } from "../src/core/bodies/models.ts";
+import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
 
 /**
@@ -62,14 +63,17 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * is asked of no variation that makes none (balance, `installOf`); a run `of` skills is asked
  * only of their variations: balance's measure what a Mind prices travel by, its walk's and its run's
  * envelopes and its stops, on the variation and the task's body, and a walk's its envelope and its
- * stops, walking it on the task's body's own balance (`balanceOf`), each keeping every trial it
+ * stops, walking it on the balance the task's bodies hold (`balanceOf`, its `with` among them), each keeping every trial it
  * played in its file (`--trials`), read afterwards without playing again.
  */
 /**
  * What a run of task `t` measures a walk on: a balance variation's task, the balance's own walk on
- * it; a walk's, that walk (`--legs`, its gait's name) on the balance its body holds (`balanceOf`).
+ * it; a walk's, that walk (`--legs`, its gait's name) on the balance its bodies hold (`balanceOf`): its
+ * body's own, or the one it holds beside its own (`with`), where the walk's envelope and stops are kept
+ * under that balance, as a body holding both reads them.
  */
-const walkedOn = (t) => t.skill === "walk" ? ["--legs", t.variation, "--balance", balanceOf(modelSpec(t.body))] : ["--balance", t.variation];
+const walkedOn = (t) => t.skill === "walk"
+  ? ["--legs", t.variation, "--balance", balanceOf({ skills: withVariations(modelSpec(t.body).skills ?? [], t.with) })] : ["--balance", t.variation];
 
 export const INSTALL = Object.freeze([
   { run: "fingerprint", after: [], prices: true, does: "What the game computes, a fight of every mind and a trial of every skill's drill: kept as the reference now, compared with it once installed.", keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },

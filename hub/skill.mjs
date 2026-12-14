@@ -21,7 +21,8 @@
  *   note }`, a `trade` fact, `Trade`): its gate, mirror and trial ask only that it lose no more,
  *   and its finish that it also fall and stub less and look like the motion. Whoever holds it may set
  *   variations its bodies have beside its own on its cell (`POST /tasks/<id>/with { by, with:
- *   ["walk/staggered"] }`, a `with` fact, `Accompanying`): balance read on another walk. Opened with a
+ *   ["walk/staggered"] }`, a `with` fact, `Accompanying`): balance read on another walk, or a walk on
+ *   another balance, its envelope and stops measured on it. Opened with a
  *   bar (`bar: { against, within, share }`, the owner's words for it its `note`: its fighters
  *   holding the skill beat that fighter of the record within so many seconds in so many of their
  *   bouts against it), the bar's opponent is on its panel, and its finish is met only where the
@@ -875,7 +876,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (step.rates) return rate(id, step, by, bouts);
     const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
     const [skill, named] = variation.split("/");
-    const args = step.args({ entrant: entrantOf(s.task), skill, variation: named, body, cell, file, kept });
+    const args = step.args({ entrant: entrantOf(s.task), skill, variation: named, body, cell, file, kept, with: s.task.with ?? [] });
     await asHub(id, async () => {
       mkdirSync(join(root, dir), { recursive: true });
       const code = codeKey(), seconds = clock(), ran = await script(id, args, hours), files = repo.written(), log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
