@@ -235,6 +235,10 @@ and steps landed outside 0.064 more. *Shown.*
 
 **Does not work, and why**
 
+- **Every step of a fast walk given a double support to launch its leg in** (a probe, never on
+  main): with 0.10 s of shift before each quicker step too, 12 of 128 trials down on `ahead`
+  where none were, 0.88 m/s for 1.2 asked and 1.13 for 1.6. The steps are too short for a
+  beat that long to carry the pace.
 - **A straight knee at the lift goes with a dragged foot and does not make it.** The swings that
   stay down begin on a knee of 23° against 39°; holding the foot down until the knee bent felled
   23 of 32 and bending it sooner read 2.28 stubs a trial (`02cc14b8a`, `2c28a5229`, reverted). The
