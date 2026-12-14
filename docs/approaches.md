@@ -191,7 +191,8 @@ The man's `balance/feet`: four settings the old balance does not hold (`least`, 
 `ahead`, `src/skills/locomotion/balance/index.ts`), developed beside it and read by one reader in
 drills and bouts (`src/evaluation/feet.ts`) on the man's run cell, his `balance` cell (a walk asked
 60° to one side then the other each half second, 128 trials) and his `paces` cell (a start from a
-stand, a walk held, a stop, in four directions at four paces, 128 trials).
+stand, a walk held, a stop, in four directions at four paces, 128 trials; its 1 m/s is a walk
+asked 0.954, where the man's walk hands over to his run).
 
 **Works**
 
