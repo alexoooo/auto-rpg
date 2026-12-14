@@ -210,8 +210,10 @@ export const createTableCells = perContext((context: GameContext) => {
       readings: () => [{ drill: "travel", protocol: "ahead", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
       // As many trials as the paces', a pace's 32 telling the pace it holds.
       lookTrials: 128,
-      // The vault and the push are read at speed: a stride of a calm walk at 1.2 and at 1.6 m/s, held 6 s in.
-      lookStrips: { of: { gusts: [false], pace: [1.2, 1.6] }, stride: { after: 7, frames: 8 } },
+      // A stride of a calm walk at its slowest pace and its fastest held, 0.5 and 1.6 m/s, held 6 s in: each walk the
+      // cell holds, its beat steps at 0.5 and its quick ones at speed. At 1.2 and 1.6 alone a launch of push's beat
+      // steps was looked at and its four strips held none of them.
+      lookStrips: { of: { gusts: [false], pace: [0.5, 1.6] }, stride: { after: 7, frames: 8 } },
       value: `${MOVE}: Warrior, the Travel drill's walks ahead: from a stand, faced to his heading, the balance's own walk `
         + "asked straight ahead at 0.5, 1.2, 1.6 or 2 m/s, held 14 s, then a stop, held to the eased bar (nine tenths "
         + "of the pace, still within 3 s of the stop); calm and gusts, seeds 1 to 16, each its own heading",
