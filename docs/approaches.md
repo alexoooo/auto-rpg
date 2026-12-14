@@ -232,6 +232,15 @@ asked 0.954, where the man's walk hands over to his run).
   asked, a fight's walk, nothing moves on the drill. In 1,200 bouts against the Warrior on feet,
 beside feet against itself, the score, falls and stubs are level, catches 0.85 a bout fewer
 and steps landed outside 0.064 more. *Shown.*
+- **The swinging leg launched in the double support, the trailing foot turned up about its front
+  edge, and its swing braking over all that is left of it** (`launch`, `46d3a1595`; push alone
+  holds it). A leg thrown from rest after lift pushes the centre on 190 to 370 N and then brakes
+  it; launched, the ground's force through the swing is brake then push, a person's. On `ahead`
+  none of 128 down, own stubs 3.2 to 0.41 a trial, the twist 12° less, the ankle's share of the
+  work at 0.5 m/s 0.08 to 0.21. It needs a foot on one end of its sole to keep the ground it
+  stood on (`e8261bb73`), or the swing lands late on a floor read 1 cm high. It costs the start
+  0.31 s. A quicker step has no double support and is not launched. *Shown on the drill; its
+  bouts and look not read.*
 
 **Does not work, and why**
 
