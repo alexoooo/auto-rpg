@@ -30,13 +30,16 @@ interface BalanceConfig extends Varied {
  * own (`ahead`). A step its leg does not reach by its time lands sooner (`sooner`). `push` is the
  * empty-handed man's, where his bearing leg vaults and pushes off,
  * developed beside `feet` so the two are read on the same drills: `feet`'s settings, and each one
- * it holds that `feet` does not.
+ * it holds that `feet` does not. A walk's step at the edge of its leg's reach on the walk's beat is
+ * taken on a quicker one in place of a catch (`quicker`): on the ahead cell he fell in none of 128
+ * trials where flat fell in 11, held 1.47 m/s at 1.6 asked where he held 1.04, and stubbed his own
+ * foot 2.7 times a trial where he stubbed it 4.4.
  */
 const FEET = { least: 0.225, follow: 0.75, ahead: true, sooner: true } as const;
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   balance: {},
   feet: FEET,
-  push: FEET,
+  push: { ...FEET, quicker: true },
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
@@ -55,7 +58,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner"],
+  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -70,7 +73,11 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.ahead !== undefined && typeof config.tuning.ahead !== "boolean"
       ? ["balance's ahead is whether a walk's pace speeds up along its facing at its stride's own acceleration, true or false"]
     : config.tuning.sooner !== undefined && typeof config.tuning.sooner !== "boolean"
-      ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"] : [],
+      ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"]
+    : config.tuning.quicker !== undefined && typeof config.tuning.quicker !== "boolean"
+      ? ["balance's quicker is whether a walk's step past reach on its beat is taken on a quicker one, true or false"]
+    : config.tuning.quicker && config.tuning.least === undefined
+      ? ["balance's quicker takes a step down to its least swing time, so it needs least"] : [],
   make: (config) => (built, tuning, assist) => balanceControl(
     built,
     {

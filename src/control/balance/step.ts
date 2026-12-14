@@ -82,6 +82,8 @@ interface WalkAsk {
   readonly bend: number | null;
   readonly last: Side | null;
   readonly under: Underway | null;
+  /** The share of the leg's reach the step's landing is within (`reachableStep`); none, the whole of it. */
+  readonly reserve?: number;
   /**
    * The walk asked of a stand, world (x, z), m/s, or with none asked the pace it goes at: what a
    * first step starts by, its foot (`startingSide`) and whether it falls (`fallsToStart`), the pace
@@ -718,7 +720,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  * lands leaning from `hipPlan`, the height the plan holds them at (`landingLeanOf`).
  */
 function walkStep(ask: WalkAsk): Planned<WalkSwing> {
-  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start } = ask;
+  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start, reserve = 1 } = ask;
   const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : startingSide(feet, start, heading);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
@@ -781,7 +783,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
     tuning,
     hip,
     bend,
-    reserve: 1,
+    reserve,
     bends: true,
   });
   [tx, tz] = clearOfBearer(bearer, foot, b.x + wx, b.z + wz, tuning.clearance);
@@ -831,7 +833,7 @@ const PREVIEW_STEPS = 8;
  * lands short of catching it, and the steps after cannot. `hip` and `hipPlan` are as `walkStep`'s.
  */
 function transferStep(
-  { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk,
+  { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, reserve = 1 }: WalkAsk,
 ): Planned<TransferSwing> {
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!;
@@ -913,7 +915,7 @@ function transferStep(
     tuning,
     hip,
     bend,
-    reserve: 1,
+    reserve,
     bends: true,
   });
   [tx, tz] = clearOfBearer(bearer, foot, b.x + wx, b.z + wz, tuning.clearance);
@@ -933,6 +935,28 @@ function transferStep(
     },
     within,
   };
+}
+
+/**
+ * **A walk's step on a quicker beat** (`BalanceTuning.quicker`), where none on its own has a landing
+ * its leg reaches (`reachablePace`): `ask`'s step with no double support before it and its swing at
+ * the hip's whole strength, over the step tuning's time or, failing that, the longest down to
+ * `least` s that lands within reach (by bisection, to `LANDS_SOONER`): a quicker step lands nearer
+ * where the capture point will be, as a catch's does, and the walk goes on from it. Null where none
+ * does: a recovery's catches the body.
+ */
+function quickerStep(ask: WalkAsk, least: number): Planned<WalkSwing> | null {
+  const at = (seconds: number): Planned<WalkSwing> => walkStep({ ...ask, tuning: { ...ask.tuning, transfer: 0, effort: 1, seconds } });
+  const own = at(ask.tuning.seconds);
+  if (own.within) return own;
+  if (least >= ask.tuning.seconds || !at(least).within) return null;
+  let low = least;
+  let high = ask.tuning.seconds;
+  while (high - low > LANDS_SOONER) {
+    const mid = (low + high) / 2;
+    if (at(mid).within) low = mid; else high = mid;
+  }
+  return at(low);
 }
 
 /**
@@ -1165,7 +1189,16 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       }
       step.striding = reach ? [reach[0], reach[1]] : [pace[0], pace[1]];
       reading.reached = reach !== null;
-      const caught = reach || !unheld(s, hold, recovery.margin + assistMargin)
+      // A step whose landing on the walk's beat is past the steady walk's share of the leg's reach
+      // (`StepTuning.reserve`) is at its edge: cut under way, it lands short and the body runs on.
+      const onBeat = (r: number): boolean => {
+        const at: WalkAsk = { ...asked, walk: step.striding!, hipPlan, last: step.stride, under: null, reserve: r };
+        return (stepTuning.transfer && step.stride ? transferStep(at) : walkStep(at)).within;
+      };
+      const edge = s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
+      const quick = (reach && !edge) || !s.tuning.quicker || !step.stride ? null
+        : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
+      const caught = reach || quick || !unheld(s, hold, recovery.margin + assistMargin)
         ? null
         : recoveryStep(s, { recovery, holding: hold, under: null });
       if (caught) {
@@ -1175,7 +1208,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
         reading.recoveries += 1;
       } else {
         const ask: WalkAsk = { ...asked, walk: step.striding, hipPlan, last: step.stride, under: null };
-        planned = { whose: "walk", swing: (stepTuning.transfer && step.stride ? transferStep(ask) : walkStep(ask)).step };
+        planned = { whose: "walk", swing: quick?.step ?? (stepTuning.transfer && step.stride ? transferStep(ask) : walkStep(ask)).step };
         reading.strides += 1;
       }
     } else if (!halted && step.stride && across(feet, heading) < rest) {

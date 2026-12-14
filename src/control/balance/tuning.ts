@@ -52,6 +52,15 @@ export interface BalanceTuning {
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
    */
   readonly sooner?: boolean;
+  /**
+   * Whether a walk's step that no pace has within its leg's reach on the walk's beat, or that is
+   * past the steady walk's share of it (`StepTuning.reserve`), is taken on a quicker one before a
+   * recovery's catches the body (`quickerStep`): its double support dropped and its swing at the
+   * hip's whole strength, down to `least`; none, a recovery's step catches it. A catch, a step to a
+   * stand, braked a walk at 1.2 m/s asked back to 0.8 every fourth step, and it held 1.04 at every
+   * pace asked past that.
+   */
+  readonly quicker?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -257,6 +266,7 @@ export interface ResolvedBalance {
   readonly follow: number;
   readonly ahead: boolean;
   readonly sooner: boolean;
+  readonly quicker: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -269,6 +279,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
+    quicker: tuning.quicker ?? false,
   };
 }
 
