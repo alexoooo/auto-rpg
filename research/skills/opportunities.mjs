@@ -122,7 +122,8 @@ async function worker() {
       globalThis.__attempt = {
         read(view, action, effector, ask) {
           if (view.senses.side !== side || action + " " + effector !== name || live) return ask();
-          if (!original) this.sweep = (samples, hit) => { forecast = { samples, hit }; };
+          // Later sweeps may be prospective walks. Only the first describes this start.
+          if (!original) this.sweep = (samples, hit) => { forecast ??= { samples, hit }; };
           const before = performance.now();
           const ready = ask();
           decisionMs ??= performance.now() - before;
