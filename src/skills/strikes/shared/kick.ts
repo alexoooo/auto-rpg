@@ -18,6 +18,7 @@ import type { LegsGoal } from "../../framework/skill.ts";
 import { windowMiss } from "../../intent/action-window.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
+import { legSwing } from "./leg-swing.ts";
 
 /**
  * **A kick's stages' settings** (`FRONT_KICK_PATH`). Control data, not anatomy; seconds, metres,
@@ -166,7 +167,7 @@ interface Footing {
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
  * deadline ends it `stalled`; the body down ends it `interrupted`.
  *
- * With `down` it is a kick driven down, the low kick: it strikes only a target no higher than its
+ * The swing carries a fixed stroke through any exposed surface. The downward drive strikes only a target no higher than its
  * kicking hip. A target above the hip is not its to strike (`Readiness`' `beyond`), and is left to
  * a kick that drives level.
  */
@@ -175,7 +176,7 @@ export function frontKickExecutor(
   actions: readonly string[],
   path: FrontKickTuning,
   resolve: TargetResolver,
-  down = false,
+  drive: "front" | "down" | "swing" = "front",
 ): Executor {
   if (!validFrontKickTuning(path)) throw new Error("invalid front kick executor settings");
   const tuning: StageTuning = path;
@@ -194,6 +195,10 @@ export function frontKickExecutor(
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
+  const swings = drive === "swing" ? {
+    left: legSwing({ spec: body.built.spec, side: "left", path, reach: reaches.left }),
+    right: legSwing({ spec: body.built.spec, side: "right", path, reach: reaches.right }),
+  } : null;
   /** How far apart the soles' middles stand side to side as the body was built, m: the body's own balance. */
   const ownWidth = Math.abs(
     segmentOf(body.built.spec, "foot.left")!.points!.sole!.value[0] - segmentOf(body.built.spec, "foot.right")!.points!.sole!.value[0],
@@ -296,13 +301,16 @@ export function frontKickExecutor(
     const leg = legs[foot];
     const hipFlexion = `hip.${foot} flexion`;
     const lumbar = "lumbar flexion";
-    if (next !== "retract") {
+    if (!swings && next !== "retract") {
       // The hip's flexion that points the leg, hip to sole, at the target: in the body frame's sagittal plane, less the leg's own at rest.
       intoFrameToRef(view.root, live.aim, target);
       live.aimHip = Math.min(Math.max(atan2(target.z - leg.hip[2], leg.hip[1] - target.y) - rests[foot], 0), hipsMost[foot]);
     }
     const goals: Record<string, number> = {};
-    if (next === "extend") {
+    if (swings) {
+      const swing = swings[foot][next];
+      for (const f of leg.free) goals[f.name] = swing[f.name] ?? 0;
+    } else if (next === "extend") {
       solveThrough(view, foot, live.aim, path.through);
       for (const f of leg.free) goals[f.name] = leg.angles[f.joint]![f.k]!;
     } else {
@@ -395,6 +403,10 @@ export function frontKickExecutor(
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
+      if (swings) {
+        const bearing = view.legs.ends[nameOf(otherSide(side))]!.middle;
+        return swings[side].readiness({ view, target, around, approach: at, bearing });
+      }
       const sole = view.legs.ends[nameOf(side)]!.middle.y;
       // The leg's reach, or, where at the target's height it reaches less far along the ground
       // (from the hip) than the window's far edge, what puts that edge there: the window's shares
@@ -405,7 +417,7 @@ export function frontKickExecutor(
       const level = reach * reach - rise * rise;
       if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
       // A kick driven down does not strike a target above its kicking hip.
-      if (down && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
+      if (drive === "down" && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
       const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
       const window = {
         at,

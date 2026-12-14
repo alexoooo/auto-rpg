@@ -1,0 +1,32 @@
+{
+  "man": {
+    "made": "Authored low swing. Fold the knee behind the hip, swing forward to a straight leg and fold back under the body.",
+    "settings": {
+      "transferLimit": 1,
+      "setLimit": 2,
+      "recenterLimit": 2,
+      "transferSeconds": 0.18,
+      "transferSlow": 0.32,
+      "capture": 0.5,
+      "lean": 0,
+      "ahead": 0.02,
+      "hold": 0.025,
+      "lower": 0,
+      "follow": 0.03,
+      "alongNear": 0.28,
+      "alongFar": 0.58,
+      "across": 0.17,
+      "facing": 0.45,
+      "admitSpeed": 0.6,
+      "chamberSeconds": 0.21,
+      "chamberLift": 0.32,
+      "chamberKnee": 1.35,
+      "extendSeconds": 0.14,
+      "through": 0.12,
+      "retractSeconds": 0.14,
+      "retractLift": 0.32,
+      "counter": 0.08,
+      "pathSeconds": 0.02
+    }
+  }
+}
