@@ -145,27 +145,28 @@ const STRIDE_EVERY = 0.02;
 
 /**
  * **A strip of one stride of `trial`** (`Strips.stride`): played with `value`, from the first
- * landing of the actor's left foot past `after` s to that foot's next, `frames` frames spread over
+ * landing of a foot past `after` s to that foot's next, `frames` frames spread over
  * it, the first and the last its landings, each drawn about where the body is then, across the
  * facing it had as the stride began: side on, the stance a looker reads of the steps the feet reader
- * reads. None where the trial ends or falls first.
+ * reads. A landing is the end of the legs' swing of that foot (`LegsState.phase` and `own`): its
+ * sole's contact flickers as it rolls, and read off it a stride was a twentieth of a second. None
+ * where the trial ends or falls first.
  */
 async function strideStrip(trial, value, hz, { after, frames: count }) {
   const frames = [];
-  let shapes = null, foot = null, was = null, began = null, done = false, heading = null, nextAt = 0;
+  let shapes = null, foot = null, swinging = null, began = null, done = false, heading = null, nextAt = 0;
   await playTrial(trial, value, { hz,
     watch: (built) => {
       if (done) return;
       const me = castOf(built)[0], time = built.world.time, view = me.body.commanded.view;
       shapes ??= castOf(built).map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
-      if (time < after || view.down) { was = null; return; }
-      const ends = view.balance.ends;
-      foot ??= Object.keys(ends).find((name) => name.endsWith("left")) ?? Object.keys(ends)[0];
-      const touching = ends[foot].touching, landed = was === false && touching;
-      was = touching;
-      if (began === null && !landed) return;
-      if (began === null) { began = time; heading = facing(me); }
-      else if (landed) done = true;
+      if (time < after || view.down) { swinging = null; return; }
+      const now = view.balance.phase === "swing" ? view.balance.own?.foot ?? null : null;
+      const landed = swinging !== null && swinging !== now ? swinging : null;
+      swinging = now;
+      if (began === null && landed === null) return;
+      if (began === null) { began = time; foot = landed; heading = facing(me); }
+      else if (landed === foot) done = true;
       if (time >= nextAt || done || time === began) {
         const c = view.balance.centre;
         frames.push({ time: +time.toFixed(3), stage: `${trial.drill}:travelling`,
