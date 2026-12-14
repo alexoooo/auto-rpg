@@ -304,6 +304,11 @@ asked 0.954, where the man's walk hands over to his run).
   where it was 0.49 to 1.60; twice the catches, one every second step; at 1.6 and 1.7 asked
   falls 0.22 and 0.32 a trial against 0.06 and 0.13, the feet crossed +1.47 ± 0.16 a trial, the
   pelvis' twist +25 ± 3°. The swerve does not move. *Shown on the drill.*
+- **The pelvis aimed at a forward lean leans that much further.** Walking at 1.2 m/s asked he
+  leans 7 to 9° aimed upright, about 11° aimed at 4° and 14 to 18° aimed at 8°: the root's aim
+  settles a fixed angle past its target against a steady torque, so its ask, the bearing ankle's
+  mid-swing drop and the forecast's gap are as they were, and the cell reads worse. *Shown on
+  the drill.*
 - **The step piece's forecast is moved back while the foot is in the air, and the carry meets
   the moved one.** The capture point at a landing against the forecast at the lift follows how
   far the forecast moved under way (slope 0.98 ± 0.02, r² 0.99); reach draws no landing in, the
