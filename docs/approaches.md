@@ -240,8 +240,10 @@ and steps landed outside 0.064 more. *Shown.*
   work at 0.5 m/s 0.08 to 0.21. It needs a foot on one end of its sole to keep the ground it
   stood on (`e8261bb73`), or the swing lands late on a floor read 1 cm high. It costs the start
   0.31 s on the drill and nothing in a fight. A quicker step has no double support and is not
-  launched. In 1,200 bouts against the Warrior on feet the score is 0.590 for 0.506 before it
-  (+0.085 ± 0.021), with 0.07 more falls and 0.2 more own stubs a bout. *Shown.*
+  launched, nor is a step that does not leave by its trailing foot's toes (`0eed36c17`). In
+  1,200 bouts against the Warrior on feet the score is 0.601 for 0.506 before it (+0.095 ±
+  0.021), own stubs as before it and level with feet's, falls 0.09 a bout more than feet's,
+  0.04 of it there before the launch. *Shown.*
 
 **Does not work, and why**
 
