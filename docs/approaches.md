@@ -229,7 +229,9 @@ asked 0.954, where the man's walk hands over to his run).
   were, 1.47 m/s held at 1.6 asked where 1.04 was, no catch in a held walk; with the measured
   gap the pace off at 1.2 asked 0.129 to 0.070 and the forecast within 0.7 cm at a landing. It
   costs the stance knee 4°, the rise 0.5 cm and, at 0.5 m/s asked, 0.03 m/s of pace. Under 1 m/s
-  asked, a fight's walk, nothing moves. *Shown on the drill; its bouts not read.*
+  asked, a fight's walk, nothing moves on the drill. In 1,200 bouts against the Warrior on feet,
+beside feet against itself, the score, falls and stubs are level, catches 0.85 a bout fewer
+and steps landed outside 0.064 more. *Shown.*
 
 **Does not work, and why**
 
