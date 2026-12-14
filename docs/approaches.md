@@ -247,6 +247,11 @@ and steps landed outside 0.064 more. *Shown.*
 
 **Does not work, and why**
 
+- **The walk's height reckoned on a shorter step, for the crouch** (probes, never on main):
+  pricing a step 0 to 0.08 s short takes 3° off the stance knee at 1.2 m/s and nothing at 0.5
+  or 1.6, with stubs and falls from 0.06 s. The slow walk's crouch is the height it is asked
+  from (`BALANCE_LOWER`, 3 cm, a knee of 31° standing) and the brisk walk's the 0.1 m floor
+  its steps need; the walk's `upright` (`10d125de3`) asks 0.7 cm.
 - **Every step with a double support launched, whichever way it goes** (`46d3a1595`, mended
   `0eed36c17`): a step back or across swung on the launched profile from a foot not turned, and
   paid its longer shift. On `paces` 15 of 128 down for 2, 0.375 falls a trial walking back for
