@@ -60,8 +60,21 @@ export type Reading = {
 } & ({ readonly judge: "strike"; readonly hit: HitFigure } | { readonly judge: Exclude<Judge, "strike"> });
 
 /**
+ * **Which of a look's trials its strips show, and when** (`look.mjs`): those whose condition holds,
+ * for each field named, one of its values (`of`); and, with a `stride`, one whole stride of the
+ * actor's, from the first landing of a foot past `after` s to that foot's next, its `frames` spread
+ * over it, side on: what a looker reads a walk's stance by, of the steps the feet reader reads.
+ */
+export type Strips = {
+  readonly of: Readonly<Record<string, readonly (string | number | boolean)[]>>;
+  readonly stride?: { readonly after: number; readonly frames: number };
+};
+
+/**
  * **A cell**: its body, loadout and skill, what its value is in words (`value`), its readings, and
- * how many of their trials a look at its skill plays, spread over them (`lookTrials`; 32 where none).
+ * how many of their trials a look at its skill plays, spread over them (`lookTrials`; 32 where none),
+ * and which of them its strips show and when (`lookStrips`; none, the first of each way a trial came
+ * out, then spread over the rest, each as its skill acts).
  */
 export type Cell = {
   readonly body: BodyModel;
@@ -70,6 +83,7 @@ export type Cell = {
   readonly value: string;
   readonly readings: readonly Reading[];
   readonly lookTrials?: number;
+  readonly lookStrips?: Strips;
 };
 
 /** Whether a hand of `loadout` holds `held`. */
@@ -89,6 +103,7 @@ type Skill = {
   readonly has: (body: BodyModel, loadout: Loadout) => boolean;
   readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[];
   readonly lookTrials?: number;
+  readonly lookStrips?: Strips;
 };
 
 /** The bodies with a run to read: the Warrior's Travel drill and the Rogue's Locomotion runs. */
@@ -195,6 +210,8 @@ export const createTableCells = perContext((context: GameContext) => {
       readings: () => [{ drill: "travel", protocol: "ahead", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
       // As many trials as the paces', a pace's 32 telling the pace it holds.
       lookTrials: 128,
+      // The vault and the push are read at speed: a stride of a calm walk at 1.2 and at 1.6 m/s, held 6 s in.
+      lookStrips: { of: { gusts: [false], pace: [1.2, 1.6] }, stride: { after: 7, frames: 8 } },
       value: `${MOVE}: Warrior, the Travel drill's walks ahead: from a stand, faced to his heading, the balance's own walk `
         + "asked straight ahead at 0.5, 1.2, 1.6 or 2 m/s, held 14 s, then a stop, held to the eased bar (nine tenths "
         + "of the pace, still within 3 s of the stop); calm and gusts, seeds 1 to 16, each its own heading",
@@ -269,6 +286,7 @@ export const createTableCells = perContext((context: GameContext) => {
         value: skill.value,
         readings: skill.readings(body, loadout),
         ...(skill.lookTrials === undefined ? {} : { lookTrials: skill.lookTrials }),
+        ...(skill.lookStrips === undefined ? {} : { lookStrips: skill.lookStrips }),
       })));
   });
 

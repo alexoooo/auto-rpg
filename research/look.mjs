@@ -4,7 +4,9 @@
  * training twin; `--cell` names the table's skill where it is not the skill's own, `punch` for
  * `straight-punch`; `--trials`, how many of them, spread over them, else its cell's `lookTrials`,
  * else 32), how many landed (or reached what the drill asks), went down, and ended where the skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
- * strip of frames of a few of them, the first of each way a trial came out among them, drawn from
+ * strip of frames of a few of them, the first of each way a trial came out among them (or those its
+ * cell names, `Cell.lookStrips`, in turn by the values it names, and where it names a stride, one
+ * stride of each, `strideStrip`), drawn from
  * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
  * skill never acts, drawn whole, its approach. Such trials are counted by the first term of their
@@ -138,6 +140,57 @@ async function strip(trial, value, names, hz, whole) {
   return [...keys, ...spaced].sort((a, b) => a.time - b.time).slice(0, PANELS);
 }
 
+/** How often a stride's frames are drawn, s, before the strip's are spread over them (`strideStrip`). */
+const STRIDE_EVERY = 0.02;
+
+/**
+ * **A strip of one stride of `trial`** (`Strips.stride`): played with `value`, from the first
+ * landing of the actor's left foot past `after` s to that foot's next, `frames` frames spread over
+ * it, the first and the last its landings, each drawn about where the body is then, across the
+ * facing it had as the stride began: side on, the stance a looker reads of the steps the feet reader
+ * reads. None where the trial ends or falls first.
+ */
+async function strideStrip(trial, value, hz, { after, frames: count }) {
+  const frames = [];
+  let shapes = null, foot = null, was = null, began = null, done = false, heading = null, nextAt = 0;
+  await playTrial(trial, value, { hz,
+    watch: (built) => {
+      if (done) return;
+      const me = castOf(built)[0], time = built.world.time, view = me.body.commanded.view;
+      shapes ??= castOf(built).map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
+      if (time < after || view.down) { was = null; return; }
+      const ends = view.balance.ends;
+      foot ??= Object.keys(ends).find((name) => name.endsWith("left")) ?? Object.keys(ends)[0];
+      const touching = ends[foot].touching, landed = was === false && touching;
+      was = touching;
+      if (began === null && !landed) return;
+      if (began === null) { began = time; heading = facing(me); }
+      else if (landed) done = true;
+      if (time >= nextAt || done || time === began) {
+        const c = view.balance.centre;
+        frames.push({ time: +time.toFixed(3), stage: `${trial.drill}:travelling`,
+          drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading }) });
+        nextAt = time + STRIDE_EVERY;
+      }
+    },
+  });
+  if (!done || frames.length < 2) return [];
+  return Array.from({ length: Math.min(count, frames.length) }, (_, k, all = Math.min(count, frames.length)) =>
+    frames[Math.round(k * (frames.length - 1) / Math.max(all - 1, 1))]);
+}
+
+/**
+ * `from` taken in turn from each group `key` puts them in, in their order: the strips of each
+ * value a cell names (`Strips.of`), not of whichever its trials' order puts first.
+ */
+function inTurn(from, key) {
+  const groups = [...Map.groupBy(from, (one) => JSON.stringify(key(one))).values()];
+  return Array.from({ length: Math.max(...groups.map((group) => group.length)) }, (_, k) => groups.flatMap((group) => k < group.length ? [group[k]] : [])).flat();
+}
+
+/** Whether `condition` holds one of the values `of` names for each field it names (`Strips.of`). */
+const stripOf = (of, condition) => Object.entries(of).every(([field, values]) => values.includes(condition?.[field]));
+
 async function main() {
   const args = process.argv.slice(2), flag = (name, fallback) => { const at = args.indexOf(`--${name}`); return at < 0 ? fallback : args[at + 1]; };
   const [body, variation] = args.filter((a, k) => !a.startsWith("--") && !args[k - 1]?.startsWith("--"));
@@ -172,14 +225,18 @@ async function main() {
   // Its counts and strips are of the trials its cell values (`JUDGES`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
   // Its strips: the first trial of each way a trial came out, so each failure is seen, then spread over the rest; a trial its skill never acted in (a target never in its window) is drawn whole, its approach.
-  const firsts = [...new Map(shownOf.map((at) => [played[at].outcome, at]).reverse()).values()];
-  const strips = withActor ? 0 : Math.min(shownOf.length, Math.max(firsts.length, Number(flag("strips", 4)))), shown = [];
-  const order = [...new Set([...firsts, ...spread(shownOf, strips), ...shownOf])];
+  // Where its cell names which trials its strips show (`Strips`), those, spread over them, else the first of each way a trial came out.
+  const named = cell.lookStrips ? shownOf.filter((at) => stripOf(cell.lookStrips.of, trials[at].condition)) : null;
+  const firsts = named ? [] : [...new Map(shownOf.map((at) => [played[at].outcome, at]).reverse()).values()];
+  const strips = withActor ? 0 : Math.min((named ?? shownOf).length, Math.max(firsts.length, Number(flag("strips", 4)))), shown = [];
+  const order = named ? inTurn(named, (at) => Object.keys(cell.lookStrips.of).map((field) => trials[at].condition?.[field]))
+    : [...new Set([...firsts, ...spread(shownOf, strips), ...shownOf])];
   for (const at of order) {
     if (shown.length === strips) break;
     const drawn = whole || played[at].outcome === "outside", value = valueOf(trials[at], variationsOn, tuning, alone);
     // A skill that is no action of its own (balance, under every walk) never acts in a trial: drawn whole, as a gait is.
-    const frames = await strip(trials[at], value, names, hz, drawn).then((some) => some.length || drawn ? some : strip(trials[at], value, names, hz, true));
+    const frames = cell.lookStrips?.stride ? await strideStrip(trials[at], value, hz, cell.lookStrips.stride)
+      : await strip(trials[at], value, names, hz, drawn).then((some) => some.length || drawn ? some : strip(trials[at], value, names, hz, true));
     if (frames.length === 0) continue;
     const name = `strip-${shown.length}.png`;
     writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));
