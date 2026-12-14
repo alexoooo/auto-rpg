@@ -7,7 +7,7 @@ import { landingHeading } from "../support.ts";
 import { strideWithin, type BalanceTuning } from "./tuning.ts";
 import { makeBalance, ownOf, type Balance } from "./state.ts";
 import { sense } from "./sense.ts";
-import { bearerOf, facingOf, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
+import { bearerOf, facingOf, landStep, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
 import { swingFoot } from "./swing.ts";
 import { aimLimb, carryAims, carryPlan, holdPose, leverOf } from "./carry.ts";
 
@@ -139,6 +139,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       state.pace[1] = 0;
       step.underway = { phase: "stand", whose: null, swing: null };
       step.facing = null;
+      step.landed.quick = 0;
+      step.landed.beat = 0;
       publish(s);
       for (const foot of s.feet) foot.memory.rolled = null;
     },
@@ -188,5 +190,6 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   if (swinging.phase !== "swing") return;
   if (swingFoot(s, swinging, s.state.step, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };
+    landStep(s, swinging);
   }
 }

@@ -61,6 +61,15 @@ export interface BalanceTuning {
    * pace asked past that.
    */
   readonly quicker?: boolean;
+  /**
+   * Over how many of a walk's landings the plan of a step under way takes where its capture point
+   * landed past the plan's, along the walk, a running mean (`StepState.landed`); none, the plan is
+   * the forecast's. The forecast of a quick step's landing fell 2.5 cm short of where the capture
+   * point landed, at 1.2 m/s asked, and the walk ran on to 1.27; taken over 3 landings, it landed
+   * within 1 cm and the walk held 1.21. Taken across the walk too, it wound to its bound inward and
+   * the feet crossed.
+   */
+  readonly landings?: number;
 }
 
 /** The settings of a walk's steps. */
@@ -267,6 +276,7 @@ export interface ResolvedBalance {
   readonly ahead: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
+  readonly landings: number;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -280,6 +290,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
+    landings: tuning.landings ?? 0,
   };
 }
 

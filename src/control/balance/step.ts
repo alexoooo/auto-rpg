@@ -1208,6 +1208,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
         reading.recoveries += 1;
       } else {
         const ask: WalkAsk = { ...asked, walk: step.striding, hipPlan, last: step.stride, under: null };
+        step.quick = quick !== null;
         planned = { whose: "walk", swing: quick?.step ?? (stepTuning.transfer && step.stride ? transferStep(ask) : walkStep(ask)).step };
         reading.strides += 1;
       }
@@ -1230,14 +1231,19 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
     // A walk's step under way lands where the body's capture point, measured, says it must: the
     // body lags its plan, and a landing fixed at lift carries the lag into the next step.
     const own = underway.swing;
+    // (`step.striding` is the pace the step was planned at.)
+    const striding = step.striding;
+    // The plan's capture point as the foot lands moved by where its last landings landed past it (`StepState.landed`).
+    const along = step.quick ? step.landed.quick : step.landed.beat;
+    const speed = hypot(striding[0], striding[1]);
+    const ux = speed > 0 ? striding[0] / speed : 0;
+    const uz = speed > 0 ? striding[1] / speed : 0;
     const under: Underway = {
       foot: own.foot,
       pivot: reading.place,
       remaining: own.seconds - underway.time,
-      shift: step.shift.capture,
+      shift: [step.shift.capture[0] - along * ux, step.shift.capture[1] - along * uz],
     };
-    // (`step.striding` is the pace the step was planned at.)
-    const striding = step.striding;
     const aimAt = (remaining: number): Planned<WalkSwing | TransferSwing> => {
       const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
       return own.transfer !== undefined && own.transfer ? transferStep(ask) : walkStep(ask);
@@ -1284,6 +1290,35 @@ export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): St
   const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
   paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
   return chooseStep(s, goal);
+}
+
+/** The most a walk's landings move the plan of a step under way, m (`StepState.landed`). */
+const LANDED_MOST = 0.05;
+
+/**
+ * **A step has landed**: how far a walk's capture point landed past where its plan had it
+ * (`SwingGoal.capture`), along the walk, joins the running mean of its beat's over
+ * `BalanceTuning.landings` landings, at most `LANDED_MOST` either way (`StepState.landed`); a step
+ * not a walk's (a settle's, a catch's) or one with no walk lets both go.
+ */
+export function landStep(s: StepPiece, landed: StepUnderway): void {
+  const { step, reading } = s.state;
+  const { swing } = landed;
+  if (landed.whose !== "walk" || !swing || swing.capture === undefined || !step.striding) {
+    step.landed.quick = 0;
+    step.landed.beat = 0;
+    return;
+  }
+  const n = s.tuning.landings;
+  const speed = hypot(step.striding[0], step.striding[1]);
+  if (!n || speed === 0) return;
+  const ux = step.striding[0] / speed;
+  const uz = step.striding[1] / speed;
+  const w = pendulumRate(gravityOf(s), reading.centre.y - otherFoot(s.feet, swing.foot).middle.y);
+  const dx = reading.centre.x + reading.velocity.x / w - swing.capture[0];
+  const dz = reading.centre.z + reading.velocity.z / w - swing.capture[1];
+  const mean = step.quick ? "quick" : "beat";
+  step.landed[mean] = Math.max(-LANDED_MOST, Math.min(LANDED_MOST, step.landed[mean] + (dx * ux + dz * uz) / n));
 }
 
 /** A posed goal's step (`PosedGoal`): none, and no walk. */

@@ -114,6 +114,15 @@ export interface StepState {
   drop: number;
   /** The swing leg's reaction on the plan, as the last command of a swing found it (`swingShiftToRef`). */
   readonly shift: SwingShift;
+  /**
+   * How far a walk's capture point has landed past where its step's plan had it as the foot
+   * landed, m, along the walk: a running mean over the last
+   * `BalanceTuning.landings` landings, for a step on a quicker beat (`quickerStep`) and on the
+   * walk's apart; zero from a stand or a catch. The plan of a step under way takes it.
+   */
+  readonly landed: { quick: number; beat: number };
+  /** Whether the step under way, or last, is a walk's on a quicker beat (`quickerStep`). */
+  quick: boolean;
 }
 
 /**
@@ -299,6 +308,8 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       lift: new Quaternion(),
       drop: 0,
       shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] },
+      landed: { quick: 0, beat: 0 },
+      quick: false,
     },
     pace,
     plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null },
