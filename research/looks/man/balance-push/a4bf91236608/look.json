@@ -10327,84 +10327,6 @@
  "strips": [
   {
    "strip": "strip-0.png",
-   "trial": "36f76cd0",
-   "rung": "ahead-twin",
-   "drill": "travel",
-   "condition": {
-    "model": "man",
-    "loadout": {
-     "left": "empty",
-     "right": "empty"
-    },
-    "gusts": false,
-    "seed": 17,
-    "heading": 0.19634954084936207,
-    "mode": "facing",
-    "way": 0,
-    "sense": 1,
-    "pace": 1.6,
-    "bar": {
-     "share": 0.9,
-     "stop": 3,
-     "face": "upperTrunk"
-    },
-    "gait": "square"
-   },
-   "outcome": "unentered",
-   "down": false,
-   "frames": [
-    {
-     "time": 0.008,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 0.108,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 0.208,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 0.308,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 1.008,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.775,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.875,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.975,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.275,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.375,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.475,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 15.008,
-     "stage": "ahead:told to stand"
-    }
-   ]
-  },
-  {
-   "strip": "strip-1.png",
    "trial": "67d83343",
    "rung": "ahead-twin",
    "drill": "travel",
@@ -10432,58 +10354,38 @@
    "down": false,
    "frames": [
     {
-     "time": 0.008,
-     "stage": "ahead:told to stand"
+     "time": 7.3,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.108,
-     "stage": "ahead:told to stand"
+     "time": 7.325,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.208,
-     "stage": "ahead:told to stand"
+     "time": 7.35,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.308,
-     "stage": "ahead:told to stand"
+     "time": 7.375,
+     "stage": "travel:travelling"
     },
     {
-     "time": 1.008,
-     "stage": "ahead:travelling"
+     "time": 7.4,
+     "stage": "travel:travelling"
     },
     {
-     "time": 6.775,
-     "stage": "ahead:travelling"
+     "time": 7.425,
+     "stage": "travel:travelling"
     },
     {
-     "time": 6.875,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.975,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.275,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.375,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.475,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 15.008,
-     "stage": "ahead:told to stand"
+     "time": 7.433,
+     "stage": "travel:travelling"
     }
    ]
   },
   {
-   "strip": "strip-2.png",
-   "trial": "7da0b129",
+   "strip": "strip-1.png",
+   "trial": "36f76cd0",
    "rung": "ahead-twin",
    "drill": "travel",
    "condition": {
@@ -10498,7 +10400,7 @@
     "mode": "facing",
     "way": 0,
     "sense": 1,
-    "pace": 0.5,
+    "pace": 1.6,
     "bar": {
      "share": 0.9,
      "stop": 3,
@@ -10506,62 +10408,22 @@
     },
     "gait": "square"
    },
-   "outcome": "met",
+   "outcome": "unentered",
    "down": false,
    "frames": [
     {
-     "time": 0.008,
-     "stage": "ahead:told to stand"
+     "time": 7.133,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.108,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 0.208,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 0.308,
-     "stage": "ahead:told to stand"
-    },
-    {
-     "time": 1.008,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.775,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.875,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 6.975,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.275,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.375,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 13.475,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 15.008,
-     "stage": "ahead:told to stand"
+     "time": 7.15,
+     "stage": "travel:travelling"
     }
    ]
   },
   {
-   "strip": "strip-3.png",
-   "trial": "f417e2a4",
+   "strip": "strip-2.png",
+   "trial": "46f59ca5",
    "rung": "ahead-twin",
    "drill": "travel",
    "condition": {
@@ -10571,12 +10433,12 @@
      "right": "empty"
     },
     "gusts": false,
-    "seed": 25,
-    "heading": 3.3379421944391554,
+    "seed": 18,
+    "heading": 0.5890486225480862,
     "mode": "facing",
     "way": 0,
     "sense": 1,
-    "pace": 0.5,
+    "pace": 1.2,
     "bar": {
      "share": 0.9,
      "stop": 3,
@@ -10584,56 +10446,86 @@
     },
     "gait": "square"
    },
-   "outcome": "met",
+   "outcome": "short",
    "down": false,
    "frames": [
     {
-     "time": 0.008,
-     "stage": "ahead:told to stand"
+     "time": 7.267,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.108,
-     "stage": "ahead:told to stand"
+     "time": 7.292,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.208,
-     "stage": "ahead:told to stand"
+     "time": 7.317,
+     "stage": "travel:travelling"
     },
     {
-     "time": 0.308,
-     "stage": "ahead:told to stand"
+     "time": 7.333,
+     "stage": "travel:travelling"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "7c8ba54a",
+   "rung": "ahead-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 18,
+    "heading": 0.5890486225480862,
+    "mode": "facing",
+    "way": 0,
+    "sense": 1,
+    "pace": 1.6,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "gait": "square"
+   },
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 7.45,
+     "stage": "travel:travelling"
     },
     {
-     "time": 1.008,
-     "stage": "ahead:travelling"
+     "time": 7.5,
+     "stage": "travel:travelling"
     },
     {
-     "time": 6.775,
-     "stage": "ahead:travelling"
+     "time": 7.525,
+     "stage": "travel:travelling"
     },
     {
-     "time": 6.875,
-     "stage": "ahead:travelling"
+     "time": 7.575,
+     "stage": "travel:travelling"
     },
     {
-     "time": 6.975,
-     "stage": "ahead:travelling"
+     "time": 7.625,
+     "stage": "travel:travelling"
     },
     {
-     "time": 13.275,
-     "stage": "ahead:travelling"
+     "time": 7.675,
+     "stage": "travel:travelling"
     },
     {
-     "time": 13.375,
-     "stage": "ahead:travelling"
+     "time": 7.7,
+     "stage": "travel:travelling"
     },
     {
-     "time": 13.475,
-     "stage": "ahead:travelling"
-    },
-    {
-     "time": 15.008,
-     "stage": "ahead:told to stand"
+     "time": 7.742,
+     "stage": "travel:travelling"
     }
    ]
   }
