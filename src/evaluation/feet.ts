@@ -76,6 +76,10 @@ const ASKS = 0.05;
 const NEAR = 0.1;
 /** A stop has stood once its centre is slower than `STILL`, m/s, for `HELD`, s. */
 const STILL = 0.1;
+/** How many parts of a swing's time the ground's force along the walk is read by (`FeetRead.thrust`): sixths. */
+const THRUST = 6;
+/** The parts of a swing's time its push is read over, its first third; its brake, over the rest (`FeetBrief.push`, `brake`). */
+const PUSHED = 2;
 const HELD = 0.5;
 /** How far back a swing's beginning reads the walk asked changing, s. */
 const CHANGED = 0.5;
@@ -208,6 +212,12 @@ export interface FeetRead {
   readonly paced: readonly [went: number, asked: number, seconds: number];
   /** The positive work the legs' hips, knees and ankles did while a walk was asked, both legs, J. */
   readonly work: readonly [hip: number, knee: number, ankle: number];
+  /**
+   * Through balance's own swings while a walk was asked, by the sixth of its time a swing was in:
+   * the impulse the ground gave the body along the walk asked, N s, and the seconds read (`THRUST`).
+   * Absent from a play read before it was kept.
+   */
+  readonly thrust?: readonly (readonly [impulse: number, seconds: number])[];
   /** When it first went down, s; null, it did not. */
   readonly down: number | null;
 }
@@ -489,6 +499,10 @@ export class FeetReader {
   private held: [number, number] = [0, 0];
   private readonly paced: [number, number, number] = [0, 0, 0];
   private readonly work: [number, number, number] = [0, 0, 0];
+  private readonly thrust: [number, number][] = Array.from({ length: THRUST }, (): [number, number] => [0, 0]);
+  /** The body's mass, kg, once read; and its centre's speed along the walk asked at the last step of a swing, null between swings. */
+  private mass: number | null = null;
+  private along: number | null = null;
   private swing: Swing | null = null;
   private starting: Starting | null = null;
   private stopping: Stopping | null = null;
@@ -528,6 +542,7 @@ export class FeetReader {
     this.walked(now, seen);
     this.went(now, dt, seen);
     this.worked(dt, seen);
+    this.thrusted(now, dt, seen);
   }
 
   /** Each of balance's own steps read so far (`FeetRead.lifts`), its row added as it ends: what a reader watches as the bout plays. */
@@ -540,6 +555,7 @@ export class FeetReader {
       backward: round(this.backward), held: [round(this.held[0]), round(this.held[1])],
       paced: [round(this.paced[0]), round(this.paced[1]), round(this.paced[2])],
       work: [round(this.work[0]), round(this.work[1]), round(this.work[2])],
+      thrust: this.thrust.map(([impulse, seconds]) => [round(impulse), fine(seconds)] as const),
       down: this.down === null ? null : round(this.down) };
   }
 
@@ -556,6 +572,7 @@ export class FeetReader {
     this.trail.length = 0;
     this.asks.length = 0;
     this.prior = null;
+    this.along = null;
   }
 
   /** Each foot as the ground bears it: each touch counted, how far it slid read while it lasts (`hub/lapses.mjs`'s rule). */
@@ -762,6 +779,29 @@ export class FeetReader {
         this.work[j]! += Math.max(0, muscles.pulled[c]! * muscles.speed(c)) * dt;
       }));
     }
+  }
+
+  /**
+   * The ground's impulse on the body along the walk asked over the last `dt` s, while balance swings
+   * its own step and a walk is asked (`FeetRead.thrust`): its mass times the change of its centre's
+   * speed that way, put in the sixth of the swing's time the step ends in. A swing's first step reads
+   * none, its speed before being another phase's.
+   */
+  private thrusted(now: number, dt: number, { body, balance }: FeetSeen): void {
+    const swing = this.swing;
+    const asked = this.asked;
+    if (!swing || !asked || dt <= 0) {
+      this.along = null;
+      return;
+    }
+    this.mass ??= [...body.segments.values()].reduce((sum, segment) => sum + segment.body.massProperties.mass, 0);
+    const along = (balance.velocity.x * asked[0] + balance.velocity.z * asked[1]) / hypot(asked[0], asked[1]);
+    if (this.along !== null) {
+      const sixth = Math.min(THRUST - 1, Math.max(0, Math.floor(THRUST * (now - swing.from) / swing.timed)));
+      this.thrust[sixth]![0] += this.mass * (along - this.along);
+      this.thrust[sixth]![1] += dt;
+    }
+    this.along = along;
   }
 
   /** Foot `name`'s knee's bend now, deg from straight (its leg's second joint's first freedom, `bend`). */
@@ -1024,8 +1064,9 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * above 0 the body ran on past it), their stances' mean rise, cm (`rise`), their stance knee's mean
  * bend at their middle and its mean most over them, the stance hip's mean flexion and the upper
  * trunk's mean lean forward at their middle, deg (`stanceKnee`, `kneeMost`, `stanceHip`, `lean`),
- * and the ankles' share of
- * the legs' positive work (`ankle`), each null where none was read; and where it went down, the swing last begun before it
+ * the ankles' share of the legs' positive work (`ankle`), and the ground's mean force along the walk
+ * asked in the first third of balance's own swings and after it, N (`push`, `brake`), each null
+ * where none was read; and where it went down, the swing last begun before it
  * (`fallen`): the seconds from its start, its time, length and way, how much the walk asked had
  * changed and where the capture point lay as it began, how high its lowest corner was at its middle
  * and the most it fell short of its path, cm, whether it was a catch and how fast the walk asked went
@@ -1067,6 +1108,8 @@ export function feetBrief(read: FeetRead): FeetBrief {
     stanceHip: r(meanOf(read.lifts.flatMap((lift) => lift[58] === undefined || lift[58] === null ? [] : [lift[58]])), 10),
     lean: r(meanOf(read.lifts.flatMap((lift) => lift[59] === undefined || lift[59] === null ? [] : [lift[59]])), 10),
     ankle: ankleShare(read.work),
+    push: forceOver(read.thrust, 0, PUSHED),
+    brake: forceOver(read.thrust, PUSHED, THRUST),
     fallen: fallenOf(read),
   };
 }
@@ -1075,6 +1118,17 @@ export function feetBrief(read: FeetRead): FeetBrief {
 function ankleShare(work: FeetRead["work"] | undefined): number | null {
   const all = work ? work[0] + work[1] + work[2] : 0;
   return work && all > 0 ? Math.round(work[2] / all * 1000) / 1000 : null;
+}
+
+/**
+ * The ground's mean force along the walk asked over the parts `from` to `to` of balance's own swings
+ * (`FeetRead.thrust`), N; null, none read.
+ */
+function forceOver(thrust: FeetRead["thrust"], from: number, to: number): number | null {
+  if (!thrust) return null;
+  const parts = thrust.slice(from, to);
+  const seconds = parts.reduce((a, [, s]) => a + s, 0);
+  return seconds > 0 ? Math.round(parts.reduce((a, [impulse]) => a + impulse, 0) / seconds) : null;
 }
 
 /** Where `read` went down, the swing last begun before it (`FeetBrief.fallen`); null, it did not go down. */
@@ -1122,6 +1176,8 @@ export interface FeetBrief {
   readonly stanceHip: number | null;
   readonly lean: number | null;
   readonly ankle: number | null;
+  readonly push: number | null;
+  readonly brake: number | null;
   readonly fallen: readonly [before: number | null, seconds: number | null, length: number | null, way: number | null,
     changed: number | null, capture: number | null, lowest: number | null, short: number | null,
     caught: boolean | null, aside: number | null] | null;
@@ -1132,7 +1188,8 @@ export interface FeetBrief {
  * better: fewer stubs and falls, fewer steps of each kind that begins one (`MOMENT_KINDS`), landing
  * nearer the aim, a higher lift, a quicker start, a shorter stop, less twist, less backward; the
  * pace asked held more nearly, the landing nearer its forecast, a vault's higher rise, a straighter
- * stance knee, more of the work at the ankle (the push-off plan's). A task
+ * stance knee, more of the work at the ankle, and the ground's force along the walk through a swing
+ * nearer the pendulum's, less push in its first third and less brake after (the push-off plan's). A task
  * may be judged on them (`SkillTask.feet`).
  */
 export const FEET = Object.freeze({
@@ -1141,6 +1198,7 @@ export const FEET = Object.freeze({
   start: "lower", startSteps: "lower", unreached: "lower", firstLift: "lower",
   stopSteps: "lower", stopSettled: "lower", stopDistance: "lower", unstood: "lower", twist: "lower", backward: "lower", held: "higher",
   paceOff: "lower", miss: "lower", rise: "higher", stanceKnee: "lower", kneeMost: "lower", ankle: "higher",
+  push: "lower", brake: "higher",
 } as const);
 export type FeetMeasure = keyof typeof FEET;
 
