@@ -1,0 +1,119 @@
+/**
+ * A fixed sample of a matchup's decisions, before checking reach. Replay the same motion
+ * whether predicted to connect or not. A comparison variation supplies its own readiness
+ * on the same save, never its motion. A whole bout belongs to one split.
+ */
+import { register } from "node:module";
+import { isMainThread, parentPort } from "node:worker_threads";
+import { readFileSync } from "node:fs";
+import { join, basename } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { deserialize } from "node:v8";
+import { createHash } from "node:crypto";
+import { defaultLanes, simulationWorker } from "../../scripts/lanes.mjs";
+import { workerJobs } from "../worker-jobs.mjs";
+import { bankFor, gameCommit } from "../minds/record.mjs";
+
+const digest = (key) => createHash("sha256").update(key).digest("hex");
+
+function summary(rows, prediction) {
+  const counts = { hit: 0, empty: 0, missed: 0, clear: 0 };
+  let captured = 0;
+  let missed = 0;
+  for (const row of rows) {
+    if (row[prediction]) {
+      counts[row.damage > 0 ? "hit" : "empty"]++;
+      captured += row.damage;
+    } else {
+      counts[row.damage > 0 ? "missed" : "clear"]++;
+      missed += row.damage;
+    }
+  }
+  return { ...counts, captured, missedLife: missed, missedPerStart: rows.length ? missed / rows.length : null,
+    share: captured + missed > 0 ? captured / (captured + missed) : null };
+}
+
+async function sample({ entrants, bank, variation, compare, limb, count, split }) {
+  const folder = bankFor([entrants[0], entrants[1] ?? entrants[0]], bank);
+  const states = readFileSync(join(folder, "bank.jsonl"), "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
+  const selected = states.filter(state => {
+    if (state.none) return false;
+    const sides = state.key.split("/").slice(2).join("/").split(" v ");
+    return sides[state.side === "left" ? 0 : 1] === entrants[0]
+      && (state.index % 2 === 0 ? "develop" : "confirm") === split;
+  }).map(state => ({ state, order: digest(state.file) })).sort((a, b) => a.order.localeCompare(b.order)).slice(0, count);
+  if (!selected.length) throw new Error("no decisions in this split");
+  console.log(JSON.stringify({ bank: basename(folder), game: gameCommit(), variation, compare, limb, split, starts: selected.length }));
+  const results = await workerJobs(selected, {
+    lanes: defaultLanes(),
+    create: signal => simulationWorker(new URL(import.meta.url), { signal }),
+    message: ({ state }, id) => ({ id, folder, state, variation, compare, limb }),
+    result: ({ result }) => { console.log(JSON.stringify(result)); return result; },
+  });
+  const played = results.filter(r => r.damage !== null);
+  console.log(JSON.stringify({ starts: results.length, executed: played.length, strike: summary(played, "ready"),
+    ...(compare ? { comparison: summary(played, "compared") } : {}) }));
+  if (!played.length) throw new Error("none of the requested strikes ran");
+}
+
+async function worker() {
+  register("../option-fork-hook.mjs", import.meta.url);
+  register("../minds/move-prior-hook.mjs", import.meta.url);
+  register("./opportunity-hook.mjs", import.meta.url);
+  const { rollout } = await import("../rollouts.mjs");
+  const { modelSpec } = await import("../../src/core/bodies/models.ts");
+  const { withVariations } = await import("../../src/core/bodies/spec/body.ts");
+
+  async function attempt({ folder, state, variation, compare, limb }) {
+    const { side, from, file } = state;
+    const save = deserialize(gunzipSync(readFileSync(join(folder, file))));
+    const own = save.recipe.skills?.[side] ?? modelSpec(save.recipe[side]).skills;
+    async function play(skill, observe) {
+      const recipe = { ...save.recipe, skills: { ...save.recipe.skills, [side]: withVariations(own, [skill]) } };
+      const name = skill.split("/")[0] + " " + limb;
+      let original = null;
+      let live = null;
+      let began = null;
+      let ended = null;
+      let ending = null;
+      globalThis.__attempt = {
+        read(view, action, effector, ready) {
+          if (view.senses.side !== side || action + " " + effector !== name || live) return ready;
+          original ??= ready.kind;
+          if (observe || (ready.kind !== "position" && ready.kind !== "beyond")) return ready;
+          return { kind: "ready", window: ready.window };
+        },
+        start(view, item) {
+          if (view.senses.side !== side || item.status.action + " " + item.status.effector !== name || live) return;
+          live = item;
+          began = view.time;
+        },
+        end(item, what, time) {
+          if (item !== live) return;
+          ended = time;
+          ending = what.kind;
+        },
+      };
+      const option = observe ? { side, offers: true } : { side, name, measure: { until: 3 } };
+      const row = await rollout({ recipe, save, fresh: true, from, steps: 360, option, blows: !observe });
+      if (row.at !== state.at) throw new Error(`fork moved from ${file}`);
+      if (observe) return original;
+      const wounds = row.blows.filter(([t, struck, , by]) => struck !== side && by === limb &&
+        began !== null && t + from / 120 >= began && (ended === null || t + from / 120 <= ended));
+      const damage = began === null ? null : wounds.reduce((total, wound) => total + wound[4], 0);
+      return { file, bout: state.key, side, original, ready: original === "ready", began, ended, ending, wounds, damage };
+    }
+    const other = compare ? await play(compare, true) : null;
+    const result = await play(variation, false);
+    return compare ? { ...result, comparison: other, compared: other === "ready" } : result;
+  }
+
+  parentPort.on("message", async job => {
+    try { parentPort.postMessage({ id: job.id, result: await attempt(job) }); }
+    catch (error) { parentPort.postMessage({ id: job.id, error: String(error.stack ?? error) }); }
+    finally { delete globalThis.__attempt; }
+  });
+}
+
+if (isMainThread) await sample(JSON.parse(process.argv[2]));
+else await worker();

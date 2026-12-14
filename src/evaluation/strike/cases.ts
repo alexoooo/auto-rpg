@@ -313,6 +313,9 @@ const BASE = deepFreeze({ ...MIDDLE, marks: ["base"] as Mark[], hands: [] as Han
 const LYING = deepFreeze({ ...NEAR, hands: [] as Hand[], feet: [...SIDES] as Hand[], targets: FOES,
   marks: ["middle"] as Mark[], opponent: "bare", settled: 2, patience: 12, seconds: 25, laid: LAID });
 
+/** Both feet at any exposed surface, with the same approaches to standing and fallen bodies. */
+const LOW = deepFreeze({ ...NEAR, hands: [] as Hand[], feet: [...SIDES] as Hand[], marks: ["any"] as Mark[] });
+
 /**
  * **Biting**: the still rung's trials thrown by the rat's head (`effectors`), whose jaw bites, at the
  * legs mark of a standing Warrior with his arms lowered, the mark at its mouth's height. A rung for
@@ -636,9 +639,12 @@ export const createStrikeCases = perContext((context: GameContext) => {
    * **Whether `mind` strikes by `skill` on `model` holding `held`**: its kit there has the skill
    * with a limb at a region (`kitOn`). A mind that describes nothing of what it builds is taken to.
    */
-  function strikesBy(mind: MindConfig, skill: string, model: BodyModel, carried: Loadout): boolean {
+  function strikesBy({ mind, skill, model, carried, mark }: {
+    mind: MindConfig; skill: string; model: BodyModel; carried: Loadout; mark: Mark | null;
+  }): boolean {
     const kit = kitOn(mind, modelHolding(model, carried));
-    return kit === null || kit.some((entry) => entry.kind === skill && entry.limbs.length > 0 && entry.regions.length > 0);
+    return kit === null || kit.some(entry => entry.kind === skill && entry.limbs.length > 0
+      && entry.regions.some(region => mark === null || region.kind === "mark" && region.mark === mark));
   }
 
   /** **A still rung's cases** (`Rung`): its grid of places and limbs, or the starts `drawn` for it (`sampledConditions`). */
@@ -787,6 +793,8 @@ export const createStrikeCases = perContext((context: GameContext) => {
     letgo: stillCases(LETTING_GO),
     "letgo-punched": stillCases(LETTING_GO_PUNCHED),
     ...twinned("lying", LYING),
+    ...twinned("low", LOW),
+    ...twinned("low-lying", { ...LYING, marks: LOW.marks, targets: LOW.models }),
     ...twinned("biting", BITING),
     ...twinned("still-bodies", atEveryFoe(onOtherBodies(STILL))),
     ...twinned("walk-bodies", atEveryFoe(onOtherBodies(WALK))),

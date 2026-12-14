@@ -64,6 +64,10 @@
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
  * files it will write, under `.tmp/strips/`, there once drawn.
  *
+ * **Strike opportunities** (`POST /opportunities { by, entrants, variation, limb, compare, count, split, bank }`).
+ * Absent a bank, keep six starts each way. Pass the bank commit printed in the log to reuse those starts.
+ * Compare the named variation's readiness on the same swings. GET /opportunities reports the running job.
+ *
  * **The Mind's prices measured again** (`POST /measures { by, entrants, fits, write, again,
  * hours }`, `research/minds/measure.mjs`): one matchup's bouts played into the fight record
  * (`entrants`, one for its mirror, each the tournament's `mind/body/left,right` with any
@@ -112,6 +116,7 @@ import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
+import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { MOMENT_KINDS } from "../src/evaluation/feet.ts";
 import { repository } from "./code.mjs";
@@ -264,13 +269,17 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.games && e.commit && gameCommit(e.commit) === game
     && key([...Object.keys(e.games), ...Object.keys(e.skipped ?? {})]) === key(opponents.map((o) => o.id)) && keptBouts(e));
   if (played) return { fighter: id, games: played.games, bouts: keptBouts(played), same: true };
-  const answer = await bouts(configuration, opponents);
+  // With no opponent the first valid proposal has its compute alone. It must enter the
+  // pool for the second proposal to have anyone to play.
+  const playedNow = await bouts(configuration, opponents);
+  const answer = playedNow.compute === undefined ? playedNow : { ...playedNow, games: {}, bouts: [] };
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
     const skipped = Object.keys(answer.skipped ?? {});
     record({ ...tried, games: answer.games, bouts: answer.bouts, ...skipped.length ? { skipped: answer.skipped } : {} });
     const rating = ratingsOf(facts()).get(id);
     commit(`${id} played ${opponents.length - skipped.length} fighters, ${rating === undefined ? "not rated, holding a skill being developed" : `rated ${rating}`}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
+    if (answer.compute !== undefined) recordCompute(id, configuration, answer);
   } else if (answer.refused) {
     record({ ...tried, refused: answer.refused });
     commit(`${id} refused`);
@@ -282,13 +291,13 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
 async function play() {
   const { configuration } = task.proposal, tried = await tryFighter(task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
-  if (tried.games && !tried.same) await measure(tried.fighter, configuration);
+  if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, configuration);
 }
 
 /** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/finish.mjs`): its id, games and bouts, or why it has none. */
 async function fight(proposal) {
   const tried = await tryFighter(proposal);
-  if (tried.games && !tried.same) await measure(tried.fighter, proposal.configuration);
+  if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, proposal.configuration);
   return tried;
 }
 
@@ -296,6 +305,10 @@ async function fight(proposal) {
 async function measure(id, configuration) {
   const answer = await bouts(configuration, []);
   if (answer.compute === undefined) return console.error(`${id}'s compute was not read: ${answer.failed ?? answer.refused}`);
+  recordCompute(id, configuration, answer);
+}
+
+function recordCompute(id, configuration, answer) {
   baselines.set(bodyKey(configuration), answer.noop);
   record({ type: "compute", at: now(), fighter: id, compute: answer.compute, noop: answer.noop, method: COMPUTE_METHOD });
   commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind`);
@@ -557,6 +570,26 @@ createServer(async (request, response) => {
       if (!named(body.by)) return send(response, 400, WHO);
       const answer = askReplay(logged, keptRows, body);
       return send(response, answer.status, answer.body);
+    }
+    if (request.method === "GET" && path === "/opportunities") return send(response, 200, logged.running("opportunities"));
+    if (request.method === "POST" && path === "/opportunities") {
+      const { by, entrants, variation, limb, bank, compare, count = 32, split = "develop" } = await bodyOf(request);
+      if (!named(by)) return send(response, 400, WHO);
+      const strike = name => typeof name === "string" && /^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(name);
+      if (!Array.isArray(entrants) || ![1, 2].includes(entrants.length)
+        || !entrants.every(one => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
+        || !strike(variation) || compare !== undefined && !strike(compare)
+        || typeof limb !== "string" || !/^[a-z][a-z.-]*$/.test(limb)
+        || bank !== undefined && (typeof bank !== "string" || !/^[0-9a-f]{7,40}$/.test(bank))
+        || !Number.isSafeInteger(count) || count < 1 || !["develop", "confirm"].includes(split))
+        return send(response, 400, { error: "expected entrants, variation, limb and optionally compare, count, split (develop or confirm), bank" });
+      const asked = { by, entrants, variation, limb, compare, bank, count, split };
+      const queued = logged.start("opportunities", asked, BUDGET_HOURS, async log => {
+        const make = ["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS)];
+        if (!bank && await log.play(make, ROOT) !== 0) return;
+        await log.play(["research/skills/opportunities.mjs", JSON.stringify(asked)], ROOT);
+      });
+      return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/measures") {
       const body = await bodyOf(request), { entrants, fits, hours = BUDGET_HOURS } = body;
