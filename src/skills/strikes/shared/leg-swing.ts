@@ -10,6 +10,7 @@ import type { Vec3 } from "../../../core/quantity.ts";
 import type { ActionAround, Readiness, TargetRef } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
 import { firstCrossing, type SweepSample } from "../../perception/sweep.ts";
+import { nearestSurface } from "../../perception/targets.ts";
 import type { FrontKickTuning } from "./kick.ts";
 
 /** A swing's three joint goals and the forecast of its drive over the bearing sole. */
@@ -39,6 +40,9 @@ export function legSwing({ spec, side, path, reach }: {
   const retract = { [hip]: path.retractLift, [knee]: path.chamberKnee };
   const sampled: [number, number, number] = [0, 0, 0];
   const point = new Vector3();
+  // Shift onto the support, drive and fold, then return the weight to both feet.
+  const seconds = 2 * (path.transferSeconds + path.hold) + path.chamberSeconds + path.extendSeconds
+    + path.follow + path.retractSeconds;
   // Joint interpolation is the motor's own. Sample once in the upright frame of the bearing leg.
   const stroke: SweepSample[] = Array.from({ length: 9 }, (_, i) => {
     const t = path.extendSeconds * i / 8;
@@ -68,8 +72,10 @@ export function legSwing({ spec, side, path, reach }: {
       }));
       const hit = firstCrossing(foe, samples);
       const meets = hit && hit.closing > 0 && regionSegments(foe.spec, target.region).includes(hit.segment);
+      const segment = meets ? hit.segment : nearestSurface(view.senses, approach, () => true, foe.id, target.region)?.part;
       const window = {
         at: meets ? hit.at : approach, on: foe.id,
+        ...(segment ? { strike: { segment, seconds, ...(meets ? { closing: hit.closing } : {}) } } : {}),
         along: [path.alongNear * reach, path.alongFar * reach] as const,
         across: [-path.across * reach, path.across * reach] as const,
         facing: path.facing, speed: path.admitSpeed,

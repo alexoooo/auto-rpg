@@ -1,7 +1,7 @@
 import type { Position } from "../../../control/ground-reading.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import type { TargetRef } from "../../../skills/framework/action.ts";
+import type { StrikeForecast, TargetRef } from "../../../skills/framework/action.ts";
 import type { Expected, ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
@@ -182,6 +182,7 @@ export interface Prior {
  * throws, and what it aims at from a state (null with nothing to aim at).
  */
 export interface GuessedStrike {
+  forecast(at: Situation): StrikeForecast | undefined;
   readonly action: { readonly name: string; readonly effectors: readonly string[] };
   readonly throws: number;
   target(at: Situation): TargetRef | null;

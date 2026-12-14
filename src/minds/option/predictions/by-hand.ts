@@ -174,7 +174,7 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
 /**
  * **The guesses, set by hand** (`Guesses`).
  *
- * A strike: `throws` blows from its stronger limb at the segment its region strikes
+ * A strike: `throws` blows from its stronger limb at the surface it expects to meet, else its region's first segment
  * (`Predictions.blows` at `BLOW_SPEED`), each landing as often as its record says (`record`, of its action with its
  * limbs), as long as its record says it runs; and down as often as a clinch takes it down in the
  * time it has left (`clinched`).
@@ -187,15 +187,18 @@ const WAYS = handSet<Readonly<Record<GuessedWay, Prior>>>({
  * A way up, a regain or a brace: `WAYS`.
  */
 export const BY_HAND: Guesses = Object.freeze<Guesses>({
-  strike(at, { action, throws, target }, progress) {
-    const { lands, seconds } = record(at.sight.report.ledger, action);
+  strike(at, { action, throws, target, forecast }, progress) {
+    const own = record(at.sight.report.ledger, action);
+    const expected = forecast(at);
+    const seconds = Math.max(own.seconds, expected?.seconds ?? 0);
+    const speed = Math.min(BLOW_SPEED, expected?.closing ?? BLOW_SPEED);
     const aimed = target(at);
     const segment = aimed?.kind === "body" && at.focus ? regionSegments(at.focus.spec, aimed.region)[0] : undefined;
-    const struck = segment ?? at.focus?.spec.marks.high ?? "";
+    const struck = expected?.segment ?? segment ?? at.focus?.spec.marks.high ?? "";
     let blow = -Infinity;
-    for (let i = 0; i < action.effectors.length; i++) blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, BLOW_SPEED));
+    for (let i = 0; i < action.effectors.length; i++) blow = Math.max(blow, at.predictions.blows(action.effectors[i]!, struck, speed));
     return {
-      done: lands, dealt: throws * lands * blow, taken: 0, seconds, recovers: 0,
+      done: own.lands, dealt: throws * own.lands * blow, taken: 0, seconds, recovers: 0,
       down: clinched(at, Math.max(0, seconds - progress)), ends: [],
     };
   },
