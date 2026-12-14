@@ -52,6 +52,13 @@ export interface BalanceTuning {
    * the leg's reach cut 195 of 208 of his steps that set down outside the capture point, by 0.22 m.
    */
   readonly sooner?: boolean;
+  /**
+   * Whether the balance's own walk vaults: its plan's ceiling the legs' reach at their least knee
+   * bend (`BALANCE_KNEE_BEND`) alone, not the goal's height less the walk's crouch, so the body
+   * rises over a bearing leg as it straightens; none, the walk is carried at that one flat height.
+   * Standing, the goal's height holds either way.
+   */
+  readonly vault?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -257,6 +264,7 @@ export interface ResolvedBalance {
   readonly follow: number;
   readonly ahead: boolean;
   readonly sooner: boolean;
+  readonly vault: boolean;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -269,6 +277,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     follow: tuning.follow ?? Infinity,
     ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
+    vault: tuning.vault ?? false,
   };
 }
 
