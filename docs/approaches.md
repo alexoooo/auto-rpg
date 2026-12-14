@@ -280,6 +280,12 @@ asked 0.954, where the man's walk hands over to his run).
   1.6 or 1.7, the balance planning 1.2 to 1.49 and the body behind its plan on steps of 0.32 m at
   3.4 a second that no ask lengthens (`ecc1ef425`, the man's `ahead` cell). Read on feet's
   settings; the old balance's is not read. *Shown.*
+- **Past 1.2 m/s asked his walk is not steady: it is caught every fourth step.** In a walk held
+  8 s at 1.2 and 1.6 m/s asked, 5 to 6 catches beside 16 to 20 walk steps, the speed swinging
+  from 0.5 to 1.4 or 1.6 m/s within a stride about a mean of 1.03 to 1.12. At each landing the
+  body's capture point is 0.02 to 0.07 m short of where the step's forecast put it, more the
+  more is asked, and he brakes on the foot; the body follows the carry's plan within 0.02 m,
+  and the plan falls short of the forecast (`31399c8d0`, the `ahead` cell's traces). *Shown.*
 - **His walks back and to the side stub ten times as often as his walk up to a run**: 1.25 of
   balance's own stubs a trial on `paces` (2.28 on the old balance) against 0.125 on the run cell.
   Not read why. *Shown.*
