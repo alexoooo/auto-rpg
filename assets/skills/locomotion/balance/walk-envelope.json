@@ -396,7 +396,7 @@
       },
       "models": {
         "man": {
-          "measured": "2026-12-13",
+          "measured": "2026-12-14",
           "byWay": [1, 0.7, 0.7, 0.7],
           "wayTrials": 4,
           "wayHeld": [
@@ -404,6 +404,12 @@
             [null, null, null, null, 4, 0, 0, 0, 0, 0, 0, 0],
             [null, null, null, null, 4, 1, 1, 1, 1, 0, 0, 0],
             [null, null, null, null, 4, 0, 0, 0, 0, 0, 0, 0]
+          ],
+          "wayWent": [
+            [null, null, null, null, null, 0.964, 1.148, 1.068, 1.371, 1.258, null, null],
+            [null, null, null, null, 0.663, null, null, null, null, null, null, null],
+            [null, null, null, null, 0.642, 0.918, 1.056, 1.026, 1.06, null, null, null],
+            [null, null, null, null, 0.669, null, null, null, null, null, null, null]
           ],
           "turns": [1, 1, 1, 1, 0.5, 0],
           "turnHeld": [
@@ -423,6 +429,12 @@
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, 1.258, null, null],
+                [null, null, null, null, 0.665, null, null, null, null, null, null, null],
+                [null, null, null, null, 0.666, null, null, null, null, null, null, null],
+                [null, null, null, null, 0.669, null, null, null, null, null, null, null]
               ],
               "turns": [1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0],
               "turnHeld": [
@@ -447,6 +459,12 @@
                 [null, null, null, null, null, null, null, null, 1, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
               ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, 1.068, null, null, null, null],
+                [null, null, null, null, 0.663, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null, 1.06, null, null, null],
+                [null, null, null, null, 0.677, null, null, null, null, null, null, null]
+              ],
               "turns": [1, 1, 1, 1, 0.5, 0, 0, 0],
               "turnHeld": [
                 [null, null, 56, null, null],
@@ -467,6 +485,12 @@
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, 1.258, null, null],
+                [null, null, null, null, 0.665, null, null, null, null, null, null, null],
+                [null, null, null, null, 0.666, null, null, null, null, null, null, null],
+                [null, null, null, null, 0.669, null, null, null, null, null, null, null]
               ],
               "turns": [1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0],
               "turnHeld": [
@@ -490,6 +514,12 @@
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
                 [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, 1.258, null, null],
+                [null, null, null, null, 0.665, null, null, null, null, null, null, null],
+                [null, null, null, null, 0.666, null, null, null, null, null, null, null],
+                [null, null, null, null, 0.669, null, null, null, null, null, null, null]
               ],
               "turns": [1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0],
               "turnHeld": [
