@@ -67,8 +67,13 @@ export const LINE = Object.freeze(["option", "target", "kind", "open", "seconds"
 /** What each Option on offer in a root's `reading` holds, in order (`Offered`). */
 export const OFFERED = Object.freeze(["kind", "open", "duration", "dealt", "taken"]);
 
-/** A root's state as the fitted leaf reads it (`Reading`), its Options on offer as objects again. */
-export const readingOf = (root) => ({ ...root.reading, offered: root.reading.offered.map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })) });
+/** A root as the fitted leaf reads it (`Reading`). Older records called the same carriage triple stance. */
+export const readingOf = ({ reading }) => ({
+  ...reading,
+  carriage: reading.carriage ?? reading.stance,
+  foeCarriage: reading.foeCarriage ?? reading.foeStance,
+  offered: reading.offered.map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })),
+});
 
 /** A bout's key: its protocol, its condition's place and its entrants by side. */
 export const keyOf = (protocol, index, left, right, explore = 0) => `${protocol}/${index}/${left} v ${right}${explore > 0 ? ` exploring ${explore}` : ""}`;
