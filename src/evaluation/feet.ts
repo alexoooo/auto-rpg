@@ -44,7 +44,7 @@
  * null seconds. The soles' corners are read from the body by balance's own rule (`footStatesOf`).
  */
 import type { BalanceGoal, BalanceReading } from "../control/balance/goal.ts";
-import { Vector3, type Quaternion } from "../core/math/vector.ts";
+import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { ReadBody, ReadJoint } from "../core/bodies/read-body.ts";
 import { channelName, type MuscleReading } from "../core/bodies/muscle/driver.ts";
 import { footStatesOf, lowestCorner, soleMiddleToRef, type FootState } from "../control/support.ts";
@@ -145,7 +145,11 @@ export type Slid = readonly [
  * (`WalkSwing.capture` as it began: its re-aims forecast again on a horizon that shrinks to its
  * landing), ahead along the facing as it began and to its side, m (null, a step that plans none, or
  * one ended in a fall or the play's end): above 0 ahead, the body ran on past it; and the bearing
- * knee's most bend over it, deg, beside its bend at the middle (`stance`): the crouch a looker sees.
+ * knee's most bend over it, deg, beside its bend at the middle (`stance`): the crouch a looker sees;
+ * and at its middle the bearing hip's flexion, deg, and the upper trunk's lean forward along the facing
+ * as it began from upright, deg (null, a swing with no middle). A joint's bend is read from straight:
+ * its angle from the reference pose, which stands with each knee and hip a little bent, and that
+ * pose's own (`DofSpec.bind`).
  */
 export type Lift = readonly [
   time: number, foot: string, middle: number, lowest: number, highest: number, asked: number, short: boolean,
@@ -160,6 +164,7 @@ export type Lift = readonly [
   whose: string | null, took: number, aimedMiddle: number, aimedLate: number, shortAlong: number, offWay: number,
   unheld: number | null, reached: boolean | null,
   rise: number, missAhead: number | null, missAside: number | null, stanceMost: number,
+  stanceHip: number | null, lean: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -275,6 +280,8 @@ interface Swing {
   high: number;
   stanceMost: number;
   middling: readonly [knee: number, stance: number, sank: number, path: number] | null;
+  /** At its middle the bearing hip's flexion and the upper trunk's lean forward, deg; null before it. */
+  bowed: readonly [hip: number, lean: number | null] | null;
   /** The most the lowest corner has been below where the path asked it, m. */
   short: number;
   /** The share of the body's weight the ground bore on the swinging foot as it began, and the most since, until its middle. */
@@ -501,6 +508,8 @@ export class FeetReader {
   private soles: ReadonlyMap<string, FootState> | null = null;
   private readonly sole = new Vector3();
   private readonly angles: number[] = [];
+  private readonly turn = new Quaternion();
+  private readonly up = new Vector3();
 
   take(now: number, seen: FeetSeen | null): void {
     const dt = this.last === null ? 0 : now - this.last;
@@ -659,7 +668,8 @@ export class FeetReader {
       const timed = swinging.seconds;
       const read = { bore, boreMost: bore, pulls: null, bearing: null, askUp: -Infinity, kneeCeiling: null, caught, aside, about };
       const centre = { height, low: height, high: height, stanceMost: -Infinity };
-      this.swing = { ...start, facing, yawed: 0, ...centre, middling: null, short: 0, ...read, ...frame, timed, sooner: null, ...aiming };
+      this.swing = { ...start, facing, yawed: 0, ...centre, middling: null, bowed: null, short: 0, ...read, ...frame, timed, sooner: null,
+        ...aiming };
     }
     const swing = this.swing;
     swing.aimed = swinging.to;
@@ -696,6 +706,7 @@ export class FeetReader {
       const other = [...this.soles!.keys()].find((name) => name !== swing.foot)!;
       const sank = cm(swing.height - balance.centre.y);
       swing.middling = [this.knee(swing.foot), this.knee(other), sank, cm(balance.swingPath.y - swing.base[1])];
+      swing.bowed = [this.bend(other, 0), this.lean(body, swing.facing)];
       const touch = this.feet.get(swing.foot)?.touch;
       if (touch) touch.dragged = swing;
     }
@@ -753,10 +764,27 @@ export class FeetReader {
     }
   }
 
-  /** Foot `name`'s knee's bend now, deg (its leg's second joint's first freedom). */
-
+  /** Foot `name`'s knee's bend now, deg from straight (its leg's second joint's first freedom, `bend`). */
   private knee(name: string): number {
-    return round(jointAngles(this.soles!.get(name)!.chain[1]!, this.angles)[0]! * 180 / PI);
+    return this.bend(name, 1);
+  }
+
+  /**
+   * Foot `name`'s leg's joint `at` (0 the hip, 1 the knee) in its first freedom now, deg from
+   * straight: its angle from the reference pose, and that pose's own.
+   */
+  private bend(name: string, at: number): number {
+    const joint = this.soles!.get(name)!.chain[at]!;
+    return round((jointAngles(joint, this.angles)[0]! + joint.dofs[0]!.spec.bind.value) * 180 / PI);
+  }
+
+  /** The upper trunk's lean forward along `facing` from upright now, deg: its up as it stood turned as it is (none, a body without one). */
+  private lean(body: ReadBody, facing: number): number | null {
+    const trunk = body.segments.get("upperTrunk");
+    if (!trunk) return null;
+    const turned = trunk.pose.rotation.multiplyToRef(Quaternion.InverseToRef(trunk.rest, this.turn), this.turn);
+    const up = this.up.set(0, 1, 0).applyRotationQuaternionToRef(turned, this.up);
+    return round(atan2(up.x * sin(facing) + up.z * cos(facing), up.y) * 180 / PI);
   }
 
   /** The height of the lowest of `body`'s foot `name`'s sole's corners now, m: its feet read as balance reads them, once. */
@@ -777,7 +805,7 @@ export class FeetReader {
       pulls && round(Math.max(...pulls[0])), pulls && round(pulls[1]), bearing,
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
       pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about, ...landedOf(swing, balance),
-      cm(swing.high - swing.low), ...missOf(swing, balance), swing.stanceMost]);
+      cm(swing.high - swing.low), ...missOf(swing, balance), swing.stanceMost, ...(swing.bowed ?? [null, null])]);
   }
 
   /** A spell its capture point lay past where a catch steps (`Unheld`): begun, read on, or ended (a fall ends it unended, `fell`). */
@@ -992,9 +1020,11 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * seconds it went backward while asked forward; the share of the walk asked its centre went the way
  * asked (`held`; null, none asked, or read before it was kept); how far the pace it held once its
  * starts were over was from the pace asked, m/s (`paceOff`), its steps' mean miss of the capture
- * point their plans forecast at their landing, m (`miss`), their stances' mean rise, cm (`rise`),
- * and their stance knee's mean bend at their middle and its mean most over them, deg (`stanceKnee`,
- * `kneeMost`), and the ankles' share of
+ * point their plans forecast at their landing, m (`miss`), and its mean along the facing (`missAhead`,
+ * above 0 the body ran on past it), their stances' mean rise, cm (`rise`), their stance knee's mean
+ * bend at their middle and its mean most over them, the stance hip's mean flexion and the upper
+ * trunk's mean lean forward at their middle, deg (`stanceKnee`, `kneeMost`, `stanceHip`, `lean`),
+ * and the ankles' share of
  * the legs' positive work (`ankle`), each null where none was read; and where it went down, the swing last begun before it
  * (`fallen`): the seconds from its start, its time, length and way, how much the walk asked had
  * changed and where the capture point lay as it began, how high its lowest corner was at its middle
@@ -1033,6 +1063,9 @@ export function feetBrief(read: FeetRead): FeetBrief {
     rise: r(meanOf(read.lifts.flatMap((lift) => lift[54] === undefined ? [] : [lift[54]])), 10),
     stanceKnee: r(meanOf(read.lifts.flatMap((lift) => lift[20] === null ? [] : [lift[20]])), 10),
     kneeMost: r(meanOf(read.lifts.flatMap((lift) => lift[57] === undefined ? [] : [lift[57]])), 10),
+    missAhead: r(meanOf(read.lifts.flatMap((lift) => lift[55] === undefined || lift[55] === null ? [] : [lift[55]]))),
+    stanceHip: r(meanOf(read.lifts.flatMap((lift) => lift[58] === undefined || lift[58] === null ? [] : [lift[58]])), 10),
+    lean: r(meanOf(read.lifts.flatMap((lift) => lift[59] === undefined || lift[59] === null ? [] : [lift[59]])), 10),
     ankle: ankleShare(read.work),
     fallen: fallenOf(read),
   };
@@ -1085,6 +1118,9 @@ export interface FeetBrief {
   readonly rise: number | null;
   readonly stanceKnee: number | null;
   readonly kneeMost: number | null;
+  readonly missAhead: number | null;
+  readonly stanceHip: number | null;
+  readonly lean: number | null;
   readonly ankle: number | null;
   readonly fallen: readonly [before: number | null, seconds: number | null, length: number | null, way: number | null,
     changed: number | null, capture: number | null, lowest: number | null, short: number | null,
