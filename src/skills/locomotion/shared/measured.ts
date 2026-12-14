@@ -254,7 +254,7 @@ function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec
       { root: `${root}/variations/${variation}`, bodies: byModel(bodies, models, `${what}'s envelope ${of}on ${variation}`) }]));
   const own = lookup(table.variations, "", "");
   const byWalk = new Map(Object.entries(table.walks ?? {}).map(([walk, { variations }]) =>
-    [walk, lookup(variations, `/walks/${walk}`, `walking ${walk} `)]));
+    [walk, lookup(variations, `/walks/${walk.replaceAll("~", "~0").replaceAll("/", "~1")}`, `walking ${walk} `)]));
   return (spec, variation = balanceOf(spec)) => {
     const walk = walkOf(spec);
     const measured = (walk === undefined ? undefined : byWalk.get(walk)?.get(variation)) ?? own.get(variation);
