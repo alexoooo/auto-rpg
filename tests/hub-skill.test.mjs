@@ -699,6 +699,27 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
   assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
 });
 
+// A task's probe asked a minute after two sets of lapses waited an hour and a quarter behind them, and a set asked could not be withdrawn.
+test("a probe passes a job of no lane that waits, and a job withdrawn while it waits never runs", async () => {
+  const run = scheduler(2), started = [], ends = [];
+  const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
+  run(job("measure a"), "a");
+  run(job("lapses one"));
+  const withdraw = run(job("lapses two"));
+  run(job("measure b"), "b");
+  run(job("probe a"), "a probe", "probes");
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "probe a"], "the probe passes the lapses waiting on the measure; the measure asked after them waits");
+  assert.equal(withdraw(), true, "a job waiting is withdrawn");
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "probe a", "lapses one"], "then the lapses run alone");
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "probe a", "lapses one", "measure b"], "and the one withdrawn never runs");
+  for (const end of ends.splice(0)) end();
+});
+
 // Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.
 test("a body down as its lapses are first read lies on, a fall says when it last stood tall and upright, and a spell sunk, its seconds by how low it stood, each touch on it and each spell no catch stepped are kept", () => {
   const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;

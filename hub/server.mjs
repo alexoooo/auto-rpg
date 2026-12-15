@@ -52,7 +52,9 @@
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it,
  * a set read beside its three plays once they are kept, and where its code is not theirs, so said
  * (a play of the main tree's code is read with its own three, once they are kept);
- * `GET /lapses`, what is being played now. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
+ * `GET /lapses`, what is being played now; `DELETE /lapses/<fighter>` withdraws its plays asked and
+ * waiting, and stops the one playing (its bouts are kept only once all are played, so a play stopped
+ * keeps none), the answer saying which. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
  * { fighters, rows, where, any, none, within }` reads, from each fighter's newest bouts that keep
  * their lapses played on the main tree's code and playing nothing, how often its rows of a kind the condition holds for come and
  * the falls with nothing touching that follow one against any other second. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
@@ -219,7 +221,8 @@ const shown = () => ({ ...task, results: results() });
  * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
  * moved by `dither` m: its answer, or `{ failed }`.
  */
-const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}) }, tree);
+const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined) =>
+  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}) }, tree, signal);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -235,9 +238,10 @@ async function onOneCode(code, run) {
 }
 
 /** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
-async function ranScript(script, input, cwd = ROOT) {
-  // Its error kept with its failure: strides' trial failed "exit 1", its cause only in the hub's own output.
-  const child = spawn(process.execPath, [script], { cwd, stdio: ["pipe", "pipe", "pipe"] });
+async function ranScript(script, input, cwd = ROOT, signal = undefined) {
+  // Its error kept with its failure: strides' trial failed "exit 1", its cause only in the hub's own output. Stopped by `signal`, it is killed.
+  const child = spawn(process.execPath, [script], { cwd, stdio: ["pipe", "pipe", "pipe"], ...(signal ? { signal } : {}) });
+  child.on("error", (error) => { err += `${error.message}\n`; });
   child.stdin.end(JSON.stringify(input));
   let out = "", err = "";
   child.stderr.on("data", (chunk) => { err += chunk; process.stderr.write(chunk); });
@@ -363,6 +367,8 @@ const run = scheduler(3);
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
+/** How each of `reading` is withdrawn while it waits, and stopped once it plays (`DELETE /lapses/<fighter>`). */
+const stoppers = new Map();
 
 /** Where the moments the hub keeps are (`POST /moments`), a folder a set; and the code a drill of them plays (`worktreeKey`). */
 const MOMENTS = ".cache/hub/moments", drilled = repository(ROOT, ["hub/moments.mjs"]);
@@ -447,18 +453,37 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
 async function readLapses(asked, configurations) {
-  const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now();
+  const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
   try {
+    if (signal.aborted) return;
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
     const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted();
-    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither));
+    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal));
+    if (signal.aborted) return console.error(`${fighter}'s lapses were stopped (DELETE /lapses/${fighter}): nothing of them kept`);
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
     record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents,
       starts, dither, ...(beside ? { beside } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
-  } finally { reading.splice(reading.indexOf(asked), 1); }
+  } finally { reading.splice(reading.indexOf(asked), 1); stoppers.delete(asked); }
+}
+
+/** Withdraw fighter `id`'s lapses asked and waiting, and stop the one playing: what was withdrawn and what stopped. */
+function stopLapses(id) {
+  const withdrawn = [], stopped = [];
+  for (const asked of reading.filter((one) => one.fighter === id)) {
+    const { withdraw, stop } = stoppers.get(asked);
+    if (withdraw()) {
+      reading.splice(reading.indexOf(asked), 1);
+      stoppers.delete(asked);
+      withdrawn.push(asked);
+    } else {
+      stop.abort();
+      stopped.push(asked);
+    }
+  }
+  return { withdrawn, stopped, ...(stopped.length ? { kept: "nothing of a play stopped: its bouts are kept only once all are played" } : {}) };
 }
 
 /**
@@ -664,6 +689,7 @@ createServer(async (request, response) => {
       return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
+    if (request.method === "DELETE" && first === "lapses" && id) return send(response, 200, stopLapses(id));
     if (request.method === "POST" && (path === "/moments" || path === "/drills")) {
       const body = await bodyOf(request), { fighters } = pool(facts());
       if (!named(body.by)) return send(response, 400, WHO);
@@ -726,7 +752,12 @@ createServer(async (request, response) => {
         const base = body.beside === undefined ? null : asConfiguration(body.beside);
         if (body.beside !== undefined && !base) return send(response, 400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
         const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
-        const ask = (one) => { reading.push(one); run(() => readLapses(one, configurations)); };
+        const ask = (one) => {
+          reading.push(one);
+          const stop = new AbortController(), entry = { stop, withdraw: () => false };
+          stoppers.set(one, entry);
+          entry.withdraw = run(() => readLapses(one, configurations));
+        };
         if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return send(response, 202, { reading, then: `GET /lapses/${fighter}` }); }
         // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
         const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);

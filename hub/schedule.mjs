@@ -9,18 +9,23 @@
  * every probe back for an hour and a half.
  *
  * A job that may not start yet waits and keeps its place. A job that runs alone holds back every job
- * asked after it, so it is never passed over. While the hub ran one job at a time, one task's look
- * waited an hour behind another task's fight reading.
+ * asked after it, so it is never passed over, but a probe (`"probes"`): a probe is minutes, a set of
+ * lapses half an hour, and a task's probe asked a minute after two sets waited an hour and a quarter.
+ * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading.
+ *
+ * A job asked is withdrawn by what asking it gives back, while it waits (true; false, it has begun).
  */
 export function scheduler(most, failed = (error) => console.error(`a job stopped: ${error.stack ?? error}`)) {
   const waiting = [], busy = new Set(), pools = new Map();
   let running = 0, alone = false;
   const inPool = (pool) => pools.get(pool) ?? 0;
   const next = () => {
+    let held = false;
     for (let k = 0; k < waiting.length && !alone; k++) {
       const one = waiting[k], lone = one.task === undefined;
-      // A lone job waits for every running job to end, and the jobs after it wait behind it.
-      if (lone && running > 0) return;
+      // A lone job waits for every running job to end, and the jobs after it but probes wait behind it.
+      if (held && one.pool !== "probes") continue;
+      if (lone && running > 0) { held = true; continue; }
       // A task's job waits for a free place in its pool and for its own lane's job to end; later jobs may pass it.
       if (!lone && (inPool(one.pool) >= most || busy.has(one.task))) continue;
       waiting.splice(k--, 1);
@@ -35,6 +40,17 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       });
     }
   };
-  /** Run `job` in its turn: in the lane `task` where given, else alone; counted in `pool`. */
-  return (job, task = undefined, pool = "jobs") => { waiting.push({ job, task, pool }); next(); };
+  /** Run `job` in its turn: in the lane `task` where given, else alone; counted in `pool`. What withdraws it while it waits. */
+  return (job, task = undefined, pool = "jobs") => {
+    const one = { job, task, pool };
+    waiting.push(one);
+    next();
+    return () => {
+      const at = waiting.indexOf(one);
+      if (at < 0) return false;
+      waiting.splice(at, 1);
+      next();
+      return true;
+    };
+  };
 }
