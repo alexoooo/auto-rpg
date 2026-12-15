@@ -146,8 +146,12 @@ export const RUNS = Object.freeze([MIRROR, TRIAL, ...INSTALL]);
 /** The run whose reading a task closes on: its finish on every fighter. */
 export const FINISH = INSTALL.find((one) => one.rates && one.final).run;
 
-/** The fighter a task's predictor is forked from: the Warrior on its body holding its variation. */
-export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variation}`;
+/**
+ * The fighter a task's predictor is forked from: the Warrior on its body holding its variation, and
+ * each it holds beside it (`with`): a walk's bank on the balance its envelope was walked on, where it
+ * was the Warrior's own balance and not the one the walk is developed with.
+ */
+export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty${[task.variation, ...task.with ?? []].map((one) => `+${one}`).join("")}`;
 
 /** Whether run fact `f` of task state `s` stands: one that rates the skill on its panel (a trial, a finish) only where it was played against the panel the task has now (`readNow`). */
 const played = (s, f) => !f.rated || readNow(s, f.at);

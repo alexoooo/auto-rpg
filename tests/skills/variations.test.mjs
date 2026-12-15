@@ -159,6 +159,6 @@ test("a character holding several variations of a walk builds each one's gait", 
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));
-    for (const gait of ["square", "quick-start", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
+    for (const gait of ["square", "upright", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
   } finally { actor.dispose(); stand.dispose(); }
 });

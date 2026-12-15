@@ -5,6 +5,8 @@
  * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
  * drawn, lost] } }` and each bout, `bouts: [Bout]` (`src/app/hub/facts.ts`), each with its lapses (`hub/lapses.mjs`: the fighter's, then its opponent's), the fighter's bouts against each, at every gap of the league's and from both sides,
  * or, asked for a count of `starts`, at that many gaps spread evenly over them (`gapsOf`, `hub/bout.mjs`: a reading asked at more bouts than the league plays, a skill's mirror),
+ * each moved by `dither` m where one is given (one play of several of the same code, `DITHERS`, `hub/lapses.mjs`: a replay of the same code
+ * is the same bouts, so a play is one draw; each bout is still the Arena's from its link, which keeps the gap it started at, and the game ships nothing changed),
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
  * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time
  * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
@@ -61,7 +63,7 @@ if (!isMainThread) {
 } else {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const { fighter, opponents, starts = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts);
+  const { fighter, opponents, starts = null, dither = 0 } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
   const refused = refusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));

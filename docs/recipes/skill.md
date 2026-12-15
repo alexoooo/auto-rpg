@@ -555,6 +555,20 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **A bar is the owner's words**, its skill and baseline one command's protocols on the same
   trials (`--ablate`; `eb65bd3a6`).
 - **A drill's own orders may make its figure**: read where the skill stood when each blow came.
+- **A set of bouts that decides is read against three plays of what it changes**, a setting
+  dithered 10 µm either side: a replay of the same code is the same bouts, so one set is one
+  draw. Three plays of one fighter's 1,200 read 0.607, 0.619 and 0.572, ±0.024 where a set's
+  own error said ±0.014, and four changes read on one set were called worse that were not apart.
+  `POST /lapses` with `beside` plays the three, each gap moved by its dither, where they are not
+  kept, and reads the set against their mean and spread and against each bout by bout.
+- **A walk drill that asks what a fight asks tells lost ground and nothing else.** The man's
+  `fight` cell (a fight's stands and walks, each in the gait his Mind asked it with,
+  `d9658db39`) at 1,280 trials a play tells held and `paceOff` to 0.002; its falls and stubs
+  follow no bout's, which come with a foe at reach. A steady walk's drill passed what bouts
+  failed.
+- **A fault is sized in the stored bouts before a mend is built for it**: how often it comes a
+  bout, and the falls that follow it against any other second. Falls kept from bouts and
+  replayed show a fault and over-draw it (6 of 20 for 4 in a hundred). `POST /sizes` counts it.
 
 ## Training
 

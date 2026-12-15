@@ -400,7 +400,8 @@ test("admission resolves guard, staged channels and timed strike and gait settin
   tuning.stages.fold = { ...tuning.stages.fold, scale: 1, posture: { "unknown channel": 0 } };
   assert.deepEqual(STAGED_DOWN.faults({ kind: "staged-down", tuning }), []);
   assert.match(STAGED_DOWN.fits(stock, { kind: "staged-down", tuning }, partLookup), /unknown channel/);
-  assert.match(KICK_PART.fits(stock, { kind: "kick", tuning: { chamberSeconds: 0 } }, partLookup), /invalid kick/);
+  const kicker = { ...stock, skills: [...stock.skills, "kick/front"] }; // the man's config holds no kick: one that does, so the setting is what is refused
+  assert.match(KICK_PART.fits(kicker, { kind: "kick", tuning: { chamberSeconds: 0 } }, partLookup), /invalid kick/);
   const reptile = modelSpec("reptile");
   for (const [part, tuning] of [[TROT_PART, { speed: 0 }], [CRAWL_PART, { settle: 0, shift: 0, swing: 0, plant: 0 }], [BITE_PART, { prepare: 0 }], [BITE_PART, { snap: 0 }]]) {
     const config = { ...part.defaults, tuning };

@@ -127,7 +127,8 @@ function aheads(twin: boolean): TravelCondition[] {
 
 /**
  * A fight's walks: faced to his heading, from 1 s to 15 s, the walks a fight asks (`FIGHT_WALKS`),
- * each after a stand as long as a fight's, drawn on the seed, the balance's own walk; then a stop.
+ * each after a stand as long as a fight's, drawn on the seed, each in the gait the Warrior's Mind
+ * asks a walk so long with (`FIGHT_GAITS`): his run most, a strike's walk on Move's `otherwise`; then a stop.
  * Read for how far each walk went against how far it asked, the seconds going backward while asked
  * ahead, and falls and stubs: nothing of a way's is held. Calm and in gusts on 64 seeds, each its
  * own heading, 128 trials as `ahead`'s; its twin on the next 64 at headings between.
@@ -137,7 +138,7 @@ function fights(twin: boolean): TravelCondition[] {
   return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) => ({
     // Its pace is each walk's own (`FIGHT_WALKS`).
     model: "man" as const, loadout, gusts, seed, heading: k * Math.PI / 32 + (twin ? Math.PI / 64 : 0),
-    mode: "fight" as const, way: 0, sense: 1 as const, pace: 0, bar: EASED, gait: "square" as const,
+    mode: "fight" as const, way: 0, sense: 1 as const, pace: 0, bar: EASED,
   }))));
 }
 
