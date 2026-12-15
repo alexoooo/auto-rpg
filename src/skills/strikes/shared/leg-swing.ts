@@ -67,9 +67,9 @@ export function legSwing({ spec, side, path, reach }: {
       const samples = stroke.map(sample => ({
         time: sample.time + Math.max(0, view.time - (foe.time ?? view.time)),
         points: sample.points.map(([x, h, z]): Vec3 => [
-          bearing.x + x * right + (z + path.ahead) * forward,
+          bearing.x + x * right + (z - sole[2] + path.ahead) * forward,
           y + h,
-          bearing.z - x * forward + (z + path.ahead) * right,
+          bearing.z - x * forward + (z - sole[2] + path.ahead) * right,
         ]),
       }));
       const hit = firstCrossing(foe, samples);
