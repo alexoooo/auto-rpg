@@ -433,7 +433,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "where it stands, for the page to draw: its reference fingerprint and inventory to run again on the code it closes on, the fit next");
     ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "fit" }).body.error, /not in PREDICTOR_BANKS/, "a predictor is fitted only from its own bank");
-    banks = [...banks, ["option-tuned/man/empty,empty+kick/front"]];
+    // Its bank holds the walk the kick is developed with (`with`): a walk's bank on the Warrior's own balance was another fighter's.
+    banks = [...banks, ["option-tuned/man/empty,empty+kick/front+walk/staggered"]];
     await change("banks", "its bank named\n", "its bank named in PREDICTOR_BANKS");
     ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: "fit" }));
     writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it runs\n");
