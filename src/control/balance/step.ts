@@ -455,11 +455,76 @@ interface StepTimes {
 
 /**
  * A step's swing and transfer times, s: the swing the step tuning's, or longer if the swing hip needs it
- * at the walk's `pace`, m/s (`swingSeconds`); the transfer the step tuning's.
+ * at the walk's `pace`, m/s (`swingSeconds`), or a `launched` step's walk sets it (`StepTuning.paced`);
+ * the transfer the step tuning's.
  */
-function stepTimes(foot: FootState, pace: number, tuning: StepTuning): StepTimes {
+function stepTimes(foot: FootState, pace: number, tuning: StepTuning, launched = false): StepTimes {
   const { transfer } = tuning;
-  return { swing: Math.max(tuning.seconds, swingSeconds(foot.leg, pace, transfer, tuning.effort)), transfer };
+  const paced = launched ? tuning.paced ?? 0 : 0;
+  return { swing: Math.max(tuning.seconds, paced, swingSeconds(foot.leg, pace, transfer, tuning.effort)), transfer };
+}
+
+/**
+ * A person's walk ratio, step length over cadence, m per step a second: about 0.0065 m per step a
+ * minute from a slow walk to a brisk one, so a walk's step lasts sqrt(ratio / pace) s. A numeric
+ * setting.
+ */
+const WALK_RATIO = 0.39;
+
+/** The longest swing a walk's pace sets, s: a person's at an easy walk, some 40% of a 1 s stride. A numeric setting. */
+const PACED_MOST = 0.4;
+
+/**
+ * The longest step a paced swing takes, a share of the leg (thigh and shank): at upright's height
+ * the stride's own steps walk clean at 0.30 of it (0.265 m at 1.0 m/s), and paced steps stub from
+ * 0.32 (at 1.0 m/s) and 0.40 (0.35 m at 0.8 m/s). A numeric setting.
+ */
+const PACED_STEP = 0.3;
+
+/** Whether a steady step the way (`ux`, `uz`), facing `heading`, is launched (`launchOf`, the foot along the heading). */
+function launchedWay(foot: FootState, tuning: StepTuning, ux: number, uz: number, heading: number): boolean {
+  return launchOf(foot, tuning, ux, uz, sin(heading), cos(heading)) !== null;
+}
+
+/** Step tunings with their paced swing (`StepTuning.paced`), by the swing to the hundredth, so that a walk's tunings are few. */
+const PACED = new WeakMap<StepTuning, Map<number, StepTuning>>();
+
+/** `tuning` with a launched step's swing `swing`, s, to the hundredth; `tuning` itself with none. */
+function withPaced(tuning: StepTuning, swing: number): StepTuning {
+  if (!(swing > 0)) return tuning;
+  let by = PACED.get(tuning);
+  if (!by) PACED.set(tuning, by = new Map());
+  const key = Math.round(swing * 100);
+  let t = by.get(key);
+  if (!t) by.set(key, t = Object.freeze({ ...tuning, paced: key / 100 }));
+  return t;
+}
+
+/**
+ * **A launched walk's swing by its pace** `v`, m/s: a step as long in time as a person's walk ratio
+ * gives at that pace (`WALK_RATIO`), its swing no longer than `PACED_MOST`, nor than keeps the step
+ * within `PACED_STEP` of the leg, nor than the legs take its steady steps with the hips at `hip`
+ * (`stepsWithin`); to the hundredth, by bisection. A walk slow on the stride's own quick swing
+ * shuffles, short steps at a fast beat. Where none is longer than the stride's own, or the walk's
+ * way is not launched, the stride's own (`tuning`).
+ */
+function pacedSwing(
+  feet: readonly FootState[], v: number, ux: number, uz: number, heading: number, tuning: StepTuning, hip: number, bend: number | null,
+): StepTuning {
+  if (!tuning.launch || !(v > 0) || !launchedWay(feet[0]!, tuning, ux, uz, heading)) return tuning;
+  const leg = feet[0]!.lengths[0] + feet[0]!.lengths[1];
+  const most = Math.min(PACED_MOST, Math.sqrt(WALK_RATIO / v) - tuning.transfer, PACED_STEP * leg / v - tuning.transfer);
+  if (most <= tuning.seconds) return tuning;
+  const within = (t: StepTuning) => stepsWithin(feet, v, ux, uz, heading, t, hip, bend);
+  if (within(withPaced(tuning, most))) return withPaced(tuning, most);
+  let low = tuning.seconds;
+  let high = most;
+  if (!within(withPaced(tuning, low))) return tuning;
+  while (high - low > 0.01) {
+    const m = (low + high) / 2;
+    if (within(withPaced(tuning, m))) low = m; else high = m;
+  }
+  return withPaced(tuning, Math.floor(low * 100) / 100);
 }
 
 /**
@@ -630,7 +695,7 @@ function stepsWithin(
     const bearer = feet[1 - k]!;
     const sign = foot.side === "right" ? 1 : -1;
     const aside = v * Math.abs(ux * rx + uz * rz);
-    const { swing, transfer } = stepTimes(foot, v, tuning);
+    const { swing, transfer } = stepTimes(foot, v, tuning, launchedWay(foot, tuning, ux, uz, heading));
     const T = swing + transfer;
     const W = stepWidth(foot, aside, T, tuning);
     const dx = v * ux * T + sign * W * rx;
@@ -862,7 +927,7 @@ function transferStep(
   const rz = -sin(facing);
   const toes = foot.ends.front.middle;
   const launch = launchOf(foot, tuning, walk[0], walk[1], toes.x - foot.middle.x, toes.z - foot.middle.z);
-  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning);
+  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning, launch !== null);
   const Tss = times.swing;
   const Tds = times.transfer;
   const T = Tss + Tds;
@@ -1018,14 +1083,15 @@ function reachablePace(ask: Omit<WalkAsk, "walk" | "hipPlan" | "under">, pace: r
  * steps at the pace need, or at the body's own speed where it goes faster, up to what the legs step
  * (`walkHeight`, into `PlanState.crouch`): a longer step lands further from a lower hip, a walk
  * crouches for its pace, not for the pace asked, and a walk slowing still takes the long steps its
- * speed needs, its hips not raised over legs that brake it.
+ * speed needs, its hips not raised over legs that brake it. A launched walk's swing is its pace's
+ * (`pacedSwing`), in the step tuning it walks by.
  */
 export function paceToward(
   s: StepPiece, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number,
 ): void {
   const { state } = s;
   const { pace } = state;
-  const { stepTuning } = s.work;
+  let { stepTuning } = s.work;
   const bend = BALANCE_KNEE_BEND;
   const [px, pz] = towardWalk(s, pace, [walk?.[0] || 0, walk?.[1] || 0], heading, dt);
   pace[0] = px;
@@ -1036,6 +1102,20 @@ export function paceToward(
     const ux = pace[0] / p;
     const uz = pace[1] / p;
     const low = hip - stepTuning.crouch;
+    // A launched walk's swing set by its pace (`pacedSwing`): for the faster of the walk asked and the
+    // body's speed along it, as an overrun timed for the pace asked outruns the leg behind; for the walk
+    // asked braking, its swing not lengthened as the pace falls. A swing under way keeps the one it
+    // lifted with, as the pace it was chosen at moves.
+    const { underway } = state.step;
+    const held = state.step.paced;
+    if (underway.phase === "swing" && held?.foot === underway.swing.foot) {
+      stepTuning = s.work.stepTuning = withPaced(stepTuning, held.swing);
+    } else {
+      const asked = hypot(walk?.[0] || 0, walk?.[1] || 0);
+      const along = state.reading.velocity.x * ux + state.reading.velocity.z * uz;
+      stepTuning = s.work.stepTuning = pacedSwing(s.feet, asked < p ? asked : Math.max(p, along), ux, uz, heading, stepTuning, hip, bend);
+      state.step.paced = underway.phase === "swing" ? { foot: underway.swing.foot, swing: stepTuning.paced ?? 0 } : null;
+    }
     const fastest = fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend);
     if (p > fastest) {
       pace[0] *= fastest / p;

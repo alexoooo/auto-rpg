@@ -170,6 +170,11 @@ export interface StepTuning {
    * onto the bearing sole, and the first step is planned at the walk's pace as it sets off.
    */
   readonly fallsToStart?: boolean;
+  /**
+   * A launched step's swing, s, as the walk's pace sets it (`pacedSwing`, `stepTimes`); none, the
+   * stride's own. Set by the walk, not a config's.
+   */
+  readonly paced?: number;
 }
 
 /** The settings of a step taken to catch a push. */
