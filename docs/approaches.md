@@ -619,12 +619,59 @@ of 32 (`776e9c06e`).
   68 % but reached 0.52 m from the foe's middle against 0.43, the Mind scoring 0.347 (0.299 to
   0.399) (`a5fff57da`). *Shown.*
 
+### The low swing at an exposed surface
+
+The Warrior can equip `low-kick/swing`. Its foot folds back, sweeps forward
+and returns under the hip. The [shared sweep](../src/skills/perception/sweep.ts)
+reads the first crossing in each moving surface's frame. The swing asks
+for contact into the surface, still possible a transfer early and late.
+It can meet a standing leg or a fallen body. The walk has a window, the
+offer needs no particular segment in it, and only the game awards damage.
+
+- **Drive past the crossing from the supporting sole** (`a7d82ee07`).
+  Keep the launch estimate while transferring weight (`1844f165e`).
+  With no lumbar counterstroke another action can use the trunk
+  (`2eadb8b2f`). The [reader](../research/looks/man/low-kick-swing/ae09da70f86e/verdict.md)
+  saw two clean swings, a backward fall and one approach alone.
+  At 120 Hz the final drill landed three of six standing and six of
+  six lying, with no falls.
+- **What the hub measured** (`man-low-kick-swing-mxmqd7fo`, `66f33bd32`).
+  Free choices from 428 captured decisions gained 0.0413 ± 0.0075 life
+  over six seconds. On the fixed empty-handed Warrior panel, 55 gaps
+  each way per Mind, the swing won 127, drew 10 and lost 83 against
+  97, 26 and 97 without it. The score gain was 0.100 ± 0.037, almost all
+  from Tuned. Tuned committed 72 times, 37 against a downed opponent.
+  The foot wounded within a second on 24 of those 37. Outcomes committed
+  none. Falls per bout rose from 0.045 to 0.177. The panel still held
+  Quick Start, Feet and the ordinary front kick.
+- **Longer openings do not guarantee a kick** (`a6f4f3eea`). Removing
+  the opponent's direct rise left seven damaging commitments in three
+  openings, first hits after 12, 31 and 63 seconds. Doubling both fighters'
+  hit points gave 317 seconds upright beside a downed foe and six
+  cancellations in six starts. Slowing the opponent's legs gave fewer
+  openings. Neither body needed a change to Steadiness.
+- **The shared estimate changed the control.** With Upright and Push
+  and no ordinary front kick (`bb8981632`), the trial checkout's shared
+  Option fit left both fighters without a completed strike for 120 s in
+  11 of 22 control bouts. Kept the game's shared fit and installed the
+  strike predictor and its two drill rows. The foe reader considers every
+  fitted strike on a matching limb, so even a fighter without the skill
+  can price its opponent differently.
+- **On the merged settings with that installation**, 11 gaps both ways,
+  Tuned won 17 of 22 with the swing and 10 without. Outcomes won 10 and
+  12 and never tried it. There were no draws. Tuned cancelled 12 of 16
+  starts against fallen opponents. The other four completed and hurt in
+  two bouts. At 4.6 m, Tuned on the left against Outcomes, the opponent
+  fell at 8.16 s. After two light hits the left foot took 28.1% of life
+  at 51 s. The long waits and cancellations remain. This smaller check
+  cannot establish the same gain as the fixed panel.
+
 ### The low kick at a lying foe
 
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The
 stomp was removed on the owner's word (2026-12-01: "the point of the low attack work is to replace
-the stomp which is not a real attack"); the Warrior's low attack is the front kick at a lying foe
-its leg reaches (`low-kick/front`), the Rogue holds none. A landed one takes 0.26 to 0.29 of a
+the stomp which is not a real attack"). The earlier low attack is a front kick at a lying foe
+its leg reaches (`low-kick/front`). A landed one takes 0.26 to 0.29 of a
 fallen Warrior's life.
 
 **Works**
