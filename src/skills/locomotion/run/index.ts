@@ -118,15 +118,24 @@ function made(body: Body, config: RunConfig) {
 }
 
 /**
+ * How far balance's run's pace may go past his own speed along its heading, m/s. Probed on the dash:
+ * 0.9 reached 4 m/s 1.2 s sooner with no more falls; 1.4 0.3 s sooner again, but with four falls
+ * more in 32.
+ */
+const BALANCE_AHEAD = 0.9;
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
- * steps, read beside it on the dash (the `dash` cell): as yet the run whose walk starts from a stand
- * falling to start (`StepTuning.fallsToStart`), as the upright walk does, where the run's own first
- * shifts its weight onto the bearing sole before it lifts, half a second of a dash's first second.
+ * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk starts from a
+ * stand falling to start (`StepTuning.fallsToStart`), as the upright walk does, where the run's own
+ * first shifts its weight onto the bearing sole before it lifts, half a second of a dash's first
+ * second; and whose pace may go `BALANCE_AHEAD` past his own speed, where the run's own held his
+ * rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up (`RunCycleSettings.ahead`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
-  "balance": (body: Body, config: RunConfig) =>
-    made(body, { ...config, tuning: { ...config.tuning, stride: { fallsToStart: true, ...config.tuning?.stride } } }),
+  "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
+    stride: { fallsToStart: true, ...config.tuning?.stride }, run: { ahead: BALANCE_AHEAD, ...config.tuning?.run } } }),
 };
 
 /**
