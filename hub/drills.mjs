@@ -17,11 +17,32 @@
  */
 import { MOMENT_KINDS } from "../src/evaluation/feet.ts";
 
+/** How near after a straight punch of its own begins a walk is asked for a moment `punched` to be kept before it, s. */
+export const PUNCHED = 0.15;
+/** How long after a walk is asked its punch is waited on to end, s: a blow's row is read as it ends, and a walk's may be read first. */
+export const PUNCH_MOST = 1.5;
+
+/**
+ * **The kinds of moment a set keeps**: the feet's (`MOMENT_KINDS`, before a step's lift or a fall),
+ * and `punched`, a walk asked mostly ahead within `PUNCHED` s after a straight punch of the
+ * fighter's own began, kept `lead` before it is asked, read with the blows it has ended (`ends`,
+ * `hub/lapses.mjs`): the Warrior's bouts held 16 walks a bout asked as a punch began, and the
+ * push-off's lifted step went back off them, 0.1 of the walk asked, where his own went 0.06 on.
+ */
+export const KINDS = Object.freeze({
+  ...MOMENT_KINDS,
+  punched: {
+    of: "walk", lead: 0.25,
+    is: (walk, ends) => walk[3] > 0.5 * (walk[3] + walk[5] + walk[7])
+      && ends.some((end) => /straight/.test(end[1]) && end[0] <= walk[0] + 1e-6 && walk[0] - end[0] <= PUNCHED),
+  },
+});
+
 /** How often a bout is saved as it plays, s. */
 export const EVERY = 0.25;
 /** How long after a step's lift a fall counts as the end of a run it began, s. */
 export const RUN = 2.5;
-/** How long `moment` is played on, s: from its save, its kind's lead or more before its row (`MOMENT_KINDS`), past a run that row began. */
+/** How long `moment` is played on, s: from its save, its kind's lead or more before its row (`KINDS`), past a run that row began. */
 export const playedFor = (moment) => moment.lift - moment.time + RUN + 0.5;
 /**
  * The velocity a null's draw gives the kept fighter's body as its moment loads, m/s, across the

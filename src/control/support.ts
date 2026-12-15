@@ -70,7 +70,10 @@ export interface FootMemory {
   /**
    * The ground's height under the sole, m: the bearing contact's for an articulated foot, the
    * lowest corner's for a rigid sole, or the ground a rising body is given. Read where the ground
-   * last pressed it (`FootReading.touching`); a foot in the air keeps the ground it left.
+   * last pressed it (`FootReading.touching`) and the sole stood on neither end alone (`standingOn`):
+   * a sole up on one edge bears ahead of its corners, which stand over the floor, and the man's toes
+   * left it reading 1 cm high, his swing aiming to land there, late. A foot on one end, or in the
+   * air, keeps the ground it last stood on.
    */
   ground: number;
   /**
@@ -807,7 +810,7 @@ export function bearingSole(foot: FootState, keep: number): BearingSole {
  * not more than `DOWN` over the ground (`FootMemory.ground`) while the other's is. Null, both
  * ends are at the ground, however unevenly the sole has sunk into it, or both are in the air.
  */
-function standingOn(foot: FootState): SoleEnd | null {
+export function standingOn(foot: FootState): SoleEnd | null {
   const front = foot.ends.front.middle.y - foot.memory.ground > DOWN;
   const heel = foot.ends.heel.middle.y - foot.memory.ground > DOWN;
   return front === heel ? null : front ? "heel" : "front";

@@ -299,7 +299,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (its task's install runs `envelope`, `run-envelope` and `stops`; the assets are read by the
   variation a body holds, `src/skills/locomotion/shared/measured.ts`). The walk clips each ask to
   them and the Mind prices travel by them, and they ask paces no drill does: `balance/feet`'s cap
-  ahead and its falls walking back were first seen there, on the day it was to land.
+  ahead and its falls walking back were first seen there, on the day it was to land. A walk
+  variation's are its own envelope and stops, its task's `envelope` and `stops` walking it on its
+  body's own balance; a body holding that walk alone reads them, and the balance's own where none
+  was measured.
 - **A reading is opened with its bar named and ends at it**: what it is to decide and which answer
   does what, said before it is played.
 - **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub/facts.ts`;

@@ -18,7 +18,7 @@
 import type { SwingGoal } from "./balance/goal.ts";
 import type { Vector3 } from "../core/math/vector.ts";
 import { acos, asin, atan2, cos, cosh, exp, hypot, sin, sinh } from "../core/math/real.ts";
-import { swingPathToRef, SWING_PEAK, swingProgressToRef, type SwingBow } from "./swing-path.ts";
+import { swingPathToRef, SWING_PEAK, swingWayToRef, type SwingBow } from "./swing-path.ts";
 import type { ReadJoint } from "../core/bodies/read-body.ts";
 
 /** A leg as a pendulum about its hip: the segments from the hip joint to the ankle's child, on the straight leg. */
@@ -345,8 +345,8 @@ export function swingShiftToRef(
   // The leg's hip, knee and ankle s after now, into pose at o.
   const poseAt = (s: number, o: number): void => {
     const tau = Math.min(1, (time + s) / T);
-    swingProgressToRef(tau, progress);
-    swingPathToRef(from, swing.to, swing.lift, bow, tau, T, progress.x, progress.y / T, progress.z / (T * T), point, rate, accel, progress);
+    swingWayToRef(swing, time + s, progress);
+    swingPathToRef(from, swing.to, swing.lift, bow, tau, T, progress.x, progress.y, progress.z, point, rate, accel, progress);
     const ch = cosh(w * s);
     const sh = sinh(w * s);
     const Hx = hip.x + place.x + (plan.x - place.x) * ch + velocity.x / w * sh - plan.x;

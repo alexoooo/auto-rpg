@@ -163,6 +163,12 @@ export interface WalkSwing extends SwingOf, Walked {
  */
 export interface TransferSwing extends SwingOf, Walked {
   readonly transfer: number;
+  /**
+   * Where launched (`StepTuning.launch`), the share of the double support and the swing together at
+   * which the foot's way goes fastest: its progress begins as the double support does, the foot
+   * turning up about its front edge until it lifts (`swingWayToRef`).
+   */
+  readonly peak?: number;
   readonly handover: readonly [number, number];
   readonly shift?: undefined;
 }

@@ -61,6 +61,39 @@ export interface BalanceTuning {
    * pace asked past that.
    */
   readonly quicker?: boolean;
+  /**
+   * Over how many of a walk's landings the plan of a step under way takes where its capture point
+   * landed past the plan's, along the walk, a running mean (`StepState.landed`); none, the plan is
+   * the forecast's. The forecast of a quick step's landing fell 2.5 cm short of where the capture
+   * point landed, at 1.2 m/s asked, and the walk ran on to 1.27; taken over 3 landings, it landed
+   * within 1 cm and the walk held 1.21. Taken across the walk too, it wound to its bound inward and
+   * the feet crossed.
+   */
+  readonly landings?: number;
+  /**
+   * Whether a walk's steady steps are launched: none, a step's swing begins from rest as its foot
+   * lifts; given, each leaving its trailing foot off its toes (`transferStep`) has its swing's
+   * progress begin as the stride's own double support does, the trailing foot turning up about its
+   * front edge, the ankle pushing, until it lifts, its rate peaking at `peak` of the double support
+   * and the swing together and falling over the rest (`StepTuning.launch`, `launchedProgressToRef`),
+   * as a person launches the leg before it lifts. Sized on the man's leg (`swingShiftToRef`'s model):
+   * a 0.48 m step swung over 0.3 s from rest throws the body back 0.31 to 0.34 m in the swing's first
+   * third, as far as a sole holds three times over; launched over 0.1 s and peaking at 0.4, no sixth
+   * of the swing asks more than 0.08 m but one, 0.15 m as the shank and foot stop. The double support
+   * is the stride's: a fight asks a walk for a third of a second, and held to 0.1 s on both feet a
+   * launched one covered less of it than the stride's own, where the launch's lift is what keeps a
+   * fast walk from stubbing (at 1.43 m/s a launched step's foot cleared 4.2 to 4.8 cm at mid-swing, an
+   * unlaunched one 1.4 to 2.6). The heel rises about the front edge no more than `rise`, rad, a
+   * person's toe-off, and the way past it is the swing's: launched as a share of the whole way, a long
+   * step asked the man's heel up past 55 degrees on 12 of 35 lifts, 3 of them on end.
+   */
+  readonly launch?: Launch;
+}
+
+/** A walk's steady steps' launch (`BalanceTuning.launch`). */
+export interface Launch {
+  readonly peak: number;
+  readonly rise: number;
 }
 
 /** The settings of a walk's steps. */
@@ -123,6 +156,14 @@ export interface StepTuning {
    * straight, critically damped at `seconds`, the ankle going where the leg takes it.
    */
   readonly preswing: { readonly knee: number; readonly seconds: number };
+  /**
+   * Whether a steady step leaving its trailing foot off its toes is launched in its double support
+   * (`BalanceTuning.launch`, `transferStep`): none, its swing's progress is minimum jerk from the
+   * lift; given, its progress begins as the stride's double support does, its rate peaking at `peak`
+   * of the double support and the swing together, 0 to 1 (`swingWayToRef`). A step another way is
+   * not: its swing begins from rest after the double support.
+   */
+  readonly launch?: { readonly peak: number };
   /**
    * Whether a walk from a stand falls the way it goes before its first lift (`SwingGoal.handover`),
    * its first step planned at the pace the walk will have as it lands; false or none, it shifts
@@ -211,13 +252,14 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart"] as const;
+  const optional = ["preswing", "fallsToStart", "launch"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
     && step.lift >= 0 && step.width >= 0 && step.clearance >= 0 && step.crouch >= 0
     && step.reserve > 0 && step.reserve <= 1 && step.effort > 0 && step.effort <= 1
-    && step.transfer >= 0
+    && step.transfer >= 0 && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
+      && step.launch.peak > 0 && step.launch.peak < 1)
     && (step.preswing !== null && typeof step.preswing === "object" && !Array.isArray(step.preswing)
       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
       && Number.isFinite(step.preswing.knee) && step.preswing.knee >= 0
@@ -267,6 +309,8 @@ export interface ResolvedBalance {
   readonly ahead: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
+  readonly landings: number;
+  readonly launch: Launch | null;
 }
 
 export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
@@ -280,6 +324,8 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
+    landings: tuning.landings ?? 0,
+    launch: tuning.launch ?? null,
   };
 }
 
@@ -291,20 +337,24 @@ function caughtAtLeast(recovery: RecoveryTuning, least: number): RecoveryTuning 
   return Object.freeze({ ...recovery, seconds, ...(fast === undefined ? {} : { fast: Math.max(fast, least) }) });
 }
 
-/** Each stride held to a least swing time and a most following, by stride and both: made once each. */
+/** Each stride held to a least swing time and a most following, and launched or not, by stride and all three: made once each. */
 const HELD = new WeakMap<StepTuning, Map<string, StepTuning>>();
 
 /**
  * `step` with its swing no quicker than `least`, s (`BalanceTuning.least`), and its pace following
  * the walk asked no faster than `follow`, m/s² (`BalanceTuning.follow`); `step` itself where it is
- * within both.
+ * within both; and launched by `launch` (`BalanceTuning.launch`, `StepTuning.launch`).
  */
-export function strideWithin(step: StepTuning, least: number, follow: number): StepTuning {
-  if (step.seconds >= least && step.accel <= follow) return step;
+export function strideWithin(step: StepTuning, least: number, follow: number, launch: ResolvedBalance["launch"] = null): StepTuning {
+  if (step.seconds >= least && step.accel <= follow && launch === null) return step;
   let by = HELD.get(step);
   if (!by) HELD.set(step, by = new Map());
-  const key = `${least} ${follow}`;
+  const key = `${least} ${follow} ${launch?.peak}`;
   let held = by.get(key);
-  if (!held) by.set(key, held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow) }));
+  if (!held) {
+    const launched = launch === null ? {} : { launch: { peak: launch.peak } };
+    held = Object.freeze({ ...step, seconds: Math.max(step.seconds, least), accel: Math.min(step.accel, follow), ...launched });
+    by.set(key, held);
+  }
   return held;
 }

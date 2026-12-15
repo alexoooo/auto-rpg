@@ -114,6 +114,15 @@ export interface StepState {
   drop: number;
   /** The swing leg's reaction on the plan, as the last command of a swing found it (`swingShiftToRef`). */
   readonly shift: SwingShift;
+  /**
+   * How far a walk's capture point has landed past where its step's plan had it as the foot
+   * landed, m, along the walk: a running mean over the last
+   * `BalanceTuning.landings` landings, for a step on a quicker beat (`quickerStep`) and on the
+   * walk's apart; zero from a stand or a catch. The plan of a step under way takes it.
+   */
+  readonly landed: { quick: number; beat: number };
+  /** Whether the step under way, or last, is a walk's on a quicker beat (`quickerStep`). */
+  quick: boolean;
 }
 
 /**
@@ -207,11 +216,19 @@ interface BalanceScratch {
   readonly ankleHeld: Quaternion;
   readonly ankleRelative: Quaternion;
   readonly ankleInverse: Quaternion;
-  /**
-   * A swing's progress at a time: the share of the way, and its rates per share of the swing's time
-   * and per its square (`swingProgressToRef`).
-   */
+  /** A swing's way at a time: its share of the way, and its rates per second and per second squared (`swingWayToRef`). */
   readonly progress: Vector3;
+  /**
+   * A launched foot's edge's axis, the way its heel lies from the edge and along the foot, its spin,
+   * and its launch's way (`launchFoot`).
+   */
+  readonly launch: {
+    readonly edge: Vector3;
+    readonly heel: Vector3;
+    readonly along: Vector3;
+    readonly spin: Vector3;
+    readonly progress: Vector3;
+  };
   /** The body's velocity with what its angular momentum brings it (`carriedVelocity`). */
   readonly carried: Vector3;
   /** What the swing's reaction works in (`swingShiftToRef`). */
@@ -299,6 +316,8 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       lift: new Quaternion(),
       drop: 0,
       shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] },
+      landed: { quick: 0, beat: 0 },
+      quick: false,
     },
     pace,
     plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null },
@@ -362,6 +381,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       ankleRelative: new Quaternion(),
       ankleInverse: new Quaternion(),
       progress: new Vector3(),
+      launch: { edge: new Vector3(), heel: new Vector3(), along: new Vector3(), spin: new Vector3(), progress: new Vector3() },
       carried: new Vector3(),
       swingTurn: new Quaternion(),
       shiftWork: makeSwingShiftWork(),

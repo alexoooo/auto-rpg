@@ -1,0 +1,11446 @@
+{
+ "body": "man",
+ "variation": "walk/upright",
+ "code": "b18696db38a9",
+ "tuning": null,
+ "alone": false,
+ "better": "lower",
+ "cell": "man ahead travel/ahead-twin",
+ "trials": 128,
+ "passed": 31,
+ "landed": 0,
+ "down": 10,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 126,
+ "outcomes": {
+  "met": 31,
+  "short": 20,
+  "unentered": 77
+ },
+ "values": {
+  "met": 1.668,
+  "short": 3.902,
+  "unentered": 8.224
+ },
+ "short": {
+  "held speed": 96,
+  "facing": 96,
+  "entry not reached": 62,
+  "stop entry not reached": 77,
+  "stop and settle": 25,
+  "corridor": 19,
+  "fall": 10
+ },
+ "feet": {
+  "falls": {
+   "mean": 0.078,
+   "se": 0.024,
+   "n": 128
+  },
+  "stubs": {
+   "mean": 5.586,
+   "se": 0.34,
+   "n": 128
+  },
+  "ownStubs": {
+   "mean": 5.484,
+   "se": 0.334,
+   "n": 128
+  },
+  "crossed": {
+   "mean": 0.156,
+   "se": 0.049,
+   "n": 128
+  },
+  "outside": {
+   "mean": 0.016,
+   "se": 0.011,
+   "n": 128
+  },
+  "toward": {
+   "mean": 0.047,
+   "se": 0.019,
+   "n": 128
+  },
+  "aim": {
+   "mean": 0.157,
+   "se": 0.008,
+   "n": 128
+  },
+  "lift": {
+   "mean": 3.868,
+   "se": 0.06,
+   "n": 128
+  },
+  "least": {
+   "mean": 1.498,
+   "se": 0.164,
+   "n": 128
+  },
+  "middle": {
+   "mean": 4.344,
+   "se": 0.032,
+   "n": 128
+  },
+  "start": {
+   "mean": 0.994,
+   "se": 0.021,
+   "n": 128
+  },
+  "startSteps": {
+   "mean": 1.766,
+   "se": 0.041,
+   "n": 128
+  },
+  "unreached": {
+   "mean": 0,
+   "se": 0,
+   "n": 128
+  },
+  "firstLift": {
+   "mean": 0.309,
+   "se": 0.001,
+   "n": 128
+  },
+  "stopSteps": {
+   "mean": 7.192,
+   "se": 0.213,
+   "n": 120
+  },
+  "stopSettled": {
+   "mean": 0.725,
+   "se": 0.06,
+   "n": 120
+  },
+  "stopDistance": {
+   "mean": 1.519,
+   "se": 0.076,
+   "n": 120
+  },
+  "unstood": {
+   "mean": 0,
+   "se": 0,
+   "n": 128
+  },
+  "twist": {
+   "mean": 27.831,
+   "se": 1.201,
+   "n": 120
+  },
+  "backward": {
+   "mean": 0,
+   "se": 0,
+   "n": 128
+  },
+  "held": {
+   "mean": 0.856,
+   "se": 0.009,
+   "n": 128
+  },
+  "paceOff": {
+   "mean": 0.158,
+   "se": 0.011,
+   "n": 128
+  },
+  "miss": {
+   "mean": 0.061,
+   "se": 0.003,
+   "n": 128
+  },
+  "rise": {
+   "mean": 1.191,
+   "se": 0.054,
+   "n": 128
+  },
+  "stanceKnee": {
+   "mean": 40.651,
+   "se": 0.938,
+   "n": 128
+  },
+  "kneeMost": {
+   "mean": 43.881,
+   "se": 1.033,
+   "n": 128
+  },
+  "ankle": {
+   "mean": 0.053,
+   "se": 0.001,
+   "n": 128
+  },
+  "push": {
+   "mean": 97.773,
+   "se": 2.062,
+   "n": 128
+  },
+  "brake": {
+   "mean": -47.164,
+   "se": 1.172,
+   "n": 128
+  }
+ },
+ "rungs": {
+  "ahead-twin": {
+   "trials": 128,
+   "passed": 31,
+   "landed": 0,
+   "down": 10,
+   "endedAsItMust": 126,
+   "value": 5.961,
+   "each": {
+    "64114280": 4.1874,
+    "69708674": 9.6091,
+    "7da0b129": 1.7825,
+    "67d83343": 4.789,
+    "36f76cd0": 7.8043,
+    "55ba8fec": 9.6117,
+    "f11542b7": 1.7538,
+    "46f59ca5": 3.9318,
+    "7c8ba54a": 7.6515,
+    "64953f83": 9.5562,
+    "3f288729": 1.765,
+    "47a18164": 3.164,
+    "3e1ac4b9": 7.5731,
+    "1d1ac9f2": 9.3785,
+    "95be0e08": 1.7894,
+    "80bad0e6": 3.1278,
+    "bf46943b": 6.02,
+    "d40b68a3": 8.1094,
+    "5c319c30": 1.7499,
+    "3412cc2d": 4.9855,
+    "5dfe37c0": 7.5706,
+    "862d5b8c": 9.3431,
+    "2d8cc3b4": 1.769,
+    "bd9ca8ba": 3.6015,
+    "ce9a774e": 7.2415,
+    "a6511d02": 9.1548,
+    "2304fd43": 1.747,
+    "c2fbcd1d": 4.5536,
+    "6c7aa066": 7.6894,
+    "7f2a9548": 9.5682,
+    "cbfdbb96": 1.7786,
+    "395ac9ce": 3.3196,
+    "211af1e5": 6.1354,
+    "2da189f7": 8.1967,
+    "f417e2a4": 1.7339,
+    "bd637aee": 4.5736,
+    "506c1cc5": 7.0271,
+    "f4fe98e3": 8.935,
+    "486306b3": 1.765,
+    "095ca56e": 4.0871,
+    "8b55672d": 7.8583,
+    "b53b43f6": 9.5733,
+    "a2032ea5": 1.7637,
+    "3deaa41f": 12.9988,
+    "5104fc34": 7.0835,
+    "01c9d073": 8.9701,
+    "476f3e5c": 1.8048,
+    "f17d9271": 8.3447,
+    "6008f2e2": 14.6985,
+    "8267edeb": 16.2638,
+    "4b040376": 1.7537,
+    "56ccdfde": 4.0913,
+    "45e7e08f": 7.3914,
+    "e2a23902": 9.2215,
+    "c6c58829": 1.7184,
+    "e5c44c3d": 2.5667,
+    "4fa9fb06": 6.9245,
+    "a6ef63e6": 8.9196,
+    "4a698a20": 1.7333,
+    "c0d0245a": 4.339,
+    "e4eab3ed": 7.0491,
+    "ea21d5a0": 8.9226,
+    "efd47942": 1.762,
+    "236a69ed": 3.8769,
+    "fc732773": 7.7882,
+    "a841606f": 9.6172,
+    "a1fa006e": 1.4967,
+    "1a3bec69": 4.8428,
+    "f74c568e": 7.42,
+    "86ed90dd": 9.3127,
+    "f50bec73": 1.6003,
+    "e93ee266": 4.5578,
+    "fd725fb4": 8.1108,
+    "972a44d4": 10.0269,
+    "f76ea85b": 1.7814,
+    "e65a7c17": 4.4963,
+    "6c3963eb": 7.7611,
+    "02edb593": 9.4922,
+    "f5c9cc0d": 1.5249,
+    "9ba01df9": 5.4173,
+    "2e3db798": 7.8274,
+    "629ec7a3": 9.6069,
+    "2f1e96b5": 1.5174,
+    "e5b60d33": 11.5116,
+    "1f882e49": 12.3743,
+    "543d9ea5": 1.2837,
+    "d22e1ed3": 4.4088,
+    "a5197518": 11.6347,
+    "70a1d0d1": 12.7494,
+    "36f3c6da": 1.3741,
+    "f78e83bc": 2.8174,
+    "6b5189d2": 7.0319,
+    "f9aa8d5a": 8.9389,
+    "30a4b5df": 1.225,
+    "0fbfe941": 3.787,
+    "f9045d06": 7.0212,
+    "b3bef6ee": 8.887,
+    "f9f71496": 1.5375,
+    "cbdfadb8": 6.9503,
+    "bfe19f6c": 7.9198,
+    "8c2adcc5": 1.3674,
+    "d41f4a21": 4.3016,
+    "c7eda1d5": 6.8459,
+    "3175eec4": 8.7701,
+    "cde9768f": 1.733,
+    "861fcae3": 4.1314,
+    "45804ed0": 7.9435,
+    "3d065213": 9.7998,
+    "ed76c148": 1.7202,
+    "ead2a97a": 6.3546,
+    "47ed197a": 8.25,
+    "72e97888": 9.92,
+    "8eb4c3c5": 1.7167,
+    "08e07c67": 3.3137,
+    "173a567d": 7.0144,
+    "100734d9": 8.9232,
+    "f5023851": 1.6077,
+    "ff4f4457": 3.0399,
+    "7aaf3b83": 7.7081,
+    "00e35f47": 9.5098,
+    "000732f2": 1.9982,
+    "1b9853cf": 3.5177,
+    "4fd403be": 6.9653,
+    "987569f7": 9.0355,
+    "f2527737": 1.756,
+    "e093dfc7": 5.3776,
+    "ce62992c": 7.6176,
+    "f6a0cb34": 9.3691
+   },
+   "missed": {
+    "64114280": [
+     "held speed",
+     "facing",
+     "stop and settle"
+    ],
+    "69708674": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "67d83343": [
+     "held speed",
+     "facing"
+    ],
+    "36f76cd0": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "55ba8fec": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "46f59ca5": [
+     "held speed",
+     "facing"
+    ],
+    "7c8ba54a": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "64953f83": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "47a18164": [
+     "held speed",
+     "corridor",
+     "facing"
+    ],
+    "3e1ac4b9": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "1d1ac9f2": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "80bad0e6": [
+     "held speed",
+     "facing"
+    ],
+    "bf46943b": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "d40b68a3": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "3412cc2d": [
+     "held speed",
+     "facing"
+    ],
+    "5dfe37c0": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "862d5b8c": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "bd9ca8ba": [
+     "held speed",
+     "facing"
+    ],
+    "ce9a774e": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "a6511d02": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "c2fbcd1d": [
+     "held speed",
+     "facing"
+    ],
+    "6c7aa066": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "7f2a9548": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "395ac9ce": [
+     "held speed",
+     "facing"
+    ],
+    "211af1e5": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "2da189f7": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "bd637aee": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "506c1cc5": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "f4fe98e3": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "095ca56e": [
+     "held speed",
+     "corridor",
+     "facing"
+    ],
+    "8b55672d": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "b53b43f6": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "3deaa41f": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "5104fc34": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "01c9d073": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "f17d9271": [
+     "held speed",
+     "fall",
+     "facing",
+     "stop entry not reached"
+    ],
+    "6008f2e2": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "8267edeb": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "56ccdfde": [
+     "held speed",
+     "corridor",
+     "facing",
+     "stop and settle"
+    ],
+    "45e7e08f": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "e2a23902": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "e5c44c3d": [
+     "held speed",
+     "facing"
+    ],
+    "4fa9fb06": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "a6ef63e6": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "c0d0245a": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "e4eab3ed": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "ea21d5a0": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "236a69ed": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "fc732773": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "a841606f": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "1a3bec69": [
+     "held speed",
+     "facing"
+    ],
+    "f74c568e": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "86ed90dd": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "e93ee266": [
+     "held speed",
+     "facing"
+    ],
+    "fd725fb4": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "972a44d4": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "e65a7c17": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "6c3963eb": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "02edb593": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "9ba01df9": [
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "2e3db798": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "629ec7a3": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "e5b60d33": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "1f882e49": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "d22e1ed3": [
+     "held speed",
+     "corridor",
+     "facing"
+    ],
+    "a5197518": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "70a1d0d1": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "f78e83bc": [
+     "held speed",
+     "facing"
+    ],
+    "6b5189d2": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "f9aa8d5a": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "0fbfe941": [
+     "held speed",
+     "facing"
+    ],
+    "f9045d06": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "b3bef6ee": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "cbdfadb8": [
+     "held speed",
+     "fall",
+     "facing",
+     "stop entry not reached"
+    ],
+    "bfe19f6c": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "d41f4a21": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "c7eda1d5": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "3175eec4": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "861fcae3": [
+     "held speed",
+     "facing"
+    ],
+    "45804ed0": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "3d065213": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "ead2a97a": [
+     "held speed",
+     "fall",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "47ed197a": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "72e97888": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "8eb4c3c5": [
+     "stop and settle"
+    ],
+    "08e07c67": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "173a567d": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "100734d9": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "ff4f4457": [
+     "held speed",
+     "corridor",
+     "facing",
+     "stop entry not reached"
+    ],
+    "7aaf3b83": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "00e35f47": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "1b9853cf": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "4fd403be": [
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "987569f7": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "e093dfc7": [
+     "held speed",
+     "facing",
+     "stop and settle"
+    ],
+    "ce62992c": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "f6a0cb34": [
+     "entry not reached",
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ]
+   },
+   "feet": {
+    "64114280": {
+     "landings": 52,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.158,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.7,
+       1.1
+      ],
+      [
+       2.6,
+       1
+      ],
+      [
+       -0.3,
+       0.8
+      ],
+      [
+       0,
+       0.9
+      ],
+      [
+       -0.2,
+       0.5
+      ],
+      [
+       0,
+       0.6
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.1,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.1,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.32,
+       8,
+       1,
+       32.49,
+       "foot.right",
+       -0.01,
+       0.41
+      ]
+     ],
+     "stopDistance": 2.37,
+     "unstood": 0,
+     "twist": 32.49,
+     "backward": 0,
+     "held": 0.892,
+     "paceOff": 0.084,
+     "miss": 0.064,
+     "rise": 1.1,
+     "stanceKnee": 44,
+     "kneeMost": 46.6,
+     "missAhead": -0.014,
+     "stanceHip": 28,
+     "lean": 2.2,
+     "ankle": 0.051,
+     "push": 127,
+     "brake": -68,
+     "fallen": null,
+     "falls": 0
+    },
+    "69708674": {
+     "landings": 55,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.211,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.5,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       4.2,
+       0.7
+      ],
+      [
+       2.3,
+       1.2
+      ],
+      [
+       1.9,
+       1.5
+      ],
+      [
+       0.4,
+       0.7
+      ],
+      [
+       5.1,
+       1.2
+      ],
+      [
+       2.1,
+       0.5
+      ],
+      [
+       -0.3,
+       0.7
+      ],
+      [
+       3.5,
+       2.6
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.93,
+       8,
+       1,
+       32.81,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
+     "stopDistance": 1.65,
+     "unstood": 0,
+     "twist": 32.81,
+     "backward": 0,
+     "held": 0.701,
+     "paceOff": 0.376,
+     "miss": 0.08,
+     "rise": 1.5,
+     "stanceKnee": 46.9,
+     "kneeMost": 51.6,
+     "missAhead": -0.058,
+     "stanceHip": 37.5,
+     "lean": 7.8,
+     "ankle": 0.058,
+     "push": 92,
+     "brake": -42,
+     "fallen": null,
+     "falls": 0
+    },
+    "7da0b129": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       4,
+       0,
+       12.18,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 12.18,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.1,
+     "kneeMost": 24,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 2.9,
+     "ankle": 0.039,
+     "push": 65,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "67d83343": {
+     "landings": 53,
+     "stubs": 5,
+     "ownStubs": 5,
+     "crossed": 0,
+     "aim": 0.155,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.6,
+     "stubbed": [
+      [
+       1.8,
+       0.5
+      ],
+      [
+       4.1,
+       0.7
+      ],
+      [
+       5.9,
+       0.6
+      ],
+      [
+       1.9,
+       0.5
+      ],
+      [
+       0.2,
+       0.7
+      ]
+     ],
+     "dragged": 5,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.4,
+       7,
+       0,
+       46.92,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.87,
+     "unstood": 0,
+     "twist": 46.92,
+     "backward": 0,
+     "held": 0.839,
+     "paceOff": 0.154,
+     "miss": 0.068,
+     "rise": 1.3,
+     "stanceKnee": 42.1,
+     "kneeMost": 44.5,
+     "missAhead": -0.037,
+     "stanceHip": 30.9,
+     "lean": 3.4,
+     "ankle": 0.045,
+     "push": 124,
+     "brake": -60,
+     "fallen": null,
+     "falls": 0
+    },
+    "36f76cd0": {
+     "landings": 57,
+     "stubs": 12,
+     "ownStubs": 12,
+     "crossed": 0,
+     "aim": 0.27,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.2,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.9,
+       0.9
+      ],
+      [
+       5.6,
+       2
+      ],
+      [
+       5.7,
+       2.2
+      ],
+      [
+       2.8,
+       1.7
+      ],
+      [
+       0.5,
+       0.8
+      ],
+      [
+       1.6,
+       1.4
+      ],
+      [
+       0.7,
+       0.2
+      ],
+      [
+       2.4,
+       0.8
+      ],
+      [
+       1.9,
+       1
+      ],
+      [
+       1.9,
+       0.7
+      ],
+      [
+       2.9,
+       1.4
+      ],
+      [
+       5.6,
+       0.2
+      ]
+     ],
+     "dragged": 12,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 11,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.24,
+       11,
+       0,
+       33.62,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.8,
+     "unstood": 0,
+     "twist": 33.62,
+     "backward": 0,
+     "held": 0.75,
+     "paceOff": 0.303,
+     "miss": 0.083,
+     "rise": 1.6,
+     "stanceKnee": 50.1,
+     "kneeMost": 54.2,
+     "missAhead": -0.045,
+     "stanceHip": 33.2,
+     "lean": 6,
+     "ankle": 0.055,
+     "push": 105,
+     "brake": -46,
+     "fallen": null,
+     "falls": 0
+    },
+    "55ba8fec": {
+     "landings": 57,
+     "stubs": 12,
+     "ownStubs": 12,
+     "crossed": 0,
+     "aim": 0.27,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.2,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.9,
+       0.9
+      ],
+      [
+       5.6,
+       2
+      ],
+      [
+       5.7,
+       2.2
+      ],
+      [
+       2.8,
+       1.7
+      ],
+      [
+       0.5,
+       0.8
+      ],
+      [
+       1.6,
+       1.4
+      ],
+      [
+       0.7,
+       0.2
+      ],
+      [
+       2.4,
+       0.8
+      ],
+      [
+       1.9,
+       1
+      ],
+      [
+       1.9,
+       0.7
+      ],
+      [
+       2.9,
+       1.4
+      ],
+      [
+       5.6,
+       0.2
+      ]
+     ],
+     "dragged": 12,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 11,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.24,
+       11,
+       0,
+       33.62,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.8,
+     "unstood": 0,
+     "twist": 33.62,
+     "backward": 0,
+     "held": 0.75,
+     "paceOff": 0.303,
+     "miss": 0.083,
+     "rise": 1.6,
+     "stanceKnee": 50.1,
+     "kneeMost": 54.2,
+     "missAhead": -0.045,
+     "stanceHip": 33.2,
+     "lean": 6,
+     "ankle": 0.055,
+     "push": 105,
+     "brake": -46,
+     "fallen": null,
+     "falls": 0
+    },
+    "f11542b7": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       9.8,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 9.8,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.3,
+     "kneeMost": 24.2,
+     "missAhead": 0.002,
+     "stanceHip": 15.9,
+     "lean": 2.9,
+     "ankle": 0.039,
+     "push": 64,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "46f59ca5": {
+     "landings": 52,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.129,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.3,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       0,
+       1
+      ],
+      [
+       -0.5,
+       0.6
+      ],
+      [
+       2.8,
+       1.1
+      ],
+      [
+       0,
+       0.5
+      ],
+      [
+       2.5,
+       1.5
+      ],
+      [
+       0.7,
+       0.3
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.15,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.15,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       1.04,
+       8,
+       2,
+       39.5,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.63,
+     "unstood": 0,
+     "twist": 39.5,
+     "backward": 0,
+     "held": 0.866,
+     "paceOff": 0.118,
+     "miss": 0.068,
+     "rise": 1.3,
+     "stanceKnee": 40.3,
+     "kneeMost": 43.8,
+     "missAhead": -0.027,
+     "stanceHip": 26.4,
+     "lean": 3.8,
+     "ankle": 0.054,
+     "push": 122,
+     "brake": -68,
+     "fallen": null,
+     "falls": 0
+    },
+    "7c8ba54a": {
+     "landings": 63,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.261,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       2.4,
+       2
+      ],
+      [
+       6.1,
+       3.2
+      ],
+      [
+       0.9,
+       1
+      ],
+      [
+       4.9,
+       1
+      ],
+      [
+       4.5,
+       1.1
+      ],
+      [
+       4.2,
+       2.7
+      ],
+      [
+       4,
+       0.8
+      ],
+      [
+       2,
+       1.3
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.9,
+       9,
+       0,
+       26.59,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.33,
+     "unstood": 0,
+     "twist": 26.59,
+     "backward": 0,
+     "held": 0.79,
+     "paceOff": 0.242,
+     "miss": 0.072,
+     "rise": 1.7,
+     "stanceKnee": 48.6,
+     "kneeMost": 53,
+     "missAhead": -0.037,
+     "stanceHip": 34.5,
+     "lean": 7,
+     "ankle": 0.057,
+     "push": 90,
+     "brake": -44,
+     "fallen": null,
+     "falls": 0
+    },
+    "64953f83": {
+     "landings": 63,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.261,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       2.4,
+       2
+      ],
+      [
+       6.1,
+       3.2
+      ],
+      [
+       0.9,
+       1
+      ],
+      [
+       4.9,
+       1
+      ],
+      [
+       4.5,
+       1.1
+      ],
+      [
+       4.2,
+       2.7
+      ],
+      [
+       4,
+       0.8
+      ],
+      [
+       2,
+       1.3
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.9,
+       9,
+       0,
+       26.59,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.33,
+     "unstood": 0,
+     "twist": 26.59,
+     "backward": 0,
+     "held": 0.79,
+     "paceOff": 0.242,
+     "miss": 0.072,
+     "rise": 1.7,
+     "stanceKnee": 48.6,
+     "kneeMost": 53,
+     "missAhead": -0.037,
+     "stanceHip": 34.5,
+     "lean": 7,
+     "ankle": 0.057,
+     "push": 90,
+     "brake": -44,
+     "fallen": null,
+     "falls": 0
+    },
+    "3f288729": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.14,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 10.14,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.2,
+     "kneeMost": 24,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 2.9,
+     "ankle": 0.038,
+     "push": 64,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "47a18164": {
+     "landings": 55,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.155,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.5,
+     "middle": 4,
+     "stubbed": [
+      [
+       3.7,
+       0.7
+      ],
+      [
+       2.4,
+       0.5
+      ],
+      [
+       0,
+       0.7
+      ],
+      [
+       0.9,
+       0.7
+      ],
+      [
+       5.4,
+       0.5
+      ],
+      [
+       1.7,
+       1.1
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.15,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.15,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.65,
+       7,
+       1,
+       39.46,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.13,
+     "unstood": 0,
+     "twist": 39.46,
+     "backward": 0,
+     "held": 0.929,
+     "paceOff": 0.036,
+     "miss": 0.076,
+     "rise": 1.3,
+     "stanceKnee": 45.1,
+     "kneeMost": 47.9,
+     "missAhead": -0.011,
+     "stanceHip": 29.8,
+     "lean": 3.6,
+     "ankle": 0.052,
+     "push": 124,
+     "brake": -68,
+     "fallen": null,
+     "falls": 0
+    },
+    "3e1ac4b9": {
+     "landings": 52,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.183,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 4,
+     "stubbed": [
+      [
+       2.1,
+       0.7
+      ],
+      [
+       4.8,
+       4.8
+      ],
+      [
+       0.6,
+       1.5
+      ],
+      [
+       2.8,
+       0.4
+      ],
+      [
+       2.1,
+       0.6
+      ],
+      [
+       -0.2,
+       0.6
+      ],
+      [
+       1.6,
+       0.7
+      ],
+      [
+       4.8,
+       1.2
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.45,
+       9,
+       0,
+       38.4,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.93,
+     "unstood": 0,
+     "twist": 38.4,
+     "backward": 0,
+     "held": 0.749,
+     "paceOff": 0.305,
+     "miss": 0.088,
+     "rise": 1.4,
+     "stanceKnee": 48.9,
+     "kneeMost": 52.8,
+     "missAhead": -0.036,
+     "stanceHip": 33.6,
+     "lean": 5.8,
+     "ankle": 0.057,
+     "push": 99,
+     "brake": -48,
+     "fallen": null,
+     "falls": 0
+    },
+    "1d1ac9f2": {
+     "landings": 52,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.183,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 4,
+     "stubbed": [
+      [
+       2.1,
+       0.7
+      ],
+      [
+       4.8,
+       4.8
+      ],
+      [
+       0.6,
+       1.5
+      ],
+      [
+       2.8,
+       0.4
+      ],
+      [
+       2.1,
+       0.6
+      ],
+      [
+       -0.2,
+       0.6
+      ],
+      [
+       1.6,
+       0.7
+      ],
+      [
+       4.8,
+       1.2
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.45,
+       9,
+       0,
+       38.4,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.93,
+     "unstood": 0,
+     "twist": 38.4,
+     "backward": 0,
+     "held": 0.749,
+     "paceOff": 0.305,
+     "miss": 0.088,
+     "rise": 1.4,
+     "stanceKnee": 48.9,
+     "kneeMost": 52.8,
+     "missAhead": -0.036,
+     "stanceHip": 33.6,
+     "lean": 5.8,
+     "ankle": 0.057,
+     "push": 99,
+     "brake": -48,
+     "fallen": null,
+     "falls": 0
+    },
+    "95be0e08": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       4,
+       0,
+       11.72,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 11.72,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.1,
+     "kneeMost": 23.9,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 3,
+     "ankle": 0.038,
+     "push": 65,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "80bad0e6": {
+     "landings": 61,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.195,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.5,
+     "middle": 3.7,
+     "stubbed": [
+      [
+       1.2,
+       1
+      ],
+      [
+       -0.5,
+       0.6
+      ],
+      [
+       0.4,
+       0.5
+      ],
+      [
+       1.1,
+       0.8
+      ],
+      [
+       2.3,
+       1
+      ],
+      [
+       2.7,
+       1
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.44,
+       7,
+       0,
+       24.97,
+       "foot.right",
+       0,
+       0.39
+      ]
+     ],
+     "stopDistance": 2.66,
+     "unstood": 0,
+     "twist": 24.97,
+     "backward": 0,
+     "held": 0.965,
+     "paceOff": 0.012,
+     "miss": 0.066,
+     "rise": 1.2,
+     "stanceKnee": 48,
+     "kneeMost": 50.2,
+     "missAhead": -0.015,
+     "stanceHip": 29.8,
+     "lean": 2.4,
+     "ankle": 0.053,
+     "push": 135,
+     "brake": -72,
+     "fallen": null,
+     "falls": 0
+    },
+    "bf46943b": {
+     "landings": 58,
+     "stubs": 8,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.223,
+     "outside": 0,
+     "toward": 1,
+     "lift": 3.6,
+     "least": 0.6,
+     "middle": 4.6,
+     "stubbed": [
+      [
+       2,
+       0.8
+      ],
+      [
+       5.2,
+       0.9
+      ],
+      [
+       0.9,
+       0.6
+      ],
+      [
+       5.6,
+       4
+      ],
+      [
+       2.3,
+       1.5
+      ],
+      [
+       0.6,
+       0.8
+      ],
+      [
+       4.8,
+       1.1
+      ],
+      [
+       3.2,
+       1.8
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.39,
+       9,
+       1,
+       29.7,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.88,
+     "unstood": 0,
+     "twist": 29.7,
+     "backward": 0,
+     "held": 0.867,
+     "paceOff": 0.128,
+     "miss": 0.1,
+     "rise": 1.8,
+     "stanceKnee": 47.2,
+     "kneeMost": 50.9,
+     "missAhead": -0.027,
+     "stanceHip": 36.3,
+     "lean": 8.6,
+     "ankle": 0.053,
+     "push": 109,
+     "brake": -54,
+     "fallen": null,
+     "falls": 0
+    },
+    "d40b68a3": {
+     "landings": 58,
+     "stubs": 8,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.223,
+     "outside": 0,
+     "toward": 1,
+     "lift": 3.6,
+     "least": 0.6,
+     "middle": 4.6,
+     "stubbed": [
+      [
+       2,
+       0.8
+      ],
+      [
+       5.2,
+       0.9
+      ],
+      [
+       0.9,
+       0.6
+      ],
+      [
+       5.6,
+       4
+      ],
+      [
+       2.3,
+       1.5
+      ],
+      [
+       0.6,
+       0.8
+      ],
+      [
+       4.8,
+       1.1
+      ],
+      [
+       3.2,
+       1.8
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.39,
+       9,
+       1,
+       29.7,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.88,
+     "unstood": 0,
+     "twist": 29.7,
+     "backward": 0,
+     "held": 0.867,
+     "paceOff": 0.128,
+     "miss": 0.1,
+     "rise": 1.8,
+     "stanceKnee": 47.2,
+     "kneeMost": 50.9,
+     "missAhead": -0.027,
+     "stanceHip": 36.3,
+     "lean": 8.6,
+     "ankle": 0.053,
+     "push": 109,
+     "brake": -54,
+     "fallen": null,
+     "falls": 0
+    },
+    "5c319c30": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       9.68,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 9.68,
+     "backward": 0,
+     "held": 0.964,
+     "paceOff": 0.006,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.3,
+     "kneeMost": 24.1,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 2.9,
+     "ankle": 0.039,
+     "push": 65,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "3412cc2d": {
+     "landings": 54,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.129,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.4,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       3.5,
+       0.7
+      ],
+      [
+       3.3,
+       1.2
+      ],
+      [
+       -0.3,
+       0.6
+      ],
+      [
+       0.9,
+       0.4
+      ],
+      [
+       5.8,
+       0.4
+      ],
+      [
+       0.9,
+       0.6
+      ],
+      [
+       1.5,
+       0.7
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.89,
+       8,
+       1,
+       17.95,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.75,
+     "unstood": 0,
+     "twist": 17.95,
+     "backward": 0,
+     "held": 0.836,
+     "paceOff": 0.158,
+     "miss": 0.069,
+     "rise": 1,
+     "stanceKnee": 39.6,
+     "kneeMost": 42.9,
+     "missAhead": -0.022,
+     "stanceHip": 31.9,
+     "lean": 5.5,
+     "ankle": 0.055,
+     "push": 104,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "5dfe37c0": {
+     "landings": 53,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.213,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.4,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       1.6,
+       0.7
+      ],
+      [
+       6.5,
+       2
+      ],
+      [
+       3,
+       0.9
+      ],
+      [
+       4.5,
+       2
+      ],
+      [
+       4.8,
+       1.3
+      ],
+      [
+       0.2,
+       0.9
+      ],
+      [
+       3.8,
+       1.5
+      ],
+      [
+       2.5,
+       2.4
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.8,
+       7,
+       1,
+       23.84,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.52,
+     "unstood": 0,
+     "twist": 23.84,
+     "backward": 0,
+     "held": 0.735,
+     "paceOff": 0.325,
+     "miss": 0.073,
+     "rise": 1.3,
+     "stanceKnee": 49.5,
+     "kneeMost": 52.7,
+     "missAhead": -0.038,
+     "stanceHip": 31.2,
+     "lean": 3.2,
+     "ankle": 0.059,
+     "push": 91,
+     "brake": -42,
+     "fallen": null,
+     "falls": 0
+    },
+    "862d5b8c": {
+     "landings": 53,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.213,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.4,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       1.6,
+       0.7
+      ],
+      [
+       6.5,
+       2
+      ],
+      [
+       3,
+       0.9
+      ],
+      [
+       4.5,
+       2
+      ],
+      [
+       4.8,
+       1.3
+      ],
+      [
+       0.2,
+       0.9
+      ],
+      [
+       3.8,
+       1.5
+      ],
+      [
+       2.5,
+       2.4
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.8,
+       7,
+       1,
+       23.84,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.52,
+     "unstood": 0,
+     "twist": 23.84,
+     "backward": 0,
+     "held": 0.735,
+     "paceOff": 0.325,
+     "miss": 0.073,
+     "rise": 1.3,
+     "stanceKnee": 49.5,
+     "kneeMost": 52.7,
+     "missAhead": -0.038,
+     "stanceHip": 31.2,
+     "lean": 3.2,
+     "ankle": 0.059,
+     "push": 91,
+     "brake": -42,
+     "fallen": null,
+     "falls": 0
+    },
+    "2d8cc3b4": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.44,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.38,
+     "unstood": 0,
+     "twist": 10.44,
+     "backward": 0,
+     "held": 0.963,
+     "paceOff": 0.007,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.1,
+     "kneeMost": 24.1,
+     "missAhead": 0.002,
+     "stanceHip": 15.9,
+     "lean": 3,
+     "ankle": 0.038,
+     "push": 65,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "bd9ca8ba": {
+     "landings": 53,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.162,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.4,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       6.2,
+       0.7
+      ],
+      [
+       1.5,
+       0.5
+      ],
+      [
+       3.7,
+       0.4
+      ],
+      [
+       2.5,
+       1.4
+      ],
+      [
+       3.3,
+       1
+      ],
+      [
+       1.7,
+       0.5
+      ],
+      [
+       2.9,
+       0.6
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.46,
+       8,
+       0,
+       48.91,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.7,
+     "unstood": 0,
+     "twist": 48.91,
+     "backward": 0,
+     "held": 0.899,
+     "paceOff": 0.074,
+     "miss": 0.061,
+     "rise": 1.2,
+     "stanceKnee": 43.9,
+     "kneeMost": 46,
+     "missAhead": -0.022,
+     "stanceHip": 29.7,
+     "lean": 2.9,
+     "ankle": 0.05,
+     "push": 127,
+     "brake": -65,
+     "fallen": null,
+     "falls": 0
+    },
+    "ce9a774e": {
+     "landings": 54,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.186,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       5.1,
+       0.7
+      ],
+      [
+       3.5,
+       2.2
+      ],
+      [
+       4.2,
+       2.7
+      ],
+      [
+       1,
+       0.9
+      ],
+      [
+       2.7,
+       1.7
+      ],
+      [
+       0.4,
+       0.5
+      ],
+      [
+       3.5,
+       0.8
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.34,
+       9,
+       0,
+       28.04,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.41,
+     "unstood": 0,
+     "twist": 28.04,
+     "backward": 0,
+     "held": 0.794,
+     "paceOff": 0.237,
+     "miss": 0.068,
+     "rise": 1.3,
+     "stanceKnee": 49.7,
+     "kneeMost": 53,
+     "missAhead": -0.022,
+     "stanceHip": 33.4,
+     "lean": 3.8,
+     "ankle": 0.051,
+     "push": 103,
+     "brake": -48,
+     "fallen": null,
+     "falls": 0
+    },
+    "a6511d02": {
+     "landings": 54,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.186,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       5.1,
+       0.7
+      ],
+      [
+       3.5,
+       2.2
+      ],
+      [
+       4.2,
+       2.7
+      ],
+      [
+       1,
+       0.9
+      ],
+      [
+       2.7,
+       1.7
+      ],
+      [
+       0.4,
+       0.5
+      ],
+      [
+       3.5,
+       0.8
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.34,
+       9,
+       0,
+       28.04,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.41,
+     "unstood": 0,
+     "twist": 28.04,
+     "backward": 0,
+     "held": 0.794,
+     "paceOff": 0.237,
+     "miss": 0.068,
+     "rise": 1.3,
+     "stanceKnee": 49.7,
+     "kneeMost": 53,
+     "missAhead": -0.022,
+     "stanceHip": 33.4,
+     "lean": 3.8,
+     "ankle": 0.051,
+     "push": 103,
+     "brake": -48,
+     "fallen": null,
+     "falls": 0
+    },
+    "2304fd43": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       9.61,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.38,
+     "unstood": 0,
+     "twist": 9.61,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.2,
+     "kneeMost": 24.1,
+     "missAhead": 0.002,
+     "stanceHip": 16,
+     "lean": 3,
+     "ankle": 0.039,
+     "push": 65,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "c2fbcd1d": {
+     "landings": 55,
+     "stubs": 11,
+     "ownStubs": 11,
+     "crossed": 0,
+     "aim": 0.214,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.4,
+     "middle": 3.7,
+     "stubbed": [
+      [
+       0.9,
+       0.9
+      ],
+      [
+       0.8,
+       0.7
+      ],
+      [
+       2.6,
+       0.6
+      ],
+      [
+       0.9,
+       1.2
+      ],
+      [
+       0.8,
+       1.2
+      ],
+      [
+       2.5,
+       0.6
+      ],
+      [
+       -0.6,
+       0.5
+      ],
+      [
+       3.3,
+       0.5
+      ],
+      [
+       0.5,
+       0.9
+      ],
+      [
+       3.9,
+       0.8
+      ],
+      [
+       3.3,
+       1.7
+      ]
+     ],
+     "dragged": 11,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.72,
+       7,
+       1,
+       50.71,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.49,
+     "unstood": 0,
+     "twist": 50.71,
+     "backward": 0,
+     "held": 0.838,
+     "paceOff": 0.154,
+     "miss": 0.075,
+     "rise": 1.1,
+     "stanceKnee": 43.2,
+     "kneeMost": 46.4,
+     "missAhead": -0.02,
+     "stanceHip": 29.7,
+     "lean": 3.7,
+     "ankle": 0.053,
+     "push": 130,
+     "brake": -61,
+     "fallen": null,
+     "falls": 0
+    },
+    "6c7aa066": {
+     "landings": 58,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.246,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.7,
+       0.6
+      ],
+      [
+       3.3,
+       0.9
+      ],
+      [
+       5,
+       1
+      ],
+      [
+       -0.2,
+       0.5
+      ],
+      [
+       2.6,
+       0.6
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       1.2,
+       2.8
+      ],
+      [
+       1.6,
+       1.3
+      ],
+      [
+       0.1,
+       0.8
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.51,
+       9,
+       1,
+       43.68,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 2.17,
+     "unstood": 0,
+     "twist": 43.68,
+     "backward": 0,
+     "held": 0.78,
+     "paceOff": 0.259,
+     "miss": 0.085,
+     "rise": 1.5,
+     "stanceKnee": 44.3,
+     "kneeMost": 49.4,
+     "missAhead": -0.02,
+     "stanceHip": 32.6,
+     "lean": 6.3,
+     "ankle": 0.053,
+     "push": 94,
+     "brake": -55,
+     "fallen": null,
+     "falls": 0
+    },
+    "7f2a9548": {
+     "landings": 58,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.246,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.7,
+       0.6
+      ],
+      [
+       3.3,
+       0.9
+      ],
+      [
+       5,
+       1
+      ],
+      [
+       -0.2,
+       0.5
+      ],
+      [
+       2.6,
+       0.6
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       1.2,
+       2.8
+      ],
+      [
+       1.6,
+       1.3
+      ],
+      [
+       0.1,
+       0.8
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.51,
+       9,
+       1,
+       43.68,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 2.17,
+     "unstood": 0,
+     "twist": 43.68,
+     "backward": 0,
+     "held": 0.78,
+     "paceOff": 0.259,
+     "miss": 0.085,
+     "rise": 1.5,
+     "stanceKnee": 44.3,
+     "kneeMost": 49.4,
+     "missAhead": -0.02,
+     "stanceHip": 32.6,
+     "lean": 6.3,
+     "ankle": 0.053,
+     "push": 94,
+     "brake": -55,
+     "fallen": null,
+     "falls": 0
+    },
+    "cbfdbb96": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.88,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 10.88,
+     "backward": 0,
+     "held": 0.963,
+     "paceOff": 0.007,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.4,
+     "kneeMost": 24.3,
+     "missAhead": 0.002,
+     "stanceHip": 15.9,
+     "lean": 2.9,
+     "ankle": 0.038,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "395ac9ce": {
+     "landings": 54,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.167,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.3,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       2.6,
+       0.7
+      ],
+      [
+       2.4,
+       1.1
+      ],
+      [
+       1.8,
+       0.8
+      ],
+      [
+       3.2,
+       1
+      ],
+      [
+       3.5,
+       0.5
+      ],
+      [
+       2.5,
+       0.9
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.1,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.1,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 6,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.96,
+       6,
+       0,
+       30.62,
+       "foot.right",
+       0,
+       0.39
+      ]
+     ],
+     "stopDistance": 1.65,
+     "unstood": 0,
+     "twist": 30.62,
+     "backward": 0,
+     "held": 0.924,
+     "paceOff": 0.043,
+     "miss": 0.065,
+     "rise": 1.2,
+     "stanceKnee": 46.2,
+     "kneeMost": 48.6,
+     "missAhead": -0.017,
+     "stanceHip": 28.5,
+     "lean": 1.7,
+     "ankle": 0.057,
+     "push": 122,
+     "brake": -70,
+     "fallen": null,
+     "falls": 0
+    },
+    "211af1e5": {
+     "landings": 59,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.234,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.1,
+     "least": 0.1,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       0.4,
+       1.1
+      ],
+      [
+       -0.3,
+       0.6
+      ],
+      [
+       1.3,
+       1.4
+      ],
+      [
+       7,
+       2.2
+      ],
+      [
+       5.1,
+       1.6
+      ],
+      [
+       4.3,
+       0.7
+      ],
+      [
+       0,
+       0.6
+      ],
+      [
+       5.9,
+       0.1
+      ],
+      [
+       2.5,
+       0.7
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.84,
+       10,
+       1,
+       48.54,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.54,
+     "unstood": 0,
+     "twist": 48.54,
+     "backward": 0,
+     "held": 0.855,
+     "paceOff": 0.145,
+     "miss": 0.084,
+     "rise": 1.2,
+     "stanceKnee": 51.5,
+     "kneeMost": 53.9,
+     "missAhead": -0.029,
+     "stanceHip": 29.6,
+     "lean": 2.2,
+     "ankle": 0.053,
+     "push": 111,
+     "brake": -62,
+     "fallen": null,
+     "falls": 0
+    },
+    "2da189f7": {
+     "landings": 59,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.234,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.1,
+     "least": 0.1,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       0.4,
+       1.1
+      ],
+      [
+       -0.3,
+       0.6
+      ],
+      [
+       1.3,
+       1.4
+      ],
+      [
+       7,
+       2.2
+      ],
+      [
+       5.1,
+       1.6
+      ],
+      [
+       4.3,
+       0.7
+      ],
+      [
+       0,
+       0.6
+      ],
+      [
+       5.9,
+       0.1
+      ],
+      [
+       2.5,
+       0.7
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.84,
+       10,
+       1,
+       48.54,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.54,
+     "unstood": 0,
+     "twist": 48.54,
+     "backward": 0,
+     "held": 0.855,
+     "paceOff": 0.145,
+     "miss": 0.084,
+     "rise": 1.2,
+     "stanceKnee": 51.5,
+     "kneeMost": 53.9,
+     "missAhead": -0.029,
+     "stanceHip": 29.6,
+     "lean": 2.2,
+     "ankle": 0.053,
+     "push": 111,
+     "brake": -62,
+     "fallen": null,
+     "falls": 0
+    },
+    "f417e2a4": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.33,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.38,
+     "unstood": 0,
+     "twist": 10.33,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.7,
+     "kneeMost": 24.6,
+     "missAhead": 0.002,
+     "stanceHip": 15.7,
+     "lean": 2.7,
+     "ankle": 0.056,
+     "push": 63,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "bd637aee": {
+     "landings": 53,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.197,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       2.2,
+       1.1
+      ],
+      [
+       2.3,
+       1.4
+      ],
+      [
+       1.1,
+       0.6
+      ],
+      [
+       4.4,
+       0.8
+      ],
+      [
+       0.9,
+       0.7
+      ],
+      [
+       -0.3,
+       1
+      ],
+      [
+       -0.3,
+       0.5
+      ],
+      [
+       0.6,
+       0.5
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.01,
+       7,
+       1,
+       46.75,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 2.09,
+     "unstood": 0,
+     "twist": 46.75,
+     "backward": 0,
+     "held": 0.846,
+     "paceOff": 0.144,
+     "miss": 0.063,
+     "rise": 1.1,
+     "stanceKnee": 43.5,
+     "kneeMost": 46.1,
+     "missAhead": -0.021,
+     "stanceHip": 31.6,
+     "lean": 3.6,
+     "ankle": 0.054,
+     "push": 121,
+     "brake": -61,
+     "fallen": null,
+     "falls": 0
+    },
+    "506c1cc5": {
+     "landings": 53,
+     "stubs": 10,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.253,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.3,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       4.2,
+       0.7
+      ],
+      [
+       2.3,
+       1.2
+      ],
+      [
+       3.7,
+       2.5
+      ],
+      [
+       3.3,
+       2.5
+      ],
+      [
+       2.8,
+       0.9
+      ],
+      [
+       1.5,
+       0.6
+      ],
+      [
+       3.2,
+       1.2
+      ],
+      [
+       1.9,
+       2.5
+      ],
+      [
+       0.2,
+       0.7
+      ],
+      [
+       4.7,
+       2.1
+      ]
+     ],
+     "dragged": 10,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.42,
+       9,
+       0,
+       38.09,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.08,
+     "unstood": 0,
+     "twist": 38.09,
+     "backward": 0,
+     "held": 0.791,
+     "paceOff": 0.24,
+     "miss": 0.074,
+     "rise": 1.3,
+     "stanceKnee": 50.2,
+     "kneeMost": 53.6,
+     "missAhead": -0.034,
+     "stanceHip": 31.5,
+     "lean": 4,
+     "ankle": 0.051,
+     "push": 109,
+     "brake": -54,
+     "fallen": null,
+     "falls": 0
+    },
+    "f4fe98e3": {
+     "landings": 53,
+     "stubs": 10,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.253,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.3,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       4.2,
+       0.7
+      ],
+      [
+       2.3,
+       1.2
+      ],
+      [
+       3.7,
+       2.5
+      ],
+      [
+       3.3,
+       2.5
+      ],
+      [
+       2.8,
+       0.9
+      ],
+      [
+       1.5,
+       0.6
+      ],
+      [
+       3.2,
+       1.2
+      ],
+      [
+       1.9,
+       2.5
+      ],
+      [
+       0.2,
+       0.7
+      ],
+      [
+       4.7,
+       2.1
+      ]
+     ],
+     "dragged": 10,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.42,
+       9,
+       0,
+       38.09,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.08,
+     "unstood": 0,
+     "twist": 38.09,
+     "backward": 0,
+     "held": 0.791,
+     "paceOff": 0.24,
+     "miss": 0.074,
+     "rise": 1.3,
+     "stanceKnee": 50.2,
+     "kneeMost": 53.6,
+     "missAhead": -0.034,
+     "stanceHip": 31.5,
+     "lean": 4,
+     "ankle": 0.051,
+     "push": 109,
+     "brake": -54,
+     "fallen": null,
+     "falls": 0
+    },
+    "486306b3": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.01,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.51,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 10.51,
+     "backward": 0,
+     "held": 0.964,
+     "paceOff": 0.006,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.6,
+     "kneeMost": 24.4,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 2.7,
+     "ankle": 0.056,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "095ca56e": {
+     "landings": 52,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.152,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.8,
+     "least": 0.5,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       0.4,
+       1
+      ],
+      [
+       4.3,
+       1.1
+      ],
+      [
+       1.3,
+       0.6
+      ],
+      [
+       1.2,
+       0.9
+      ],
+      [
+       -0.3,
+       0.8
+      ],
+      [
+       5.1,
+       1.9
+      ],
+      [
+       2,
+       0.8
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.09,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.09,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.49,
+       7,
+       0,
+       35.47,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.29,
+     "unstood": 0,
+     "twist": 35.47,
+     "backward": 0,
+     "held": 0.873,
+     "paceOff": 0.11,
+     "miss": 0.069,
+     "rise": 1.1,
+     "stanceKnee": 43.5,
+     "kneeMost": 46,
+     "missAhead": -0.03,
+     "stanceHip": 31.3,
+     "lean": 3.5,
+     "ankle": 0.054,
+     "push": 112,
+     "brake": -72,
+     "fallen": null,
+     "falls": 0
+    },
+    "8b55672d": {
+     "landings": 55,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.232,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.3,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       2.1,
+       1
+      ],
+      [
+       3,
+       0.8
+      ],
+      [
+       2.2,
+       1.7
+      ],
+      [
+       1.3,
+       0.8
+      ],
+      [
+       2.4,
+       0.6
+      ],
+      [
+       4.6,
+       0.5
+      ],
+      [
+       2.1,
+       0.5
+      ],
+      [
+       0.4,
+       1.2
+      ],
+      [
+       3.6,
+       2.4
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.29,
+       10,
+       1,
+       30.72,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.62,
+     "unstood": 0,
+     "twist": 30.72,
+     "backward": 0,
+     "held": 0.712,
+     "paceOff": 0.361,
+     "miss": 0.086,
+     "rise": 1.7,
+     "stanceKnee": 47.8,
+     "kneeMost": 52.2,
+     "missAhead": -0.048,
+     "stanceHip": 35.3,
+     "lean": 7,
+     "ankle": 0.058,
+     "push": 105,
+     "brake": -44,
+     "fallen": null,
+     "falls": 0
+    },
+    "b53b43f6": {
+     "landings": 55,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.232,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.3,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       2.1,
+       1
+      ],
+      [
+       3,
+       0.8
+      ],
+      [
+       2.2,
+       1.7
+      ],
+      [
+       1.3,
+       0.8
+      ],
+      [
+       2.4,
+       0.6
+      ],
+      [
+       4.6,
+       0.5
+      ],
+      [
+       2.1,
+       0.5
+      ],
+      [
+       0.4,
+       1.2
+      ],
+      [
+       3.6,
+       2.4
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.29,
+       10,
+       1,
+       30.72,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.62,
+     "unstood": 0,
+     "twist": 30.72,
+     "backward": 0,
+     "held": 0.712,
+     "paceOff": 0.361,
+     "miss": 0.086,
+     "rise": 1.7,
+     "stanceKnee": 47.8,
+     "kneeMost": 52.2,
+     "missAhead": -0.048,
+     "stanceHip": 35.3,
+     "lean": 7,
+     "ankle": 0.058,
+     "push": 105,
+     "brake": -44,
+     "fallen": null,
+     "falls": 0
+    },
+    "a2032ea5": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.01,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.9,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.23,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.38,
+     "unstood": 0,
+     "twist": 10.23,
+     "backward": 0,
+     "held": 0.964,
+     "paceOff": 0.006,
+     "miss": 0.001,
+     "rise": 0.3,
+     "stanceKnee": 23.6,
+     "kneeMost": 24.5,
+     "missAhead": 0.001,
+     "stanceHip": 15.7,
+     "lean": 2.7,
+     "ankle": 0.057,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "3deaa41f": {
+     "landings": 22,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.025,
+     "outside": 0,
+     "toward": 1,
+     "lift": 4.8,
+     "least": 1,
+     "middle": 5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 1.095,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.225,
+     "starting": [
+      [
+       1.2,
+       1.15,
+       2,
+       0.31
+      ],
+      [
+       0.7,
+       1.04,
+       2,
+       0.14
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.89,
+       4,
+       0,
+       12.92,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.83,
+     "unstood": 0,
+     "twist": 12.92,
+     "backward": 0,
+     "held": 0.63,
+     "paceOff": 0.186,
+     "miss": 0.073,
+     "rise": 2,
+     "stanceKnee": 30.5,
+     "kneeMost": 34.8,
+     "missAhead": -0.026,
+     "stanceHip": 24.3,
+     "lean": 5.1,
+     "ankle": 0.054,
+     "push": 83,
+     "brake": -27,
+     "fallen": [
+      0.24,
+      0.3,
+      0.86,
+      -131.2,
+      0,
+      3.22,
+      4.9,
+      6.7,
+      true,
+      1.04
+     ],
+     "falls": 1
+    },
+    "5104fc34": {
+     "landings": 51,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.176,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       2.9,
+       0.6
+      ],
+      [
+       1.6,
+       1.5
+      ],
+      [
+       5.4,
+       1.2
+      ],
+      [
+       6.1,
+       1
+      ],
+      [
+       1.8,
+       0.8
+      ],
+      [
+       4.2,
+       0.7
+      ],
+      [
+       0.9,
+       0.7
+      ],
+      [
+       0.4,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.81,
+       7,
+       0,
+       39.41,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
+     "stopDistance": 1.98,
+     "unstood": 0,
+     "twist": 39.41,
+     "backward": 0,
+     "held": 0.783,
+     "paceOff": 0.254,
+     "miss": 0.072,
+     "rise": 1.2,
+     "stanceKnee": 50.2,
+     "kneeMost": 53.6,
+     "missAhead": -0.03,
+     "stanceHip": 34.4,
+     "lean": 4.9,
+     "ankle": 0.061,
+     "push": 92,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "01c9d073": {
+     "landings": 51,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.176,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       2.9,
+       0.6
+      ],
+      [
+       1.6,
+       1.5
+      ],
+      [
+       5.4,
+       1.2
+      ],
+      [
+       6.1,
+       1
+      ],
+      [
+       1.8,
+       0.8
+      ],
+      [
+       4.2,
+       0.7
+      ],
+      [
+       0.9,
+       0.7
+      ],
+      [
+       0.4,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.81,
+       7,
+       0,
+       39.41,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
+     "stopDistance": 1.98,
+     "unstood": 0,
+     "twist": 39.41,
+     "backward": 0,
+     "held": 0.783,
+     "paceOff": 0.254,
+     "miss": 0.072,
+     "rise": 1.2,
+     "stanceKnee": 50.2,
+     "kneeMost": 53.6,
+     "missAhead": -0.03,
+     "stanceHip": 34.4,
+     "lean": 4.9,
+     "ankle": 0.061,
+     "push": 92,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "476f3e5c": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.01,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       4,
+       0,
+       12.01,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 12.01,
+     "backward": 0,
+     "held": 0.964,
+     "paceOff": 0.006,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.7,
+     "kneeMost": 24.5,
+     "missAhead": 0.002,
+     "stanceHip": 15.7,
+     "lean": 2.6,
+     "ankle": 0.056,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "f17d9271": {
+     "landings": 37,
+     "stubs": 2,
+     "ownStubs": 2,
+     "crossed": 1,
+     "aim": 0.139,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4,
+     "least": 1.1,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       0.9,
+       1.1
+      ],
+      [
+       3.7,
+       3
+      ]
+     ],
+     "dragged": 2,
+     "start": 1.135,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ],
+      [
+       0.7,
+       1.16,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.18,
+       7,
+       1,
+       16.31,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.11,
+     "unstood": 0,
+     "twist": 16.31,
+     "backward": 0,
+     "held": 0.949,
+     "paceOff": 0.12,
+     "miss": 0.087,
+     "rise": 2,
+     "stanceKnee": 41.3,
+     "kneeMost": 43.6,
+     "missAhead": 0.02,
+     "stanceHip": 23.9,
+     "lean": 1.6,
+     "ankle": 0.062,
+     "push": 139,
+     "brake": -50,
+     "fallen": [
+      0.44,
+      0.31,
+      0.72,
+      -28.29,
+      0,
+      -0.55,
+      5.1,
+      9.5,
+      false,
+      -0.52
+     ],
+     "falls": 1
+    },
+    "6008f2e2": {
+     "landings": 43,
+     "stubs": 4,
+     "ownStubs": 4,
+     "crossed": 3,
+     "aim": 0.246,
+     "outside": 1,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.6,
+     "middle": 4.8,
+     "stubbed": [
+      [
+       3.2,
+       0.9
+      ],
+      [
+       -0.2,
+       0.9
+      ],
+      [
+       1.1,
+       0.8
+      ],
+      [
+       4,
+       0.6
+      ]
+     ],
+     "dragged": 4,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 0.727,
+     "paceOff": 0.333,
+     "miss": 0.12,
+     "rise": 2.4,
+     "stanceKnee": 47.6,
+     "kneeMost": 51.3,
+     "missAhead": -0.021,
+     "stanceHip": 27.1,
+     "lean": 4.5,
+     "ankle": 0.061,
+     "push": 95,
+     "brake": -33,
+     "fallen": [
+      0.06,
+      0.28,
+      0.75,
+      -134.15,
+      0,
+      1.52,
+      16.9,
+      3.5,
+      true,
+      -1.37
+     ],
+     "falls": 1
+    },
+    "8267edeb": {
+     "landings": 43,
+     "stubs": 4,
+     "ownStubs": 4,
+     "crossed": 3,
+     "aim": 0.246,
+     "outside": 1,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.6,
+     "middle": 4.8,
+     "stubbed": [
+      [
+       3.2,
+       0.9
+      ],
+      [
+       -0.2,
+       0.9
+      ],
+      [
+       1.1,
+       0.8
+      ],
+      [
+       4,
+       0.6
+      ]
+     ],
+     "dragged": 4,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 0.727,
+     "paceOff": 0.333,
+     "miss": 0.12,
+     "rise": 2.4,
+     "stanceKnee": 47.6,
+     "kneeMost": 51.3,
+     "missAhead": -0.021,
+     "stanceHip": 27.1,
+     "lean": 4.5,
+     "ankle": 0.061,
+     "push": 95,
+     "brake": -33,
+     "fallen": [
+      0.06,
+      0.28,
+      0.75,
+      -134.15,
+      0,
+      1.52,
+      16.9,
+      3.5,
+      true,
+      -1.37
+     ],
+     "falls": 1
+    },
+    "4b040376": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.82,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.37,
+     "unstood": 0,
+     "twist": 10.82,
+     "backward": 0,
+     "held": 0.964,
+     "paceOff": 0.006,
+     "miss": 0.001,
+     "rise": 0.3,
+     "stanceKnee": 23.4,
+     "kneeMost": 24.5,
+     "missAhead": 0.001,
+     "stanceHip": 15.7,
+     "lean": 2.7,
+     "ankle": 0.055,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "56ccdfde": {
+     "landings": 60,
+     "stubs": 11,
+     "ownStubs": 11,
+     "crossed": 0,
+     "aim": 0.212,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.3,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1,
+       1.2
+      ],
+      [
+       -0.5,
+       0.7
+      ],
+      [
+       4.3,
+       0.5
+      ],
+      [
+       4.4,
+       3.6
+      ],
+      [
+       0.2,
+       0.7
+      ],
+      [
+       0.9,
+       1
+      ],
+      [
+       -0.1,
+       0.6
+      ],
+      [
+       3.1,
+       0.3
+      ],
+      [
+       3.7,
+       0.9
+      ],
+      [
+       3.9,
+       2.5
+      ],
+      [
+       4.1,
+       0.5
+      ]
+     ],
+     "dragged": 11,
+     "start": 1.12,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.12,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 13,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       0.96,
+       13,
+       2,
+       44,
+       "foot.left",
+       -0.01,
+       -0.39
+      ]
+     ],
+     "stopDistance": 2.84,
+     "unstood": 0,
+     "twist": 44,
+     "backward": 0,
+     "held": 0.954,
+     "paceOff": 0.003,
+     "miss": 0.073,
+     "rise": 1.2,
+     "stanceKnee": 44.8,
+     "kneeMost": 47.5,
+     "missAhead": -0.012,
+     "stanceHip": 27.9,
+     "lean": 4.3,
+     "ankle": 0.047,
+     "push": 134,
+     "brake": -70,
+     "fallen": null,
+     "falls": 0
+    },
+    "45e7e08f": {
+     "landings": 55,
+     "stubs": 10,
+     "ownStubs": 10,
+     "crossed": 0,
+     "aim": 0.249,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.5,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       1.1,
+       1.2
+      ],
+      [
+       3.2,
+       0.6
+      ],
+      [
+       2.2,
+       0.8
+      ],
+      [
+       5.5,
+       2
+      ],
+      [
+       4,
+       0.9
+      ],
+      [
+       1.4,
+       1.5
+      ],
+      [
+       0,
+       0.8
+      ],
+      [
+       1.6,
+       1.8
+      ],
+      [
+       2.1,
+       1.5
+      ],
+      [
+       1.4,
+       0.9
+      ]
+     ],
+     "dragged": 10,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.98,
+       8,
+       1,
+       34.39,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.45,
+     "unstood": 0,
+     "twist": 34.39,
+     "backward": 0,
+     "held": 0.759,
+     "paceOff": 0.289,
+     "miss": 0.082,
+     "rise": 1.4,
+     "stanceKnee": 48.6,
+     "kneeMost": 53.3,
+     "missAhead": -0.032,
+     "stanceHip": 32.2,
+     "lean": 5.2,
+     "ankle": 0.055,
+     "push": 108,
+     "brake": -54,
+     "fallen": null,
+     "falls": 0
+    },
+    "e2a23902": {
+     "landings": 55,
+     "stubs": 10,
+     "ownStubs": 10,
+     "crossed": 0,
+     "aim": 0.249,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.5,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       1.1,
+       1.2
+      ],
+      [
+       3.2,
+       0.6
+      ],
+      [
+       2.2,
+       0.8
+      ],
+      [
+       5.5,
+       2
+      ],
+      [
+       4,
+       0.9
+      ],
+      [
+       1.4,
+       1.5
+      ],
+      [
+       0,
+       0.8
+      ],
+      [
+       1.6,
+       1.8
+      ],
+      [
+       2.1,
+       1.5
+      ],
+      [
+       1.4,
+       0.9
+      ]
+     ],
+     "dragged": 10,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.98,
+       8,
+       1,
+       34.39,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.45,
+     "unstood": 0,
+     "twist": 34.39,
+     "backward": 0,
+     "held": 0.759,
+     "paceOff": 0.289,
+     "miss": 0.082,
+     "rise": 1.4,
+     "stanceKnee": 48.6,
+     "kneeMost": 53.3,
+     "missAhead": -0.032,
+     "stanceHip": 32.2,
+     "lean": 5.2,
+     "ankle": 0.055,
+     "push": 108,
+     "brake": -54,
+     "fallen": null,
+     "falls": 0
+    },
+    "c6c58829": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       10.1,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 10.1,
+     "backward": 0,
+     "held": 0.967,
+     "paceOff": 0.004,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.6,
+     "kneeMost": 24.4,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 2.8,
+     "ankle": 0.055,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "e5c44c3d": {
+     "landings": 57,
+     "stubs": 3,
+     "ownStubs": 3,
+     "crossed": 0,
+     "aim": 0.157,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.2,
+     "middle": 4,
+     "stubbed": [
+      [
+       1.4,
+       1.1
+      ],
+      [
+       1.3,
+       0.8
+      ],
+      [
+       0.3,
+       0.2
+      ]
+     ],
+     "dragged": 3,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.25,
+       8,
+       1,
+       28.14,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.92,
+     "unstood": 0,
+     "twist": 28.14,
+     "backward": 0,
+     "held": 1.03,
+     "paceOff": 0.097,
+     "miss": 0.068,
+     "rise": 1,
+     "stanceKnee": 48.5,
+     "kneeMost": 50.4,
+     "missAhead": 0.018,
+     "stanceHip": 26.4,
+     "lean": 0.5,
+     "ankle": 0.06,
+     "push": 135,
+     "brake": -77,
+     "fallen": null,
+     "falls": 0
+    },
+    "4fa9fb06": {
+     "landings": 56,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.232,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": -0.5,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       3.3,
+       1.9
+      ],
+      [
+       2.6,
+       1.9
+      ],
+      [
+       5.9,
+       1.5
+      ],
+      [
+       3.2,
+       2.1
+      ],
+      [
+       3.1,
+       1.3
+      ],
+      [
+       3.5,
+       0.9
+      ],
+      [
+       0.4,
+       1.2
+      ],
+      [
+       5.4,
+       -0.5
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.96,
+       9,
+       0,
+       22.22,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.48,
+     "unstood": 0,
+     "twist": 22.22,
+     "backward": 0,
+     "held": 0.828,
+     "paceOff": 0.186,
+     "miss": 0.066,
+     "rise": 1.3,
+     "stanceKnee": 51.7,
+     "kneeMost": 54.2,
+     "missAhead": -0.014,
+     "stanceHip": 30.2,
+     "lean": 2.9,
+     "ankle": 0.047,
+     "push": 106,
+     "brake": -55,
+     "fallen": null,
+     "falls": 0
+    },
+    "a6ef63e6": {
+     "landings": 56,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.232,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": -0.5,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       3.3,
+       1.9
+      ],
+      [
+       2.6,
+       1.9
+      ],
+      [
+       5.9,
+       1.5
+      ],
+      [
+       3.2,
+       2.1
+      ],
+      [
+       3.1,
+       1.3
+      ],
+      [
+       3.5,
+       0.9
+      ],
+      [
+       0.4,
+       1.2
+      ],
+      [
+       5.4,
+       -0.5
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.96,
+       9,
+       0,
+       22.22,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.48,
+     "unstood": 0,
+     "twist": 22.22,
+     "backward": 0,
+     "held": 0.828,
+     "paceOff": 0.186,
+     "miss": 0.066,
+     "rise": 1.3,
+     "stanceKnee": 51.7,
+     "kneeMost": 54.2,
+     "missAhead": -0.014,
+     "stanceHip": 30.2,
+     "lean": 2.9,
+     "ankle": 0.047,
+     "push": 106,
+     "brake": -55,
+     "fallen": null,
+     "falls": 0
+    },
+    "4a698a20": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       9.79,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 9.79,
+     "backward": 0,
+     "held": 0.967,
+     "paceOff": 0.004,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.6,
+     "kneeMost": 24.4,
+     "missAhead": 0.002,
+     "stanceHip": 15.7,
+     "lean": 2.7,
+     "ankle": 0.055,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "c0d0245a": {
+     "landings": 54,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.168,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       0.9,
+       0.6
+      ],
+      [
+       0.6,
+       0.9
+      ],
+      [
+       1,
+       1.8
+      ],
+      [
+       0.6,
+       0.5
+      ],
+      [
+       0.5,
+       0.6
+      ],
+      [
+       1.7,
+       0.8
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.09,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.09,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.25,
+       10,
+       1,
+       16.87,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.75,
+     "unstood": 0,
+     "twist": 16.87,
+     "backward": 0,
+     "held": 0.878,
+     "paceOff": 0.102,
+     "miss": 0.065,
+     "rise": 1.1,
+     "stanceKnee": 42.4,
+     "kneeMost": 45.1,
+     "missAhead": -0.014,
+     "stanceHip": 27.8,
+     "lean": 3,
+     "ankle": 0.051,
+     "push": 116,
+     "brake": -63,
+     "fallen": null,
+     "falls": 0
+    },
+    "e4eab3ed": {
+     "landings": 53,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.188,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.6,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       1.7,
+       1.6
+      ],
+      [
+       2.1,
+       1.5
+      ],
+      [
+       0,
+       0.8
+      ],
+      [
+       1.4,
+       1.5
+      ],
+      [
+       1.9,
+       0.6
+      ],
+      [
+       2.4,
+       0.8
+      ],
+      [
+       5.7,
+       2.1
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.01,
+       7,
+       1,
+       30.29,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.26,
+     "unstood": 0,
+     "twist": 30.29,
+     "backward": 0,
+     "held": 0.777,
+     "paceOff": 0.263,
+     "miss": 0.072,
+     "rise": 1.4,
+     "stanceKnee": 49.7,
+     "kneeMost": 53.1,
+     "missAhead": -0.03,
+     "stanceHip": 30.3,
+     "lean": 3,
+     "ankle": 0.055,
+     "push": 104,
+     "brake": -50,
+     "fallen": null,
+     "falls": 0
+    },
+    "ea21d5a0": {
+     "landings": 53,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.188,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.6,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       1.7,
+       1.6
+      ],
+      [
+       2.1,
+       1.5
+      ],
+      [
+       0,
+       0.8
+      ],
+      [
+       1.4,
+       1.5
+      ],
+      [
+       1.9,
+       0.6
+      ],
+      [
+       2.4,
+       0.8
+      ],
+      [
+       5.7,
+       2.1
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.01,
+       7,
+       1,
+       30.29,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.26,
+     "unstood": 0,
+     "twist": 30.29,
+     "backward": 0,
+     "held": 0.777,
+     "paceOff": 0.263,
+     "miss": 0.072,
+     "rise": 1.4,
+     "stanceKnee": 49.7,
+     "kneeMost": 53.1,
+     "missAhead": -0.03,
+     "stanceHip": 30.3,
+     "lean": 3,
+     "ankle": 0.055,
+     "push": 104,
+     "brake": -50,
+     "fallen": null,
+     "falls": 0
+    },
+    "efd47942": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.9,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       4,
+       0,
+       10.13,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 10.13,
+     "backward": 0,
+     "held": 0.966,
+     "paceOff": 0.005,
+     "miss": 0.002,
+     "rise": 0.3,
+     "stanceKnee": 23.7,
+     "kneeMost": 24.5,
+     "missAhead": 0.002,
+     "stanceHip": 15.8,
+     "lean": 2.7,
+     "ankle": 0.057,
+     "push": 63,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "236a69ed": {
+     "landings": 54,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.169,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 4,
+     "stubbed": [
+      [
+       4.2,
+       0.7
+      ],
+      [
+       -0.4,
+       0.6
+      ],
+      [
+       4.5,
+       0.4
+      ],
+      [
+       -0.4,
+       0.5
+      ],
+      [
+       1.3,
+       1.2
+      ],
+      [
+       5,
+       2.8
+      ],
+      [
+       1.6,
+       0.5
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 6,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.58,
+       6,
+       1,
+       37.28,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.31,
+     "unstood": 0,
+     "twist": 37.28,
+     "backward": 0,
+     "held": 0.883,
+     "paceOff": 0.095,
+     "miss": 0.071,
+     "rise": 1.1,
+     "stanceKnee": 43.7,
+     "kneeMost": 46.7,
+     "missAhead": -0.026,
+     "stanceHip": 31.1,
+     "lean": 4.6,
+     "ankle": 0.052,
+     "push": 116,
+     "brake": -63,
+     "fallen": null,
+     "falls": 0
+    },
+    "fc732773": {
+     "landings": 56,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.198,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       4.2,
+       1.6
+      ],
+      [
+       2.2,
+       2.4
+      ],
+      [
+       4.7,
+       0.8
+      ],
+      [
+       1.1,
+       1
+      ],
+      [
+       3.2,
+       0.5
+      ],
+      [
+       -0.1,
+       0.7
+      ],
+      [
+       3.1,
+       2.5
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.25,
+       10,
+       1,
+       33.47,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.48,
+     "unstood": 0,
+     "twist": 33.47,
+     "backward": 0,
+     "held": 0.759,
+     "paceOff": 0.289,
+     "miss": 0.083,
+     "rise": 1.5,
+     "stanceKnee": 46.6,
+     "kneeMost": 51.4,
+     "missAhead": -0.026,
+     "stanceHip": 33.5,
+     "lean": 6,
+     "ankle": 0.055,
+     "push": 99,
+     "brake": -40,
+     "fallen": null,
+     "falls": 0
+    },
+    "a841606f": {
+     "landings": 56,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.198,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       4.2,
+       1.6
+      ],
+      [
+       2.2,
+       2.4
+      ],
+      [
+       4.7,
+       0.8
+      ],
+      [
+       1.1,
+       1
+      ],
+      [
+       3.2,
+       0.5
+      ],
+      [
+       -0.1,
+       0.7
+      ],
+      [
+       3.1,
+       2.5
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.25,
+       10,
+       1,
+       33.47,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 2.48,
+     "unstood": 0,
+     "twist": 33.47,
+     "backward": 0,
+     "held": 0.759,
+     "paceOff": 0.289,
+     "miss": 0.083,
+     "rise": 1.5,
+     "stanceKnee": 46.6,
+     "kneeMost": 51.4,
+     "missAhead": -0.026,
+     "stanceHip": 33.5,
+     "lean": 6,
+     "ankle": 0.055,
+     "push": 99,
+     "brake": -40,
+     "fallen": null,
+     "falls": 0
+    },
+    "a1fa006e": {
+     "landings": 43,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.5,
+       4,
+       0,
+       18.41,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 18.41,
+     "backward": 0,
+     "held": 0.989,
+     "paceOff": 0.007,
+     "miss": 0.01,
+     "rise": 0.3,
+     "stanceKnee": 22.1,
+     "kneeMost": 24.6,
+     "missAhead": 0.007,
+     "stanceHip": 15.5,
+     "lean": 3.1,
+     "ankle": 0.054,
+     "push": 67,
+     "brake": -36,
+     "fallen": null,
+     "falls": 0
+    },
+    "1a3bec69": {
+     "landings": 56,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.166,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       0.8,
+       0.7
+      ],
+      [
+       1.9,
+       0.9
+      ],
+      [
+       2.4,
+       0.9
+      ],
+      [
+       1.8,
+       1.1
+      ],
+      [
+       1.2,
+       0.5
+      ],
+      [
+       1.2,
+       0.7
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.07,
+       9,
+       1,
+       24.78,
+       "foot.right",
+       0,
+       0.39
+      ]
+     ],
+     "stopDistance": 1.46,
+     "unstood": 0,
+     "twist": 24.78,
+     "backward": 0,
+     "held": 0.808,
+     "paceOff": 0.194,
+     "miss": 0.054,
+     "rise": 1.4,
+     "stanceKnee": 40.4,
+     "kneeMost": 43.7,
+     "missAhead": -0.021,
+     "stanceHip": 26,
+     "lean": 1.3,
+     "ankle": 0.048,
+     "push": 115,
+     "brake": -63,
+     "fallen": null,
+     "falls": 0
+    },
+    "f74c568e": {
+     "landings": 52,
+     "stubs": 5,
+     "ownStubs": 5,
+     "crossed": 0,
+     "aim": 0.187,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.9,
+       0.9
+      ],
+      [
+       1,
+       0.6
+      ],
+      [
+       1.9,
+       1.7
+      ],
+      [
+       2,
+       1.1
+      ],
+      [
+       1,
+       0.6
+      ]
+     ],
+     "dragged": 5,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.19,
+       9,
+       0,
+       45.57,
+       "foot.right",
+       0,
+       0.38
+      ]
+     ],
+     "stopDistance": 2.79,
+     "unstood": 0,
+     "twist": 45.57,
+     "backward": 0,
+     "held": 0.785,
+     "paceOff": 0.249,
+     "miss": 0.074,
+     "rise": 1.5,
+     "stanceKnee": 50.4,
+     "kneeMost": 55.1,
+     "missAhead": -0.027,
+     "stanceHip": 32.1,
+     "lean": 4.4,
+     "ankle": 0.057,
+     "push": 97,
+     "brake": -48,
+     "fallen": null,
+     "falls": 0
+    },
+    "86ed90dd": {
+     "landings": 52,
+     "stubs": 5,
+     "ownStubs": 5,
+     "crossed": 0,
+     "aim": 0.187,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.9,
+       0.9
+      ],
+      [
+       1,
+       0.6
+      ],
+      [
+       1.9,
+       1.7
+      ],
+      [
+       2,
+       1.1
+      ],
+      [
+       1,
+       0.6
+      ]
+     ],
+     "dragged": 5,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.19,
+       9,
+       0,
+       45.57,
+       "foot.right",
+       0,
+       0.38
+      ]
+     ],
+     "stopDistance": 2.79,
+     "unstood": 0,
+     "twist": 45.57,
+     "backward": 0,
+     "held": 0.785,
+     "paceOff": 0.249,
+     "miss": 0.074,
+     "rise": 1.5,
+     "stanceKnee": 50.4,
+     "kneeMost": 55.1,
+     "missAhead": -0.027,
+     "stanceHip": 32.1,
+     "lean": 4.4,
+     "ankle": 0.057,
+     "push": 97,
+     "brake": -48,
+     "fallen": null,
+     "falls": 0
+    },
+    "f50bec73": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.48,
+       4,
+       1,
+       9.87,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.4,
+     "unstood": 0,
+     "twist": 9.87,
+     "backward": 0,
+     "held": 0.977,
+     "paceOff": 0.001,
+     "miss": 0.008,
+     "rise": 0.3,
+     "stanceKnee": 22.6,
+     "kneeMost": 24.9,
+     "missAhead": 0.006,
+     "stanceHip": 15.7,
+     "lean": 3,
+     "ankle": 0.048,
+     "push": 62,
+     "brake": -32,
+     "fallen": null,
+     "falls": 0
+    },
+    "e93ee266": {
+     "landings": 57,
+     "stubs": 7,
+     "ownStubs": 5,
+     "crossed": 0,
+     "aim": 0.145,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       1.2,
+       1.8
+      ],
+      [
+       4.8,
+       2.8
+      ],
+      null,
+      [
+       0.1,
+       0.7
+      ],
+      [
+       0.6,
+       1
+      ],
+      [
+       0.4,
+       0.5
+      ],
+      [
+       1.5,
+       0.8
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.15,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.15,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.46,
+       8,
+       1,
+       31.39,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.98,
+     "unstood": 0,
+     "twist": 31.39,
+     "backward": 0,
+     "held": 0.869,
+     "paceOff": 0.114,
+     "miss": 0.073,
+     "rise": 1.5,
+     "stanceKnee": 40.6,
+     "kneeMost": 45.1,
+     "missAhead": -0.007,
+     "stanceHip": 32.1,
+     "lean": 5.9,
+     "ankle": 0.051,
+     "push": 109,
+     "brake": -53,
+     "fallen": null,
+     "falls": 0
+    },
+    "fd725fb4": {
+     "landings": 62,
+     "stubs": 10,
+     "ownStubs": 10,
+     "crossed": 0,
+     "aim": 0.244,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       2.9,
+       1.7
+      ],
+      [
+       1.3,
+       0.7
+      ],
+      [
+       2.3,
+       0.8
+      ],
+      [
+       2.9,
+       1.5
+      ],
+      [
+       1.5,
+       2.1
+      ],
+      [
+       7.3,
+       1.7
+      ],
+      [
+       1.3,
+       0.7
+      ],
+      [
+       4,
+       1.3
+      ],
+      [
+       0.2,
+       1.5
+      ],
+      [
+       2,
+       0.4
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 13,
+     "stopSettled": 3,
+     "stopping": [
+      [
+       1.31,
+       13,
+       3,
+       46.1,
+       "foot.left",
+       -0.09,
+       -0.45
+      ]
+     ],
+     "stopDistance": 3.31,
+     "unstood": 0,
+     "twist": 46.1,
+     "backward": 0,
+     "held": 0.795,
+     "paceOff": 0.235,
+     "miss": 0.087,
+     "rise": 1.3,
+     "stanceKnee": 51.2,
+     "kneeMost": 54.7,
+     "missAhead": -0.031,
+     "stanceHip": 30.7,
+     "lean": 1.9,
+     "ankle": 0.055,
+     "push": 104,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "972a44d4": {
+     "landings": 62,
+     "stubs": 10,
+     "ownStubs": 10,
+     "crossed": 0,
+     "aim": 0.244,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       2.9,
+       1.7
+      ],
+      [
+       1.3,
+       0.7
+      ],
+      [
+       2.3,
+       0.8
+      ],
+      [
+       2.9,
+       1.5
+      ],
+      [
+       1.5,
+       2.1
+      ],
+      [
+       7.3,
+       1.7
+      ],
+      [
+       1.3,
+       0.7
+      ],
+      [
+       4,
+       1.3
+      ],
+      [
+       0.2,
+       1.5
+      ],
+      [
+       2,
+       0.4
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 13,
+     "stopSettled": 3,
+     "stopping": [
+      [
+       1.31,
+       13,
+       3,
+       46.1,
+       "foot.left",
+       -0.09,
+       -0.45
+      ]
+     ],
+     "stopDistance": 3.31,
+     "unstood": 0,
+     "twist": 46.1,
+     "backward": 0,
+     "held": 0.795,
+     "paceOff": 0.235,
+     "miss": 0.087,
+     "rise": 1.3,
+     "stanceKnee": 51.2,
+     "kneeMost": 54.7,
+     "missAhead": -0.031,
+     "stanceHip": 30.7,
+     "lean": 1.9,
+     "ankle": 0.055,
+     "push": 104,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "f76ea85b": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.58,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.58,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       4,
+       0,
+       14.8,
+       "foot.left",
+       -0.01,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.47,
+     "unstood": 0,
+     "twist": 14.8,
+     "backward": 0,
+     "held": 0.973,
+     "paceOff": 0.001,
+     "miss": 0.008,
+     "rise": 0.3,
+     "stanceKnee": 22.8,
+     "kneeMost": 24.6,
+     "missAhead": 0.005,
+     "stanceHip": 15.6,
+     "lean": 3,
+     "ankle": 0.044,
+     "push": 63,
+     "brake": -33,
+     "fallen": null,
+     "falls": 0
+    },
+    "e65a7c17": {
+     "landings": 54,
+     "stubs": 12,
+     "ownStubs": 12,
+     "crossed": 0,
+     "aim": 0.234,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.3,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.5,
+       0.5
+      ],
+      [
+       3,
+       0.9
+      ],
+      [
+       0.6,
+       0.5
+      ],
+      [
+       8,
+       0.3
+      ],
+      [
+       -0.5,
+       0.5
+      ],
+      [
+       1.1,
+       1.9
+      ],
+      [
+       4,
+       0.6
+      ],
+      [
+       1.8,
+       1.4
+      ],
+      [
+       6.9,
+       1.1
+      ],
+      [
+       -0.1,
+       0.5
+      ],
+      [
+       4.1,
+       1
+      ],
+      [
+       2.1,
+       1.5
+      ]
+     ],
+     "dragged": 12,
+     "start": 1.09,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.09,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.85,
+       8,
+       0,
+       50.3,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.8,
+     "unstood": 0,
+     "twist": 50.3,
+     "backward": 0,
+     "held": 0.865,
+     "paceOff": 0.119,
+     "miss": 0.079,
+     "rise": 1.2,
+     "stanceKnee": 41.9,
+     "kneeMost": 45.4,
+     "missAhead": -0.022,
+     "stanceHip": 30.2,
+     "lean": 4.8,
+     "ankle": 0.047,
+     "push": 124,
+     "brake": -57,
+     "fallen": null,
+     "falls": 0
+    },
+    "6c3963eb": {
+     "landings": 54,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.218,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.3,
+     "middle": 4.5,
+     "stubbed": [
+      [
+       3.5,
+       0.6
+      ],
+      [
+       0.5,
+       1.4
+      ],
+      [
+       3.9,
+       1.2
+      ],
+      [
+       5.5,
+       2.3
+      ],
+      [
+       3.2,
+       0.6
+      ],
+      [
+       2.6,
+       0.7
+      ],
+      [
+       5.4,
+       0.7
+      ],
+      [
+       5.8,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.64,
+       8,
+       1,
+       29.85,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.6,
+     "unstood": 0,
+     "twist": 29.85,
+     "backward": 0,
+     "held": 0.718,
+     "paceOff": 0.35,
+     "miss": 0.07,
+     "rise": 1.7,
+     "stanceKnee": 46.3,
+     "kneeMost": 51.5,
+     "missAhead": -0.027,
+     "stanceHip": 31,
+     "lean": 5.9,
+     "ankle": 0.057,
+     "push": 93,
+     "brake": -44,
+     "fallen": null,
+     "falls": 0
+    },
+    "02edb593": {
+     "landings": 54,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.218,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.3,
+     "middle": 4.5,
+     "stubbed": [
+      [
+       3.5,
+       0.6
+      ],
+      [
+       0.5,
+       1.4
+      ],
+      [
+       3.9,
+       1.2
+      ],
+      [
+       5.5,
+       2.3
+      ],
+      [
+       3.2,
+       0.6
+      ],
+      [
+       2.6,
+       0.7
+      ],
+      [
+       5.4,
+       0.7
+      ],
+      [
+       5.8,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.64,
+       8,
+       1,
+       29.85,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.6,
+     "unstood": 0,
+     "twist": 29.85,
+     "backward": 0,
+     "held": 0.718,
+     "paceOff": 0.35,
+     "miss": 0.07,
+     "rise": 1.7,
+     "stanceKnee": 46.3,
+     "kneeMost": 51.5,
+     "missAhead": -0.027,
+     "stanceHip": 31,
+     "lean": 5.9,
+     "ankle": 0.057,
+     "push": 93,
+     "brake": -44,
+     "fallen": null,
+     "falls": 0
+    },
+    "f5c9cc0d": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.01,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.46,
+       4,
+       0,
+       9.06,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 9.06,
+     "backward": 0,
+     "held": 0.981,
+     "paceOff": 0.003,
+     "miss": 0.011,
+     "rise": 0.3,
+     "stanceKnee": 23.5,
+     "kneeMost": 24.8,
+     "missAhead": 0.005,
+     "stanceHip": 15.5,
+     "lean": 2.5,
+     "ankle": 0.047,
+     "push": 64,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "9ba01df9": {
+     "landings": 56,
+     "stubs": 4,
+     "ownStubs": 4,
+     "crossed": 0,
+     "aim": 0.093,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.2,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       4.4,
+       0.6
+      ],
+      [
+       0.6,
+       0.5
+      ],
+      [
+       4,
+       0.3
+      ],
+      [
+       0.8,
+       0.8
+      ]
+     ],
+     "dragged": 4,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 10,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       1.05,
+       10,
+       2,
+       33.04,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
+     "stopDistance": 1.97,
+     "unstood": 0,
+     "twist": 33.04,
+     "backward": 0,
+     "held": 0.814,
+     "paceOff": 0.186,
+     "miss": 0.078,
+     "rise": 1,
+     "stanceKnee": 40.2,
+     "kneeMost": 43.4,
+     "missAhead": -0.02,
+     "stanceHip": 28.3,
+     "lean": 4,
+     "ankle": 0.055,
+     "push": 110,
+     "brake": -56,
+     "fallen": null,
+     "falls": 0
+    },
+    "2e3db798": {
+     "landings": 56,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.222,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 3.8,
+     "stubbed": [
+      [
+       2.4,
+       0.6
+      ],
+      [
+       -0.2,
+       0.4
+      ],
+      [
+       1.9,
+       0.9
+      ],
+      [
+       -0.5,
+       0.6
+      ],
+      [
+       -0.5,
+       0.5
+      ],
+      [
+       1.9,
+       1
+      ],
+      [
+       3,
+       1.4
+      ],
+      [
+       0.7,
+       1.4
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.15,
+       9,
+       1,
+       31.23,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.58,
+     "unstood": 0,
+     "twist": 31.23,
+     "backward": 0,
+     "held": 0.739,
+     "paceOff": 0.32,
+     "miss": 0.079,
+     "rise": 1.4,
+     "stanceKnee": 47,
+     "kneeMost": 51.4,
+     "missAhead": -0.039,
+     "stanceHip": 30.8,
+     "lean": 5.5,
+     "ankle": 0.051,
+     "push": 109,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "629ec7a3": {
+     "landings": 56,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.222,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.4,
+     "middle": 3.8,
+     "stubbed": [
+      [
+       2.4,
+       0.6
+      ],
+      [
+       -0.2,
+       0.4
+      ],
+      [
+       1.9,
+       0.9
+      ],
+      [
+       -0.5,
+       0.6
+      ],
+      [
+       -0.5,
+       0.5
+      ],
+      [
+       1.9,
+       1
+      ],
+      [
+       3,
+       1.4
+      ],
+      [
+       0.7,
+       1.4
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.15,
+       9,
+       1,
+       31.23,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.58,
+     "unstood": 0,
+     "twist": 31.23,
+     "backward": 0,
+     "held": 0.739,
+     "paceOff": 0.32,
+     "miss": 0.079,
+     "rise": 1.4,
+     "stanceKnee": 47,
+     "kneeMost": 51.4,
+     "missAhead": -0.039,
+     "stanceHip": 30.8,
+     "lean": 5.5,
+     "ankle": 0.051,
+     "push": 109,
+     "brake": -51,
+     "fallen": null,
+     "falls": 0
+    },
+    "2f1e96b5": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.008,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.58,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.58,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.46,
+       4,
+       1,
+       13.43,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 13.43,
+     "backward": 0,
+     "held": 0.979,
+     "paceOff": 0.001,
+     "miss": 0.008,
+     "rise": 0.3,
+     "stanceKnee": 23,
+     "kneeMost": 24.3,
+     "missAhead": 0.003,
+     "stanceHip": 15.5,
+     "lean": 2.7,
+     "ankle": 0.045,
+     "push": 65,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "e5b60d33": {
+     "landings": 19,
+     "stubs": 2,
+     "ownStubs": 2,
+     "crossed": 2,
+     "aim": 0.228,
+     "outside": 0,
+     "toward": 1,
+     "lift": 5.1,
+     "least": 0.6,
+     "middle": 6.1,
+     "stubbed": [
+      [
+       2.3,
+       0.6
+      ],
+      [
+       1.5,
+       0.6
+      ]
+     ],
+     "dragged": 2,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 0.884,
+     "paceOff": 0.002,
+     "miss": 0.139,
+     "rise": 2.5,
+     "stanceKnee": 44.4,
+     "kneeMost": 51.1,
+     "missAhead": -0.03,
+     "stanceHip": 33.6,
+     "lean": 9,
+     "ankle": 0.057,
+     "push": 130,
+     "brake": -40,
+     "fallen": [
+      0.36,
+      0.29,
+      0.98,
+      71.5,
+      0,
+      -0.74,
+      20.2,
+      1.8,
+      true,
+      -0.83
+     ],
+     "falls": 1
+    },
+    "1f882e49": {
+     "landings": 19,
+     "stubs": 2,
+     "ownStubs": 2,
+     "crossed": 2,
+     "aim": 0.228,
+     "outside": 0,
+     "toward": 1,
+     "lift": 5.1,
+     "least": 0.6,
+     "middle": 6.1,
+     "stubbed": [
+      [
+       2.3,
+       0.6
+      ],
+      [
+       1.5,
+       0.6
+      ]
+     ],
+     "dragged": 2,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 0.884,
+     "paceOff": 0.002,
+     "miss": 0.139,
+     "rise": 2.5,
+     "stanceKnee": 44.4,
+     "kneeMost": 51.1,
+     "missAhead": -0.03,
+     "stanceHip": 33.6,
+     "lean": 9,
+     "ankle": 0.057,
+     "push": 130,
+     "brake": -40,
+     "fallen": [
+      0.36,
+      0.29,
+      0.98,
+      71.5,
+      0,
+      -0.74,
+      20.2,
+      1.8,
+      true,
+      -0.83
+     ],
+     "falls": 1
+    },
+    "543d9ea5": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.47,
+       3,
+       1,
+       15.27,
+       "foot.right",
+       0,
+       0.39
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 15.27,
+     "backward": 0,
+     "held": 0.994,
+     "paceOff": 0.01,
+     "miss": 0.01,
+     "rise": 0.3,
+     "stanceKnee": 23.3,
+     "kneeMost": 24.8,
+     "missAhead": 0.008,
+     "stanceHip": 15.7,
+     "lean": 2.9,
+     "ankle": 0.045,
+     "push": 64,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "d22e1ed3": {
+     "landings": 54,
+     "stubs": 8,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.179,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.5,
+     "middle": 4,
+     "stubbed": [
+      [
+       1.6,
+       1
+      ],
+      [
+       1.9,
+       0.7
+      ],
+      [
+       2.7,
+       0.7
+      ],
+      [
+       2.5,
+       0.8
+      ],
+      [
+       1.4,
+       0.9
+      ],
+      [
+       -0.1,
+       0.8
+      ],
+      [
+       -0.4,
+       0.6
+      ],
+      [
+       5.2,
+       4.8
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.08,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.08,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.74,
+       7,
+       1,
+       20.41,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.37,
+     "unstood": 0,
+     "twist": 20.41,
+     "backward": 0,
+     "held": 0.846,
+     "paceOff": 0.144,
+     "miss": 0.058,
+     "rise": 1.4,
+     "stanceKnee": 42.7,
+     "kneeMost": 45.8,
+     "missAhead": -0.008,
+     "stanceHip": 28.4,
+     "lean": 3.1,
+     "ankle": 0.051,
+     "push": 121,
+     "brake": -67,
+     "fallen": null,
+     "falls": 0
+    },
+    "a5197518": {
+     "landings": 26,
+     "stubs": 1,
+     "ownStubs": 1,
+     "crossed": 2,
+     "aim": 0.185,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 1,
+     "middle": 4.5,
+     "stubbed": [
+      [
+       5.4,
+       2.2
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.12,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.12,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 1.006,
+     "paceOff": 0.18,
+     "miss": 0.091,
+     "rise": 2.7,
+     "stanceKnee": 37.7,
+     "kneeMost": 51.3,
+     "missAhead": 0.016,
+     "stanceHip": 25.8,
+     "lean": 11,
+     "ankle": 0.06,
+     "push": 126,
+     "brake": -10,
+     "fallen": [
+      0.45,
+      0.41,
+      2.01,
+      -89.15,
+      0,
+      -0.78,
+      3.6,
+      9.4,
+      true,
+      -1.37
+     ],
+     "falls": 1
+    },
+    "70a1d0d1": {
+     "landings": 26,
+     "stubs": 1,
+     "ownStubs": 1,
+     "crossed": 2,
+     "aim": 0.185,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 1,
+     "middle": 4.5,
+     "stubbed": [
+      [
+       5.4,
+       2.2
+      ]
+     ],
+     "dragged": 1,
+     "start": 1.12,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.12,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 1.006,
+     "paceOff": 0.18,
+     "miss": 0.091,
+     "rise": 2.7,
+     "stanceKnee": 37.7,
+     "kneeMost": 51.3,
+     "missAhead": 0.016,
+     "stanceHip": 25.8,
+     "lean": 11,
+     "ankle": 0.06,
+     "push": 126,
+     "brake": -10,
+     "fallen": [
+      0.45,
+      0.41,
+      2.01,
+      -89.15,
+      0,
+      -0.78,
+      3.6,
+      9.4,
+      true,
+      -1.37
+     ],
+     "falls": 1
+    },
+    "36f3c6da": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.59,
+       4,
+       1,
+       17.48,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.42,
+     "unstood": 0,
+     "twist": 17.48,
+     "backward": 0,
+     "held": 0.976,
+     "paceOff": 0.001,
+     "miss": 0.007,
+     "rise": 0.3,
+     "stanceKnee": 22.8,
+     "kneeMost": 24.4,
+     "missAhead": 0.004,
+     "stanceHip": 15.6,
+     "lean": 2.9,
+     "ankle": 0.042,
+     "push": 64,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "f78e83bc": {
+     "landings": 55,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.2,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.7,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       2.2,
+       1
+      ],
+      [
+       2.8,
+       1.1
+      ],
+      [
+       0.8,
+       0.7
+      ],
+      [
+       4.9,
+       0.8
+      ],
+      [
+       2.4,
+       1
+      ],
+      [
+       2.1,
+       2.1
+      ],
+      [
+       1.9,
+       1.4
+      ],
+      [
+       2,
+       1.4
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.12,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.12,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.46,
+       7,
+       1,
+       43.02,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.72,
+     "unstood": 0,
+     "twist": 43.02,
+     "backward": 0,
+     "held": 0.954,
+     "paceOff": 0.004,
+     "miss": 0.077,
+     "rise": 1.3,
+     "stanceKnee": 47.5,
+     "kneeMost": 49.9,
+     "missAhead": -0.018,
+     "stanceHip": 28,
+     "lean": 1.3,
+     "ankle": 0.053,
+     "push": 126,
+     "brake": -70,
+     "fallen": null,
+     "falls": 0
+    },
+    "6b5189d2": {
+     "landings": 57,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.193,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.5,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       1.7,
+       1.4
+      ],
+      [
+       0.2,
+       0.5
+      ],
+      [
+       6.2,
+       1.3
+      ],
+      [
+       4.2,
+       0.7
+      ],
+      [
+       2.3,
+       1.8
+      ],
+      [
+       0.2,
+       0.9
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.56,
+       7,
+       1,
+       17.22,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.35,
+     "unstood": 0,
+     "twist": 17.22,
+     "backward": 0,
+     "held": 0.791,
+     "paceOff": 0.242,
+     "miss": 0.089,
+     "rise": 1.5,
+     "stanceKnee": 46.6,
+     "kneeMost": 51.1,
+     "missAhead": -0.048,
+     "stanceHip": 29.5,
+     "lean": 3.8,
+     "ankle": 0.058,
+     "push": 99,
+     "brake": -46,
+     "fallen": null,
+     "falls": 0
+    },
+    "f9aa8d5a": {
+     "landings": 57,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.193,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.7,
+     "least": 0.5,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       1.7,
+       1.4
+      ],
+      [
+       0.2,
+       0.5
+      ],
+      [
+       6.2,
+       1.3
+      ],
+      [
+       4.2,
+       0.7
+      ],
+      [
+       2.3,
+       1.8
+      ],
+      [
+       0.2,
+       0.9
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.56,
+       7,
+       1,
+       17.22,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.35,
+     "unstood": 0,
+     "twist": 17.22,
+     "backward": 0,
+     "held": 0.791,
+     "paceOff": 0.242,
+     "miss": 0.089,
+     "rise": 1.5,
+     "stanceKnee": 46.6,
+     "kneeMost": 51.1,
+     "missAhead": -0.048,
+     "stanceHip": 29.5,
+     "lean": 3.8,
+     "ankle": 0.058,
+     "push": 99,
+     "brake": -46,
+     "fallen": null,
+     "falls": 0
+    },
+    "30a4b5df": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.45,
+       3,
+       1,
+       13.54,
+       "foot.right",
+       0,
+       0.39
+      ]
+     ],
+     "stopDistance": 0.4,
+     "unstood": 0,
+     "twist": 13.54,
+     "backward": 0,
+     "held": 1.014,
+     "paceOff": 0.02,
+     "miss": 0.016,
+     "rise": 0.3,
+     "stanceKnee": 23.7,
+     "kneeMost": 25,
+     "missAhead": 0.012,
+     "stanceHip": 15.6,
+     "lean": 2.7,
+     "ankle": 0.041,
+     "push": 67,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "0fbfe941": {
+     "landings": 51,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.183,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.5,
+     "middle": 4,
+     "stubbed": [
+      [
+       4.8,
+       0.7
+      ],
+      [
+       -0.3,
+       0.6
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       2.7,
+       0.7
+      ],
+      [
+       0.4,
+       0.9
+      ],
+      [
+       4.1,
+       1.9
+      ],
+      [
+       5.4,
+       1
+      ],
+      [
+       2.9,
+       0.9
+      ]
+     ],
+     "dragged": 8,
+     "start": 1,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.76,
+       7,
+       1,
+       37.26,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.33,
+     "unstood": 0,
+     "twist": 37.26,
+     "backward": 0,
+     "held": 0.876,
+     "paceOff": 0.107,
+     "miss": 0.063,
+     "rise": 1.2,
+     "stanceKnee": 44.6,
+     "kneeMost": 47.2,
+     "missAhead": -0.023,
+     "stanceHip": 26.1,
+     "lean": 1.9,
+     "ankle": 0.053,
+     "push": 127,
+     "brake": -63,
+     "fallen": null,
+     "falls": 0
+    },
+    "f9045d06": {
+     "landings": 55,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.224,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.8,
+     "least": 0.7,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       3.4,
+       1.5
+      ],
+      [
+       3,
+       1.8
+      ],
+      [
+       1.9,
+       1.3
+      ],
+      [
+       3.5,
+       0.8
+      ],
+      [
+       2.6,
+       0.7
+      ],
+      [
+       1.6,
+       0.8
+      ],
+      [
+       4.5,
+       3.6
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.38,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.38,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.84,
+       7,
+       1,
+       17.77,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.67,
+     "unstood": 0,
+     "twist": 17.77,
+     "backward": 0,
+     "held": 0.774,
+     "paceOff": 0.27,
+     "miss": 0.068,
+     "rise": 1.7,
+     "stanceKnee": 46.2,
+     "kneeMost": 51.1,
+     "missAhead": -0.025,
+     "stanceHip": 32.3,
+     "lean": 6.6,
+     "ankle": 0.053,
+     "push": 98,
+     "brake": -30,
+     "fallen": null,
+     "falls": 0
+    },
+    "b3bef6ee": {
+     "landings": 55,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.224,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.8,
+     "least": 0.7,
+     "middle": 4.4,
+     "stubbed": [
+      [
+       3.4,
+       1.5
+      ],
+      [
+       3,
+       1.8
+      ],
+      [
+       1.9,
+       1.3
+      ],
+      [
+       3.5,
+       0.8
+      ],
+      [
+       2.6,
+       0.7
+      ],
+      [
+       1.6,
+       0.8
+      ],
+      [
+       4.5,
+       3.6
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.38,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.38,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.84,
+       7,
+       1,
+       17.77,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.67,
+     "unstood": 0,
+     "twist": 17.77,
+     "backward": 0,
+     "held": 0.774,
+     "paceOff": 0.27,
+     "miss": 0.068,
+     "rise": 1.7,
+     "stanceKnee": 46.2,
+     "kneeMost": 51.1,
+     "missAhead": -0.025,
+     "stanceHip": 32.3,
+     "lean": 6.6,
+     "ankle": 0.053,
+     "push": 98,
+     "brake": -30,
+     "fallen": null,
+     "falls": 0
+    },
+    "f9f71496": {
+     "landings": 43,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.007,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 5,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       0.48,
+       5,
+       2,
+       18.32,
+       "foot.right",
+       -0.02,
+       0.39
+      ]
+     ],
+     "stopDistance": 0.35,
+     "unstood": 0,
+     "twist": 18.32,
+     "backward": 0,
+     "held": 0.971,
+     "paceOff": 0.002,
+     "miss": 0.005,
+     "rise": 0.3,
+     "stanceKnee": 23.5,
+     "kneeMost": 24.5,
+     "missAhead": 0.001,
+     "stanceHip": 15.5,
+     "lean": 2.5,
+     "ankle": 0.059,
+     "push": 64,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "cbdfadb8": {
+     "landings": 35,
+     "stubs": 5,
+     "ownStubs": 5,
+     "crossed": 1,
+     "aim": 0.188,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.1,
+     "least": 0.4,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       2.2,
+       1.1
+      ],
+      [
+       2.6,
+       0.6
+      ],
+      [
+       1.6,
+       1.2
+      ],
+      [
+       1.1,
+       1
+      ],
+      [
+       4.7,
+       1.5
+      ]
+     ],
+     "dragged": 5,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 0.859,
+     "paceOff": 0.111,
+     "miss": 0.062,
+     "rise": 1.7,
+     "stanceKnee": 42.9,
+     "kneeMost": 46.6,
+     "missAhead": -0.034,
+     "stanceHip": 26.9,
+     "lean": 1.9,
+     "ankle": 0.062,
+     "push": 118,
+     "brake": -48,
+     "fallen": [
+      0.45,
+      0.31,
+      0.72,
+      32.64,
+      0,
+      -1.29,
+      9,
+      12.6,
+      false,
+      -0.64
+     ],
+     "falls": 1
+    },
+    "bfe19f6c": {
+     "landings": 55,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.211,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.5,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       4.2,
+       0.7
+      ],
+      [
+       2.3,
+       1.2
+      ],
+      [
+       1.9,
+       1.5
+      ],
+      [
+       0.4,
+       0.7
+      ],
+      [
+       5.1,
+       1.2
+      ],
+      [
+       2.1,
+       0.5
+      ],
+      [
+       -0.3,
+       0.7
+      ],
+      [
+       3.5,
+       2.6
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.93,
+       8,
+       1,
+       32.81,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
+     "stopDistance": 1.65,
+     "unstood": 0,
+     "twist": 32.81,
+     "backward": 0,
+     "held": 0.701,
+     "paceOff": 0.376,
+     "miss": 0.08,
+     "rise": 1.5,
+     "stanceKnee": 46.9,
+     "kneeMost": 51.6,
+     "missAhead": -0.058,
+     "stanceHip": 37.5,
+     "lean": 7.8,
+     "ankle": 0.058,
+     "push": 92,
+     "brake": -42,
+     "fallen": null,
+     "falls": 0
+    },
+    "8c2adcc5": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.008,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.8,
+     "least": 2.1,
+     "middle": 4.5,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 3,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.5,
+       3,
+       1,
+       13.52,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.4,
+     "unstood": 0,
+     "twist": 13.52,
+     "backward": 0,
+     "held": 0.99,
+     "paceOff": 0.007,
+     "miss": 0.009,
+     "rise": 0.3,
+     "stanceKnee": 23.9,
+     "kneeMost": 25,
+     "missAhead": 0.005,
+     "stanceHip": 15.8,
+     "lean": 2.8,
+     "ankle": 0.058,
+     "push": 67,
+     "brake": -37,
+     "fallen": null,
+     "falls": 0
+    },
+    "d41f4a21": {
+     "landings": 54,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.204,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.4,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       2.1,
+       0.7
+      ],
+      [
+       -0.3,
+       0.4
+      ],
+      [
+       3.6,
+       0.7
+      ],
+      [
+       0.1,
+       0.6
+      ],
+      [
+       1.3,
+       1.1
+      ],
+      [
+       -0.7,
+       0.5
+      ],
+      [
+       5.2,
+       0.7
+      ],
+      [
+       1.5,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.09,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.09,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.13,
+       9,
+       1,
+       50.28,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.33,
+     "unstood": 0,
+     "twist": 50.28,
+     "backward": 0,
+     "held": 0.852,
+     "paceOff": 0.136,
+     "miss": 0.07,
+     "rise": 1.2,
+     "stanceKnee": 42.7,
+     "kneeMost": 46.3,
+     "missAhead": -0.001,
+     "stanceHip": 28.4,
+     "lean": 3.5,
+     "ankle": 0.053,
+     "push": 119,
+     "brake": -63,
+     "fallen": null,
+     "falls": 0
+    },
+    "c7eda1d5": {
+     "landings": 50,
+     "stubs": 9,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.216,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.4,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       2.4,
+       1.1
+      ],
+      [
+       0.3,
+       0.7
+      ],
+      [
+       1.3,
+       0.6
+      ],
+      [
+       5.3,
+       0.8
+      ],
+      [
+       0.2,
+       0.4
+      ],
+      [
+       5,
+       4.6
+      ],
+      [
+       2.7,
+       1.3
+      ],
+      [
+       2.2,
+       0.8
+      ],
+      [
+       0,
+       0.6
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.41,
+       7,
+       1,
+       47.59,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.5,
+     "unstood": 0,
+     "twist": 47.59,
+     "backward": 0,
+     "held": 0.798,
+     "paceOff": 0.23,
+     "miss": 0.087,
+     "rise": 1.3,
+     "stanceKnee": 49.2,
+     "kneeMost": 52.1,
+     "missAhead": -0.063,
+     "stanceHip": 31.5,
+     "lean": 3.5,
+     "ankle": 0.048,
+     "push": 108,
+     "brake": -61,
+     "fallen": null,
+     "falls": 0
+    },
+    "3175eec4": {
+     "landings": 50,
+     "stubs": 9,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.216,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.4,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       2.4,
+       1.1
+      ],
+      [
+       0.3,
+       0.7
+      ],
+      [
+       1.3,
+       0.6
+      ],
+      [
+       5.3,
+       0.8
+      ],
+      [
+       0.2,
+       0.4
+      ],
+      [
+       5,
+       4.6
+      ],
+      [
+       2.7,
+       1.3
+      ],
+      [
+       2.2,
+       0.8
+      ],
+      [
+       0,
+       0.6
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.41,
+       7,
+       1,
+       47.59,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.5,
+     "unstood": 0,
+     "twist": 47.59,
+     "backward": 0,
+     "held": 0.798,
+     "paceOff": 0.23,
+     "miss": 0.087,
+     "rise": 1.3,
+     "stanceKnee": 49.2,
+     "kneeMost": 52.1,
+     "missAhead": -0.063,
+     "stanceHip": 31.5,
+     "lean": 3.5,
+     "ankle": 0.048,
+     "push": 108,
+     "brake": -61,
+     "fallen": null,
+     "falls": 0
+    },
+    "cde9768f": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.006,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.7,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.5,
+       4,
+       1,
+       10.28,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 10.28,
+     "backward": 0,
+     "held": 0.974,
+     "paceOff": 0.001,
+     "miss": 0.009,
+     "rise": 0.3,
+     "stanceKnee": 23.2,
+     "kneeMost": 25,
+     "missAhead": 0.004,
+     "stanceHip": 15.5,
+     "lean": 2.7,
+     "ankle": 0.062,
+     "push": 63,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "861fcae3": {
+     "landings": 55,
+     "stubs": 7,
+     "ownStubs": 7,
+     "crossed": 0,
+     "aim": 0.21,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.6,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       1.1,
+       1.1
+      ],
+      [
+       0,
+       0.6
+      ],
+      [
+       2,
+       0.8
+      ],
+      [
+       5.6,
+       2.6
+      ],
+      [
+       0.1,
+       0.7
+      ],
+      [
+       4.4,
+       1.2
+      ],
+      [
+       1.7,
+       0.6
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.1,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.1,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.17,
+       7,
+       0,
+       25.46,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.78,
+     "unstood": 0,
+     "twist": 25.46,
+     "backward": 0,
+     "held": 0.875,
+     "paceOff": 0.105,
+     "miss": 0.072,
+     "rise": 1.3,
+     "stanceKnee": 43.6,
+     "kneeMost": 46.6,
+     "missAhead": -0.012,
+     "stanceHip": 26.8,
+     "lean": 2.4,
+     "ankle": 0.049,
+     "push": 132,
+     "brake": -65,
+     "fallen": null,
+     "falls": 0
+    },
+    "45804ed0": {
+     "landings": 59,
+     "stubs": 9,
+     "ownStubs": 8,
+     "crossed": 1,
+     "aim": 0.253,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.3,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.1,
+       0.9
+      ],
+      [
+       1.7,
+       0.9
+      ],
+      [
+       1.2,
+       0.8
+      ],
+      [
+       1.1,
+       0.7
+      ],
+      [
+       5.9,
+       4.2
+      ],
+      [
+       0.8,
+       0.7
+      ],
+      [
+       2.6,
+       0.7
+      ],
+      [
+       3.8,
+       1
+      ],
+      [
+       2.6,
+       2.8
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 11,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.17,
+       11,
+       0,
+       51.74,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 3.68,
+     "unstood": 0,
+     "twist": 51.74,
+     "backward": 0,
+     "held": 0.77,
+     "paceOff": 0.272,
+     "miss": 0.099,
+     "rise": 1.9,
+     "stanceKnee": 46,
+     "kneeMost": 51.4,
+     "missAhead": -0.044,
+     "stanceHip": 36.7,
+     "lean": 9.7,
+     "ankle": 0.056,
+     "push": 91,
+     "brake": -42,
+     "fallen": null,
+     "falls": 0
+    },
+    "3d065213": {
+     "landings": 59,
+     "stubs": 9,
+     "ownStubs": 8,
+     "crossed": 1,
+     "aim": 0.253,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.3,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       1.1,
+       0.9
+      ],
+      [
+       1.7,
+       0.9
+      ],
+      [
+       1.2,
+       0.8
+      ],
+      [
+       1.1,
+       0.7
+      ],
+      [
+       5.9,
+       4.2
+      ],
+      [
+       0.8,
+       0.7
+      ],
+      [
+       2.6,
+       0.7
+      ],
+      [
+       3.8,
+       1
+      ],
+      [
+       2.6,
+       2.8
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 11,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.17,
+       11,
+       0,
+       51.74,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 3.68,
+     "unstood": 0,
+     "twist": 51.74,
+     "backward": 0,
+     "held": 0.77,
+     "paceOff": 0.272,
+     "miss": 0.099,
+     "rise": 1.9,
+     "stanceKnee": 46,
+     "kneeMost": 51.4,
+     "missAhead": -0.044,
+     "stanceHip": 36.7,
+     "lean": 9.7,
+     "ankle": 0.056,
+     "push": 91,
+     "brake": -42,
+     "fallen": null,
+     "falls": 0
+    },
+    "ed76c148": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.008,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.7,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.48,
+       4,
+       0,
+       12.29,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.41,
+     "unstood": 0,
+     "twist": 12.29,
+     "backward": 0,
+     "held": 0.97,
+     "paceOff": 0.004,
+     "miss": 0.004,
+     "rise": 0.3,
+     "stanceKnee": 23.3,
+     "kneeMost": 24.6,
+     "missAhead": 0.002,
+     "stanceHip": 15.6,
+     "lean": 2.6,
+     "ankle": 0.06,
+     "push": 63,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "ead2a97a": {
+     "landings": 29,
+     "stubs": 4,
+     "ownStubs": 4,
+     "crossed": 2,
+     "aim": 0.268,
+     "outside": 0,
+     "toward": 1,
+     "lift": 3.1,
+     "least": 0.2,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       0.3,
+       1
+      ],
+      [
+       2.2,
+       0.7
+      ],
+      [
+       2.8,
+       0.8
+      ],
+      [
+       1.9,
+       1.6
+      ]
+     ],
+     "dragged": 4,
+     "start": 1.11,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.11,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": null,
+     "stopSettled": null,
+     "stopping": [],
+     "stopDistance": null,
+     "unstood": 0,
+     "twist": null,
+     "backward": 0,
+     "held": 1.095,
+     "paceOff": 0.247,
+     "miss": 0.079,
+     "rise": 2.4,
+     "stanceKnee": 42.2,
+     "kneeMost": 46.9,
+     "missAhead": 0.011,
+     "stanceHip": 20.6,
+     "lean": 3.7,
+     "ankle": 0.061,
+     "push": 144,
+     "brake": -56,
+     "fallen": [
+      0.41,
+      0.26,
+      0.74,
+      -77.27,
+      0,
+      0.91,
+      0.2,
+      5.2,
+      true,
+      -0.86
+     ],
+     "falls": 1
+    },
+    "47ed197a": {
+     "landings": 50,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.217,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.3,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       1,
+       0.8
+      ],
+      [
+       3.2,
+       0.7
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       0.9,
+       0.6
+      ],
+      [
+       3.6,
+       0.5
+      ],
+      [
+       2.9,
+       0.5
+      ],
+      [
+       4.1,
+       0.6
+      ],
+      [
+       0,
+       0.6
+      ],
+      [
+       3.5,
+       0.8
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.89,
+       7,
+       0,
+       19.42,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 2,
+     "unstood": 0,
+     "twist": 19.42,
+     "backward": 0,
+     "held": 0.693,
+     "paceOff": 0.389,
+     "miss": 0.085,
+     "rise": 1.7,
+     "stanceKnee": 47.2,
+     "kneeMost": 52.1,
+     "missAhead": -0.051,
+     "stanceHip": 33.5,
+     "lean": 7.1,
+     "ankle": 0.059,
+     "push": 87,
+     "brake": -38,
+     "fallen": null,
+     "falls": 0
+    },
+    "72e97888": {
+     "landings": 50,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.217,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.3,
+     "middle": 4.3,
+     "stubbed": [
+      [
+       1,
+       0.8
+      ],
+      [
+       3.2,
+       0.7
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       0.9,
+       0.6
+      ],
+      [
+       3.6,
+       0.5
+      ],
+      [
+       2.9,
+       0.5
+      ],
+      [
+       4.1,
+       0.6
+      ],
+      [
+       0,
+       0.6
+      ],
+      [
+       3.5,
+       0.8
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       0.89,
+       7,
+       0,
+       19.42,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 2,
+     "unstood": 0,
+     "twist": 19.42,
+     "backward": 0,
+     "held": 0.693,
+     "paceOff": 0.389,
+     "miss": 0.085,
+     "rise": 1.7,
+     "stanceKnee": 47.2,
+     "kneeMost": 52.1,
+     "missAhead": -0.051,
+     "stanceHip": 33.5,
+     "lean": 7.1,
+     "ankle": 0.059,
+     "push": 87,
+     "brake": -38,
+     "fallen": null,
+     "falls": 0
+    },
+    "8eb4c3c5": {
+     "landings": 45,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.6,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.6,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 6,
+     "stopSettled": 3,
+     "stopping": [
+      [
+       0.43,
+       6,
+       3,
+       22.65,
+       "foot.left",
+       -0.04,
+       -0.29
+      ]
+     ],
+     "stopDistance": 0.4,
+     "unstood": 0,
+     "twist": 22.65,
+     "backward": 0,
+     "held": 1.006,
+     "paceOff": 0.016,
+     "miss": 0.013,
+     "rise": 0.3,
+     "stanceKnee": 23.5,
+     "kneeMost": 25.4,
+     "missAhead": 0.01,
+     "stanceHip": 16,
+     "lean": 3.1,
+     "ankle": 0.06,
+     "push": 64,
+     "brake": -35,
+     "fallen": null,
+     "falls": 0
+    },
+    "08e07c67": {
+     "landings": 52,
+     "stubs": 9,
+     "ownStubs": 9,
+     "crossed": 0,
+     "aim": 0.193,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.7,
+     "middle": 4,
+     "stubbed": [
+      [
+       2.7,
+       0.9
+      ],
+      [
+       3.1,
+       0.7
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       4,
+       0.9
+      ],
+      [
+       6.8,
+       2.7
+      ],
+      [
+       0.2,
+       0.8
+      ],
+      [
+       1.3,
+       0.8
+      ],
+      [
+       2.1,
+       0.7
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.09,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.09,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 7,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.23,
+       7,
+       0,
+       46.71,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.33,
+     "unstood": 0,
+     "twist": 46.71,
+     "backward": 0,
+     "held": 0.93,
+     "paceOff": 0.034,
+     "miss": 0.066,
+     "rise": 1.2,
+     "stanceKnee": 45.3,
+     "kneeMost": 47.4,
+     "missAhead": -0.021,
+     "stanceHip": 26.4,
+     "lean": 0.9,
+     "ankle": 0.055,
+     "push": 135,
+     "brake": -66,
+     "fallen": null,
+     "falls": 0
+    },
+    "173a567d": {
+     "landings": 51,
+     "stubs": 9,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.203,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.3,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       0.9,
+       0.5
+      ],
+      [
+       3.6,
+       0.8
+      ],
+      [
+       0.3,
+       0.8
+      ],
+      [
+       3.4,
+       2.4
+      ],
+      [
+       2.7,
+       1
+      ],
+      [
+       6.2,
+       0.7
+      ],
+      [
+       0.2,
+       0.8
+      ],
+      [
+       3.5,
+       4.2
+      ],
+      [
+       4.8,
+       1.6
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.03,
+       8,
+       0,
+       20.49,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.98,
+     "unstood": 0,
+     "twist": 20.49,
+     "backward": 0,
+     "held": 0.792,
+     "paceOff": 0.24,
+     "miss": 0.078,
+     "rise": 1.2,
+     "stanceKnee": 51,
+     "kneeMost": 54,
+     "missAhead": -0.03,
+     "stanceHip": 30.3,
+     "lean": 2.8,
+     "ankle": 0.055,
+     "push": 115,
+     "brake": -56,
+     "fallen": null,
+     "falls": 0
+    },
+    "100734d9": {
+     "landings": 51,
+     "stubs": 9,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.203,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.3,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       0.9,
+       0.5
+      ],
+      [
+       3.6,
+       0.8
+      ],
+      [
+       0.3,
+       0.8
+      ],
+      [
+       3.4,
+       2.4
+      ],
+      [
+       2.7,
+       1
+      ],
+      [
+       6.2,
+       0.7
+      ],
+      [
+       0.2,
+       0.8
+      ],
+      [
+       3.5,
+       4.2
+      ],
+      [
+       4.8,
+       1.6
+      ]
+     ],
+     "dragged": 9,
+     "start": 1.13,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.13,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.03,
+       8,
+       0,
+       20.49,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.98,
+     "unstood": 0,
+     "twist": 20.49,
+     "backward": 0,
+     "held": 0.792,
+     "paceOff": 0.24,
+     "miss": 0.078,
+     "rise": 1.2,
+     "stanceKnee": 51,
+     "kneeMost": 54,
+     "missAhead": -0.03,
+     "stanceHip": 30.3,
+     "lean": 2.8,
+     "ankle": 0.055,
+     "push": 115,
+     "brake": -56,
+     "fallen": null,
+     "falls": 0
+    },
+    "f5023851": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.007,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.6,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.43,
+       4,
+       1,
+       9.5,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.42,
+     "unstood": 0,
+     "twist": 9.5,
+     "backward": 0,
+     "held": 0.976,
+     "paceOff": 0,
+     "miss": 0.007,
+     "rise": 0.3,
+     "stanceKnee": 23.2,
+     "kneeMost": 24.5,
+     "missAhead": 0.004,
+     "stanceHip": 15.5,
+     "lean": 2.6,
+     "ankle": 0.056,
+     "push": 63,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "ff4f4457": {
+     "landings": 54,
+     "stubs": 11,
+     "ownStubs": 11,
+     "crossed": 0,
+     "aim": 0.246,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.5,
+     "least": 0.5,
+     "middle": 3.8,
+     "stubbed": [
+      [
+       -0.2,
+       0.5
+      ],
+      [
+       2.2,
+       1
+      ],
+      [
+       1.4,
+       1.2
+      ],
+      [
+       4.5,
+       2.4
+      ],
+      [
+       0.2,
+       1.5
+      ],
+      [
+       3.1,
+       1
+      ],
+      [
+       0.8,
+       0.7
+      ],
+      [
+       0.9,
+       0.8
+      ],
+      [
+       0.5,
+       0.6
+      ],
+      [
+       -0.2,
+       1
+      ],
+      [
+       5.1,
+       4.8
+      ]
+     ],
+     "dragged": 11,
+     "start": 1.1,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.1,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 2,
+     "stopping": [
+      [
+       0.91,
+       8,
+       2,
+       49.54,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.77,
+     "unstood": 0,
+     "twist": 49.54,
+     "backward": 0,
+     "held": 0.94,
+     "paceOff": 0.021,
+     "miss": 0.076,
+     "rise": 1.4,
+     "stanceKnee": 45.2,
+     "kneeMost": 48.2,
+     "missAhead": -0.017,
+     "stanceHip": 31.7,
+     "lean": 4.5,
+     "ankle": 0.047,
+     "push": 124,
+     "brake": -72,
+     "fallen": null,
+     "falls": 0
+    },
+    "7aaf3b83": {
+     "landings": 58,
+     "stubs": 11,
+     "ownStubs": 11,
+     "crossed": 0,
+     "aim": 0.284,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.5,
+     "middle": 4,
+     "stubbed": [
+      [
+       0.1,
+       0.7
+      ],
+      [
+       2.4,
+       1.3
+      ],
+      [
+       0.7,
+       1
+      ],
+      [
+       -0.1,
+       1
+      ],
+      [
+       2.5,
+       1.2
+      ],
+      [
+       6,
+       1.8
+      ],
+      [
+       2,
+       0.9
+      ],
+      [
+       0.8,
+       1.9
+      ],
+      [
+       4.5,
+       1.4
+      ],
+      [
+       1.8,
+       0.5
+      ],
+      [
+       0.9,
+       0.8
+      ]
+     ],
+     "dragged": 11,
+     "start": 1.15,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.15,
+       3,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.28,
+       8,
+       0,
+       42.65,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.85,
+     "unstood": 0,
+     "twist": 42.65,
+     "backward": 0,
+     "held": 0.747,
+     "paceOff": 0.306,
+     "miss": 0.081,
+     "rise": 1.6,
+     "stanceKnee": 48.1,
+     "kneeMost": 52.7,
+     "missAhead": -0.04,
+     "stanceHip": 33.4,
+     "lean": 6.4,
+     "ankle": 0.051,
+     "push": 92,
+     "brake": -40,
+     "fallen": null,
+     "falls": 0
+    },
+    "00e35f47": {
+     "landings": 58,
+     "stubs": 11,
+     "ownStubs": 11,
+     "crossed": 0,
+     "aim": 0.284,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.5,
+     "middle": 4,
+     "stubbed": [
+      [
+       0.1,
+       0.7
+      ],
+      [
+       2.4,
+       1.3
+      ],
+      [
+       0.7,
+       1
+      ],
+      [
+       -0.1,
+       1
+      ],
+      [
+       2.5,
+       1.2
+      ],
+      [
+       6,
+       1.8
+      ],
+      [
+       2,
+       0.9
+      ],
+      [
+       0.8,
+       1.9
+      ],
+      [
+       4.5,
+       1.4
+      ],
+      [
+       1.8,
+       0.5
+      ],
+      [
+       0.9,
+       0.8
+      ]
+     ],
+     "dragged": 11,
+     "start": 1.15,
+     "startSteps": 3,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.15,
+       3,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.28,
+       8,
+       0,
+       42.65,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 1.85,
+     "unstood": 0,
+     "twist": 42.65,
+     "backward": 0,
+     "held": 0.747,
+     "paceOff": 0.306,
+     "miss": 0.081,
+     "rise": 1.6,
+     "stanceKnee": 48.1,
+     "kneeMost": 52.7,
+     "missAhead": -0.04,
+     "stanceHip": 33.4,
+     "lean": 6.4,
+     "ankle": 0.051,
+     "push": 92,
+     "brake": -40,
+     "fallen": null,
+     "falls": 0
+    },
+    "000732f2": {
+     "landings": 43,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.009,
+     "outside": 0,
+     "toward": 0,
+     "lift": 4.9,
+     "least": 4.8,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.59,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.59,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 5,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.45,
+       5,
+       1,
+       12.53,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 0.52,
+     "unstood": 0,
+     "twist": 12.53,
+     "backward": 0,
+     "held": 0.969,
+     "paceOff": 0.004,
+     "miss": 0.01,
+     "rise": 0.3,
+     "stanceKnee": 22.5,
+     "kneeMost": 24.5,
+     "missAhead": 0.006,
+     "stanceHip": 15.5,
+     "lean": 2.8,
+     "ankle": 0.058,
+     "push": 62,
+     "brake": -34,
+     "fallen": null,
+     "falls": 0
+    },
+    "1b9853cf": {
+     "landings": 58,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.22,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.3,
+     "least": 0.5,
+     "middle": 3.9,
+     "stubbed": [
+      [
+       -0.4,
+       0.7
+      ],
+      [
+       3.6,
+       0.8
+      ],
+      [
+       0.2,
+       0.5
+      ],
+      [
+       3.6,
+       2.1
+      ],
+      [
+       0.3,
+       1.1
+      ],
+      [
+       0.8,
+       0.7
+      ],
+      [
+       4.2,
+       0.5
+      ],
+      [
+       5.8,
+       0.8
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.09,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.09,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 9,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.05,
+       9,
+       0,
+       34.41,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.77,
+     "unstood": 0,
+     "twist": 34.41,
+     "backward": 0,
+     "held": 0.914,
+     "paceOff": 0.055,
+     "miss": 0.072,
+     "rise": 1.4,
+     "stanceKnee": 43.4,
+     "kneeMost": 45.7,
+     "missAhead": -0.027,
+     "stanceHip": 27.1,
+     "lean": 2.9,
+     "ankle": 0.055,
+     "push": 134,
+     "brake": -70,
+     "fallen": null,
+     "falls": 0
+    },
+    "4fd403be": {
+     "landings": 57,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.253,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.6,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       1.6,
+       0.6
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       3.1,
+       0.9
+      ],
+      [
+       1.9,
+       1.8
+      ],
+      [
+       5.1,
+       0.9
+      ],
+      [
+       1.7,
+       0.8
+      ],
+      [
+       4.6,
+       1.6
+      ],
+      [
+       1.6,
+       0.7
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.13,
+       8,
+       0,
+       34.47,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
+     "stopDistance": 2.81,
+     "unstood": 0,
+     "twist": 34.47,
+     "backward": 0,
+     "held": 0.859,
+     "paceOff": 0.14,
+     "miss": 0.082,
+     "rise": 1.3,
+     "stanceKnee": 54.3,
+     "kneeMost": 56.3,
+     "missAhead": -0.011,
+     "stanceHip": 29.8,
+     "lean": 1.9,
+     "ankle": 0.045,
+     "push": 122,
+     "brake": -62,
+     "fallen": null,
+     "falls": 0
+    },
+    "987569f7": {
+     "landings": 57,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.253,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.2,
+     "least": 0.6,
+     "middle": 4.2,
+     "stubbed": [
+      [
+       1.6,
+       0.6
+      ],
+      [
+       1.9,
+       0.8
+      ],
+      [
+       3.1,
+       0.9
+      ],
+      [
+       1.9,
+       1.8
+      ],
+      [
+       5.1,
+       0.9
+      ],
+      [
+       1.7,
+       0.8
+      ],
+      [
+       4.6,
+       1.6
+      ],
+      [
+       1.6,
+       0.7
+      ]
+     ],
+     "dragged": 7,
+     "start": 1.14,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.14,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 0,
+     "stopping": [
+      [
+       1.13,
+       8,
+       0,
+       34.47,
+       "foot.left",
+       0,
+       -0.39
+      ]
+     ],
+     "stopDistance": 2.81,
+     "unstood": 0,
+     "twist": 34.47,
+     "backward": 0,
+     "held": 0.859,
+     "paceOff": 0.14,
+     "miss": 0.082,
+     "rise": 1.3,
+     "stanceKnee": 54.3,
+     "kneeMost": 56.3,
+     "missAhead": -0.011,
+     "stanceHip": 29.8,
+     "lean": 1.9,
+     "ankle": 0.045,
+     "push": 122,
+     "brake": -62,
+     "fallen": null,
+     "falls": 0
+    },
+    "f2527737": {
+     "landings": 42,
+     "stubs": 0,
+     "ownStubs": 0,
+     "crossed": 0,
+     "aim": 0.006,
+     "outside": 0,
+     "toward": 0,
+     "lift": 5,
+     "least": 4.8,
+     "middle": 4.7,
+     "stubbed": [],
+     "dragged": 0,
+     "start": 0.6,
+     "startSteps": 1,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       0.5,
+       0.6,
+       1,
+       0.31
+      ]
+     ],
+     "stopSteps": 4,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       0.45,
+       4,
+       1,
+       9.45,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 0.39,
+     "unstood": 0,
+     "twist": 9.45,
+     "backward": 0,
+     "held": 0.964,
+     "paceOff": 0.007,
+     "miss": 0.006,
+     "rise": 0.3,
+     "stanceKnee": 23.6,
+     "kneeMost": 24.6,
+     "missAhead": 0.001,
+     "stanceHip": 15.7,
+     "lean": 2.6,
+     "ankle": 0.058,
+     "push": 62,
+     "brake": -33,
+     "fallen": null,
+     "falls": 0
+    },
+    "e093dfc7": {
+     "landings": 54,
+     "stubs": 6,
+     "ownStubs": 6,
+     "crossed": 0,
+     "aim": 0.121,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.4,
+     "least": 0.2,
+     "middle": 4.1,
+     "stubbed": [
+      [
+       0.1,
+       0.8
+      ],
+      [
+       5.6,
+       0.2
+      ],
+      [
+       1.5,
+       0.8
+      ],
+      [
+       2.5,
+       0.5
+      ],
+      [
+       -0.2,
+       0.6
+      ],
+      [
+       0.2,
+       0.5
+      ]
+     ],
+     "dragged": 6,
+     "start": 1.02,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.2,
+       1.02,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.1,
+       8,
+       1,
+       21.43,
+       "foot.left",
+       0,
+       -0.4
+      ]
+     ],
+     "stopDistance": 2.15,
+     "unstood": 0,
+     "twist": 21.43,
+     "backward": 0,
+     "held": 0.815,
+     "paceOff": 0.185,
+     "miss": 0.064,
+     "rise": 1.2,
+     "stanceKnee": 41.6,
+     "kneeMost": 44.5,
+     "missAhead": -0.019,
+     "stanceHip": 27.6,
+     "lean": 3,
+     "ankle": 0.057,
+     "push": 110,
+     "brake": -56,
+     "fallen": null,
+     "falls": 0
+    },
+    "ce62992c": {
+     "landings": 56,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.215,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.4,
+     "middle": 4.5,
+     "stubbed": [
+      [
+       2.4,
+       1
+      ],
+      [
+       1.9,
+       1.1
+      ],
+      [
+       2.4,
+       1
+      ],
+      [
+       7.1,
+       0.7
+      ],
+      [
+       4.1,
+       1
+      ],
+      [
+       4.2,
+       2.1
+      ],
+      [
+       5.5,
+       1.4
+      ],
+      [
+       1.1,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.17,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.17,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.18,
+       8,
+       1,
+       18.93,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.46,
+     "unstood": 0,
+     "twist": 18.93,
+     "backward": 0,
+     "held": 0.727,
+     "paceOff": 0.338,
+     "miss": 0.084,
+     "rise": 1.6,
+     "stanceKnee": 46.7,
+     "kneeMost": 51.4,
+     "missAhead": -0.032,
+     "stanceHip": 32.9,
+     "lean": 6,
+     "ankle": 0.059,
+     "push": 93,
+     "brake": -32,
+     "fallen": null,
+     "falls": 0
+    },
+    "f6a0cb34": {
+     "landings": 56,
+     "stubs": 8,
+     "ownStubs": 8,
+     "crossed": 0,
+     "aim": 0.215,
+     "outside": 0,
+     "toward": 0,
+     "lift": 3.6,
+     "least": 0.4,
+     "middle": 4.5,
+     "stubbed": [
+      [
+       2.4,
+       1
+      ],
+      [
+       1.9,
+       1.1
+      ],
+      [
+       2.4,
+       1
+      ],
+      [
+       7.1,
+       0.7
+      ],
+      [
+       4.1,
+       1
+      ],
+      [
+       4.2,
+       2.1
+      ],
+      [
+       5.5,
+       1.4
+      ],
+      [
+       1.1,
+       0.7
+      ]
+     ],
+     "dragged": 8,
+     "start": 1.17,
+     "startSteps": 2,
+     "unreached": 0,
+     "firstLift": 0.31,
+     "starting": [
+      [
+       1.38,
+       1.17,
+       2,
+       0.31
+      ]
+     ],
+     "stopSteps": 8,
+     "stopSettled": 1,
+     "stopping": [
+      [
+       1.18,
+       8,
+       1,
+       18.93,
+       "foot.right",
+       0,
+       0.4
+      ]
+     ],
+     "stopDistance": 1.46,
+     "unstood": 0,
+     "twist": 18.93,
+     "backward": 0,
+     "held": 0.727,
+     "paceOff": 0.338,
+     "miss": 0.084,
+     "rise": 1.6,
+     "stanceKnee": 46.7,
+     "kneeMost": 51.4,
+     "missAhead": -0.032,
+     "stanceHip": 32.9,
+     "lean": 6,
+     "ankle": 0.059,
+     "push": 93,
+     "brake": -32,
+     "fallen": null,
+     "falls": 0
+    }
+   }
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "7da0b129",
+   "rung": "ahead-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 17,
+    "heading": 0.19634954084936207,
+    "mode": "facing",
+    "way": 0,
+    "sense": 1,
+    "pace": 0.5,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "gait": "square"
+   },
+   "outcome": "met",
+   "down": false,
+   "frames": [
+    {
+     "time": 7.225,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.325,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.45,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.55,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.65,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.75,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.875,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.975,
+     "stage": "travel:travelling"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "36f76cd0",
+   "rung": "ahead-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 17,
+    "heading": 0.19634954084936207,
+    "mode": "facing",
+    "way": 0,
+    "sense": 1,
+    "pace": 1.6,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "gait": "square"
+   },
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 7.275,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.375,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.475,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.575,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.7,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.8,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.9,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.983,
+     "stage": "travel:travelling"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "f11542b7",
+   "rung": "ahead-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 18,
+    "heading": 0.5890486225480862,
+    "mode": "facing",
+    "way": 0,
+    "sense": 1,
+    "pace": 0.5,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "gait": "square"
+   },
+   "outcome": "met",
+   "down": false,
+   "frames": [
+    {
+     "time": 7.225,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.325,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.45,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.55,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.65,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.75,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.875,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.975,
+     "stage": "travel:travelling"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "7c8ba54a",
+   "rung": "ahead-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 18,
+    "heading": 0.5890486225480862,
+    "mode": "facing",
+    "way": 0,
+    "sense": 1,
+    "pace": 1.6,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "gait": "square"
+   },
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 7.192,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.292,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.417,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.517,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.642,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.742,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.867,
+     "stage": "travel:travelling"
+    },
+    {
+     "time": 7.967,
+     "stage": "travel:travelling"
+    }
+   ]
+  }
+ ]
+}

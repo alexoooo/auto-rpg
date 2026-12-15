@@ -6,7 +6,7 @@
 import { atan2 } from "../../core/math/real.ts";
 import { angularMomentumToRef, massCentreToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
-import { groundContact, lowestCorner, readSupport, type FootState } from "../support.ts";
+import { groundContact, lowestCorner, readSupport, standingOn, type FootState } from "../support.ts";
 import type { BalanceBody, ReadingRecord } from "./state.ts";
 
 /** How far down the ground's normal at a sole is, as the cosine from up, for its meeting to land the swing: the floor, not a wall. */
@@ -37,7 +37,7 @@ export function sense(body: BalanceBody, bearing: readonly BearingEnd[] | null, 
   for (const foot of feet) {
     const end = reading.ends[foot.name]!;
     end.touching = soleOnGround(body, foot);
-    if (end.touching) foot.memory.ground = soleGroundHeight(body, foot);
+    if (end.touching && standingOn(foot) === null) foot.memory.ground = soleGroundHeight(body, foot);
   }
 }
 

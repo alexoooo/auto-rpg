@@ -26,10 +26,12 @@ type WalkRecord = Pick<WalkLegsConfig, "carriage" | "leans">;
 
 /**
  * The walk's records, each a variation: square, the fighting step in the square carriage;
- * staggered, that walk in the staggered carriage; and the quick start, square leaning to start.
+ * upright, the quick start in the upright carriage; staggered, that walk in the staggered
+ * carriage; and the quick start, square leaning to start.
  */
 const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
   "square": { carriage: "square" },
+  "upright": { carriage: "upright", leans: true },
   "staggered": { carriage: "staggered" },
   "quick-start": { carriage: "square", leans: true },
 });
@@ -86,9 +88,10 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   defaults: { kind: "walk" },
   // Standing, it turns on the spot (`WalkOptions.turnStep`).
   turnsStanding: () => true,
-  // Square, the fighting step; staggered, that walk in the staggered carriage; the quick start, that
-  // walk falling to start.
+  // Square, the fighting step; upright, the quick start stood taller; staggered, that walk in the
+  // staggered carriage; the quick start, that walk falling to start.
   gaits: [{ name: "square", label: "Square", legs: { kind: "walk", variation: "square" } },
+    { name: "upright", label: "Upright", legs: { kind: "walk", variation: "upright" } },
     { name: "quick-start", label: "Quick start", legs: { kind: "walk", variation: "quick-start" } },
     { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } }],
   keys: { kind: true, variation: true, carriage: true, leans: true },

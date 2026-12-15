@@ -53,8 +53,21 @@ walks back and to the side are recorded (2026-12-13, "yes, go ahead").
 2. **The Warrior holds `balance/feet`, whatever is in his hands** (the owner, 2026-12-13: "hold
    it always then", a character's config having no way to say empty hands only): made,
    `272fe9739`, 69 of the fingerprint's cases moved, each with a Warrior in it. The inventory
-   showed no row moved though his envelopes differ; it does not read a balance variation's
-   envelopes and stops, and is to be mended so that it does. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
+   now lists each body's balance variation, envelopes and stops by thing held (`3c6a86f51`), and
+   across this change 24 rows move, all the man's: his walk ahead 2 to 1.7 m/s and back 1.2 to
+   0.7 empty-handed, with the sword and with the buckler, ahead 2 to 1.4 with the club; a stop
+   is measured empty-handed alone, so holding anything his Mind has no stop of his to read.
+   Those envelopes claimed the pace asked; read as the pace he went (`77a242d26`, feet's run
+   again `c0c287d1c`) his walk is 1.26 m/s ahead and 0.67 each other way empty-handed, with the
+   sword and with the buckler, and 1.07 ahead and 1.06 back with the club: 4 inventory rows,
+   53 fingerprint cases moved (every man against woman entrant, the arena's fights with a man,
+   the empty mirror at 1.2 m and from 1.8 m, the crowd's two, the crypt's two, the swerve). Its
+   run envelope, run again after the task's look (`49826320e`), reads 3.81 m/s ahead for 4,
+   0.73 and 0.70 to the sides for 1 and 0.59 back for 0.7; no fingerprint case reads it. That look, of the swerve's strips by a
+   fresh agent: looks false, motion false; a deep crouch in every frame of travel, hips back
+   and trunk pitched forward, the feet bunched within a foot's length under the hips and both
+   flat, no heel landed ahead, no push behind, no lean into the swerve. They are the faults
+   the [push-off plan](2026-12-11-push-off.md) works, seen on feet as on push. Its bouts were read empty-handed; holding the club he falls on it from 1.2 m/s
    ahead, and his Mind prices the club on feet's own envelope (1.4 m/s ahead). Every other
    character is as it is, and the old balance stays pickable.
 

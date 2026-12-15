@@ -57,6 +57,7 @@
   #now td { white-space: normal; }
   #now td:nth-child(1), #now td:nth-child(2), #now td:nth-child(3), #now td:nth-child(4) { white-space: nowrap; }
   #now td:nth-child(5), #now td:nth-child(6) { min-width: 14em; }
+  #now small.for { display: block; max-width: 22em; white-space: normal; color: var(--dim); font-size: 11.5px; }
   #now .machine { display: block; margin: 2px 0 0; width: fit-content; font-size: 11.5px; }
   #now a { color: var(--head); }
   .turn { display: inline-block; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); }
@@ -172,6 +173,8 @@ const inFlight = (tasks) => {
   const order = (task) => (task.mine ? 0 : 2) + (task.next?.who === "hub" ? 0 : 1);
   const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed").sort((a, b) => order(a) - order(b) || Date.parse(b.facts.at(-1).at) - Date.parse(a.facts.at(-1).at));
   const held = tasks.filter((task) => task.holder !== null), named = (task) => `${task.input.body}'s ${task.input.variation}`;
+  // What a task is for, as far as it says: its drill, and what it is judged on (its feet's readings, or a bar in fights).
+  const forText = (task) => `its ${task.input.cell} drill${task.input.feet ? `, judged on ${task.input.feet.join(", ")}` : task.input.bar ? `, held to beat ${task.input.bar.against}` : ""}`;
   const whereOf = (task) => { const at = currentOf(task); return at ? `${PHASES[at.phase]}: ${at.name}, ${STATES[at.state]}` : "closed"; };
   const charts = new Map(open.map((task) => [task.id, fold(`flight ${task.id}`, [named(task), machineOf(task), el("small", { textContent: `${whereOf(task)} · ${task.input.cell} cell` })],
     task.next?.who === "hub" || task.holder !== null, workflowChart(task), progressChart(task), foretoldTable(task))]));
@@ -184,7 +187,8 @@ const inFlight = (tasks) => {
   };
   const next = (task) => { const say = (task.next?.say ?? "").replace(/: GET \S+ returns once it moves$/, "").replace(/^take it, then: /, ""); return el("span", { title: say, textContent: say.length > 150 ? `${say.slice(0, 150)}…` : say }); };
   const now = el("div", { id: "now" }, table(["Task", "Where it is", "Whose turn", "Last moved", "The last thing that happened", "Next"], open.map((task) => [
-    el("span", {}, el("a", { href: "#", textContent: named(task), onclick: show(task) }), task.mine ? null : el("span", { className: "machine away", textContent: `on ${task.input.hub}, read only` })),
+    el("span", {}, el("a", { href: "#", textContent: named(task), onclick: show(task) }), el("small", { className: "for", textContent: forText(task) }),
+      task.mine ? null : el("span", { className: "machine away", textContent: `on ${task.input.hub}, read only` })),
     whereOf(task), turnOf(task), `${ago(task.facts.at(-1).at)} ago`, lastOf(task), next(task)])));
   return el("div", {}, open.some((task) => task.mine) ? null : note("No skill task open on this machine."),
     open.length ? now : null, ...open.map((task) => charts.get(task.id)),

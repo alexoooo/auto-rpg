@@ -223,8 +223,45 @@ asked 0.954, where the man's walk hands over to his run).
   0.014. On the old balance's envelope the same form read the same (the score −0.011 ± 0.020
   between them, the first blow −0.007 ± 0.015). *Repeated.*
 
+- **A walk's step at reach's edge taken on a quicker beat, not handed to a catch, and its
+  forecast taking the gap its last landings measured along the walk** (`quicker`, `747bae7cc`;
+  `landings`, `4efa241ca`; push alone holds them). On the `ahead` cell none of 128 down where 11
+  were, 1.47 m/s held at 1.6 asked where 1.04 was, no catch in a held walk; with the measured
+  gap the pace off at 1.2 asked 0.129 to 0.070 and the forecast within 0.7 cm at a landing. It
+  costs the stance knee 4°, the rise 0.5 cm and, at 0.5 m/s asked, 0.03 m/s of pace. Under 1 m/s
+  asked, a fight's walk, nothing moves on the drill. In 1,200 bouts against the Warrior on feet,
+beside feet against itself, the score, falls and stubs are level, catches 0.85 a bout fewer
+and steps landed outside 0.064 more. *Shown.*
+- **The swinging leg launched in the double support, the trailing foot turned up about its front
+  edge, and its swing braking over all that is left of it** (`launch`, `46d3a1595`; push alone
+  holds it). A leg thrown from rest after lift pushes the centre on 190 to 370 N and then brakes
+  it; launched, the ground's force through the swing is brake then push, a person's. On `ahead`
+  none of 128 down, own stubs 3.2 to 0.41 a trial, the twist 12° less, the ankle's share of the
+  work at 0.5 m/s 0.08 to 0.21. It needs a foot on one end of its sole to keep the ground it
+  stood on (`e8261bb73`), or the swing lands late on a floor read 1 cm high. It costs the start
+  0.31 s on the drill and nothing in a fight. A quicker step has no double support and is not
+  launched, nor is a step that does not leave by its trailing foot's toes (`0eed36c17`). In
+  1,200 bouts against the Warrior on feet the score is 0.601 for 0.506 before it (+0.095 ±
+  0.021), own stubs as before it and level with feet's, falls 0.09 a bout more than feet's,
+  0.04 of it there before the launch. *Shown.*
+
 **Does not work, and why**
 
+- **The walk's height reckoned on a shorter step, for the crouch** (probes, never on main):
+  pricing a step 0 to 0.08 s short takes 3° off the stance knee at 1.2 m/s and nothing at 0.5
+  or 1.6, with stubs and falls from 0.06 s. The slow walk's crouch is the height it is asked
+  from (`BALANCE_LOWER`, 3 cm, a knee of 31° standing) and the brisk walk's the 0.1 m floor
+  its steps need; the walk's `upright` (`10d125de3`) asks 0.7 cm.
+- **Every step with a double support launched, whichever way it goes** (`46d3a1595`, mended
+  `0eed36c17`): a step back or across swung on the launched profile from a foot not turned, and
+  paid its longer shift. On `paces` 15 of 128 down for 2, 0.375 falls a trial walking back for
+  0.063, 3 to 4 steps toward the other foot walking to a side for none; in bouts 0.07 more
+  falls and 0.2 more own stubs. A step is launched only where its way leaves through its
+  trailing sole's front edge.
+- **Every step of a fast walk given a double support to launch its leg in** (a probe, never on
+  main): with 0.10 s of shift before each quicker step too, 12 of 128 trials down on `ahead`
+  where none were, 0.88 m/s for 1.2 asked and 1.13 for 1.6. The steps are too short for a
+  beat that long to carry the pace.
 - **A straight knee at the lift goes with a dragged foot and does not make it.** The swings that
   stay down begin on a knee of 23° against 39°; holding the foot down until the knee bent felled
   23 of 32 and bending it sooner read 2.28 stubs a trial (`02cc14b8a`, `2c28a5229`, reverted). The

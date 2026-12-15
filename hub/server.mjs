@@ -49,7 +49,7 @@
  * `GET /lapses`, what is being played now. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
  * { by, fighter, opponents, starts, kinds }` plays the fighter's bouts as `/lapses` does and keeps,
  * under `.cache/hub/moments/<set>/`, a save of the bout a second before each of its own steps of
- * `kinds` (`MOMENT_KINDS`, all where none are named): a set of moments, recorded with the code that kept
+ * `kinds` (`KINDS`, `hub/drills.mjs`, all where none are named): a set of moments, recorded with the code that kept
  * them; `POST /drills { by, moments, fighter }` plays each moment of set `moments` on from its save
  * on the working tree as it stands, committed or not, with `fighter` (of the same body; the set's
  * own where none is given) in its fighter's place, a few seconds each, and records what it read
@@ -57,7 +57,8 @@
  * times, the kept fighter nudged `nudge` m/s (`NUDGE` where none is given) as it loads, or with `at`
  * that many s before its kept step lifts, or "landing" as it lands, which each other drill is set
  * beside (`beside`): a change to what a skill does read in minutes on the states its
- * fault came from. `GET /moments` is every set, each drill of it and how each moved from the first
+ * fault came from; with `tree`, on a worktree's code; with `trace` (`{ paths, every, seconds }`), each
+ * moment's state tick by tick from its kept row, kept in a file its fact names. `GET /moments` is every set, each drill of it and how each moved from the first
  * (`drillsBeside`), and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
  * above; `scale` closer than a whole body for its feet) is
@@ -104,9 +105,9 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { extname, relative, resolve } from "node:path";
+import { extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
@@ -118,9 +119,8 @@ import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
-import { MOMENT_KINDS } from "../src/evaluation/feet.ts";
 import { repository } from "./code.mjs";
-import { besideParted, decidedRead, drillRead, drillsBeside, NUDGE, replays } from "./drills.mjs";
+import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
@@ -365,17 +365,27 @@ async function keepMoments(asked, configurations) {
 /** Set `set`'s moments (its `moments` fact), or null. */
 const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set === set) ?? null;
 
-/** Drill the set of moments `asked` for with its `configuration` on the working tree as it stands (`hub/moments.mjs`), and record what it read. */
+/**
+ * Drill the set of moments `asked` for with its `configuration` on the working tree as it stands, or on
+ * worktree `tree`'s (`hub/moments.mjs`), and record what it read; with a `trace`, each moment's kept in
+ * a file beside the set's moments (`trace-<time>.json`, by its moment's file), which its fact names.
+ */
 async function drillMoments(asked) {
-  const { by, set, fighter, configuration, draws, nudge } = asked, kept = momentsOf(set);
+  const { by, set, fighter, configuration, draws, nudge, trace, tree } = asked, kept = momentsOf(set);
   try {
-    const changed = drilled.uncommitted();
-    const { key: code, answer, moved } = await onOneCode(drilled, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}) } }));
+    const at = tree ? repository(tree, ["hub/moments.mjs"]) : drilled, changed = at.uncommitted();
+    const { key: code, answer, moved } = await onOneCode(at, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}), ...(trace ? { trace } : {}) } }, tree ?? ROOT));
     if (moved) return console.error(`${set}'s moments were not drilled: the working tree's code changed while they were played`);
     const playings = answer.draws ?? (answer.played ? [answer.played] : null);
     if (!playings) return console.error(`${set}'s moments were not drilled: ${answer.failed}`);
+    const file = trace ? join(MOMENTS, set, `trace-${Date.now()}.json`) : null;
+    if (file) {
+      writeFileSync(resolve(ROOT, file), JSON.stringify({ paths: trace.paths, every: trace.every, seconds: trace.seconds, keys: playings[0][0]?.trace?.keys ?? null,
+        moments: Object.fromEntries(kept.moments.map((moment, k) => [moment.file, playings[0][k].trace?.rows ?? []])) }) + "\n");
+      for (const one of playings[0]) delete one.trace;
+    }
     const kept1 = draws ? { nudge, draws: playings } : { played: playings[0] };
-    record({ type: "drilled", at: now(), by, commit: head(), code, ...(changed.length ? { changed } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
+    record({ type: "drilled", at: now(), by, commit: head(), code, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), ...(file ? { trace: file.replaceAll("\\", "/") } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
@@ -502,8 +512,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, next, input: { body, variation, cell, hub, bar, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, next, input: { body, variation, cell, hub, bar, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -556,6 +566,7 @@ createServer(async (request, response) => {
       const answer = skills.resume();
       return send(response, answer.status, answer.body);
     }
+    if (request.method === "GET" && path === "/probes") return send(response, 200, skills.probesListed());
     if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
@@ -607,10 +618,10 @@ createServer(async (request, response) => {
       if (!named(body.by)) return send(response, 400, WHO);
       const asConfiguration = (one) => typeof one === "string" && fighters.has(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
       if (path === "/moments") {
-        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration), kinds = body.kinds ?? Object.keys(MOMENT_KINDS);
+        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration), kinds = body.kinds ?? Object.keys(KINDS);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents, starts, kinds }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
-        if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in MOMENT_KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(MOMENT_KINDS).join(", ")}` });
+        if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(KINDS).join(", ")}` });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
         run(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
@@ -625,9 +636,18 @@ createServer(async (request, response) => {
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
         return send(response, 400, { error: `nudge, at: a null's nudge, m/s (0 to 0.1), given as each moment loads ("load"), that many s (0 or more) before its kept row's time, or as a kept step lands ("landing")` });
-      if (nudge[1] === "landing" && kept.moments.some((moment) => MOMENT_KINDS[moment.kind]?.of !== "lift"))
+      if (nudge[1] === "landing" && kept.moments.some((moment) => KINDS[moment.kind]?.of !== "lift"))
         return send(response, 400, { error: `at: "landing" is a kept step's, and set ${kept.set} holds moments kept before other rows` });
-      const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}), since: now() };
+      // A trace: each moment's state tick by tick, a few seconds of it, at up to forty dotted paths, as a probe's trace reads a trial's.
+      const { trace } = body, words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
+      if (trace !== undefined && (body.draws !== undefined || typeof trace !== "object" || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))
+        || (trace.seconds !== undefined && !(Number.isFinite(trace.seconds) && trace.seconds > 0 && trace.seconds <= 3))))
+        return send(response, 400, { error: "trace: { paths: [up to 40 dotted paths of the bout's state as the fighter's side sees it: own, foe (each body, mind, pool), world], every: <each how many steps, 1 where none>, seconds: <after its kept row's time, up to 3; 1 where none> }, in a drill with no draws; its file holds the names that state holds, to find a path by" });
+      // A worktree's code, played as /lapses plays one: a variant of the code drilled beside the main tree's, neither moved for the other.
+      const trees = played.worktrees(), tree = body.tree === undefined ? null : trees.find((one) => one === resolve(ROOT, String(body.tree))) ?? null;
+      if (body.tree !== undefined && !tree) return send(response, 400, { error: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` });
+      const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}),
+        ...(trace ? { trace: { paths: trace.paths, every: trace.every ?? 1, seconds: trace.seconds ?? 1 } } : {}), ...(tree ? { tree } : {}), since: now() };
       drilling.push(asked);
       run(() => drillMoments(asked));
       return send(response, 202, { now: drilling.map(({ configuration: _, ...one }) => one), then: `GET /moments/${kept.set}` });
@@ -674,7 +694,7 @@ createServer(async (request, response) => {
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
         : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
-        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
+        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (action === "take") {

@@ -1,4 +1,5 @@
 import { sin, cos } from "../../core/math/real.ts";
+import { randomStream, seedOf } from "../../core/math/random.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { Orders } from "../../minds/orders.ts";
 import type { GaitName } from "../../skills/framework/skill.ts";
@@ -42,7 +43,35 @@ export const barPace = (c: TravelCondition): number => c.pace * (c.bar?.share ??
 export const barStop = (c: TravelCondition): number => c.bar?.stop ?? TRAVEL.stop;
 
 export type TravelMode = "forward" | "heading" | "facing" | "circle" | "corner" | "reverse" | "walking" | "route" | "moved"
-  | "swerve";
+  | "swerve" | "fight";
+
+/**
+ * **The walks a fight asks**, each its seconds, its pace, m/s, and its way from his facing, deg: the
+ * Warrior's own in his bouts against himself, on the old balance walking his quick start, each walk
+ * asked from when it was asked to when it was not, as many each way as he asked them (ahead within
+ * 60 degrees of his facing, 44 of 64; aside, 9; back, 11), each way's at even quantiles of its
+ * seconds; and the seconds he stood between two (`FIGHT_STANDS`), at even quantiles. He asked 44
+ * walks a bout, most for under half a second, 0.13 m each: too short for a step, where every other
+ * drill holds a walk for seconds.
+ */
+export const FIGHT_WALKS: readonly (readonly [seconds: number, pace: number, way: number])[] = [
+  [0.04, 0.25, 0], [0.05, 0.2, 0], [0.05, 0.4, 0], [0.07, 0.29, 0], [0.08, 0.38, 0], [0.09, 0.67, 0], [0.1, 0.2, 0],
+  [0.1, 0.4, 0], [0.11, 0.27, 0], [0.12, 0.33, 0], [0.15, 0.2, 0], [0.16, 0.19, 0], [0.17, 0.12, 0], [0.19, 0.21, 0],
+  [0.2, 0.25, 0], [0.21, 0.24, 0], [0.23, 0.22, 0], [0.25, 0.88, 0], [0.28, 0.29, 0], [0.3, 0.27, 0], [0.31, 0.23, 0],
+  [0.31, 0.29, 0], [0.31, 0.39, 0], [0.35, 0.23, 0], [0.36, 0.19, 0], [0.36, 0.25, 0], [0.36, 0.28, 0], [0.36, 0.31, 0],
+  [0.36, 0.39, 0], [0.39, 0.33, 0], [0.4, 0.3, 0], [0.41, 0.32, 0], [0.45, 0.27, 0], [0.48, 0.42, 0], [0.52, 0.17, 0],
+  [0.59, 0.27, 0], [0.6, 0.67, 0], [0.65, 0.28, 0], [0.74, 0.18, 0], [0.8, 0.34, 0], [0.92, 0.36, 0], [1.13, 0.83, 0],
+  [1.43, 0.9, 0], [2, 0.35, 0], [0.05, 0.2, 90], [0.08, 0.38, 90], [0.1, 0.4, 90], [0.15, 0.27, 90], [0.2, 0.3, 90],
+  [0.26, 0.31, 90], [0.36, 0.22, 90], [0.42, 0.43, 90], [0.75, 0.21, 90], [0.05, 0.2, 180], [0.07, 0.14, 180], [0.09, 0.44, 180],
+  [0.1, 0.3, 180], [0.11, 0.27, 180], [0.15, 0.27, 180], [0.2, 0.2, 180], [0.25, 0.24, 180], [0.35, 0.14, 180], [0.5, 0.4, 180],
+  [1, 0.12, 180],
+];
+export const FIGHT_STANDS: readonly number[] = [
+  0.01, 0.01, 0.02, 0.02, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.05, 0.05,
+  0.05, 0.05, 0.05, 0.05, 0.05, 0.06, 0.07, 0.09, 0.09, 0.09, 0.09, 0.09, 0.1, 0.1, 0.1, 0.1,
+  0.1, 0.1, 0.1, 0.11, 0.11, 0.11, 0.12, 0.13, 0.14, 0.15, 0.15, 0.15, 0.18, 0.19, 0.2, 0.2,
+  0.22, 0.24, 0.25, 0.3, 0.31, 0.35, 0.4, 0.44, 0.5, 0.55, 0.64, 0.8, 1.1, 1.26, 1.49, 3.5,
+];
 export type TravelCondition = { readonly model: "man"; readonly mode: TravelMode;
   readonly way: number; readonly sense: 1 | -1; readonly pace: number; readonly heading: number;
   readonly loadout: Loadout; readonly seed: number; readonly gusts: boolean;
@@ -52,6 +81,26 @@ export type TravelCondition = { readonly model: "man"; readonly mode: TravelMode
   readonly gait?: GaitName };
 
 const travelWay = (angle: number) => ({ x: sin(angle), z: cos(angle) });
+
+/**
+ * A fight's walks asked from `begin` to `stop` (`FIGHT_WALKS`), faced to `c`'s heading: a stand,
+ * then a walk, each drawn on its seed, a walk aside to either side; its gait as `c` names it.
+ */
+function fightCues(c: TravelCondition, begin: number, stop: number): LoneCue[] {
+  const draw = randomStream(seedOf(c.seed, "fight walks")).next;
+  const pick = <T>(of: readonly T[]): T => of[Math.floor(draw() * of.length)]!;
+  const face = travelWay(c.heading);
+  const cues: LoneCue[] = [];
+  for (let at = begin + pick(FIGHT_STANDS); at < stop; at += pick(FIGHT_STANDS)) {
+    const [seconds, pace, way] = pick(FIGHT_WALKS);
+    const side = draw() < 0.5 ? 1 : -1;
+    const direction = travelWay(c.heading + side * way * Math.PI / 180);
+    cues.push({ at, orders: { move: { kind: "direct", direction }, pace, gait: c.gait ?? "run", face } });
+    at = Math.min(stop, at + seconds);
+    cues.push({ at, orders: { move: null, face } });
+  }
+  return cues;
+}
 export const travelTurns = (mode: TravelMode): boolean => mode === "circle" || mode === "corner" || mode === "reverse";
 /** Whether `mode` orders a place (a route, a goal moved) rather than a way. */
 export const travelPlaced = (mode: TravelMode): boolean => mode === "route" || mode === "moved";
@@ -100,6 +149,7 @@ export function travelScript(c: TravelCondition) {
   }
   if (c.mode === "route") cues.push({ at: begin, orders: place([corner, goal!]) });
   else if (c.mode === "moved") cues.push({ at: begin, orders: place([far]) }, { at: begin + TRAVEL.moved, orders: place([goal!]) });
+  else if (c.mode === "fight") cues.push(...fightCues(c, begin, stop));
   else if (c.mode === "swerve") {
     // To one side and the other in turn, each order asked again `reask` times a second.
     for (let k = 0; k < Math.round((stop - begin) * TRAVEL.reask); k++) {

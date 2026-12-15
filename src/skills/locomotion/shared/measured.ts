@@ -52,7 +52,9 @@ import type { CarriageNumbers } from "../../framework/profile/profile.ts";
  * An asset that keys its readings by model names each model's numbers beside them (`bodies`,
  * `bodiesOf`), and is read by those numbers alone. The envelopes and the stops are kept by the
  * balance variation they were measured on (`variations`, `BalanceVariation`): a body reads those of
- * the variation it runs, and a variation measured on no body reads none.
+ * the variation it runs, and a variation measured on no body reads none. The walk's envelope keeps
+ * a walk other than the balance's own apart (`walks`, by `walk/<variation>`), which a body holding
+ * that walk alone reads (`walkOf`); the stops are kept by each walk's name already.
  */
 
 /**
@@ -121,6 +123,11 @@ interface EnvelopeEntry {
   /** How many walks each way walked at each speed, and how many of them held at each, null where not all were played. */
   readonly wayTrials?: number;
   readonly wayHeld?: readonly (readonly (number | null)[])[];
+  /**
+   * The least pace a calm walk that held went along its way at each speed, null where none held; a
+   * reading measured before the asset kept it has none, and is taken to have gone as asked.
+   */
+  readonly wayWent?: readonly (readonly (number | null)[])[];
   readonly turns: readonly number[];
 }
 
@@ -135,8 +142,16 @@ interface EnvelopeTable {
   readonly speeds: readonly number[];
   readonly ways: readonly number[];
   /** By the balance variation measured: its bodies' numbers and each model's readings. */
-  readonly variations: Readonly<Record<string, { readonly bodies: Bodies; readonly models: Readonly<Record<string, EnvelopeModel>> }>>;
+  readonly variations: EnvelopeVariations;
+  /**
+   * By the walk measured where it is not the balance's own (`walk/<variation>`, its gait's legs):
+   * its readings by balance variation, on the grid above.
+   */
+  readonly walks?: Readonly<Record<string, { readonly variations: EnvelopeVariations }>>;
 }
+
+/** An envelope's readings by the balance variation measured: its bodies' numbers and each model's readings. */
+type EnvelopeVariations = Readonly<Record<string, { readonly bodies: Bodies; readonly models: Readonly<Record<string, EnvelopeModel>> }>>;
 
 /** The ways `WalkEnvelope.ways` names, by their degrees to the right of forward. */
 const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
@@ -146,13 +161,13 @@ const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
  * of `spec` carries (`carriedIn`) where the asset measured that apart, and over everything it
  * measured carried where not: `what` walks, for an error.
  */
-function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, key: string, model: EnvelopeModel, spec: BodySpec,
+function envelopeIn(table: EnvelopeTable, source: SourceKey, root: string, key: string, model: EnvelopeModel, spec: BodySpec,
   what: string): WalkEnvelope {
   const carried = carriedIn(spec, "right");
   const own = carried === null ? undefined : model.holds?.[carried];
   const entry = own ?? model;
-  const at = `/variations/${variation}` + (own ? `/models/${key}/holds/${carried}` : `/models/${key}`);
-  const { wayTrials, wayHeld } = entry;
+  const at = root + (own ? `/models/${key}/holds/${carried}` : `/models/${key}`);
+  const { wayTrials, wayHeld, wayWent } = entry;
   const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
   const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
@@ -162,14 +177,31 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, 
     return wayHeld[i]!.map((count, j) => count === null ? derive("1", "a speed the battery did not play through held none", [], () => 0)
       : sourced(count, "1", source, `${at}/wayHeld/${i}/${j}`));
   };
+  // The pace the slowest walk that held went at each speed, no faster than asked: as asked where the reading kept none.
+  const wayPaces = (degrees: number): readonly Quantity<number>[] => {
+    const i = table.ways.indexOf(degrees);
+    if (!wayWent) {
+      const asked = "the speed asked: a reading measured before the asset kept the pace went";
+      return speeds.map((speed) => derive("m/s", asked, [speed], (v) => v));
+    }
+    return wayWent[i]!.map((pace, j) => pace === null ? derive("m/s", "no walk held at this speed", [], () => 0)
+      : derive("m/s", "the pace the slowest walk that held went, no faster than asked",
+        [sourced(pace, "m/s", source, `${at}/wayWent/${i}/${j}`), speeds[j]!], (went, asked) => Math.min(went, asked)));
+  };
   const way = (degrees: number): Quantity<number> => {
     if (trials === null || !wayHeld) {
       if (entry.walk === undefined) throw new Error(`${what}'s envelope has neither each way's walks nor one fastest walk`);
       return sourced(entry.walk, "m/s", source, `${at}/walk`);
     }
     const counts = wayCounts(degrees);
-    return derive("m/s", "the fastest speed at which every walk that way held (fastestEvery)", [trials, ...speeds, ...counts],
-      (n, ...values) => fastestEvery(values.slice(0, speeds.length), n, values.slice(speeds.length)));
+    const paces = wayPaces(degrees);
+    return derive("m/s", "the pace went at the fastest speed at which every walk that way held (fastestEvery)",
+      [trials, ...speeds, ...counts, ...paces],
+      (n, ...values) => {
+        const top = fastestEvery(values.slice(0, speeds.length), n, values.slice(speeds.length, 2 * speeds.length));
+        const k = values.slice(0, speeds.length).indexOf(top);
+        return k < 0 ? 0 : values[2 * speeds.length + k]!;
+      });
   };
   return {
     ways: { forward: way(CARDINAL.forward), right: way(CARDINAL.right), back: way(CARDINAL.back), left: way(CARDINAL.left) },
@@ -180,6 +212,12 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, 
         right: wayCounts(CARDINAL.right),
         back: wayCounts(CARDINAL.back),
         left: wayCounts(CARDINAL.left),
+      },
+      went: {
+        forward: wayPaces(CARDINAL.forward),
+        right: wayPaces(CARDINAL.right),
+        back: wayPaces(CARDINAL.back),
+        left: wayPaces(CARDINAL.left),
       },
     },
     turns: turnsRead.map((_, i) => ({
@@ -195,15 +233,34 @@ function envelopeIn(table: EnvelopeTable, source: SourceKey, variation: string, 
 }
 
 /**
+ * **The walk a body of `spec` holds** whose envelope it reads (`chosenVariation`), as an envelope's
+ * asset keys it (`walk/<variation>`); undefined where it holds none, or several, and walks the
+ * balance's own envelope.
+ */
+const walkOf = (spec: Pick<BodySpec, "skills">): string | undefined => {
+  const variation = chosenVariation(spec, "walk", { kind: "walk" });
+  return variation === undefined ? undefined : `walk/${variation}`;
+};
+
+/**
  * An envelope's asset as a lookup: the envelope of the body nearest a spec measured on the balance
- * variation asked (`balanceOf` the spec's where none is); null where that variation measured none.
+ * variation asked (`balanceOf` the spec's where none is), walking the walk it holds where the asset
+ * measured that walk on that variation (`walkOf`, `EnvelopeTable.walks`), and the balance's own
+ * where not; null where that variation measured none.
  */
 function envelopes(table: EnvelopeTable, source: SourceKey, what: string): (spec: BodySpec, variation?: string) => WalkEnvelope | null {
-  const byVariation = new Map(Object.entries(table.variations).map(([variation, { bodies, models }]) =>
-    [variation, byModel(bodies, models, `${what}'s envelope on ${variation}`)]));
+  const lookup = (variations: EnvelopeVariations, root: string, of: string) =>
+    new Map(Object.entries(variations).map(([variation, { bodies, models }]) => [variation,
+      { root: `${root}/variations/${variation}`, bodies: byModel(bodies, models, `${what}'s envelope ${of}on ${variation}`) }]));
+  const own = lookup(table.variations, "", "");
+  const byWalk = new Map(Object.entries(table.walks ?? {}).map(([walk, { variations }]) =>
+    [walk, lookup(variations, `/walks/${walk.replaceAll("~", "~0").replaceAll("/", "~1")}`, `walking ${walk} `)]));
   return (spec, variation = balanceOf(spec)) => {
-    const found = nearest(byVariation.get(variation) ?? [], spec);
-    return found ? envelopeIn(table, source, variation, found.key, found.row, spec, what) : null;
+    const walk = walkOf(spec);
+    const measured = (walk === undefined ? undefined : byWalk.get(walk)?.get(variation)) ?? own.get(variation);
+    if (measured === undefined) return null;
+    const found = nearest(measured.bodies, spec);
+    return found ? envelopeIn(table, source, measured.root, found.key, found.row, spec, what) : null;
   };
 }
 

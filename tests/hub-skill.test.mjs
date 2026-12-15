@@ -62,7 +62,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(beside.length ? { count, beside } : count)).digest("hex").slice(0, 12);
-      const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
+      const home = `research/looks/${body}/${variation.replace("/", "-")}/${code}`, dir = into ?? home;
       mkdirSync(join(root, dir), { recursive: true });
       // Its one strip draws what it counts with its actor off, on the walk held: a learned actor moves no frame of it.
       const { actor: _, ...drawn } = count;
@@ -70,7 +70,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
-      return { look: dir, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
+      return { look: dir, home, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
     };
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
     const best = { trials: 4, passed: 1, down: 1, value: 0.3 }, trained = { ...best, actor: "trained" }, found = (args) => args[1].endsWith("/actor") ? trained : best;
@@ -102,8 +102,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     // A first run's value is over a second of a fork, and whose second is the reading's it is set beside: here each game's windows read every code half a bar further than the game before's.
     let error = 0, unbanked = false, scribbled = false, fightsRead = 0;
     const windows = new Map(), over = (game) => windows.get(game) ?? windows.set(game, windows.size * 0.5).get(game);
+    // What of a measure under way its task says it plays, as its fights are read.
+    const during = [];
     const fights = async (task, beside) => {
       fightsRead++;
+      during.push(hub.list().find((one) => one.id === task.task)?.measuring?.on ?? null);
       if (scribbled) writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it is measured\n");
       scribbled = false;
       const file = join(root, "src/skill.json");
@@ -151,7 +154,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
       exported: (module, name) => name === "SEARCHES" ? searches : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
-      run: (job) => { queue = queue.then(job); }, fight, spar, fights, moments,
+      run: (job) => { queue = queue.then(job); }, fight, spar, fights, moments, wait: () => new Promise((done) => setImmediate(done)),
     });
     const settled = async () => { for (let seen; seen !== queue;) { seen = queue; await queue; } };
     const ok = ({ status, body }) => { assert.equal(status, 200, JSON.stringify(body)); return body; };
@@ -293,13 +296,26 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
     assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, /src\/played.mjs changed and not committed while it was measured/.test(ok(hub.get(id)).error)], [0, true],
       "a file changed while a measure played leaves nothing measured: what was played may not be the committed code");
+    // The skeleton walk's committed look held a later code's play, its measure ended by a commit before its fights and never recorded.
+    assert.equal(git("status", "--porcelain", "--", "research"), "", "and none of a look kept: its look was played apart, and moves into its folder only as its fact is recorded");
+    // A reviewer read a task the hub was measuring as one waiting on its agent, and its agent read one waiting as measured and committed into it.
+    assert.deepEqual([during.at(-1), ok(hub.get(id)).measuring], ["fights", null], "a task under measure says what of it plays, its fights here, and says none once it ends");
     await settled();
     assert.match(ok(hub.get(id)).error, /not measured: src\/played.mjs changed/, "read while the edit stands, it is tried and stopped again");
     git("checkout", "--", "src/played.mjs");
+    // A day's tries at the push were each posted by a worker's own script, retried every 20 s on "take it first" and waited on by reading the hub's log: three waited silent on a refusal.
+    assert.match(hub.probes(id, { by: agent, probes: [{ by: "another" }] }).body.error, /each as POST \S+ takes it without its by/, "a list's probes are its asker's");
+    const listing = hub.probes(id, { by: agent, probes: [{ to: "its attic" }, { to: "its cell" }] });
+    assert.equal(listing.status, 202, JSON.stringify(listing.body));
     ok(hub.get(id));
     await settled();
     assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, ok(hub.get(id)).error], [1, null],
       "and it is measured once the edit is undone and the task read, with no take: the head punch's measure, refused under its agent's probe, stood so with the tree clean until its agent was told to take it");
+    for (let k = 0; hub.probesListed().some((one) => !one.answer); k++) { assert.ok(k < 1000, "a list asked ends"); await settled(); await new Promise((done) => setImmediate(done)); }
+    const [attic, cellOnly] = hub.probesListed().slice(-2).map((one) => one.answer);
+    assert.match(attic.refused, /its curriculum has no level "its attic"/, "asked as a list while the hub measures, each probe waits it out, and one it refuses is answered with its refusal");
+    assert.deepEqual([cellOnly.at > facts.findLast((f) => f.type === "measured").at, /passed/.test(cellOnly.said), !!cellOnly.look], [true, true, true],
+      "and the next is played after it, taken for its asker, and answered with its reading where GET /probes shows it");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
     // The head punch's first change kept was read over its baseline's windows and those values kept as its own: the next probe set 1829 of its 2775 moments beside them, over other seconds where the two differed (2026-12-07).
@@ -475,6 +491,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
+      // A list's probe, asked while that change was measured, played once its measure ended.
+      "probed agent",
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true",
       "verdict looker true",

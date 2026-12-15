@@ -41,8 +41,8 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
   const turning = travelTurns(c.mode);
   const circle = c.mode === "circle";
   const placed = travelPlaced(c.mode);
-  // A swerve is held to nothing of a way's: no entry, speed held, corridor or stop entered.
-  const swerve = c.mode === "swerve";
+  // A swerve and a fight's walks are held to nothing of a way's: no entry, speed held, corridor or stop entered.
+  const swerve = c.mode === "swerve" || c.mode === "fight";
   const hz = world.hz;
   const parts = [...body.built.segments.values()];
   const mass = massOf(parts);

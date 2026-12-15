@@ -22,6 +22,8 @@ interface TravelChoice {
   readonly paces?: boolean;
   /** The walks ahead (`aheads`) in their place. */
   readonly ahead?: boolean;
+  /** A fight's walks (`fights`) in their place. */
+  readonly fight?: boolean;
   readonly twin?: boolean;
   readonly bar?: TravelBar;
 }
@@ -123,11 +125,28 @@ function aheads(twin: boolean): TravelCondition[] {
     })))));
 }
 
+/**
+ * A fight's walks: faced to his heading, from 1 s to 15 s, the walks a fight asks (`FIGHT_WALKS`),
+ * each after a stand as long as a fight's, drawn on the seed, the balance's own walk; then a stop.
+ * Read for how far each walk went against how far it asked, the seconds going backward while asked
+ * ahead, and falls and stubs: nothing of a way's is held. Calm and in gusts on 64 seeds, each its
+ * own heading, 128 trials as `ahead`'s; its twin on the next 64 at headings between.
+ */
+function fights(twin: boolean): TravelCondition[] {
+  const seeds = Array.from({ length: 64 }, (_, k) => k + 1);
+  return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) => ({
+    // Its pace is each walk's own (`FIGHT_WALKS`).
+    model: "man" as const, loadout, gusts, seed, heading: k * Math.PI / 32 + (twin ? Math.PI / 64 : 0),
+    mode: "fight" as const, way: 0, sense: 1 as const, pace: 0, bar: EASED, gait: "square" as const,
+  }))));
+}
+
 export const createTravelCases = perContext((context: GameContext) => {
   const admission = createLocomotionCases(context).LOCOMOTION_CASES.run!;
   const protocol = (choice: TravelChoice): Cases<TravelCondition, TravelReading, BuiltLone> => {
-    const { confirmation, twin = false, bar, swerve = false, paces: paced = false, ahead = false } = choice;
-    const cases = swerve ? swerves(twin) : paced ? paces(twin) : ahead ? aheads(twin) : conditions({ confirmation, twin, bar });
+    const { confirmation, twin = false, bar, swerve = false, paces: paced = false, ahead = false, fight = false } = choice;
+    const cases = swerve ? swerves(twin) : paced ? paces(twin) : ahead ? aheads(twin) : fight ? fights(twin)
+      : conditions({ confirmation, twin, bar });
     return {
       arity: 1,
       engine: DEFAULT_ENGINE,
@@ -157,5 +176,7 @@ export const createTravelCases = perContext((context: GameContext) => {
     "paces-twin": protocol({ confirmation: true, twin: true, paces: true }),
     ahead: { ...protocol({ confirmation: true, ahead: true }), twin: "ahead-twin" },
     "ahead-twin": protocol({ confirmation: true, twin: true, ahead: true }),
+    fight: { ...protocol({ confirmation: true, fight: true }), twin: "fight-twin" },
+    "fight-twin": protocol({ confirmation: true, twin: true, fight: true }),
   }) };
 });

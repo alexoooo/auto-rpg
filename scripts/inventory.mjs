@@ -9,6 +9,11 @@
  *   (`OfferSources`);
  * - each skill its Mind's config names that the body is not given, and why.
  *
+ * Then how each body moves as its Mind prices it, holding each thing its right hand can: the
+ * balance variation its character holds (`balanceOf`), and that variation's walk and run
+ * envelopes, the walk's envelope again holding each of the walk's gaits alone, and its stops by
+ * each gait, each with where in its asset it was read.
+ *
  * Then each record those Minds read (`treeData`), with what it recorded of where it came from
  * beside the same today.
  *
@@ -84,6 +89,10 @@ import { techniqueSkill } from "../src/skills/framework/profile/lookup.ts";
 import { sourceWords, standingOf, STANDING_WORDS } from "../src/skills/framework/profile/source.ts";
 import { digestOf, recordDigest, specDigest, techniqueDigest } from "../research/skills/profile-origin.mjs";
 import { dataOf } from "../src/core/data/store.ts";
+import { balanceOf, measuredStops, runEnvelope, walkEnvelope } from "../src/skills/locomotion/shared/measured.ts";
+import stopsMeasured from "../assets/skills/locomotion/stops.json" with { type: "json" };
+import { WALK_PART } from "../src/skills/locomotion/walk/index.ts";
+import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { strikeKey, strikesOf } from "../research/skills/strikes/strike-keys.mjs";
 
 const KNOWN = new URL("./inventory-known.json", import.meta.url);
@@ -186,6 +195,46 @@ function rowOf(engine, subject, foe) {
   const row = { mind: presetOf(subject.mind), built: null, given: notGiven(subject.spec, subject.mind) };
   try { return { ...row, ...standing(engine, subject, foe) }; }
   catch (error) { return { ...row, built: said(error), ...standing(engine, { ...subject, experiment: MEASURING }, foe) }; }
+}
+
+/** The gaits the stops asset measured, on any variation, body or thing held. */
+const STOP_GAITS = [...new Set(Object.values(stopsMeasured.variations).flatMap(({ models }) => Object.values(models).flatMap((byCarried) => Object.values(byCarried).flatMap(Object.keys))))].sort();
+/** The four ways an envelope is measured. */
+const ENVELOPE_WAYS = ["forward", "right", "back", "left"];
+/** A number for a listing, to the millimetre or the thousandth. */
+const third = (x) => Number(x.toFixed(3));
+
+/** Where a quantity was read: its sources' places, each once, a derived one's by its inputs'. */
+function placesOf(quantity, out = new Set()) {
+  const { provenance } = quantity;
+  if (provenance.kind === "source") out.add(`${provenance.source} ${provenance.where.replace(/\/(wayHeld|wayTrials|wayWent|turns|walk)(\/.*)?$/, "")}`);
+  else for (const input of provenance.inputs) placesOf(input, out);
+  return out;
+}
+
+/**
+ * **How a body of `spec` moves as its Mind prices it**: its balance variation (`balanceOf`), that
+ * variation's walk and run envelopes (`walkEnvelope`, `runEnvelope`) each way, the walk's again as
+ * a body of it holding each of the walk's gaits alone would read it (`WALK_PART.gaits`,
+ * `withVariations`), and its stops by each gait measured (`measuredStops`): at each braking rate,
+ * how far past it went, or that a trial fell. Each with where in its asset it was read; "none
+ * measured" where the variation measured none for it.
+ */
+function movesOf(spec) {
+  const variation = balanceOf(spec), out = { balance: variation };
+  const envelopeRow = (envelope) => !envelope ? `none measured on ${variation}`
+    : `${ENVELOPE_WAYS.map((way) => `${way} ${third(envelope.ways[way].value)}`).join(", ")} m/s; read at ${[...placesOf(envelope.ways.forward)].filter((place) => place.includes("/models/")).join(", ")}`;
+  for (const [what, envelope] of [["walk envelope", walkEnvelope(spec)], ["run envelope", runEnvelope(spec)]]) out[what] = envelopeRow(envelope);
+  for (const { legs } of WALK_PART.gaits) {
+    const walk = `walk/${legs.variation}`;
+    out[`walk envelope, holding ${walk} alone`] = envelopeRow(walkEnvelope(spec.skills ? { ...spec, skills: withVariations(spec.skills, [walk]) } : spec));
+  }
+  for (const gait of STOP_GAITS) {
+    const stops = measuredStops(spec, gait);
+    out[`stops, ${gait}`] = !stops ? `none measured on ${variation}`
+      : `after ${stops[0].lag} s, ${stops[0].rates.map(({ stopping, past }) => `at ${stopping} m/s2 ${past === Infinity ? "a trial fell" : `${third(past)} m past`}`).join(", ")}; on ${variation}`;
+  }
+  return out;
 }
 
 /** How far off a measured source's rows are from what was asked: the largest of its gaps, each counted in the spans its lookup compares rows over (`Gap.spans`). 0 of any other source. */
@@ -308,7 +357,12 @@ export async function inventory({ bodies = null, foes = null, mind = null } = {}
     sorts[entry.sort] = (sorts[entry.sort] ?? 0) + 1;
     if (entry.sort === "guess") fail(`a guess in the registry: ${entry.name}`, WHEREVER);
   }
-  return { bodies: rows, assets: assets(stood.flat().map((one) => one.mind)), fails: Object.fromEntries([...fails].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
+  const moves = {};
+  for (const model of bodies ?? BODY_MODELS) for (const item of CARRIED.filter((one) => one === "empty" || canHold(modelSpec(model), "right"))) {
+    const body = gameBody(model, { left: "empty", right: item }, config);
+    moves[body.label] = movesOf(body.spec);
+  }
+  return { bodies: rows, moves, assets: assets(stood.flat().map((one) => one.mind)), fails: Object.fromEntries([...fails].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
     borrowed: borrowed.sort((a, b) => b.far - a.far).map((one) => `${Number(one.far.toFixed(2))} spans off. ${one.line}`), stale: stale.sort((a, b) => b.count - a.count).map((one) => one.line),
     counts: { "numbers set by hand, by sort": sorts, "rows that fail": fails.size, "settings in which the default configs differ": configDifferences(game) } };
 }
@@ -354,6 +408,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`  what is on offer as the bout begins (${Object.values(ANSWERS).join(" | ")}):`);
     for (const [key, line] of Object.entries(row.offers)) console.log(`    ${key}: ${line}`);
   }
+  console.log("\n== How each body moves as its Mind prices it, by what its right hand holds");
+  for (const [body, rows] of Object.entries(listed.moves)) { console.log(`  ${body}`); for (const [what, words] of Object.entries(rows)) console.log(`    ${what}: ${words}`); }
   console.log("\n== The records these Minds read, and what each recorded of where it came from beside the same today");
   for (const [key, rows] of Object.entries(listed.assets)) { console.log(`  ${key}`); for (const [what, words] of Object.entries(rows)) console.log(`    ${what}: ${words}`); }
   console.log(`\n== Borrowed readings, the farthest off first: ${listed.borrowed.length}`);

@@ -11,7 +11,7 @@ import { spinBetweenToRef, turnAboutToRef, turnBetweenToRef } from "../../core/m
 import { motionAtToRef } from "../../core/bodies/read-motion.ts";
 import { damping } from "../approach.ts";
 import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../support.ts";
-import { swingBowToRef, swingPathToRef, swingProgressToRef } from "../swing-path.ts";
+import { swingBowToRef, swingPathToRef, swingWayToRef } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
 import { named, otherFoot } from "./step.ts";
 import { BALANCE_ANKLE_SPARE } from "./tuning.ts";
@@ -171,11 +171,12 @@ export function swingFoot(body: BalanceBody, underway: Swinging, step: StepState
   const T = swing.seconds;
   // Past its time, a foot that has not met the ground goes on down until it meets it.
   const late = underway.met ? 0 : Math.min(Math.max(underway.time - swing.seconds, 0), LATE_MOST * swing.seconds);
-  // Along its path (`swingPathToRef`) by its progress, bowed clear of the bearing sole (`swingBowToRef`).
-  swingProgressToRef(tau, progress);
+  // Along its path (`swingPathToRef`) by its progress (`swingWayToRef`: a launched swing's from where
+  // its launch left it), bowed clear of the bearing sole (`swingBowToRef`).
+  swingWayToRef(swing, underway.time, progress);
   const eased = progress.x;
-  const ds = progress.y / T;
-  const dds = progress.z / (T * T);
+  const ds = progress.y;
+  const dds = progress.z;
   swingBowToRef(
     from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
     clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, heading), bow,

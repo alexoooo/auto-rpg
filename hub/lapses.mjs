@@ -62,7 +62,8 @@
  *   step's aim each of balance's own steps landed (`aims`); each of those steps' swing's lift
  *   (`lifts`); each start from a stand (`starts`) and each stop (`stops`); the seconds it
  *   went backward while asked forward (`backward`); and how far it went the way a walk asked against
- *   how far the walk would have taken it (`held`). A landing that slid farther than `STUB` is a
+ *   how far the walk would have taken it (`held`), and so for each walk asked, by the way it asked
+ *   against his facing (`walks`). A landing that slid farther than `STUB` is a
  *   **stub**: a foot that meets the ground before it is set down and goes on along it. Set from three fresh lookers on thirty
  *   touches drawn close (2026-12-08). The speed a foot met the ground at (to 5.2 m/s) and how far
  *   from its step's aim (to 0.8 m) told none of the stubs apart. How far it slid did: every
@@ -140,7 +141,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
  * other's, life, striking, foe striking, energy or impulse]], closing: [[time, apart, toward]], ...its feet (`FeetRead`: landings, aims, lifts,
- * starts, stops, backward, held) }`.
+ * starts, stops, backward, held, walks) }`.
  */
 /**
  * What `one`'s body shows of itself: its view, or, for a body whose Mind never looks (a bare Mind,
@@ -260,6 +261,10 @@ export function watchLapses(duel) {
     lifts: (k) => sides[k].feet.liftsSoFar,
     /** Each time side `k` has gone down so far, as `read` gives it. */
     falls: (k) => sides[k].falls,
+    /** Each walk asked of side `k` alone that has ended so far (`FeetReader.walksSoFar`). */
+    walks: (k) => sides[k].feet.walksSoFar,
+    /** Each of side `k`'s blows that has ended so far, as `read` gives it (`ends`): its first, when it began; its second, its action. */
+    ends: (k) => sides[k].ends,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
       return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), touches, closing, ...feet.read() }));
