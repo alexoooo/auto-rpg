@@ -370,3 +370,44 @@ export function lapsesRead(bouts) {
   };
   return { bouts: kept.length, seconds: meanOf(kept.map((bout) => bout.time)), mine: of(0), theirs: of(1) };
 }
+
+/**
+ * **The plays of one code a set of bouts is read against** (`POST /lapses`'s `beside`): each moves
+ * every gap its bouts start at by its dither, m (`hub/play.mjs`). A replay of the same code is the
+ * same bouts, so one set is one draw: three plays of one fighter's 1,200 read 0.607, 0.619 and
+ * 0.572, ±0.024 where a set's own error said ±0.014.
+ */
+export const DITHERS = [0, 1e-5, -1e-5];
+
+/** What a set is read beside its baseline's plays by, a bout (its side's lapses first). */
+const BESIDE = {
+  score: ({ outcome }) => outcome === "won" ? 1 : outcome === "lost" ? 0 : 0.5,
+  falls: ({ lapses }) => lapses[0].falls.length,
+  untouched: ({ lapses }) => lapses[0].falls.filter(([, touched]) => !touched).length,
+  ownStubs: ({ lapses }) => (lapses[0].landings?.[1] ?? []).filter(([, , slid, , , aim]) => slid > STUB && aim !== null).length,
+  foeFalls: ({ lapses }) => lapses[1].falls.length,
+};
+/** A bout's place in a reading, whatever its play's dither: its opponent, side and gap to the millimetre. */
+const placeOf = ({ opponent, left, gap }) => `${opponent} ${left} ${Math.round(gap * 1000)}`;
+
+/**
+ * **A set of bouts beside its baseline's plays** (`set` and each of `plays` the bouts of one
+ * reading, each its side's lapses first, against the same opponents at the same gaps), each row of
+ * `BESIDE`: the set's mean a bout, the plays' each, their mean and spread (the standard deviation of
+ * three: rough itself), how many of it the set lies from that mean (`spreads`: one play's spread is
+ * the error of one draw), and the set less each play paired bout by bout (`paired`).
+ */
+export function besidePlays(set, plays) {
+  const mean = (v) => v.reduce((a, x) => a + x, 0) / v.length, r = (x) => Math.round(x * 1000) / 1000;
+  return Object.fromEntries(Object.entries(BESIDE).map(([row, of]) => {
+    const each = plays.map((bouts) => mean(bouts.map(of))), m = mean(each);
+    const spread = Math.sqrt(each.reduce((a, x) => a + (x - m) ** 2, 0) / (each.length - 1)), mine = mean(set.map(of));
+    const paired = plays.map((bouts) => {
+      const at = new Map(bouts.map((bout) => [placeOf(bout), bout])), d = set.filter((bout) => at.has(placeOf(bout))).map((bout) => of(bout) - of(at.get(placeOf(bout))));
+      const dm = mean(d);
+      return { change: r(dm), se: r(Math.sqrt(d.reduce((a, x) => a + (x - dm) ** 2, 0) / (d.length - 1) / d.length)), bouts: d.length };
+    });
+    return [row, { set: r(mine), plays: each.map(r), mean: r(m), spread: r(spread), spreads: r(spread > 0 ? (mine - m) / spread : 0), paired,
+      said: `${r(mine)} against ${r(m)} ± ${r(spread)} over three plays (${each.map(r).join(", ")}); paired by play ${paired.map(({ change, se }) => `${change >= 0 ? "+" : ""}${change} ± ${se}`).join(", ")}` }];
+  }));
+}

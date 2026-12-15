@@ -44,9 +44,17 @@
  * them, from both sides: a reading that needs more bouts than the league's 22; with `tree`, a
  * worktree of the repository's, played on its code as a probe plays one), and records them
  * (`LapsesRead`, its bouts kept apart in the record): nothing of the ratings, and no fighter of
- * the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
- * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
- * `GET /lapses`, what is being played now. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
+ * the record made. With `beside` (a fighter, of the record's id or a configuration), they are a set
+ * read against three plays of it (`DITHERS`, `besidePlays`): those of its plays against the same
+ * opponents at the same `starts` on the main tree's code as it stands that are not kept are played
+ * first (the answer says how many bouts and about how long), then the set, unless it is the first
+ * of them. `GET /lapses/<fighter>` is its newest bouts that keep them, by
+ * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it,
+ * a set read beside its three plays once they are kept, and where its code is not theirs, so said;
+ * `GET /lapses`, what is being played now. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
+ * { fighters, rows, where, any, none, within }` reads, from each fighter's newest bouts that keep
+ * their lapses and playing nothing, how often its rows of a kind the condition holds for come and
+ * the falls with nothing touching that follow one against any other second. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
  * { by, fighter, opponents, starts, kinds }` plays the fighter's bouts as `/lapses` does and keeps,
  * under `.cache/hub/moments/<set>/`, a save of the bout a second before each of its own steps of
  * `kinds` (`KINDS`, `hub/drills.mjs`, all where none are named): a set of moments, recorded with the code that kept
@@ -121,7 +129,9 @@ import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { repository } from "./code.mjs";
 import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
-import { lapsesRead } from "./lapses.mjs";
+import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
+import { gapsOf } from "./bout.mjs";
+import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
@@ -199,8 +209,11 @@ const results = () => facts().filter((e) => e.type === "tried")
   .map(({ by, at, commit, fighter, configuration, games, refused }) => ({ by, at, commit, data: { fighter, configuration, ...games ? { games } : {}, ...refused ? { refused } : {} } }));
 const shown = () => ({ ...task, results: results() });
 
-/** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those: its answer, or `{ failed }`. */
-const bouts = (configuration, opponents, starts = null, tree = ROOT) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}) }, tree);
+/**
+ * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
+ * moved by `dither` m: its answer, or `{ failed }`.
+ */
+const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0) => ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}) }, tree);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -428,21 +441,41 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
 async function readLapses(asked, configurations) {
-  const { by, fighter, opponents, starts, tree } = asked;
+  const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now();
   try {
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
     const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted();
-    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT));
+    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither));
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     const read = Object.fromEntries(opponents.map((one) => [one, lapsesRead(playedAgainst(answer.bouts, one, fighter))]));
-    record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents, count: answer.bouts.length, read, bouts: answer.bouts });
+    record({ type: "lapses", at: now(), by, commit: head(), code: key, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), fighter, configurations, opponents,
+      starts, dither, ...(beside ? { beside } : {}), seconds: Math.round((Date.now() - began) / 1000), count: answer.bouts.length, read, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }
 
 /**
+ * The plays a set is read beside (`DITHERS`): fighter `id`'s lapses against `opponents` at `starts`, on the main tree's code `code` with
+ * nothing changed, the newest of each dither (null, none) and, of those not kept, those being played or waiting their turn.
+ */
+function playsOf(id, opponents, starts, code) {
+  const same = (e) => e.fighter === id && !e.tree && [...e.opponents].sort().join() === [...opponents].sort().join() && e.starts === starts;
+  const kept = facts().filter((e) => e.type === "lapses" && same(e) && !e.changed && e.code === code);
+  const plays = DITHERS.map((dither) => kept.findLast((e) => (e.dither ?? 0) === dither) ?? null);
+  return { plays, coming: DITHERS.filter((dither, k) => !plays[k] && reading.some((one) => same(one) && one.dither === dither && one.code === code)) };
+}
+
+/** About how long `count` bouts take here, minutes, from the newest reading that says how long it took; null, none does. */
+function minutesFor(count) {
+  const last = facts().findLast((e) => e.type === "lapses" && e.seconds && e.count);
+  return last ? Math.round(last.seconds / last.count * count / 60) : null;
+}
+
+/**
  * Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again.
+ * A set read beside its baseline's plays (`POST /lapses`'s `beside`) is read beside them once the three are kept (`besidePlays`), and says
+ * where its code is not theirs.
  * Against itself, a gap played from both sides is one bout seen from each of its two bodies, so it is read from the left alone: its two
  * sides (`mine`, `theirs`) each a body of every bout, and each error over bouts, not over a bout counted twice.
  */
@@ -456,7 +489,10 @@ function lapsesOf(id) {
   return Object.fromEntries([...newest].map(([opponent, e]) => {
     if (!rows.has(e)) rows.set(e, keptBouts(e) ?? []);
     const played = playedAgainst(rows.get(e), opponent, id), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
-    return [opponent, { at: e.at, commit: e.commit, read: lapsesRead(played),
+    const { plays } = e.beside ? playsOf(e.beside.fighter, e.opponents, e.starts, e.beside.code) : { plays: [] }, kept = plays.filter(Boolean);
+    const beside = !e.beside ? {} : { beside: { fighter: e.beside.fighter, ...(e.code === e.beside.code ? {} : { code: `not the baseline's: played on ${e.tree ?? "the main tree with changes"}, the plays on the main tree's ${e.beside.code.slice(0, 9)}` }),
+      ...(kept.length < DITHERS.length ? { waiting: `${kept.length} of its three plays kept` } : { rows: besidePlays(played, kept.map((one) => playedAgainst(keptBouts(one) ?? [], opponent, e.beside.fighter))) }) } };
+    return [opponent, { at: e.at, commit: e.commit, ...beside, read: lapsesRead(played),
       bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];
   }));
 }
@@ -652,6 +688,15 @@ createServer(async (request, response) => {
       run(() => drillMoments(asked));
       return send(response, 202, { now: drilling.map(({ configuration: _, ...one }) => one), then: `GET /moments/${kept.set}` });
     }
+    if (request.method === "POST" && path === "/sizes") {
+      // Read from the stored bouts alone, nothing played: answered at once.
+      const body = await bodyOf(request), names = rowNames(new URL("..", import.meta.url)), ids = Array.isArray(body.fighters) ? body.fighters : [];
+      const kept = ids.map((one) => typeof one === "string" ? Object.values(lapsesOf(one)).flatMap(({ bouts }) => bouts) : []);
+      if (!ids.length || kept.some((bouts) => !bouts.length)) return send(response, 400, { error: "{ fighters, rows, where, any, within }: fighters by id, each with bouts that keep their lapses (GET /lapses/<fighter>), whose newest are read" });
+      const fault = sizeFaults(names, body);
+      if (fault) return send(response, 400, { error: fault });
+      return send(response, 200, Object.fromEntries(ids.map((id, k) => [id, sized(kept[k], names, body)])));
+    }
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
       if (!named(body.by)) return send(response, 400, WHO);
@@ -663,10 +708,20 @@ createServer(async (request, response) => {
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
         const trees = played.worktrees(), tree = body.tree === undefined ? null : trees.find((one) => one === resolve(ROOT, String(body.tree))) ?? null;
         if (body.tree !== undefined && !tree) return send(response, 400, { error: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` });
-        const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, starts: body.starts ?? null, ...(tree ? { tree } : {}), since: now() };
-        reading.push(asked);
-        run(() => readLapses(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
-        return send(response, 202, { reading, then: `GET /lapses/${fighter}` });
+        const base = body.beside === undefined ? null : asConfiguration(body.beside);
+        if (body.beside !== undefined && !base) return send(response, 400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
+        const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
+        const ask = (one) => { reading.push(one); run(() => readLapses(one, configurations)); };
+        if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return send(response, 202, { reading, then: `GET /lapses/${fighter}` }); }
+        // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.
+        const id = fighterId(base), code = played.worktreeKey(), { plays, coming } = playsOf(id, opponents, starts, code);
+        const missing = DITHERS.filter((dither, k) => !plays[k] && !coming.includes(dither)), count = missing.length * opponents.length * gapsOf(starts).length * 2;
+        for (const dither of missing) ask({ by: body.by, fighter: id, opponents, starts, dither, code, since: now() });
+        const itself = !tree && fighter === id;
+        if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, since: now() });
+        return send(response, 202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count) : 0,
+          said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts, ${count ? `about ${minutesFor(count) ?? "an unknown number of"} minutes` : "none"})${itself ? "; the set is the first of them" : ""}` },
+          then: `GET /lapses/${fighter}` });
       }
       const { gap, about = "both", from, to, every = 0.25, scale } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
       if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });

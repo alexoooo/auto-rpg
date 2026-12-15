@@ -214,6 +214,16 @@ export interface LapsesRead {
   readonly fighter: string;
   readonly configurations: Readonly<Record<string, Configuration>>;
   readonly opponents: readonly string[];
+  /**
+   * How many gaps its bouts started at (null, the league's), each moved by `dither`, m (`DITHERS`,
+   * `hub/lapses.mjs`); none on a reading before they were kept.
+   */
+  readonly starts?: number | null;
+  readonly dither?: number;
+  /** The fighter it is read beside and the main tree's code of those plays (`POST /lapses`'s `beside`): a set read against three. */
+  readonly beside?: { readonly fighter: string; readonly code: string };
+  /** How long they took to play, s. */
+  readonly seconds?: number;
   /** How many bouts were played. */
   readonly count: number;
   /** What the bouts against each opponent read together (`lapsesRead`, `hub/lapses.mjs`), by opponent. */
