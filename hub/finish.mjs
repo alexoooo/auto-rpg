@@ -157,20 +157,23 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
 /**
  * Task `s`'s finish on the record `facts`, its fighters played by `fight` on `commit`, asked as
  * `by`: the reading (`rated`: met, the record, each fighter's compute and bouts against its base's)
- * and what it says.
+ * and what it says. At a larger number of gaps (`starts`), keep the bouts in the run log
+ * and require both sides of every gap against each eligible opponent on the panel.
  */
-export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false, looks = false }) {
+export async function finish({ s, facts, fight, commit, by, starts, best: onlyBest = false, notWorse = false, looks = false }) {
+  const grid = [];
   const { variation, bar } = s.task, unmet = neverOnOffer(s.facts), twin = twins(s.facts), played = [], all = [], held = [], bases = [];
   for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
     const from = fighterId(base);
     if (twin.has(from)) { played.push({ from, fighter: fighterId(holder), same: twin.get(from) }); continue; }
-    const tried = await fight({ configuration: holder, by, commit, opponents: panel });
+    const tried = await fight({ configuration: holder, by, commit, opponents: panel, starts });
     if (!tried.games) {
       played.push({ from, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });
       continue;
     }
-    const opponents = Object.keys(tried.games).filter((o) => !unmet.has(o));
-    const based = opponents.length ? await fight({ configuration: base, by: `${by}, its base`, commit, opponents }) : {};
+    const opponents = (starts ? panel : Object.keys(tried.games)).filter((o) => !unmet.has(o));
+    const based = opponents.length ? await fight({ configuration: base, by: `${by}, its base`, commit, opponents, starts }) : {};
+    if (starts) grid.push({ fighter: tried.fighter, from, with: tried.bouts, without: based.bouts });
     played.push({ from, fighter: tried.fighter, against: { ...paired(tried.bouts, based.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
     all.push(...differences(pairsOf(tried.bouts, based.bouts, opponents)));
     held.push(...tried.bouts);
@@ -183,9 +186,11 @@ export async function finish({ s, facts, fight, commit, by, best: onlyBest = fal
   const traded = cost !== undefined ? tradeOf(cost, pooled, carriage, looks) : null;
   const better = pooled.se !== null && (traded ? traded.fights && (notWorse || traded.carried && looks) : notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
   // A run asked only that the skill be no worse (`notWorse`, a trial) reads the bar and is not held to it: the bar asks more than that.
-  const barred = bar ? barOf(bar, held, bases) : null, met = better && (notWorse || !barred || barred.met);
+  const complete = !starts || played.every((one) => one.same || (one.against && one.against.bouts === 2 * starts * one.against.opponents.length));
+  const barred = bar ? barOf(bar, held, bases) : null, met = complete && better && (notWorse || !barred || barred.met);
   const said = [`${met ? "met" : "not met"}: ${pooled.mean >= 0 ? "+" : ""}${pooled.mean} ± ${pooled.se} a bout over ${pooled.bouts} pairs of ${played.filter((one) => one.against).length} fighters, `
     + `met ${traded ? `unless worse than its trade's ${cost} a bout${notWorse ? "" : ", where it carries itself better and looks like the motion"}` : notWorse ? "unless worse" : "where better"} by more than twice its error${barred ? `; ${barLine(barred)}${notWorse ? " (read here, asked of its finish)" : ""}` : ""}; the record ${best} at ${rating}`,
     ...(carriage ? [carriage.said] : []), ...(traded && !notWorse ? [traded.said] : []), ...fighters.map((one) => line(one, variation))].join("\n");
-  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, ...(carriage ? { carriage } : {}), ...(traded ? { trade: { cost, fights: traded.fights, carried: traded.carried, looks } } : {}), record: { fighter: best, rating }, fighters }, said };
+  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, ...(carriage ? { carriage } : {}), ...(traded ? { trade: { cost, fights: traded.fights, carried: traded.carried, looks } } : {}), record: { fighter: best, rating }, fighters },
+    said: complete ? said : `incomplete finish at ${starts} gaps\n${said}`, ...(starts ? { played: grid } : {}) };
 }

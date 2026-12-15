@@ -298,6 +298,13 @@ async function play() {
 async function fight(proposal) {
   const tried = await tryFighter(proposal);
   if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, proposal.configuration);
+  // The league always keeps its own gaps. A larger finish has its own
+  // complete grid, kept in the run log and never added to those ratings.
+  if (proposal.starts && tried.games && Object.keys(tried.games).length) {
+    const { fighters } = pool(facts());
+    const opponents = Object.keys(tried.games).map(id => ({ id, configuration: fighters.get(id) }));
+    return { fighter: tried.fighter, ...await bouts(proposal.configuration, opponents, proposal.starts) };
+  }
   return tried;
 }
 

@@ -324,6 +324,7 @@ export const instruction = (id, { bar = null, feet = null, search = null, runs =
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `
     + "Met is the skill fighting better: the fighters holding it scoring better than the fighters they were made from over all their bouts, the same bouts, against the opponents the skill meets; and, where the task has a bar, the bar met on those bouts. "
+    + "For a larger panel reading, give rate a starts count of distinct gaps spread over the league range. Pick it before playing. The run log holds both sides of each pair on that grid, scored once in place of the league grid. "
     + "Not met, the skill is not done: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
     + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
