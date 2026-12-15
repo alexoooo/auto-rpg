@@ -118,12 +118,15 @@ function made(body: Body, config: RunConfig) {
 }
 
 /**
- * The walk and run's variations: the run; and balance's run, as yet the run itself, to become the
- * run on balance's own steps, the first read beside it on the dash (the `dash` cell).
+ * The walk and run's variations: the run; and balance's run, to become the run on balance's own
+ * steps, read beside it on the dash (the `dash` cell): as yet the run whose walk starts from a stand
+ * falling to start (`StepTuning.fallsToStart`), as the upright walk does, where the run's own first
+ * shifts its weight onto the bearing sole before it lifts, half a second of a dash's first second.
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
-  "balance": (body: Body, config: RunConfig) => made(body, config),
+  "balance": (body: Body, config: RunConfig) =>
+    made(body, { ...config, tuning: { ...config.tuning, stride: { fallsToStart: true, ...config.tuning?.stride } } }),
 };
 
 /**
