@@ -261,16 +261,20 @@ and steps landed outside 0.064 more. *Shown.*
   or 1.6, with stubs and falls from 0.06 s. The slow walk's crouch is the height it is asked
   from (`BALANCE_LOWER`, 3 cm, a knee of 31° standing) and the brisk walk's the 0.1 m floor
   its steps need; the walk's `upright` (`10d125de3`) asks 0.7 cm.
-- **`walk/upright` is a fortieth of a fight's walking, and the run's legs do not take its
+- **`walk/upright` is a sixth of a fight's steps, and the run's legs do not take its
   height.** By the lifts of 4,800 bouts a fight's walking seconds are the run's a quarter to a
   third (walked on the run's own legs on balance, in square's carriage), a strike's own step a
-  third (Move's `otherwise`, square), staggered 11 to 15, the walk he holds 13 (quick-start)
-  or 2.5 (upright), no step 14; past a second the run's are half to nine tenths. The run's legs
+  third, staggered 11 to 15, the walk he holds 13 (quick-start) or 2.5 (upright), no step 14; past a second the run's are half to nine tenths. The run's legs
   carried at upright's 0.007: the stance knee 15° straighter at 0.4 m/s on `paces` and none
   down, and in 1,200 bouts falls with nothing touching 0.212 for 0.104 and 0.018 of the walk
   asked held; at 0.022, 4° straighter, no recovery step to 0.8 m/s, and in bouts stubs with
   nothing touching +0.078 ± 0.019 and catches +0.41 ± 0.11. The harm grows with the height; a
-  walk held for seconds on a drill does not show it. The owner, 2026-12-15: a fight's gait may
+  walk held for seconds on a drill does not show it. A strike's own steps are walked in the
+  gait his Mind names through them, which it changes every 0.15 s: traced on 44 punches, upright
+  0.38 of them, staggered 0.32, the run 0.30, the gait walked not the one asked in half the
+  rows, Move changing gait only between steps. So upright walks about 0.15 of his steps and
+  staggered 0.31. Holding staggered alone he fights worse (1,200 bouts beside his three plays:
+  0.569 for 0.600, falls 0.253 for 0.192, held 0.049 for 0.101). The owner, 2026-12-15: a fight's gait may
   be low if that steadies it. *Shown.*
 - **A swing paced to the walk, for the shuffle at 0.4 to 0.5 m/s** (`52e4012c6`, out
   `b77b86816`): on every walk and on held walks alone, held −0.012 ± 0.002 on the `fight` cell
