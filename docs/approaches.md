@@ -244,6 +244,15 @@ and steps landed outside 0.064 more. *Shown.*
   1,200 bouts against the Warrior on feet the score is 0.601 for 0.506 before it (+0.095 ±
   0.021), own stubs as before it and level with feet's, falls 0.09 a bout more than feet's,
   0.04 of it there before the launch. *Shown.*
+- **The launch taken in the stride's own double support, lifting the foot and lengthening
+  nothing** (`d660bbad6`: `peak` 0.4, `rise` 1, no seconds of its own), with the walk's envelope
+  and stops read on the balance the fighter holds (`0e660dd95`). The longer support the launch
+  first asked cost a fight's short walks a fifth of the ground asked (held 0.092 of it for
+  0.195) and bought a first wound; without any launch push fights feet level (0.485). The
+  Warrior holds it with `walk/upright` (`19c64b2df`, the owner, 2026-12-15: "ok sure, i am ready
+  to land it"): against the Warrior on feet and quick-start, three plays of 1,200 bouts, the
+  score 0.599 ± 0.009, falls 0.235 a bout for 0.216, with nothing touching 0.104 for 0.089, own
+  stubs 0.41 for 0.41, 0.105 of the walk asked held for 0.195. *Repeated.*
 
 **Does not work, and why**
 
@@ -252,6 +261,33 @@ and steps landed outside 0.064 more. *Shown.*
   or 1.6, with stubs and falls from 0.06 s. The slow walk's crouch is the height it is asked
   from (`BALANCE_LOWER`, 3 cm, a knee of 31° standing) and the brisk walk's the 0.1 m floor
   its steps need; the walk's `upright` (`10d125de3`) asks 0.7 cm.
+- **`walk/upright` is a fortieth of a fight's walking, and the run's legs do not take its
+  height.** By the lifts of 4,800 bouts a fight's walking seconds are the run's a quarter to a
+  third (walked on the run's own legs on balance, in square's carriage), a strike's own step a
+  third (Move's `otherwise`, square), staggered 11 to 15, the walk he holds 13 (quick-start)
+  or 2.5 (upright), no step 14; past a second the run's are half to nine tenths. The run's legs
+  carried at upright's 0.007: the stance knee 15° straighter at 0.4 m/s on `paces` and none
+  down, and in 1,200 bouts falls with nothing touching 0.212 for 0.104 and 0.018 of the walk
+  asked held; at 0.022, 4° straighter, no recovery step to 0.8 m/s, and in bouts stubs with
+  nothing touching +0.078 ± 0.019 and catches +0.41 ± 0.11. The harm grows with the height; a
+  walk held for seconds on a drill does not show it. The owner, 2026-12-15: a fight's gait may
+  be low if that steadies it. *Shown.*
+- **A swing paced to the walk, for the shuffle at 0.4 to 0.5 m/s** (`52e4012c6`, out
+  `b77b86816`): on every walk and on held walks alone, held −0.012 ± 0.002 on the `fight` cell
+  at 3,840 pairs, and in bouts 0.580 and 0.581 for 0.599, falls 0.273 and 0.263 for 0.235.
+  *Shown.*
+- **A long double support on the first step from a stand** starts no sooner (0.58 s for 0.56)
+  and reads level in bouts; **the launched leg's knee bent before the lift** takes 0.44 ± 0.19
+  own stubs a trial at 1.2 m/s on `ahead`, a pace a fight gives the run, and nothing on `fight`
+  or in bouts (own stubs +0.041 ± 0.026); **the heel rolled off at 0.8 to 1 m/s** falls there;
+  **a stop braked harder, a double support lengthened by pace, the forecast's `landings`
+  taken out** each lose held or fall on `fight`. Probes, none on main. *Shown.*
+- **A transfer that waits on a bounced foot's contact is real and rare.** In 6 of 20 falls kept
+  from bouts the foot just landed rests 0 to 5 mm off the floor, the transfer waits 0.2 to
+  0.4 s for a planned 0.04 to 0.08 and he tips over it; a catch thrown in that support, or the
+  transfer lifting on a sole held down by its height, stands all six, each still up 3 s on. In
+  bouts such a support comes 0.83 times a bout and is followed by a fall 0.004 times a bout:
+  both mends read level on 1,200 and are not on main. *Shown.*
 - **Every step with a double support launched, whichever way it goes** (`46d3a1595`, mended
   `0eed36c17`): a step back or across swung on the launched profile from a foot not turned, and
   paid its longer shift. On `paces` 15 of 128 down for 2, 0.375 falls a trial walking back for
@@ -357,6 +393,16 @@ and steps landed outside 0.064 more. *Shown.*
 - **A start from a stand is 0.04 to 0.06 s slower than the old balance's at 0.4 m/s**, quicker or
   the same at the other paces: the floor raises a catch's swing and the slow starts take a catch
   more. Every start waits 0.58 s on both feet before its first lift, on either balance. *Shown.*
+- **Six falls with nothing touching in ten end on a catch of 0.7 m or more thrown 45 to 135°
+  aside**, in the Warrior on feet and on push alike (4,800 bouts): such a catch is thrown 0.5
+  times a bout and fails 1 time in 10, one under 0.7 m under 1 in 100; at its lift the centre
+  is already 0.7 m past a catch's reach, and he is down 0.07 s before it lands. No foe is in
+  it: nothing touches him in the second before, and a foe's strike in the two seconds before is
+  half as common as at any other time. The chain runs five or six steps over 1.5 s from a
+  walk's own step 0 to 0.3 m unheld, mostly as a punch's approach is walked; ten such starts
+  come a bout and one in a hundred ends in a fall, 2.25 in a hundred where his Mind asks the
+  kick while it runs against 0.51 where it does not. The kick is out of the owner's work
+  (2026-12-15) and nothing here is built. *Shown.*
 - **Its look is still no** (`238e06ded338`): a deep-kneed crouch, the feet within a foot's length
   and never clearly lifting. Nothing here changes how he stands or how far he steps. *Shown.*
 
@@ -370,7 +416,8 @@ and steps landed outside 0.064 more. *Shown.*
 - **Why the walks back and to the side stub.**
 
 The long form of every reading is the feet plan at `225b2b4da`
-(`git show 225b2b4da:docs/plans/2026-12-11-foot-placement.md`).
+(`git show 225b2b4da:docs/plans/2026-12-11-foot-placement.md`) and the push-off plan at `f60353262`
+(`git show f60353262:docs/plans/2026-12-11-push-off.md`).
 
 ### In the game
 
