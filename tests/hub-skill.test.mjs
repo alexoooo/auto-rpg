@@ -720,6 +720,24 @@ test("a probe passes a job of no lane that waits, and a job withdrawn while it w
   for (const end of ends.splice(0)) end();
 });
 
+// A run probe asked while one set of lapses played and a second waited behind it waited forty minutes more: the second set took its turn first.
+test("a probe asked behind a waiting job of no lane runs before it once the one running ends", async () => {
+  const run = scheduler(2), started = [], ends = [];
+  const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
+  run(job("lapses one"));
+  run(job("lapses two"));
+  run(job("probe a"), "a probe", "probes");
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["lapses one"], "nothing runs beside a set of lapses");
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["lapses one", "probe a"], "the probe runs next, though the second set was asked before it");
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["lapses one", "probe a", "lapses two"], "then the second set");
+  for (const end of ends.splice(0)) end();
+});
+
 // Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.
 test("a body down as its lapses are first read lies on, a fall says when it last stood tall and upright, and a spell sunk, its seconds by how low it stood, each touch on it and each spell no catch stepped are kept", () => {
   const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;

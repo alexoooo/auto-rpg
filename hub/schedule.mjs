@@ -9,8 +9,10 @@
  * every probe back for an hour and a half.
  *
  * A job that may not start yet waits and keeps its place. A job that runs alone holds back every job
- * asked after it, so it is never passed over, but a probe (`"probes"`): a probe is minutes, a set of
- * lapses half an hour, and a task's probe asked a minute after two sets waited an hour and a quarter.
+ * asked after it, so it is never passed over, but a probe (`"probes"`), which is looked at before
+ * every other job waiting: a probe is minutes, a set of lapses half an hour, and a task's probe asked
+ * a minute after two sets waited an hour and a quarter, and one asked behind a set that waited for
+ * another to end waited forty minutes more as that set took its turn first.
  * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading.
  *
  * A job asked is withdrawn by what asking it gives back, while it waits (true; false, it has begun).
@@ -21,14 +23,17 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
   const inPool = (pool) => pools.get(pool) ?? 0;
   const next = () => {
     let held = false;
-    for (let k = 0; k < waiting.length && !alone; k++) {
-      const one = waiting[k], lone = one.task === undefined;
-      // A lone job waits for every running job to end, and the jobs after it but probes wait behind it.
-      if (held && one.pool !== "probes") continue;
+    // Probes first, each kind in the order asked.
+    const turns = [...waiting.filter((one) => one.pool === "probes"), ...waiting.filter((one) => one.pool !== "probes")];
+    for (const one of turns) {
+      if (alone) break;
+      const lone = one.task === undefined;
+      // A lone job waits for every running job to end, and the jobs after it wait behind it.
+      if (held) continue;
       if (lone && running > 0) { held = true; continue; }
       // A task's job waits for a free place in its pool and for its own lane's job to end; later jobs may pass it.
       if (!lone && (inPool(one.pool) >= most || busy.has(one.task))) continue;
-      waiting.splice(k--, 1);
+      waiting.splice(waiting.indexOf(one), 1);
       running++;
       pools.set(one.pool, inPool(one.pool) + 1);
       if (lone) alone = true; else busy.add(one.task);
