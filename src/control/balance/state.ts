@@ -121,12 +121,6 @@ export interface StepState {
    * walk's apart; zero from a stand or a catch. The plan of a step under way takes it.
    */
   readonly landed: { quick: number; beat: number };
-  /**
-   * The swing a walk's launched step under way lifted with as its pace set it (`pacedSwing`), s, 0
-   * the stride's own, and its foot: held to its landing as the pace it was chosen at moves. Null
-   * before it lifts.
-   */
-  paced: { readonly foot: BearingEnd; readonly swing: number } | null;
   /** Whether the step under way, or last, is a walk's on a quicker beat (`quickerStep`). */
   quick: boolean;
 }
@@ -323,7 +317,6 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       drop: 0,
       shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] },
       landed: { quick: 0, beat: 0 },
-      paced: null,
       quick: false,
     },
     pace,
