@@ -3,7 +3,7 @@
  * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`), and fits the
  * Mind's assets on every matchup the record keeps of its Minds (`matchupsIn`), this one among them.
  *
- *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--write]
+ *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--alone] [--write]
  *
  * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`), its
  * character holding any variations it names after (`+low-kick/front`, `variedSubjects`); one
@@ -20,7 +20,9 @@
  * in a worker of its own and as many at once as the machine spares (`fit-worker.mjs`), and its
  * held-out readings said beside the asset in place's, on each matchup alone where there are more
  * than one. A fit is one model of every body it read, so a body needs bouts against its mirror and
- * one other, never against every body. A fit is written (`--write`) only to where the game reads
+ * one other, never against every body. `--alone` fits on this matchup's newest play alone, and on
+ * its bank's forks only where the bank was made on that play's game: what its entrants do as they
+ * are now, where older plays held other skills. A fit is written (`--write`) only to where the game reads
  * it, and the commit and the inventory say what it moved.
  *
  * It refuses to start without an entrant, and has no way to run on everything (rule 4).
@@ -31,10 +33,10 @@ import { basename } from "node:path";
 import { folderOf, keyOf, keysIn, matchupsIn, playRecord } from "./record.mjs";
 import { workerJobs } from "../worker-jobs.mjs";
 
-const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-tuned/man/empty,empty";
+const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--alone] [--write]\n  an entrant is mind/body/left,right, as option-tuned/man/empty,empty";
 
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  protocol: { type: "string", default: "measuring" }, again: { type: "boolean", default: false }, explore: { type: "string" }, workers: { type: "string" }, fits: { type: "string" }, write: { type: "boolean", default: false },
+  protocol: { type: "string", default: "measuring" }, again: { type: "boolean", default: false }, explore: { type: "string" }, workers: { type: "string" }, fits: { type: "string" }, alone: { type: "boolean", default: false }, write: { type: "boolean", default: false },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const explore = flags.explore === undefined ? 0 : Number(flags.explore);
@@ -69,9 +71,9 @@ console.log(`${matchup} on ${flags.protocol}: ${jobs.length} bouts, ${jobs.filte
 if (toPlay.length > 0) await playRecord(toPlay, { folder, lanes: flags.workers ? Number(flags.workers) : defaultLanes() });
 
 // Fit: each fit in a worker (`fit-worker.mjs`), as many at once as the machine spares, each one's lines printed in the fits' order.
-// The matchup played first, then every other the record keeps of the same Minds.
-const played = { ids: [a.id, b.id], name: basename(folder), said: matchup };
-const matchups = [played, ...(await matchupsIn(new Set([a.id, b.id].map((id) => id.split("/")[0])))).filter((one) => one.name !== played.name)];
+// The matchup played first, then every other the record keeps of the same Minds; with --alone, its newest play and nothing else.
+const played = { ids: [a.id, b.id], name: basename(folder), ...flags.alone ? { said: `${matchup}'s newest play`, newest: true } : { said: matchup } };
+const matchups = flags.alone ? [played] : [played, ...(await matchupsIn(new Set([a.id, b.id].map((id) => id.split("/")[0])))).filter((one) => one.name !== played.name)];
 const record = await statesOf(matchups, []);
 console.log(`the record: ${record.roots} states of ${record.bouts.size} bouts of ${matchups.map((one) => one.said).join(" and ")}, ${record.held} of them held out, the bodies ${[...record.bodies.keys()].join(" and ")}`);
 if (record.held === 0 || record.held === record.bouts.size) { console.log("nothing fitted: a fit needs bouts both fitted and held out"); process.exit(0); }

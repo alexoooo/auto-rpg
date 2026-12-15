@@ -187,11 +187,13 @@ const only = (record, name) => ({ ...record, matchups: record.matchups.filter((o
  * (`walksOf`), each try on the ground (`triesOf`), each root as the prior reads one (`priorRootsOf`),
  * and so on for each fit, each read only where `asked` names its fit, and each marked with its
  * matchup; whether its bout is held out (`HELD`), and its weight (`weightsOf`); with the bodies,
- * the bouts, the Minds that played and how many roots the rows hold.
+ * the bouts, the Minds that played and how many roots the rows hold. A matchup marked `newest` gives
+ * the rows of its newest play alone (`playOf`).
  */
-export async function statesOf(matchups, asked) {
-  const rows = [];
+export async function statesOf(named, asked) {
+  const rows = [], matchups = await Promise.all(named.map(newestOf));
   for (const matchup of matchups) for await (const row of rowsIn(join(RECORD, matchup.name))) {
+    if (matchup.newest && playOf(row) !== matchup.play) continue;
     const states = asked.includes("value") ? row.roots.map((root) => ({ x: featuresOf(readingOf(root)), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) })) : [];
     const falls = asked.includes("falls");
     rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length, states,
@@ -221,15 +223,30 @@ export async function statesOf(matchups, asked) {
 }
 
 /**
+ * `matchup` as the fits read it: where it is marked `newest`, with the game its newest play was played
+ * on (`playOf`; null where a build input differed), so only that play's rows are read and only a
+ * bank made on that game is forked from.
+ */
+async function newestOf(matchup) {
+  if (!matchup.newest) return matchup;
+  let last = null;
+  for await (const row of rowsIn(join(RECORD, matchup.name))) if (!last || row.date > last.date) last = { date: row.date, play: playOf(row) };
+  const [game] = last ? JSON.parse(last.play) : [null];
+  return { ...matchup, play: last?.play ?? null, game: game?.endsWith(" changed") ? null : game };
+}
+
+/**
  * **What `read` finds in the newest bank's forks of each of `matchups`** (`forkedTriesOf`, `forkedWalksOf`), of
  * the bank's own Options on every game it was forked on (`runsOf`, `fork-bank.mjs`'s settings),
  * under its nudges and under none (a bout's first decision as it stood, `--before`), each held out
- * as its bout is (`HELD`) and marked with its matchup; none of a matchup with no bank or no forks.
+ * as its bout is (`HELD`) and marked with its matchup; none of a matchup with no bank or no forks. Of
+ * one read at its newest play alone (`newest`), only the bank made on that play's game, forked on it.
  */
 function forkedOf(matchups, read) {
-  const found = matchups.flatMap((matchup) => {
+  const found = matchups.filter((matchup) => !matchup.newest || matchup.game).flatMap((matchup) => {
     let byNudge;
-    try { byNudge = [.5, 0].map((nudge) => runsOf(matchup.ids, { game: "every" }, { cap: 6, until: 3, nudge })); } catch { return []; }
+    const of = matchup.newest ? { bank: matchup.game, game: matchup.game } : { game: "every" };
+    try { byNudge = [.5, 0].map((nudge) => runsOf(matchup.ids, of, { cap: 6, until: 3, nudge })); } catch { return []; }
     const rows = byNudge.flatMap((states) => [...states.values()].flatMap((line) => read(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1, matchup: matchup.name }))));
     return [{ rows, bank: byNudge[0].bank, game: byNudge[0].game }];
   });

@@ -79,10 +79,15 @@
  * Compare the named variation's readiness on the same swings. GET /opportunities reports the running job.
  *
  * **The Mind's prices measured again** (`POST /measures { by, entrants, fits, write, again,
- * hours }`, `research/minds/measure.mjs`): one matchup's bouts played into the fight record
+ * alone, hours }`, `research/minds/measure.mjs`): one matchup's bouts played into the fight record
  * (`entrants`, one for its mirror, each the tournament's `mind/body/left,right` with any
  * `+skill/variation`), then the fits named (`FITS`; all of them unless named) on every matchup
- * the record keeps of their Minds, written where the game reads them only with `write`. It is
+ * the record keeps of their Minds (with `alone`, on this matchup's newest play and a bank's forks
+ * only where it was made on that play's game), written where the game reads them only with `write`.
+ * With `forks` (true, or how many states), the matchup is banked first (`bank.mjs`: its bouts played
+ * into the record, every tenth decision saved) and forked (`fork-bank.mjs`: each save's own pick held
+ * to its end under four nudges, that many states of them where a number; the bouts' first decisions
+ * forked whole), the forks the walks, ground and brings fits read held to their end. It is
  * the hub's one job at a time like any other, ended past `hours` (`BUDGET_HOURS` unless given)
  * and picked up where it stopped when asked again; it answers at once with its log, under
  * `.tmp/measures/`. `GET /measures`, the one running now, or none. What a Mind reads of a body
@@ -533,7 +538,7 @@ const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: run, now });
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
 const measureArgs = (asked) => ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []),
-  ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
+  ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : []), ...(asked.alone ? ["--alone"] : [])];
 /** Whether `by` names whoever asks: a name, and not the hub's. */
 const named = (by) => typeof by === "string" && by !== "" && by !== "hub";
 /** What a call that does not say who asks is answered. */
@@ -642,13 +647,20 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/measures") {
-      const body = await bodyOf(request), { entrants, fits, hours = BUDGET_HOURS } = body;
+      const body = await bodyOf(request), { entrants, fits, forks, hours = BUDGET_HOURS } = body;
       if (!named(body.by)) return send(response, 400, WHO);
-      if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one))
-        || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS))
-        return send(response, 400, { error: `{ by, entrants, fits, write, again, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true };
-      const queued = logged.start("measures", asked, hours, (log) => log.play(measureArgs(asked), ROOT));
+      if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
+        || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS)
+        || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0))
+        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, hours up to ${BUDGET_HOURS}` });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}) };
+      // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole.
+      const banked = [["research/minds/bank.mjs", ...entrants, "--every", "10"], ["research/minds/fork-bank.mjs", ...entrants, "--pick", ...(forks === true ? [] : ["--states", String(forks)])],
+        ["research/minds/fork-bank.mjs", ...entrants, "--before", "0", "--nudge", "0", "--nudges", "1"]];
+      const queued = logged.start("measures", asked, hours, async (log) => {
+        for (const args of forks ? banked : []) if (await log.play(args, ROOT) !== 0) return;
+        await log.play(measureArgs(asked), ROOT);
+      });
       return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
