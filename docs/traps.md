@@ -99,7 +99,9 @@ its kind or running those tools.
   `git worktree prune`; before an `npm ci` in a worktree (an old commit's lockfile), remove the
   junction itself (`cmd /c rmdir <tree>\node_modules`). `npm ci` in the main checkout restores it.
   Git Bash's `ls` shows the junction as a plain folder; PowerShell's
-  `(Get-Item -Force <tree>\node_modules).LinkType` says `Junction`.
+  `(Get-Item -Force <tree>\node_modules).LinkType` says `Junction`. From Git Bash, `cmd /c rmdir`
+  takes backslashes: a path with forward slashes is read as a switch ("Invalid switch") and the
+  junction stays, so see it gone before the tree is removed.
 - **A worktree at a commit that does not ignore `.cache/` lists a `.cache/bank` junction's every
   save as untracked**, and that commit's `evaluate` fails on `git status`'s output (over a MiB).
   Remove the junction itself (`cmd /c rmdir`) before moving the tree to such a commit.
