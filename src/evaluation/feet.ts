@@ -571,6 +571,8 @@ export class FeetReader {
 
   /** Each of balance's own steps read so far (`FeetRead.lifts`), its row added as it ends: what a reader watches as the bout plays. */
   get liftsSoFar(): readonly Lift[] { return this.lifts; }
+  /** Each walk asked alone that has ended so far (`walks`): a moment kept before one (`hub/moments.mjs`) is read as it ends. */
+  get walksSoFar(): readonly Walk[] { return this.walks; }
 
   read(): FeetRead {
     this.fell();

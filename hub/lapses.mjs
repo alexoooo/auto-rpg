@@ -261,6 +261,10 @@ export function watchLapses(duel) {
     lifts: (k) => sides[k].feet.liftsSoFar,
     /** Each time side `k` has gone down so far, as `read` gives it. */
     falls: (k) => sides[k].falls,
+    /** Each walk asked of side `k` alone that has ended so far (`FeetReader.walksSoFar`). */
+    walks: (k) => sides[k].feet.walksSoFar,
+    /** Each of side `k`'s blows that has ended so far, as `read` gives it (`ends`): its first, when it began; its second, its action. */
+    ends: (k) => sides[k].ends,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
       return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), touches, closing, ...feet.read() }));

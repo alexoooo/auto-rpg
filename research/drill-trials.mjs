@@ -32,6 +32,7 @@ import { SHAPES, shapeReader } from "../src/evaluation/shape.ts";
 import { feetBrief, FeetReader, standingOf } from "../src/evaluation/feet.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
+import { keysOf, traceCell, valueAt } from "./trace-paths.mjs";
 import { caseName } from "../src/evaluation/results.ts";
 import { casesOn, FALL_PRICE, JUDGES } from "../src/evaluation/table/judge.ts";
 
@@ -156,28 +157,6 @@ const travelling = (built, shape) => {
   const orders = built.state.script.orders, motion = orders?.move ? motionOf(orders) : null;
   return orders?.move && (motion === null || motion === shape) ? `${orders.move.kind} ${orders.pace ?? ""} ${orders.gait ?? ""}` : null;
 };
-
-/**
- * The value at dotted `path` in `root`: a Map's by its key, an array's by its index. A key may hold a dot (a joint's angle, `knee.left flexion`): at each
- * level the longest run of the path's parts that is one key there is taken.
- */
-const valueAt = (root, path) => {
-  const parts = path.split("."), has = (x, key) => x instanceof Map ? x.has(key) : typeof x === "object" && key in x;
-  let x = root;
-  for (let at = 0; at < parts.length && x !== null && x !== undefined;) {
-    let end = parts.length;
-    while (end > at + 1 && !has(x, parts.slice(at, end).join("."))) end--;
-    const key = parts.slice(at, end).join(".");
-    x = x instanceof Map ? x.get(key) : x[key];
-    at = end;
-  }
-  return x;
-};
-/** A traced value as a row holds it: a number to four places, a flag or a word as it is, anything else its JSON's start. */
-const traceCell = (x) => typeof x === "number" ? +x.toFixed(4) : x === undefined || x === null || typeof x === "boolean" || typeof x === "string" ? x ?? null : JSON.stringify(x).slice(0, 200);
-/** The names in `x` to `depth`, each leaf its type: where a traced path is found. */
-const keysOf = (x, depth) => depth === 0 || x === null || typeof x !== "object" ? typeof x
-  : Object.fromEntries((x instanceof Map ? [...x.entries()] : Object.entries(x)).slice(0, 60).map(([key, one]) => [key, keysOf(one, depth - 1)]));
 
 /**
  * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
