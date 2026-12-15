@@ -624,7 +624,7 @@ of 32 (`776e9c06e`).
 
 ### The low swing at an exposed surface
 
-The Warrior can equip `low-kick/swing`. Its foot folds back, sweeps forward
+The Warrior has `low-kick/swing` by default. His foot folds back, sweeps forward
 and returns under the hip. The [shared sweep](../src/skills/perception/sweep.ts)
 reads the first crossing in each moving surface's frame. The swing asks
 for contact into the surface, still possible a transfer early and late.

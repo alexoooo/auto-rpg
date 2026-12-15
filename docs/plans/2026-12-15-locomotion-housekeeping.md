@@ -24,13 +24,13 @@ are his own. Each step is done through the hub where it plays the game.
 
 ## Steps
 
-1. **The Warrior as he now is, measured.** He holds `balance/push` and `walk/upright`
-   (`19c64b2df`). and no kick (`15317a75b`, the owner: "it never worked i don't want
-   fighters to use it"): `kick/front` stays in the game and pickable, no character holds it.
-   Empty-handed in front of a rat or a reptile he is offered a hold and a guard and no walk,
-   his punch reaching no body that low, in the Crypt and the arena's reptile fight, until a
-   strike that does is his. The table's kick cell, built only for a skill a character holds,
-   is no longer read. Read (2026-12-15, three plays of
+1. **The Warrior measured for the run.** He held `balance/push` and `walk/upright`
+   (`19c64b2df`) and no kick (`15317a75b`, the owner: "it never worked i don't want
+   fighters to use it"). The ordinary `kick/front` stays pickable and no character holds it.
+   Empty-handed in front of a rat or a reptile he was offered a hold and a guard and no walk,
+   his punch reaching no body that low. The table's kick cell went unread. Today's Warrior
+   also holds [the low swing](../approaches.md#the-low-swing-at-an-exposed-surface).
+   Read (2026-12-15, three plays of
    1,200, their starting gaps moved 10 µm either way, against the Warrior as he was with the
    kick out of both): the score 0.614, 0.595, 0.590, mean 0.600 ± 0.013; his falls a bout
    0.192 ± 0.005 for the old Warrior's 0.124 ± 0.019, with nothing touching 0.078 ± 0.006; own
@@ -55,7 +55,7 @@ are his own. Each step is done through the hub where it plays the game.
    other second; it reads the long double support as the hand count did, to the digit.
 5. **The trial trees go**: done. `.tmp/walk/` holds the push-off's probes; `catchtr` and `bearhold`
    are removed once [the approaches](../approaches.md#where-the-feet-go) hold their readings.
-6. **The presets replayed once**, on the owner's word, when the low kick has landed as well:
+6. **The presets replayed once**, on the owner's word, with the low kick now landed:
    every man task's panel names fighters played on skill names since changed, so its fights are
    not read. Then the hub counts on a frontier or a panel only fighters today's game builds, and
    a balance or a walk is judged on its fights both ways.
@@ -69,5 +69,5 @@ read, its panel naming fighters since renamed. The landing stands on the owner's
 its bouts, and nothing is taken back; the task is judged again after step 6's replay.
 
 Not in this plan: the run, which is [its own](2026-12-11-run.md); the kick, which the owner has
-set aside; the low kick, which another task works; his falls with nothing touching, whose
+set aside; the low kick, landed separately; his falls with nothing touching, whose
 readings are in the approaches and which nobody has asked to be worked.
