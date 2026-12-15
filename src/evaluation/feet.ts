@@ -22,9 +22,8 @@
  *   and the landings until its centre goes the way asked within `NEAR` of the pace asked, and the
  *   seconds it stood on both feet before a foot first left the ground; null
  *   seconds where the play ended first. A start whose walk is withdrawn first is none: in a bout the
- *   Mind changes its pick many times a minute; and each start read on while its walk is asked at the
- *   pace it began at (`Rise`): the seconds to each of `RISE_SPEEDS` and the ground covered by each of
- *   `RISE_COVERED`;
+ *   Mind changes its pick many times a minute; and each start read on while a walk is asked (`Rise`):
+ *   the seconds to each of `RISE_SPEEDS` and the ground covered by each of `RISE_COVERED`;
  * - **each stop**: from a walk asked to stop (no walk, or a halt) of a body going faster than
  *   `MOVING`, the seconds, the landings and the distance its centre went until it stood (slower
  *   than `STILL` for `HELD` seconds), and the most its pelvis turned off the heading asked in that
@@ -190,10 +189,11 @@ export type Lift = readonly [
  */
 export type Start = readonly [time: number, asked: number, seconds: number | null, steps: number, lifted: number | null];
 /**
- * A start read on while its walk is asked at the pace it began at (within `NEAR`): when, that pace, m/s,
- * the seconds until its centre went the way asked within `NEAR` of each of `RISE_SPEEDS` (null, never;
- * one past the pace asked is never), and how far it went that way by each of `RISE_COVERED`, m (null,
- * the walk was withdrawn, changed or it went down first): how soon a body gets going, and how far.
+ * A start read on while a walk is asked: when, the most pace asked, m/s, the seconds until its centre
+ * went the way asked within `NEAR` of each of `RISE_SPEEDS` (null, never), and how far it went that
+ * way by each of `RISE_COVERED`, m (null, the walk was withdrawn or it went down first): how soon a
+ * body gets going, and how far. Its pace asked may change on the way, as a walk handed to a run is
+ * asked first at the walk's most and then at the run's.
  */
 export type Rise = readonly [time: number, asked: number, reach: readonly (number | null)[], covered: readonly (number | null)[]];
 /**
@@ -393,7 +393,7 @@ interface Starting {
 
 interface Rising {
   readonly from: number;
-  readonly pace: number;
+  pace: number;
   went: number;
   readonly reach: (number | null)[];
   readonly covered: (number | null)[];
@@ -1007,14 +1007,15 @@ export class FeetReader {
     if (stopping.still !== null && now - stopping.still >= HELD) this.stopped(stopping.still, centre);
   }
 
-  /** The start read on (`rising`): each speed it reaches, or ended where its walk is withdrawn or asked at another pace. */
+  /** The start read on (`rising`): each speed it reaches, or ended where its walk is withdrawn. */
   private rose(now: number, asked: readonly [number, number] | null, velocity: { readonly x: number; readonly z: number }): void {
     const rising = this.rising;
     if (!rising) return;
-    if (!asked || Math.abs(hypot(asked[0], asked[1]) - rising.pace) > NEAR) return this.risen();
-    const along = (velocity.x * asked[0] + velocity.z * asked[1]) / rising.pace;
+    if (!asked) return this.risen();
+    const pace = hypot(asked[0], asked[1]), along = (velocity.x * asked[0] + velocity.z * asked[1]) / pace;
+    rising.pace = Math.max(rising.pace, pace);
     RISE_SPEEDS.forEach((speed, k) => {
-      if (rising.reach[k] === null && speed <= rising.pace + NEAR && along >= speed - NEAR) rising.reach[k] = round(now - rising.from);
+      if (rising.reach[k] === null && along >= speed - NEAR) rising.reach[k] = round(now - rising.from);
     });
   }
 
