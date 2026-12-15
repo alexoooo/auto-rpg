@@ -72,6 +72,29 @@ export const FIGHT_STANDS: readonly number[] = [
   0.1, 0.1, 0.1, 0.11, 0.11, 0.11, 0.12, 0.13, 0.14, 0.15, 0.15, 0.15, 0.18, 0.19, 0.2, 0.2,
   0.22, 0.24, 0.25, 0.3, 0.31, 0.35, 0.4, 0.44, 0.5, 0.55, 0.64, 0.8, 1.1, 1.26, 1.49, 3.5,
 ];
+/**
+ * **The gaits a fight's walks are asked with**: under each span's seconds, each gait's share of the
+ * Warrior's walks asked that long, as his Mind named it, in his bouts against himself (balance/feet,
+ * walk/quick-start, run/run): his run, his quick start and his staggered walk; and `square`, a walk
+ * a strike asks, which names no gait and Move walks on its `otherwise`. A walk's gait is that of
+ * the steps it took, or of the nearest within half a second where it took none. A body that holds
+ * no gait so named walks it, as Move walks any, on its `otherwise`.
+ */
+export const FIGHT_GAITS: readonly (readonly [under: number, shares: readonly (readonly [GaitName, number])[]])[] = [
+  [0.25, [["square", 0.482], ["run", 0.202], ["quick-start", 0.162], ["staggered", 0.154]]],
+  [0.5, [["square", 0.696], ["run", 0.114], ["staggered", 0.099], ["quick-start", 0.091]]],
+  [1, [["run", 0.364], ["square", 0.363], ["quick-start", 0.139], ["staggered", 0.134]]],
+  [Infinity, [["run", 0.485], ["quick-start", 0.215], ["staggered", 0.17], ["square", 0.13]]],
+];
+
+/** The gait a fight's walk of `seconds` is asked with, drawn at `FIGHT_GAITS`'s shares by `u` in [0, 1). */
+function fightGait(seconds: number, u: number): GaitName {
+  const shares = FIGHT_GAITS.find(([under]) => seconds < under)![1];
+  let below = 0;
+  for (const [gait, share] of shares) if (u < (below += share)) return gait;
+  return shares[shares.length - 1]![0];
+}
+
 export type TravelCondition = { readonly model: "man"; readonly mode: TravelMode;
   readonly way: number; readonly sense: 1 | -1; readonly pace: number; readonly heading: number;
   readonly loadout: Loadout; readonly seed: number; readonly gusts: boolean;
@@ -84,7 +107,8 @@ const travelWay = (angle: number) => ({ x: sin(angle), z: cos(angle) });
 
 /**
  * A fight's walks asked from `begin` to `stop` (`FIGHT_WALKS`), faced to `c`'s heading: a stand,
- * then a walk, each drawn on its seed, a walk aside to either side; its gait as `c` names it.
+ * then a walk, each drawn on its seed, a walk aside to either side; its gait as `c` names it, or
+ * where it names none, drawn as the Warrior's Mind asks a walk so long (`FIGHT_GAITS`).
  */
 function fightCues(c: TravelCondition, begin: number, stop: number): LoneCue[] {
   const draw = randomStream(seedOf(c.seed, "fight walks")).next;
@@ -95,7 +119,8 @@ function fightCues(c: TravelCondition, begin: number, stop: number): LoneCue[] {
     const [seconds, pace, way] = pick(FIGHT_WALKS);
     const side = draw() < 0.5 ? 1 : -1;
     const direction = travelWay(c.heading + side * way * Math.PI / 180);
-    cues.push({ at, orders: { move: { kind: "direct", direction }, pace, gait: c.gait ?? "run", face } });
+    const gait = c.gait ?? fightGait(seconds, draw());
+    cues.push({ at, orders: { move: { kind: "direct", direction }, pace, gait, face } });
     at = Math.min(stop, at + seconds);
     cues.push({ at, orders: { move: null, face } });
   }
