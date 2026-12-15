@@ -6,7 +6,7 @@
       "setLimit": 2,
       "recenterLimit": 2,
       "transferSeconds": 0.18,
-      "transferSlow": 0.42,
+      "transferSlow": 0.32,
       "capture": 0.5,
       "lean": 0,
       "ahead": 0.02,

@@ -448,7 +448,8 @@ export function frontKickExecutor(
       const inward = Math.abs(across) > ownWidth / 2 ? across - Math.sign(across) * ownWidth / 2 : 0;
       const approach = swings && resolve(view, request.target, request.action, request.effector);
       const projection = approach && swings?.[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
-      const intercept = projection?.kind === "ready" ? projection.window?.at ?? null : null;
+      const window = projection?.kind === "ready" || projection?.kind === "position" ? projection.window : null;
+      const intercept = window?.strike?.closing ? window.at : null;
       state.live = {
         request: { ...request },
         foot,
@@ -505,8 +506,11 @@ export function frontKickExecutor(
       // that foot stands now: the foot set down again then catches the body. Over the sole it does not run at all.
       const kicking = feet.find((one) => one.side === foot)!;
       const air = path.chamberSeconds + path.extendSeconds + tuning.follow + path.retractSeconds;
-      const caught = hypot(px - inside[0], pz - inside[1]) * exp(rate * air)
-        <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
+      // A free swing does not set the foot back where it started. It cannot
+      // count on that spot to catch a transfer still falling off the support.
+      const caught = swings ? px === inside[0] && pz === inside[1]
+        : hypot(px - inside[0], pz - inside[1]) * exp(rate * air)
+          <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "gather": {

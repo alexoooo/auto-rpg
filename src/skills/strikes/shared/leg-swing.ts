@@ -37,7 +37,9 @@ export function legSwing({ spec, side, path, reach }: {
   const knee = `knee.${side} flexion`;
   const chamber = { [hip]: path.chamberLift, [knee]: path.chamberKnee };
   const extend = { [hip]: asin(Math.min(1, path.alongFar + path.through / reach)), [knee]: 0 };
-  const retract = { [hip]: path.retractLift, [knee]: path.chamberKnee };
+  // Bring the sole back under the hip for set-down. Opposite inclinations of
+  // thigh and shank leave a soft knee instead of folding the heel up behind us.
+  const retract = { [hip]: path.retractLift, [knee]: 2 * path.retractLift };
   const sampled: [number, number, number] = [0, 0, 0];
   const point = new Vector3();
   // Shift onto the support, drive and fold, then return the weight to both feet.
@@ -80,7 +82,16 @@ export function legSwing({ spec, side, path, reach }: {
         across: [-path.across * reach, path.across * reach] as const,
         facing: path.facing, speed: path.admitSpeed,
       };
-      return meets ? { kind: "ready", window } : { kind: "position", window, reason: "swing clears target" };
+      if (!meets) return { kind: "position", window, reason: "swing clears target" };
+      // Weight may already be over the support or may need a second transfer interval.
+      // A crossing confined to one precise start time is too fleeting to commit to.
+      for (const offset of [-path.transferSeconds, path.transferSeconds]) {
+        const at = firstCrossing(foe, samples.map(({ time, points }) => ({ time: time + offset, points })));
+        if (!at || at.closing <= 0 || !regionSegments(foe.spec, target.region).includes(at.segment)) {
+          return { kind: "position", window, reason: "contact uncertain during transfer" };
+        }
+      }
+      return { kind: "ready", window };
     },
   };
 }
