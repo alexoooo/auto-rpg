@@ -1,7 +1,8 @@
 /**
  * A fixed sample of a matchup's decisions, before checking reach. Replay the same motion
  * whether predicted to connect or not. A comparison variation supplies its own readiness
- * on the same save, never its motion. A whole bout belongs to one split.
+ * on the same save, never its motion. Replay the Mind's own first picks separately,
+ * allowing it to change course. A whole bout belongs to one split.
  */
 import { register } from "node:module";
 import { isMainThread, parentPort } from "node:worker_threads";
@@ -62,14 +63,14 @@ function summary(rows, prediction) {
 /** What taking an offer brought above the fighter's usual action over the same interval.
  * Starts of one bout can overlap. Estimate the error from independent bouts, keeping
  * the mean weighted by starts, including bouts in which the skill made no offer. */
-function trade(rows, admit) {
+function trade(rows, admit, outcome = "with") {
   let offers = 0, dealt = 0, taken = 0, ordinaryDealt = 0, ordinaryTaken = 0;
   const bouts = new Map();
   for (const row of rows) {
     const group = bouts.get(row.bout) ?? { n: 0, net: 0 };
     bouts.set(row.bout, group);
     if (!admit(row)) continue;
-    const { with: swing, without: ordinary } = row.baseline;
+    const { [outcome]: swing, without: ordinary } = row.baseline;
     offers++;
     dealt += swing.dealt;
     taken += swing.taken;
@@ -114,7 +115,9 @@ async function sample({ entrants, bank, variation, compare, limb, count, split }
   }
   console.log(JSON.stringify({ starts: results.length, executed: played.length, strike: summary(played, "ready"),
     trade: trade(played, row => row.ready),
+    picked: trade(played, row => row.picked, "free"),
     ...(compare ? { newlyOffered: trade(played, row => row.ready && !row.compared),
+      newlyPicked: trade(played, row => row.picked && !row.compared, "free"),
       bothOffered: trade(played, row => row.ready && row.compared) } : {}),
     ...(compare ? { comparison: summary(played, "compared") } : {}), byStage }));
   if (!played.length) throw new Error("none of the requested strikes ran");
@@ -253,6 +256,9 @@ async function worker() {
       const impacts = row.impacts.filter(hit => hit.sides.some(s => s.side === side && s.part === limb));
       // Play the unchanged fighter for exactly as long, from the same state. Observe its first action.
       let baseline = null;
+      // The selection records its first choice before the diagnostic forces one.
+      // Count only a true offer, matching both Option and target at that decision.
+      const picked = original === "ready" && row.chose?.taken === true && row.chose.key === row.chose.own;
       if (began !== null) {
         let first = null;
         globalThis.__attempt = {
@@ -269,9 +275,14 @@ async function worker() {
           return sum;
         }, { dealt: 0, taken: 0 });
         baseline = { first, without: life(base), with: life(row) };
+        if (picked) {
+          const free = await rollout({ recipe, save, fresh: true, from, steps: row.steps - from, blows: true });
+          if (free.at !== state.at) throw new Error(`free choice moved from ${file}`);
+          baseline.free = life(free);
+        }
       }
       const firstImpact = began === null ? null : row.impacts.find(hit => hit.time >= began && (ended === null || hit.time <= ended));
-      return { file, bout: state.key, side, limb, original, ready: original === "ready", foeDown, began, ended, ending, fell,
+      return { file, bout: state.key, side, limb, original, ready: original === "ready", picked, foeDown, began, ended, ending, fell,
         fall, ground, firstImpact,
         start, reason, stages, path, contacts, damage, impacts, baseline, forecast, paired, decisionMs };
     }
