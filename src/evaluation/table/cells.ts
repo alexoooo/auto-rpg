@@ -222,6 +222,15 @@ export const createTableCells = perContext((context: GameContext) => {
         + "of the pace, still within 3 s of the stop); calm and gusts, seeds 1 to 16, each its own heading",
     },
     {
+      name: "dash",
+      has: (body) => body === "man",
+      readings: () => [{ drill: "travel", protocol: "dash", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      value: `${MOVE}: Warrior, the Travel drill's dashes: from a stand, faced to his heading, the run asked straight ahead `
+        + "at 4 m/s, held 14 s, then a stop, held to the eased bar (nine tenths of the pace, still within 3 s of the stop); "
+        + "read for the seconds to 2, 3, 3.6 and 4 m/s, the ground covered by 1, 2 and 3 s and the seconds to still; calm "
+        + "and gusts, seeds 1 to 16, each its own heading",
+    },
+    {
       name: "paces",
       has: (body) => body === "man",
       readings: () => [{ drill: "travel", protocol: "paces", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
