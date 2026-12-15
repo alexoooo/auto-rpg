@@ -168,6 +168,9 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     })),
     // Where in its window its blow under way was asked (`placeInWindow`), null with none.
     place: null as [number, number] | null,
+    // Price a forecast stroke at launch. Its transfer changes the velocity
+    // and a strike under way no longer has an entry window to guess from.
+    launch: undefined as Expected | undefined,
     // Whether its blow leaves the legs to a walk (`onTheWay`), null until it is first read.
     leaves: null as boolean | null };
   const { measured, act } = measure;
@@ -355,7 +358,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     const met = under && running.contacts.lastTarget !== null;
     const preparing = running?.phase === "prepare";
     const reading = readingAt(at);
-    const read = expected(at, reading, running ? state.place : place, preparing ? progress : undefined);
+    const read = under && state.launch ? state.launch
+      : expected(at, reading, running ? state.place : place, preparing ? progress : undefined);
     const e = read ?? guesses.strike(at, guessed, progress) ?? null;
     if (!e) return null;
     const duration = Math.max(0, e.seconds + e.recovers - progress);
@@ -491,6 +495,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       state.target = null;
       state.began = null;
       state.place = null;
+      state.launch = undefined;
     },
     reads(now) {
       const reading = readingOf(now);
@@ -549,6 +554,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       return still;
     }
     state.place = placeOf(now);
+    state.launch = chosen.readiness.kind === "ready" && chosen.readiness.window?.strike
+      ? expected(now, readingAt(now), state.place) ?? guesses.strike(now, guessed, 0) : undefined;
     state.id = now.sight.actions.instance();
     return { ...still, actions: [{ id: state.id, action: action.name, effector: chosen.limb, target: structuredClone(state.target) }] };
   }
