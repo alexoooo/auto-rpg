@@ -25,6 +25,7 @@ import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { loadoutKey } from "../src/core/bodies/items/carried.ts";
+import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
@@ -104,7 +105,9 @@ function protocolOf(reading, held) {
 export function drillTrials(cell, held, variation = null) {
   return cell.readings.flatMap((reading) => {
     const evaluation = EVALUATIONS[reading.drill], protocol = protocolOf(reading, held), cases = evaluation.protocols[protocol];
-    const [subject] = evaluation.subjects([variation === null ? reading.subject : `${reading.subject}+${variation}`]);
+    const [base, ...heldSkills] = reading.subject.split("+");
+    const named = variation === null ? reading.subject : [base, ...withVariations(heldSkills, [variation])].join("+");
+    const [subject] = evaluation.subjects([named]);
     const scheduled = casesOf(evaluation, protocol, [subject], { engine: cases.engine ?? DEFAULT_ENGINE });
     if (isRefused(scheduled)) throw new Error(`${reading.drill}/${protocol}: ${scheduled.refused}`);
     // The skill drilled: the subject's, else the variation's (balance on the walk cell, whose Mind names no skill), else the cell's.

@@ -371,7 +371,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     return terms;
   };
   /** What its guess reads of it (`GuessedStrike`). */
-  const guessed: GuessedStrike = { action, throws, target: targetOf };
+  const guessed: GuessedStrike = { action, throws, target: targetOf, forecast: at => windowAny(at)?.strike };
   /**
    * Whether its blow leaves the legs to a walk: what it needs with its first limb names no legs
    * (`SkillsActions.needs`), read once, its skill's for good.

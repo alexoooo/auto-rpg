@@ -88,7 +88,8 @@ export const INSTALL = Object.freeze([
       "--models", t.body, "--write", "--trials", t.file] },
   { run: "bank", after: ["fingerprint", "inventory"], prices: true, own: true, does: "Bouts of the Warrior holding the skill against itself, their states saved to fork from.", args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
   { run: "fork", after: ["bank"], prices: true, own: true, does: "Each banked state where the skill is on offer played on with it taken: what it brings.", args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
-  { run: "fit", after: ["fork"], prices: true, own: true, does: "The skill's predictor fitted from its forks: the price the Mind gives it.", args: () => ["research/skills/predictors.mjs", "--write"],
+  { run: "fit", after: ["fork"], prices: true, own: true, does: "The skill's predictor fitted from its forks: the price the Mind gives it.",
+    args: (t) => ["research/skills/predictors.mjs", "--write", "--entrant", t.entrant],
     refuses: (t, exported) => exported("research/skills/predictors.mjs", "PREDICTOR_BANKS").some((bank) => bank.includes(t.entrant)) ? null
       : `${t.entrant} is not in PREDICTOR_BANKS (research/skills/predictors.mjs): add it as a change` },
   { run: "read", after: ["fit"], prices: true, own: true, does: "How well the predictor foretells what the forks did.", args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },

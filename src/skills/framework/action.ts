@@ -44,8 +44,16 @@ export const hasResource = (resources: readonly Resource[], wanted: Resource): b
 export type Phase = "prepare" | "commit" | "release";
 export type ContactKind = "target" | "block" | "incidental" | "world";
 
+/** A strike's own estimate for an unmeasured attempt. The motion alone never awards a hit. */
+export interface StrikeForecast {
+  readonly segment: string;
+  readonly seconds: number;
+  readonly closing?: number;
+}
+
 /** The entry geometry an approach controller must satisfy before admission. */
 export interface Window {
+  readonly strike?: StrikeForecast;
   readonly at: Vec3;
   /**
    * The body its target is on, where the executor names it: a walk into the window keeps its feet

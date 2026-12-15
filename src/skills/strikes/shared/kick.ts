@@ -18,6 +18,7 @@ import type { LegsGoal } from "../../framework/skill.ts";
 import { windowMiss } from "../../intent/action-window.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
+import { legSwing } from "./leg-swing.ts";
 
 /**
  * **A kick's stages' settings** (`FRONT_KICK_PATH`). Control data, not anatomy; seconds, metres,
@@ -166,7 +167,7 @@ interface Footing {
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
  * deadline ends it `stalled`; the body down ends it `interrupted`.
  *
- * With `down` it is a kick driven down, the low kick: it strikes only a target no higher than its
+ * The swing carries a fixed stroke through any exposed surface. The downward drive strikes only a target no higher than its
  * kicking hip. A target above the hip is not its to strike (`Readiness`' `beyond`), and is left to
  * a kick that drives level.
  */
@@ -175,7 +176,7 @@ export function frontKickExecutor(
   actions: readonly string[],
   path: FrontKickTuning,
   resolve: TargetResolver,
-  down = false,
+  drive: "front" | "down" | "swing" = "front",
 ): Executor {
   if (!validFrontKickTuning(path)) throw new Error("invalid front kick executor settings");
   const tuning: StageTuning = path;
@@ -194,6 +195,10 @@ export function frontKickExecutor(
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
+  const swings = drive === "swing" ? {
+    left: legSwing({ spec: body.built.spec, side: "left", path, reach: reaches.left }),
+    right: legSwing({ spec: body.built.spec, side: "right", path, reach: reaches.right }),
+  } : null;
   /** How far apart the soles' middles stand side to side as the body was built, m: the body's own balance. */
   const ownWidth = Math.abs(
     segmentOf(body.built.spec, "foot.left")!.points!.sole!.value[0] - segmentOf(body.built.spec, "foot.right")!.points!.sole!.value[0],
@@ -296,13 +301,16 @@ export function frontKickExecutor(
     const leg = legs[foot];
     const hipFlexion = `hip.${foot} flexion`;
     const lumbar = "lumbar flexion";
-    if (next !== "retract") {
+    if (!swings && next !== "retract") {
       // The hip's flexion that points the leg, hip to sole, at the target: in the body frame's sagittal plane, less the leg's own at rest.
       intoFrameToRef(view.root, live.aim, target);
       live.aimHip = Math.min(Math.max(atan2(target.z - leg.hip[2], leg.hip[1] - target.y) - rests[foot], 0), hipsMost[foot]);
     }
     const goals: Record<string, number> = {};
-    if (next === "extend") {
+    if (swings && !(live.intercept && next === "extend")) {
+      const swing = swings[foot][next];
+      for (const f of leg.free) goals[f.name] = swing[f.name] ?? 0;
+    } else if (next === "extend") {
       solveThrough(view, foot, live.aim, path.through);
       for (const f of leg.free) goals[f.name] = leg.angles[f.joint]![f.k]!;
     } else {
@@ -337,6 +345,8 @@ export function frontKickExecutor(
     height: number;
     bearing: Footing;
     posture: Pose;
+    /** Whether aim is a predicted crossing, fixed before the weight shifts. */
+    intercept: boolean;
     aim: Vec3;
     touched: number | null;
     withdrawn: boolean;
@@ -395,6 +405,10 @@ export function frontKickExecutor(
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
+      if (swings) {
+        const bearing = view.legs.ends[nameOf(otherSide(side))]!.middle;
+        return swings[side].readiness({ view, target, around, approach: at, bearing });
+      }
       const sole = view.legs.ends[nameOf(side)]!.middle.y;
       // The leg's reach, or, where at the target's height it reaches less far along the ground
       // (from the hip) than the window's far edge, what puts that edge there: the window's shares
@@ -405,7 +419,7 @@ export function frontKickExecutor(
       const level = reach * reach - rise * rise;
       if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
       // A kick driven down does not strike a target above its kicking hip.
-      if (down && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
+      if (drive === "down" && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
       const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
       const window = {
         at,
@@ -422,7 +436,7 @@ export function frontKickExecutor(
     start(view, request, around) {
       if (state.live) throw new Error("kick executor already owns an instance");
       const foot = sideOf(request.effector);
-      const heading = around.heading;
+      const heading = swings ? view.legs.facing : around.heading;
       // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
       // balance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
       // to go across onto it than from the middle of the body's own balance.
@@ -432,6 +446,10 @@ export function frontKickExecutor(
       const rz = -sin(heading);
       const across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
       const inward = Math.abs(across) > ownWidth / 2 ? across - Math.sign(across) * ownWidth / 2 : 0;
+      const approach = swings && resolve(view, request.target, request.action, request.effector);
+      const projection = approach && swings?.[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
+      const window = projection?.kind === "ready" || projection?.kind === "position" ? projection.window : null;
+      const intercept = window?.strike?.closing ? window.at : null;
       state.live = {
         request: { ...request },
         foot,
@@ -444,7 +462,8 @@ export function frontKickExecutor(
         height: supportHeight(view) - around.lower - tuning.lower,
         bearing: footing(view, otherSide(foot)),
         posture: {},
-        aim: [0, 0, 0],
+        intercept: !!intercept,
+        aim: intercept ?? [0, 0, 0],
         touched: null,
         withdrawn: false,
         ending: { kind: "completed" },
@@ -464,7 +483,7 @@ export function frontKickExecutor(
       if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
       const request = continued.find((one) => one.id === live.request.id);
       if (!request) live.withdrawn = true;
-      const at = resolve(view, (request ?? live.request).target, live.request.action, live.request.effector);
+      const at = live.intercept ? live.aim : resolve(view, (request ?? live.request).target, live.request.action, live.request.effector);
       if (at) live.aim = [at[0], at[1], at[2]];
       if (live.phase === "prepare" && (live.withdrawn || !at)) {
         release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" }, "recenter");
@@ -487,8 +506,11 @@ export function frontKickExecutor(
       // that foot stands now: the foot set down again then catches the body. Over the sole it does not run at all.
       const kicking = feet.find((one) => one.side === foot)!;
       const air = path.chamberSeconds + path.extendSeconds + tuning.follow + path.retractSeconds;
-      const caught = hypot(px - inside[0], pz - inside[1]) * exp(rate * air)
-        <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
+      // A free swing does not set the foot back where it started. It cannot
+      // count on that spot to catch a transfer still falling off the support.
+      const caught = swings ? px === inside[0] && pz === inside[1]
+        : hypot(px - inside[0], pz - inside[1]) * exp(rate * air)
+          <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "gather": {

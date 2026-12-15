@@ -14,6 +14,7 @@ import { isRefused } from "../../core/refusal.ts";
 import type { TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { createRising } from "../rising.ts";
 import { createStrikeCases } from "../strike/cases.ts";
+import type { Mark } from "../strike/read.ts";
 import { createLocomotionCases } from "../locomotion/cases.ts";
 import { createWayUpCases } from "../way-up/cases.ts";
 import { ATTEMPT_CAP } from "../way-up/read.ts";
@@ -153,8 +154,8 @@ export const createTableCells = perContext((context: GameContext) => {
   });
 
   /** Whether the table's mind strikes by `action` on a body holding a loadout (`strikesBy`): where a blow has a cell. */
-  const struck = (action: string) => (body: BodyModel, loadout: Loadout): boolean =>
-    strikesBy(context.catalog.minds[TABLE_MIND]!.config, action, body, loadout);
+  const struck = (skill: string, mark: Mark | null = null) => (model: BodyModel, carried: Loadout): boolean =>
+    strikesBy({ mind: context.catalog.minds[TABLE_MIND]!.config, skill, model, carried, mark });
 
   /**
    * The Strike drill's protocol that throws `rung` from `body`: the rung's own, or its `-bodies`
@@ -175,6 +176,8 @@ export const createTableCells = perContext((context: GameContext) => {
   const blowRungs = (action: string, hit: HitFigure, body: BodyModel, loadout: Loadout): readonly Reading[] =>
     ["still", "walk"].map((rung) => strikeRung(rung, hit, action, body, loadout));
 
+  /** A cell for an optional strike checks and plays the same variation, independently of the default kit. */
+  const swing = "low-kick/swing";
   /** **Every skill the table reads**, in the order it prints them. */
   const TABLE_SKILLS: readonly Skill[] = Object.freeze([
     ...drillWaysUp().map(wayUp),
@@ -246,9 +249,19 @@ export const createTableCells = perContext((context: GameContext) => {
     },
     {
       name: "low-kick",
-      has: struck("low-kick"),
+      has: struck("low-kick", "middle"),
       readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)],
       value: `${BLOW}; the foot's speed into the contact beside it`,
+    },
+    {
+      name: "low-swing",
+      has: (model, carried) => model === "man" && carried.left === "empty" && carried.right === "empty"
+        && strikesBy({ mind: context.catalog.minds[TABLE_MIND]!.config, skill: "low-kick", model, carried, mark: "any", variation: swing }),
+      readings: (body, loadout) => ["low", "low-lying"].map(rung => {
+        const reading = strikeRung(rung, "foot", "low-kick", body, loadout);
+        return { ...reading, subject: `${reading.subject}+${swing}` };
+      }),
+      value: `${BLOW} anywhere on a standing or fallen opponent`,
     },
     {
       name: "kick",

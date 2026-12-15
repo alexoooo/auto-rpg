@@ -444,7 +444,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   Mind naming no Options fights by every registered one (`optionsOf`), so there is no list.
 - **Install its record and its predictor in one change.** The game prices a skill by its
   predictor, fitted from forks of fights (`node research/skills/predictors.mjs --write`, past the
-  gate on its look): the banks of `PREDICTOR_BANKS`, each a matchup's fights
+  gate on its look). The full fit uses all banks of `PREDICTOR_BANKS`. The hub's fit
+  uses `--entrant` to read the task's matchup and keeps predictors it did not fork.
+  Each bank holds a matchup's fights
   (`node research/minds/bank.mjs <entrant> --every 10`), forked where the skill is on offer, every
   Option there held to its exit (`node research/minds/fork-bank.mjs <entrant> --only '^<skill> '`).
   A skill the Warrior does not hold is a matchup of its own, a Warrior holding it
@@ -494,6 +496,21 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 ### Research scores on its drill
 
+- **Which opportunities a strike misses.** Ask the hub for `POST /opportunities` with
+  `by`, `entrants` (one for a mirror or two, striker first), `variation`, `limb` and
+  `count` (decisions to sample). The returned log names the bank. Use that commit as
+  `bank` on subsequent calls to keep the same starts, and `compare` to read another
+  variation's readiness for the same limb on them. `split` is `develop` or `confirm`,
+  disjoint by bout. The diagnostic samples before checking reach. Its worker alone
+  admits a strike the executor puts out of position or beyond reach, keeping physical
+  refusals and resource conflicts. It counts only actions actually begun and reports
+  how many starts that leaves. It lists wounds from the named limb through recovery
+  and counts the life dealt during commitment. Each row keeps the stage times, whether
+  the striker fell and its striking point's world path during commitment.
+  Compare the life missed per start beside how many swings hit, missed, were correctly
+  declined or were declined despite dealing damage. The comparison changes which
+  swings would be offered, holding the motion fixed. The task's ordinary fights still
+  decide what offering the strike brings.
 - **A search, a training run or a screen plays its drill's training twin** on the drills' Mind
   (`option-ranked`) at 120 Hz, the game's rate; as its best rises (at most every ten generations)
   that best is read at 480 Hz in the background, and one losing more trials there is told at once.

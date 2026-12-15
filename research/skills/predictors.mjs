@@ -7,7 +7,10 @@
  * table lacks enters it; a skill no bank forked keeps its predictor as the table holds it, and the
  * table says so (`kept`).
  *
- *   node research/skills/predictors.mjs [--write]
+ *   node research/skills/predictors.mjs [--write] [--entrant <entrant>]
+ *
+ * A hub task forks its own entrant's bank. With --entrant, fit only from that matchup,
+ * preserving predictors it never forked and leaving tables it did not change untouched.
  *
  * Each outcome (`QUANTITIES`, and each end's share) is fitted by least squares on its rows'
  * columns (`columnsOf`), centred, its weights shrunk toward none (`ridge`): a number's column,
@@ -22,6 +25,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const hypot = Math.hypot;
@@ -308,7 +312,12 @@ export function fitRows(table, skill, rows) {
  * each its entrants (one for a mirror): its newest bank's, on the newest game it was forked on
  * (`forkLinesIn`).
  */
-export const PREDICTOR_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"], ["option-tuned/man/empty,empty+straight-punch/head"]]);
+export const PREDICTOR_BANKS = Object.freeze([
+  ["option-tuned/man/empty,empty"],
+  ["option-tuned/man/empty,empty+low-kick/front"],
+  ["option-tuned/man/empty,empty+straight-punch/head"],
+  ["option-tuned/man/empty,empty+low-kick/swing"],
+]);
 
 /** **The skills of `table` the forks of `lines` hold**, each a fork of an act of it (`actsOf`) that ran, in the order first forked. */
 function forkedSkills(lines, table, sideOf) {
@@ -323,8 +332,10 @@ function forkedSkills(lines, table, sideOf) {
  * `PREDICTOR_BANKS` (`forkRowsOf`), pooled; a skill no bank forked kept as the table holds it. Where they came from: each bank, its commit and the game its
  * forks were on; and the skills kept, with where they were fitted from.
  */
-export function fitTables() {
-  const banks = PREDICTOR_BANKS.map((entrants) => {
+export function fitTables(entrant) {
+  const matchups = entrant === undefined ? PREDICTOR_BANKS : PREDICTOR_BANKS.filter((bank) => bank.includes(entrant));
+  if (!matchups.length) throw new Error(`no predictor bank for ${entrant}`);
+  const banks = matchups.map((entrants) => {
     const ids = EVALUATIONS.tournament.subjects(entrants).map((one) => one.id), folder = bankFor([ids[0], ids[1] ?? ids[0]]), lines = forkLinesIn(folder);
     return { matchup: ids.join(" v "), bodies: entrants.map((id) => id.split("/")[1]), bank: basename(folder), game: lines.length ? gameOf(lines.at(-1), basename(folder)) : null, lines };
   });
@@ -342,16 +353,21 @@ export function fitTables() {
       return [fit];
     });
     const kept = fits.filter((fit) => fit.penalties === null).map((fit) => fit.predictor.skill);
-    return { table, to, banks: from, changed, kept: kept.length ? { skills: kept, from: held.from.kept?.from ?? held.from } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
+    // Preserve the provenance of the last fit too when its skills are kept for the first time.
+    const previous = kept.every((skill) => held.from.kept?.skills.includes(skill)) ? held.from.kept?.from : held.from;
+    return { table, to, banks: from, changed, kept: kept.length ? { skills: kept, from: previous } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
   });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const write = process.argv.includes("--write");
+  const { values: { write, entrant } } = parseArgs({ options: { write: { type: "boolean" }, entrant: { type: "string" } } });
   const { requireLooks } = await import("../look-gate.mjs");
   const { commitOf } = await import("../../scripts/build-identity.mjs");
   const date = new Date().toISOString().slice(0, 10);
-  for (const asked of fitTables()) {
+  const tables = fitTables(entrant);
+  if (entrant !== undefined && !tables.some((table) => table.penalties.some(Boolean))) throw new Error(`no fit from ${entrant}'s forks`);
+  for (const asked of tables) {
+    if (entrant !== undefined && !asked.changed.length) continue;
     const { predictors, penalties } = asked;
     const text = JSON.stringify({ from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors });
     console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);

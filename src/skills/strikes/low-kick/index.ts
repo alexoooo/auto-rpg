@@ -1,5 +1,6 @@
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import frontMeta from "../../../../assets/skills/strikes/low-kick/front.meta.json" with { type: "json" };
+import swingMeta from "../../../../assets/skills/strikes/low-kick/swing.meta.json" with { type: "json" };
 import { dataOf } from "../../../core/data/store.ts";
 import { aimedPoint, type ExecutorMaking, type ExecutorPart } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
@@ -16,12 +17,13 @@ import {
 } from "../shared/kick.ts";
 
 /** **The low kick's records**, each its variation's own (`low-kick/<variation>`). */
-type LowKickRecordKey = "low-kick/front";
+type LowKickRecordKey = "low-kick/front" | "low-kick/swing";
 
 declare module "../../../core/data/store.ts" {
   interface DataOf {
     /** Every body's low front kick record (`assets/skills/strikes/low-kick/front.json`): the front kick's settings (`FrontKickTuning`). */
     "low-kick/front": SkillRecords<FrontKickTuning>;
+    "low-kick/swing": SkillRecords<FrontKickTuning>;
   }
 }
 
@@ -69,17 +71,23 @@ function variation<S>(
 }
 
 /**
- * The low kick's variations, each by its own record: the low front kick (`low-kick/front`), the front
- * kick driven down (`frontKickExecutor`'s `down`), its leg chambered and carried straight through a
- * body lying. It strikes a target no higher than its kicking hip: a body lying, sitting or on all
- * fours, never the trunk of one standing as tall.
+ * The downward drive follows a low target. The swing follows its own arc from the bearing foot.
  */
 const VARIATIONS: Variations<LowKickVariation> = {
   front: variation(
     "low-kick/front",
     deepFreeze(frontMeta.bodies),
     (body: Body, actions: readonly string[], settings: FrontKickTuning, resolve: TargetResolver) =>
-      frontKickExecutor(body, actions, settings, resolve, true),
+      frontKickExecutor(body, actions, settings, resolve, "down"),
+    validFrontKickPart,
+    wholeFrontKick,
+    validFrontKickTuning,
+  ),
+  swing: variation(
+    "low-kick/swing",
+    deepFreeze(swingMeta.bodies),
+    (body: Body, actions: readonly string[], settings: FrontKickTuning, resolve: TargetResolver) =>
+      frontKickExecutor(body, actions, settings, resolve, "swing"),
     validFrontKickPart,
     wholeFrontKick,
     validFrontKickTuning,
@@ -113,7 +121,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
     || (config.variation === undefined ? Object.values(VARIATIONS)
       : Object.hasOwn(VARIATIONS, config.variation) ? [VARIATIONS[config.variation]!] : [])
       .some((variation) => variation.part(config.tuning)) ? [] : ["invalid low kick tuning"],
-  fitReads: ["low-kick/front"], reads: variationReads(VARIATIONS), effectors: ["foot.left", "foot.right"], aims: true,
+  fitReads: ["low-kick/front", "low-kick/swing"], reads: variationReads(VARIATIONS), effectors: ["foot.left", "foot.right"], aims: true,
   asSkill: { group: "Strikes", ends: ["standing"] },
 };
 

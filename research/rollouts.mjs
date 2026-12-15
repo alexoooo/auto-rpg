@@ -178,7 +178,7 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, blows = false, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, blows = false, impacts = false, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
   const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
@@ -332,6 +332,10 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       out: SIDES.filter((side) => !duel.duelists[side].standing),
       centres: SIDES.map((side) => centreOf(duel.duelists[side]).asArray()),
       ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}), ...(head ? { passes } : {}),
+      ...(impacts ? { impacts: duel.blows.slice(landed).filter(blow => blow.kind === "impact").map(blow => ({
+        time: blow.time, energy: blow.energy, closing: blow.closing, point: blow.point,
+        sides: blow.sides.map(s => ({ side: s.fighter, part: s.region ?? s.segment, life: lifeTaken(s) / duel.duelists[s.fighter].pool.total })),
+      })) } : {}),
       ...(blows ? { blows: duel.blows.slice(landed).flatMap((blow) => blow.sides.flatMap((struck, k) => struck.wound ? [[blow.time - forkedAt, struck.fighter,
         struck.region ?? struck.segment, blow.sides[1 - k].region ?? blow.sides[1 - k].segment, lifeTaken(struck) / duel.duelists[struck.fighter].pool.total]] : [])) } : {}),
     };

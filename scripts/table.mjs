@@ -199,12 +199,13 @@ function keepBaselines(cells, evidence, reads = () => true) {
 }
 
 /** Print the table for the command line's options, playing first with `--play` or `--fresh`, keeping baselines with `--baseline`. */
-export function main() {
+export async function main() {
   const { values } = parseArgs({ allowPositionals: true, options: {
     body: { type: "string" }, skill: { type: "string" }, loadout: { type: "string" }, by: { type: "string" }, play: { type: "boolean" }, fresh: { type: "boolean" }, baseline: { type: "boolean" }, workers: { type: "string" }, json: { type: "string" } } });
   const cells = tableCells().filter((cell) => (!values.body || cell.body === values.body) && (!values.skill || cell.skill === values.skill)
     && (!values.loadout || loadoutKey(cell.loadout) === values.loadout));
   const readings = cells.flatMap((cell) => cell.readings);
+  if (values.fresh && values.skill && !readings.length) throw new Error(`no table readings for ${values.skill}`);
   let evidence = evidenceOf(readings), replaced = null;
   if (values.play || values.fresh) {
     const failed = new Map(), asked = new Set(cells.flatMap((cell) => cell.readings).map(evidenceKey));
@@ -234,6 +235,18 @@ export function main() {
   }
   if (values.baseline) keepBaselines(cells, evidence);
   const judged = cells.map((cell) => ({ cell, ...valueCell(cell, evidence, FALL_PRICE, values.by, replaced) }));
+  // A named variation has its own held-out trials. Confirm the actual subject at both
+  // rates, including where the character's usual kit would not offer this skill.
+  if (values.fresh && values.skill && !process.exitCode) {
+    for (const { cell, state } of judged) {
+      if (!cell.readings.some(reading => reading.subject.includes("+"))) continue;
+      if (state === "unread") throw new Error(`incomplete reading for ${cell.skill}`);
+      const { confirm, subjectOf } = await import("../research/drill-trials.mjs");
+      const result = await confirm(cell, trial => subjectOf(trial).value);
+      console.log(`${cell.skill} held out by Hz: ${JSON.stringify(result.byRate)}`);
+      if (result.worse === null) throw new Error(`no counted trials for ${cell.skill}`);
+    }
+  }
   const skills = TABLE_SKILLS.map((skill) => skill.name).filter((name) => judged.some(({ cell }) => cell.skill === name));
   console.log(`| Body | Loadout | ${skills.map((name) => `${name}, ${JUDGES[judged.find(({ cell }) => cell.skill === name).cell.readings[0].judge].unit.unit}`).join(" | ")} |`);
   console.log(`|---|---|${skills.map(() => "---").join("|")}|`);
@@ -258,4 +271,4 @@ export function main() {
   if (values.json) writeFileSync(values.json, JSON.stringify(judged.map(({ cell, state, value, unit, lines }) => ({ body: cell.body, loadout: cell.loadout, skill: cell.skill, value, unit, state, lines })), null, 2));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

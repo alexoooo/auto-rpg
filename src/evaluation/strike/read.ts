@@ -21,7 +21,7 @@ import { sensedPosture } from "../../skills/perception/threat.ts";
 import { ownCarriage, sensedCarriage } from "../../skills/perception/carriage-numbers.ts";
 import { acos, cos } from "../../core/math/real.ts";
 import { covers, skillOf } from "../../skills/framework/menu.ts";
-import type { ActionStatus } from "../../skills/framework/action.ts";
+import type { ActionStatus, Region } from "../../skills/framework/action.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
 import { faceOf } from "../../skills/strikes/shared/carried-face.ts";
 import type { Mechanism } from "../../combat/rulebook.ts";
@@ -38,7 +38,7 @@ import { type Side, SIDES } from "../../core/bodies/bilateral.ts";
 import { swingMotion, type SwingMotion, type SwingWatch } from "./motion.ts";
 import { BonkWatch, type Overhead, type OverheadBar } from "./overhead.ts";
 
-export type Mark = "high" | "middle" | "base" | "legs";
+export type Mark = Extract<Region, { kind: "mark" }>["mark"];
 
 /**
  * A landed blow takes at least this much life, HP: half a solid punch (a hit point is 100 J of blunt
