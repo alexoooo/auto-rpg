@@ -37,14 +37,14 @@ are his own. Each step is done through the hub where it plays the game.
    (`walk/upright` has none: 0.382 s mean on 916 held-out walks, read and not written), his walk
    and run envelopes and stops. Each is measured again by the hub from his own records, written
    where it reads no worse, the inventory's rows named.
-3. **A set of bouts that decides is read against three plays of what it changes.** One set's
-   score stood ±0.024 by the spread of three where its bouts said ±0.014, and four changes were
-   called worse on it that were not apart. The hub keeps a baseline's three plays and reports a
-   set against their mean and spread, so no one reads one set against one.
-4. **A fault is sized in the stored bouts before a mend is built for it.** The long double
-   support was mended twice on 20 kept falls before a count showed it behind 4 in a hundred of
-   his falls. The count that did it (a row's rate a bout, and the falls that follow it against
-   any other second) becomes a call of the hub's.
+3. **A set of bouts that decides is read against three plays of what it changes**: done
+   (`b6286a322`). `POST /lapses { …, beside }` finds or plays the baseline's three plays, their
+   starting gaps moved 0 and 10 µm either way, and `GET /lapses/<fighter>` reads the set
+   against their mean and spread, row by row and paired by play.
+4. **A fault is sized in the stored bouts before a mend is built for it**: done (`b6286a322`,
+   `ae426ddd2`). `POST /sizes` takes a row's condition as data, runs nothing posted, and
+   answers its rate a bout and the falls with nothing touching that follow it against any
+   other second; it reads the long double support as the hand count did, to the digit.
 5. **Quick-start's lean**, a Walk setting the Warrior alone held and now holds no longer: it
    becomes how every walk starts if the drills read it no worse for the rogue's and the
    skeleton's walks, and goes if not; either way the setting goes. The skeleton's is read and is
@@ -59,6 +59,11 @@ are his own. Each step is done through the hub where it plays the game.
 
 Done when the Warrior's three plays stand as the run's baseline, his Mind reads his own measures,
 the hub reads a set against three, and nothing above is left but the replay waiting on its word.
+
+The push task after the landing (`man-balance-push-mxmiut2u`): the hub read the landed code no
+better than the task's best on its cell and asks for it to be taken back; its fights are not
+read, its panel naming fighters since renamed. The landing stands on the owner's word and on
+its bouts, and nothing is taken back; the task is judged again after step 7's replay.
 
 Not in this plan: the run, which is [its own](2026-12-11-run.md); the kick, which the owner has
 set aside; the low kick, which another task works; his falls with nothing touching, whose
