@@ -50,7 +50,8 @@
  * first (the answer says how many bouts and about how long), then the set, unless it is the first
  * of them. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it,
- * a set read beside its three plays once they are kept, and where its code is not theirs, so said;
+ * a set read beside its three plays once they are kept, and where its code is not theirs, so said
+ * (a play of the main tree's code is read with its own three, once they are kept);
  * `GET /lapses`, what is being played now. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
  * { fighters, rows, where, any, none, within }` reads, from each fighter's newest bouts that keep
  * their lapses played on the main tree's code and playing nothing, how often its rows of a kind the condition holds for come and
@@ -466,16 +467,16 @@ function playsOf(id, opponents, starts, code) {
   return { plays, coming: DITHERS.filter((dither, k) => !plays[k] && reading.some((one) => same(one) && one.dither === dither && one.code === code)) };
 }
 
-/** About how long `count` bouts take here, minutes, from the newest reading that says how long it took; null, none does. */
-function minutesFor(count) {
-  const last = facts().findLast((e) => e.type === "lapses" && e.seconds && e.count);
+/** About how long `count` bouts take here, minutes, from the newest reading of at least `play` bouts (a play's) that says how long it took: a smaller one is mostly its start; null, none does. */
+function minutesFor(count, play) {
+  const last = facts().findLast((e) => e.type === "lapses" && e.seconds && e.count >= play);
   return last ? Math.round(last.seconds / last.count * count / 60) : null;
 }
 
 /**
  * Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again.
  * A set read beside its baseline's plays (`POST /lapses`'s `beside`) is read beside them once the three are kept (`besidePlays`), and says
- * where its code is not theirs.
+ * where its code is not theirs; a play of the main tree's code itself, once its three are kept, is read with them.
  * Against itself, a gap played from both sides is one bout seen from each of its two bodies, so it is read from the left alone: its two
  * sides (`mine`, `theirs`) each a body of every bout, and each error over bouts, not over a bout counted twice. `onMain`, those played on the
  * main tree's code alone, with nothing changed: a probe's worktree plays another fighter.
@@ -490,9 +491,10 @@ function lapsesOf(id, onMain = false) {
   return Object.fromEntries([...newest].map(([opponent, e]) => {
     if (!rows.has(e)) rows.set(e, keptBouts(e) ?? []);
     const played = playedAgainst(rows.get(e), opponent, id), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
-    const { plays } = e.beside ? playsOf(e.beside.fighter, e.opponents, e.starts, e.beside.code) : { plays: [] }, kept = plays.filter(Boolean);
-    const beside = !e.beside ? {} : { beside: { fighter: e.beside.fighter, ...(e.code === e.beside.code ? {} : { code: `not the baseline's: played on ${e.tree ?? "the main tree with changes"}, the plays on the main tree's ${e.beside.code.slice(0, 9)}` }),
-      ...(kept.length < DITHERS.length ? { waiting: `${kept.length} of its three plays kept` } : { rows: besidePlays(played, kept.map((one) => playedAgainst(keptBouts(one) ?? [], opponent, e.beside.fighter))) }) } };
+    const own = e.type === "lapses" && !e.beside && !e.tree && !e.changed, base = e.beside ?? (own ? { fighter: id, code: e.code } : null);
+    const { plays } = base ? playsOf(base.fighter, e.opponents, e.starts, base.code) : { plays: [] }, kept = plays.filter(Boolean);
+    const beside = !base || own && kept.length < DITHERS.length ? {} : { beside: { fighter: base.fighter, ...(e.code === base.code ? {} : { code: `not the baseline's: played on ${e.tree ?? "the main tree with changes"}, the plays on the main tree's ${base.code.slice(0, 9)}` }),
+      ...(kept.length < DITHERS.length ? { waiting: `${kept.length} of its three plays kept` } : { rows: besidePlays(played, kept.map((one) => playedAgainst(keptBouts(one) ?? [], opponent, base.fighter))) }) } };
     return [opponent, { at: e.at, commit: e.commit, ...beside, read: lapsesRead(played),
       bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];
   }));
@@ -720,8 +722,8 @@ createServer(async (request, response) => {
         for (const dither of missing) ask({ by: body.by, fighter: id, opponents, starts, dither, code, since: now() });
         const itself = !tree && fighter === id;
         if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, since: now() });
-        return send(response, 202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count) : 0,
-          said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count) === null ? ", how long not known until a reading says how long it took" : `, about ${minutesFor(count)} minutes`})${itself ? "; the set is the first of them" : ""}` },
+        return send(response, 202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count, count / missing.length) : 0,
+          said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count, count / missing.length) === null ? ", how long not known until a reading of a play's size says how long it took" : `, about ${minutesFor(count, count / missing.length)} minutes`})${itself ? "; the set is the first of them" : ""}` },
           then: `GET /lapses/${fighter}` });
       }
       const { gap, about = "both", from, to, every = 0.25, scale } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
