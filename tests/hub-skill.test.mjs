@@ -154,7 +154,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
       exported: (module, name) => name === "SEARCHES" ? searches : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
-      run: (job) => { queue = queue.then(job); }, fight, spar, fights, moments,
+      run: (job) => { queue = queue.then(job); }, fight, spar, fights, moments, wait: () => new Promise((done) => setImmediate(done)),
     });
     const settled = async () => { for (let seen; seen !== queue;) { seen = queue; await queue; } };
     const ok = ({ status, body }) => { assert.equal(status, 200, JSON.stringify(body)); return body; };
@@ -303,10 +303,19 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     assert.match(ok(hub.get(id)).error, /not measured: src\/played.mjs changed/, "read while the edit stands, it is tried and stopped again");
     git("checkout", "--", "src/played.mjs");
+    // A day's tries at the push were each posted by a worker's own script, retried every 20 s on "take it first" and waited on by reading the hub's log: three waited silent on a refusal.
+    assert.match(hub.probes(id, { by: agent, probes: [{ by: "another" }] }).body.error, /each as POST \S+ takes it without its by/, "a list's probes are its asker's");
+    const listing = hub.probes(id, { by: agent, probes: [{ to: "its attic" }, { to: "its cell" }] });
+    assert.equal(listing.status, 202, JSON.stringify(listing.body));
     ok(hub.get(id));
     await settled();
     assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, ok(hub.get(id)).error], [1, null],
       "and it is measured once the edit is undone and the task read, with no take: the head punch's measure, refused under its agent's probe, stood so with the tree clean until its agent was told to take it");
+    for (let k = 0; hub.probesListed().some((one) => !one.answer); k++) { assert.ok(k < 1000, "a list asked ends"); await settled(); await new Promise((done) => setImmediate(done)); }
+    const [attic, cellOnly] = hub.probesListed().slice(-2).map((one) => one.answer);
+    assert.match(attic.refused, /its curriculum has no level "its attic"/, "asked as a list while the hub measures, each probe waits it out, and one it refuses is answered with its refusal");
+    assert.deepEqual([cellOnly.at > facts.findLast((f) => f.type === "measured").at, /passed/.test(cellOnly.said), !!cellOnly.look], [true, true, true],
+      "and the next is played after it, taken for its asker, and answered with its reading where GET /probes shows it");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
     // The head punch's first change kept was read over its baseline's windows and those values kept as its own: the next probe set 1829 of its 2775 moments beside them, over other seconds where the two differed (2026-12-07).
@@ -482,6 +491,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
+      // A list's probe, asked while that change was measured, played once its measure ended.
+      "probed agent",
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true",
       "verdict looker true",

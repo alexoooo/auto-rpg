@@ -117,6 +117,9 @@ const LOOKS_LINE = "Looks like the motion:";
 /** How many of the files a code move moved its note names; a pull's may be hundreds. */
 const MOVED_NAMED = 12;
 
+/** The most probes one list asks (`POST /tasks/<id>/probes`), the answered ones kept to be read, and how often one waiting looks again, ms. */
+const LIST_MOST = 32, LIST_KEPT = 64, LIST_EVERY = 10_000;
+
 /** What `judge` says of a change against the code it changed, in words. */
 const DID = { better: "better than the code it changed", same: "not told apart from the code it changed", worse: "worse than the code it changed" };
 /** A clock started now: called, the whole seconds since. */
@@ -133,6 +136,9 @@ const byFeet = (footing, task) => {
   return !footing?.length ? "" : `; its feet against its baseline's, past ${beyond} times its error, ${footing.map((one) => `${one.name} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${way(one) ? way(one) > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
 };
 /** A look's counts in words. */
+/** What probe `f` of `task` read, in words: its counts, its trials and feet beside its baseline's, its moments; or why it failed. */
+const probedSaid = (f, task) => f.failed ? `failed, ${f.failed}`
+  : counts({ ...f.count, fights: f.fights }) + byTrial(f.drill) + byFeet(f.footing ?? [], task) + inMoments(f.moments ?? null);
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${shortOf(m)}${feetOf(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
 
 /**
@@ -168,9 +174,10 @@ function keptProbes(file) {
  * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
  * process in `root`), what a module of the code exports (`exported`), a fighter played in the
  * ratings (`fight`), its bouts against one other kept by its asker alone (`spar`), a fight reading (`fights`) and its moments played by themselves (`moments`) are given in place
- * of the real ones by its test, which plays neither.
+ * of the real ones by its test, which plays neither; and how a probe waiting in a list waits (`wait`).
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, spar = null, fights = null, moments = null }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, spar = null, fights = null, moments = null,
+  wait = (ms) => new Promise((done) => setTimeout(done, ms)) }) {
   const repo = repository(root, [LOOK, ...FIGHTS]), { codeKey } = repo;
   node ??= (args, cwd = root) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
   const ranNode = (args, cwd = root) => ended(node(args, cwd));
@@ -611,8 +618,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const fought = looked.failed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
       const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, keyOf(code), looked, before, named ? null : fightsOn(s)?.game ?? null), footing = failed ? [] : feetSaid(id, keyOf(code), before);
-      record({ type: "probed", at: now(), by, task: id, code, ...(named ? { cell: named } : {}), ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${dir}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${dir}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) });
-      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${named ? ` on its ${named} cell` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + byFeet(footing, s.task) + inMoments(played)}`);
+      const fact = { type: "probed", at: now(), by, task: id, code, ...(named ? { cell: named } : {}), ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${dir}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${dir}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) };
+      record(fact);
+      commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${named ? ` on its ${named} cell` : ""}${tree ? ` in ${fact.tree}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${probedSaid(fact, s.task)}`);
     });
   }
 
@@ -935,6 +943,55 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** The refusal of a budget `hours` that is none, or null. */
   const refusedHours = (hours) => hours === undefined || (Number.isFinite(hours) && hours > 0) ? null : refuse(400, "hours: its budget, or none for the hub's");
 
+  /**
+   * **The probes asked as a list** (`POST /tasks/<id>/probes`), played one at a time in the order asked,
+   * each answered where `GET /probes` shows it: its reading (its probed fact's, `probedSaid`) or its
+   * refusal. One waits out the hub's own work on its task (a measure), taken for its asker as the
+   * hub lets go, where one posted alone is refused "take it first". Kept in `.tmp/hub/probe-list.json`,
+   * and played on when the next hub is asked to resume. A day's tries were each posted by a script of
+   * the worker's own, retried every 20 s and waited on by reading the hub's log: three waited silent
+   * on a refusal, and two chains of them crossed on one tree.
+   */
+  const listFile = join(root, ".tmp/hub/probe-list.json");
+  const probeList = existsSync(listFile) ? JSON.parse(readFileSync(listFile, "utf8")) : [];
+  /** Kept: every probe not answered, and the newest answered. */
+  const saveList = () => {
+    const answered = probeList.filter((one) => one.answer), old = new Set(answered.slice(0, Math.max(0, answered.length - LIST_KEPT)));
+    probeList.splice(0, probeList.length, ...probeList.filter((one) => !old.has(one)));
+    mkdirSync(dirname(listFile), { recursive: true });
+    writeFileSync(listFile, JSON.stringify(probeList, null, 1));
+  };
+  let listing = false;
+  /** Play the list's probes not answered, one at a time, until none is left. */
+  async function playList() {
+    if (listing) return;
+    listing = true;
+    try { for (let one; (one = probeList.find((each) => !each.answer));) { one.answer = await listed(one); saveList(); } }
+    finally { listing = false; }
+  }
+  /** Probe `one` of the list, once its task's hub lets go of it, and its answer once it ends. */
+  async function listed(one) {
+    const { task: id, by, asked } = one;
+    while (!one.at) {
+      const s = stateOf(id);
+      if (!s) return { refused: "no such task" };
+      const holder = holders.get(id), step = stepAt(s, codeKey()), hubs = holder?.by === "hub" || step === "measure";
+      const taken = !hubs && !holder ? (holders.set(id, { by, since: now() }), true) : false;
+      const got = workflow.probe(id, { by, ...asked });
+      if (got.status === 200) { one.at = now(); saveList(); break; }
+      if (taken) holders.delete(id);
+      if (!hubs) return { refused: got.body.error };
+      if (step === "measure") queue(id);
+      await wait(LIST_EVERY);
+    }
+    // Asked: its answer is the probe of it that the record holds once it ends.
+    while (queuedJob(`probe ${id}`) || running.get(id)?.includes("probe")) await wait(LIST_EVERY);
+    const tree = asked.tree === undefined ? undefined : relative(root, resolve(root, String(asked.tree))).replaceAll("\\", "/");
+    const fact = facts().findLast((f) => f.type === "probed" && f.task === id && f.by === by && f.at >= one.at && f.tree === tree);
+    const s = stateOf(id);
+    return !fact ? { failed: "it ended with no probe recorded: the hub's log says why" } : { at: fact.at, ...(fact.look ? { look: fact.look } : {}), said: probedSaid(fact, s.task) };
+  }
+
   const workflow = {
     /** Every skill task, as this hub sees it. */
     list: () => { const code = codeKey(); return skillTasks(facts()).map((s) => shown(s, code)); },
@@ -967,7 +1024,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         else if (step === "tune") queueJob(s.task.task, "write", writeBest);
         else readFights(s);
       }
-      return answer(200, { queued: [...jobs.values()] });
+      void playList();
+      return answer(200, { queued: [...jobs.values()], ...(probeList.some((one) => !one.answer) ? { listed: probeList.filter((one) => !one.answer).length } : {}) });
     },
 
     /**
@@ -1170,6 +1228,22 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       probeQueued(id, by, to ?? null, design ?? null, inTree, trace ?? null, cell ?? null);
       return answer(200, shown(stateOf(id)));
     },
+
+    /** Probes of task `id` asked as a list (`probes`: each a probe's body without its `by`), played one at a time after those asked before (`playList`). */
+    probes(id, { by, probes }) {
+      const s = stateOf(id);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: probed there`);
+      if (!Array.isArray(probes) || !probes.length || probes.length > LIST_MOST || !probes.every((one) => one && typeof one === "object" && !Array.isArray(one) && !("by" in one)))
+        return refuse(400, `probes: up to ${LIST_MOST} probes, each as POST /tasks/${id}/probe takes it without its by: { to, cell, tree, trace, design }`);
+      const since = now();
+      probeList.push(...probes.map((asked) => ({ task: id, by, asked, since })));
+      saveList();
+      void playList();
+      return answer(202, { probes: probeList.filter((one) => !one.answer), then: "GET /probes" });
+    },
+
+    /** The probes asked as lists: those not answered, in the order they are played, and the newest answered, each with its answer. */
+    probesListed: () => probeList,
 
     /** Stop task `id`'s search or run where it is running: it ends failed, its file kept. */
     stop(id, by) {
