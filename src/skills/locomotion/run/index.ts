@@ -117,9 +117,13 @@ function made(body: Body, config: RunConfig) {
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
 }
 
-/** The walk and run's one variation. */
+/**
+ * The walk and run's variations: the run; and balance's run, as yet the run itself, to become the
+ * run on balance's own steps, the first read beside it on the dash (the `dash` cell).
+ */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
+  "balance": (body: Body, config: RunConfig) => made(body, config),
 };
 
 /**

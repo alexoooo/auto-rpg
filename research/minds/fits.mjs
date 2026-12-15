@@ -66,6 +66,12 @@ export function fitsOf({ carry }) {
         + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")})`;
       return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: WALK_FEATURES, gaits };
     },
+    // A gait the record walked none of keeps what was measured of it, its own origin with it: a fit replaces only what it read.
+    keeps(was, made) {
+      const kept = Object.entries(was.gaits).filter(([gait]) => !(gait in made.gaits)).map(([gait, one]) => [gait, { origin: was.origin, ...one }]);
+      return kept.length ? { ...made, origin: `${made.origin}; ${kept.map(([gait]) => gait).join(", ")} kept as the asset before held it`,
+        gaits: { ...made.gaits, ...Object.fromEntries(kept) } } : made;
+    },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       say(`  ${label}, on the same states:`);
       readWalks(value.gaits, forkedFirst(record.walks, forkedOf(record.matchups, (line) => forkedWalksOf(line, walkFeatures)).rows, WALK_FEATURES.length, gaitOf).states, treesAt, (line) => say(`  ${line}`));
@@ -151,7 +157,8 @@ export function fitsOf({ carry }) {
  * **One fit run whole**: `fit` (one of `fitsOf`'s) fitted to `record` (`statesOf`), after what the
  * asset in place reads of the same states, and written where `write`. Where the record holds more
  * than one matchup, the fit and the asset in place are each read on each matchup's states alone, so
- * a fit that serves one matchup worse is seen there. It says what it does through `say`.
+ * a fit that serves one matchup worse is seen there; what the asset in place holds that the fit read
+ * none of is kept where the fit says how (`keeps`). It says what it does through `say`.
  */
 export async function fitOne(fit, record, { write, say }) {
   say(`\n${fit.name}:`);
@@ -166,8 +173,9 @@ export async function fitOne(fit, record, { write, say }) {
     fit.inPlace(made, one, say, "the fit");
   }
   if (!write) return say(`  not written (--write writes ${fit.asset})`);
-  writeFileSync(path, JSON.stringify(made) + "\n");
-  say(`  wrote ${fit.asset}: ${made.origin}`);
+  const written = was && fit.keeps ? fit.keeps(was, made) : made;
+  writeFileSync(path, JSON.stringify(written) + "\n");
+  say(`  wrote ${fit.asset}: ${written.origin}`);
 }
 
 /** The matchups `record` holds, in words. */

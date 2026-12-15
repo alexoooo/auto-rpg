@@ -414,6 +414,9 @@ and steps landed outside 0.064 more. *Shown.*
 - **Balance's eight step rules made one**, a cleanup that is to change nothing (the owner,
   2026-12-13).
 - **Why the walks back and to the side stub.**
+- **Quick-start's lean made how every walk starts, or removed**: the skeleton's walk reads no
+  worse leaning (a start 1.267 to 1.072 s, none down for 2 of 32); the rogue's is not read, and
+  no character holds `walk/quick-start` since `19c64b2df`.
 
 The long form of every reading is the feet plan at `225b2b4da`
 (`git show 225b2b4da:docs/plans/2026-12-11-foot-placement.md`) and the push-off plan at `f60353262`

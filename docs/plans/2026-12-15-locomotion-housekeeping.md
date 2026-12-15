@@ -38,10 +38,13 @@ are his own. Each step is done through the hub where it plays the game.
    a quarter off his falls with nothing touching (0.104). These three plays are the baseline
    the run's bouts are read against.
 2. **His Mind prices the body he has.** What it reads to price a fight was measured on
-   `balance/feet` and with the kick: the falls, what each Option brings, the walk times
-   (`walk/upright` has none: 0.382 s mean on 916 held-out walks, read and not written), his walk
-   and run envelopes and stops. Each is measured again by the hub from his own records, written
-   where it reads no worse, the inventory's rows named.
+   `balance/feet` and with the kick. His mirror is banked on `15317a75b` (144 bouts, 13,557
+   states) and two thirds of it forked; the walks are fitted from that, `walk/upright`'s
+   written since the asset held none. The other fits (falls, what each Option brings, the
+   value, the prior, the ground) are made from the same bank when the machine is otherwise
+   idle, never ahead of the run (the owner, 2026-12-15, of four hours spent forking: "that
+   doesn't seem like it alignes with \"dvelopment velocity\""). His walk and run envelopes
+   and stops are push's already (`19c64b2df`).
 3. **A set of bouts that decides is read against three plays of what it changes**: done
    (`b6286a322`). `POST /lapses { …, beside }` finds or plays the baseline's three plays, their
    starting gaps moved 0 and 10 µm either way, and `GET /lapses/<fighter>` reads the set
@@ -50,14 +53,9 @@ are his own. Each step is done through the hub where it plays the game.
    `ae426ddd2`). `POST /sizes` takes a row's condition as data, runs nothing posted, and
    answers its rate a bout and the falls with nothing touching that follow it against any
    other second; it reads the long double support as the hand count did, to the digit.
-5. **Quick-start's lean**, a Walk setting the Warrior alone held and now holds no longer: it
-   becomes how every walk starts if the drills read it no worse for the rogue's and the
-   skeleton's walks, and goes if not; either way the setting goes. The skeleton's is read and is
-   no worse (`skeleton-walk-square-mxmbcv9d`: 32 passed and none down against 30 and 2, a start
-   1.267 to 1.072 s). The rogue's is read when the hub opens her task.
-6. **The trial trees go.** `.tmp/walk/` holds the push-off's probes; `catchtr` and `bearhold`
+5. **The trial trees go**: done. `.tmp/walk/` holds the push-off's probes; `catchtr` and `bearhold`
    are removed once [the approaches](../approaches.md#where-the-feet-go) hold their readings.
-7. **The presets replayed once**, on the owner's word, when the low kick has landed as well:
+6. **The presets replayed once**, on the owner's word, when the low kick has landed as well:
    every man task's panel names fighters played on skill names since changed, so its fights are
    not read. Then the hub counts on a frontier or a panel only fighters today's game builds, and
    a balance or a walk is judged on its fights both ways.
@@ -68,7 +66,7 @@ the hub reads a set against three, and nothing above is left but the replay wait
 The push task after the landing (`man-balance-push-mxmiut2u`): the hub read the landed code no
 better than the task's best on its cell and asks for it to be taken back; its fights are not
 read, its panel naming fighters since renamed. The landing stands on the owner's word and on
-its bouts, and nothing is taken back; the task is judged again after step 7's replay.
+its bouts, and nothing is taken back; the task is judged again after step 6's replay.
 
 Not in this plan: the run, which is [its own](2026-12-11-run.md); the kick, which the owner has
 set aside; the low kick, which another task works; his falls with nothing touching, whose
