@@ -25,10 +25,12 @@ are his own. Each step is done through the hub where it plays the game.
 ## Steps
 
 1. **The Warrior as he now is, measured.** He holds `balance/push` and `walk/upright`
-   (`19c64b2df`). `kick/front` comes out of his config on the owner's word, the skill staying
-   in the game and pickable; it is held until the owner says what he then fights a rat or a
-   reptile with, the kick being his only strike that reaches a body that low (without it he is
-   offered no walk toward one, only a hold and a guard). The 0.599 ± 0.009 he landed on was read with the kick held on both sides; nothing has read him without it. Three
+   (`19c64b2df`). and no kick (`15317a75b`, the owner: "it never worked i don't want
+   fighters to use it"): `kick/front` stays in the game and pickable, no character holds it.
+   Empty-handed in front of a rat or a reptile he is offered a hold and a guard and no walk,
+   his punch reaching no body that low, in the Crypt and the arena's reptile fight, until a
+   strike that does is his. The table's kick cell, built only for a skill a character holds,
+   is no longer read. The 0.599 ± 0.009 he landed on was read with the kick held on both sides; nothing has read him without it. Three
    plays of 1,200 bouts, his `lower` dithered 10 µm either side, against the Warrior as he was
    with the kick out of both: the score, falls, falls with nothing touching, own stubs. These
    three plays are the baseline the run's bouts are read against.
