@@ -53,7 +53,7 @@
  * a set read beside its three plays once they are kept, and where its code is not theirs, so said;
  * `GET /lapses`, what is being played now. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
  * { fighters, rows, where, any, none, within }` reads, from each fighter's newest bouts that keep
- * their lapses and playing nothing, how often its rows of a kind the condition holds for come and
+ * their lapses played on the main tree's code and playing nothing, how often its rows of a kind the condition holds for come and
  * the falls with nothing touching that follow one against any other second. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
  * { by, fighter, opponents, starts, kinds }` plays the fighter's bouts as `/lapses` does and keeps,
  * under `.cache/hub/moments/<set>/`, a save of the bout a second before each of its own steps of
@@ -477,11 +477,12 @@ function minutesFor(count) {
  * A set read beside its baseline's plays (`POST /lapses`'s `beside`) is read beside them once the three are kept (`besidePlays`), and says
  * where its code is not theirs.
  * Against itself, a gap played from both sides is one bout seen from each of its two bodies, so it is read from the left alone: its two
- * sides (`mine`, `theirs`) each a body of every bout, and each error over bouts, not over a bout counted twice.
+ * sides (`mine`, `theirs`) each a body of every bout, and each error over bouts, not over a bout counted twice. `onMain`, those played on the
+ * main tree's code alone, with nothing changed: a probe's worktree plays another fighter.
  */
-function lapsesOf(id) {
+function lapsesOf(id, onMain = false) {
   const all = facts(), { fighters } = pool(all), newest = new Map();
-  for (const e of all) if (e.fighter === id) {
+  for (const e of all) if (e.fighter === id && !(onMain && (e.tree || e.changed))) {
     const against = e.type === "lapses" ? e.opponents : e.type === "tried" ? (keptBouts(e) ?? []).filter((b) => b.lapses).map((b) => b.opponent) : [];
     for (const opponent of against) if (!(newest.get(opponent)?.at >= e.at)) newest.set(opponent, e);
   }
@@ -691,8 +692,8 @@ createServer(async (request, response) => {
     if (request.method === "POST" && path === "/sizes") {
       // Read from the stored bouts alone, nothing played: answered at once.
       const body = await bodyOf(request), names = rowNames(new URL("..", import.meta.url)), ids = Array.isArray(body.fighters) ? body.fighters : [];
-      const kept = ids.map((one) => typeof one === "string" ? Object.values(lapsesOf(one)).flatMap(({ bouts }) => bouts) : []);
-      if (!ids.length || kept.some((bouts) => !bouts.length)) return send(response, 400, { error: "{ fighters, rows, where, any, within }: fighters by id, each with bouts that keep their lapses (GET /lapses/<fighter>), whose newest are read" });
+      const kept = ids.map((one) => typeof one === "string" ? Object.values(lapsesOf(one, true)).flatMap(({ bouts }) => bouts) : []);
+      if (!ids.length || kept.some((bouts) => !bouts.length)) return send(response, 400, { error: "{ fighters, rows, where, any, within }: fighters by id, each with bouts that keep their lapses played on the main tree's code, whose newest are read" });
       const fault = sizeFaults(names, body);
       if (fault) return send(response, 400, { error: fault });
       return send(response, 200, Object.fromEntries(ids.map((id, k) => [id, sized(kept[k], names, body)])));
@@ -720,7 +721,7 @@ createServer(async (request, response) => {
         const itself = !tree && fighter === id;
         if (!itself) ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), beside: { fighter: id, code }, since: now() });
         return send(response, 202, { reading, baseline: { fighter: id, code, kept: plays.filter(Boolean).length, coming: coming.length, playing: missing.length, bouts: count, minutes: count ? minutesFor(count) : 0,
-          said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts, ${count ? `about ${minutesFor(count) ?? "an unknown number of"} minutes` : "none"})${itself ? "; the set is the first of them" : ""}` },
+          said: `its baseline's three plays on the main tree's code: ${plays.filter(Boolean).length} kept, ${coming.length} coming, ${missing.length} played first (${count} bouts${!count ? "" : minutesFor(count) === null ? ", how long not known until a reading says how long it took" : `, about ${minutesFor(count)} minutes`})${itself ? "; the set is the first of them" : ""}` },
           then: `GET /lapses/${fighter}` });
       }
       const { gap, about = "both", from, to, every = 0.25, scale } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
