@@ -267,6 +267,11 @@ export interface FeetSeen {
   readonly balance: BalanceReading;
   readonly rotation: Quaternion;
   readonly goal: BalanceGoal | null;
+  /**
+   * The walk the body is ordered, world (x, z), m/s, where what plays it knows one (a drill's script):
+   * the walk asked where balance's goal is none or a pose, a gait of its own running the legs.
+   */
+  readonly ordered?: readonly [number, number] | null;
   readonly down: boolean;
   readonly doing: string | null;
   readonly struck?: boolean;
@@ -522,10 +527,13 @@ function foreseen(across: number, edge: number, height: number, seconds: number)
   return round(edge + (across - edge) * Math.exp(rate * seconds));
 }
 
-/** The walk `goal` asks, world (x, z), m/s, or null where it asks none: no goal, a posed one, a halt, or one slower than `ASKS`. */
-function askedOf(goal: BalanceGoal | null): readonly [number, number] | null {
-  if (!goal || goal.pose || goal.halt || !goal.walk) return null;
-  return hypot(goal.walk[0], goal.walk[1]) < ASKS ? null : goal.walk;
+/**
+ * The walk asked, world (x, z), m/s, or null where none is: balance's `goal`'s, none where it halts or
+ * names no walk; where there is no goal or a posed one, the walk `ordered`; none slower than `ASKS`.
+ */
+function askedOf({ goal, ordered }: Pick<FeetSeen, "goal" | "ordered">): readonly [number, number] | null {
+  const walk = !goal || goal.pose ? ordered ?? null : goal.halt ? null : goal.walk;
+  return !walk || hypot(walk[0], walk[1]) < ASKS ? null : walk;
 }
 
 /**
@@ -590,7 +598,7 @@ export class FeetReader {
       return;
     }
     this.caught ??= seen.balance.recoveries;
-    this.asking(now, seen.goal);
+    this.asking(now, seen);
     this.touches(now, seen);
     this.lifted(now, seen);
     this.unheldOf(now, seen.balance);
@@ -637,7 +645,7 @@ export class FeetReader {
 
   /** Each foot as the ground bears it: each touch counted, how far it slid read while it lasts (`hub/lapses.mjs`'s rule). */
   private touches(now: number, seen: FeetSeen): void {
-    const { balance, doing, goal } = seen;
+    const { balance, doing } = seen;
     const struck = seen.struck === true;
     const { ends, phase, own } = balance;
     for (const [name, end] of Object.entries(ends)) {
@@ -667,7 +675,7 @@ export class FeetReader {
           const aim = own?.foot === name ? round(hypot(x - own.to[0], z - own.to[1])) : null;
           if (aim !== null) this.aims.push(aim);
           const swing = this.swing?.foot === name ? this.swing : null;
-          const asked = askedOf(goal);
+          const asked = askedOf(seen);
           const pace = asked ? round(hypot(asked[0], asked[1])) : 0;
           foot.touch = { name, from: now, on: now, x, z, slid: 0, phase, doing, aim, swing, dragged: null, struck, pace };
         }
@@ -677,8 +685,8 @@ export class FeetReader {
   }
 
   /** The walk `goal` asks now, kept `CHANGED` seconds. */
-  private asking(now: number, goal: BalanceGoal | null): void {
-    const [x, z] = askedOf(goal) ?? [0, 0];
+  private asking(now: number, seen: FeetSeen): void {
+    const [x, z] = askedOf(seen) ?? [0, 0];
     this.asks.push([now, x, z]);
     while (this.asks[0]![0] < now - CHANGED) this.asks.shift();
   }
@@ -696,7 +704,8 @@ export class FeetReader {
   }
 
   /** Balance's own step's swing: begun, read at its middle and at its highest, and kept as it ends. */
-  private lifted(now: number, { body, balance, goal, doing, muscles }: FeetSeen): void {
+  private lifted(now: number, seen: FeetSeen): void {
+    const { body, balance, doing, muscles } = seen;
     const { phase, own, ends } = balance;
     const before = this.prior;
     this.prior = { phase, up: Object.fromEntries(Object.entries(ends).map(([name, end]) => [name, end.asked.force.y])) };
@@ -711,7 +720,7 @@ export class FeetReader {
     if (!this.swing) {
       const base = this.feet.get(swinging.foot)?.ground ?? [end.middle.y, lowest];
       const middle = now + swinging.seconds / 2;
-      const [x, z] = askedOf(goal) ?? [0, 0];
+      const [x, z] = askedOf(seen) ?? [0, 0];
       const changed = Math.max(0, ...this.asks.map(([, ax, az]) => hypot(x - ax, z - az)));
       const other = [...this.feet].find(([name]) => name !== swinging.foot)?.[1].touch;
       const bearing = other ? round(now - other.from) : null;
@@ -952,8 +961,9 @@ export class FeetReader {
   }
 
   /** A start or a stop begun as the walk asked changes, and each under way read on. */
-  private walked(now: number, { balance, goal }: FeetSeen): void {
-    const asked = askedOf(goal);
+  private walked(now: number, seen: FeetSeen): void {
+    const { balance, goal } = seen;
+    const asked = askedOf(seen);
     const { velocity, centre } = balance;
     const speed = hypot(velocity.x, velocity.z);
     if (asked && !this.asked && speed < MOVING && !this.starting) {

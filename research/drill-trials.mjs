@@ -64,10 +64,15 @@ const positionOf = (view) => !view.down ? "standing" : view.ground?.position ?? 
 const actorOf = (built) => (built.duel?.duelists.left ?? built.combatant ?? built.body)?.built ?? null;
 const actorBody = (built) => built.duel?.duelists.left.body ?? built.combatant?.body ?? built.body?.body ?? null;
 const actorView = (built) => actorBody(built)?.commanded?.view ?? null;
+/** The walk a lone body's script orders now, world (x, z), m/s: a way at a pace; null, none or a place. */
+const orderedOf = (built) => {
+  const move = built.state?.script?.orders?.move, pace = built.state?.script?.orders?.pace ?? 0;
+  return move?.kind === "direct" ? [move.direction.x * pace, move.direction.z * pace] : null;
+};
 /** What the actor's feet show this step (`FeetSeen`, `src/evaluation/feet.ts`), null where it has no balance. */
 const feetSeen = (built) => {
   const body = actorBody(built), view = body?.commanded?.view;
-  return view?.balance ? { body: actorOf(built), balance: view.balance, rotation: view.root.rotation, goal: standingOf(body.state), down: view.down, doing: null, muscles: body.commanded.muscles } : null;
+  return view?.balance ? { body: actorOf(built), balance: view.balance, rotation: view.root.rotation, goal: standingOf(body.state), ordered: orderedOf(built), down: view.down, doing: null, muscles: body.commanded.muscles } : null;
 };
 
 /** The rates a confirmation plays the cell's cases at, Hz: the game's and a finer one, the worse counting. */
