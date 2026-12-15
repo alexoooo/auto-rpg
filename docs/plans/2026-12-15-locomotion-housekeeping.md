@@ -30,10 +30,13 @@ are his own. Each step is done through the hub where it plays the game.
    Empty-handed in front of a rat or a reptile he is offered a hold and a guard and no walk,
    his punch reaching no body that low, in the Crypt and the arena's reptile fight, until a
    strike that does is his. The table's kick cell, built only for a skill a character holds,
-   is no longer read. The 0.599 ± 0.009 he landed on was read with the kick held on both sides; nothing has read him without it. Three
-   plays of 1,200 bouts, his `lower` dithered 10 µm either side, against the Warrior as he was
-   with the kick out of both: the score, falls, falls with nothing touching, own stubs. These
-   three plays are the baseline the run's bouts are read against.
+   is no longer read. Read (2026-12-15, three plays of
+   1,200, their starting gaps moved 10 µm either way, against the Warrior as he was with the
+   kick out of both): the score 0.614, 0.595, 0.590, mean 0.600 ± 0.013; his falls a bout
+   0.192 ± 0.005 for the old Warrior's 0.124 ± 0.019, with nothing touching 0.078 ± 0.006; own
+   stubs 0.345 ± 0.030. The kick out of both moved the score nowhere (0.599 with it) and took
+   a quarter off his falls with nothing touching (0.104). These three plays are the baseline
+   the run's bouts are read against.
 2. **His Mind prices the body he has.** What it reads to price a fight was measured on
    `balance/feet` and with the kick: the falls, what each Option brings, the walk times
    (`walk/upright` has none: 0.382 s mean on 916 held-out walks, read and not written), his walk
