@@ -1012,7 +1012,8 @@ export class FeetReader {
     const rising = this.rising;
     if (!rising) return;
     if (!asked) return this.risen();
-    const pace = hypot(asked[0], asked[1]), along = (velocity.x * asked[0] + velocity.z * asked[1]) / pace;
+    const pace = hypot(asked[0], asked[1]);
+    const along = (velocity.x * asked[0] + velocity.z * asked[1]) / pace;
     rising.pace = Math.max(rising.pace, pace);
     RISE_SPEEDS.forEach((speed, k) => {
       if (rising.reach[k] === null && along >= speed - NEAR) rising.reach[k] = round(now - rising.from);
