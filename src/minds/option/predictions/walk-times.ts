@@ -40,6 +40,8 @@ export interface WalkTimes {
  * (`over`), and the trees that read a walk's seconds and the speed it arrives at.
  */
 interface GaitTimes {
+  /** Where a gait was measured apart from the rest (a fit that walked none of it kept it): its own origin. */
+  readonly origin?: string;
   readonly over: readonly (readonly [number, number])[];
   readonly seconds: Trees;
   readonly speed: Trees;

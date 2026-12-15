@@ -78,7 +78,6 @@
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "by hand: how long it takes, of a walk": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -88,9 +87,7 @@
   "rat, empty-handed, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
