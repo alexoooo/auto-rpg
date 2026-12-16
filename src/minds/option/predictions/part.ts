@@ -4,9 +4,10 @@ import type { PredictionsPart } from "../contract/parts.ts";
 import { anyBody } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { validPressureModel } from "./exchange/pressure-model.ts";
+import { validObservedPressure } from "./exchange/observed.ts";
 import { ProfileExchange } from "./exchange/profile.ts";
 import { predictedFoe } from "./exchange/foe.ts";
-import { BY_HAND } from "./by-hand.ts";
+import { BY_HAND, UNFAMILIAR } from "./by-hand.ts";
 import { atExit, ownSteps, predicted, type OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
@@ -20,10 +21,11 @@ import { measuredBrings, validBrings } from "./brings.ts";
 import { measuredGoes, validGoes } from "./goes.ts";
 
 /**
- * What an act brings, the body's own and the foe's strikes, its steps and its ways up, is read by
- * its skill's predictor (`predicted`, `predictedFoe`). Its foe's pressure is what bouts measured a
- * foe's fighting took (the default, `PressureModel`), his strikes' rate where they measured none
- * near; or that rate alone (`rate`). Its walks are priced as starting at the body's speed, or as another walk start
+ * A skill's predictor prices the body's own acts. For the foe, the default reads measured
+ * pressure with the catalogue's strike rates as fallback. The rates can also stand alone
+ * (`rate`). Both `independent` and `observed` replace catalogue readings with limb estimates.
+ * The first keeps the old pressure fit, the second reads a fit of motion, posture and equipment.
+ * Its walks are priced as starting at the body's speed, or as another walk start
  * says (`WALK_STARTS`). A sway leaves the body where its trials ended (`range`, the
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
  * its guard (`back`, the default) or until its exit, where its Option ends (`exit`, `STRIKES_TO`).
@@ -40,7 +42,7 @@ import { measuredGoes, validGoes } from "./goes.ts";
  */
 interface MeasuredConfig {
   readonly kind: "measured";
-  readonly pressure?: "rate";
+  readonly pressure?: "rate" | "independent" | "observed";
   readonly walkStart?: Exclude<WalkStart, "speed">;
   readonly sways?: "own";
   readonly strikesTo?: "exit";
@@ -79,7 +81,11 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   fields: [
     optionalChoice<MeasuredConfig, "pressure">(
       "pressure", "The foe's pressure is read", "As bouts measured it, his strikes' rate where none near",
-      () => [["rate", "His strikes' rate alone"]],
+      () => [
+        ["rate", "His strikes' rate alone"],
+        ["independent", "Measured, with limb estimates independent of skills"],
+        ["observed", "From movement, posture and equipment"],
+      ],
     ),
     optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
     optionalChoice<MeasuredConfig, "sways">(
@@ -119,7 +125,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   faults: () => [],
   reads: config => [
     "strike-predictors", "step-predictors", "edge-predictors",
-    ...config.pressure !== "rate" ? ["pressure"] as const : [],
+    ...config.pressure === "observed" ? ["observed-pressure"] as const : config.pressure !== "rate" ? ["pressure"] as const : [],
     ...config.walks === "measured" ? ["walk-times"] as const : [],
     ...config.ground === "measured" ? ["ground-tries"] as const : [],
     ...config.switches === "measured" ? ["switch-costs"] as const : [],
@@ -131,9 +137,8 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     const strikes = predictorsOf("strike-predictors");
     const read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read));
-    const pressure = config.pressure === "rate" ? null : measuredPressure();
     return {
-      outcomes, exchange: new ProfileExchange({ foe: predictedFoe(strikes, BY_HAND), pressure, guesses: BY_HAND }),
+      outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure)),
       walkStart: config.walkStart ?? "speed",
       walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals, body) : null,
       groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries, body) : null,
@@ -153,6 +158,15 @@ function predictorsOf(key: "strike-predictors" | "step-predictors" | "edge-predi
   return value;
 }
 
+/** Only the legacy exchange infers the foe's repertoire from the observer's catalogue. */
+export function measuredExchange(
+  mode: MeasuredConfig["pressure"], strikes: DataOf["strike-predictors"], pressure: DataOf["pressure" | "observed-pressure"] | null,
+) {
+  const independent = mode === "independent" || mode === "observed";
+  const guesses = independent ? UNFAMILIAR : BY_HAND;
+  return new ProfileExchange({ foe: predictedFoe(independent ? [] : strikes, guesses), pressure, guesses });
+}
+
 /**
  * **What the measured data `key` reads for `body`** (`dataOf`): `read` of it for that body; an
  * error where `valid` says it is not what its reader reads.
@@ -166,7 +180,13 @@ function measured<K extends DataKey & keyof DataOf, R>(
 }
 
 /** The measured pressure (`dataOf("pressure")`), an error where it is not. */
-function measuredPressure() {
+function measuredPressure(mode: MeasuredConfig["pressure"]) {
+  if (mode === "rate") return null;
+  if (mode === "observed") {
+    const model: unknown = dataOf("observed-pressure");
+    if (!validObservedPressure(model)) throw new Error("observed-pressure: invalid model");
+    return model;
+  }
   const model: unknown = dataOf("pressure");
   if (!validPressureModel(model)) throw new Error("pressure: not a pressure model read by today's features and horizons");
   return model;

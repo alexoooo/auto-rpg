@@ -123,7 +123,7 @@
 import { createServer } from "node:http";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { extname, join, relative, resolve } from "node:path";
+import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
@@ -610,6 +610,34 @@ createServer(async (request, response) => {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
+    // Pressure needs observations between decisions, including from fights against entrants with no Option report.
+    if (path === "/tasks/pressure" && request.method === "GET") return send(response, 200, {
+      id: "pressure", running: logged.running("pressure"),
+      steps: ["POST /tasks/pressure { by, pairs: [[entrant, entrant]], gaps, split: train|test|final }",
+        "POST /measures { by, fits: ['pressure'], records: [run ids] }",
+        "POST /tasks/pressure { by, replay: test id, minds: [preset ids] } for matched three-second forks.",
+        "Compare full bouts on fresh starts with split final."],
+    });
+    const measures = request.method === "POST" && path === "/measures" ? await bodyOf(request) : null;
+    if (request.method === "POST" && (path === "/tasks/pressure" || measures?.fits?.includes?.("pressure"))) {
+      const { by, pairs, gaps, split, records, fits, replay, minds, hours = BUDGET_HOURS } = measures ?? await bodyOf(request);
+      if (!named(by)) return send(response, 400, WHO);
+      const list = (values, max, valid) => Array.isArray(values) && values.length > 0 && values.length <= max && values.every(valid);
+      const entrant = value => typeof value === "string" && /^[a-z0-9-]+\/[a-z-]+\/[a-z-]+,[a-z-]+$/.test(value);
+      const record = value => typeof value === "string" && /^[a-f0-9]{12}$/.test(value);
+      const valid = measures ? Array.isArray(fits) && fits.length === 1 && list(records, 40, record)
+        : replay ? record(replay) && list(minds, 4, value => typeof value === "string" && /^[a-z0-9-]+$/.test(value))
+        : ["train", "test", "final"].includes(split) && list(pairs, 16, pair => Array.isArray(pair) && pair.length === 2 && pair.every(entrant))
+          && list(gaps, 24, gap => Number.isFinite(gap) && gap >= 1 && gap <= 10);
+      if (!valid || !(Number.isFinite(hours) && hours > 0 && hours <= BUDGET_HOURS))
+        return send(response, 400, { error: "See GET /tasks/pressure for the capture and fit arguments" });
+      const asked = measures ? { by, records } : replay ? { by, replay, minds } : { by, pairs, gaps, split };
+      const queued = logged.start("pressure", asked, hours, async log => {
+        const id = basename(log.file, ".log");
+        await log.play(["research/minds/pressure-run.mjs", JSON.stringify({ ...asked, id })], ROOT);
+      });
+      return send(response, 202, queued);
+    }
     if (request.method === "GET" && first === "looks") {
       const file = resolve(LOOKS, relative("looks", path.slice(1))), type = LOOK_TYPES[extname(file)];
       if (!file.startsWith(LOOKS + "\\") && !file.startsWith(LOOKS + "/") || !type || !existsSync(file)) return send(response, 404, { error: "not found" });
@@ -679,7 +707,7 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/measures") {
-      const body = await bodyOf(request), { entrants, fits, forks, hours = BUDGET_HOURS } = body;
+      const body = measures, { entrants, fits, forks, hours = BUDGET_HOURS } = body;
       if (!named(body.by)) return send(response, 400, WHO);
       if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS)

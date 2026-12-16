@@ -155,6 +155,14 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   },
   "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
+  "option-independent": {
+    label: "Tuned, independent opponent estimate",
+    config: { ...LEAN, predictions: { ...LEAN.predictions, pressure: "independent" } },
+  },
+  "option-observed": {
+    label: "Tuned, observed opponent pressure",
+    config: { ...LEAN, predictions: { ...LEAN.predictions, pressure: "observed" } },
+  },
   ...ONE_SETTING,
   ...WITHOUT,
   "option-tuned-with-switches": {

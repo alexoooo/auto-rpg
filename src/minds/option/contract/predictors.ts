@@ -192,7 +192,7 @@ export interface GuessedStrike {
 export type Placing = "reach" | "over";
 
 /** What a limb's guess reads: the limb, the body it is on, the body it strikes, and where the guess puts it. */
-interface GuessedLimb {
+export interface GuessedLimb {
   readonly striker: BodySpec;
   readonly struck: BodySpec;
   readonly limb: string;

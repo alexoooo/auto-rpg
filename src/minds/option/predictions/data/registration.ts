@@ -1,6 +1,7 @@
 import type { DataLoaders } from "../../../../core/data/store.ts";
 import { dataAsset } from "../../../../core/data/asset.ts";
 import type { PressureModel } from "../exchange/pressure-model.ts";
+import type { ObservedPressure } from "../exchange/observed.ts";
 import type { GroundTries } from "../ground-tries.ts";
 import type { SwitchCosts } from "../switch-costs.ts";
 import type { Falls } from "../falls.ts";
@@ -15,6 +16,7 @@ import type { OptionValues } from "../../contract/chooser.ts";
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
     "pressure": PressureModel;
+    "observed-pressure": ObservedPressure;
     "ground-tries": GroundTries;
     "switch-costs": SwitchCosts;
     "falls": Falls;
@@ -36,6 +38,7 @@ declare module "../../../../core/data/store.ts" {
  */
 export const PRESSURE_DATA = {
   "pressure": () => dataAsset(new URL("../../../../../assets/minds/pressure.json", import.meta.url)),
+  "observed-pressure": () => dataAsset(new URL("../../../../../assets/minds/observed-pressure.json", import.meta.url)),
 } satisfies DataLoaders;
 
 /** What the record's tries on the ground did (`GroundTries`), read by a try on the ground priced by them: every body's (no `identity`). */

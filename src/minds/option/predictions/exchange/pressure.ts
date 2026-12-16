@@ -178,7 +178,7 @@ export class ProfilePressure implements Pressure {
   dealt(now: Situation, { apart, velocity, seconds, from }: Span): number {
     const range = now.apart + apart - now.range;
     const measured = this.fields.measured;
-    const curve = measured ? pressureCurve(measured.pair, now.grace === undefined ? measured.doing : null, range) : null;
+    const curve = measured ? pressureCurve(measured.pair, now.grace === undefined ? measured.doing : null, range, velocity) : null;
     return curve ? curve(from + seconds) - curve(from) : this.rateAt(range, velocity) * seconds;
   }
 

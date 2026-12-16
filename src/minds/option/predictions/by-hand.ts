@@ -6,8 +6,8 @@ import type { Ended } from "../../../skills/framework/action.ts";
 import { regionSegments } from "../../../skills/framework/action-aim.ts";
 import { readProfile, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
-import type { GuessedStrike, GuessedWay, Guesses, Prior, Falling, Landing } from "../contract/predictors.ts";
-import type { Situation } from "../contract/situation.ts";
+import type { GuessedLimb, GuessedStrike, GuessedWay, Guesses, Prior, Falling, Landing } from "../contract/predictors.ts";
+import type { Seen, Situation } from "../contract/situation.ts";
 import { blowLife, limbReach } from "./damage.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { REGAIN_TRY } from "../situation/rise-memory.ts";
@@ -202,11 +202,7 @@ export const BY_HAND: Guesses = Object.freeze<Guesses>({
       down: clinched(at, Math.max(0, seconds - progress)), ends: [],
     };
   },
-  limb(seen, { striker, struck, limb, placing }) {
-    const lands = record(seen.sight.report.ledger, null).lands;
-    const range = placing === "over" ? 0 : limbReach(striker, limb);
-    return reading({ striker, struck, range, life: lands * blowLife(seen.rules, striker, limb, struck, BLOW_SPEED), seconds: 1 / RATE });
-  },
+  limb: (seen, limb) => guessedLimb(seen, limb, record(seen.sight.report.ledger, null).lands),
   blow: (seen, blow, range) => {
     const life = LANDS * blowLife(seen.rules, blow.foe.spec, blow.limb, seen.spec, blow.closing);
     return readingOf({ striker: blow.foe.spec, struck: seen.spec, range, life, seconds: 1 }, BLOW_SOURCE);
@@ -220,6 +216,16 @@ export const BY_HAND: Guesses = Object.freeze<Guesses>({
  * it, by hand. `why` says why nothing measured reads.
  */
 export const standIn = (guesses: Guesses, of: keyof Guesses["entries"], why: string): Source => byHand(guesses.entries[of], why);
+
+function guessedLimb(
+  seen: Seen, { striker, struck, limb, placing }: GuessedLimb, lands: number,
+) {
+  const range = placing === "over" ? 0 : limbReach(striker, limb);
+  return reading({ striker, struck, range, life: lands * blowLife(seen.rules, striker, limb, struck, BLOW_SPEED), seconds: 1 / RATE });
+}
+
+/** An unfamiliar opponent's accuracy is independent of the observing fighter's own record. */
+export const UNFAMILIAR = Object.freeze<Guesses>({ ...BY_HAND, limb: (seen, limb) => guessedLimb(seen, limb, PRIOR.lands) });
 
 // The numbers read always.
 

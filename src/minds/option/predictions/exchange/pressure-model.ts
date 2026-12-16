@@ -7,6 +7,7 @@ import { measuredFrom, type Source } from "../../../../skills/framework/profile/
 import type { FoePhase } from "../../../../skills/perception/threat.ts";
 import { remembered } from "../../../../core/remembered.ts";
 import { treesAt, validTrees, type Trees } from "../value/boosted-trees.ts";
+import { losses, observedFeatures, type ObservedPressure } from "./observed.ts";
 
 /** What the foe can be doing as the struck body senses it (`FoePhase`), each a model of its own. */
 const PHASES: readonly FoePhase[] = deepFreeze(["striking", "down", "rising", "clear"]);
@@ -80,7 +81,7 @@ const CURVE_GRAIN = handSet({
  * so far (a cache: the model never changes).
  */
 export interface PairPressure {
-  readonly model: PressureModel;
+  readonly model: PressureModel | ObservedPressure;
   readonly striker: MeasuredBody;
   readonly struck: MeasuredBody;
   readonly source: Source;
@@ -92,7 +93,7 @@ export interface PairPressure {
  * null where either body holds what none the model was fitted on held (`nearestBody`), and the
  * pairing is priced by its strikes' rate.
  */
-export const pairPressure = remembered((model: PressureModel) => remembered((striker: BodySpec) =>
+export const pairPressure = remembered((model: PressureModel | ObservedPressure) => remembered((striker: BodySpec) =>
   remembered((struck: BodySpec): PairPressure | null => {
     const mine = nearestBody(model.bodies, striker);
     const theirs = nearestBody(model.bodies, struck);
@@ -120,12 +121,18 @@ function alongHorizons(horizons: readonly number[], ys: readonly number[], secon
  * never below none nor below the horizon before; straight between horizons, and on past the last
  * at the rate of its last span. Null where the bouts held too few moments of the phase to fit it, or none at that range.
  */
-export function pressureCurve(pressure: PairPressure, phase: string | null, range: number): PressureCurve | null {
+export function pressureCurve(
+  pressure: PairPressure, phase: string | null, range: number, velocity: readonly [number, number],
+): PressureCurve | null {
+  const { model } = pressure;
+  if ("models" in model) {
+    const x = observedFeatures(pressure.striker, pressure.struck, range, velocity, phase ?? "clear");
+    return curveThrough(model.horizons, losses(model.models, x));
+  }
   const at = Math.round(range * CURVE_GRAIN) / CURVE_GRAIN;
   const key = `${phase ?? "any"} ${at}`;
   const curves = pressure.curves;
   if (curves.has(key)) return curves.get(key)!;
-  const { model } = pressure;
   const seen = Object.hasOwn(model.phases, phase ?? "any") ? model.phases[phase ?? "any"]! : null;
   let curve: PressureCurve | null = null;
   if (seen && at >= seen.ranges[0] && at <= seen.ranges[1]) {

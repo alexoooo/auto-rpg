@@ -10,6 +10,7 @@ import type { Position } from "../../../../control/ground-reading.ts";
 import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
 import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
 import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
+import type { ObservedPressure } from "./observed.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../damage.ts";
 import { seenCarriages } from "../../situation/percepts.ts";
@@ -24,7 +25,7 @@ import { given, notPriced } from "../../../../skills/framework/profile/source.ts
  */
 interface ProfileTables {
   readonly foe: FoeReader;
-  readonly pressure: PressureModel | null;
+  readonly pressure: PressureModel | ObservedPressure | null;
 }
 
 /**
@@ -77,8 +78,8 @@ const BLOW_UNREAD: Coming = Object.freeze({ life: 0, source: notPriced("nothing 
  * (`measuredAgainst`), the rate is read by that (`ProfilePressure.measured`), the focus doing as it is
  * now (`foePhase`): its moments carry how soon its blows came, so no grace is kept of it (its
  * latency none), and what a blow under way took, so the blow coming is priced at none beside it
- * (`danger`). A body lying is not priced by those bouts (`down`), so there the blow coming is
- * priced at none and is not priced by anything.
+ * (`danger`). The observed fit prices time down separately by posture. The older one has no
+ * such reading and uses peak damage instead.
  */
 export class ProfileExchange implements ExchangePredictor {
   private readonly tables: ProfileTables;
@@ -91,7 +92,11 @@ export class ProfileExchange implements ExchangePredictor {
   }
 
   danger(seen: Seen): Coming {
-    if (this.measuredAgainst(seen)) return !seen.blow ? NONE_COMING : seen.sight.view.down ? UNCOUNTED : COUNTED;
+    const measured = this.measuredAgainst(seen);
+    if (measured && (!("models" in measured.model) || !seen.blow || seen.blow.foe.id === seen.focus?.id)) {
+      if (!seen.blow) return NONE_COMING;
+      return seen.sight.view.down && !("down" in measured.model) ? UNCOUNTED : COUNTED;
+    }
     return seen.blow ? this.coming(seen, seen.blow) : NONE_COMING;
   }
 
@@ -211,6 +216,11 @@ export class ProfileExchange implements ExchangePredictor {
    * begin there, as the search reaches them.
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
+    const pair = this.measuredAgainst(seen);
+    if (pair && "down" in pair.model) {
+      const exposure = pair.model.down[posture] ?? pair.model.down.any;
+      if (exposure) return { rate: exposure.rate, source: pair.source };
+    }
     const foeAt = seen.focus ? sensedPosture(seen.focus) : "standing";
     const postures = { own: foeAt, target: posture };
     const over = pressureBy(seen, {
