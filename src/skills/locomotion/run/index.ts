@@ -128,7 +128,7 @@ function made(body: Body, config: RunConfig, settled?: number) {
  * - a lean of 0.5: 1.09 s sooner, but 4 of 32 down, 3 in the stop;
  * - a lean of 0.3 at 0.9 ahead: 0.60 s sooner, 3 down.
  */
-const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
+export const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
 
 /**
  * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
@@ -143,7 +143,7 @@ const BALANCE_SETTLED = 0.3;
  * trials against the run's stride and 0.86: 0.18 s sooner to 2 m/s, 0.12 s to 3, 0.21 m more by 3 s,
  * 0.75 s sooner still after the stop, none falling where 2 of 32 had.
  */
-const BALANCE_RUN = 2;
+export const BALANCE_RUN = 2;
 
 /**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own

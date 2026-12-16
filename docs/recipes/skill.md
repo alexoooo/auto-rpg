@@ -353,7 +353,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   is mended, never searched.
 - **Only timings and gains, never its shape.**
 - **A search scores on what its skill is for, and no strike is searched on its drill.** The
-  searches there are (`SEARCHES`) are the ways up, scored on the seconds a rise takes. A
+  searches there are (`SEARCHES`) are the ways up, scored on the seconds a rise takes, and balance's
+  run on the dash, scored on its seconds to 4 m/s and to still again, its falls first. A
   strike's drill told none of its changes the way its fights then did (the head punch's cell and
   every harder rung over 31 changes, the low kick's over 12: each task's `foretold`), so a
   search ranking candidates on it ranks them on nothing its fights reward. A strike's search
