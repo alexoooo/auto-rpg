@@ -4,20 +4,23 @@
 actually perform?” and “keep in mind that opponents can be arbitrary, e.g. they don't even
 have to be Option Mind”.
 
-Predict **how much life we stand to lose and where the opponent will be** from what our
-fighter can see. A custom controller can invent a movement we have never named. It should
-need no adapter, skill list or training run to face our fighter.
+Predict **how much life we stand to lose** from what our fighter can see. A custom controller
+can invent a movement we have never named. It should need no adapter, skill list or training
+run to face our fighter. Where the opponent goes stays with
+[the measured going](../../src/minds/option/predictions/goes.ts), which reads the state already
+and [plays even](../approaches.md#the-foe).
 
-**Status** — planned. First reproduce the effect of an unused predictor on the current game.
-The first deliverable is a stable comparison for skill development. The playing goal is more
-wins in full fights against unfamiliar opponents.
+**Status** — planned. The effect of an unused predictor is already reproduced; step 1 pins it
+in a check. The first deliverable is a stable comparison for skill development. The playing
+goal is more wins in full fights against unfamiliar opponents.
 
 ## What changes
 
 At `a1787398b`, removing the unused low front kick moved 53 of 112 fingerprint cases, even
 Rogue versus Skeleton. [The senses](../../src/core/bodies/senses.ts) deliberately hide
-another fighter's skills. [The opponent reader](../../src/minds/option/predictions/exchange/foe.ts)
-takes the fitted strikes of a physically similar body with compatible limbs and equipment.
+another fighter's skills. [The measured predictions](../../src/minds/option/predictions/part.ts)
+hand every fitted strike to [the opponent reader](../../src/minds/option/predictions/exchange/foe.ts),
+which takes the strikes of a physically similar body with compatible limbs and equipment.
 An extra predictor can move the mean damage, longest reach and fastest onset it expects.
 
 Keep the information boundary. Keep individual skill predictors for the fighter's **own**
@@ -28,62 +31,101 @@ comparing skills. Updating it is a separate Mind change with its own evidence.
 Start with [the existing pressure model](../../src/minds/option/predictions/exchange/pressure-model.ts).
 It already estimates life lost over time. [Earlier measurements](../approaches.md#the-foe)
 found that summing up danger from strike rates greatly overpriced time in reach, and that
-adding an incoming blow to measured pressure counted damage twice. The model still needs
-a way to handle unfamiliar bodies, gaps in its data and the cost of lying down.
+adding an incoming blow to measured pressure counted damage twice. Today it reads little:
+
+- It was fitted on 2026-12-04 from 39 empty-handed bouts, 13 of man against man and 26 of
+  man against rat.
+- It reads no body that holds anything. An armed fight is priced by the catalogue's strike
+  rate alone, the reading that priced a second in reach 17 to 20 times its loss.
+- It reads only a standing opponent, and one seen striking only between 0.32 and 1.32 m.
+- Where it does read, the catalogue still sets the opponent's reach, how soon its first blow
+  comes, the most it deals a second and the whole cost of lying down.
 
 ## Work and gates
 
-### 1. Reproduce the coupling and freeze the comparison
+### 1. Pin the coupling
 
-- Work through the hub. Record the build, settings, data hashes, opponents, sides, gaps and
-  seeds. Begin with the empty-handed Warrior against Warrior and Skeleton. Add Rogue versus
-  Skeleton as a case with no Warrior. Keep the same locomotion and skills on both sides of
-  each comparison.
-- Use a temporary hub comparison that includes or omits the ordinary `kick/front` predictor
-  while neither fighter can select that kick. Keep the actual opponent and observations
-  identical. Include a control with the kick enabled to check its own predictor still works.
-- Trace the first difference through reach, time to contact, pressure, danger, cost of being
-  down and the decision. Check the scorecard and back-step readers of `foeReach` separately
-  so the measuring stick cannot change during a comparison.
+- The reproduction exists. `a1787398b` removed one unused predictor: its fingerprint moved
+  fights with no Warrior in them, and its inventory lost the opponent's `low-kick/front`
+  readings. Replay nothing to rediscover it.
+- Write the check that step 2 keeps. Build the exchange twice, as
+  [the lying test](../../tests/minds/option/lying.test.mjs) builds one: with every fitted
+  strike, and with the ordinary `kick/front` left out while neither fighter holds that kick.
+  Stand the empty-handed Warrior in front of the Warrior and the Skeleton, and the Rogue in
+  front of the Skeleton, as [the inventory](../../scripts/inventory.mjs) stands a body, the
+  opponent standing and lying. Compare reach, onset, the most dealt a second, life lost over
+  0.5, 1.65 and 3 seconds, the blow coming and the cost of each posture down. It plays no bout.
+- Through the hub, record current full-fight results and decision cost once, for step 5: the
+  build, settings, data hashes, opponents, sides, gaps and seeds, on the same three pairings
+  with the same locomotion and skills on both sides.
 
-**Gate.** Show a changed opponent estimate on today's code and an identical repeat with no
-change. Save the smallest reproducing case. Record current full-fight results and decision
-cost once for reuse. No mass replay to rediscover a fault already reproduced.
+**Gate.** On today's code the check names each estimate the left-out predictor moves, and an
+identical repeat moves none. The baseline is recorded once.
 
 ### 2. Make opponent estimates independent of the skill catalogue
 
-- Put the candidate beside the current model through Mind configuration, selectable in the
-  Arena. Use the existing measured pressure where it applies. For missing cases start from
-  comparable observed bodies, equipment, posture and distance. Report where the estimate
-  has little support. Keep a physical estimate for a body unlike any in the record.
-- Replace every remaining opponent-side use of the strike catalogue, including reach,
-  timing, fallback damage and danger while down. Keep [immediate threat perception](../../src/skills/perception/threat.ts)
-  responsive to observed motion even on the first encounter. Count each expected loss once.
+- The first candidate is what the code already holds. Use the measured pressure where it
+  reads the pair. Elsewhere read each of the opponent's limbs by
+  [its guess](../../src/minds/option/predictions/by-hand.ts), as the prior alone already
+  does (`predictedFoe([], BY_HAND)`). Add it as one choice of the measured predictions'
+  config, beside `pressure: "rate"`, selectable in the Arena. Build its exchange without the
+  predictor list, so it cannot read the catalogue. It adds no number set by hand.
+- Under it the opponent's reach is its limb's with what it holds, a blow is the damage rules
+  at a guessed speed, and a second down costs a guessed limb over the body. Expect armed
+  opponents and lying down to be priced roughly. How it plays is not known. Its sources
+  already say where an estimate rests on a guess; step 3 replaces guesses with fits.
+- The scorecard and back-step readers take the opponent's reach from the catalogue too
+  (`foeReach`). Give them a reach that does not move with it, in a commit of its own: it
+  changes what their readings mean.
+- Keep [immediate threat perception](../../src/skills/perception/threat.ts) responsive to
+  observed motion even on the first encounter. Count each expected loss once.
 - Keep the existing model as the comparison while developing. Do not copy today's catalogue
   into a frozen list of imagined attacks.
 
-**Gate.** Under the candidate, adding, removing or reordering an unused predictor leaves
-opponent estimates, decisions and replayed movement identical in the reproducing cases.
-Changing a hidden controller or skill list under the same observation history also leaves
-the estimates identical. Once the opponent moves differently the prediction may change.
-Check the enabled control from step 1. Keep this regression check even if later work stalls.
+**Gate.** Under the candidate the step 1 check moves nothing when an unused predictor is
+added, removed or reordered, and stays as a test. The inventory lists no reading of the
+opponent that comes from the strike predictors. Changing a hidden controller or skill list
+under the same observation history also leaves the estimates identical. Once the opponent
+moves differently the prediction may change. A fighter that holds `kick/front` still prices
+its own kick by its predictor. Keep this regression check even if later work stalls.
 
-### 3. Improve estimates on captured fights
+### 3. Fit the estimate on captured fights
 
-- Reuse the hub's fight record and `/measures` where sufficient. If missing, add a bounded
-  hub capture of observations at regular times throughout real fights, including quiet
-  stretches, misses, falls and recoveries. Sampling only attacks or steps biases the estimate.
-  Keep whole fights together. Reserve an opponent controller family and fresh starts for
-  final evaluation before fitting. Keep them out of tuning too.
-- Use only information available at decision time, respecting sensory delay. Try relative
-  motion and posture first, then recent segment motion if it earns its cost. Exclude controller
-  identity, skill names, intentions, future observations and private state. Use the future
-  only to label what happened. Start with duels so damage has an unambiguous opponent.
-- Predict life lost over 0.5, 1.65 and 3 seconds and relative displacement at 0.5 seconds.
-  Compare against today's pressure and movement estimates on the same moments. Report
-  mean squared error for life, predicted versus actual totals, position error in metres,
-  and sample counts by opponent, range and who was down. Estimate uncertainty by fight.
-  A quiet second far away must not hide poor estimates in reach.
+Three pieces are missing and come first:
+
+- **An active opponent outside Option Mind.** None exists: of
+  [the entrants](../../src/app/entrants.ts) the walker only walks, the no-op does nothing
+  and bare has no network. Build the simplest controller that closes and strikes, as an
+  entrant, and extend the hub's matchup support to seat it. Put one behaviour of it in the
+  development fights. Reserve a different behaviour and fresh starts for final evaluation
+  before any fitting, and keep them out of tuning too.
+- **The fit in the hub.** Pressure is not among the fits `/measures` runs
+  ([the fits](../../research/minds/fits.mjs)). [Its fit](../../research/minds/pressure-fit.mjs)
+  reads bout saves written outside the hub, refuses a body that holds anything and leaves out
+  every moment within 3 seconds of a fall, the moments the cost of lying down needs. Add it
+  to the hub's fits, reading the fight record.
+- **A wider record.** On 2026-12-15 the record holds nine matchups, all Option Mind, all
+  empty-handed, men and the Skeleton. Play armed matchups and the built controller's into
+  it, sized to the question. A row keeps each decision's positions, motion, postures and
+  lives. Check that its decisions fall at regular times through quiet stretches, misses,
+  falls and recoveries, and add a bounded hub capture if they do not. Sampling only attacks
+  or steps biases the estimate. Keep whole fights together.
+
+Then fit:
+
+- Use only information available at decision time, respecting sensory delay. Start from
+  what a row holds: relative motion, both postures and what each body holds, as mass and
+  reach. A row holds no segment motion. Add a bounded hub capture of it only for a recurring
+  error the first features leave. Exclude controller identity, skill names, intentions,
+  future observations and private state. Use the future only to label what happened. Start
+  with duels so damage has an unambiguous opponent.
+- Threat perception leaves out feet, so a kick is never read as a blow coming or as an
+  opponent striking. Try reading every limb end, feet included. Keep it if stepping feet
+  raise no false alarms and it fits the [runtime budget](../reference/step-cost.md).
+- Predict life lost over 0.5, 1.65 and 3 seconds. Compare against today's pressure on the
+  same moments. Report mean squared error, predicted versus actual totals, and sample counts
+  by opponent, range, what the opponent held and who was down. Estimate uncertainty by
+  fight. A quiet second far away must not hide poor estimates in reach.
 - What happened while following the recorded policy cannot establish what an unchosen
   approach would cost. Check changed choices from captured saves in the hub, then in full
   fights. Use short bouts to rank changes only where they predict the full-fight result.
@@ -93,7 +135,11 @@ repeat variation without a material loss in the other supported situations. Repo
 situations as unknown. Advance the simplest useful estimate. An accuracy gain alone does
 not justify switching the default.
 
-### 4. Adapt within a fight only if it helps
+### 4. Adapt within a fight
+
+A fixed estimate is an average of the controllers in the record. Only what the fighter
+observes during a fight can tell a different controller from them, so this step is tried
+whatever step 3 gains.
 
 Compare the best fixed estimate with a small correction per observed opponent. Start each
 fight at the fixed estimate. Track how actual loss differs from expected loss during
@@ -104,18 +150,21 @@ unseen behaviour. Update only once outcomes are observable. Keep each opponent's
 separate and save it with the Mind.
 
 **Gate.** Compare early and late predictions for the same bodies under different controllers,
-including a passive opponent and one that changes behaviour. Check a restored bout against
-uninterrupted play with `--relay 127`. Keep adaptation only if it improves on the fixed model
-in prediction and play. Otherwise stop at the fixed model. Consider a larger temporal model
-only for a recurring, measured error the simpler one cannot address.
+including the built controller, a passive opponent and one that changes behaviour. Check a
+restored bout against uninterrupted play with `--relay 127`. Keep adaptation only if it
+improves on the fixed model in prediction and play. Otherwise stop at the fixed model.
+Consider a larger temporal model only for a recurring, measured error the simpler one cannot
+address.
 
 ### 5. Decide in full fights
 
 - Compare the same fighter with the old and candidate models against the same opponents
   from identical starts on both sides. Include the reserved controller, different bodies
-  and at least one active opponent outside Option Mind. A passive controller checks for
-  false alarms but cannot establish success against an unfamiliar fighter. If the hub
-  cannot seat such an opponent, extend its matchup support before claiming that result.
+  and armed opponents. A passive controller checks for false alarms but cannot establish
+  success against an unfamiliar fighter.
+- Changes to how the Mind models its opponent have not moved mirror play before (0.469 to
+  0.498, `42690292f`). Read the mirror as a check against regression. The decision rests on
+  the unfamiliar controllers.
 - Report wins, draws, losses and paired score change with uncertainty overall and by
   opponent. Show damage dealt and taken, time without contact, falls, losses while down,
   decision time and allocations. Check how often the model needed a fallback.
