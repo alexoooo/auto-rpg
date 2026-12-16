@@ -4,6 +4,7 @@
       "model": "man", "label": "Warrior", "portrait": "/assets/menu/warrior.webp",
       "skills": [
         "straight-punch/moving",
+        "straight-punch/head",
         "sword-thrust/drive",
         "bonk/swing",
         "club-blow/swing",

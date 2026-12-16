@@ -56,10 +56,16 @@
  "a made-up thing does not read staged-roll, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
- "a made-up thing does not read straight-punch hand.left, which the body it copies reads": [
+ "a made-up thing does not read straight-punch/head hand.left, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
- "a made-up thing does not read straight-punch hand.right, which the body it copies reads": [
+ "a made-up thing does not read straight-punch/head hand.right, which the body it copies reads": [
+  "a made-up body, empty-handed, in front of man, empty-handed"
+ ],
+ "a made-up thing does not read straight-punch/moving hand.left, which the body it copies reads": [
+  "a made-up body, empty-handed, in front of man, empty-handed"
+ ],
+ "a made-up thing does not read straight-punch/moving hand.right, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing does not read sword-thrust hand.right, which the body it copies reads": [
@@ -84,6 +90,9 @@
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing is not given straight-punch: the straight punch moving is not tuned for made-up": [
+  "a made-up body, empty-handed, in front of man, empty-handed"
+ ],
+ "a made-up thing is not given straight-punch/head: the straight punch head is not tuned for made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing is not given sword-thrust: its Option names no limb or skill on this body": [
