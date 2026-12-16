@@ -6,26 +6,23 @@ import { footStatesOf, readSupport, soleRefusal, withinSupport } from "../../../
 import { intoFrameToRef, reachWork, solveReach } from "../../../control/kinematics.ts";
 import { bodyEffectors, copyFreedoms } from "../../../control/effectors.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
-import { supportReadiness, plantedSupport } from "./support-readiness.ts";
+import { supportReadiness, plantedSupport } from "../shared/support-readiness.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import type { FreedomPath } from "../../../control/motor.ts";
-import { atan2, cos, exp, hypot, sin } from "../../../core/math/real.ts";
+import { cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { segmentOf, type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
-import { windowMiss } from "../../intent/action-window.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 import { legSwing } from "./leg-swing.ts";
 
 /**
- * **A kick's stages' settings** (`FRONT_KICK_PATH`). Control data, not anatomy; seconds, metres,
+ * **A kick's stages' settings** (`LOW_KICK_PATH`). Control data, not anatomy; seconds, metres,
  * radians and m/s. A kick runs in stages: transfer moves the centre over the standing foot, both
- * feet bearing, until the place it is going (`capture`) is over that foot, or as near it as a
- * balance too wide to bring it there lets the kicking foot catch once it is set down again, and it
- * is quiet; then it
+ * feet bearing, until the place it is going (`capture`) is over that foot and it is quiet. It then
  * stands on that foot alone, anchored where it stands, as its drive carries the leg at the target,
  * each freedom neither moves held where the drive found it; set-down is the balance's standing,
  * which steps the kicking foot down where it catches what the drive left moving, until the foot
@@ -64,40 +61,20 @@ const KICK_STAGES = Object.freeze({
   /**
    * The window, each a share of the kicking leg's reach (hip to sole), so a body of any size kicks
    * alike: the target from `alongNear` to `alongFar` ahead of the body's centre and within `across`
-   * either side of its line; its facing, rad, and the most ground speed it admits, m/s. Where at
-   * the target's height the leg reaches less far along the ground than the window's far edge (a
-   * target low, a body lying, or high), the window is drawn in, its shares kept, until its far edge
-   * is where the leg reaches. A target the leg reaches nowhere, or under its sole, it does not
-   * strike (`Readiness`' `beyond`).
+   * either side of its line. The forecast checks for a crossing on the swing itself.
    */
   alongNear: .5178, alongFar: 1.1391, across: .2589, facing: .5, admitSpeed: .6,
 });
 
-/**
- * **The front kick's settings** (`frontKickExecutor`): its stages' (`KICK_STAGES`) and its authored
- * drive's, the keys every body's record of it holds, each record whole. The kicking leg is carried
- * along timed paths, the balance on the standing leg solving for what they ask of it. Chamber: the
- * knee brought up at the target, the hip flexed `chamberLift` past where it points the leg at the
- * target, and the knee folded to `chamberKnee`, over `chamberSeconds`; extend: the leg carried to
- * its drive through (`solveThrough`), its strike point `through` m past the target,
- * level at its height, the knee straight, over `extendSeconds`, its paths followed firm
- * (`FreedomPath.firm`), so the foot meets the target at speed with the leg held behind it, not
- * met limp where its path asks little torque, until `follow` s after the foot touches or after
- * the extension; retract: the knee folded to `chamberKnee` again and the hip flexed `retractLift`
- * past where it points the leg at the target, over `retractSeconds`. With the chamber's own lift
- * the leg goes back to its chamber. With no lift the leg is folded where it was driven, and is set
- * down from there. Throughout, the trunk counters the leg: the lumbar extended by `counter` of the
- * hip's flexion. Each path is followed at `pathSeconds`' response: at the motor's own, the balance's
- * solve holds a leg reaching forward short of its path.
- */
-export const FRONT_KICK_PATH = Object.freeze({
+/** Each swing has a timed chamber, extension and retraction. The lumbar counters the hip. */
+export const LOW_KICK_PATH = Object.freeze({
   ...KICK_STAGES,
   chamberSeconds: .2, chamberLift: .2, chamberKnee: 2.1, extendSeconds: .12, through: .15, retractSeconds: .15, retractLift: .2,
   counter: .1, pathSeconds: .03,
 });
 
 type StageTuning = { readonly [K in keyof typeof KICK_STAGES]: number };
-export type FrontKickTuning = { readonly [K in keyof typeof FRONT_KICK_PATH]: number };
+export type LowKickTuning = { readonly [K in keyof typeof LOW_KICK_PATH]: number };
 
 /** Whether `tuning`'s stages are a kick's: each setting finite, its times and window positive where they must be. */
 const validStages = (tuning: StageTuning): boolean => Object.values(tuning).every(Number.isFinite)
@@ -107,8 +84,8 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
   && tuning.alongFar > tuning.alongNear;
 
-/** Whether `tuning` is a front kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
-export function validFrontKickTuning(tuning: FrontKickTuning): boolean {
+/** Whether `tuning` is a low kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
+export function validLowKickTuning(tuning: LowKickTuning): boolean {
   return validStages(tuning) && [tuning.chamberSeconds, tuning.extendSeconds, tuning.retractSeconds, tuning.pathSeconds].every((v) => v > 0)
     && tuning.through >= 0;
 }
@@ -122,8 +99,8 @@ const partOf = <T>(path: T) => (tuning: Partial<T>): boolean =>
 const wholeOf = <T>(path: T, valid: (tuning: T) => boolean) => (tuning: Partial<T>): boolean =>
   partOf(path)(tuning) && Object.keys(path as object).every((key) => Object.hasOwn(tuning, key)) && valid(tuning as T);
 
-export const validFrontKickPart = partOf<FrontKickTuning>(FRONT_KICK_PATH);
-export const wholeFrontKick = wholeOf<FrontKickTuning>(FRONT_KICK_PATH, validFrontKickTuning);
+export const validLowKickPart = partOf<LowKickTuning>(LOW_KICK_PATH);
+export const wholeLowKick = wholeOf<LowKickTuning>(LOW_KICK_PATH, validLowKickTuning);
 
 /** The soles, hips and foot effectors a kick reads. */
 export function kickRefusal(spec: BodySpec): string | null {
@@ -158,25 +135,15 @@ interface Footing {
 }
 
 /**
- * **The front kick**: a drive of either foot ahead at a target its leg reaches, from where the body
- * stands, with no step to square up, on `path` (`FRONT_KICK_PATH`). Its weight goes onto the other
- * foot, which first steps in where the weight stands further to its side than half the body's own
- * balance (`GATHER`); the kicking leg is carried along authored paths through a chamber, an extension at the
- * target and a retraction, each its own stage; the balance then steps it down. Its stroke ends (`release`) once
- * that foot is set down: until then the leg it kicks with bears nothing, and what holds the legs
- * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
- * deadline ends it `stalled`; the body down ends it `interrupted`.
- *
  * The swing carries a fixed stroke through any exposed surface.
  */
-export function frontKickExecutor(
+export function lowKickExecutor(
   body: Body,
   actions: readonly string[],
-  path: FrontKickTuning,
+  path: LowKickTuning,
   resolve: TargetResolver,
-  drive: "front" | "swing" = "front",
 ): Executor {
-  if (!validFrontKickTuning(path)) throw new Error("invalid front kick executor settings");
+  if (!validLowKickTuning(path)) throw new Error("invalid low kick executor settings");
   const tuning: StageTuning = path;
   const feet = footStatesOf(body.built);
   const support = supportReadiness(body.built);
@@ -184,7 +151,7 @@ export function frontKickExecutor(
   const nameOf = (side: Side): BearingEnd => feet.find((foot) => foot.side === side)!.name;
   // Only the lumbar counterstroke needs the trunk. With no counterstroke
   // an independent upper-body action can run alongside the legs.
-  const trunk = drive === "swing" && path.counter === 0 ? [] : [TRUNK_RESOURCE];
+  const trunk = path.counter === 0 ? [] : [TRUNK_RESOURCE];
   const footprints = {
     left: Object.freeze([segmentResource("foot.left"), LEG_RESOURCE, ...trunk]),
     right: Object.freeze([segmentResource("foot.right"), LEG_RESOURCE, ...trunk]),
@@ -196,10 +163,10 @@ export function frontKickExecutor(
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
-  const swings = drive === "swing" ? {
+  const swings = {
     left: legSwing({ spec: body.built.spec, side: "left", path, reach: reaches.left }),
     right: legSwing({ spec: body.built.spec, side: "right", path, reach: reaches.right }),
-  } : null;
+  };
   /** How far apart the soles' middles stand side to side as the body was built, m: the body's own balance. */
   const ownWidth = Math.abs(
     segmentOf(body.built.spec, "foot.left")!.points!.sole!.value[0] - segmentOf(body.built.spec, "foot.right")!.points!.sole!.value[0],
@@ -222,28 +189,10 @@ export function frontKickExecutor(
       angles: effector.chain.map((joint) => joint.dofs.map(() => 0)), hip: effector.chain[0]!.spec.centre.value };
   };
   const legs = { left: legOf("left"), right: legOf("right") };
-  /**
-   * The angle in the body frame's sagittal plane of each leg at rest, hip to sole, from straight down, rad: what the hip's flexion turns.
-   */
-  const restOf = (side: Side): number => {
-    const hip = body.built.spec.joints.find((joint) => joint.name === `hip.${side}`)!.centre.value;
-    const sole = segmentOf(body.built.spec, `foot.${side}`)!.distal.value;
-    return atan2(sole[2] - hip[2], hip[1] - sole[1]);
-  };
-  const rests = { left: restOf("left"), right: restOf("right") };
-  /** Each hip's most flexion, rad. */
-  const hipMost = (side: Side): number => body.built.spec.joints.find((joint) => joint.name === `hip.${side}`)!
-    .dofs.find((dof) => dof.positive === "flexion")!.max.value;
-  const hipsMost = { left: hipMost("left"), right: hipMost("right") };
   const target = new Vector3();
   const hipAt = new Vector3();
-  /**
-   * `side`'s leg solved toward `at` from where `view` has it, into its chain's angles
-   * (`legs[side].angles`): its strike point at `at`'s height, `reach(level)` m out from the hip
-   * toward `at`, `level` m from the hip along the ground; the knee straight where `straight`, else
-   * folded, each other freedom it moves nearest where it stands.
-   */
-  const solveToward = (view: BodyView, side: Side, at: Vec3, reach: (level: number) => number, straight: boolean): void => {
+  /** Drive through the predicted crossing with the knee straight. */
+  const solveThrough = (view: BodyView, side: Side, at: Vec3, through: number): void => {
     const leg = legs[side];
     const { chain, angles, hip, free, work } = leg;
     chain.forEach((joint, j) => joint.dofs.forEach((_, k) => { angles[j]![k] = view.angles[channelName(joint, k)] ?? 0; }));
@@ -252,19 +201,11 @@ export function frontKickExecutor(
     const dx = at[0] - hipAt.x;
     const dz = at[2] - hipAt.z;
     const level = hypot(dx, dz) || 1;
-    const out = reach(level);
+    const out = level + through;
     intoFrameToRef(view.root, [hipAt.x + dx / level * out, at[1], hipAt.z + dz / level * out], target);
-    for (const f of free) f.preferred = /^knee/.test(f.name) ? (straight ? f.min : f.max) : angles[f.joint]![f.k]!;
+    for (const f of free) f.preferred = /^knee/.test(f.name) ? f.min : angles[f.joint]![f.k]!;
     solveReach(chain, angles, free, [{ point: leg.point, target: [target.x, target.y, target.z] }], undefined, work);
   };
-  /**
-   * **The drive through**: `side`'s leg solved (`solveToward`) for its strike
-   * point `through` m past `at`, level at its height, with the knee straight. Out level from a
-   * chamber, the sole meets the target at speed with the leg behind it, where a foot carried onto
-   * the target slows onto it, and one driven at it from below meets the thighs before the mark.
-   */
-  const solveThrough = (view: BodyView, side: Side, at: Vec3, through: number): void =>
-    solveToward(view, side, at, (level) => level + through, true);
   const sampled: [number, number, number] = [0, 0, 0];
   /**
    * The paths this step, `live` in one of its stages: each freedom of the stage's
@@ -289,35 +230,20 @@ export function frontKickExecutor(
     live.paths = paths;
     return paths;
   };
-  /**
-   * The next stage: its goals (`Motion.goals`), and each path starting from where
-   * its freedom is, at the rate the last step's path had it moving. The chamber and the retraction:
-   * the hip flexed `chamberLift` or `retractLift` past where it points the leg at the target, the knee folded to
-   * `chamberKnee`, the leg's other freedoms where the drive found them; the extension: the leg's
-   * drive through (`solveThrough`). The lumbar counters the hip's flexion in each.
-   */
+  /** Carry the last path’s rate into the next stage. Only a predicted interception redirects the extension. */
   const nextPaths = (view: BodyView, next: "chamber" | "extend" | "retract") => {
     const live = state.live!;
     const foot = live.foot;
     const leg = legs[foot];
     const hipFlexion = `hip.${foot} flexion`;
     const lumbar = "lumbar flexion";
-    if (!swings && next !== "retract") {
-      // The hip's flexion that points the leg, hip to sole, at the target: in the body frame's sagittal plane, less the leg's own at rest.
-      intoFrameToRef(view.root, live.aim, target);
-      live.aimHip = Math.min(Math.max(atan2(target.z - leg.hip[2], leg.hip[1] - target.y) - rests[foot], 0), hipsMost[foot]);
-    }
     const goals: Record<string, number> = {};
-    if (swings && !(live.intercept && next === "extend")) {
-      const swing = swings[foot][next];
-      for (const f of leg.free) goals[f.name] = swing[f.name] ?? 0;
-    } else if (next === "extend") {
+    if (live.intercept && next === "extend") {
       solveThrough(view, foot, live.aim, path.through);
       for (const f of leg.free) goals[f.name] = leg.angles[f.joint]![f.k]!;
     } else {
-      for (const f of leg.free) goals[f.name] = live.posture[f.name] ?? view.angles[f.name] ?? 0;
-      goals[hipFlexion] = Math.min(live.aimHip + (next === "chamber" ? path.chamberLift : path.retractLift), hipsMost[foot]);
-      goals[`knee.${foot} flexion`] = path.chamberKnee;
+      const swing = swings[foot][next];
+      for (const f of leg.free) goals[f.name] = swing[f.name] ?? 0;
     }
     if (trunk.length) goals[lumbar] = (live.posture[lumbar] ?? 0) - path.counter * goals[hipFlexion]!;
     live.goals = goals;
@@ -359,12 +285,11 @@ export function frontKickExecutor(
     gather: { readonly to: readonly [number, number]; lifted: boolean } | null;
     /**
      * Each freedom's goal in its stage; where each path of its stage began,
-     * angle and rate; the paths of the last step; the hip's flexion that points the leg at the target.
+     * angle and rate; the paths of the last step.
      */
     goals: Record<string, number>;
     from: Record<string, readonly [number, number]>;
     paths: Record<string, FreedomPath>;
-    aimHip: number;
   };
   const state = { live: null as Motion | null };
   const stage = (next: Motion["stage"]) => {
@@ -406,36 +331,14 @@ export function frontKickExecutor(
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
-      if (swings) {
-        const bearing = view.legs.ends[nameOf(otherSide(side))]!.middle;
-        return swings[side].readiness({ view, target, around, approach: at, bearing });
-      }
-      const sole = view.legs.ends[nameOf(side)]!.middle.y;
-      // The leg's reach, or, where at the target's height it reaches less far along the ground
-      // (from the hip) than the window's far edge, what puts that edge there: the window's shares
-      // are of it.
-      hipAt.set(...legs[side].hip).applyRotationQuaternionToRef(view.root.rotation, hipAt).addInPlace(view.root.position);
-      const reach = reaches[side];
-      const rise = at[1] - hipAt.y;
-      const level = reach * reach - rise * rise;
-      if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
-      const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
-      const window = {
-        at,
-        along: [tuning.alongNear * of, tuning.alongFar * of] as const,
-        across: [-tuning.across * of, tuning.across * of] as const,
-        facing: tuning.facing,
-        speed: tuning.admitSpeed,
-        ...(target.kind === "body" ? { on: target.body } : {}),
-      };
-      const miss = windowMiss(view, window, around.heading);
-      return miss === null ? { kind: "ready", window } : { kind: "position", window, reason: miss };
+      const bearing = view.legs.ends[nameOf(otherSide(side))]!.middle;
+      return swings[side].readiness({ view, target, around, approach: at, bearing });
     },
     resume() { state.live = null; },
     start(view, request, around) {
       if (state.live) throw new Error("kick executor already owns an instance");
       const foot = sideOf(request.effector);
-      const heading = swings ? view.legs.facing : around.heading;
+      const heading = view.legs.facing;
       // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
       // balance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
       // to go across onto it than from the middle of the body's own balance.
@@ -445,8 +348,8 @@ export function frontKickExecutor(
       const rz = -sin(heading);
       const across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
       const inward = Math.abs(across) > ownWidth / 2 ? across - Math.sign(across) * ownWidth / 2 : 0;
-      const approach = swings && resolve(view, request.target, request.action, request.effector);
-      const projection = approach && swings?.[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
+      const approach = resolve(view, request.target, request.action, request.effector);
+      const projection = approach && swings[foot].readiness({ view, target: request.target, around, bearing: standing, approach });
       const window = projection?.kind === "ready" || projection?.kind === "position" ? projection.window : null;
       const intercept = window?.strike?.closing ? window.at : null;
       state.live = {
@@ -470,7 +373,6 @@ export function frontKickExecutor(
         goals: {},
         from: {},
         paths: {},
-        aimHip: 0,
       };
     },
     update(view, continued, _around, dt) {
@@ -500,16 +402,8 @@ export function frontKickExecutor(
       const px = centre.x + velocity.x * lead;
       const pz = centre.z + velocity.z * lead;
       const inside = withinSupport([standing], px, pz);
-      // Off the standing sole, the body falls about the sole's nearest point, and that place runs from the point e^(rate t) as far
-      // in t s (the pendulum's). It is near enough where, in the time the kicking foot is in the air, it does not run past where
-      // that foot stands now: the foot set down again then catches the body. Over the sole it does not run at all.
-      const kicking = feet.find((one) => one.side === foot)!;
-      const air = path.chamberSeconds + path.extendSeconds + tuning.follow + path.retractSeconds;
-      // A free swing does not set the foot back where it started. It cannot
-      // count on that spot to catch a transfer still falling off the support.
-      const caught = swings ? px === inside[0] && pz === inside[1]
-        : hypot(px - inside[0], pz - inside[1]) * exp(rate * air)
-          <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
+      // A free swing cannot count on the kicking foot returning to catch a fall.
+      const caught = px === inside[0] && pz === inside[1];
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "gather": {

@@ -94,7 +94,9 @@
  * and picked up where it stopped when asked again; it answers at once with its log, under
  * `.tmp/measures/`. `GET /measures`, the one running now, or none. What a Mind reads of a body
  * it has no bouts of comes from the nearest body's, so a body is measured before its fights are
- * tuned on it.
+ * tuned on it. To measure an installed balance on another body, send
+ * `{ by, body, balance, fits, write: true }` with its variation and the names of its install
+ * measurements. Each updates that body's rows and keeps the trials beside the log.
  *
  * **The step's time before and after a change** (`POST /step-times { by, before, after, args,
  * hours }`, `hub/step-times.mjs`): `research/step-time.mjs` played on the code before, the code
@@ -143,7 +145,9 @@ import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
-import { BUDGET_HOURS } from "./recipe.mjs";
+import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
+import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
+import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
 import { errorLine } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
@@ -619,6 +623,22 @@ createServer(async (request, response) => {
         "Compare full bouts on fresh starts with split final."],
     });
     const measures = request.method === "POST" && path === "/measures" ? await bodyOf(request) : null;
+    if (measures?.balance !== undefined) {
+      const { by, body, balance, fits, write, hours = BUDGET_HOURS } = measures;
+      if (!named(by)) return send(response, 400, WHO);
+      const runs = INSTALL.filter(one => one.of?.includes("balance") && one.prices);
+      if (!HUMANOID_MODELS.includes(body) || typeof balance !== "string" || !Object.hasOwn(BALANCE_VARIATIONS, balance)
+        || write !== true || !Array.isArray(fits) || !fits.length || !fits.every(name => runs.some(one => one.run === name))
+        || !(Number.isFinite(hours) && hours > 0 && hours <= BUDGET_HOURS))
+        return send(response, 400, { error: `Expected a humanoid body, balance variation, write: true and fits from ${runs.map(one => one.run).join(", ")}` });
+      const measuring = logged.start("measures", { by, body, balance, fits, write }, hours, async log => {
+        for (const one of runs) if (fits.includes(one.run)) {
+          const file = `${log.file}.${one.run}.json`;
+          if (await log.play(one.args({ body, skill: "balance", variation: balance, file }), ROOT) !== 0) return;
+        }
+      });
+      return send(response, 202, { measuring, then: "GET /measures" });
+    }
     if (request.method === "POST" && (path === "/tasks/pressure" || measures?.fits?.includes?.("pressure"))) {
       const { by, pairs, gaps, split, records, fits, replay, minds, hours = BUDGET_HOURS } = measures ?? await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);

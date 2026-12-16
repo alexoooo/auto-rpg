@@ -12,7 +12,7 @@
  * begun are not played. A trial is played once a run: the readings over every thing held read the
  * trials each thing's own played.
  *
- *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run|upright] [--balance feet] [--write] [--add] [--out file]
+ *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run|upright] [--balance push] [--write] [--add] [--out file]
  *     [--models man,...] [--holds empty,club] [--walks] [--gusts 1:5:1,2,3,4] [--workers 30]
  *     [--physique '{"speed":1.25}']
  *
@@ -30,14 +30,14 @@
  * `--add` writes the bodies measured into the asset as it stands, each with the day it was measured,
  * and keeps the others: the asset's grid (speeds, ways, rates, holds and the rest) must be this run's.
  * `--balance` names the balance variation each body walks on (`BALANCE_VARIATIONS`), its own
- * (`balance`) where none is named; the asset keeps each variation's bodies apart (`variations`).
+ * (`push`) where none is named; the asset keeps each variation's bodies apart (`variations`).
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { CARRIED } from "../../../../src/core/bodies/items/carried.ts";
 import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotion/acceptance.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
+import { bodiesOf, DEFAULT_BALANCE } from "../../../../src/skills/locomotion/shared/measured.ts";
 import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/index.ts";
 import { WALK_PART } from "../../../../src/skills/locomotion/walk/index.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
@@ -83,10 +83,9 @@ const TURNINGS = ["along", "onto"];
 const { values } = parseArgs({ options: { write: { type: "boolean", default: false }, add: { type: "boolean", default: false }, workers: { type: "string" }, legs: { type: "string" },
   out: { type: "string" }, physique: { type: "string" }, walks: { type: "boolean", default: false }, gusts: { type: "string" },
   models: { type: "string" }, holds: { type: "string" }, balance: { type: "string" }, trials: { type: "string" } } });
-/** The balance variation measured, and the tuning each trial's balance is given for it. */
-const variation = values.balance ?? "balance";
+/** The balance variation each trial equips. */
+const variation = values.balance ?? DEFAULT_BALANCE;
 if (!Object.hasOwn(BALANCE_VARIATIONS, variation)) throw new Error(`no balance variation ${variation}`);
-const tuning = BALANCE_VARIATIONS[variation];
 const legs = values.legs ?? "balance";
 /** A gait of the balance walk's that `--legs` names (`WALK_PART.gaits`), measured as the balance's own is; none, the balance's own or the run. */
 const gait = WALK_PART.gaits.find((one) => one.name === legs);
@@ -204,8 +203,8 @@ async function fastest(levels, trialsAt, ok, pace = null) {
   return { top: 0, tried, went };
 }
 
-const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: tuning, legs: walker, physique, wind, ...TIMES });
-const turnJob = (model, held, speed, rate, sense, after, onto) => ({ trial: "turn", model, speed, rate, sense, held, after, hz, balance: tuning, legs: walker, physique, ...(onto ? { onto } : {}) });
+const walkJob = (model, held, degrees, speed, wind) => ({ trial: "walk", model, speed, degrees, held, hz, balance: variation, legs: walker, physique, wind, ...TIMES });
+const turnJob = (model, held, speed, rate, sense, after, onto) => ({ trial: "turn", model, speed, rate, sense, held, after, hz, balance: variation, legs: walker, physique, ...(onto ? { onto } : {}) });
 // A walk held if it did not fall and, calm, went the way asked at the pace asked: a gust throws a slow walk off its way, and is there to throw the body down.
 const walked = (job, result) => !result.fell && (job.wind !== null || wentAsAsked(result.along, result.across, job.speed));
 const turned = (_, result) => !result.fell && turnedAsAsked(result.lag);

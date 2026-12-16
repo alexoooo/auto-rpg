@@ -59,7 +59,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, beside = [], hz = null } = {}) => {
       looks++; withActors.push(withActor); besides.push(beside); cells.push(cell); rates.push(hz);
       const file = join(root, "src/skill.json");
-      if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
+      if (!tuning && !existsSync(file)) return { failed: "Error: low-kick/swing is not written" };
       // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(beside.length ? { count, beside } : count)).digest("hex").slice(0, 12);
       const home = `research/looks/${body}/${variation.replace("/", "-")}/${code}`, dir = into ?? home;
@@ -96,7 +96,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(out)})`]);
     };
 
-    let banks = [["option-tuned/man/empty,empty"]], searches = { "kick/front": {}, "kick/front/actor": {}, "kick/low": {} };
+    let banks = [["option-tuned/man/empty,empty"]], searches = { "low-kick/swing": {}, "low-kick/swing/actor": {}, "low-kick/other": {} };
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
     // A first run's value is over a second of a fork, and whose second is the reading's it is set beside: here each game's windows read every code half a bar further than the game before's.
@@ -110,7 +110,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (scribbled) writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it is measured\n");
       scribbled = false;
       const file = join(root, "src/skill.json");
-      if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
+      if (!existsSync(file)) return { failed: "Error: low-kick/swing is not written" };
       if (unbanked) return { failed: "a fight reading is of committed code: src/skill.json changed and not committed" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
@@ -134,7 +134,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const fought = [];
     const fight = async ({ configuration, by, opponents }) => {
       fought.push(configuration);
-      const holding = configuration.skills.includes("kick/front"), fighter = holding ? "holding" : "warrior";
+      const holding = configuration.skills.includes("low-kick/swing"), fighter = holding ? "holding" : "warrior";
       const bouts = opponents.flatMap((opponent) => Array.from({ length: 10 }, (_, i) =>
         ({ opponent, gap: 3 + i / 10, left: i % 2 === 0, outcome: holding === i < 8 ? "won" : "lost", ending: "damage", time: 10 })));
       const games = Object.fromEntries(opponents.map((o) => [o, holding ? [8, 0, 2] : [2, 0, 8]]));
@@ -159,7 +159,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const settled = async () => { for (let seen; seen !== queue;) { seen = queue; await queue; } };
     const ok = ({ status, body }) => { assert.equal(status, 200, JSON.stringify(body)); return body; };
     const agent = "agent";
-    const id = ok(hub.open({ by: agent, body: "man", variation: "kick/front", cell: "kick" })).id;
+    const id = ok(hub.open({ by: agent, body: "man", variation: "low-kick/swing", cell: "low-swing" })).id;
     const step = () => ok(hub.get(id)).step;
     // The one call its state asks for next, and the one after a take.
     const next = () => { const { call, then } = ok(hub.get(id)).next; return [call?.path.split("/").at(-1) ?? null, then?.path.split("/").at(-1) ?? null]; };
@@ -190,7 +190,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     // Balance read on a walk its cell does not hold: its bodies hold the walk beside it, set by whoever holds the task.
     assert.match(hub.with(id, { by: agent, with: ["walk/staggered"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
     ok(hub.take(id, agent));
-    assert.match(hub.with(id, { by: agent, with: ["kick/low"] }).body.error, /another skill/, "a variation of its own skill is no walk beside it: it is another variation of it");
+    assert.match(hub.with(id, { by: agent, with: ["low-kick/other"] }).body.error, /another skill/, "a variation of its own skill is no walk beside it: it is another variation of it");
     const [lookedBefore, foughtBefore] = [looks, fightsRead];
     ok(hub.with(id, { by: agent, with: ["walk/staggered"], note: "its balance on the staggered walk" }));
     await settled();
@@ -249,7 +249,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "probed to its cell, its fights are not read; its trials are set beside its baseline's as any probe's");
     // A change judged on one drill moves another: the man's start, judged on the swerves, stubs on the run cell if anywhere (2026-12-13), which its task could not read.
     ok(hub.take(id, agent));
-    assert.match(hub.probe(id, { by: agent, to: "its cell", cell: "kick" }).body.error, /cell: another cell of the table's than its own \("kick"\), probed to "its cell"/,
+    assert.match(hub.probe(id, { by: agent, to: "its cell", cell: "low-swing" }).body.error, /cell: another cell of the table's than its own \("low-swing"\), probed to "its cell"/,
       "a probe on a named cell is of another cell than its own, to its cell alone");
     ok(hub.probe(id, { by: agent, to: "its cell", cell: "run" }));
     await settled();
@@ -371,7 +371,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     await install("mirror");
     const mirrored = () => facts.findLast((f) => f.type === "ran" && f.run === "mirror");
     assert.deepEqual([sparred, fought, mirrored().rated.met, mirrored().rated.pooled, mirrored().rated.mirror.tally, facts.filter((f) => f.type === "tried").length],
-      [[[["kick/front", "move/move"], ["move/move"], 110]], [], true, { bouts: 220, mean: 0.1, se: 0.033 }, [132, 0, 88], 2],
+      [[[["low-kick/swing", "move/move"], ["move/move"], 110]], [], true, { bouts: 220, mean: 0.1, se: 0.033 }, [132, 0, 88], 2],
       "the Warrior holding the skill against itself without it, 110 gaps from both sides: each bout's score against a half, and no fighter of the record played");
     assert.equal(stages().mirror, "done");
     assert.equal(JSON.parse(readFileSync(join(root, mirrored().log), "utf8").split("\n")[1]).length, 220, "each bout it played is kept under its words, in its log: the record keeps its count");
@@ -382,7 +382,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     facts.splice(facts.findIndex((f) => f.code === "another"), 1);
     fought.length = 0;
     await install("trial");
-    assert.deepEqual(fought.map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
+    assert.deepEqual(fought.map((one) => one.skills), [["low-kick/swing", "move/move"], ["move/move"]],
       "the trial plays its panel's Warrior holding the skill, then the Warrior itself, against the same opponents");
     const trial = facts.findLast((f) => f.type === "ran" && f.run === "trial");
     facts.push({ ...trial, rated: { ...trial.rated, met: false } });
@@ -415,11 +415,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: no/,
       "the best written keeps the verdict on its settings in its own look's verdict.md");
     // Its second search, named under it: a tune of its own by name, its best, which moves no frame of its look, judged as the look that stands.
-    assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
-    assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
-    ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
+    assert.deepEqual(ok(hub.get(id)).input.searches, ["low-kick/swing", "low-kick/swing/actor"], "a variation's searches are its own and those named under it, in the order they run");
+    assert.match(hub.tune(id, { by: "owner", search: "low-kick/other" }).body.error, /search: one of low-kick\/swing's \(low-kick\/swing, low-kick\/swing\/actor\)/, "a tune runs no other variation's search");
+    ok(hub.tune(id, { by: "owner", search: "low-kick/swing/actor" }));
     await settled();
-    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front/actor"], "each search's end names it");
+    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["low-kick/swing", "low-kick/swing/actor"], "each search's end names it");
     assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(trained)],
       "a best that shows the strips of the look that stands is judged as that look was and written, no looker asked: the head punch's training's best, its strips byte for byte "
         + "those said to look like the motion (a look draws its skill with its actor off), was shown to a fresh looker, refused, and never written, so its fights were never read");
@@ -429,7 +429,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("src/skill.json", JSON.stringify({ ...trained, actor: "posed" }), "its other arm posed: no frame of its look moved");
     assert.deepEqual([step(), ...(({ by, looks, look }) => [by, looks, look === facts.findLast((f) => f.type === "measured").look])(facts.findLast((f) => f.type === "verdict"))], ["change", "hub", false, true],
       "a look kept that shows the strips already judged is given the verdict that stands on them, by the hub");
-    assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of/, "and its code is one a search may tune: refused for its search's name, not for its look");
+    assert.match(hub.tune(id, { by: "owner", search: "low-kick/other" }).body.error, /search: one of/, "and its code is one a search may tune: refused for its search's name, not for its look");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
@@ -442,7 +442,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "fit" }).body.error, /not in PREDICTOR_BANKS/, "a predictor is fitted only from its own bank");
     // Its bank holds the walk the kick is developed with (`with`): a walk's bank on the Warrior's own balance was another fighter's.
-    banks = [...banks, ["option-tuned/man/empty,empty+kick/front+walk/staggered"]];
+    banks = [...banks, ["option-tuned/man/empty,empty+low-kick/swing+walk/staggered"]];
     await change("banks", "its bank named\n", "its bank named in PREDICTOR_BANKS");
     ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: "fit" }));
     writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it runs\n");
@@ -454,7 +454,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, read, brings, table, rate to run\)/);
     for (const name of ["read", "brings", "table", "rate", "fingerprint", "inventory"]) await install(name);
-    assert.deepEqual(fought.slice(2).map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
+    assert.deepEqual(fought.slice(2).map((one) => one.skills), [["low-kick/swing", "move/move"], ["move/move"]],
       "the finish plays each of its panel's Warriors holding the skill, then the Warrior itself, against the same opponents");
     assert.deepEqual(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.fighters[0].against,
       { opponents: ["foe"], bouts: 10, with: [8, 0, 2], without: [2, 0, 8], mean: 0.6, se: 0.267, unmet: [] },
@@ -653,27 +653,27 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
 test("a fight reading says what each run of the skill traded, beside the runs it stands in for", () => {
   const fork = (picks, blows) => ({ trial: 0, picks, blows, end: { own: 1, foe: 1 } });
   const line = { side: "left",
-    free: [fork([[0, "walk", "run to kick/front foot.right's window"], [0.5, "strike", "kick/front foot.right (balance)"], [2.5, "strike", "kick/front foot.left (balance)"]],
+    free: [fork([[0, "walk", "run to low-kick/swing foot.right's window"], [0.5, "strike", "low-kick/swing foot.right (balance)"], [2.5, "strike", "low-kick/swing foot.left (balance)"]],
       [[0.2, "right", "thigh", "foot.left", 0.5], [0.9, "right", "head", "foot.right", 0.1], [1, "left", "upperTrunk", "hand.right", 0.04], [1.2, "right", "skull", "foot.right", 0.02], [1.6, "right", "head", "foot.right", 0.3]])],
     without: [fork([[0.5, "strike", "punch hand.left (balance)"]], [[0.8, "right", "upperTrunk", "hand.left", 0.2]])] };
-  const runs = runsOf([line], "kick/front", 3);
-  assert.deepEqual(runs.held, { "kick/front": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
+  const runs = runsOf([line], "low-kick/swing", 3);
+  assert.deepEqual(runs.held, { "low-kick/swing": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
     "a run is the skill's own Option, not a walk to its window; read over the second from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
   assert.deepEqual(runs.without, { punch: { begun: 1, whole: 1, dealt: 0.2, taken: 0, dealt2: 0.04, net2: 0.04, first: { upperTrunk: [1, 0.2] } } }, "and the runs of its kind the Mind makes without it, the bar it has to clear");
   // The head punch ran in 1384 of its 3872 forks, and the arm that won it moved the 2488 others by nothing: each first run is one moment of a real fight, its state under its nudge, played by both codes.
-  const later = { ...line, file: "b", free: [fork([[2.5, "strike", "kick/front foot.left (balance)"]], [[2.6, "right", "head", "foot.left", 0.3]]), fork([[0, "walk", "run to kick/front foot.right's window"]], [])] };
-  const first = firstRunsOf([{ ...line, file: "a" }, later], "kick/front", 3), [name] = Object.keys(first);
+  const later = { ...line, file: "b", free: [fork([[2.5, "strike", "low-kick/swing foot.left (balance)"]], [[2.6, "right", "head", "foot.left", 0.3]]), fork([[0, "walk", "run to low-kick/swing foot.right's window"]], [])] };
+  const first = firstRunsOf([{ ...line, file: "a" }, later], "low-kick/swing", 3), [name] = Object.keys(first);
   assert.deepEqual([Object.keys(first).length, name, first[name]], [1, "a 0", 0.08],
     "each fork's first run of the skill with a second of the fork left, what its side dealt less what it took in that second: by its state and its trial; a fork that ran none, or ran it too late, has none");
   // A moment was named by the picks before its run too, and the head punch's lean, which moved when it was thrown, set 410 of 2070 beside the baseline's (2026-12-07): a change is read over its baseline's window, whatever it does there.
-  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], [1.5, "strike", "kick/front foot.right (balance)"]] }] };
+  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], [1.5, "strike", "low-kick/swing foot.right (balance)"]] }] };
   const never = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"]] }] };
-  assert.deepEqual([firstRunsOf([moved], "kick/front", 3), firstRunsOf([moved], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3)],
+  assert.deepEqual([firstRunsOf([moved], "low-kick/swing", 3), firstRunsOf([moved], "low-kick/swing", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "low-kick/swing", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "low-kick/swing", 3)],
     [{ "a 0": 0.3 }, { "a 0": 0.08 }, { "a 0": 0.08 }, {}],
     "beside another reading, each fork is read over that reading's window: a code that ran the skill later, or not at all, is read over the second its baseline ran it in");
   // A moment's value is what both sides traded in a second, a tenth of a bar from one fork to the next: the head punch's wider window took its runs most on the head from 17% to 12% and those on nothing from 21% to 26%, five errors of a share where its value moved two and a half (2026-12-07).
   const struck = (blows) => ({ ...line, file: "a", free: [{ ...line.free[0], blows }] });
-  const landed = landedOf([struck([[0.9, "right", "forearm.left", "foot.right", 0.03], [1, "left", "upperTrunk", "hand.right", 0.04]]), { ...struck([]), file: "b" }, { ...moved, file: "c" }], "kick/front", 3, [{ ...line, file: "a" }, { ...line, file: "b" }, { ...line, file: "c" }]);
+  const landed = landedOf([struck([[0.9, "right", "forearm.left", "foot.right", 0.03], [1, "left", "upperTrunk", "hand.right", 0.04]]), { ...struck([]), file: "b" }, { ...moved, file: "c" }], "low-kick/swing", 3, [{ ...line, file: "a" }, { ...line, file: "b" }, { ...line, file: "c" }]);
   assert.deepEqual(landed, { runs: 2, own: { dealt: 0.03, taken: 0.04, most: { forearm: [1, 0.03], nothing: [1, 0] } }, beside: { dealt: 0.24, taken: 0.08, most: { head: [2, 0.24] } } },
     "where the first runs landed beside their baseline's: of the forks both ran the skill in at the same moment, what the run's limb dealt and its side took, by the place that took most of it; a run begun at another moment is another throw, and is not set beside");
   assert.equal(landedText(addedRuns([landed, landed])), "of 4 runs begun at its baseline's moment, a run's limb dealt 0.0150 against 0.1200 and its side took 0.0200 against 0.0400; most of it on head 0% against 100%, forearm 50% against 0%, nothing 50% against 0%",
@@ -682,7 +682,7 @@ test("a fight reading says what each run of the skill traded, beside the runs it
   const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (balance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
   assert.deepEqual([runsOf([alone], "low-kick/swing", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/swing", 3)), runsText(runsOf([alone], "low-kick/swing", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],
     "a skill said alone, as a body holding one variation of it says it, is its own run");
-  assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
+  assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, low-kick/swing, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
     "readings against several opponents add up, and are said in bars a run");
 });
 

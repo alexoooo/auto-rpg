@@ -36,7 +36,7 @@ function estimates(exchange, hidden = [], ledger = []) {
 // Removing an unequipped low front kick moved even Rogue versus Skeleton. A bout cannot isolate
 // a change to the reader from changed opponent movement, so compare the same observations.
 test("an unused strike predictor cannot change the independent opponent estimate", () => {
-  const all = dataOf("strike-predictors"), without = all.filter(one => one.skill !== "kick/front");
+  const all = dataOf("strike-predictors"), without = all.filter(one => one.skill !== "low-kick/swing");
   assert.ok(without.length < all.length);
   const missed = [{ committed: true, target: { kind: "body" }, contacts: { counts: { commit: { target: 0 } } }, began: 0, ended: 1 }];
   for (const [mode, pressure] of [
@@ -54,5 +54,5 @@ test("an unused strike predictor cannot change the independent opponent estimate
   }
   const { outcomes, exchange } = MEASURED_PREDICTIONS.make({ kind: "measured" }, modelSpec("man"));
   assert.deepEqual(estimates(exchange), estimates(measuredExchange("observed", without, dataOf("observed-pressure"))));
-  assert.ok(outcomes.act("strikes", { skill: "kick/front", limb: all.find(one => one.skill === "kick/front").limbs[0] }));
+  assert.ok(outcomes.act("strikes", { skill: "low-kick/swing", limb: all.find(one => one.skill === "low-kick/swing").limbs[0] }));
 });

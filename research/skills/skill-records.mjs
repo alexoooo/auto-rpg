@@ -22,7 +22,7 @@ import { validSwing } from "../../src/skills/strikes/shared/swing.ts";
 import { RUN_PART } from "../../src/skills/locomotion/run/index.ts";
 import { wholeRecipe } from "../../src/skills/recovery/righting-recipe/righting-recipe/recipe.ts";
 import { wholeBite } from "../../src/skills/strikes/bite/bite/bite.ts";
-import { wholeFrontKick } from "../../src/skills/strikes/shared/kick.ts";
+import { wholeLowKick } from "../../src/skills/strikes/low-kick/kick.ts";
 import { validStraightDrive } from "../../src/skills/strikes/shared/straight-drive.ts";
 
 /** Each skill tuned per body: whether settings are its whole and valid. */
@@ -36,15 +36,14 @@ export const SKILLS = Object.freeze({
   "sword-thrust": (s) => s !== null && typeof s === "object" && validSwordThrust(s),
   "club-blow": (s) => s !== null && typeof s === "object" && validSwing(s),
   bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
-  "kick/front": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
-  "low-kick/swing": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
+  "low-kick/swing": (s) => s !== null && typeof s === "object" && wholeLowKick(s),
   "straight-punch/head": (s) => s !== null && typeof s === "object" && validStraightDrive(s),
 });
 
 /** Each strike's variation whose records these are: its file of settings. */
 const VARIATIONS = Object.freeze({ bite: "bite", "sword-thrust": "drive", "club-blow": "swing", bonk: "swing" });
 
-/** Where `skill`'s records are, without their extension; a name with a variation (`kick/front`) is that variation's of the strike. */
+/** Where `skill`'s records are, without their extension; a name with a variation (`low-kick/swing`) is that variation's of the strike. */
 const pathOf = (skill) => {
   if (skill.startsWith("run/")) return `assets/skills/locomotion/${skill}`;
   if (skill.includes("/")) return `assets/skills/strikes/${skill}`;

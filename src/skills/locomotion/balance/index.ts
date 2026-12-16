@@ -6,7 +6,7 @@ import { balanceControl } from "../../../control/balance/balance.ts";
 import { validStepTuning, type BalanceTuning } from "../../../control/balance/tuning.ts";
 import { soleRefusal, standingHeight } from "../../../control/support.ts";
 import { balanceCalibration } from "../shared/balance/calibration.ts";
-import { walkEnvelope } from "../shared/measured.ts";
+import { DEFAULT_BALANCE, walkEnvelope } from "../shared/measured.ts";
 
 /**
  * **The balance** (`balanceControl`): the centre of mass carried over two feet, stepping to catch it;
@@ -20,30 +20,17 @@ interface BalanceConfig extends Varied {
 }
 
 /**
- * The balance's variations, each the settings it runs over its body's calibration (`BalanceTuning`):
- * the balance as it is calibrated. How its walk steps is a gait's (`StepTuning`), not balance's.
- * `feet` is the empty-handed man's, where his feet are placed, developed beside `balance` so the
- * two are read on the same drills: each setting it holds is one the old does not, so `balance` and
- * every other body run as they did. It swings a foot of balance's own steps no quicker than 0.225 s
- * (`least`), whatever stride a gait asks, and its walk's pace follows the walk asked at by 0.75 m/s²
- * at most (`follow`), but a jump that speeds it up forward along its facing at its stride's
- * own (`ahead`). A step its leg does not reach by its time lands sooner (`sooner`). `push` is the
- * empty-handed man's, where his bearing leg vaults and pushes off,
- * developed beside `feet` so the two are read on the same drills: `feet`'s settings, and each one
- * it holds that `feet` does not. A walk's step at the edge of its leg's reach on the walk's beat is
- * taken on a quicker one in place of a catch (`quicker`): on the ahead cell he fell in none of 128
- * trials where flat fell in 11, held 1.47 m/s at 1.6 asked where he held 1.04, and stubbed his own
- * foot 2.7 times a trial where he stubbed it 4.4. A step under way lands where the walk's last 3
- * landings say the capture point will be (`landings`): at 1.2 m/s asked he held 1.21 where he ran
- * on to 1.27. A steady step is launched over a double support of 0.1 s, its way peaking at 0.4 of
- * it and the swing, the heel rising no more than 57 degrees (`launch`), the throw of the leg made
- * with both feet down.
+ * Every biped uses the same push-off over its body's calibration. A gait supplies its own steps.
+ * A swing takes at least 0.225 s. Pace follows the request at 0.75 m/s² except when accelerating
+ * forward, where the stride sets the rate. A foot about to pass its reach lands sooner. At the
+ * edge of reach the beat shortens instead of calling for a catch. The last three landings guide
+ * the next placement. The launch peaks 40% through double support and swing, with up to one
+ * radian of heel rise (see docs/approaches.md, Where the feet go).
  */
-const FEET = { least: 0.225, follow: 0.75, ahead: true, sooner: true } as const;
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
-  balance: {},
-  feet: FEET,
-  push: { ...FEET, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 } },
+  [DEFAULT_BALANCE]: {
+    least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
+  },
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */

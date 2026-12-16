@@ -376,21 +376,6 @@ export const LOW_SWING_OPTION = strikeKind("low-kick", "Low swing", {
 }, { name: "low-swing", variation: "swing" });
 
 /**
- * The trunk's middle, then its base: a kick's regions, the first a body has taken unless orders
- * name another (`orderedTarget`), and the marks the kicks' sparring throws at.
- */
-const KICK_REGIONS = deepFreeze([
-  { kind: "mark", mark: "middle" }, { kind: "mark", mark: "base" },
-] as const satisfies readonly Region[]);
-
-/**
- * **The kick** (`kick`, its records in `assets/skills/strikes/kick/`): with either foot at the trunk's
- * middle, or its base, the belly and hips, where orders name it, aimed at its centre: a drive ahead
- * at a body standing.
- */
-export const KICK_OPTION = strikeKind("kick", "Kick", { limbs: "either-foot", regions: KICK_REGIONS, aim: CENTRE });
-
-/**
  * **The bite** (`bite`), with the jaw, at any part of a foe, aimed at the first surface its teeth meet as the jaw closes (`first-exposed`).
  */
 export const BITE_OPTION = strikeKind("bite", "Bite", {
@@ -405,7 +390,6 @@ declare module "../contract/parts.ts" {
     readonly "strike-bonk": StrikeConfig<"bonk">;
     readonly "strike-sword-thrust": StrikeConfig<"sword-thrust">;
     readonly "strike-low-swing": StrikeConfig<"low-swing">;
-    readonly "strike-kick": StrikeConfig<"kick">;
     readonly "strike-bite": StrikeConfig<"bite">;
   }
 }
