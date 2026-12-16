@@ -276,12 +276,6 @@ export const createTableCells = perContext((context: GameContext) => {
       value: `${BLOW} anywhere on a standing or fallen opponent`,
     },
     {
-      name: "kick",
-      has: struck("kick"),
-      readings: (body, loadout) => [strikeRung("middle", "foot", "kick", body, loadout), strikeRung("base", "foot", "kick", body, loadout)],
-      value: `${BLOW}; the foot's speed over its last 0.1 m beside it`,
-    },
-    {
       name: "bite",
       has: struck("bite"),
       readings: (body, loadout) => [strikeRung("biting", "teeth", "bite", body, loadout)],

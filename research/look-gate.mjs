@@ -68,7 +68,7 @@ export function hasActor(body, variation) {
   return !!record && existsSync(record) && holdsNetwork(JSON.parse(readFileSync(record, "utf8"))[body]);
 }
 
-/** The movement a search of the skill whose record is `record` tunes, as its look names it: a variation itself (`kick/front`), else the skill's own (`regain/regain`). */
+/** The movement a search of the skill whose record is `record` tunes, as its look names it: a variation itself (`low-kick/swing`), else the skill's own (`regain/regain`). */
 export const lookedOf = (record) => record.includes("/") ? record : `${record}/${record}`;
 
 /** Where the look of `body`'s `variation` at `code` is kept. */

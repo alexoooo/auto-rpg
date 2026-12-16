@@ -5,11 +5,11 @@
  * of them, and how many fell, braked after the lag its stop states. Each gait is the legs a
  * trial names (`skillOf`), braked at each rate at every speed.
  *
- *   node research/skills/locomotion/walk/walk-stops.mjs [--models man] [--holds empty] [--gaits quick-start,...] [--balance feet] [--workers 30] [--write] [--out file]
+ *   node research/skills/locomotion/walk/walk-stops.mjs [--models man] [--holds empty] [--gaits upright,...] [--balance push] [--workers 30] [--write] [--out file]
  *
  * `--write` writes the asset with the bodies and gaits measured over the ones it holds; `--out`
  * a file in place of it. `--balance` names the balance variation each body walks on
- * (`BALANCE_VARIATIONS`), its own (`balance`) where none is named; the asset keeps each
+ * (`BALANCE_VARIATIONS`), `push` where none is named; the asset keeps each
  * variation's bodies apart (`variations`).
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -19,7 +19,7 @@ import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
 import { workerJobPool } from "../../../worker-jobs.mjs";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { bodiesOf } from "../../../../src/skills/locomotion/shared/measured.ts";
+import { bodiesOf, DEFAULT_BALANCE } from "../../../../src/skills/locomotion/shared/measured.ts";
 import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/index.ts";
 import { WALK_PART } from "../../../../src/skills/locomotion/walk/index.ts";
 
@@ -36,10 +36,9 @@ const GAITS = Object.fromEntries(WALK_PART.gaits.map((gait) => [gait.name, `walk
 
 const { values } = parseArgs({ options: { models: { type: "string" }, holds: { type: "string" }, gaits: { type: "string" }, workers: { type: "string" },
   write: { type: "boolean", default: false }, out: { type: "string" }, balance: { type: "string" }, trials: { type: "string" } } });
-/** The balance variation measured, and the tuning each trial's balance is given for it. */
-const variation = values.balance ?? "balance";
+/** The balance variation each trial equips. */
+const variation = values.balance ?? DEFAULT_BALANCE;
 if (!Object.hasOwn(BALANCE_VARIATIONS, variation)) throw new Error(`no balance variation ${variation}`);
-const tuning = BALANCE_VARIATIONS[variation];
 const models = (values.models ?? "man").split(","), holds = (values.holds ?? "empty").split(",");
 const gaits = (values.gaits ?? Object.keys(GAITS).join(",")).split(",");
 for (const gait of gaits) if (!Object.hasOwn(GAITS, gait)) throw new Error(`no gait ${gait}`);
@@ -68,7 +67,7 @@ async function curve(model, held, legs, { distances, walking }) {
   let lag = null;
   const rows = await Promise.all(RATES.map(async (rate) => {
     const results = await Promise.all(distances.flatMap((distance) => walking.map((pace) =>
-      play({ trial: "arrive", model, held, legs, distance, rate, walking: pace, hz, balance: tuning }))));
+      play({ trial: "arrive", model, held, legs, distance, rate, walking: pace, hz, balance: variation }))));
     lag = results[0].lag;
     const tried = results.filter((r) => r.reachable), stood = tried.filter((r) => !r.fell);
     return { past: stood.length ? +Math.max(...stood.map((r) => r.past)).toFixed(3) : null, fell: tried.length - stood.length, trials: tried.length };

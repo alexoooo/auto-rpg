@@ -74,17 +74,15 @@ export const FIGHT_STANDS: readonly number[] = [
 ];
 /**
  * **The gaits a fight's walks are asked with**: under each span's seconds, each gait's share of the
- * Warrior's walks asked that long, as his Mind named it, in his bouts against himself (balance/feet,
- * walk/quick-start, run/run): his run, his quick start and his staggered walk; and `square`, a walk
- * a strike asks, which names no gait and Move walks on its `otherwise`. A walk's gait is that of
- * the steps it took, or of the nearest within half a second where it took none. A body that holds
- * no gait so named walks it, as Move walks any, on its `otherwise`.
+ * Warrior's walks asked that long in the recorded mirror. The retired leaning walk's draws
+ * use square, the fallback Move already used for those orders. Keep their intervals separate
+ * so the same seed still asks the same sequence of steps.
  */
 export const FIGHT_GAITS: readonly (readonly [under: number, shares: readonly (readonly [GaitName, number])[]])[] = [
-  [0.25, [["square", 0.482], ["run", 0.202], ["quick-start", 0.162], ["staggered", 0.154]]],
-  [0.5, [["square", 0.696], ["run", 0.114], ["staggered", 0.099], ["quick-start", 0.091]]],
-  [1, [["run", 0.364], ["square", 0.363], ["quick-start", 0.139], ["staggered", 0.134]]],
-  [Infinity, [["run", 0.485], ["quick-start", 0.215], ["staggered", 0.17], ["square", 0.13]]],
+  [0.25, [["square", 0.482], ["run", 0.202], ["square", 0.162], ["staggered", 0.154]]],
+  [0.5, [["square", 0.696], ["run", 0.114], ["staggered", 0.099], ["square", 0.091]]],
+  [1, [["run", 0.364], ["square", 0.363], ["square", 0.139], ["staggered", 0.134]]],
+  [Infinity, [["run", 0.485], ["square", 0.215], ["staggered", 0.17], ["square", 0.13]]],
 ];
 
 /** The gait a fight's walk of `seconds` is asked with, drawn at `FIGHT_GAITS`'s shares by `u` in [0, 1). */

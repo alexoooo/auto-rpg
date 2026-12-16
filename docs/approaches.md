@@ -18,10 +18,9 @@ Confidence: *repeated* (shown three or more times), *shown* (once or twice, plai
 capture-point steps and walks to about 1.7 m/s (`af46f126`, `62c7a814`), and run on the clip cycle
 `cycle-run` under one learned actor, which reaches 4 m/s from rest and holds 4.73 (`10097fac`). In
 bouts the walk is not a person's: it crouches with the trunk back, shuffles with the feet together
-and drags its swing foot, 0.82 stubs a bout in the Warrior's mirror (`db4dc7ce8`). The
-empty-handed man has a second balance to pick, `balance/feet`, which stubs and falls about half as
-often and fights the first even, crouching and shuffling as it does
-([where the feet go](#where-the-feet-go)); no character holds it by its own choice. The run holds its
+and drags its swing foot, 0.82 stubs a bout in the Warrior's mirror (`db4dc7ce8`). The Warrior,
+Rogue and Skeleton now share `balance/push`, each with its own calibration and movement
+measurements ([where the feet go](#where-the-feet-go)). The run holds its
 speed but cannot start from a stand, go below 2.75 m/s or stop quickly (`0c959c5a`, `840a8ac0`). The
 authored its-way run passed 6 of its cell's 32 trials, slow off the start and falling in the stop
 (`4aa252347`); it, the quick-start run and the authored run were deleted (the owner, 2026-12-11;
@@ -204,8 +203,28 @@ code is at `b33960dee`.
 
 ### Where the feet go
 
-The man's `balance/feet`: four settings the old balance does not hold (`least`, `follow`, `sooner`,
-`ahead`, `src/skills/locomotion/balance/index.ts`), developed beside it and read by one reader in
+The Warrior, Rogue and Skeleton use `balance/push`. The earlier `balance/balance` and
+`balance/feet` were retired on 2026-12-16. Both are at `c2696e8de`.
+
+The hub compared push with the previous balance on the Rogue and Skeleton empty-handed,
+each against the same character on its old balance, using the same standard Mind and square
+walk on both sides. Eleven gaps from 3 to 5 m, each played both ways, gave these totals.
+Each pair of counts lists push first.
+
+| Character | Wins / losses / draws for push | Falls | Falls without contact | Foot stubs |
+| --- | --- | --- | --- | --- |
+| Rogue | 17 / 4 / 1 | 5 / 7 | 3 / 1 | 2 / 7 |
+| Skeleton | 13 / 9 / 0 | 22 / 33 | 4 / 5 | 34 / 31 |
+
+These are small checks for regressions. The Rogue draw had no strikes. With push on both
+sides, both characters fought at all three gaps checked (3, 4 and 5 m). The Rogue mirror
+caught a missing measurement. The old install measured the run straight only. An empty turn
+table limits speed to zero for even a small heading correction. Without turns the Rogues
+went two minutes at each gap without a strike. Measuring turns restored 94 strikes across
+the same three starts without changing the Mind or the gait.
+
+The Warrior’s earlier `balance/feet` added four settings to the old balance (`least`, `follow`, `sooner`,
+`ahead`, `c2696e8de`). It was read beside the old balance in
 drills and bouts (`src/evaluation/feet.ts`) on the man's run cell, his `balance` cell (a walk asked
 60° to one side then the other each half second, 128 trials) and his `paces` cell (a start from a
 stand, a walk held, a stop, in four directions at four paces, 128 trials; its 1 m/s is a walk
@@ -437,9 +456,9 @@ and steps landed outside 0.064 more. *Shown.*
 - **Balance's eight step rules made one**, a cleanup that is to change nothing (the owner,
   2026-12-13).
 - **Why the walks back and to the side stub.**
-- **Quick-start's lean made how every walk starts, or removed**: the skeleton's walk reads no
-  worse leaning (a start 1.267 to 1.072 s, none down for 2 of 32); the rogue's is not read, and
-  no character holds `walk/quick-start` since `19c64b2df`.
+
+The separate `walk/quick-start` was retired on the owner's word on 2026-12-16. No character
+had held it since `19c64b2df`. The upright walk still leans into the first step.
 
 The long form of every reading is the feet plan at `225b2b4da`
 (`git show 225b2b4da:docs/plans/2026-12-11-foot-placement.md`) and the push-off plan at `f60353262`
@@ -599,9 +618,8 @@ strike's asked height is carried by balance alone.
 ### The kick at a standing foe
 
 The owner chose the front push kick at the middle as the kick likeliest to fell (2026-11-23:
-"dynamic and strong, not like today's slow and awkward stomp"): weight onto the standing foot, the
-leg folded to the mark's height and driven out level, the set-down left to balance
-(`src/skills/strikes/kick/`). The ordinary front kick (`kick/front`) remains optional. The old kick and the
+"dynamic and strong, not like today's slow and awkward stomp"). The ordinary front kick
+(`kick/front`) was retired on 2026-12-16. Its last version is at `c2696e8de`. The old kick and the
 push kick (`kick/push`) were removed on the owner's word (2026-11-30), and most numbers below are
 theirs. The old kick hit at a person's pace, 1.03 s at 9.1 m/s (`5b6b53f2f`; trained men 1.08 to
 1.14 s, [the reference](reference/human-strike-reference.md#3c-front-kick)), but on the mark in 2
@@ -624,8 +642,9 @@ of 32 (`776e9c06e`).
   0.483 (0.434 to 0.531) against the one before (`research/runs/falls/`). *Shown.*
 - **The kicker's loss is the foe's trades, not its own kick**: 38.8 HP to the foe's 91.0 over 93
   kicks, mostly the foe's foot while both kicked (`research/runs/kick-look/`). *Shown.*
-- **A man's kick profile changes every Mind that prices a man** (`foeModel`). The old kick's made
-  the kicking Mind win less (0.543, `020532cf9`); the asset holds the front kick's now. *Shown.*
+- **The old foe model used the kick profile even when the opponent lacked the kick.** The old
+  kick's profile made the kicking Mind win less (0.543, `020532cf9`). The [observed estimate](#the-foe)
+  reads no strike profiles for the foe. *Shown.*
 
 **Does not work, and why**
 
@@ -921,8 +940,8 @@ Measured predictions default to the [observed estimate](../src/minds/option/pred
 so that adding or removing a skill predictor cannot change what the fighter expects from a foe.
 It reads movement, posture and equipment from a delayed view. Both it and the simpler independent estimate use
 physical reach and a fixed prior for an unfamiliar limb. The fighter's own strikes keep their
-predictors. The [regression check](../tests/minds/option/opponent.test.mjs) covers the ordinary
-kick that moved even Rogue against Skeleton when its predictor was omitted. The scorecard and
+predictors. The [regression check](../tests/minds/option/opponent.test.mjs) removes the low swing
+predictor to reproduce the failure first seen when removing an unused front kick. The scorecard and
 back-step also use physical reach. Their old in-reach counts used the catalogue's trial spans.
 
 The [hub comparison](recipes/skill.md#measuring-what-an-opponent-costs) of 2026-12-15 fitted

@@ -314,6 +314,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   variation's are its own envelope and stops, its task's `envelope` and `stops` walking it on its
   body's own balance; a body holding that walk alone reads them, and the balance's own where none
   was measured.
+- **An installed balance on another humanoid** can use those same three install runs through
+  `POST /measures`. Give `by`, `body`, the variation in `balance`, `write: true` and
+  `fits: ["envelope", "run-envelope", "stops"]`. The trials are kept beside the returned log.
+  Read the speeds and stopping distances before comparing the two configurations in `/lapses`.
 - **A reading is opened with its bar named and ends at it**: what it is to decide and which answer
   does what, said before it is played.
 - **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub/facts.ts`;

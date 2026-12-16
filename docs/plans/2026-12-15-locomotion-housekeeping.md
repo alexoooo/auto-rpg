@@ -26,7 +26,7 @@ are his own. Each step is done through the hub where it plays the game.
 
 1. **The Warrior measured for the run.** He held `balance/push` and `walk/upright`
    (`19c64b2df`) and no kick (`15317a75b`, the owner: "it never worked i don't want
-   fighters to use it"). The ordinary `kick/front` stays pickable and no character holds it.
+   fighters to use it"). The ordinary `kick/front` was retired on 2026-12-16.
    Empty-handed in front of a rat or a reptile he was offered a hold and a guard and no walk,
    his punch reaching no body that low. The table's kick cell went unread. Today's Warrior
    also holds [the low swing](../approaches.md#the-low-swing-at-an-exposed-surface).
@@ -44,7 +44,10 @@ are his own. Each step is done through the hub where it plays the game.
    value, the prior, the ground) are made from the same bank when the machine is otherwise
    idle, never ahead of the run (the owner, 2026-12-15, of four hours spent forking: "that
    doesn't seem like it alignes with \"dvelopment velocity\""). His walk and run envelopes
-   and stops are push's already (`19c64b2df`).
+   and stops are push's already (`19c64b2df`). The Warrior's sword and buckler rows in both
+   envelopes came from the old harness, which equipped only the club and tested the rest
+   empty-handed. Remeasure those loads through [the hub](../recipes/skill.md) before using
+   their speeds to judge an equipped Warrior.
 3. **A set of bouts that decides is read against three plays of what it changes**: done
    (`b6286a322`). `POST /lapses { …, beside }` finds or plays the baseline's three plays, their
    starting gaps moved 0 and 10 µm either way, and `GET /lapses/<fighter>` reads the set
@@ -68,6 +71,5 @@ better than the task's best on its cell and asks for it to be taken back; its fi
 read, its panel naming fighters since renamed. The landing stands on the owner's word and on
 its bouts, and nothing is taken back; the task is judged again after step 6's replay.
 
-Not in this plan: the run, which is [its own](2026-12-11-run.md); the kick, which the owner has
-set aside; the low kick, landed separately; his falls with nothing touching, whose
-readings are in the approaches and which nobody has asked to be worked.
+The run has [its own plan](2026-12-11-run.md). The low kick landed separately. The readings
+on falls with nothing touching are in the approaches.

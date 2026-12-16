@@ -6,9 +6,9 @@ import { footOn } from "../../../../src/control/support.ts";
  */
 import { Quaternion, Vector3 } from "../../../../src/core/math/vector.ts";
 import { stockBody } from "../../../../src/app/stock-body.ts";
-import { armed } from "../../../../src/core/bodies/human/grip.ts";
+import { withLoadout } from "../../../../src/core/bodies/items/carried.ts";
+import { withVariations } from "../../../../src/core/bodies/spec/body.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { woodenClub } from "../../../../src/core/bodies/items/club.ts";
 import { steadinessCeiling, steadinessPercent, rulebook } from "../../../../src/combat/rulebook.ts";
 import { GUARD, guardPosture } from "../../../../src/skills/guard/shared/guard.ts";
 import { RUN_SETTINGS, RUN_CYCLE, runMotion } from "../../../../src/skills/locomotion/run/run/run.ts";
@@ -26,8 +26,8 @@ const across = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
  * `model` on the stand: unarmed, its arms as the balance leaves them and nothing holding it up but its
- * muscles; or, given what its right hand holds (`held`, of `CARRIED`: "club" or "empty"), as a
- * fight plays it: the club in that hand, the arms in the body's guard (`guardPosture`) and built
+ * muscles; or, given what its right hand holds (`held`, of `CARRIED`), as a
+ * fight plays it: the named item in that hand, the arms in the body's guard (`guardPosture`) and built
  * in it, and its character's steadiness under it (`steadinessCeiling`, the rulebook's per cent).
  * `actuation` is the world's (`createWorld`), and `physique` the body's (`Physique`,
  * `src/core/bodies/human/physique.ts`). `steadiness` is a per cent of its weight for its assist in place of its character's, which an unarmed
@@ -39,10 +39,14 @@ const across = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const GROUND = 200;
 
 async function body(model, balance, hz, held = null, actuation, physique, { steadiness = null, envelope = false } = {}) {
-  const spec = held === "club" ? armed(modelSpec(model, physique), "right", woodenClub()) : modelSpec(model, physique);
+  // A named balance must select its own measured limits for stops. A tuning override disables those limits.
+  const own = modelSpec(model, physique);
+  const named = typeof balance === "string";
+  const equipped = named ? { ...own, skills: withVariations(own.skills, ["balance/" + balance]) } : own;
+  const spec = held === null ? equipped : withLoadout(equipped, { left: "empty", right: held });
   const stand = await coreStand(spec, { ground: true, groundSize: GROUND, hz, actuation, ...(held === null ? {} : { posture: guardPosture(spec) }) });
   const assist = held === null && steadiness === null ? undefined : steadinessCeiling(steadiness ?? stand.built.spec.attributes.steadiness.value, steadinessPercent(rulebook("arena")));
-  const built = stockBody(stand.built, stand.world, { servoSeconds: 0.1, balance: balance, measuring: !envelope, assist });
+  const built = stockBody(stand.built, stand.world, { servoSeconds: 0.1, balance: named ? undefined : balance, measuring: !envelope, assist });
   return { stand, body: built, guard: guardPosture(spec), feet: SIDES.map(side => stand.built.segments.get(spec.ends.find(end => end.name === footOn(spec, side)).segment)) };
 }
 
@@ -182,7 +186,7 @@ function shoveTrunk(stand, impulse, way) {
  * The locomotion skill `legs` names, driving `b`: null for the balance's own walk, which a trial asks
  * of the balance's goal itself; `"run"` for the walk and run (`src/skills/locomotion/run/run/run.ts`),
  * free to run; and each of the balance walk's gaits by its name (`WALK_PART.gaits`: square, upright,
- * staggered, the quick start), as a body may hold several.
+ * and staggered), as a body may hold several.
  */
 function skillOf(legs, b, stride) {
   if (legs === null || legs === undefined) return null;

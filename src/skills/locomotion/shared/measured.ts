@@ -57,12 +57,16 @@ import type { CarriageNumbers } from "../../framework/profile/profile.ts";
  * that walk alone reads (`walkOf`); the stops are kept by each walk's name already.
  */
 
+/** The balance whose measurements a body with no balance of its own reads. */
+export const DEFAULT_BALANCE = "push";
+
 /**
  * **The balance variation a body of `spec` runs** (`chosenVariation`), whose envelopes and stops
  * it reads; the balance's own where its character has no balance, as every body read before the
  * variations were measured apart.
  */
-export const balanceOf = (spec: Pick<BodySpec, "skills">): string => chosenVariation(spec, "balance", { kind: "balance" }) ?? "balance";
+export const balanceOf = (spec: Pick<BodySpec, "skills">): string =>
+  chosenVariation(spec, "balance", { kind: "balance" }) ?? DEFAULT_BALANCE;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

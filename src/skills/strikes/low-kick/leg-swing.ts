@@ -11,7 +11,7 @@ import type { ActionAround, Readiness, TargetRef } from "../../framework/action.
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
 import { firstCrossing, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
-import type { FrontKickTuning } from "./kick.ts";
+import type { LowKickTuning } from "./kick.ts";
 
 /** A swing's three joint goals and the forecast of its drive over the bearing sole. */
 export interface LegSwing {
@@ -23,7 +23,7 @@ export interface LegSwing {
 
 /** A folded knee draws the foot back. The hip then swings the straightening leg through the approach distance. */
 export function legSwing({ spec, side, path, reach }: {
-  spec: BodySpec; side: Side; path: FrontKickTuning; reach: number;
+  spec: BodySpec; side: Side; path: LowKickTuning; reach: number;
 }): LegSwing {
   const name = `foot.${side}`;
   const chain = specChainTo(spec, name);
