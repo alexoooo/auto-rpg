@@ -173,8 +173,12 @@ export const BALANCE_RUN = 2.4716;
  * Its period, brake and lean (its record's 1.02, 5 m/s² and -0.05) are the search's point with its
  * cycle (`BALANCE_CYCLE`). By hand, a period of 0.9 or 0.95 put 6 to 17 of 32 down at every lean
  * from -0.05 to -0.2 and brake from 5 to 6.5; 1.0, 1 to 6 down and no sooner stop.
+ * Its arms rest at the sides, unswung (`armsWithHip` 0), the elbows eased (`elbow`), as the run rests
+ * them through the stop after it (`RUN_REST`): a look read the forearms held out level ahead through
+ * the braking. Probed on the dash, trial by trial: the stop no later (0.000 +- 0.054 s), none down, the
+ * pelvis's turn 3.1 +- 1.9 deg more, within its error; the elbows at 0.8, the stop 0.07 s later.
  */
-export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lean: -0.0365 };
+export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lean: -0.0365, armsWithHip: 0, elbow: 0.3 };
 
 /**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
