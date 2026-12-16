@@ -682,15 +682,15 @@ const TABLE_CASES = firstOfEach(tableCells().flatMap((cell) => cell.readings.map
   run: () => readingPlayed(cell, reading),
 }))), (one) => one.group);
 /**
- * A case for each rung of the Strike drill that no cell reads and that is read another way than a
- * cell's rungs are: the hand let go and watched back to its guard, a strike asked of a body that
- * is fighting, a target laid down, and a swing's motion. Each names the action the table's mind
+ * Strike cases outside the table's configured subjects include the hand let go and watched back
+ * to its guard, a strike asked of a body that is fighting, the default low kick at a target laid
+ * down, and a swing's motion. Each names the action the table's mind
  * throws, what the Warrior's right hand holds, the rung, and the figure of its hit (`Reading.hit`);
  * it is played as a cell's reading is (`readingPlayed`). The full run plays them.
  */
 const RUNG_CASES = [
   ["straight-punch", "empty", "letgo", "fist"], ["straight-punch", "empty", "letgo-punched", "fist"], ["straight-punch", "empty", "fight", "fist"],
-  ["low-kick", "empty", "lying", "foot"], ["club-blow", "club", "swing-motion", "energy"],
+  ["low-kick", "empty", "low-lying", "foot"], ["club-blow", "club", "swing-motion", "energy"],
 ].map(([action, held, protocol, hit]) => {
   const loadout = rightHand(held), subject = `option-ranked/${action}${held === "empty" ? "" : `@${loadoutKey(loadout)}`}`;
   return { name: `rung man ${action} ${loadoutKey(loadout)}, strike/${protocol}`, full: true,

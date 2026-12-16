@@ -468,7 +468,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`node research/minds/bank.mjs <entrant> --every 10`), forked where the skill is on offer, every
   Option there held to its exit (`node research/minds/fork-bank.mjs <entrant> --only '^<skill> '`).
   A skill the Warrior does not hold is a matchup of its own, a Warrior holding it
-  (`option-tuned/man/empty,empty+low-kick/front`), named in `PREDICTOR_BANKS`: its Minds fight
+  (`option-tuned/man/empty,empty+straight-punch/head`), named in `PREDICTOR_BANKS`: its Minds fight
   with it warm, where `--skill` adds it cold at each state. Every Option forked is fitted, not
   the Mind's picks alone: a Mind picks a strike where it did well (fitted on the picks, the
   punch's done read 0.20 high, `adfba534e`). Then what Options bring is measured again on the

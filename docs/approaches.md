@@ -528,11 +528,10 @@ sword strikes by the thrust alone, because a swung cut fails on its edge.
 **Where it stands.** The Rogue and the Skeleton throw the moving straight punch
 (`straight-punch/moving`), the first strike the owner accepted in a fight: 202 blows landed to the
 old installed punch's 7 in 48 bouts (`8f55482d5`). The man's head punch (`straight-punch/head`)
-closed its task met, +0.113 ± 0.026 a bout over 550 pairs (`129558133`). The Warrior kicks with
-the front kick (`kick/front`), standing and at a foe lying, where the low kick's cell went from 1/6
-to 5/6 (`34f7eb6ed`). Not yet working: the last kick read in fights left its kicker down after
-65.7 % of its drives, a stander still goes down beside a lying body, and a third of the head
-punch's runs end on an arm or on nothing.
+closed its task met, +0.113 ± 0.026 a bout over 550 pairs (`129558133`). The Warrior uses
+[the low swing](#the-low-swing-at-an-exposed-surface) against standing and fallen opponents.
+He still cancels many starts over a fallen body. A third of the head punch's runs end on an
+arm or on nothing.
 
 Deleted (the owner, 2026-12-11: "we never had punching a downed foe"): the support fold the
 straight punch, head punch and sword thrust struck from, lowering the hips and folding the
@@ -579,7 +578,7 @@ strike's asked height is carried by balance alone.
 The owner chose the front push kick at the middle as the kick likeliest to fell (2026-11-23:
 "dynamic and strong, not like today's slow and awkward stomp"): weight onto the standing foot, the
 leg folded to the mark's height and driven out level, the set-down left to balance
-(`src/skills/strikes/kick/`). The Warrior holds the front kick (`kick/front`); the old kick and the
+(`src/skills/strikes/kick/`). The ordinary front kick (`kick/front`) remains optional. The old kick and the
 push kick (`kick/push`) were removed on the owner's word (2026-11-30), and most numbers below are
 theirs. The old kick hit at a person's pace, 1.03 s at 9.1 m/s (`5b6b53f2f`; trained men 1.08 to
 1.14 s, [the reference](reference/human-strike-reference.md#3c-front-kick)), but on the mark in 2
@@ -673,9 +672,8 @@ offer needs no particular segment in it, and only the game awards damage.
 
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The
 stomp was removed on the owner's word (2026-12-01: "the point of the low attack work is to replace
-the stomp which is not a real attack"). The earlier low attack is a front kick at a lying foe
-its leg reaches (`low-kick/front`). A landed one takes 0.26 to 0.29 of a
-fallen Warrior's life.
+the stomp which is not a real attack"). The retired low front kick (`low-kick/front`) aimed at
+a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's life.
 
 **Works**
 
@@ -706,10 +704,6 @@ fallen Warrior's life.
 - **The window is not what is missing.** Its far edge, wider shares, the front kick's lean, aims at
   legs or head and narrower feet read 2/6 at best: the clear ground beside the body is past where
   the leg reaches a flat trunk (0.73 to 0.93 m against 0.57 to 0.68). *Shown.*
-
-**Not yet tried**
-
-- **Which fight forks lost the low kick's gap** after the box point (`cb40e4829`) is not read.
 
 ### The head punch
 

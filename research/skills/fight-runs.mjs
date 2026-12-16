@@ -19,7 +19,7 @@ export const SPAN = 1;
 /**
  * Whether an Option named `name` is `skill`'s own: its name begins with the skill's, or with the
  * skill said alone, as a body holding one variation of it says it (`strikeSkills`,
- * `src/minds/option/options/strike-kinds.ts`: `low-kick/front`'s Option is "low-kick foot.right",
+ * `src/minds/option/options/strike-kinds.ts`: `low-kick/swing`'s Option is "low-kick foot.right",
  * and every reading of the low kick's runs was of none). A walk to its window names it later, and is
  * no run of it.
  */

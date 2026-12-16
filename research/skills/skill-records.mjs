@@ -37,7 +37,6 @@ export const SKILLS = Object.freeze({
   "club-blow": (s) => s !== null && typeof s === "object" && validSwing(s),
   bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
   "kick/front": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
-  "low-kick/front": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
   "low-kick/swing": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
   "straight-punch/head": (s) => s !== null && typeof s === "object" && validStraightDrive(s),
 });

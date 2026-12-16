@@ -314,7 +314,6 @@ export function fitRows(table, skill, rows) {
  */
 export const PREDICTOR_BANKS = Object.freeze([
   ["option-tuned/man/empty,empty"],
-  ["option-tuned/man/empty,empty+low-kick/front"],
   ["option-tuned/man/empty,empty+straight-punch/head"],
   ["option-tuned/man/empty,empty+low-kick/swing"],
 ]);

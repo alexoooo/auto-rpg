@@ -161,8 +161,8 @@ if (picked && added !== null) throw new Error("--pick forks the bank's own Optio
  * Option says its skill with its variation; a strike of a body holding one variation of its
  * skill says the skill alone (`strikeSkills`, `src/minds/option/options/strike-kinds.ts`), and
  * the walk to its window says it the same way. So the low kick's Options, on a body holding
- * `low-kick/front` alone, are "low-kick foot.right" and "run to low-kick foot.right's window":
- * none says "low-kick/front". And "kick" is not said by "low-kick foot.right", nor
+ * `low-kick/swing` alone, are "low-kick foot.right" and "run to low-kick foot.right's window":
+ * none says "low-kick/swing". And "kick" is not said by "low-kick foot.right", nor
  * "straight-punch/head" by "straight-punch/moving hand.left".
  */
 const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill}(?:/${variation})?(?![a-z/-])`));

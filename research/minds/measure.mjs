@@ -6,7 +6,7 @@
  *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--alone] [--write]
  *
  * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`), its
- * character holding any variations it names after (`+low-kick/front`, `variedSubjects`); one
+ * character holding any variations it names after (`+straight-punch/head`, `variedSubjects`); one
  * entrant is its mirror. It plays the tournament's `--protocol` (`measuring` unless named: draws no
  * reading is played on) with the first entrant on the left, and with two entrants each on each
  * side, on as many workers as the machine spares (`defaultLanes`). It plays only the bouts the

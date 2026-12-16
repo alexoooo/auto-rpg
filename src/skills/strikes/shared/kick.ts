@@ -167,16 +167,14 @@ interface Footing {
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
  * deadline ends it `stalled`; the body down ends it `interrupted`.
  *
- * The swing carries a fixed stroke through any exposed surface. The downward drive strikes only a target no higher than its
- * kicking hip. A target above the hip is not its to strike (`Readiness`' `beyond`), and is left to
- * a kick that drives level.
+ * The swing carries a fixed stroke through any exposed surface.
  */
 export function frontKickExecutor(
   body: Body,
   actions: readonly string[],
   path: FrontKickTuning,
   resolve: TargetResolver,
-  drive: "front" | "down" | "swing" = "front",
+  drive: "front" | "swing" = "front",
 ): Executor {
   if (!validFrontKickTuning(path)) throw new Error("invalid front kick executor settings");
   const tuning: StageTuning = path;
@@ -421,8 +419,6 @@ export function frontKickExecutor(
       const rise = at[1] - hipAt.y;
       const level = reach * reach - rise * rise;
       if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
-      // A kick driven down does not strike a target above its kicking hip.
-      if (drive === "down" && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
       const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
       const window = {
         at,

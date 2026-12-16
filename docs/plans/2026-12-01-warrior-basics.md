@@ -112,8 +112,8 @@ bout's. No gate measures against them.
 
 ### 1. The low attack takes a downed foe's life (high and low)
 
-Today the front kick is the Warrior's low attack, admitting a lying foe its leg reaches; the low
-front kick (the Low kick skill, `low-kick/front`) is pickable, not his. A body down loses 0.003
+These readings predate [the low swing](../approaches.md#the-low-swing-at-an-exposed-surface).
+The Warrior held the ordinary front kick. The low front kick was optional. A body down lost 0.003
 of a life a second the other stands, and a low strike is begun in 0.110 of the falls stood over
 2 s or more (16 of 123). Side by side, 5 of 2,348 walks to a low attack reached their strike.
 
@@ -225,8 +225,7 @@ second than at gate 0. What fails is the kick's contact on a lying body: of step
 that drove, 7 met the trunk, and the Mind, its assets fitted on that record, declines a low kick
 worth so little.
 
-Work its readings name, for after gate 5, in this order, each by the step of the skill recipe it
-is, or as the Mind's price where it is no skill's:
+The following investigations concerned the retired low front kick.
 1. Step 5, install and confirm: the low front kick read again as the Warrior's low attack, as the
    known issue below says where the front kick cannot meet gate 1.
 2. Step 3, make it work some of the time: the low kick's contact on a lying trunk, the open-centre
@@ -266,9 +265,8 @@ every one measured on his body, `foeModel`):
   (0.385 to 0.500) over 144 units, margin -0.102 (-0.153 to -0.053).
 Not kept: the assets restored. The run files wait in `.tmp/gate1b/` (`feet.json`, `laid.json`).
 
-**Authored work open**: the low front kick leaves its kicker down after 36 to 37 % of its kicks at
-a standing foe, against the front kick's 6 %, whatever its price: its balance, by the recipe
-(look, alone, the floor), before it is read as the Warrior's low attack again.
+The low front kick left its kicker down after 36 to 37 % of its kicks at a standing foe,
+against the ordinary front kick's 6 %.
 
 Its look at `95eda2f02` (`research/looks/man/low-kick-front/8f4b6366e787`): at a lying body,
 passed 1 of 18, 13 never in its window (`outside`); at a standing one (`--cell kick`), 0 of 32, 26
@@ -278,9 +276,7 @@ landed the low front kick 5 of 18 there, 1 outside; today `option-ranked` and `o
 leave 13 outside. The drill's spot beside the body changes side about each second, the kicker
 turning back before he arrives, and where he stands at one the kick is still not admitted. The
 kick's window drawn in to its leg's reach (`0082a82be`) accounts for 3 of the 13 (10 outside
-with it undone); the rest came between `1bf8e0517` and today, not yet found. Paused here on the
-owner's word; the low kick is worked in footwork and the low
-attack (its text in Git at `142698c5b`).
+with it undone). Investigation stopped there.
 
 ### 2. A body down gets up
 
@@ -720,10 +716,9 @@ its drill and toward two-thirds of the actor's pass share.
   the Mind took another line worth a median 0.156 more, the walk having had one run of the search.
   Twice the runs a decision read even (0.491). Gate 1.
 - [ ] **The gait churn**: above. Gate 4.
-- [ ] **The low front kick's try**: 0.088 at 120 Hz (0.058 at 480 Hz), 15 falls, 34 of 80
+- [x] **The retired low front kick** scored 0.088 at 120 Hz (0.058 at 480 Hz), 15 falls, 34 of 80
   `beyond` (`45248399d`); forked as a skill added, its walks arrive 0.30 s later than modelled and
-  its strike dealt 0.009 against 0.078 modelled. Pickable, not the Warrior's; read again if the
-  front kick cannot meet gate 1.
+  its strike dealt 0.009 against 0.078 modelled.
 
 ## What the folded plans found
 
