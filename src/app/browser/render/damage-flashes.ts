@@ -29,7 +29,7 @@ const NUMBER_SECONDS = .7;
 const GLIDE_SECONDS = .14;
 const PULSE_SECONDS = .2;
 const PULSE_GROWTH = .25;
-/** Keep the small TOTAL caption legible at a distance. */
+/** Keep the damage number legible at a distance. */
 const MIN_NUMBER_PIXELS = 40;
 const NUMBER_HEIGHT = .32;
 
@@ -97,17 +97,13 @@ function damageNumber(scene: Scene, colour: string, first: Flash): DamageNumber 
   canvas.width = 256;
   canvas.height = 128;
   const context = canvas.getContext("2d")!;
+  context.font = "bold 64px sans-serif";
+  context.lineWidth = 64 / 6;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.lineJoin = "round";
   context.strokeStyle = "#100e16";
   context.fillStyle = colour;
-  const line = (text: string, y: number, size: number) => {
-    context.font = `bold ${size}px sans-serif`;
-    context.lineWidth = size / 6;
-    context.strokeText(text, 128, y, 240);
-    context.fillText(text, 128, y, 240);
-  };
   const texture = new DynamicTexture("damage number", canvas, scene, false);
   texture.hasAlpha = true;
   const material = markerMaterial("damage number", texture, scene);
@@ -125,9 +121,10 @@ function damageNumber(scene: Scene, colour: string, first: Flash): DamageNumber 
     show(damage, previous) {
       from.copyFrom(anchor);
       total = previous > 0;
+      const text = String(Number(damage.toFixed(1)));
       context.clearRect(0, 0, canvas.width, canvas.height);
-      line(String(Number(damage.toFixed(1))), 44, 64);
-      if (total) line("TOTAL", 100, 32);
+      context.strokeText(text, 128, 64, 240);
+      context.fillText(text, 128, 64, 240);
       texture.update();
     },
     update(time, flash, scale) {
