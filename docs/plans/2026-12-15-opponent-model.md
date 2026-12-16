@@ -38,8 +38,8 @@ adding an incoming blow to measured pressure counted damage twice. Today it read
 - It reads no body that holds anything. An armed fight is priced by the catalogue's strike
   rate alone, the reading that priced a second in reach 17 to 20 times its loss.
 - It reads only a standing opponent, and one seen striking only between 0.32 and 1.32 m.
-- Where it does read, the catalogue still sets the opponent's reach, how soon its first blow
-  comes, the most it deals a second and the whole cost of lying down.
+- Where it does read, the catalogue still sets reach, peak damage and the cost of lying
+  down. Measured pressure sets latency to zero. Elsewhere the fastest strike affects it.
 
 ## Work and gates
 
@@ -98,11 +98,12 @@ Three pieces are missing and come first:
   and bare has no network. Build the simplest controller that closes and strikes, as an
   entrant, and extend the hub's matchup support to seat it. Put one behaviour of it in the
   development fights. Reserve a different behaviour and fresh starts for final evaluation
-  before any fitting, and keep them out of tuning too.
+  before any fitting, and keep them out of tuning too. Also reserve an active opponent
+  with a different decision mechanism. Neither its fights nor its behaviour inform tuning.
 - **The fit in the hub.** Pressure is not among the fits `/measures` runs
   ([the fits](../../research/minds/fits.mjs)). [Its fit](../../research/minds/pressure-fit.mjs)
   reads bout saves written outside the hub, refuses a body that holds anything and leaves out
-  every moment within 3 seconds of a fall, the moments the cost of lying down needs. Add it
+  the first 3 seconds after a fall, the moments the cost of lying down needs. Add it
   to the hub's fits, reading the fight record.
 - **A wider record.** On 2026-12-15 the record holds nine matchups, all Option Mind, all
   empty-handed, men and the Skeleton. Play armed matchups and the built controller's into
@@ -119,9 +120,14 @@ Then fit:
   error the first features leave. Exclude controller identity, skill names, intentions,
   future observations and private state. Use the future only to label what happened. Start
   with duels so damage has an unambiguous opponent.
-- Threat perception leaves out feet, so a kick is never read as a blow coming or as an
-  opponent striking. Try reading every limb end, feet included. Keep it if stepping feet
-  raise no false alarms and it fits the [runtime budget](../reference/step-cost.md).
+- Replace the fallback's use of the observer's own hit rate for the opponent. Hold the
+  scene fixed and vary the observer's hit history to check that independence.
+- Measure life lost while down separately by posture and time exposed. Connect it to
+  `downCostOf`, which currently uses peak damage. Check short and long exposures against
+  held-out fights and keep the opportunity cost of getting up separate.
+- Try perceiving feet as well as other incoming limbs. Count missed threats and false
+  alarms from steps. Keep feet if they improve incoming damage prediction overall within
+  the [runtime budget](../reference/step-cost.md).
 - Predict life lost over 0.5, 1.65 and 3 seconds. Compare against today's pressure on the
   same moments. Report mean squared error, predicted versus actual totals, and sample counts
   by opponent, range, what the opponent held and who was down. Estimate uncertainty by
@@ -159,7 +165,7 @@ address.
 ### 5. Decide in full fights
 
 - Compare the same fighter with the old and candidate models against the same opponents
-  from identical starts on both sides. Include the reserved controller, different bodies
+  from identical starts on both sides. Include both reserved opponents, different bodies
   and armed opponents. A passive controller checks for false alarms but cannot establish
   success against an unfamiliar fighter.
 - Changes to how the Mind models its opponent have not moved mirror play before (0.469 to
