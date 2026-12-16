@@ -274,7 +274,9 @@ and steps landed outside 0.064 more. *Shown.*
   0.38 of them, staggered 0.32, the run 0.30, the gait walked not the one asked in half the
   rows, Move changing gait only between steps. So upright walks about 0.15 of his steps and
   staggered 0.31. Holding staggered alone he fights worse (1,200 bouts beside his three plays:
-  0.569 for 0.600, falls 0.253 for 0.192, held 0.049 for 0.101). The owner, 2026-12-15: a fight's gait may
+  0.569 for 0.600, falls 0.253 for 0.192, held 0.049 for 0.101). No one walk
+  with the run holds his score: quick start 0.496 and upright 0.374 with falls the same,
+  square 0.528 with falls 0.278 and own stubs 0.633 for 0.345. The owner, 2026-12-15: a fight's gait may
   be low if that steadies it. *Shown.*
 - **A swing paced to the walk, for the shuffle at 0.4 to 0.5 m/s** (`52e4012c6`, out
   `b77b86816`): on every walk and on held walks alone, held −0.012 ± 0.002 on the `fight` cell
