@@ -668,6 +668,33 @@ The curriculum and plateaus:
 - **The learner steered again as an episode's next decision** (`again`), each blow paid as it lands
   (`dealt`).
 
+### Measuring what an opponent costs
+
+Freeze the opponent estimate across a comparison of skills. Both `independent` and `observed`
+under measured predictions leave a fighter's own predictors in place and read no catalogue for
+the opponent. Keep both seats' other settings fixed. Changing the estimate itself is a Mind
+experiment. The hub describes it at `GET /tasks/pressure`.
+
+1. Reserve opponents, behaviours and gaps first. Use `POST /tasks/pressure` with `by`, `pairs`
+   of entrant names (`mind/body/left,right`, observer first), `gaps` in metres and `split`
+   of `train`, `test` or `final`. Each pairing plays both ways. The observer uses Option Mind.
+   The other seat can use any compatible entrant. Each log's filename before `.log` is the run id.
+2. The [capture](../../research/minds/pressure-run.mjs) reads the delayed view every tenth of
+   a second, including between decisions. The life timeline labels future losses. The record
+   in `.cache/hub/pressure/` keeps the settings, code digest, fights and, for development tests,
+   a save at the first close approach. Two views of one mirror count as one fight for uncertainty.
+3. Send `POST /measures` with `by`, `fits: ["pressure"]` and `records` listing training and test ids.
+   The [fit](../../research/minds/pressure-observed.mjs) writes a candidate `.model.json` and
+   a `.report.json` beside the records. It refuses final fights and forks. Inspect errors in reach,
+   by opponent and by posture, including the loss over whole spells down. Predictions at adjacent
+   times overlap. Their sums check calibration on those samples and are never a bout's damage.
+4. Install the selected fit as `assets/minds/observed-pressure.json`. Send `POST /tasks/pressure`
+   with `by`, `replay` set to a development test id and `minds` listing the comparison presets
+   to see three seconds from the same saves. The settings must leave the saved memory
+   compatible. Decide in full fights on the reserved starts,
+   pairing by observer body, opponent, side, gap and seed. Compare wins, draws, losses, damage,
+   longest time without contact, falls and cost. Report the split when opponents disagree.
+
 ## What to keep
 
 A run's output goes to `.tmp/<task>/`, deleted with the task. `research/runs/<task>/` keeps only

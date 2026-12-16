@@ -900,6 +900,74 @@ Does not work, and why:
 
 ### The foe
 
+The [observed estimate](../src/minds/option/predictions/exchange/observed.ts) reads movement,
+posture and equipment from a delayed view. Both it and the simpler independent estimate use
+physical reach and a fixed prior for an unfamiliar limb. The fighter's own strikes keep their
+predictors. The [regression check](../tests/minds/option/opponent.test.mjs) covers the ordinary
+kick that moved even Rogue against Skeleton when its predictor was omitted. The scorecard and
+back-step also use physical reach. Their old in-reach counts used the catalogue's trial spans.
+
+The [hub comparison](recipes/skill.md#measuring-what-an-opponent-costs) of 2026-12-15 fitted
+26,427 observations from 46 seats and held out 21,561 from 32 seats (28 distinct fights).
+It sampled every 0.1 s, including misses and quiet periods. For the error comparison the old
+estimate was capped at one life because its fallback sometimes exceeded a whole life.
+In the table, totals sum overlapping windows. The last column gives the change in mean
+squared error averaged by fight, plus or minus one standard error across fights.
+
+| Within 1.4 m | Windows | Actual life | Predicted | Old MSE | Observed MSE | Paired change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5 s | 11,885 | 59.6 | 66.3 | .00765 | .00081 | −.00785 ± .00314 |
+| 1.65 s | 11,739 | 173.6 | 193.9 | .0282 | .00249 | −.0288 ± .0107 |
+| 3 s | 11,539 | 275.8 | 306.3 | .0391 | .00424 | −.0382 ± .0116 |
+
+The largest errors came from armed fights and pricing time down at peak damage. In 202 spells
+under a second down, the fitted rates predicted 0.188 life against 0.208 lost. In 70 longer
+spells they still overestimated loss (0.162 against 0.018). In empty-handed fights with both
+upright the 0.5 s error went from .00089 to .00070. The fit underpredicted the Warrior's
+pressure and overpredicted Reflex's. Against Reflex holding then pressing, error rose from
+.00020 to .00024. Four fights per behaviour leave that difference uncertain.
+
+Including feet in immediate threat perception caught four more half-second damage windows
+and added eleven false alarms. Mean squared error changed by less than 0.000000005.
+A per-opponent correction
+using completed half-second exposures helped against Reflex but increased overall error at
+all three horizons. Neither change went into play. In 20 paired three-second forks the
+original model reproduced the observer's final life in every case. Damage changed in 16,
+with opposite results across opponents. Use the full fights to choose a default.
+
+**Full fights.** The fixed fit stays selectable as `option-observed`. It finished 16–0–8
+against 15–0–9 for the previous model. Both won the same six of eight starts against the
+reserved controllers. The extra win came from the Rogue. The change in score per start
+was +.042 ± .074 (one standard error over 12 matchup/gap pairs, averaging the two sides).
+Two gaps per matchup leave little evidence for changing a default. A zero spread means the
+two gaps agreed, with performance on other starts still unknown.
+
+| Observer against opponent | Previous W–D–L | Observed W–D–L | Score change by gap |
+| --- | ---: | ---: | ---: |
+| Warrior against Warrior | 2–0–2 | 2–0–2 | 0, 0 |
+| Warrior against Skeleton | 4–0–0 | 4–0–0 | 0, 0 |
+| Rogue against Skeleton | 0–0–4 | 1–0–3 | +.5, 0 |
+| Warrior against waiting Reflex | 4–0–0 | 4–0–0 | 0, 0 |
+| Warrior against the outcome-trained Warrior | 2–0–2 | 2–0–2 | 0, 0 |
+| Warrior against the armed Warrior | 3–0–1 | 3–0–1 | +.5, −.5 |
+
+The first three used 3.4 and 4.6 m, the others 3.15 and 4.35 m. Mean life dealt went
+from .632 to .691 and taken from .437 to .479. Mean longest stretch without contact fell
+from 24.0 to 15.7 s, but falls rose from .54 to .75 a fight and life lost down from .004
+to .019. On the last three matchups, where both decisions were timed, mean CPU per
+decision went from 4.59 to 4.90 ms. The Warrior mirror allocation sample went from 969
+to 816 KiB per body per step (ceiling 3,091). The previous fit had no pairing in 33% of
+the last three matchups' observations, the new fit in 10% (mean by fight). This includes
+opponents down, where the standing estimate is deliberately absent. In the first three
+matchups the new fit was absent in 57%, mostly against fallen Skeletons.
+
+The hub records were `5f90f3c4426e` and `f568dc1b3e68` for training, `52b2cfc99793` and
+`1cb91c895931` for testing, `c5f931e7d845` for the fit and breakdown, `3a88b12b6016` for
+the forks, and `b07086a6c558` and `0b7cc9ce543e` for play, reusing the first test record
+for the original three pairings. The Rogue used Base with only pressure changed. The
+original three baseline pairings recorded whole-step CPU cost only. Their decision times
+cannot be compared separately.
+
 Works:
 - **A foe's pressure measured in bouts prices what bouts give; the rate from its strikes did not.**
   The rate priced a second in reach 17 to 20 times its loss, the bouts 0.89 to 1.10, and the mirror
