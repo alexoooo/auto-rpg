@@ -15,7 +15,7 @@ import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
  * lag), so each arm is asked where the other side's sole is from where the centre of mass will be
  * then.
  */
-const ARM_REACH = 0.8;
+export const ARM_REACH = 0.8;
 const ARM_LEAD = 0.15;
 
 /** An arm swing as `armSwing` makes it: the shoulders' flexions for the body seen and its heading. */

@@ -127,8 +127,14 @@ function made(body: Body, config: RunConfig, settled?: number) {
  *   1 of 32 down where none had been, stubs as many;
  * - a lean of 0.5: 1.09 s sooner, but 4 of 32 down, 3 in the stop;
  * - a lean of 0.3 at 0.9 ahead: 0.60 s sooner, 3 down.
+ * Its arms swing with the legs' cycle (`armsWithHip`), elbows bent near a right angle: swung against
+ * the soles, they swung a third of a person's, a quarter of a cycle behind the legs, and a look read
+ * them held out level ahead. Probed on the dash against them: with the hip at the soles' size, 0.23 s
+ * sooner to 4 m/s; at 1.2 with the elbows at 1.5, 0.33 s sooner, the stop 0.06 s later, 3 down where
+ * 1 had been, not told apart. Braking's arms swing against the soles still: swung with the hip, at 1.2
+ * or 0.55, the stop came 0.2 to 0.3 s later.
  */
-export const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
+export const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35, armsWithHip: 1.2, elbow: 1.5 };
 
 /**
  * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
