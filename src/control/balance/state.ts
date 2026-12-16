@@ -68,6 +68,11 @@ export interface Swinging {
   time: number;
   /** Whether its sole has met the ground from `LANDS_FROM` of its time: the step has landed (`SwingGoal.early`). */
   met: boolean;
+  /**
+   * Whether it is in flight: the bearer's push has ended and its sole has left the ground too, the
+   * foot swinging on to its landing, so no sole bears (`bearerOf`, `flightAims`).
+   */
+  flown: boolean;
 }
 
 /** **A step to take**, and whose it is. */

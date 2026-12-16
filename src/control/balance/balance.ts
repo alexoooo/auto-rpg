@@ -9,7 +9,7 @@ import { makeBalance, ownOf, type Balance } from "./state.ts";
 import { sense } from "./sense.ts";
 import { bearerOf, facingOf, landStep, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
 import { swingFoot } from "./swing.ts";
-import { aimLimb, carryAims, carryPlan, holdPose, leverOf } from "./carry.ts";
+import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf } from "./carry.ts";
 
 /**
  * **Standing: the body carried by the legs, the feet where they are.** The balance plans its
@@ -180,10 +180,13 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   }
   const underway = takeStep(s, goal, dt);
   const carried = carryPlan(s, goal, bearerOf(s, goal, underway), underway, dt);
-  if (!goal || !carried) return;
-  shiftWeight(s, underway, carried.height, dt);
+  // In flight no sole bears and nothing carries the body: the pelvis is turned and the foot swung on to its landing.
+  const flying = underway.phase === "swing" && underway.flown;
+  if (!goal || !carried && !flying) return;
+  if (carried) shiftWeight(s, underway, carried.height, dt);
   const heading = facingOf(s, goal.heading);
-  carryAims(s, heading, carried);
+  if (carried) carryAims(s, heading, carried);
+  else flightAims(s, heading);
   // A step lands facing the heading as far as the bearing foot's hip lets the pelvis turn over it
   // (`landingHeading`): a turn past that is taken step by step.
   const swinging = s.state.step.underway;
