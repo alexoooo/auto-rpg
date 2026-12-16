@@ -11,6 +11,7 @@ import type { Orders } from "./orders.ts";
 /** Plain saved memory: all values a mind carries from one step to the next. */
 export type MindState = object;
 
+
 /**
  * What decides for one body. On each control step the body calls `act` and then `think`
  * (`execution.ts`), so a command decided on one step is sent on the next.
@@ -32,6 +33,7 @@ export interface Mind {
    * The mind drops what it was doing, so nothing stale is sent when it is driven again. */
   interrupt(): void;
 }
+
 
 /**
  * A mind, wrapped together with what the code that runs it needs.
@@ -69,6 +71,7 @@ export function plainHandle<M extends Mind>(name: string, mind: M): MindHandle<M
   return { mind, name, holder: () => name, dispose() {} };
 }
 
+
 /**
  * Everything a mind's maker is given (`Controller.create`). The maker never sees the world or
  * the built body. It reads what it needs from here, and it gets the body by calling `take`.
@@ -76,16 +79,20 @@ export function plainHandle<M extends Mind>(name: string, mind: M): MindHandle<M
 export interface BodyHost {
   /** The body's description. */
   readonly spec: BodySpec;
+
   /** The world's clock. */
   readonly clock: Clock;
+
   /** Where the parts its config names are looked up. */
   readonly parts: PartLookup;
+
   /**
    * The seed for this mind's random choices: a 32-bit number the fight gives this body (`seedOf`),
    * or 0 when it gives none. A mind draws its chances from this alone (`randomStream`), and keeps
    * where its stream has got to in its `state`.
    */
   readonly seed: number;
+
   /**
    * Where in each period this mind's periodic work falls, as a fraction from 0 up to but not
    * including 1. The fight gives each body its own (`phaseOf`), or it is 0. A decision made every
@@ -93,12 +100,16 @@ export interface BodyHost {
    * all decide on the same step.
    */
   readonly phase: number;
+
   /** The rules the fight is played by (`Rulebook`). A mind uses their arithmetic to price a blow. */
   readonly rules: Rulebook;
+
   /** Its orders this step, from a person or its Commander, or null when it is left to itself. `senses` are its own, from this step. */
   orders(senses: Senses): Orders | null;
+
   /** An experiment's settings for the command layers a mind builds on its body. Absent unless an experiment gives them. */
   readonly experiment?: Experiment;
+
   /**
    * Takes the body. `make` is given the body as the fight grants it (`OwnBody`: its readings,
    * senses, assist and contact labels) and returns the mind it makes on it, which `take` hands

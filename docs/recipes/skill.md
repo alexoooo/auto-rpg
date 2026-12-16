@@ -231,6 +231,17 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior
   without it beat a body that falls limp (`f54a20aa`): a reading is of the opponents it is read
   against, so it is read against the rate's, each apart.
+- **Check a strike's offers on the same movement** (`POST /opportunities`).
+  Give the hub the entrants, variation and limb, the earlier variation as
+  `compare`, and a count. Reuse the returned bank for both limbs. `develop`
+  and `confirm` keep whole bouts apart. Count offers that wounded and did
+  not, declines that would have wounded and those that would not, and the
+  life missed. Forcing the motion reveals a missed opportunity. Its trade
+  against the action normally chosen, and the separate trade on free first
+  picks, help explain a result. Neither answers whether equipping it wins.
+  To see a rare opening more often, use `POST /lapses` with an opponent's
+  relevant skills changed. Count how often the opening arises, and keep
+  these results apart from the unchanged panel.
 - **A task's variation takes the place of the fighter's own of its skill**, as an entrant's
   `+skill/variation` does (`withVariations`; `subjectsOf`, `hub/fights.mjs`; `fork-bank.mjs
   --skill`): a balance or a run's way of starting is read in place of the one the Warrior holds, a
@@ -421,6 +432,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   once it closes done. A skill
   task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
   held only the trunk punch), so its fights are where it is read.
+- **A larger finish** takes `starts` on the hub's `rate` run. Choose the
+  number of starting gaps before playing. Both sides of each gap between
+  the league's nearest and farthest count once, in place of the usual
+  gaps. The run log keeps these bouts. The league keeps its usual ratings
+  grid. Check the unequipped fighter on the current defaults as well when
+  a fit changes a shared estimate. Both halves of a paired comparison use
+  that estimate, so the comparison alone cannot show what the fit cost.
 - **A bar the owner sets is its task's, read on its finish's bouts** (`Bar`,
   `src/app/hub/facts.ts`; `barOf`, `hub/finish.mjs`). A task opened with one (`bar: { against,
   within, share }`, its `note` the owner's words for it) asks that its fighters holding the skill
@@ -450,7 +468,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`node research/minds/bank.mjs <entrant> --every 10`), forked where the skill is on offer, every
   Option there held to its exit (`node research/minds/fork-bank.mjs <entrant> --only '^<skill> '`).
   A skill the Warrior does not hold is a matchup of its own, a Warrior holding it
-  (`option-tuned/man/empty,empty+low-kick/front`), named in `PREDICTOR_BANKS`: its Minds fight
+  (`option-tuned/man/empty,empty+straight-punch/head`), named in `PREDICTOR_BANKS`: its Minds fight
   with it warm, where `--skill` adds it cold at each state. Every Option forked is fitted, not
   the Mind's picks alone: a Mind picks a strike where it did well (fitted on the picks, the
   punch's done read 0.20 high, `adfba534e`). Then what Options bring is measured again on the

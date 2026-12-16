@@ -167,16 +167,14 @@ interface Footing {
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
  * deadline ends it `stalled`; the body down ends it `interrupted`.
  *
- * The swing carries a fixed stroke through any exposed surface. The downward drive strikes only a target no higher than its
- * kicking hip. A target above the hip is not its to strike (`Readiness`' `beyond`), and is left to
- * a kick that drives level.
+ * The swing carries a fixed stroke through any exposed surface.
  */
 export function frontKickExecutor(
   body: Body,
   actions: readonly string[],
   path: FrontKickTuning,
   resolve: TargetResolver,
-  drive: "front" | "down" | "swing" = "front",
+  drive: "front" | "swing" = "front",
 ): Executor {
   if (!validFrontKickTuning(path)) throw new Error("invalid front kick executor settings");
   const tuning: StageTuning = path;
@@ -184,9 +182,12 @@ export function frontKickExecutor(
   const support = supportReadiness(body.built);
   const middle = new Vector3();
   const nameOf = (side: Side): BearingEnd => feet.find((foot) => foot.side === side)!.name;
+  // Only the lumbar counterstroke needs the trunk. With no counterstroke
+  // an independent upper-body action can run alongside the legs.
+  const trunk = drive === "swing" && path.counter === 0 ? [] : [TRUNK_RESOURCE];
   const footprints = {
-    left: Object.freeze([segmentResource("foot.left"), LEG_RESOURCE, TRUNK_RESOURCE]),
-    right: Object.freeze([segmentResource("foot.right"), LEG_RESOURCE, TRUNK_RESOURCE]),
+    left: Object.freeze([segmentResource("foot.left"), LEG_RESOURCE, ...trunk]),
+    right: Object.freeze([segmentResource("foot.right"), LEG_RESOURCE, ...trunk]),
   };
   /** Each leg's reach, hip to sole, m. */
   const reachOf = (side: Side): number => {
@@ -318,7 +319,7 @@ export function frontKickExecutor(
       goals[hipFlexion] = Math.min(live.aimHip + (next === "chamber" ? path.chamberLift : path.retractLift), hipsMost[foot]);
       goals[`knee.${foot} flexion`] = path.chamberKnee;
     }
-    goals[lumbar] = (live.posture[lumbar] ?? 0) - path.counter * goals[hipFlexion]!;
+    if (trunk.length) goals[lumbar] = (live.posture[lumbar] ?? 0) - path.counter * goals[hipFlexion]!;
     live.goals = goals;
     live.from = Object.fromEntries(Object.keys(goals).map((channel) =>
       [channel, [view.angles[channel] ?? 0, live.paths[channel]?.rate ?? 0] as const]));
@@ -418,8 +419,6 @@ export function frontKickExecutor(
       const rise = at[1] - hipAt.y;
       const level = reach * reach - rise * rise;
       if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
-      // A kick driven down does not strike a target above its kicking hip.
-      if (drive === "down" && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
       const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
       const window = {
         at,

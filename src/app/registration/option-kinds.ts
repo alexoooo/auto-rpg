@@ -2,7 +2,7 @@ import {
   BACK_STEP_OPTION, COVER_OPTION, GUARD_OPTION, HOLD_AT_OPTION, HOLD_OPTION, ORDERS_OPTION, WALK_OPTION,
 } from "../../minds/option/options/kinds.ts";
 import {
-  BITE_OPTION, BONK_OPTION, CLUB_BLOW_OPTION, HEAD_PUNCH_OPTION, KICK_OPTION, LOW_KICK_OPTION, LOW_SWING_OPTION,
+  BITE_OPTION, BONK_OPTION, CLUB_BLOW_OPTION, HEAD_PUNCH_OPTION, KICK_OPTION, LOW_SWING_OPTION,
   STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION,
 } from "../../minds/option/options/strike-kinds.ts";
 import {
@@ -20,7 +20,6 @@ export const OPTION_KINDS = {
   "strike-club-blow": CLUB_BLOW_OPTION,
   "strike-sword-thrust": SWORD_THRUST_OPTION,
   "strike-bonk": BONK_OPTION,
-  "strike-low-kick": LOW_KICK_OPTION,
   "strike-low-swing": LOW_SWING_OPTION,
   "strike-kick": KICK_OPTION,
   "strike-bite": BITE_OPTION,

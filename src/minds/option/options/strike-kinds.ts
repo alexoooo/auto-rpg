@@ -370,12 +370,6 @@ export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", {
   limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING,
 });
 
-/**
- * **The low kick** (`low-kick`, `assets/skills/strikes/low-kick/front.json`, the low front kick): with
- * either foot at the trunk's middle, aimed at its centre, at a body lying ahead.
- */
-export const LOW_KICK_OPTION = strikeKind("low-kick", "Low kick", { limbs: "either-foot", regions: MIDDLE, aim: CENTRE });
-
 /** A low swing meets any surface along its drive. Its approach is to the nearest surface. */
 export const LOW_SWING_OPTION = strikeKind("low-kick", "Low swing", {
   limbs: "either-foot", regions: [{ kind: "mark", mark: "any" }], aim: { kind: "nearest" },
@@ -410,7 +404,6 @@ declare module "../contract/parts.ts" {
     readonly "strike-club-blow": StrikeConfig<"club-blow">;
     readonly "strike-bonk": StrikeConfig<"bonk">;
     readonly "strike-sword-thrust": StrikeConfig<"sword-thrust">;
-    readonly "strike-low-kick": StrikeConfig<"low-kick">;
     readonly "strike-low-swing": StrikeConfig<"low-swing">;
     readonly "strike-kick": StrikeConfig<"kick">;
     readonly "strike-bite": StrikeConfig<"bite">;

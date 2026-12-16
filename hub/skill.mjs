@@ -95,6 +95,7 @@ import { FEET } from "../src/evaluation/feet.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
+import { GAPS } from "./bout.mjs";
 import { finish, mirror, mirrorRefusal } from "./finish.mjs";
 import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, installOf, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
@@ -878,10 +879,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * change to measure; what a run that failed or was stopped wrote is put back. What it wrote is what
    * changed under `WRITES`: anything else changed meanwhile is an agent's, left as it is.
    */
-  async function runInstall(id, step, by, hours, bouts) {
+  async function runInstall(id, step, by, hours, size) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
-    if (step.rates) return rate(id, step, by, bouts);
+    if (step.rates) return rate(id, step, by, size);
     const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
     const [skill, named] = variation.split("/");
     const args = step.args({ entrant: entrantOf(s.task), skill, variation: named, body, cell, file, kept, with: s.task.with ?? [] });
@@ -903,16 +904,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * Task `id`'s finish (`finish`) as its run `step` asks, or its mirror (`mirror`) at the `bouts` asked, set beside its last on another code against the panel it has now, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log, and under them each bout a mirror played (a finish's are its fighters', in the record);
+   * Task `id`'s finish (`finish`) at the gaps asked (`starts`), or its mirror (`mirror`) at the `bouts` asked, set beside its last on another code against the panel it has now, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log, and under them each bout a mirror or expanded finish played (the league bouts are its fighters', in the record);
    * beside it, the fight reading it was asked on (`fightsOn`, its gap, error and states), so what a gap in fights comes to in bouts is read from the record.
    */
-  async function rate(id, step, by, bouts) {
+  async function rate(id, step, by, { bouts, starts }) {
     const s = stateOf(id), code = codeKey(), dir = `.tmp/hub/${id}`, seconds = clock();
     await asHub(id, async () => {
       const reading = fightsOn(s), fights = reading && !reading.failed ? { gap: reading.gap, se: reading.se, read: reading.read } : null;
       const last = step.mirror ? s.facts.findLast((f) => f.type === "ran" && f.run === step.run && f.code !== code && f.rated?.pooled?.se && readNow(s, f.at)) : null;
       const { rated, said, played } = step.mirror ? await mirror({ s, facts, spar, bouts, before: last && { code: last.code, ...last.rated.pooled } })
-        : await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse,
+        : await finish({ s, facts, fight, starts, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse,
           looks: !!s.baseline?.look && s.facts.findLast((f) => f.type === "verdict" && !f.candidate && f.look === s.baseline.look)?.looks === true });
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
@@ -1174,7 +1175,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /** Run a task's mirror (at `bouts` where asked) or its trial, or an install run of a task whose search has ended where its variation has one, or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
-    install(id, { by, run: name, hours, bouts }) {
+    install(id, { by, run: name, hours, bouts, starts }) {
       const s = stateOf(id), asked = [...RUNS.filter((one) => !INSTALL.includes(one)), ...installOf(s)], step = asked.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
       if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${name} is not asked of ${s.task.variation}: ${INSTALL.find((one) => one.run === name)?.of ? `it is ${INSTALL.find((one) => one.run === name).of.join(" and ")}'s` : "it makes no Option of the Mind, so it has no price of its own"}`);
@@ -1183,6 +1184,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
       if (INSTALL.some((one) => one.run === step.run) && !step.prices && searchOf(s.task.variation) && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (step.mirror ? mirrorRefusal(bouts) : bouts !== undefined) return refuse(400, step.mirror ? mirrorRefusal(bouts) : "bouts: its mirror's alone");
+      if (starts !== undefined && (name !== FINISH || !Number.isInteger(starts) || starts <= GAPS.length || starts > 1 + 1000 * (GAPS.at(-1) - GAPS[0]))) {
+        return refuse(400, "starts: only the finish may request a larger grid than the league, at most one gap per millimetre");
+      }
       if (!step.prices && notWinning(fightsOn(s), s.task.trade)) return refuse(409, notWinning(fightsOn(s), s.task.trade));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
       if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
@@ -1193,7 +1197,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: a run is on committed code alone`);
       if (refusedHours(hours)) return refusedHours(hours);
       holders.delete(id);
-      queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS, bouts));
+      queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS, { bouts, starts }));
       return answer(200, shown(stateOf(id)));
     },
 

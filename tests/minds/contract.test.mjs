@@ -292,14 +292,14 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
 /**
  * Reproduce a save refused by a bout whose character holds another skill, which kept a skill not
  * offered from being forked at a banked state (`fork-bank.mjs --skill`). Load one bout's save
- * into a bout of its recipe whose left character also holds the low front kick: it loads, the left
+ * into a bout of its recipe whose left character also holds the ordinary front kick: it loads, the left
  * mind starting fresh as its memory is built otherwise, the bodies and the right mind's report
  * the save's. A fork under its own skills never meets a save of others.
  */
 test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
   const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
-  const own = modelSpec("man").skills, added = { ...recipe, skills: { left: [...own, "low-kick/front"] } };
-  assert.ok(!own.includes("low-kick/front"), "the fixture's skill must be one the Warrior does not hold");
+  const own = modelSpec("man").skills, added = { ...recipe, skills: { left: [...own, "kick/front"] } };
+  assert.ok(!own.includes("kick/front"), "the fixture's skill must be one the Warrior does not hold");
   const original = await buildBout(recipe), other = await buildBout(added);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {

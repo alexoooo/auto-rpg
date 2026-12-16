@@ -670,9 +670,9 @@ test("a fight reading says what each run of the skill traded, beside the runs it
     "where the first runs landed beside their baseline's: of the forks both ran the skill in at the same moment, what the run's limb dealt and its side took, by the place that took most of it; a run begun at another moment is another throw, and is not set beside");
   assert.equal(landedText(addedRuns([landed, landed])), "of 4 runs begun at its baseline's moment, a run's limb dealt 0.0150 against 0.1200 and its side took 0.0200 against 0.0400; most of it on head 0% against 100%, forearm 50% against 0%, nothing 50% against 0%",
     "said a run, each beside its baseline's, and readings against several opponents add up");
-  // The low kick's Options are "low-kick foot.right" on a body holding low-kick/front alone, and every reading of its runs read none (2026-12-06).
+  // A lone variation's Options omit its suffix, so the run reader missed every low kick (2026-12-06).
   const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (balance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
-  assert.deepEqual([runsOf([alone], "low-kick/front", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/front", 3)), runsText(runsOf([alone], "low-kick/front", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],
+  assert.deepEqual([runsOf([alone], "low-kick/swing", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/swing", 3)), runsText(runsOf([alone], "low-kick/swing", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],
     "a skill said alone, as a body holding one variation of it says it, is its own run");
   assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
     "readings against several opponents add up, and are said in bars a run");

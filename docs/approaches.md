@@ -534,11 +534,10 @@ sword strikes by the thrust alone, because a swung cut fails on its edge.
 **Where it stands.** The Rogue and the Skeleton throw the moving straight punch
 (`straight-punch/moving`), the first strike the owner accepted in a fight: 202 blows landed to the
 old installed punch's 7 in 48 bouts (`8f55482d5`). The man's head punch (`straight-punch/head`)
-closed its task met, +0.113 ± 0.026 a bout over 550 pairs (`129558133`). The Warrior kicks with
-the front kick (`kick/front`), standing and at a foe lying, where the low kick's cell went from 1/6
-to 5/6 (`34f7eb6ed`). Not yet working: the last kick read in fights left its kicker down after
-65.7 % of its drives, a stander still goes down beside a lying body, and a third of the head
-punch's runs end on an arm or on nothing.
+closed its task met, +0.113 ± 0.026 a bout over 550 pairs (`129558133`). The Warrior uses
+[the low swing](#the-low-swing-at-an-exposed-surface) against standing and fallen opponents.
+He still cancels many starts over a fallen body. A third of the head punch's runs end on an
+arm or on nothing.
 
 Deleted (the owner, 2026-12-11: "we never had punching a downed foe"): the support fold the
 straight punch, head punch and sword thrust struck from, lowering the hips and folding the
@@ -585,7 +584,7 @@ strike's asked height is carried by balance alone.
 The owner chose the front push kick at the middle as the kick likeliest to fell (2026-11-23:
 "dynamic and strong, not like today's slow and awkward stomp"): weight onto the standing foot, the
 leg folded to the mark's height and driven out level, the set-down left to balance
-(`src/skills/strikes/kick/`). The Warrior holds the front kick (`kick/front`); the old kick and the
+(`src/skills/strikes/kick/`). The ordinary front kick (`kick/front`) remains optional. The old kick and the
 push kick (`kick/push`) were removed on the owner's word (2026-11-30), and most numbers below are
 theirs. The old kick hit at a person's pace, 1.03 s at 9.1 m/s (`5b6b53f2f`; trained men 1.08 to
 1.14 s, [the reference](reference/human-strike-reference.md#3c-front-kick)), but on the mark in 2
@@ -628,13 +627,59 @@ of 32 (`776e9c06e`).
   68 % but reached 0.52 m from the foe's middle against 0.43, the Mind scoring 0.347 (0.299 to
   0.399) (`a5fff57da`). *Shown.*
 
+### The low swing at an exposed surface
+
+The Warrior has `low-kick/swing` by default. His foot folds back, sweeps forward
+and returns under the hip. The [shared sweep](../src/skills/perception/sweep.ts)
+reads the first crossing in each moving surface's frame. The swing asks
+for contact into the surface, still possible a transfer early and late.
+It can meet a standing leg or a fallen body. The walk has a window, the
+offer needs no particular segment in it, and only the game awards damage.
+
+- **Drive past the crossing from the supporting sole** (`a7d82ee07`).
+  Keep the launch estimate while transferring weight (`1844f165e`).
+  With no lumbar counterstroke another action can use the trunk
+  (`2eadb8b2f`). The [reader](../research/looks/man/low-kick-swing/ae09da70f86e/verdict.md)
+  saw two clean swings, a backward fall and one approach alone.
+  At 120 Hz the final drill landed three of six standing and six of
+  six lying, with no falls.
+- **What the hub measured** (`man-low-kick-swing-mxmqd7fo`, `66f33bd32`).
+  Free choices from 428 captured decisions gained 0.0413 ± 0.0075 life
+  over six seconds. On the fixed empty-handed Warrior panel, 55 gaps
+  each way per Mind, the swing won 127, drew 10 and lost 83 against
+  97, 26 and 97 without it. The score gain was 0.100 ± 0.037, almost all
+  from Tuned. Tuned committed 72 times, 37 against a downed opponent.
+  The foot wounded within a second on 24 of those 37. Outcomes committed
+  none. Falls per bout rose from 0.045 to 0.177. The panel still held
+  Quick Start, Feet and the ordinary front kick.
+- **Longer openings do not guarantee a kick** (`a6f4f3eea`). Removing
+  the opponent's direct rise left seven damaging commitments in three
+  openings, first hits after 12, 31 and 63 seconds. Doubling both fighters'
+  hit points gave 317 seconds upright beside a downed foe and six
+  cancellations in six starts. Slowing the opponent's legs gave fewer
+  openings. Neither body needed a change to Steadiness.
+- **The shared estimate changed the control.** With Upright and Push
+  and no ordinary front kick (`bb8981632`), the trial checkout's shared
+  Option fit left both fighters without a completed strike for 120 s in
+  11 of 22 control bouts. Kept the game's shared fit and installed the
+  strike predictor and its two drill rows. The foe reader considers every
+  fitted strike on a matching limb, so even a fighter without the skill
+  can price its opponent differently.
+- **On the merged settings with that installation**, 11 gaps both ways,
+  Tuned won 17 of 22 with the swing and 10 without. Outcomes won 10 and
+  12 and never tried it. There were no draws. Tuned cancelled 12 of 16
+  starts against fallen opponents. The other four completed and hurt in
+  two bouts. At 4.6 m, Tuned on the left against Outcomes, the opponent
+  fell at 8.16 s. After two light hits the left foot took 28.1% of life
+  at 51 s. The long waits and cancellations remain. This smaller check
+  cannot establish the same gain as the fixed panel.
+
 ### The low kick at a lying foe
 
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The
 stomp was removed on the owner's word (2026-12-01: "the point of the low attack work is to replace
-the stomp which is not a real attack"); the Warrior's low attack is the front kick at a lying foe
-its leg reaches (`low-kick/front`), the Rogue holds none. A landed one takes 0.26 to 0.29 of a
-fallen Warrior's life.
+the stomp which is not a real attack"). The retired low front kick (`low-kick/front`) aimed at
+a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's life.
 
 **Works**
 
@@ -665,10 +710,6 @@ fallen Warrior's life.
 - **The window is not what is missing.** Its far edge, wider shares, the front kick's lean, aims at
   legs or head and narrower feet read 2/6 at best: the clear ground beside the body is past where
   the leg reaches a flat trunk (0.73 to 0.93 m against 0.57 to 0.68). *Shown.*
-
-**Not yet tried**
-
-- **Which fight forks lost the low kick's gap** after the box point (`cb40e4829`) is not read.
 
 ### The head punch
 
