@@ -15,6 +15,7 @@ import { begunIn, bodyOf, type Predictor } from "../../../../skills/framework/pr
 import { nearestOf, predictedReading } from "../../../../skills/framework/predictor/reading.ts";
 import type { Guesses } from "../../contract/predictors.ts";
 import type { Seen } from "../../contract/situation.ts";
+import { limbReach } from "../damage.ts";
 import { standIn } from "../by-hand.ts";
 
 /**
@@ -147,15 +148,9 @@ export function predictedFoe(predictors: readonly Predictor[], guesses: Guesses)
   return { model: modelAt, pooled: (seen, foe, postures) => pooledOf(modelAt(seen, foe, postures)) };
 }
 
-/**
- * **How far a foe of `foe` reaches**, m centre to centre: the farthest of the strikes `predictors`
- * read it throwing (`thrownBy`), each as far as its trials began (`ProfileReading.reach`);
- * -Infinity where they read it throwing none.
- */
-export function foeReach(predictors: readonly Predictor[], foe: BodySpec): number {
-  let reach = -Infinity;
-  for (const { predictor } of thrownBy(predictors, foe)) reach = Math.max(reach, predictor.span.rho[1] * bodyOf(foe).stature);
-  return reach;
+/** The farthest a limb reaches from the body's centre, m, independent of the fitted strikes. */
+export function foeReach(foe: BodySpec): number {
+  return Math.max(0, ...defaultStrikeLimbs(foe).map(limb => limbReach(foe, limb)));
 }
 
 /** The mean of `values`. */
