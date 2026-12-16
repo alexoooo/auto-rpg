@@ -118,11 +118,17 @@ function made(body: Body, config: RunConfig, settled?: number) {
 }
 
 /**
- * How far balance's run's pace may go past his own speed along its heading, m/s. Probed on the dash:
- * 0.9 reached 4 m/s 1.2 s sooner with no more falls; 1.4 0.3 s sooner again, but with four falls
- * more in 32.
+ * Balance's run's cycle over its record's (`RunCycleSettings`): its pace may go `ahead` m/s past his
+ * own speed, and it leans into the pace it is short of by `leanGain` rad a m/s, up to `leanMost`. The
+ * record's lean, 0.08 rad a m/s, stays under its 0.21 cap at any lead; it is the lean that bounds the
+ * rise, not the lead. Probed on the dash, trial by trial against 0.9 ahead and the record's lean:
+ * - ahead 1.4: to 4 m/s 0.32 s sooner; 2 no sooner again;
+ * - with a lean of 0.3 up to 0.35: to 4 m/s 0.72 s sooner, to 2 0.26 sooner, 0.49 m more by 3 s,
+ *   1 of 32 down where none had been, stubs as many;
+ * - a lean of 0.5: 1.09 s sooner, but 4 of 32 down, 3 in the stop;
+ * - a lean of 0.3 at 0.9 ahead: 0.60 s sooner, 3 down.
  */
-const BALANCE_AHEAD = 0.9;
+const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
 
 /**
  * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
@@ -144,15 +150,15 @@ const BALANCE_RUN = 2;
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
  * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
  * where the run's own first shifts its weight onto the bearing sole before it lifts, half a second of
- * a dash's first second; whose pace may go `BALANCE_AHEAD` past his own speed, where the run's own
- * held his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up
- * (`RunCycleSettings.ahead`); and which takes over from the walk once he has faced the way asked
+ * a dash's first second; whose pace may go further past his own speed and who leans harder into it
+ * (`BALANCE_CYCLE`), where the run's own held his rise from 2 to 4 m/s to 0.6 m/s² however fast its
+ * pace was let come up; and which takes over from the walk once he has faced the way asked
  * `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ahead: BALANCE_AHEAD, ...config.tuning?.run },
+    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
     walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
 };
 
