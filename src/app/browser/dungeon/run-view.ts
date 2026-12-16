@@ -2,6 +2,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { SoundCue } from "../../../game/audio/cues.ts";
+import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
 import type { Command } from "../../../minds/command/commands.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
@@ -113,7 +114,7 @@ export class RunView {
     this.link = link;
     this.built = options.built;
     this.heard = options.heard;
-    this.flashes = damageFlashes(scene);
+    this.flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, MODEL_DISPLAY[card.model].tint])));
     this.map = options.map;
     this.level = buildDungeonWorld(scene, this.map, options.visuals);
     this.lead = options.lead;
