@@ -181,6 +181,12 @@ export interface StepTuning {
    * pitch before its centre's braking; none, 1.
    */
   readonly recoveryLever?: number;
+  /**
+   * A recovery's own catch, where not the recovery's (`RecoveryTuning`) and the walk's: no longer
+   * than `longest` of the leg, its swing timed within `effort` of the hip's strength, and landing
+   * past the capture point by `reach` of its distance from the bearing sole.
+   */
+  readonly catch?: { readonly longest?: number; readonly effort?: number; readonly reach?: number };
 }
 
 /** The settings of a step taken to catch a push. */
@@ -263,7 +269,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever"] as const;
+  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -277,7 +283,18 @@ export function validStepTuning(value: unknown): value is StepTuning {
       && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
     && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
     && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
-    && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0);
+    && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
+    && (step.catch === undefined || validCatch(step.catch));
+}
+
+/** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */
+function validCatch(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const own = value as NonNullable<StepTuning["catch"]>;
+  if (Object.keys(own).some(key => key !== "longest" && key !== "effort" && key !== "reach")) return false;
+  const positive = (x: number | undefined): boolean => x === undefined || Number.isFinite(x) && x > 0;
+  return positive(own.longest) && positive(own.effort) && (own.effort ?? 0) <= 1
+    && (own.reach === undefined || Number.isFinite(own.reach) && own.reach >= 0);
 }
 
 /**

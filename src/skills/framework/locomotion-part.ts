@@ -109,6 +109,11 @@ export interface Locomotion extends Skill {
    * none for legs that do not walk, which the speed rule takes nowhere.
    */
   readonly stops: readonly GaitStop[];
+  /**
+   * Whether, asked to stand (a legs goal with no walk), it keeps the legs until the body is still,
+   * whichever gait is wanted (`move`); none, it gives them up between steps as any gait does.
+   */
+  readonly holdsStop?: boolean;
   /** Its memory (`src/core/state.ts`). */
   readonly state: object;
   /** The walk's speed asked, m/s (0 standing); null, legs that do not say. */

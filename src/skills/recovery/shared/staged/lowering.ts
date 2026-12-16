@@ -69,6 +69,7 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
     get reference() { return legs.reference; },
     get envelope() { return legs.envelope; },
     get turnsOnto() { return legs.turnsOnto; },
+    get holdsStop() { return legs.holdsStop; },
     get placed() { return legs.placed; },
     get gait() { return legs.gait; },
     get leaves() { return legs.leaves; },

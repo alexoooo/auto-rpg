@@ -103,15 +103,18 @@ function runRefusal(spec: BodySpec): string | null {
   return null;
 }
 
-/** The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting `settled` s of facing. */
-function made(body: Body, config: RunConfig, settled?: number) {
+/**
+ * The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting
+ * `settled` s of facing, holding its stop where `holdsStop` (`Locomotion.holdsStop`).
+ */
+function made(body: Body, config: RunConfig, settled?: number, holdsStop?: boolean) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled,
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled, holdsStop,
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -146,6 +149,9 @@ export const BALANCE_CYCLE = { ahead: 2.0562, leanGain: 0.4349, leanMost: 0.3344
  * the run's, 0.6). Probed on the dash: 0.3 covered 0.23 m more by 2 s and 0.35 m by 3 s, with no more falls.
  */
 const BALANCE_SETTLED = 0.3;
+
+/** Balance's run's catches (`StepTuning.catch`): see `VARIATIONS`. */
+const BALANCE_CATCH = { longest: 1.4, effort: 0.8, reach: 0.1 };
 
 /**
  * The walk asked forward past which balance's run runs, m/s (`RunSettings.run`): past its walk's own
@@ -183,7 +189,12 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
  * through those catches holds the body's pitch before its braking (`StepTuning.recoveryLever`): the
  * soles had kept the braking and given up the moment, and the body pitched over the planted foot with
  * the stance hip's strength to spare; probed on the dash, none of 32 down and the stop 0.06 s sooner,
- * handed back at 3 m/s 4 down where 6 had been; whose pace may go
+ * handed back at 3 m/s 4 down where 6 had been; whose catches reach 1.4 legs, their swings timed
+ * within 0.8 of the hip's strength, and land a tenth past the capture point (`StepTuning.catch`); and
+ * which holds its stop (`Locomotion.holdsStop`), keeping the legs through its catches and the stand
+ * after them until he is still, where Move had given them to the stock walk at a catch's landing and
+ * that walk squared his feet a second after he stood: probed on the dash, the stop's settle short in
+ * 2 of 32 where 13 had been, none down, the stop no later (0.03 +- 0.03 s); whose pace may go
  * further past his own speed and who leans harder into it (`BALANCE_CYCLE`), where the run's own held
  * his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up; whose brake's swings
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
@@ -192,9 +203,12 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: { ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, recoveryLever: 0.6, ...config.tuning?.stride },
+    stride: {
+      ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, recoveryLever: 0.6, catch: BALANCE_CATCH, ...config.tuning?.stride,
+    },
     run: { ...BALANCE_CYCLE, ...config.tuning?.run },
-    braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
+    braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } },
+  BALANCE_SETTLED, true),
 };
 
 /**

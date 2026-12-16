@@ -150,13 +150,13 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * they were set for, and quickened by its haste (`quickness`), as the run's envelope is; so is
  * the stride its walk steps by, `stride` (the balance's own, `BALANCE_STEP`, where none is given).
  * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`), the body
- * having faced the way asked `settled` s.
+ * having faced the way asked `settled` s. With `holdsStop` it holds its stop (`Locomotion.holdsStop`).
  */
 export function runMotion(
   body: Body,
   given: RunSettings = RUN_SETTINGS,
   givenRun: RunCycleSettings = RUN_CYCLE,
-  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", settled = RUN_SWITCH.settled, trim, steer }: {
+  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", settled = RUN_SWITCH.settled, trim, steer, holdsStop }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: StepTuning;
     readonly envelope?: WalkEnvelope;
@@ -164,6 +164,7 @@ export function runMotion(
     readonly settled?: number;
     readonly trim?: RunTrim;
     readonly steer?: RunSteering;
+    readonly holdsStop?: boolean;
   } = {},
 ): Locomotion & { readonly state: RunState } {
   if (entry !== "landing" && entry !== "first-lift") throw new Error("run entry is landing or first-lift");
@@ -277,6 +278,7 @@ export function runMotion(
     get placed() { return !memory.running && legs.placed; },
     get unmet() { return memory.running ? memory.unmet : legs.unmet; },
     leaves: RUN_LEFT,
+    ...(holdsStop ? { holdsStop } : {}),
     gait: null, gaits: null, limitsOf: () => null,
     resume: walkOn,
     goal(view, goal, dt): LegsDrive {

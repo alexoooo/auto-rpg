@@ -143,7 +143,8 @@ function settleStep(feet: readonly FootState[], last: Side, heading: number, wid
  * steps out from the far one instead where its landing ends nearer where the capture point will
  * be as it lands, each run about its own bearer: the sideways catch people make (Maki and McIlroy
  * 1997). With one foot holding, the other steps. No catch is longer than `tuning.longest` of the
- * leg, if it is set, in place of the walk's `longest`.
+ * leg, if it is set, in place of the walk's `longest`. A step tuning's own catch (`StepTuning.catch`)
+ * sets its longest, its effort and its reach past the capture point over the recovery's and the walk's.
  *
  * `under` re-aims the step under way, as a walk's is (`walkStep`): its foot steps on, and lands
  * where the body's measured capture point, run about the pivot the plan holds for the swing's time
@@ -171,7 +172,12 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const g = gravityOf(s);
   const facing = reading.facing;
   const hip = hipHeight(s) - walking.crouch;
-  const stepping = tuning.longest === undefined ? walking : { ...walking, longest: tuning.longest };
+  const own = walking.catch;
+  const longest = own?.longest ?? tuning.longest;
+  const stepping = {
+    ...walking, ...(longest === undefined ? {} : { longest }), ...(own?.effort === undefined ? {} : { effort: own.effort }),
+  };
+  const past = own?.reach ?? tuning.reach;
   const { clearance, effort } = stepping;
   const rx = cos(facing);
   const rz = -sin(facing);
@@ -191,8 +197,8 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
     const grow = exp(w * seconds);
     const ex = px + (xi - px) * grow;
     const ez = pz + (zi - pz) * grow;
-    const ax = ex + (ex - b.x) * tuning.reach;
-    const az = ez + (ez - b.z) * tuning.reach;
+    const ax = ex + (ex - b.x) * past;
+    const az = ez + (ez - b.z) * past;
     const [cx, cz] = centreAtLanding(b, centre, velocity, w, px, pz, 0, px, pz, seconds);
     const side = foot.side === "right" ? 1 : -1;
     const reach = (x: number, z: number) => reachableStep({
