@@ -149,17 +149,19 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * settings and the run's are taken scaled to the body's leg (`scaledGait`, `legOf`) from the leg
  * they were set for, and quickened by its haste (`quickness`), as the run's envelope is; so is
  * the stride its walk steps by, `stride` (the balance's own, `BALANCE_STEP`, where none is given).
- * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`).
+ * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`), the body
+ * having faced the way asked `settled` s.
  */
 export function runMotion(
   body: Body,
   given: RunSettings = RUN_SETTINGS,
   givenRun: RunCycleSettings = RUN_CYCLE,
-  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", trim, steer }: {
+  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", settled = RUN_SWITCH.settled, trim, steer }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: StepTuning;
     readonly envelope?: WalkEnvelope;
     readonly entry?: "landing" | "first-lift";
+    readonly settled?: number;
     readonly trim?: RunTrim;
     readonly steer?: RunSteering;
   } = {},
@@ -202,7 +204,7 @@ export function runMotion(
     heading: 0, spin: 0, face: 0, pace: 0,
     assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET } };
   const state = { legs: legs.state, runMotion: memory, run: cycle.state };
-  const hands = handover(feet, touching, { run: settings.run, may, entry, stepBrake: brakes.stepBrake ?? 0 }, memory);
+  const hands = handover(feet, touching, { run: settings.run, may, entry, stepBrake: brakes.stepBrake ?? 0, settled }, memory);
 
   /** The balance's walk takes the legs, and the body up as it is, from the run or from another skill (`Locomotion.resume`). */
   const walkOn = (view: BodyView, heading?: number): void => {

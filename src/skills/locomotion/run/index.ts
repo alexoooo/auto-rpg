@@ -103,15 +103,15 @@ function runRefusal(spec: BodySpec): string | null {
   return null;
 }
 
-/** The walk and run as `config` and its body's record (`dataOf("run")`) set it. */
-function made(body: Body, config: RunConfig) {
+/** The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting `settled` s of facing. */
+function made(body: Body, config: RunConfig, settled?: number) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim,
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled,
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -125,17 +125,24 @@ function made(body: Body, config: RunConfig) {
 const BALANCE_AHEAD = 0.9;
 
 /**
+ * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
+ * the run's, 0.6). Probed on the dash: 0.3 covered 0.23 m more by 2 s and 0.35 m by 3 s, with no more falls.
+ */
+const BALANCE_SETTLED = 0.3;
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk starts from a
  * stand falling to start (`StepTuning.fallsToStart`), as the upright walk does, where the run's own
  * first shifts its weight onto the bearing sole before it lifts, half a second of a dash's first
- * second; and whose pace may go `BALANCE_AHEAD` past his own speed, where the run's own held his
- * rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up (`RunCycleSettings.ahead`).
+ * second; whose pace may go `BALANCE_AHEAD` past his own speed, where the run's own held his
+ * rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up (`RunCycleSettings.ahead`);
+ * and which takes over from the walk once he has faced the way asked `BALANCE_SETTLED` s.
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: { fallsToStart: true, ...config.tuning?.stride }, run: { ahead: BALANCE_AHEAD, ...config.tuning?.run } } }),
+    stride: { fallsToStart: true, ...config.tuning?.stride }, run: { ahead: BALANCE_AHEAD, ...config.tuning?.run } } }, BALANCE_SETTLED),
 };
 
 /**
