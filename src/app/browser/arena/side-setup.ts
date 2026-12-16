@@ -374,9 +374,8 @@ export class SideSetup {
   }
 
   /**
-   * **Offer the hub's frontier as the controller's menu**, where the hub has one for the body as it
-   * holds (`frontierFor`): each fighter with its rating and compute, and what the side plays now
-   * where it is not on it.
+   * List the hub's rated fighters first (`frontierFor`), followed by compatible presets the
+   * frontier does not offer and the side's current configuration if it differs.
    */
   private offerFrontier(): void {
     const front = frontierFor(this.model(), this.loadout());
@@ -399,6 +398,10 @@ export class SideSetup {
     const at = front.findIndex(({ configuration: c }) => {
       return c.mind === preset && key(c.skills) === skillsKey && key(Object.entries(c.attributes).map(String)) === attributes;
     });
+    for (const entry of Array.from(this.controlPicker.options)) {
+      if (!entry.dataset.fighter && entry.value !== preset && !options.some(one => one.value === entry.value))
+        options.push(labelled(entry.value, CONTROLS[entry.value]!));
+    }
     if (at < 0) options.push(labelled(preset, CONTROLS[preset]!));
     this.controlPicker.replaceChildren(...options);
     this.controlPicker.selectedIndex = at < 0 ? options.length - 1 : at;
