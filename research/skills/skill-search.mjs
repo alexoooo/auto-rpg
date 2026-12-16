@@ -78,7 +78,7 @@ import { moveValue } from "./locomotion/move-drill.mjs";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
-import { BALANCE_BRAKING, BALANCE_CYCLE, BALANCE_RUN } from "../../src/skills/locomotion/run/index.ts";
+import { BALANCE_BRAKING, BALANCE_CYCLE, BALANCE_RUN, BALANCE_STRIDE } from "../../src/skills/locomotion/run/index.ts";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 
 /** A searched posture's anatomical channels, on either side for a bilateral or relative channel; a pose's time has none. */
@@ -138,11 +138,17 @@ const wayUpTrial = (as) => async (settings, trial, hz) => {
 
 /**
  * A dash's settings as its run gait's research tuning (`RunConfig.tuning`): the run's, the braking
- * cycle's and the walk's, each a part of its own over balance's run's (`BALANCE_CYCLE`, `BALANCE_BRAKING`, `BALANCE_RUN`)
- * and the run's record. A dimension `"<part>: <key>"` is that part's key.
+ * cycle's, the walk's and the stride's, each a part of its own over balance's run's (`BALANCE_CYCLE`,
+ * `BALANCE_BRAKING`, `BALANCE_RUN`, `BALANCE_STRIDE`) and the run's record. A dimension
+ * `"<part>: <key>"` is that part's key.
  */
-const dashValue = (settings, key) => { const [part, name] = key.split(": "); return settings[part][name]; };
-const dashWith = (settings, key, value) => { const [part, name] = key.split(": "); return { ...settings, [part]: { ...settings[part], [name]: value } }; };
+// A key's name is its setting's path in its part, a nested setting's dotted (`stride: catch.reach`).
+const dashValue = (settings, key) => { const [part, name] = key.split(": "); return name.split(".").reduce((at, step) => at[step], settings[part]); };
+const dashWith = (settings, key, value) => {
+  const [part, name] = key.split(": "), [first, nested] = name.split(".");
+  const set = nested === undefined ? value : { ...settings[part][first], [nested]: value };
+  return { ...settings, [part]: { ...settings[part], [first]: set } };
+};
 
 /** What a dash that never came up to 4 m/s, or never stood again, is scored as, s: the pace held and the stop's bar, each over its whole. */
 const DASH_MISSED = Object.freeze({ reach: 10, stop: 4 });
@@ -201,17 +207,19 @@ export const SEARCHES = {
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
     task: "the way-up cells of staged-roll and staged-down" },
   // Balance's run on the dash: the run's lead and lean and its swing's feedback on its speed, the
-  // braking cycle's period, rate, lean and its swings' clearance of the stance sole, and the walk's
-  // pace it hands over at; found together, as one alone falls (its probes one at a time). Its start
-  // is balance's run as it stands (`BALANCE_CYCLE`, `BALANCE_BRAKING`, `BALANCE_RUN` over the run's
-  // record); its best is landed in those by hand.
+  // braking cycle's period, rate, lean and its swings' clearance of the stance sole, the walk's pace
+  // it hands over at, and the stride's lever and catches as it hands back; found together, as one
+  // alone falls (its probes one at a time). Its start is balance's run as it stands (`BALANCE_CYCLE`,
+  // `BALANCE_BRAKING`, `BALANCE_RUN`, `BALANCE_STRIDE` over the run's record); its best is landed in
+  // those by hand.
   "run/balance": { dims: [["run: ahead", .6, 2.4], ["run: leanGain", .05, .6], ["run: leanMost", .15, .5], ["run: cv", .15, .45],
-      ["braking: period", .85, 1.2], ["braking: brake", 3, 8], ["braking: lean", -.3, .1], ["braking: clear", .1, .2], ["walk: run", 1.5, 2.6]],
-    get: dashValue, set: dashWith, record: "run", variation: "run/balance", lands: "BALANCE_CYCLE, BALANCE_BRAKING and BALANCE_RUN, src/skills/locomotion/run/index.ts",
+      ["braking: period", .85, 1.2], ["braking: brake", 3, 8], ["braking: lean", -.3, .1], ["braking: clear", .1, .2], ["walk: run", 1.5, 2.6],
+      ["stride: recoveryLever", .3, 1], ["stride: catch.longest", 1, 1.8], ["stride: catch.effort", .5, 1], ["stride: catch.reach", 0, .2]],
+    get: dashValue, set: dashWith, record: "run", variation: "run/balance", lands: "BALANCE_CYCLE, BALANCE_BRAKING, BALANCE_RUN and BALANCE_STRIDE, src/skills/locomotion/run/index.ts",
     start: (model) => {
       const { run, braking } = recordsOf("run")[modelSpec(model).model].settings;
       return { run: { cv: run.cv, ...BALANCE_CYCLE }, braking: { period: braking.period, brake: braking.brake, lean: braking.lean, ...BALANCE_BRAKING },
-        walk: { run: BALANCE_RUN } };
+        walk: { run: BALANCE_RUN }, stride: BALANCE_STRIDE };
     },
     trials: dashTrials, search: "twin", confirm: "cell",
     said: (held) => held === "twin" ? "on the dash's training twin at 120 Hz" : "on the dash's own trials at 120 and 480 Hz, the worse counting",

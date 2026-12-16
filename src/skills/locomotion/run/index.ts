@@ -150,8 +150,8 @@ export const BALANCE_CYCLE = { ahead: 2.0562, leanGain: 0.4349, leanMost: 0.3344
  */
 const BALANCE_SETTLED = 0.3;
 
-/** Balance's run's catches (`StepTuning.catch`): see `VARIATIONS`. */
-const BALANCE_CATCH = { longest: 1.4, effort: 0.8, reach: 0.1 };
+/** Balance's run's stride's own through its catches (`StepTuning.recoveryLever`, `StepTuning.catch`): see `VARIATIONS`. */
+export const BALANCE_STRIDE = { recoveryLever: 0.6, catch: { longest: 1.4, effort: 0.8, reach: 0.1 } };
 
 /**
  * The walk asked forward past which balance's run runs, m/s (`RunSettings.run`): past its walk's own
@@ -210,7 +210,7 @@ const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
     stride: {
-      ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, recoveryLever: 0.6, catch: BALANCE_CATCH, ...config.tuning?.stride,
+      ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, ...BALANCE_STRIDE, ...config.tuning?.stride,
     },
     run: { ...BALANCE_CYCLE, ...config.tuning?.run },
     braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } },
