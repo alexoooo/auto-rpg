@@ -131,18 +131,29 @@ const BALANCE_AHEAD = 0.9;
 const BALANCE_SETTLED = 0.3;
 
 /**
+ * The walk asked forward past which balance's run runs, m/s (`RunSettings.run`): past its walk's own
+ * fastest steps (about 1.5 m/s on the balance's stride), so the run takes over as he comes up to the
+ * walk's pace (`handover`), not at the run's own 0.86. Probed on the dash with the balance's stride, its
+ * trials against the run's stride and 0.86: 0.18 s sooner to 2 m/s, 0.12 s to 3, 0.21 m more by 3 s,
+ * 0.75 s sooner still after the stop, none falling where 2 of 32 had.
+ */
+const BALANCE_RUN = 2;
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
- * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk starts from a
- * stand falling to start (`StepTuning.fallsToStart`), as the upright walk does, where the run's own
- * first shifts its weight onto the bearing sole before it lifts, half a second of a dash's first
- * second; whose pace may go `BALANCE_AHEAD` past his own speed, where the run's own held his
- * rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up (`RunCycleSettings.ahead`);
- * and which takes over from the walk once he has faced the way asked `BALANCE_SETTLED` s.
+ * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
+ * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
+ * where the run's own first shifts its weight onto the bearing sole before it lifts, half a second of
+ * a dash's first second; whose pace may go `BALANCE_AHEAD` past his own speed, where the run's own
+ * held his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up
+ * (`RunCycleSettings.ahead`); and which takes over from the walk once he has faced the way asked
+ * `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: { fallsToStart: true, ...config.tuning?.stride }, run: { ahead: BALANCE_AHEAD, ...config.tuning?.run } } }, BALANCE_SETTLED),
+    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ahead: BALANCE_AHEAD, ...config.tuning?.run },
+    walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
 };
 
 /**
