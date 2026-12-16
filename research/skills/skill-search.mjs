@@ -180,7 +180,7 @@ const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (t
  * its settings that are lengths of the body (`lengths`, m), scaled to a body that starts from
  * another's, and heights over the ground toward the target (`heights`, m), kept, where it has
  * either; and the skill whose record its settings are (`record`), where they are not a record of
- * their own.
+ * their own, and the variation it tunes as its look names it (`variation`), where its record's skill's own is not.
  */
 export const SEARCHES = {
   // Its three stages' times; their postures are authored (the recipe's step 4: timings and gains, never shape).
@@ -206,7 +206,7 @@ export const SEARCHES = {
   // (`BALANCE_CYCLE`, `BALANCE_RUN` over the run's record); its best is landed in those by hand.
   "run/balance": { dims: [["run: ahead", .6, 2.4], ["run: leanGain", .05, .6], ["run: leanMost", .15, .5], ["run: cv", .15, .45],
       ["braking: period", .85, 1.2], ["braking: brake", 3, 8], ["braking: lean", -.3, .1], ["walk: run", 1.5, 2.6]],
-    get: dashValue, set: dashWith, record: "run", lands: "BALANCE_CYCLE and BALANCE_RUN, src/skills/locomotion/run/index.ts",
+    get: dashValue, set: dashWith, record: "run", variation: "run/balance", lands: "BALANCE_CYCLE and BALANCE_RUN, src/skills/locomotion/run/index.ts",
     start: (model) => {
       const { run, braking } = recordsOf("run")[modelSpec(model).model].settings;
       return { run: { ...BALANCE_CYCLE, cv: run.cv }, braking: { period: braking.period, brake: braking.brake, lean: braking.lean }, walk: { run: BALANCE_RUN } };
@@ -308,7 +308,7 @@ if (!isMainThread && workerData?.search) {
   const pool = workerPool(fileURLToPath(import.meta.url), { search: true, skill }, workers);
   const body = modelSpec(model).model, started = Date.now();
   // The movement the search tunes, as its look names it (`requireLook`).
-  const looked = lookedOf(recordName);
+  const looked = lookedOf(search.variation ?? recordName);
   if (values.confirm) {
     const found = JSON.parse(readFileSync(values.confirm, "utf8")), trials = search.trials(model, search.confirm, values.loadout ?? found.loadout);
     // What the best must beat: the record the body plays now, which a search resumed after an install no longer starts from; its start where the body has none.
