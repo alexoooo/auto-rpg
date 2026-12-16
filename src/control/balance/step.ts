@@ -1352,13 +1352,13 @@ export function standStill(s: StepPiece): void {
 
 /**
  * The way the pelvis faces, toward `heading`: a recovery is aimed facing the way the pelvis faces as
- * it begins (`recoveryStep`), and the pelvis holds that facing until a walk's step follows: a pelvis
- * that turns on toward the heading under a catch turns the landing it chose out from under the
- * body, and the feet cross.
+ * it begins (`recoveryStep`), or the heading where its step tuning holds it (`StepTuning.holdsHeading`),
+ * and the pelvis holds that facing until a walk's step follows: a pelvis that turns on toward the
+ * heading under a catch turns the landing it chose out from under the body, and the feet cross.
  */
 export function facingOf(s: StepPiece, heading: number): number {
   const { step, reading } = s.state;
-  if (recovering(step.underway)) step.facing ??= reading.facing;
+  if (recovering(step.underway)) step.facing ??= s.work.stepTuning.holdsHeading ? heading : reading.facing;
   else step.facing = null;
   return step.facing ?? heading;
 }

@@ -170,6 +170,11 @@ export interface StepTuning {
    * onto the bearing sole, and the first step is planned at the walk's pace as it sets off.
    */
   readonly fallsToStart?: boolean;
+  /**
+   * Whether a recovery is aimed facing the heading asked as it begins (`facingOf`); false or none,
+   * facing the way the pelvis faces then.
+   */
+  readonly holdsHeading?: boolean;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -252,7 +257,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch"] as const;
+  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -264,7 +269,8 @@ export function validStepTuning(value: unknown): value is StepTuning {
       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
       && Number.isFinite(step.preswing.knee) && step.preswing.knee >= 0
       && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
-    && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean");
+    && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
+    && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean");
 }
 
 /**
