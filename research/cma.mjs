@@ -37,7 +37,7 @@ export function workerPool(url, workerData, count) {
  * best keeps the worse of it and its own by `rank` (`worse`): the search keeps (`kept`) the checked
  * best whose worse reading ranks best, as its confirmation keeps on the worse of its rates, so a
  * best that rose at one rate while it fell at the other is not what it returns. `onGeneration(entry, search)` hears each generation's
- * best, median and step, with the search's best so far, what it keeps so far and its mean. Returns the best
+ * best (its score, and its point `u`, so any generation's best can be played again), median and step, with the search's best so far, what it keeps so far and its mean. Returns the best
  * (`{ score, u, r, g }`), the kept (the best with its `worse`; the best where nothing is checked),
  * the last mean and the log. `look` names the movement it tunes, `{ body,
  * variation }`: a search starts only on a skill looked at on its code as it is now that works
@@ -102,7 +102,7 @@ export async function cmaSearch({ n, start, sigma = 0.25, spread, lambda, genera
     const median = rs.map((r) => r.score).sort((a, b) => a - b)[lambda >> 1];
     const error = rs.find(r => r.error)?.error;
     log.push({ g, best: +rs[order[0]].score.toFixed(4), median: +median.toFixed(4), sigma: +sigma.toFixed(3), errors: rs.filter((r) => r.error).length,
-      ...(error ? { firstError: String(error).slice(0, 500) } : {}) });
+      ...(error ? { firstError: String(error).slice(0, 500) } : {}), u: [...us[order[0]]] });
     if (log.length > 1000) log.shift();
     nextGeneration = g + 1;
     if (await onGeneration?.(log.at(-1), { best, kept: kept ?? best, mean: m, log, checkpoint: snapshot() }) === false) break;

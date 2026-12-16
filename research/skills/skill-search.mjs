@@ -78,7 +78,7 @@ import { moveValue } from "./locomotion/move-drill.mjs";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
-import { BALANCE_CYCLE, BALANCE_RUN } from "../../src/skills/locomotion/run/index.ts";
+import { BALANCE_BRAKING, BALANCE_CYCLE, BALANCE_RUN } from "../../src/skills/locomotion/run/index.ts";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 
 /** A searched posture's anatomical channels, on either side for a bilateral or relative channel; a pose's time has none. */
@@ -138,7 +138,7 @@ const wayUpTrial = (as) => async (settings, trial, hz) => {
 
 /**
  * A dash's settings as its run gait's research tuning (`RunConfig.tuning`): the run's, the braking
- * cycle's and the walk's, each a part of its own over balance's run's (`BALANCE_CYCLE`, `BALANCE_RUN`)
+ * cycle's and the walk's, each a part of its own over balance's run's (`BALANCE_CYCLE`, `BALANCE_BRAKING`, `BALANCE_RUN`)
  * and the run's record. A dimension `"<part>: <key>"` is that part's key.
  */
 const dashValue = (settings, key) => { const [part, name] = key.split(": "); return settings[part][name]; };
@@ -201,15 +201,17 @@ export const SEARCHES = {
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
     task: "the way-up cells of staged-roll and staged-down" },
   // Balance's run on the dash: the run's lead and lean and its swing's feedback on its speed, the
-  // braking cycle's period, rate and lean, and the walk's pace it hands over at; found together, as
-  // one alone falls (its probes one at a time). Its start is balance's run as it stands
-  // (`BALANCE_CYCLE`, `BALANCE_RUN` over the run's record); its best is landed in those by hand.
+  // braking cycle's period, rate, lean and its swings' clearance of the stance sole, and the walk's
+  // pace it hands over at; found together, as one alone falls (its probes one at a time). Its start
+  // is balance's run as it stands (`BALANCE_CYCLE`, `BALANCE_BRAKING`, `BALANCE_RUN` over the run's
+  // record); its best is landed in those by hand.
   "run/balance": { dims: [["run: ahead", .6, 2.4], ["run: leanGain", .05, .6], ["run: leanMost", .15, .5], ["run: cv", .15, .45],
-      ["braking: period", .85, 1.2], ["braking: brake", 3, 8], ["braking: lean", -.3, .1], ["walk: run", 1.5, 2.6]],
-    get: dashValue, set: dashWith, record: "run", variation: "run/balance", lands: "BALANCE_CYCLE and BALANCE_RUN, src/skills/locomotion/run/index.ts",
+      ["braking: period", .85, 1.2], ["braking: brake", 3, 8], ["braking: lean", -.3, .1], ["braking: clear", .1, .2], ["walk: run", 1.5, 2.6]],
+    get: dashValue, set: dashWith, record: "run", variation: "run/balance", lands: "BALANCE_CYCLE, BALANCE_BRAKING and BALANCE_RUN, src/skills/locomotion/run/index.ts",
     start: (model) => {
       const { run, braking } = recordsOf("run")[modelSpec(model).model].settings;
-      return { run: { ...BALANCE_CYCLE, cv: run.cv }, braking: { period: braking.period, brake: braking.brake, lean: braking.lean }, walk: { run: BALANCE_RUN } };
+      return { run: { cv: run.cv, ...BALANCE_CYCLE }, braking: { period: braking.period, brake: braking.brake, lean: braking.lean, ...BALANCE_BRAKING },
+        walk: { run: BALANCE_RUN } };
     },
     trials: dashTrials, search: "twin", confirm: "cell",
     said: (held) => held === "twin" ? "on the dash's training twin at 120 Hz" : "on the dash's own trials at 120 and 480 Hz, the worse counting",
@@ -397,7 +399,9 @@ if (!isMainThread && workerData?.search) {
       return worst;
     } : undefined,
     onGeneration(entry, { best, kept, checkpoint }) {
-      console.error(JSON.stringify({ ...entry, seconds: Math.round((Date.now() - started) / 1000) }));
+      // Each generation's best with its settings, so any generation's best can be probed again.
+      const { u, ...read } = entry;
+      console.error(JSON.stringify({ ...read, settings: decode(search, start, u), seconds: Math.round((Date.now() - started) / 1000) }));
       // Its reading, for whoever runs it to stop it by (`hub/recipe.mjs`'s `STALL`): what its result is judged on so far (none before a best is read at every rate), against what it must beat.
       console.error(JSON.stringify({ reading: { judged: search.rates?.length > 1 && !kept.worse ? null : held(kept).score, against, seconds: before + Math.round((Date.now() - started) / 1000) } }));
       raised = best.g ?? raised;
