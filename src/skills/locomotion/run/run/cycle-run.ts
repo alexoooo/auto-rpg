@@ -110,6 +110,8 @@ export interface RunCycleSettings {
    * way, where the hip will be `ARM_LAG` s on (a person's arm swings with the other leg).
    */
   readonly armsWithHip?: number;
+  /** The least a swing lands out of the stance sole's line, m (`landOut`): none, as far in as the sway asks. */
+  readonly clear?: number;
 }
 
 /**
@@ -150,7 +152,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 }
 
 /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
-const OPTIONAL_RUN = ["stepBrake", "armsWithHip"] as const;
+const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
 
 /**
  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
@@ -591,7 +593,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       const thigh = angle("hip") - blended.lean;
       drive(sw.names.hip[0], sw.hip[0], thigh - sw.bind.hip + p.hipAdd + feedback + pitch + steer.swingHip, p.swing, rate("hip"));
       const aside = ((c.x - hp[0]!) * rx + (c.z - hp[2]!) * rz + across * (p.contact / 2 + p.gainSide)) * out;
-      const landOut = atan2(aside + p.width, height) + p.cdSide * ((c.x - a[0]!) * rx + (c.z - a[2]!) * rz) * out;
+      const inward = p.clear === undefined ? -Infinity : ((a[0]! - hp[0]!) * rx + (a[2]! - hp[2]!) * rz) * out + p.clear;
+      const landOut = atan2(Math.max(aside + p.width, inward), height) + p.cdSide * ((c.x - a[0]!) * rx + (c.z - a[2]!) * rz) * out;
       drive(sw.names.hip[1], sw.hip[1], landOut + out * roll - sw.spread + steer.swingOut, p.swing);
       drive(sw.names.hip[2], sw.hip[2], 0, p.swing);
       drive(sw.names.knee, sw.knee, angle("knee") - sw.bind.knee + steer.swingKnee, p.swing, rate("knee"));

@@ -152,20 +152,31 @@ const BALANCE_SETTLED = 0.3;
 export const BALANCE_RUN = 2;
 
 /**
+ * Balance's run's brake over its record's (`RunCycleSettings`): its swings land at least `clear` m out
+ * of the stance sole's line. In the brake's slow strides a swing came forward onto that line and its
+ * foot caught on the back of the stance calf, held a quarter metre up while he ran on past it, and he
+ * came down twice on one foot. Probed on the dash: 0.15 took him from 3 of 32 down to 1, 24 passed to
+ * 26, and 7 short of stopping and settling to 5, the stop 0.045 s later, not told apart; 0.12, 2 down;
+ * 0.18, 1 down and 0.08 s later. Its width alone, 0.15 or 0.2 where the run's is 0.10, put 5 and 6 down.
+ */
+export const BALANCE_BRAKING = { clear: 0.15 };
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
  * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
  * where the run's own first shifts its weight onto the bearing sole before it lifts, half a second of
  * a dash's first second; whose pace may go further past his own speed and who leans harder into it
  * (`BALANCE_CYCLE`), where the run's own held his rise from 2 to 4 m/s to 0.6 m/s² however fast its
- * pace was let come up; and which takes over from the walk once he has faced the way asked
- * `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`).
+ * pace was let come up; whose brake's swings land clear of the stance sole (`BALANCE_BRAKING`); and
+ * which takes over from the walk once he has faced the way asked `BALANCE_SETTLED` s and come up to its
+ * walk's pace (`BALANCE_RUN`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
     stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
-    walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
+    braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
 };
 
 /**

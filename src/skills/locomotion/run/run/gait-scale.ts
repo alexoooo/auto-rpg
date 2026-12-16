@@ -18,7 +18,7 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
   cvAnkleSide: "per-speed", leanGain: "per-speed",
   lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
-  armsWithHip: "same", swerve: "same", hasted: "same", blend: "same",
+  armsWithHip: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
   short: "same", leanMost: "same",
   bank: "same", period: "same", stepBrake: "speed",
   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
