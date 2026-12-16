@@ -7,7 +7,7 @@ import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import { atan2, cos, sin } from "../../../../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../../../../core/constants.ts";
 import { spinBetweenToRef, turnAboutToRef } from "../../../../core/math/turn.ts";
-import { armSwing } from "../../shared/arm-swing.ts";
+import { ARM_REACH, armSwing } from "../../shared/arm-swing.ts";
 import { footOn } from "../../../../control/support.ts";
 import { type Side, otherSide, SIDES } from "../../../../core/bodies/bilateral.ts";
 import { channelSpeed } from "../../../../core/bodies/muscle/driver.ts";
@@ -104,6 +104,14 @@ export interface RunCycleSettings {
   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
   readonly arms: number;
   readonly elbow: number;
+  /**
+   * Where set, the arms swing with the legs' cycle in place of against the soles (`arms`): each
+   * shoulder's flexion this many rad a rad of its own hip's reference from the hip's mean, the other
+   * way, where the hip will be `ARM_LAG` s on (a person's arm swings with the other leg).
+   */
+  readonly armsWithHip?: number;
+  /** The least a swing lands out of the stance sole's line, m (`landOut`): none, as far in as the sway asks. */
+  readonly clear?: number;
 }
 
 /**
@@ -125,6 +133,13 @@ export const RUN_CYCLE: RunCycleSettings = Object.freeze({
 });
 
 /**
+ * How late a shoulder reaches the flexion it is asked at a run's cadence, s: the servo's lag, read
+ * on the dash. An arm swung with the hip's cycle is asked where the hip will be this much later, or
+ * it swings a quarter of a cycle behind the legs and adds to their yaw rather than taking it off.
+ */
+const ARM_LAG = 0.13;
+
+/**
  * Where a run holds the arms that it does not swing, rad: at the sides. The guard's, drawn in across
  * the trunk, held through a run and the walk it gives way to, throw the body sideways at every step,
  * and it falls far more often stopping from a run.
@@ -137,7 +152,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 }
 
 /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
-const OPTIONAL_RUN = ["stepBrake"] as const;
+const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
 
 /**
  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
@@ -408,6 +423,15 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     const x = side === "left" ? memory.phase : memory.phase - 0.5;
     return x - Math.floor(x);
   };
+  /** The shoulders' flexions swung with the legs' cycle (`RunCycleSettings.armsWithHip`), `gain` rad a rad of the hip's. */
+  const withHip = (gain: number): Pose => {
+    const ahead = ARM_LAG * (1 + memory.steer.cadence) / blended.period;
+    const flexion = (side: Side): number => {
+      at(own(side) + ahead);
+      return Math.max(-ARM_REACH, Math.min(ARM_REACH, -gain * (angle("hip") - series.hip[0]!)));
+    };
+    return { "shoulder.left flexion": flexion("left"), "shoulder.right flexion": flexion("right") };
+  };
 
   /**
    * The speeds of a hip's three freedoms that give it the relative spin `spin` (world), by Cramer's
@@ -569,7 +593,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       const thigh = angle("hip") - blended.lean;
       drive(sw.names.hip[0], sw.hip[0], thigh - sw.bind.hip + p.hipAdd + feedback + pitch + steer.swingHip, p.swing, rate("hip"));
       const aside = ((c.x - hp[0]!) * rx + (c.z - hp[2]!) * rz + across * (p.contact / 2 + p.gainSide)) * out;
-      const landOut = atan2(aside + p.width, height) + p.cdSide * ((c.x - a[0]!) * rx + (c.z - a[2]!) * rz) * out;
+      const inward = p.clear === undefined ? -Infinity : ((a[0]! - hp[0]!) * rx + (a[2]! - hp[2]!) * rz) * out + p.clear;
+      const landOut = atan2(Math.max(aside + p.width, inward), height) + p.cdSide * ((c.x - a[0]!) * rx + (c.z - a[2]!) * rz) * out;
       drive(sw.names.hip[1], sw.hip[1], landOut + out * roll - sw.spread + steer.swingOut, p.swing);
       drive(sw.names.hip[2], sw.hip[2], 0, p.swing);
       drive(sw.names.knee, sw.knee, angle("knee") - sw.bind.knee + steer.swingKnee, p.swing, rate("knee"));
@@ -629,7 +654,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
         pushes[at]!.sense = speed >= 0 ? 1 : -1;
       }
       // The arms swing at the sides, neither drawn in nor out (`RUN_ARMS`), whatever the guard holds.
-      const swung = (p === braking ? brakeRunner : runner)(view, heading);
+      const swung = p.armsWithHip === undefined ? (p === braking ? brakeRunner : runner)(view, heading) : withHip(p.armsWithHip);
       const posture: Pose = {
         "shoulder.left flexion": swung["shoulder.left flexion"]!,
         "shoulder.right flexion": swung["shoulder.right flexion"]!,

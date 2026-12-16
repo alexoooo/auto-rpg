@@ -41,6 +41,9 @@ export interface Carried {
   readonly planned: readonly [number, number, number];
   readonly height: number;
   readonly balance: readonly FootState[];
+  /** The pelvis's lean forward into the push (`StepTuning.push`), or back from its brake, rad:
+   * the angle whose tangent is its acceleration over g. */
+  readonly lean: number;
 }
 
 /**
@@ -70,13 +73,15 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
   }
   // The pendulum is the plan's as this step finds it, before the plan goes on.
   const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
-  return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance };
+  // Leaning into the push, or back from a brake, along the heading.
+  const lean = atan2(pushOf(s, goal, balance)[2], g);
+  return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance, lean };
 }
 
 /** The root's aims toward the plan `carried`, the pelvis facing `heading`, and its bearing feet held. */
 export function carryAims(s: CarryPiece, heading: number, carried: Carried): void {
   const e = 1 / s.tuning.track;
-  aimRoot(s, heading, carried.planned, carried.height, e);
+  aimRoot(s, heading, carried.planned, carried.height, e, carried.lean);
   holdBalance(s, carried.balance, e);
 }
 
@@ -85,6 +90,9 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
  * aimed, its pivot at the edge of what the ankles hold. A numeric setting.
  */
 const PIVOT_FLOOR = 1e-3;
+/** The heading's right and the lean's turn about it (`turnRoot`): scratch. */
+const RIGHT = new Vector3();
+const LEANED = new Quaternion();
 /**
  * The plan's acceleration across the ground (x, z) by the balance's phase, and the place it is
  * held toward, into the reading. `pendulum` is g over the plan's height.
@@ -338,7 +346,14 @@ function advancePlan(
   const { seconds } = s.tuning;
   const r = plan.at;
   const u = plan.velocity;
-  const [ax, az] = planAcross(s, goal, balance, underway, pendulum);
+  const [fx, fz] = planAcross(s, goal, balance, underway, pendulum);
+  const [px, pz] = pushOf(s, goal, balance);
+  // The push moves the point the plan falls about by its acceleration over the pendulum's: as far as the soles bear.
+  const place = reading.place;
+  const [qx, qz] = px === 0 && pz === 0 ? [place.x, place.z]
+    : withinSupport(pressureRegions(balance), place.x - px / pendulum, place.z - pz / pendulum, 0);
+  const ax = fx + pendulum * (place.x - qx);
+  const az = fz + pendulum * (place.z - qz);
   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
   const limits = heightLimits(s, goal, balance, underway, pendulum);
   rollFeet(s, balance, underway, limits.floors, limits.high);
@@ -356,11 +371,40 @@ function advancePlan(
   return [ax, ay, az];
 }
 
+/**
+ * The bearing legs' push (`StepTuning.push`), m/s^2, world (x, z): along the ground the way the walk
+ * goes (standing, the way the body goes), the push's share of the walk's asked speed less the body's
+ * that way. Slower, while a bearing leg's hip has passed its sole, it pushes the body on; faster, while
+ * a bearing sole is ahead of its hip, it brakes it. None where neither leg can. And the acceleration
+ * asked along the heading, m/s^2, which the pelvis leans into whichever leg bears.
+ */
+function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[]): [number, number, number] {
+  const push = s.work.stepTuning.push;
+  if (!push) return [0, 0, 0];
+  const { centre: c, velocity: v } = s.state.reading;
+  const walk = goal.walk;
+  const asked = walk ? hypot(walk[0], walk[1]) : 0;
+  const speed = hypot(v.x, v.z);
+  const way = asked > 0 ? asked : speed;
+  if (way === 0) return [0, 0, 0];
+  const ux = (asked > 0 ? walk![0] : v.x) / way;
+  const uz = (asked > 0 ? walk![1] : v.z) / way;
+  const error = asked - (v.x * ux + v.z * uz);
+  const pushes = error > 0;
+  const ahead = push * error * (ux * sin(goal.heading) + uz * cos(goal.heading));
+  const past = (foot: FootState): number => (c.x + foot.memory.hip.x - foot.middle.x) * ux + (c.z + foot.memory.hip.z - foot.middle.z) * uz;
+  const can = balance.some((foot) => past(foot) > 0 === pushes);
+  if (error === 0 || !can) return [0, 0, ahead];
+  return [push * error * ux, push * error * uz, ahead];
+}
+
 /** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
-function turnRoot(s: CarryPiece, heading: number): void {
+function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
+  // Leaning into the push: tipped forward about the heading's right (a turn about it by a negative angle tips the top forward).
+  if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), -lean, LEANED).multiplyInPlace(target));
   turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
 }
 
@@ -379,7 +423,9 @@ export function flightAims(s: CarryPiece, heading: number): void {
  * (`planned`), its errors from the plan taken up critically damped at the rate `e`, one over
  * `BALANCE_TRACK`. `height` is the centre of mass's over the stance soles.
  */
-function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number): void {
+function aimRoot(
+  s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number, lean: number,
+): void {
   const { plan, reading } = s.state;
   const { aim } = s.work;
   const r = plan.at;
@@ -388,7 +434,7 @@ function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, numb
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
   const gain = damping(e, s.work.dt);
-  turnRoot(s, heading);
+  turnRoot(s, heading, lean);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
   aim.on = true;

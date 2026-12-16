@@ -14,6 +14,16 @@ its kind or running those tools.
   gyroscopic torque included).
 - **Bodies never sleep**; **linear velocity is the centre of mass's**, not the node's.
 - **Zero self-contacts proves only that no pair was admitted**: measure clearance geometrically.
+- **A muscle's velocity motor is a servo whose gain the step sets**: with infinite damping it
+  takes the joint to its asked speed within each step, up to its ceiling, so the same activation
+  and ceiling deliver another torque at another rate. The man's stock run on the dash (32 trials;
+  reach to 2, 3 and 4 m/s, s): 2.05, 3.30, 5.33 at 120 Hz; 2.75, 4.54 and never at 240; 2.74,
+  8.32, never at 480; 2.96, never, never at 960. One stance at 2.4 m/s, 120 against 480: the same
+  activations; the bearing hip delivered −81 against −43 N m (its ceiling 431 against 423), the
+  knee −95 against −91, the ankle −74 against −66, at its ceiling 49% against 67% of the stance.
+  The skill reads nothing in ticks: its pace leads its speed by the same 0.39 to 0.41 m/s at both,
+  and its strides at a speed match. A motion tuned at 120 Hz is read at 120 Hz; a search's
+  confirmation at 480 reads the body's other answer, not the skill's luck.
 
 ## Babylon
 

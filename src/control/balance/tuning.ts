@@ -170,6 +170,38 @@ export interface StepTuning {
    * onto the bearing sole, and the first step is planned at the walk's pace as it sets off.
    */
   readonly fallsToStart?: boolean;
+  /**
+   * Whether a recovery is aimed facing the heading asked as it begins (`facingOf`); false or none,
+   * facing the way the pelvis faces then.
+   */
+  readonly holdsHeading?: boolean;
+  /**
+   * Through a recovery, and through a walk that pushes (`push`), the share of balance's lever (`leverOf`)
+   * its solve weighs a moment the soles cannot give against a force they cannot (`shareGroundWrench`):
+   * under 1, the soles hold the body's pitch before its centre's braking or its push; none, 1.
+   */
+  readonly recoveryLever?: number;
+  /**
+   * A recovery's own catch, where not the recovery's (`RecoveryTuning`) and the walk's: no longer
+   * than `longest` of the leg, its swing timed within `effort` of the hip's strength, and landing
+   * past the capture point by `reach` of its distance from the bearing sole.
+   */
+  readonly catch?: { readonly longest?: number; readonly effort?: number; readonly reach?: number };
+  /**
+   * Where set, a bearing leg whose hip has passed its sole pushes the body on along the ground the way
+   * the walk goes, and one whose sole is ahead of its hip brakes it (`pushOf`), the pelvis leaning into
+   * the push and back from the brake as a body accelerating at that leans: the plan asks this
+   * acceleration, m/s^2, for each m/s the body goes slower than the walk asked, or faster, as much of it
+   * as moves the point the plan falls about no further than the bearing soles (`advancePlan`). The step that
+   * leaves the ground behind with no sole down flies (`Swinging.flown`). None, the stance carries the
+   * body only as it falls about its pivot, and a walk goes no faster than its fall.
+   */
+  readonly push?: number;
+  /**
+   * Where set, a walk's step lifts its foot this much more, m, for each m/s of the walk's pace (`liftAt`):
+   * a quicker, longer swing clears the ground by more. None, every step lifts the step tuning's `lift`.
+   */
+  readonly rise?: number;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -252,7 +284,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch"] as const;
+  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -264,7 +296,22 @@ export function validStepTuning(value: unknown): value is StepTuning {
       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
       && Number.isFinite(step.preswing.knee) && step.preswing.knee >= 0
       && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
-    && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean");
+    && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
+    && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
+    && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
+    && (step.catch === undefined || validCatch(step.catch))
+    && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)
+    && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0);
+}
+
+/** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */
+function validCatch(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const own = value as NonNullable<StepTuning["catch"]>;
+  if (Object.keys(own).some(key => key !== "longest" && key !== "effort" && key !== "reach")) return false;
+  const positive = (x: number | undefined): boolean => x === undefined || Number.isFinite(x) && x > 0;
+  return positive(own.longest) && positive(own.effort) && (own.effort ?? 0) <= 1
+    && (own.reach === undefined || Number.isFinite(own.reach) && own.reach >= 0);
 }
 
 /**

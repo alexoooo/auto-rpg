@@ -109,6 +109,11 @@ export interface Locomotion extends Skill {
    * none for legs that do not walk, which the speed rule takes nowhere.
    */
   readonly stops: readonly GaitStop[];
+  /**
+   * Whether, asked to stand (a legs goal with no walk), it keeps the legs until the body is still,
+   * whichever gait is wanted (`move`); none, it gives them up between steps as any gait does.
+   */
+  readonly holdsStop?: boolean;
   /** Its memory (`src/core/state.ts`). */
   readonly state: object;
   /** The walk's speed asked, m/s (0 standing); null, legs that do not say. */
@@ -144,14 +149,15 @@ export interface Locomotion extends Skill {
 }
 
 /**
- * **What the legs ask** (`Locomotion.goal`): the balance's goal; the body held over the ends it
+ * **What the legs ask** (`Locomotion.goal`): the balance's goal, with the angles of a `posture` of
+ * their own where they hold one beside it, laid as a drive's is; the body held over the ends it
  * bears on as their gait asks (`SupportGoal`, `BodyCommand.support`); or the legs driven with no
  * balance: some freedoms by their muscles alone, as pushes (`MusclePush`), and the rest by the
  * servo, toward the angles of `posture`, laid over the command's; legs that hold the body low on
  * purpose say the centre of mass's height they hold it at (`held`, `BodyCommand.held`).
  */
 export type LegsDrive =
-  | { readonly kind: "balance"; readonly goal: BalanceGoal | null }
+  | { readonly kind: "balance"; readonly goal: BalanceGoal | null; readonly posture?: Pose }
   | { readonly kind: "support"; readonly goal: SupportGoal | null }
   | {
     readonly kind: "drive";

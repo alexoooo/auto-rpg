@@ -17,7 +17,8 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
   cadenceGain: "per-speed",
   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
   cvAnkleSide: "per-speed", leanGain: "per-speed",
-  lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same", swerve: "same", hasted: "same", blend: "same",
+  lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
+  armsWithHip: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
   short: "same", leanMost: "same",
   bank: "same", period: "same", stepBrake: "speed",
   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
@@ -61,7 +62,9 @@ export function scaledStride(stride: StepTuning, k: number, quick = 1): StepTuni
   const time = Math.sqrt(k) / quick;
   return { ...stride, seconds: stride.seconds * time, lift: stride.lift * k, width: stride.width * k,
     clearance: stride.clearance * k, crouch: stride.crouch * k, horizon: stride.horizon * time,
-    transfer: stride.transfer * time, preswing: { ...stride.preswing, seconds: stride.preswing.seconds * time } };
+    transfer: stride.transfer * time, preswing: { ...stride.preswing, seconds: stride.preswing.seconds * time },
+    ...(stride.push === undefined ? {} : { push: stride.push / time }),
+    ...(stride.rise === undefined ? {} : { rise: stride.rise * time }) };
 }
 
 /**

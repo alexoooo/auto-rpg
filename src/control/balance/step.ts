@@ -59,6 +59,8 @@ interface Underway {
   readonly pivot: Vector3;
   readonly remaining: number;
   readonly shift: readonly [number, number]
+  /** Whether no sole bears (`Swinging.flown`): the body flies on to the landing and its capture point with it. */
+  readonly flown?: boolean;
 }
 
 /**
@@ -143,7 +145,8 @@ function settleStep(feet: readonly FootState[], last: Side, heading: number, wid
  * steps out from the far one instead where its landing ends nearer where the capture point will
  * be as it lands, each run about its own bearer: the sideways catch people make (Maki and McIlroy
  * 1997). With one foot holding, the other steps. No catch is longer than `tuning.longest` of the
- * leg, if it is set, in place of the walk's `longest`.
+ * leg, if it is set, in place of the walk's `longest`. A step tuning's own catch (`StepTuning.catch`)
+ * sets its longest, its effort and its reach past the capture point over the recovery's and the walk's.
  *
  * `under` re-aims the step under way, as a walk's is (`walkStep`): its foot steps on, and lands
  * where the body's measured capture point, run about the pivot the plan holds for the swing's time
@@ -171,7 +174,12 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
   const g = gravityOf(s);
   const facing = reading.facing;
   const hip = hipHeight(s) - walking.crouch;
-  const stepping = tuning.longest === undefined ? walking : { ...walking, longest: tuning.longest };
+  const own = walking.catch;
+  const longest = own?.longest ?? tuning.longest;
+  const stepping = {
+    ...walking, ...(longest === undefined ? {} : { longest }), ...(own?.effort === undefined ? {} : { effort: own.effort }),
+  };
+  const past = own?.reach ?? tuning.reach;
   const { clearance, effort } = stepping;
   const rx = cos(facing);
   const rz = -sin(facing);
@@ -191,8 +199,8 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
     const grow = exp(w * seconds);
     const ex = px + (xi - px) * grow;
     const ez = pz + (zi - pz) * grow;
-    const ax = ex + (ex - b.x) * tuning.reach;
-    const az = ez + (ez - b.z) * tuning.reach;
+    const ax = ex + (ex - b.x) * past;
+    const az = ez + (ez - b.z) * past;
     const [cx, cz] = centreAtLanding(b, centre, velocity, w, px, pz, 0, px, pz, seconds);
     const side = foot.side === "right" ? 1 : -1;
     const reach = (x: number, z: number) => reachableStep({
@@ -446,6 +454,9 @@ function holding(s: StepPiece): readonly FootState[] {
   if (HOLDING.length === 0) for (const foot of feet) HOLDING.push(foot);
   return HOLDING;
 }
+
+/** A walk's step's lift at its `pace`, m/s: the step tuning's, and its rise with the pace (`StepTuning.rise`). */
+const liftAt = (tuning: StepTuning, pace: number): number => tuning.lift + (tuning.rise ?? 0) * pace;
 
 /** A step's swing and transfer times, s (`stepTimes`). */
 interface StepTimes {
@@ -768,8 +779,8 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
   const shz = under?.shift[1] ?? 0;
   const [px, pz] = under && under.remaining < tuning.horizon ? [under.pivot.x, under.pivot.z]
     : pivotWithin([bearingOf(bearer)], xi, zi, (sx + nx + shx - xi * run) / (1 - run), (sz + nz + shz - zi * run) / (1 - run), 0);
-  const ex = px + (xi - px) * run - shx;
-  const ez = pz + (zi - pz) * run - shz;
+  const ex = under?.flown ? xi + velocity.x * Math.max(under.remaining, 0) : px + (xi - px) * run - shx;
+  const ez = under?.flown ? zi + velocity.z * Math.max(under.remaining, 0) : pz + (zi - pz) * run - shz;
   // Starting from a stand, the weight is shifted first and the foot lands where a steady walk puts it;
   // falling to start (`StepTuning.fallsToStart`), the shift brings the capture point to where, run
   // about the bearing sole over the swing, it reaches the capture as the foot lands (`SwingGoal.handover`).
@@ -811,7 +822,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
       foot: foot.name,
       to: [tx, tz],
       seconds: T,
-      lift: tuning.lift,
+      lift: liftAt(tuning, hypot(walk[0], walk[1])),
       shift: !steady,
       capture,
       wanted,
@@ -913,8 +924,8 @@ function transferStep(
   // (`StepTuning.horizon`); the capture point runs from it for what is left.
   const [px, pz] = under && under.remaining < tuning.horizon ? [under.pivot.x, under.pivot.z]
     : pivotWithin([bearingOf(bearer)], xi, zi, (cx + shx - xi * run) / (1 - run), (cz + shz - zi * run) / (1 - run), 0);
-  const ex = px + (xi - px) * run - shx;
-  const ez = pz + (zi - pz) * run - shz;
+  const ex = under?.flown ? xi + velocity.x * swing : px + (xi - px) * run - shx;
+  const ez = under?.flown ? zi + velocity.z * swing : pz + (zi - pz) * run - shz;
   tx += (ex - cx) / (F + G);
   tz += (ez - cz) / (F + G);
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
@@ -945,7 +956,7 @@ function transferStep(
       foot: foot.name,
       to: [tx, tz],
       seconds: Tss,
-      lift: tuning.lift,
+      lift: liftAt(tuning, hypot(walk[0], walk[1])),
       transfer: Tds,
       ...(launch === null || Tds <= 0 ? {} : { peak: launch.peak }),
       capture,
@@ -1036,12 +1047,14 @@ export function paceToward(
     const ux = pace[0] / p;
     const uz = pace[1] / p;
     const low = hip - stepTuning.crouch;
-    const fastest = fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend);
+    const v = state.reading.velocity;
+    // A stride that pushes (`StepTuning.push`) goes past the walk's fastest by its push: its pace follows the body's own speed there.
+    const fastest = Math.max(fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend),
+      stepTuning.push === undefined ? 0 : v.x * ux + v.z * uz);
     if (p > fastest) {
       pace[0] *= fastest / p;
       pace[1] *= fastest / p;
     }
-    const v = state.reading.velocity;
     const speed = Math.max(Math.min(p, fastest), Math.min(fastest, Math.sqrt(v.x * v.x + v.z * v.z)));
     state.plan.crouch = hip - walkHeight(s.feet, ux, uz, speed, heading, stepTuning, bend, low, hip);
   }
@@ -1263,6 +1276,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       pivot: reading.place,
       remaining: own.seconds - underway.time,
       shift: [step.shift.capture[0] - along * ux, step.shift.capture[1] - along * uz],
+      flown: underway.flown,
     };
     const aimAt = (remaining: number): Planned<WalkSwing | TransferSwing> => {
       const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
@@ -1352,13 +1366,13 @@ export function standStill(s: StepPiece): void {
 
 /**
  * The way the pelvis faces, toward `heading`: a recovery is aimed facing the way the pelvis faces as
- * it begins (`recoveryStep`), and the pelvis holds that facing until a walk's step follows: a pelvis
- * that turns on toward the heading under a catch turns the landing it chose out from under the
- * body, and the feet cross.
+ * it begins (`recoveryStep`), or the heading where its step tuning holds it (`StepTuning.holdsHeading`),
+ * and the pelvis holds that facing until a walk's step follows: a pelvis that turns on toward the
+ * heading under a catch turns the landing it chose out from under the body, and the feet cross.
  */
 export function facingOf(s: StepPiece, heading: number): number {
   const { step, reading } = s.state;
-  if (recovering(step.underway)) step.facing ??= reading.facing;
+  if (recovering(step.underway)) step.facing ??= s.work.stepTuning.holdsHeading ? heading : reading.facing;
   else step.facing = null;
   return step.facing ?? heading;
 }

@@ -9,6 +9,7 @@ import { bodyEffectors } from "../../control/effectors.ts";
 import type { EffectorGoal, FreedomPath, MusclePush, PointTask } from "../../control/motor.ts";
 import type { SupportGoal } from "../../control/supported-motor.ts";
 import type { ConfigurationName } from "../../core/bodies/spec/body.ts";
+import type { Pose } from "../../core/bodies/spec/pose.ts";
 import { LEG_RESOURCE, type ActionAround, type ActionClaim } from "./action.ts";
 import { actionInstances, type ActionBinding, type ActionContact, type ExecutorBinding } from "./action-instances.ts";
 import { actionResources } from "./action-resources.ts";
@@ -403,6 +404,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     switch (drive.kind) {
       case "balance":
         draft.balance = drive.goal;
+        if (drive.posture) layPosture(drive.posture, draft);
         break;
       case "support":
         draft.support = drive.goal;
@@ -421,7 +423,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
    * each on a control no action writes; their pushes; and the height they hold the body low at.
    */
   const layOwnDrive = (drive: OwnDrive, draft: CommandDraft): void => {
-    const { posture, pushes, configurations } = draft;
+    const { pushes, configurations } = draft;
     if (drive.assist && available(assisting)) {
       draft.assist = drive.assist;
       owned(assisting, LOCOMOTION);
@@ -433,15 +435,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         owned(slot, LOCOMOTION);
       }
     }
-    for (const channel in drive.posture) {
-      if (!Object.hasOwn(drive.posture, channel)) continue;
-      const slot = resources.channel.get(channel);
-      if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
-      if (available(slot)) {
-        posture[channel] = drive.posture[channel]!;
-        owned(slot, LOCOMOTION);
-      }
-    }
+    layPosture(drive.posture, draft);
     // The legs push their own channels, and any other no action holds: legs that hold the body whole.
     for (let i = 0; i < drive.pushes.length; i++) {
       const push: MusclePush = drive.pushes[i]!;
@@ -452,6 +446,18 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       }
     }
     draft.held = drive.held;
+  };
+  /** The legs' posture, each channel on a control no action writes. */
+  const layPosture = (pose: Pose, draft: CommandDraft): void => {
+    for (const channel in pose) {
+      if (!Object.hasOwn(pose, channel)) continue;
+      const slot = resources.channel.get(channel);
+      if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
+      if (available(slot)) {
+        draft.posture[channel] = pose[channel]!;
+        owned(slot, LOCOMOTION);
+      }
+    }
   };
   /** The actions' claims, each laid over the defaults in the order the actions are live. */
   const layClaims = (draft: CommandDraft): void => {

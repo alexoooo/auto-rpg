@@ -5,8 +5,8 @@ import type { ReadBody } from "../../core/bodies/read-body.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { landingHeading } from "../support.ts";
 import { strideWithin, type BalanceTuning } from "./tuning.ts";
-import { makeBalance, ownOf, type Balance } from "./state.ts";
-import { sense } from "./sense.ts";
+import { makeBalance, ownOf, recovering, type Balance } from "./state.ts";
+import { sense, soleOnGround } from "./sense.ts";
 import { bearerOf, facingOf, landStep, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
 import { swingFoot } from "./swing.ts";
 import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf } from "./carry.ts";
@@ -151,7 +151,9 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const { aim } = s.work;
       if (!aim.on) return null;
       s.feet.forEach((foot, f) => { if (s.limbs[f]!.task.on) aimLimb(s, foot, s.limbs[f]!, muscles); });
-      s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]);
+      const { stepTuning } = s.work;
+      const share = recovering(s.state.step.underway) || stepTuning.push !== undefined ? stepTuning.recoveryLever ?? 1 : 1;
+      s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share;
       return s.ask;
     },
     read() {
@@ -179,6 +181,10 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
     return;
   }
   const underway = takeStep(s, goal, dt);
+  // A stride that pushes (`StepTuning.push`) flies once the foot swinging has lifted and the one behind has left the ground too.
+  if (underway.phase === "swing" && work.stepTuning.push !== undefined) {
+    underway.flown = underway.lifted && !soleOnGround(s, otherFoot(feet, underway.swing.foot));
+  }
   const carried = carryPlan(s, goal, bearerOf(s, goal, underway), underway, dt);
   // In flight no sole bears and nothing carries the body: the pelvis is turned and the foot swung on to its landing.
   const flying = underway.phase === "swing" && underway.flown;

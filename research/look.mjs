@@ -6,7 +6,7 @@
  * else 32), how many landed (or reached what the drill asks), went down, and ended where the skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
  * strip of frames of a few of them, the first of each way a trial came out among them (or those its
  * cell names, `Cell.lookStrips`, in turn by the values it names, and where it names a stride, one
- * stride of each, `strideStrip`), drawn from
+ * stride of each, `strideStrip`, and where it names spans, a strip through each, `spanStrip`), drawn from
  * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
  * skill never acts, drawn whole, its approach. Such trials are counted by the first term of their
@@ -140,6 +140,31 @@ async function strip(trial, value, names, hz, whole) {
   return [...keys, ...spaced].sort((a, b) => a.time - b.time).slice(0, PANELS);
 }
 
+/**
+ * **A strip of `trial` through `span`** (`Strips.spans`): played with `value`, `PANELS` frames spread
+ * evenly over the `seconds` s from its order to travel or from its order to stop (where its script
+ * begins or stops telling it to travel), each drawn about where the body is then, across the facing it had as the
+ * span began. Its stage, a gait's whole strip's (`strip`). Cut where the trial ends first; none where it never stops.
+ */
+async function spanStrip(trial, value, hz, action, { from, seconds }) {
+  const frames = [];
+  let shapes = null, began = null, travelled = false, heading = null;
+  await playTrial(trial, value, { hz,
+    watch: (built) => {
+      const me = castOf(built)[0], time = built.world.time, told = toldToTravel(built);
+      shapes ??= [{ built: me.built, shape: bodyShape(me.built.spec) }];
+      if (began === null && (from === "start" ? told : travelled && !told)) began = time;
+      travelled ||= told;
+      if (began === null || frames.length === PANELS || time < began + frames.length * seconds / (PANELS - 1) - 1e-9) return;
+      heading ??= facing(me);
+      const c = me.body.commanded.view.balance.centre, down = me.body.commanded.view.down;
+      frames.push({ time: +time.toFixed(3), stage: down ? "down" : `${action}:${told ? "travelling" : "told to stand"}`,
+        drawn: drawBodies(shapes.map((s) => ({ ...s, colour: [60, 110, 210] })), { origin: [c.x, c.z], heading }) });
+    },
+  });
+  return frames.length > 1 ? frames : [];
+}
+
 /** How often a stride's frames are drawn, s, before the strip's are spread over them (`strideStrip`). */
 const STRIDE_EVERY = 0.02;
 
@@ -227,21 +252,28 @@ async function main() {
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
   // Its strips: the first trial of each way a trial came out, so each failure is seen, then spread over the rest; a trial its skill never acted in (a target never in its window) is drawn whole, its approach.
   // Where its cell names which trials its strips show (`Strips`), those, spread over them, else the first of each way a trial came out.
-  const named = cell.lookStrips ? shownOf.filter((at) => stripOf(cell.lookStrips.of, trials[at].condition)) : null;
+  const named = cell.lookStrips?.of ? shownOf.filter((at) => stripOf(cell.lookStrips.of, trials[at].condition)) : null;
   const firsts = named ? [] : [...new Map(shownOf.map((at) => [played[at].outcome, at]).reverse()).values()];
   const strips = withActor ? 0 : Math.min((named ?? shownOf).length, Math.max(firsts.length, Number(flag("strips", 4)))), shown = [];
+  let drawnTrials = 0;
   const order = named ? inTurn(named, (at) => Object.keys(cell.lookStrips.of).map((field) => trials[at].condition?.[field]))
     : [...new Set([...firsts, ...spread(shownOf, strips), ...shownOf])];
   for (const at of order) {
-    if (shown.length === strips) break;
+    if (drawnTrials === strips) break;
     const drawn = whole || played[at].outcome === "outside", value = valueOf(trials[at], variationsOn, tuning, alone);
     // A skill that is no action of its own (balance, under every walk) never acts in a trial: drawn whole, as a gait is.
     const frames = cell.lookStrips?.stride ? await strideStrip(trials[at], value, hz, cell.lookStrips.stride)
       : await strip(trials[at], value, names, hz, drawn).then((some) => some.length || drawn ? some : strip(trials[at], value, names, hz, true));
     if (frames.length === 0) continue;
-    const name = `strip-${shown.length}.png`;
-    writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));
-    shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, drill: trials[at].drill, condition: trials[at].condition, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
+    drawnTrials++;
+    // Beside it, a strip through each span its cell names (`Strips.spans`): its start, its stop.
+    const spans = await Promise.all((cell.lookStrips?.spans ?? []).map(async (span) => ({ span, frames: await spanStrip(trials[at], value, hz, names[1], span) })));
+    for (const { span, frames: these } of [{ span: null, frames }, ...spans.filter((one) => one.frames.length)]) {
+      const name = `strip-${shown.length}.png`;
+      writeFileSync(join(dir, name), stripPng(these.map((f) => f.drawn)));
+      shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, drill: trials[at].drill, condition: trials[at].condition, outcome: played[at].outcome, down: played[at].down,
+        ...(span ? { span } : {}), frames: these.map(({ time, stage }) => ({ time, stage })) });
+    }
   }
   // How `results` came out, by outcome; those never in their window, by the first of its terms they missed as they ended (their drill's last reason, `WindowMiss`): which way to move the window, or the walk to it;
   // those whose limb touched and not as its drill asks, by the place it wounded most (`met`): what stood in the blow's line; those that landed, by the place they wounded most (`struck`): where on its target the blow arrives; each outcome's mean value over its trials that count (`values`), so a rung's value reads as what its landed trials made and its others lost, and beside it what the value is made of (`trades`: mean life dealt and taken, hp, and mean cycle, s, over the outcome's trials that hold a blow's trade); and those thrown that touched nothing, the quartiles of how near the limb came to its aim (`nearest`, m).

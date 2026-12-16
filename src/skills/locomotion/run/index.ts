@@ -103,15 +103,19 @@ function runRefusal(spec: BodySpec): string | null {
   return null;
 }
 
-/** The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting `settled` s of facing. */
-function made(body: Body, config: RunConfig, settled?: number) {
+/**
+ * The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting
+ * `settled` s of facing, holding its stop where `holdsStop` (`Locomotion.holdsStop`), its walk carrying
+ * it the whole way where `walks`.
+ */
+function made(body: Body, config: RunConfig, settled?: number, holdsStop?: boolean, walks?: boolean) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled,
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled, holdsStop, walks,
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -127,8 +131,19 @@ function made(body: Body, config: RunConfig, settled?: number) {
  *   1 of 32 down where none had been, stubs as many;
  * - a lean of 0.5: 1.09 s sooner, but 4 of 32 down, 3 in the stop;
  * - a lean of 0.3 at 0.9 ahead: 0.60 s sooner, 3 down.
+ * Its arms swing with the legs' cycle (`armsWithHip`), elbows bent near a right angle: swung against
+ * the soles, they swung a third of a person's, a quarter of a cycle behind the legs, and a look read
+ * them held out level ahead. Probed on the dash against them: with the hip at the soles' size, 0.23 s
+ * sooner to 4 m/s; at 1.2 with the elbows at 1.5, 0.33 s sooner, the stop 0.06 s later, 3 down where
+ * 1 had been, not told apart. Braking's arms swing against the soles still: swung with the hip, at 1.2
+ * or 0.55, the stop came 0.2 to 0.3 s later.
+ * Its lead, lean and swinging thigh's speed feedback (`cv`, the record's 0.32) are a search's best
+ * point at its eleventh generation, with its brake's (`BALANCE_BRAKING`) and the walk's pace it runs
+ * past (`BALANCE_RUN`): probed on the dash trial by trial against 1.4 ahead, a lean of 0.3 up to 0.35,
+ * the record's feedback, brake and lean and a 2 m/s walk, to 4 m/s 0.19 ± 0.07 s sooner, standing again
+ * 0.12 ± 0.06 s sooner after the stop, as many down (1 of 32) and as many standing (31).
  */
-const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
+export const BALANCE_CYCLE = { ahead: 2.0562, leanGain: 0.4349, leanMost: 0.3344, armsWithHip: 1.2, elbow: 1.5, cv: 0.15 };
 
 /**
  * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
@@ -136,30 +151,93 @@ const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
  */
 const BALANCE_SETTLED = 0.3;
 
+/** Balance's run's stride's own through its catches (`StepTuning.recoveryLever`, `StepTuning.catch`): see `VARIATIONS`. */
+export const BALANCE_STRIDE = { recoveryLever: 0.6, catch: { longest: 1.4, effort: 0.8, reach: 0.1 } };
+
 /**
  * The walk asked forward past which balance's run runs, m/s (`RunSettings.run`): past its walk's own
  * fastest steps (about 1.5 m/s on the balance's stride), so the run takes over as he comes up to the
  * walk's pace (`handover`), not at the run's own 0.86. Probed on the dash with the balance's stride, its
  * trials against the run's stride and 0.86: 0.18 s sooner to 2 m/s, 0.12 s to 3, 0.21 m more by 3 s,
- * 0.75 s sooner still after the stop, none falling where 2 of 32 had.
+ * 0.75 s sooner still after the stop, none falling where 2 of 32 had. Raised to the search's point with
+ * its cycle (`BALANCE_CYCLE`).
  */
-const BALANCE_RUN = 2;
+export const BALANCE_RUN = 2.4716;
+
+/**
+ * Balance's run's brake over its record's (`RunCycleSettings`): its swings land at least `clear` m out
+ * of the stance sole's line. In the brake's slow strides a swing came forward onto that line and its
+ * foot caught on the back of the stance calf, held a quarter metre up while he ran on past it, and he
+ * came down twice on one foot. Probed on the dash: 0.15 took him from 3 of 32 down to 1, 24 passed to
+ * 26, and 7 short of stopping and settling to 5, the stop 0.045 s later, not told apart; 0.12, 2 down;
+ * 0.18, 1 down and 0.08 s later. Its width alone, 0.15 or 0.2 where the run's is 0.10, put 5 and 6 down.
+ * Its period, brake and lean (its record's 1.02, 5 m/s² and -0.05) are the search's point with its
+ * cycle (`BALANCE_CYCLE`). By hand, a period of 0.9 or 0.95 put 6 to 17 of 32 down at every lean
+ * from -0.05 to -0.2 and brake from 5 to 6.5; 1.0, 1 to 6 down and no sooner stop.
+ * Its arms rest at the sides, unswung (`armsWithHip` 0), the elbows eased (`elbow`), as the run rests
+ * them through the stop after it (`RUN_REST`): a look read the forearms held out level ahead through
+ * the braking. Probed on the dash, trial by trial: the stop no later (0.000 +- 0.054 s), none down, the
+ * pelvis's turn 3.1 +- 1.9 deg more, within its error; the elbows at 0.8, the stop 0.07 s later.
+ */
+export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lean: -0.0365, armsWithHip: 0, elbow: 0.3 };
+
+/** Balance's run's config over `config`, its stride's own settings `stride` (`VARIATIONS`). */
+const onBalance = (config: RunConfig, stride: Partial<StepTuning> = {}): RunConfig => ({ ...config, tuning: { ...config.tuning,
+  stride: {
+    ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, ...BALANCE_STRIDE, ...stride, ...config.tuning?.stride,
+  },
+  run: { ...BALANCE_CYCLE, ...config.tuning?.run },
+  braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } });
+
+/**
+ * The stride run's own (`StepTuning.push`, `StepTuning.rise`): balance's run whose walk carries him the
+ * whole way, its stance pushing him on toward the walk asked at 1.5 m/s² a m/s short, leaning into it,
+ * its pace let past the walk's fastest by the body's own speed, its swing lifted 0.025 m more a m/s.
+ * Probed on the dash, trial by trial: against balance's walk alone (1.45 m/s at its top) it covers 0.23 m
+ * more by 1 s, 0.58 m by 2 s and 0.72 m by 3 s, and holds 1.75 to 2.07 m/s on its traced trial where the
+ * walk holds 1.58; against balance's run, 0.10 m more by 1 s, then 0.96 m less by 2 s and 3.1 m less by
+ * 3 s, reaching neither 3 nor 4 m/s; 4 of 32 down (three while running at about 2 m/s, one in the start)
+ * where balance's run has none. A push of 1 put 1 down and 2 put 4 to 8; with no rise, 6 down, its swing
+ * dragging its foot at 2 m/s; a rise of 0.04, 6 down. Its push asked past what the bearing soles give,
+ * and its solve keeping the force before the pitch, it leaned back 6 to 10 deg all its run where the
+ * walk alone leans 5 forward: pushing only as far as the soles bear and holding the pitch first
+ * (`StepTuning.recoveryLever`), none of 32 down where 4 had been, 0.04 m less by 1 s, 0.10 m less by
+ * 2 s, still leaning back 5 to 7 deg. It has not yet flown: it steps the whole way.
+ */
+const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
 
 /**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
  * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
  * where the run's own first shifts its weight onto the bearing sole before it lifts, half a second of
- * a dash's first second; whose pace may go further past his own speed and who leans harder into it
- * (`BALANCE_CYCLE`), where the run's own held his rise from 2 to 4 m/s to 0.6 m/s² however fast its
- * pace was let come up; and which takes over from the walk once he has faced the way asked
- * `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`).
+ * a dash's first second, and whose catches as the run hands it back are aimed at the heading run
+ * (`StepTuning.holdsHeading`), not the way the pelvis faces, which the run's last stance had turned
+ * 16 to 24 deg off it: probed on the dash, none of 32 down where 1 had been, spun on over the stance
+ * hip onto the line; the most the pelvis turned in a stop 49 deg where it had been 116, the stop no
+ * later; handed back at 3 or 3.5 m/s, 6 and 20 down with it, 8 and 21 without; and whose solve
+ * through those catches holds the body's pitch before its braking (`StepTuning.recoveryLever`): the
+ * soles had kept the braking and given up the moment, and the body pitched over the planted foot with
+ * the stance hip's strength to spare; probed on the dash, none of 32 down and the stop 0.06 s sooner,
+ * handed back at 3 m/s 4 down where 6 had been; whose catches reach 1.4 legs, their swings timed
+ * within 0.8 of the hip's strength, and land a tenth past the capture point (`StepTuning.catch`); and
+ * which holds its stop (`Locomotion.holdsStop`), keeping the legs through its catches and the stand
+ * after them until he is still, where Move had given them to the stock walk at a catch's landing and
+ * that walk squared his feet a second after he stood: probed on the dash, the stop's settle short in
+ * 2 of 32 where 13 had been, none down, the stop no later (0.03 +- 0.03 s); its arms hanging at its
+ * sides through that stop where the guard's rest had held them up before the chest: the stop 0.07 +-
+ * 0.03 s sooner, the pelvis turning 2.7 +- 1.0 deg less, none down; whose pace may go
+ * further past his own speed and who leans harder into it (`BALANCE_CYCLE`), where the run's own held
+ * his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up; whose brake's swings
+ * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
+ * faced the way asked `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`). And the
+ * stride run, balance's run whose walk carries it the whole way and never hands it to the run's
+ * cycle, its stance pushing (`STRIDE_PUSH`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
-  "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
-    walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
+  "balance": (body: Body, config: RunConfig) => made(body, onBalance(config), BALANCE_SETTLED, true),
+  "stride": (body: Body, config: RunConfig) => made(body, onBalance(config, STRIDE_PUSH), BALANCE_SETTLED, true, true),
 };
 
 /**

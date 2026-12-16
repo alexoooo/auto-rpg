@@ -204,7 +204,7 @@ export function learnedRun(
     const a = inference.action;
     const scale = settings.balanceScale;
     if (a[12] === 0 && a[13] === 0) return driven;
-    return { kind: "balance", goal: { ...driven.goal, height: driven.goal.height + a[12]! * scale.height,
+    return { ...driven, goal: { ...driven.goal, height: driven.goal.height + a[12]! * scale.height,
       heading: driven.goal.heading + mirror * a[13]! * scale.heading } };
   };
   const resume: Locomotion["resume"] = (view, heading) => {

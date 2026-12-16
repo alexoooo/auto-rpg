@@ -55,9 +55,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0, withActors = [], besides = [], cells = [];
-    const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, beside = [] } = {}) => {
-      looks++; withActors.push(withActor); besides.push(beside); cells.push(cell);
+    let looks = 0, withActors = [], besides = [], cells = [], rates = [];
+    const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, beside = [], hz = null } = {}) => {
+      looks++; withActors.push(withActor); besides.push(beside); cells.push(cell); rates.push(hz);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
@@ -255,6 +255,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     assert.deepEqual([cells.at(-1), facts.at(-1).cell, "drill" in facts.at(-1)], ["run", "run", false],
       "probed on another cell, it is that cell's look, set beside nothing where its baseline's code was not probed there");
+    // The run's search was judged at a confirmation's 480 Hz, where its dash fell 24 of 32 that fell none at the game's 120, and no probe could play it there.
+    ok(hub.take(id, agent));
+    assert.match(hub.probe(id, { by: agent, to: "its cell", hz: 13 }).body.error, /hz: the rate its cell's trials are played at, a whole number of steps a second from 60 to 960, probed to "its cell"/,
+      "a probe's rate is a whole number of steps a second a world steps at, to its cell");
+    ok(hub.probe(id, { by: agent, to: "its cell", hz: 480 }));
+    await settled();
+    assert.deepEqual([rates.at(-1), facts.at(-1).hz, "drill" in facts.at(-1)], [480, 480, false],
+      "probed at another rate, its look is played at it, set beside nothing where its baseline's code was not probed at it");
     // A reading in fights is of committed code and most of an hour, so every try at the head punch was committed to be read (2026-12-07): probed to its first runs in fights, the moments of its baseline's fights are played by themselves on the tree as it stands.
     ok(hub.take(id, agent));
     ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
@@ -488,7 +496,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same",
-      "probed agent", "probed agent", "probed agent", "probed agent", "probed agent", "probed agent",
+      "probed agent", "probed agent", "probed agent", "probed agent", "probed agent", "probed agent", "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",

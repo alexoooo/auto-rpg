@@ -61,14 +61,21 @@ export type Reading = {
 
 /**
  * **Which of a look's trials its strips show, and when** (`look.mjs`): those whose condition holds,
- * for each field named, one of its values (`of`); and, with a `stride`, one whole stride of the
- * actor's, from the first landing of a foot past `after` s to that foot's next, its `frames` spread
- * over it, side on: what a looker reads a walk's stance by, of the steps the feet reader reads.
+ * for each field named, one of its values (`of`; none, the first of each way a trial came out); with
+ * a `stride`, one whole stride of the actor's, from the first landing of a foot past `after` s to
+ * that foot's next, its `frames` spread over it, side on: what a looker reads a walk's stance by, of
+ * the steps the feet reader reads; and beside each trial's strip, one through each of its `spans`,
+ * the `seconds` s from its order to travel or to stop: a dash's fourteen frames over
+ * seventeen seconds drew its start and its stop in one or two frames each, so neither could be judged.
  */
 export type Strips = {
-  readonly of: Readonly<Record<string, readonly (string | number | boolean)[]>>;
+  readonly of?: Readonly<Record<string, readonly (string | number | boolean)[]>>;
   readonly stride?: { readonly after: number; readonly frames: number };
+  readonly spans?: readonly Span[];
 };
+
+/** A span of a trial a strip is drawn through (`Strips.spans`): from its order to travel, or to stop, `seconds` s. */
+export type Span = { readonly from: "start" | "stop"; readonly seconds: number };
 
 /**
  * **A cell**: its body, loadout and skill, what its value is in words (`value`), its readings, and
@@ -224,6 +231,8 @@ export const createTableCells = perContext((context: GameContext) => {
       name: "dash",
       has: (body) => body === "man",
       readings: () => [{ drill: "travel", protocol: "dash", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      // Its start to the first second and its stop to the eased bar's still, each drawn whole beside the trial's own strip.
+      lookStrips: { spans: [{ from: "start", seconds: 1 }, { from: "stop", seconds: 3 }] },
       value: `${MOVE}: Warrior, the Travel drill's dashes: from a stand, faced to his heading, the run asked straight ahead `
         + "at 4 m/s, held 14 s, then a stop, held to the eased bar (nine tenths of the pace, still within 3 s of the stop); "
         + "read for the seconds to 2, 3, 3.6 and 4 m/s, the ground covered by 1, 2 and 3 s and the seconds to still; calm "

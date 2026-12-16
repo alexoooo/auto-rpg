@@ -9,7 +9,9 @@
  * has none. The best is kept only where it scores above that there and loses no more trials; with
  * `--write`, what is kept is the body's row (`writeRecord`, `research/skills/skill-records.mjs`),
  * saying how it was made, and a record that is kept is left as it is. A best is written only once
- * its settings have been looked at (`requireLook`).
+ * its settings have been looked at (`requireLook`). A search whose settings are code (`lands`:
+ * balance's run's) starts from that code (`start`), is confirmed against it, and writes nothing: its
+ * kept best is landed in that code by hand.
  *
  * A search scores on what its skill is for. A way up is for rising, and its trials read the
  * seconds it takes. No strike is searched here: a strike's drill told none of its changes the way
@@ -71,10 +73,12 @@ import { ATTEMPT_CAP } from "../../src/evaluation/way-up/read.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
 import { ROLL_POSES } from "../../src/skills/recovery/shared/staged/stages.ts";
 import { cmaSearch, workerPool } from "../cma.mjs";
-import { CONFIRM_RATES, drillTrials, playTrial, subjectOf } from "../drill-trials.mjs";
+import { CONFIRM_RATES, cellOf, drillTrials, playTrial, subjectOf } from "../drill-trials.mjs";
+import { moveValue } from "./locomotion/move-drill.mjs";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
+import { BALANCE_BRAKING, BALANCE_CYCLE, BALANCE_RUN, BALANCE_STRIDE } from "../../src/skills/locomotion/run/index.ts";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 
 /** A searched posture's anatomical channels, on either side for a bilateral or relative channel; a pose's time has none. */
@@ -132,6 +136,42 @@ const wayUpTrial = (as) => async (settings, trial, hz) => {
   return { score: played.value === null ? null : -played.value, outcome: played.outcome, down: played.value !== null && played.outcome !== "reached" };
 };
 
+/**
+ * A dash's settings as its run gait's research tuning (`RunConfig.tuning`): the run's, the braking
+ * cycle's, the walk's and the stride's, each a part of its own over balance's run's (`BALANCE_CYCLE`,
+ * `BALANCE_BRAKING`, `BALANCE_RUN`, `BALANCE_STRIDE`) and the run's record. A dimension
+ * `"<part>: <key>"` is that part's key.
+ */
+// A key's name is its setting's path in its part, a nested setting's dotted (`stride: catch.reach`).
+const dashValue = (settings, key) => { const [part, name] = key.split(": "); return name.split(".").reduce((at, step) => at[step], settings[part]); };
+const dashWith = (settings, key, value) => {
+  const [part, name] = key.split(": "), [first, nested] = name.split(".");
+  const set = nested === undefined ? value : { ...settings[part][first], [nested]: value };
+  return { ...settings, [part]: { ...settings[part], [first]: set } };
+};
+
+/** What a dash that never came up to 4 m/s, or never stood again, is scored as, s: the pace held and the stop's bar, each over its whole. */
+const DASH_MISSED = Object.freeze({ reach: 10, stop: 4 });
+/** What a stub costs a dash's score, s: a tiebreak between candidates as quick, never worth a tenth of a second. */
+const DASH_STUB = 0.02;
+
+/** The dash's trials as `held`, its bodies' run balance's (`run/balance`), as a look gives a move drill's Mind its variation. */
+const dashTrials = (model, held) => drillTrials(cellOf({ body: modelSpec(model).model, skill: "dash" }), held, "run/balance")
+  .map((trial) => ({ ...trial, variations: ["run/balance"] }));
+
+/**
+ * One dash of balance's run with `settings` on its run gait (`moveValue`) at `hz`, read by its feet:
+ * the seconds to 4 m/s and to still again, together, the stubs a tiebreak, negated as higher is
+ * better; down where it fell, which the search ranks before its score (`rank`), so no speed is
+ * bought with a fall, and none with the stop.
+ */
+async function dashTrial(settings, trial, hz) {
+  const played = await playTrial(trial, moveValue(subjectOf(trial).value, { gaits: { run: settings } }), { hz, feet: true });
+  const { reach4, stopSeconds, stubs, fellIn } = played.feet;
+  const score = -((reach4 ?? DASH_MISSED.reach) + (stopSeconds ?? DASH_MISSED.stop)) - DASH_STUB * stubs;
+  return { score, outcome: played.outcome, down: fellIn !== null && Object.keys(fellIn).length > 0 };
+}
+
 /** What a way-up search plays and confirms on, in words. */
 const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (the way-up drill's fresh falls and bouts) at 120 Hz" : "on their cells' own falls at 120 and 480 Hz, the worse counting";
 
@@ -146,7 +186,7 @@ const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (t
  * its settings that are lengths of the body (`lengths`, m), scaled to a body that starts from
  * another's, and heights over the ground toward the target (`heights`, m), kept, where it has
  * either; and the skill whose record its settings are (`record`), where they are not a record of
- * their own.
+ * their own, and the variation it tunes as its look names it (`variation`), where its record's skill's own is not.
  */
 export const SEARCHES = {
   // Its three stages' times; their postures are authored (the recipe's step 4: timings and gains, never shape).
@@ -166,6 +206,25 @@ export const SEARCHES = {
     trials: wayUpTrials("step-up"), search: "twin", confirm: "cell", said: wayUpSaid,
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
     task: "the way-up cells of staged-roll and staged-down" },
+  // Balance's run on the dash: the run's lead and lean and its swing's feedback on its speed, the
+  // braking cycle's period, rate, lean and its swings' clearance of the stance sole, the walk's pace
+  // it hands over at, and the stride's lever and catches as it hands back; found together, as one
+  // alone falls (its probes one at a time). Its start is balance's run as it stands (`BALANCE_CYCLE`,
+  // `BALANCE_BRAKING`, `BALANCE_RUN`, `BALANCE_STRIDE` over the run's record); its best is landed in
+  // those by hand.
+  "run/balance": { dims: [["run: ahead", .6, 2.4], ["run: leanGain", .05, .6], ["run: leanMost", .15, .5], ["run: cv", .15, .45],
+      ["braking: period", .85, 1.2], ["braking: brake", 3, 8], ["braking: lean", -.3, .1], ["braking: clear", .1, .2], ["walk: run", 1.5, 2.6],
+      ["stride: recoveryLever", .3, 1], ["stride: catch.longest", 1, 1.8], ["stride: catch.effort", .5, 1], ["stride: catch.reach", 0, .2]],
+    get: dashValue, set: dashWith, record: "run", variation: "run/balance", lands: "BALANCE_CYCLE, BALANCE_BRAKING, BALANCE_RUN and BALANCE_STRIDE, src/skills/locomotion/run/index.ts",
+    start: (model) => {
+      const { run, braking } = recordsOf("run")[modelSpec(model).model].settings;
+      return { run: { cv: run.cv, ...BALANCE_CYCLE }, braking: { period: braking.period, brake: braking.brake, lean: braking.lean, ...BALANCE_BRAKING },
+        walk: { run: BALANCE_RUN }, stride: BALANCE_STRIDE };
+    },
+    trials: dashTrials, search: "twin", confirm: "cell",
+    said: (held) => held === "twin" ? "on the dash's training twin at 120 Hz" : "on the dash's own trials at 120 and 480 Hz, the worse counting",
+    trial: dashTrial, error: -(DASH_MISSED.reach + DASH_MISSED.stop), lost: "falls", rates: CONFIRM_RATES,
+    task: "the dash cell" },
 };
 
 /** The search's ranges intersected with every channel they drive on `model`, rounded inward to the decoded angles' precision. */
@@ -192,6 +251,7 @@ export function searchOn(skill, model) {
  * source's, its heights kept.
  */
 export function startOf(skill, model, source) {
+  if (SEARCHES[skill].start) return SEARCHES[skill].start(model);
   const records = recordsOf(SEARCHES[skill].record ?? skill), spec = modelSpec(model), from = source ?? (records[spec.model] ? model : "man"), fromSpec = modelSpec(from);
   const start = structuredClone(records[fromSpec.model].settings);
   if (fromSpec.model === spec.model) return start;
@@ -258,11 +318,12 @@ if (!isMainThread && workerData?.search) {
   const pool = workerPool(fileURLToPath(import.meta.url), { search: true, skill }, workers);
   const body = modelSpec(model).model, started = Date.now();
   // The movement the search tunes, as its look names it (`requireLook`).
-  const looked = lookedOf(recordName);
+  const looked = lookedOf(search.variation ?? recordName);
   if (values.confirm) {
     const found = JSON.parse(readFileSync(values.confirm, "utf8")), trials = search.trials(model, search.confirm, values.loadout ?? found.loadout);
     // What the best must beat: the record the body plays now, which a search resumed after an install no longer starts from; its start where the body has none.
-    const recorded = recordsOf(recordName)[body], record = recorded?.settings, against = record ? "record" : "start";
+    // A search whose settings are code (`lands`) is held against its start, the code as it stands.
+    const recorded = recordsOf(recordName)[body], record = search.lands ? undefined : recorded?.settings, against = record ? "record" : "start";
     const base = await confirmed(pool, record ?? found.start, trials, search.rates), best = await confirmed(pool, found.best.settings, trials, search.rates);
     const kept = best.score > base.score && best.falls <= base.falls ? "best" : against;
     const report = { skill, body, ...(search.rates ? { rates: search.rates } : {}), trials: trials.length, on: search.confirm, ...(found.ended ? { ended: found.ended } : {}), against,
@@ -272,7 +333,8 @@ if (!isMainThread && workerData?.search) {
     // A trial that threw is a defect, not a lost trial: nothing is kept on it.
     const threw = base.error ?? best.error;
     if (threw) { await pool.terminate(); throw new Error(`a confirming trial threw, nothing is written: ${threw}`); }
-    if (values.write && kept === "record") console.log(`${recordName}: ${body}'s record is kept as it is, nothing written`);
+    if (values.write && search.lands) console.log(`${skill}: its settings are code, not a record: land the kept settings in ${search.lands} by hand`);
+    else if (values.write && kept === "record") console.log(`${recordName}: ${body}'s record is kept as it is, nothing written`);
     else if (values.write) {
       const commit = execSync("git rev-parse --short=8 HEAD").toString().trim(), settings = kept === "best" ? found.best.settings : found.start;
       // A best is written only once its settings have been looked at (`npm run look -- <body> <variation> --tuning <its settings>`).
@@ -345,7 +407,9 @@ if (!isMainThread && workerData?.search) {
       return worst;
     } : undefined,
     onGeneration(entry, { best, kept, checkpoint }) {
-      console.error(JSON.stringify({ ...entry, seconds: Math.round((Date.now() - started) / 1000) }));
+      // Each generation's best with its settings, so any generation's best can be probed again.
+      const { u, ...read } = entry;
+      console.error(JSON.stringify({ ...read, settings: decode(search, start, u), seconds: Math.round((Date.now() - started) / 1000) }));
       // Its reading, for whoever runs it to stop it by (`hub/recipe.mjs`'s `STALL`): what its result is judged on so far (none before a best is read at every rate), against what it must beat.
       console.error(JSON.stringify({ reading: { judged: search.rates?.length > 1 && !kept.worse ? null : held(kept).score, against, seconds: before + Math.round((Date.now() - started) / 1000) } }));
       raised = best.g ?? raised;
