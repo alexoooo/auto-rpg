@@ -64,7 +64,7 @@ async function play({ pair, gap, left, save, replay, final }) {
     if (replay && duel.load(deserialize(gunzipSync(readFileSync(replay)))).length) throw new Error("Incompatible moment");
     const finish = meter(me);
     const spec = me.built.spec, reader = threatReader(), all = withFeet();
-    const old = MEASURED_PREDICTIONS.make({ kind: "measured" }, spec).exchange;
+    const old = MEASURED_PREDICTIONS.make({ kind: "measured", pressure: "catalogue" }, spec).exchange;
     const config = MINDS[a.mind].config;
     const predictions = config.predictions ?? { kind: "measured" };
     const candidate = final && predictions.kind === "measured" ? MEASURED_PREDICTIONS.make(predictions, spec).exchange : null;

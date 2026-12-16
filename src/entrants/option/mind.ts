@@ -136,7 +136,7 @@ const WITHOUT: Readonly<Record<string, MindPreset>> = Object.fromEntries([
  * each state worth its best line (`best` 1), at aggression 5 and initiative 0.3, so it bites the
  * Warrior more often than it waits.
  *
- * Two fixed opponents stay beside them, to play a new Mind against: the Mind as it first searched
+ * Two fixed opponents keep the old catalogue pressure to play a new Mind against: the Mind as it first searched
  * (`option-original`: the tail's leaf, each state worth its best line, the few terms as they stand),
  * and `option-tuned` as it was before its rebuild by measurement (`option-premeasured`): the fitted
  * leaf, the foe carried on, looking ten times a second, and nothing that its rebuild measured.
@@ -153,7 +153,10 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
     label: "Aggressive (tuned on the rat)",
     config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } },
   },
-  "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
+  "option-original": {
+    label: "Original (yardstick)",
+    config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" }, predictions: { kind: "measured", pressure: "catalogue" } },
+  },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
   "option-independent": {
     label: "Tuned, independent opponent estimate",
@@ -186,7 +189,7 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
       kind: "option",
       chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 },
       rate: 10,
-      predictions: { kind: "measured", walkStart: "signed", sways: "own" },
+      predictions: { kind: "measured", pressure: "catalogue", walkStart: "signed", sways: "own" },
     },
   },
 });

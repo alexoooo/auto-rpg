@@ -900,8 +900,9 @@ Does not work, and why:
 
 ### The foe
 
-The [observed estimate](../src/minds/option/predictions/exchange/observed.ts) reads movement,
-posture and equipment from a delayed view. Both it and the simpler independent estimate use
+Measured predictions default to the [observed estimate](../src/minds/option/predictions/exchange/observed.ts)
+so that adding or removing a skill predictor cannot change what the fighter expects from a foe.
+It reads movement, posture and equipment from a delayed view. Both it and the simpler independent estimate use
 physical reach and a fixed prior for an unfamiliar limb. The fighter's own strikes keep their
 predictors. The [regression check](../tests/minds/option/opponent.test.mjs) covers the ordinary
 kick that moved even Rogue against Skeleton when its predictor was omitted. The scorecard and
@@ -935,11 +936,11 @@ all three horizons. Neither change went into play. In 20 paired three-second for
 original model reproduced the observer's final life in every case. Damage changed in 16,
 with opposite results across opponents. Use the full fights to choose a default.
 
-**Full fights.** The fixed fit stays selectable as `option-observed`. It finished 16–0–8
+**Full fights.** The fixed fit used by `option-tuned` and `option-observed` finished 16–0–8
 against 15–0–9 for the previous model. Both won the same six of eight starts against the
 reserved controllers. The extra win came from the Rogue. The change in score per start
 was +.042 ± .074 (one standard error over 12 matchup/gap pairs, averaging the two sides).
-Two gaps per matchup leave little evidence for changing a default. A zero spread means the
+Two gaps per matchup leave the size of any win gain uncertain. A zero spread means the
 two gaps agreed, with performance on other starts still unknown.
 
 | Observer against opponent | Previous W–D–L | Observed W–D–L | Score change by gap |
