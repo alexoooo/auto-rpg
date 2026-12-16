@@ -356,27 +356,39 @@ function advancePlan(
   return [ax, ay, az];
 }
 
+/** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
+function turnRoot(s: CarryPiece, heading: number): void {
+  const { pelvis } = s;
+  const { target, pelvisSpin } = s.scratch;
+  turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
+  turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+}
+
 /**
- * The root's aims. Its angular acceleration: toward upright at `heading`, critically damped at the
- * turn's constant (`turnToRef`). The centre of mass's: the plan's (`planned`),
- * its errors from the plan taken up critically damped at the rate `e`, one over `BALANCE_TRACK`.
- * `height` is the centre of mass's over the stance soles.
+ * The root's aims in flight (`Swinging.flown`): its turn (`turnRoot`), and its centre of mass falling
+ * as gravity takes it, which no sole can change.
+ */
+export function flightAims(s: CarryPiece, heading: number): void {
+  turnRoot(s, heading);
+  s.work.aim.centre.set(0, -gravityOf(s), 0);
+  s.work.aim.on = true;
+}
+
+/**
+ * The root's aims: its turn (`turnRoot`), and its centre of mass's acceleration, the plan's
+ * (`planned`), its errors from the plan taken up critically damped at the rate `e`, one over
+ * `BALANCE_TRACK`. `height` is the centre of mass's over the stance soles.
  */
 function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number): void {
-  const { pelvis } = s;
   const { plan, reading } = s.state;
   const { aim } = s.work;
-  const { seconds } = s.tuning;
-  const { target, pelvisSpin } = s.scratch;
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
-  turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
-  const dt = s.work.dt;
-  const gain = damping(e, dt);
-  turnToRef(pelvis.pose.rotation, target, seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), dt, aim.spin);
+  const gain = damping(e, s.work.dt);
+  turnRoot(s, heading);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
   aim.on = true;

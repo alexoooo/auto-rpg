@@ -1378,7 +1378,8 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
   const bearer = otherFoot(s.feet, swing.foot);
   // The foot lifts at its swing's first command (`swingFoot`).
   const lift = (): void => {
-    step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false };
+    step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false,
+      flown: false };
   };
   if (swing.transfer) {
     underway.held += dt;
@@ -1445,20 +1446,20 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   if (!taken) step.underway = { phase: "stand", whose: stands, swing: null };
   else if (!sameSwing(taken.swing, now.swing)) {
     step.underway = taken.swing.shift === false
-      ? { phase: "swing", whose: taken.whose, swing: taken.swing, pivoted: false, lifted: false, time: 0, met: false }
+      ? { phase: "swing", whose: taken.whose, swing: taken.swing, pivoted: false, lifted: false, time: 0, met: false, flown: false }
       : { phase: "shift", whose: taken.whose, swing: taken.swing, pivoted: false, held: 0, off: Infinity };
   } else now.whose = taken.whose;
   return step.underway;
 }
 
 /**
- * The feet of the balance `s` that bear the body: the goal's, but for a foot that is swinging; a foot
- * to swing that has not yet lifted bears with them all, since it shifts the weight off itself
- * (`SwingGoal.shift`).
+ * The feet of the balance `s` that bear the body: the goal's, but for a foot that is swinging, and
+ * none in flight (`Swinging.flown`); a foot to swing that has not yet lifted bears with them all,
+ * since it shifts the weight off itself (`SwingGoal.shift`).
  */
 export function bearerOf(s: StepPiece, goal: BalanceGoal | null, underway: StepUnderway): readonly BearingEnd[] {
   if (!goal) return [];
-  if (underway.phase === "swing") return goal.feet.filter((end) => end !== underway.swing.foot);
+  if (underway.phase === "swing") return underway.flown ? [] : goal.feet.filter((end) => end !== underway.swing.foot);
   const { swing } = underway;
   return swing && !goal.feet.includes(swing.foot) ? s.names : goal.feet;
 }

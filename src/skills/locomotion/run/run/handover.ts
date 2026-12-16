@@ -70,6 +70,8 @@ interface HandoverSettings {
   readonly entry: "landing" | "first-lift";
   /** A braking step's speed, m/s, which would stop the body (`RunCycleSettings.stepBrake`). */
   readonly stepBrake: number;
+  /** How long the body has faced the way asked before the run takes over, s (`RUN_SWITCH.settled` where none is set). */
+  readonly settled: number;
 }
 
 /** Where the walk goes this step, and the sole the run takes over from (null while it walks on). */
@@ -117,11 +119,11 @@ export function handover(
       const way = memory.capped > 0 ? heading + atan2(asked![1], asked![0]) : face;
       const facing = Math.abs(wrap(way - memory.facing)) <= RUN_SWITCH.facing;
       memory.faced = memory.capped > 0 && facing ? memory.faced + dt : 0;
-      if (landed && memory.capped > 0 && memory.faced >= RUN_SWITCH.settled && Math.abs(wrap(way - s.facing)) <= RUN_SWITCH.swayed
+      if (landed && memory.capped > 0 && memory.faced >= settings.settled && Math.abs(wrap(way - s.facing)) <= RUN_SWITCH.swayed
         && (along >= Math.min(settings.run, pace) - RUN_SWITCH.short || memory.faced >= RUN_SWITCH.top)) {
         memory.bearing = landed;
       }
-      if (settings.entry === "first-lift" && memory.bearing === null && memory.capped > 0 && memory.faced >= RUN_SWITCH.settled
+      if (settings.entry === "first-lift" && memory.bearing === null && memory.capped > 0 && memory.faced >= settings.settled
         && Math.abs(wrap(way - s.facing)) <= RUN_SWITCH.swayed && s.phase === "swing" && s.own) {
         const swung = sideOf(feet, s.own.foot);
         if (swung && touching(view, otherSide(swung)) && !touching(view, swung)) memory.bearing = otherSide(swung);

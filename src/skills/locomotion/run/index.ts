@@ -103,27 +103,63 @@ function runRefusal(spec: BodySpec): string | null {
   return null;
 }
 
-/** The walk and run as `config` and its body's record (`dataOf("run")`) set it. */
-function made(body: Body, config: RunConfig) {
+/** The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting `settled` s of facing. */
+function made(body: Body, config: RunConfig, settled?: number) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim,
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled,
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
 }
 
 /**
- * The walk and run's variations: the run; and balance's run, as yet the run itself, to become the
- * run on balance's own steps, the first read beside it on the dash (the `dash` cell).
+ * Balance's run's cycle over its record's (`RunCycleSettings`): its pace may go `ahead` m/s past his
+ * own speed, and it leans into the pace it is short of by `leanGain` rad a m/s, up to `leanMost`. The
+ * record's lean, 0.08 rad a m/s, stays under its 0.21 cap at any lead; it is the lean that bounds the
+ * rise, not the lead. Probed on the dash, trial by trial against 0.9 ahead and the record's lean:
+ * - ahead 1.4: to 4 m/s 0.32 s sooner; 2 no sooner again;
+ * - with a lean of 0.3 up to 0.35: to 4 m/s 0.72 s sooner, to 2 0.26 sooner, 0.49 m more by 3 s,
+ *   1 of 32 down where none had been, stubs as many;
+ * - a lean of 0.5: 1.09 s sooner, but 4 of 32 down, 3 in the stop;
+ * - a lean of 0.3 at 0.9 ahead: 0.60 s sooner, 3 down.
+ */
+const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
+
+/**
+ * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
+ * the run's, 0.6). Probed on the dash: 0.3 covered 0.23 m more by 2 s and 0.35 m by 3 s, with no more falls.
+ */
+const BALANCE_SETTLED = 0.3;
+
+/**
+ * The walk asked forward past which balance's run runs, m/s (`RunSettings.run`): past its walk's own
+ * fastest steps (about 1.5 m/s on the balance's stride), so the run takes over as he comes up to the
+ * walk's pace (`handover`), not at the run's own 0.86. Probed on the dash with the balance's stride, its
+ * trials against the run's stride and 0.86: 0.18 s sooner to 2 m/s, 0.12 s to 3, 0.21 m more by 3 s,
+ * 0.75 s sooner still after the stop, none falling where 2 of 32 had.
+ */
+const BALANCE_RUN = 2;
+
+/**
+ * The walk and run's variations: the run; and balance's run, to become the run on balance's own
+ * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
+ * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
+ * where the run's own first shifts its weight onto the bearing sole before it lifts, half a second of
+ * a dash's first second; whose pace may go further past his own speed and who leans harder into it
+ * (`BALANCE_CYCLE`), where the run's own held his rise from 2 to 4 m/s to 0.6 m/s² however fast its
+ * pace was let come up; and which takes over from the walk once he has faced the way asked
+ * `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
-  "balance": (body: Body, config: RunConfig) => made(body, config),
+  "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
+    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
+    walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
 };
 
 /**
