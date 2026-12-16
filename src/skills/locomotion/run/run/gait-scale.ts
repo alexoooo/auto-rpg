@@ -62,7 +62,9 @@ export function scaledStride(stride: StepTuning, k: number, quick = 1): StepTuni
   const time = Math.sqrt(k) / quick;
   return { ...stride, seconds: stride.seconds * time, lift: stride.lift * k, width: stride.width * k,
     clearance: stride.clearance * k, crouch: stride.crouch * k, horizon: stride.horizon * time,
-    transfer: stride.transfer * time, preswing: { ...stride.preswing, seconds: stride.preswing.seconds * time } };
+    transfer: stride.transfer * time, preswing: { ...stride.preswing, seconds: stride.preswing.seconds * time },
+    ...(stride.push === undefined ? {} : { push: stride.push / time }),
+    ...(stride.rise === undefined ? {} : { rise: stride.rise * time }) };
 }
 
 /**

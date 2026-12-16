@@ -162,13 +162,14 @@ const RUN_REST: Pose = Object.freeze({
  * the stride its walk steps by, `stride` (the balance's own, `BALANCE_STEP`, where none is given).
  * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`), the body
  * having faced the way asked `settled` s. With `holdsStop` it holds its stop (`Locomotion.holdsStop`),
- * and the arms at rest at its sides (`RUN_REST`) while its walk has the body in that stop.
+ * and the arms at rest at its sides (`RUN_REST`) while its walk has the body in that stop. With `walks`
+ * its walk carries the body the whole way, asked no faster than `run`, and the run never takes the legs.
  */
 export function runMotion(
   body: Body,
   given: RunSettings = RUN_SETTINGS,
   givenRun: RunCycleSettings = RUN_CYCLE,
-  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", settled = RUN_SWITCH.settled, trim, steer, holdsStop }: {
+  { braking = givenRun, stride = BALANCE_STEP, envelope, entry = "landing", settled = RUN_SWITCH.settled, trim, steer, holdsStop, walks }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: StepTuning;
     readonly envelope?: WalkEnvelope;
@@ -177,6 +178,7 @@ export function runMotion(
     readonly trim?: RunTrim;
     readonly steer?: RunSteering;
     readonly holdsStop?: boolean;
+    readonly walks?: boolean;
   } = {},
 ): Locomotion & { readonly state: RunState } {
   if (entry !== "landing" && entry !== "first-lift") throw new Error("run entry is landing or first-lift");
@@ -218,7 +220,9 @@ export function runMotion(
     assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET },
     stopping: false };
   const state = { legs: legs.state, runMotion: memory, run: cycle.state };
-  const hands = handover(feet, touching, { run: settings.run, may, entry, stepBrake: brakes.stepBrake ?? 0, settled }, memory);
+  const hands = handover(feet, touching, {
+    run: settings.run, may: may && !walks, entry, stepBrake: brakes.stepBrake ?? 0, settled,
+  }, memory);
 
   /** The balance's walk takes the legs, and the body up as it is, from the run or from another skill (`Locomotion.resume`). */
   const walkOn = (view: BodyView, heading?: number): void => {

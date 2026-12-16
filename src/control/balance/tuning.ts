@@ -187,6 +187,20 @@ export interface StepTuning {
    * past the capture point by `reach` of its distance from the bearing sole.
    */
   readonly catch?: { readonly longest?: number; readonly effort?: number; readonly reach?: number };
+  /**
+   * Where set, a bearing leg whose hip has passed its sole pushes the body on along the ground the way
+   * the walk goes, and one whose sole is ahead of its hip brakes it (`pushOf`), the pelvis leaning into
+   * the push and back from the brake as a body accelerating at that leans: the plan asks this
+   * acceleration, m/s^2, for each m/s the body goes slower than the walk asked, or faster. The step that
+   * leaves the ground behind with no sole down flies (`Swinging.flown`). None, the stance carries the
+   * body only as it falls about its pivot, and a walk goes no faster than its fall.
+   */
+  readonly push?: number;
+  /**
+   * Where set, a walk's step lifts its foot this much more, m, for each m/s of the walk's pace (`liftAt`):
+   * a quicker, longer swing clears the ground by more. None, every step lifts the step tuning's `lift`.
+   */
+  readonly rise?: number;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -269,7 +283,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch"] as const;
+  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -284,7 +298,9 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
     && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
     && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
-    && (step.catch === undefined || validCatch(step.catch));
+    && (step.catch === undefined || validCatch(step.catch))
+    && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)
+    && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0);
 }
 
 /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */

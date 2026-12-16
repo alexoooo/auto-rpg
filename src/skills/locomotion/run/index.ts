@@ -105,16 +105,17 @@ function runRefusal(spec: BodySpec): string | null {
 
 /**
  * The walk and run as `config` and its body's record (`dataOf("run")`) set it, its handover waiting
- * `settled` s of facing, holding its stop where `holdsStop` (`Locomotion.holdsStop`).
+ * `settled` s of facing, holding its stop where `holdsStop` (`Locomotion.holdsStop`), its walk carrying
+ * it the whole way where `walks`.
  */
-function made(body: Body, config: RunConfig, settled?: number, holdsStop?: boolean) {
+function made(body: Body, config: RunConfig, settled?: number, holdsStop?: boolean, walks?: boolean) {
   const recorded = dataOf("run")[body.built.spec.model]?.settings;
   const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the
   // authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
   const motion = runMotion(body, walk, run, {
-    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled, holdsStop,
+    braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled, holdsStop, walks,
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -180,6 +181,27 @@ export const BALANCE_RUN = 2.4716;
  */
 export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lean: -0.0365, armsWithHip: 0, elbow: 0.3 };
 
+/** Balance's run's config over `config`, its stride's own settings `stride` (`VARIATIONS`). */
+const onBalance = (config: RunConfig, stride: Partial<StepTuning> = {}): RunConfig => ({ ...config, tuning: { ...config.tuning,
+  stride: {
+    ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, ...BALANCE_STRIDE, ...stride, ...config.tuning?.stride,
+  },
+  run: { ...BALANCE_CYCLE, ...config.tuning?.run },
+  braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } });
+
+/**
+ * The stride run's own (`StepTuning.push`, `StepTuning.rise`): balance's run whose walk carries him the
+ * whole way, its stance pushing him on toward the walk asked at 1.5 m/s² a m/s short, leaning into it,
+ * its pace let past the walk's fastest by the body's own speed, its swing lifted 0.025 m more a m/s.
+ * Probed on the dash, trial by trial: against balance's walk alone (1.45 m/s at its top) it covers 0.23 m
+ * more by 1 s, 0.58 m by 2 s and 0.72 m by 3 s, and holds 1.75 to 2.07 m/s on its traced trial where the
+ * walk holds 1.58; against balance's run, 0.10 m more by 1 s, then 0.96 m less by 2 s and 3.1 m less by
+ * 3 s, reaching neither 3 nor 4 m/s; 4 of 32 down (three while running at about 2 m/s, one in the start)
+ * where balance's run has none. A push of 1 put 1 down and 2 put 4 to 8; with no rise, 6 down, its swing
+ * dragging its foot at 2 m/s; a rise of 0.04, 6 down. It has not yet flown: it steps the whole way.
+ */
+const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
+
 /**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
@@ -204,17 +226,14 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
  * further past his own speed and who leans harder into it (`BALANCE_CYCLE`), where the run's own held
  * his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up; whose brake's swings
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
- * faced the way asked `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`).
+ * faced the way asked `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`). And the
+ * stride run, balance's run whose walk carries it the whole way and never hands it to the run's
+ * cycle, its stance pushing (`STRIDE_PUSH`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
-  "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: {
-      ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, ...BALANCE_STRIDE, ...config.tuning?.stride,
-    },
-    run: { ...BALANCE_CYCLE, ...config.tuning?.run },
-    braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } },
-  BALANCE_SETTLED, true),
+  "balance": (body: Body, config: RunConfig) => made(body, onBalance(config), BALANCE_SETTLED, true),
+  "stride": (body: Body, config: RunConfig) => made(body, onBalance(config, STRIDE_PUSH), BALANCE_SETTLED, true, true),
 };
 
 /**

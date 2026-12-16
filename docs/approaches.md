@@ -75,6 +75,12 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **A start that falls into its first step (`fallsToStart`) brings the run sooner, at more
   falls.** Run from 2.3 s, 8 of 32 with 4 down (`121cb66d02f2`), but 2.55 to 2.68 m/s at 5.0 s
   against the 3.6 its entry needs. *Shown.*
+- **Balance's stride carries a run from a stand with no recording under it (the `stride`
+  variation).** Its stance pushes along the ground toward the walk asked (`StepTuning.push`), the
+  pelvis leaning into it, its pace let past the walk's fastest by the body's own speed and its swing
+  lifted with the pace (`StepTuning.rise`): 0.10 m more than balance's run by 1 s and 0.23 m more
+  than balance's walk, holding 1.75 to 2.07 m/s where the walk holds 1.58, but 4 of 32 down and far
+  behind the run past the first second; it has not flown (`2fadc8dd64b0`). *Shown.*
 
 **Does not work, and why**
 
@@ -82,6 +88,15 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
   `4813e84b`, `4582c7c2`). *Repeated.*
+- **The clip cycle under its slowest clip's speed hops whatever is scaled.** At 0.6 m/s the
+  clip's stance extends on the clock and throws him up off a foot he is not yet over. Its swing
+  scaled by the body's speed put 15 to 26 of 32 down (`906c3a20ac40`); its stance's phase read from
+  the body's travel over the sole held him 0.45 s on one sole, the other foot hung at 0.48 m, and
+  put 22 and 23 down, rolled over (`327b1b2f0a1f`). *Shown.*
+- **Balance's walk tops out where its own plan's ceiling is, 1.47 m/s, not where the body does.**
+  No joint near its strength, the stance only catching; the ceiling is a steady walk's step within
+  the straight leg's reach (`fastestPace`), and opening the reach lifts it to 1.69 (`b088cd019c28`,
+  `bc3303fd26b5`). So it cannot carry the body to the cycle's 2.75 m/s. *Shown.*
 - **A stop from the run loses its time in three places.** About a second near 2.5 m/s, flights that
   do not brake, and a balance walk that takes the body only under 2 m/s and then needs 0.5 to 0.9 s
   to stand (`840a8ac0`). *Repeated.*
@@ -99,8 +114,10 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Not yet tried**
 
-- **A capture-point stepper built to accelerate to the cycle's pace, then a learned actor over it**
-  on starts from rest with the swing foot's landing in its action (`840a8ac0`).
+- **The stride run's flight**: past the speed its steps reach, the step as stance and flight, its
+  landing placed through the flight (`Swinging.flown`, set for a stride that pushes, is exercised
+  0.03 to 0.2 s a trial). Then a learned actor over it on starts from rest with the swing foot's
+  landing in its action (`840a8ac0`).
 
 ### The walk
 
