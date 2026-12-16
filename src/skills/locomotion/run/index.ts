@@ -194,7 +194,9 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
  * which holds its stop (`Locomotion.holdsStop`), keeping the legs through its catches and the stand
  * after them until he is still, where Move had given them to the stock walk at a catch's landing and
  * that walk squared his feet a second after he stood: probed on the dash, the stop's settle short in
- * 2 of 32 where 13 had been, none down, the stop no later (0.03 +- 0.03 s); whose pace may go
+ * 2 of 32 where 13 had been, none down, the stop no later (0.03 +- 0.03 s); its arms hanging at its
+ * sides through that stop where the guard's rest had held them up before the chest: the stop 0.07 +-
+ * 0.03 s sooner, the pelvis turning 2.7 +- 1.0 deg less, none down; whose pace may go
  * further past his own speed and who leans harder into it (`BALANCE_CYCLE`), where the run's own held
  * his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up; whose brake's swings
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has

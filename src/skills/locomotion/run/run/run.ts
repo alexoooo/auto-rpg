@@ -1,4 +1,5 @@
 import type { GaitStop, LegsDrive, Locomotion } from "../../../framework/locomotion-part.ts";
+import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import { runEnvelope } from "../../shared/measured.ts";
 import { feetOf, footOn, standingFooting } from "../../../../control/support.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
@@ -111,6 +112,8 @@ interface RunMemory extends HandoverMemory {
   assisted: GaitAssistMemory;
   /** What the run left undone of its last goal (`Locomotion.unmet`, `RUN_LEAVES`). */
   unmet: { fields: readonly LegsField[]; centre: number; height: number };
+  /** Whether it has given a stop it holds (`Locomotion.holdsStop`) to its walk, and no walk has been asked since. */
+  stopping: boolean;
 }
 
 /** The gait's complete motion state, including the cycle's current phase and requested pace. */
@@ -125,6 +128,14 @@ const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "cen
 
 /** The fields of a legs goal the run leaves undone while it runs (`RUN_LEAVES`), as a list (`Locomotion.leaves`). */
 const RUN_LEFT = fieldsOf(RUN_LEAVES);
+/**
+ * Where a run that holds its stop holds the arms once its walk has the body, rad: hanging at the
+ * sides, the elbows eased, in place of the guard's drawn in (`RUN_ARMS`).
+ */
+const RUN_REST: Pose = Object.freeze({
+  "shoulder.left flexion": 0, "shoulder.right flexion": 0, "shoulder.left abduction": 0, "shoulder.right abduction": 0,
+  "elbow.left flexion": 0.3, "elbow.right flexion": 0.3,
+});
 
 /**
  * **The walk and the run**: a locomotion skill (`Locomotion`) that walks by the balance's own walk
@@ -150,7 +161,8 @@ const RUN_LEFT = fieldsOf(RUN_LEAVES);
  * they were set for, and quickened by its haste (`quickness`), as the run's envelope is; so is
  * the stride its walk steps by, `stride` (the balance's own, `BALANCE_STEP`, where none is given).
  * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`), the body
- * having faced the way asked `settled` s. With `holdsStop` it holds its stop (`Locomotion.holdsStop`).
+ * having faced the way asked `settled` s. With `holdsStop` it holds its stop (`Locomotion.holdsStop`),
+ * and the arms at rest at its sides (`RUN_REST`) while its walk has the body in that stop.
  */
 export function runMotion(
   body: Body,
@@ -203,7 +215,8 @@ export function runMotion(
   const touching = (view: BodyView, side: Side): boolean => view.legs.ends[ends[side]]!.touching;
   const memory: RunMemory = { running: false, swinging: null, bearing: null, capped: 0, faced: 0, facing: 0, ran: 0, landed: "left",
     heading: 0, spin: 0, face: 0, pace: 0,
-    assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET } };
+    assisted: { root: new Quaternion(), read: false, request: { force: new Vector3(), moment: new Vector3() } }, unmet: { ...ALL_MET },
+    stopping: false };
   const state = { legs: legs.state, runMotion: memory, run: cycle.state };
   const hands = handover(feet, touching, { run: settings.run, may, entry, stepBrake: brakes.stepBrake ?? 0, settled }, memory);
 
@@ -217,8 +230,11 @@ export function runMotion(
     memory.faced = 0;
     memory.facing = view.legs.facing;
     memory.pace = 0;
+    memory.stopping = false;
     legs.resume(view, heading);
   };
+  /** The walk's drive, its arms at rest (`RUN_REST`) while the run holds a stop it has given it. */
+  const resting = (drive: LegsDrive): LegsDrive => memory.stopping && drive.kind === "balance" ? { ...drive, posture: RUN_REST } : drive;
   /** The run begins from the body as it is, the sole `landed` bearing alone, the heading the walk's, asked the way `toward`. */
   const runFrom = (view: BodyView, landed: Side, toward: number): void => {
     memory.running = true;
@@ -295,7 +311,8 @@ export function runMotion(
       }
       if (!memory.running) {
         const { way, from } = hands.fromWalk(view, asked, face, legs.heading, legs.pace, dt);
-        if (from === null) return legs.goal(view, { ...goal, walk: walkable(asked), face: way }, dt);
+        if (asked) memory.stopping = false;
+        if (from === null) return resting(legs.goal(view, { ...goal, walk: walkable(asked), face: way }, dt));
         runFrom(view, from, way);
       }
       // Running: along the heading, turning toward the way asked, at what the run's envelope holds; braking to turn round past
@@ -316,7 +333,8 @@ export function runMotion(
       memory.unmet.fields = fieldsOf(setIn(goal, RUN_LEAVES));
       if (hands.toWalk(view, driven.landed, memory.pace)) {
         walkOn(view);
-        return legs.goal(view, goal, dt);
+        memory.stopping = holdsStop === true;
+        return resting(legs.goal(view, goal, dt));
       }
       // What the body's steadiness gives the run (`gaitAssist`): its pelvis as its stance hip last held it.
       aim.heading = h;
