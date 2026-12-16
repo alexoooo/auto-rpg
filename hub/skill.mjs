@@ -1227,10 +1227,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const trees = repo.worktrees();
       const inTree = tree === undefined ? null : trees.find((one) => one === resolve(root, String(tree))) ?? null;
       if (tree !== undefined && (!inTree || to !== CELL)) return refuse(400, `tree: a worktree of this repository's (${trees.map((one) => relative(root, one).replaceAll("\\", "/")).join(", ") || "none"}), probed to "${CELL}"`);
-      // A trace: up to four of its cell's trials by name, each step's value (every `every`th) at up to forty dotted paths of the case's state (`playTrial`'s `trace`). What a gate did tick by tick, read without playing by hand.
+      // A trace: up to 64 of its cell's trials by name, each step's value (every `every`th) at up to forty dotted paths of the case's state (`playTrial`'s `trace`). What a gate did tick by tick, read without playing by hand; and a reading over every trial the cell's own values do not hold.
       const words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
-      if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 4) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
-        return refuse(400, `trace: probed to "${CELL}", { trials: [up to 4 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
+      if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 64) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
+        return refuse(400, `trace: probed to "${CELL}", { trials: [up to 64 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
       // Another cell of the table's, to its cell alone (`probe`'s `named`): a cell no look knows fails as the look does.
       if (cell !== undefined && (typeof cell !== "string" || !/^[a-z][a-z0-9-]*$/.test(cell) || cell === s.task.cell || to !== CELL))
         return refuse(400, `cell: another cell of the table's than its own ("${s.task.cell}"), probed to "${CELL}"`);
