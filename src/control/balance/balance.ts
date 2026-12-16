@@ -5,7 +5,7 @@ import type { ReadBody } from "../../core/bodies/read-body.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { landingHeading } from "../support.ts";
 import { strideWithin, type BalanceTuning } from "./tuning.ts";
-import { makeBalance, ownOf, type Balance } from "./state.ts";
+import { makeBalance, ownOf, recovering, type Balance } from "./state.ts";
 import { sense } from "./sense.ts";
 import { bearerOf, facingOf, landStep, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
 import { swingFoot } from "./swing.ts";
@@ -151,7 +151,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const { aim } = s.work;
       if (!aim.on) return null;
       s.feet.forEach((foot, f) => { if (s.limbs[f]!.task.on) aimLimb(s, foot, s.limbs[f]!, muscles); });
-      s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]);
+      const share = recovering(s.state.step.underway) ? s.work.stepTuning.recoveryLever ?? 1 : 1;
+      s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share;
       return s.ask;
     },
     read() {

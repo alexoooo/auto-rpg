@@ -179,7 +179,11 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
  * (`StepTuning.holdsHeading`), not the way the pelvis faces, which the run's last stance had turned
  * 16 to 24 deg off it: probed on the dash, none of 32 down where 1 had been, spun on over the stance
  * hip onto the line; the most the pelvis turned in a stop 49 deg where it had been 116, the stop no
- * later; handed back at 3 or 3.5 m/s, 6 and 20 down with it, 8 and 21 without; whose pace may go
+ * later; handed back at 3 or 3.5 m/s, 6 and 20 down with it, 8 and 21 without; and whose solve
+ * through those catches holds the body's pitch before its braking (`StepTuning.recoveryLever`): the
+ * soles had kept the braking and given up the moment, and the body pitched over the planted foot with
+ * the stance hip's strength to spare; probed on the dash, none of 32 down and the stop 0.06 s sooner,
+ * handed back at 3 m/s 4 down where 6 had been; whose pace may go
  * further past his own speed and who leans harder into it (`BALANCE_CYCLE`), where the run's own held
  * his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up; whose brake's swings
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
@@ -188,7 +192,7 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
-    stride: { ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, ...config.tuning?.stride },
+    stride: { ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, recoveryLever: 0.6, ...config.tuning?.stride },
     run: { ...BALANCE_CYCLE, ...config.tuning?.run },
     braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
 };

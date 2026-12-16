@@ -175,6 +175,12 @@ export interface StepTuning {
    * facing the way the pelvis faces then.
    */
   readonly holdsHeading?: boolean;
+  /**
+   * Through a recovery, the share of balance's lever (`leverOf`) its solve weighs a moment the soles
+   * cannot give against a force they cannot (`shareGroundWrench`): under 1, the soles hold the body's
+   * pitch before its centre's braking; none, 1.
+   */
+  readonly recoveryLever?: number;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -257,7 +263,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading"] as const;
+  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -270,7 +276,8 @@ export function validStepTuning(value: unknown): value is StepTuning {
       && Number.isFinite(step.preswing.knee) && step.preswing.knee >= 0
       && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
     && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
-    && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean");
+    && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
+    && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0);
 }
 
 /**
