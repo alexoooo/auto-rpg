@@ -133,8 +133,13 @@ function made(body: Body, config: RunConfig, settled?: number) {
  * sooner to 4 m/s; at 1.2 with the elbows at 1.5, 0.33 s sooner, the stop 0.06 s later, 3 down where
  * 1 had been, not told apart. Braking's arms swing against the soles still: swung with the hip, at 1.2
  * or 0.55, the stop came 0.2 to 0.3 s later.
+ * Its lead, lean and swinging thigh's speed feedback (`cv`, the record's 0.32) are a search's best
+ * point at its eleventh generation, with its brake's (`BALANCE_BRAKING`) and the walk's pace it runs
+ * past (`BALANCE_RUN`): probed on the dash trial by trial against 1.4 ahead, a lean of 0.3 up to 0.35,
+ * the record's feedback, brake and lean and a 2 m/s walk, to 4 m/s 0.19 ± 0.07 s sooner, standing again
+ * 0.12 ± 0.06 s sooner after the stop, as many down (1 of 32) and as many standing (31).
  */
-export const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35, armsWithHip: 1.2, elbow: 1.5 };
+export const BALANCE_CYCLE = { ahead: 2.0562, leanGain: 0.4349, leanMost: 0.3344, armsWithHip: 1.2, elbow: 1.5, cv: 0.15 };
 
 /**
  * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
@@ -147,9 +152,10 @@ const BALANCE_SETTLED = 0.3;
  * fastest steps (about 1.5 m/s on the balance's stride), so the run takes over as he comes up to the
  * walk's pace (`handover`), not at the run's own 0.86. Probed on the dash with the balance's stride, its
  * trials against the run's stride and 0.86: 0.18 s sooner to 2 m/s, 0.12 s to 3, 0.21 m more by 3 s,
- * 0.75 s sooner still after the stop, none falling where 2 of 32 had.
+ * 0.75 s sooner still after the stop, none falling where 2 of 32 had. Raised to the search's point with
+ * its cycle (`BALANCE_CYCLE`).
  */
-export const BALANCE_RUN = 2;
+export const BALANCE_RUN = 2.4716;
 
 /**
  * Balance's run's brake over its record's (`RunCycleSettings`): its swings land at least `clear` m out
@@ -158,8 +164,11 @@ export const BALANCE_RUN = 2;
  * came down twice on one foot. Probed on the dash: 0.15 took him from 3 of 32 down to 1, 24 passed to
  * 26, and 7 short of stopping and settling to 5, the stop 0.045 s later, not told apart; 0.12, 2 down;
  * 0.18, 1 down and 0.08 s later. Its width alone, 0.15 or 0.2 where the run's is 0.10, put 5 and 6 down.
+ * Its period, brake and lean (its record's 1.02, 5 m/s² and -0.05) are the search's point with its
+ * cycle (`BALANCE_CYCLE`). By hand, a period of 0.9 or 0.95 put 6 to 17 of 32 down at every lean
+ * from -0.05 to -0.2 and brake from 5 to 6.5; 1.0, 1 to 6 down and no sooner stop.
  */
-export const BALANCE_BRAKING = { clear: 0.15 };
+export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lean: -0.0365 };
 
 /**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
