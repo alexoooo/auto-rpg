@@ -348,8 +348,12 @@ function advancePlan(
   const u = plan.velocity;
   const [fx, fz] = planAcross(s, goal, balance, underway, pendulum);
   const [px, pz] = pushOf(s, goal, balance);
-  const ax = fx + px;
-  const az = fz + pz;
+  // The push moves the point the plan falls about by its acceleration over the pendulum's: as far as the soles bear.
+  const place = reading.place;
+  const [qx, qz] = px === 0 && pz === 0 ? [place.x, place.z]
+    : withinSupport(pressureRegions(balance), place.x - px / pendulum, place.z - pz / pendulum, 0);
+  const ax = fx + pendulum * (place.x - qx);
+  const az = fz + pendulum * (place.z - qz);
   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
   const limits = heightLimits(s, goal, balance, underway, pendulum);
   rollFeet(s, balance, underway, limits.floors, limits.high);

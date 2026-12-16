@@ -176,9 +176,9 @@ export interface StepTuning {
    */
   readonly holdsHeading?: boolean;
   /**
-   * Through a recovery, the share of balance's lever (`leverOf`) its solve weighs a moment the soles
-   * cannot give against a force they cannot (`shareGroundWrench`): under 1, the soles hold the body's
-   * pitch before its centre's braking; none, 1.
+   * Through a recovery, and through a walk that pushes (`push`), the share of balance's lever (`leverOf`)
+   * its solve weighs a moment the soles cannot give against a force they cannot (`shareGroundWrench`):
+   * under 1, the soles hold the body's pitch before its centre's braking or its push; none, 1.
    */
   readonly recoveryLever?: number;
   /**
@@ -191,7 +191,8 @@ export interface StepTuning {
    * Where set, a bearing leg whose hip has passed its sole pushes the body on along the ground the way
    * the walk goes, and one whose sole is ahead of its hip brakes it (`pushOf`), the pelvis leaning into
    * the push and back from the brake as a body accelerating at that leans: the plan asks this
-   * acceleration, m/s^2, for each m/s the body goes slower than the walk asked, or faster. The step that
+   * acceleration, m/s^2, for each m/s the body goes slower than the walk asked, or faster, as much of it
+   * as moves the point the plan falls about no further than the bearing soles (`advancePlan`). The step that
    * leaves the ground behind with no sole down flies (`Swinging.flown`). None, the stance carries the
    * body only as it falls about its pivot, and a walk goes no faster than its fall.
    */

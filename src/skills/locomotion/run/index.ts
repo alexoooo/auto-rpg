@@ -198,7 +198,11 @@ const onBalance = (config: RunConfig, stride: Partial<StepTuning> = {}): RunConf
  * walk holds 1.58; against balance's run, 0.10 m more by 1 s, then 0.96 m less by 2 s and 3.1 m less by
  * 3 s, reaching neither 3 nor 4 m/s; 4 of 32 down (three while running at about 2 m/s, one in the start)
  * where balance's run has none. A push of 1 put 1 down and 2 put 4 to 8; with no rise, 6 down, its swing
- * dragging its foot at 2 m/s; a rise of 0.04, 6 down. It has not yet flown: it steps the whole way.
+ * dragging its foot at 2 m/s; a rise of 0.04, 6 down. Its push asked past what the bearing soles give,
+ * and its solve keeping the force before the pitch, it leaned back 6 to 10 deg all its run where the
+ * walk alone leans 5 forward: pushing only as far as the soles bear and holding the pitch first
+ * (`StepTuning.recoveryLever`), none of 32 down where 4 had been, 0.04 m less by 1 s, 0.10 m less by
+ * 2 s, still leaning back 5 to 7 deg. It has not yet flown: it steps the whole way.
  */
 const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
 

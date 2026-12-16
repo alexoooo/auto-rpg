@@ -151,7 +151,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const { aim } = s.work;
       if (!aim.on) return null;
       s.feet.forEach((foot, f) => { if (s.limbs[f]!.task.on) aimLimb(s, foot, s.limbs[f]!, muscles); });
-      const share = recovering(s.state.step.underway) ? s.work.stepTuning.recoveryLever ?? 1 : 1;
+      const { stepTuning } = s.work;
+      const share = recovering(s.state.step.underway) || stepTuning.push !== undefined ? stepTuning.recoveryLever ?? 1 : 1;
       s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share;
       return s.ask;
     },
