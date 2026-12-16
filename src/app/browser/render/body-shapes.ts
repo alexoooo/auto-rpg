@@ -88,24 +88,17 @@ function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: S
   }
 }
 
-/**
- * The plain shapes' colours, set by eye: the faint grey every shape
- * shines with, and the warm colour a body's right side is drawn toward, `warmShare` of the way, so
- * that its two sides tell apart.
- */
-const SHAPE_TINT = Object.freeze({ sheen: 0.08, warm: [0.85, 0.45, 0.25], warmShare: 0.35 } as const);
+/** The faint grey sheen of the plain shapes, set by eye. */
+const SHEEN = 0.08;
 
-/** Draw `built`'s shapes; `tint` colours the body, and the right side is drawn a shade warmer. */
+/** Draw every segment and contact region in the body's colour. */
 export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShapes {
-  const left = new StandardMaterial(`${built.spec.model}.view.left`, scene);
-  left.diffuseColor = tint;
-  left.specularColor = new Color3(SHAPE_TINT.sheen, SHAPE_TINT.sheen, SHAPE_TINT.sheen);
-  const right = new StandardMaterial(`${built.spec.model}.view.right`, scene);
-  right.diffuseColor = Color3.Lerp(tint, new Color3(...SHAPE_TINT.warm), SHAPE_TINT.warmShare);
-  right.specularColor = left.specularColor;
+  const material = new StandardMaterial(`${built.spec.model}.view`, scene);
+  material.diffuseColor = tint;
+  material.specularColor = new Color3(SHEEN, SHEEN, SHEEN);
   const meshes: Mesh[] = [];
-  /** `segment`'s regions as its rigid body has them now, drawn in `material`. */
-  const regionsOf = (segment: DrawnSegment, material: StandardMaterial): Mesh[] => segment.rigid.owners.flatMap((owner, k) => {
+  /** `segment`'s regions as its rigid body has them now. */
+  const regionsOf = (segment: DrawnSegment): Mesh[] => segment.rigid.owners.flatMap((owner, k) => {
     if (owner.kind !== "region") return [];
     const region = shapeMesh(`${segment.node.name}.contact.${owner.region.name}`, segment.frame, segment.rigid.shapes[k]!, scene);
     region.parent = segment.node;
@@ -117,9 +110,8 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
     // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it carries is `drawCarried`'s.
     const mesh = shapeMesh(`${segment.node.name}.view`, segment.frame, segment.rigid.shapes[0]!, scene);
     mesh.parent = segment.node;
-    const material = segment.spec.name.endsWith(".right") ? right : left;
     mesh.material = material;
-    const regions = regionsOf(segment, material);
+    const regions = regionsOf(segment);
     meshes.push(mesh, ...regions);
     if (segment.configuration || segment.toes) changing.push({ segment, mesh, regions, rigid: segment.rigid });
   }
@@ -142,7 +134,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
         meshes.splice(meshes.indexOf(region), 1);
         region.dispose(false, false);
       }
-      item.regions = regionsOf(item.segment, item.mesh.material as StandardMaterial);
+      item.regions = regionsOf(item.segment);
       for (const region of item.regions) region.setEnabled(item.mesh.isEnabled(false));
       meshes.push(...item.regions);
     }
@@ -152,8 +144,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
       for (const mesh of meshes) mesh.dispose(false, false);
-      left.dispose();
-      right.dispose();
+      material.dispose();
     },
   };
 }
@@ -180,7 +171,7 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
       if (!material) {
         material = new StandardMaterial(`${built.spec.model}.view.carried.${substance}`, scene);
         material.diffuseColor = substance === "metal" ? METAL : WOOD;
-        material.specularColor = new Color3(SHAPE_TINT.sheen, SHAPE_TINT.sheen, SHAPE_TINT.sheen);
+        material.specularColor = new Color3(SHEEN, SHEEN, SHEEN);
         materials.set(substance, material);
       }
       const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
