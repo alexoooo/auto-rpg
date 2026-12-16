@@ -52,7 +52,7 @@ export function optionMind(mind: MindConfig, doing: string): OptionMindConfig {
  * offer among `parts` (`partOffered`) by its defaults, in the order registered; each as what it
  * stands for (`OptionPart.each`: a way up naming no technique, every registered one).
  */
-export function optionsOf(mind: OptionMindConfig, parts: PartLookup): readonly ConfigFor<"option">[] {
+export function optionsOf(mind: Pick<OptionMindConfig, "options">, parts: PartLookup): readonly ConfigFor<"option">[] {
   const named = mind.options ?? parts.candidates("option").filter((option) => partOffered(parts.of("option", option)));
   return named.flatMap((option) => parts.of("option", option).each?.(option, parts) ?? [option]);
 }

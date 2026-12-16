@@ -1,5 +1,6 @@
 /** Option framework contracts and reusable components; entrants own their assemblies. */
 export { optionController } from "./assembly/controller.ts";
+export { REFLEX_CONTROLLER } from "./assembly/reflex.ts";
 export type { OptionMindConfig, OptionAssembly } from "./assembly/config.ts";
 export { ORDERS_OPTION, COVER_OPTION, HOLD_OPTION, GUARD_OPTION, WALK_OPTION, HOLD_AT_OPTION, type WalkConfig } from "./options/kinds.ts";
 export {
