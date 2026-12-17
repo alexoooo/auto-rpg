@@ -33,6 +33,14 @@ const LANDS_FROM = 0.8;
 const LATE_DESCENT = 0.3;
 const LATE_MOST = 1;
 
+/**
+ * The share of the body's speed a flying swing's held foot goes back against it from its bearer's take-off (`swingFoot`):
+ * the leg retracting before it lands (Seyfarth, Geyer and Herr 2003, "Swing-leg retraction: a simple control model for
+ * stable running"). Numeric setting: probed on the dash at 0.1, 0.2 and 0.4: 0.1 13 of 32 down, 3 m/s 0.6 s sooner; 0.2
+ * 17; 0.4 32.
+ */
+const RUN_RETRACT = 0.1;
+
 /** The way to `foot`'s own side, unit, world x and z, facing `heading`. */
 export function sideOf(foot: FootState, heading: number): readonly [number, number] {
   const sign = foot.side === "right" ? 1 : -1;
@@ -244,8 +252,8 @@ export function swingFoot(
   // A flying swing, from its bearer's take-off (`Swinging.flown`), holds its sole at the spring's reach from the centre
   // (`PlanState.reach`) at its neutral point, half the spring's bounce (`RUN_SPRING.seconds`) of the body's velocity ahead and
   // across, short of it by what the speed should gain (`RAIBERT`, `runGoes`), moving with the body (Raibert 1986): the stance
-  // begins when the ground meets it. Held while its bearer still bore, the swing leg was braked against the ground, and the
-  // body ran slower.
+  // begins when the ground meets it, the foot going back against the body by a share of its speed (`RUN_RETRACT`). Held while
+  // its bearer still bore, the swing leg was braked against the ground, and the body ran slower.
   if (flies && underway.flown) {
     const { centre: c, velocity: cv } = state.reading;
     const reach = state.plan.reach;
@@ -260,7 +268,7 @@ export function swingFoot(
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
     path.set(c.x + ahead * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + ahead * hz + lat * rz);
-    along.copyFrom(cv);
+    along.set(cv.x - RUN_RETRACT * speed * hx, cv.y, cv.z - RUN_RETRACT * speed * hz);
     accel.setAll(0);
   }
   memory.drop = drop;
