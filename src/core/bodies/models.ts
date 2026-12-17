@@ -160,12 +160,18 @@ export function modelCharacter(model: BodyModel): string {
   return name;
 }
 
+/** In a character override, `skill/-` replaces all of that skill's variations with none. */
+export const NO_VARIATION = "-";
+
 /**
  * **`model`'s own character's skills holding `variations`** in place of its variations of those
- * skills (`withVariations`); undefined where none are named, so its character's own.
+ * skills (`withVariations`); undefined where none are named, so its character's own. An omission
+ * must survive merging overrides until they replace the character's defaults here.
  */
 export function characterSkills(model: BodyModel, variations: SkillChoices | undefined): SkillChoices | undefined {
-  return variations?.length ? withVariations(characterNamed(modelCharacter(model)).skills, variations) : undefined;
+  if (!variations?.length) return undefined;
+  const skills = withVariations(characterNamed(modelCharacter(model)).skills, variations);
+  return Object.freeze(skills.filter(name => !name.endsWith(`/${NO_VARIATION}`)));
 }
 
 /** The character `text` names: a character's name, or a model's for its own character (`modelCharacter`); undefined for anything else. */

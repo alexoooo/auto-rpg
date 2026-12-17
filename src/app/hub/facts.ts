@@ -43,8 +43,7 @@
  * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
  */
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
-import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
-import { withVariations } from "../../core/bodies/spec/body.ts";
+import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { skillsFor } from "../catalog.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
@@ -349,8 +348,8 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
  * **A fighter as the research tools name an entrant** (`mind/body/left,right`, each
  * `+skill/variation` its character holds in place of its own, `variedSubjects`): every variation
  * of each skill whose variations differ from its character's, among those its body holding its
- * loadout is offered (`skillsFor`, as `describe` reads them). Null where no name is it: a physique
- * or attributes set, or a skill of its character's it does not hold at all.
+ * loadout is offered (`skillsFor`, as `describe` reads them). An absent default is `+skill/-`.
+ * Null for a physique or attributes set, or an unavailable choice.
  */
 export function entrantOf(c: Configuration): string | null {
   if (Object.keys(c.physique).length || Object.keys(c.attributes).length) return null;
@@ -360,10 +359,12 @@ export function entrantOf(c: Configuration): string | null {
   const own = characterNamed(modelCharacter(model)).skills;
   const skillOf = (name: string) => name.slice(0, name.indexOf("/"));
   const variations = (list: readonly string[], skill: string) => list.filter((name) => skillOf(name) === skill).sort().join(",");
-  const differ = [...new Set(c.skills.map(skillOf))].filter((skill) => variations(c.skills, skill) !== variations(own, skill));
+  const held = new Set(c.skills.map(skillOf));
+  const differ = [...held].filter((skill) => variations(c.skills, skill) !== variations(own, skill));
   const chosen = c.skills.filter((name) => differ.includes(skillOf(name)));
-  const key = (list: readonly string[]) => list.filter((name) => offered.has(name)).sort().join(",");
-  if (key(withVariations(own, chosen)) !== key(c.skills)) return null;
+  if (chosen.some(name => !offered.has(name))) return null;
+  const defaults = new Set(own.filter(name => offered.has(name)).map(skillOf));
+  for (const skill of defaults) if (!held.has(skill)) chosen.push(`${skill}/${NO_VARIATION}`);
   return `${c.mind}/${c.body}/${c.loadout.join(",")}${chosen.map((name) => `+${name}`).join("")}`;
 }
 

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
-import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
+import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
@@ -13,10 +13,36 @@ import { repository } from "../hub/code.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
+import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
+import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
+
+// The low swing became a Warrior default. Its control then had no entrant name and the hub
+// dropped the entire matchup before banking it, even though a direct Arena bout could play it.
+test("a skill task banks the control without its character's default strike", () => {
+  const skills = characterNamed(modelCharacter("man")).skills;
+  const variation = "low-kick/swing";
+  assert.ok(skills.includes(variation));
+  const base = skills.filter(name => name !== variation);
+  const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
+  const facts = [base, skills].map((held, fighter) => ({
+    type: "tried", fighter: String(fighter), configuration: { ...warrior, skills: held }, games: {},
+  }));
+  const task = { body: "man", variation, panel: ["0", "1"] };
+  const matchups = fightMatchups(facts, task);
+  assert.equal(matchups.length, 1);
+  const { tournament } = EVALUATIONS;
+  const seats = matchups[0].entrants.map(id => tournament.subjects([id])[0]);
+  assert.notEqual(seats[0].id, seats[1].id);
+  const cases = tournament.protocols.measuring;
+  const { recipe } = cases.world(seats.map(seat => seat.value), cases.conditions[0], cases.engine, seats);
+  assert.deepEqual(recipe.skills, { left: base });
+  const [{ holder }] = subjectsOf(facts, task);
+  assert.deepEqual([...withVariations(recipe.skills.left, [variation])].sort(), holder.skills);
+});
 
 /**
  * Trimming Git's status lost an unstaged change. Later, unrelated edits discarded hours of
