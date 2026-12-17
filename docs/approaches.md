@@ -166,6 +166,21 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   (Seyfarth 2003): on the dash 3 m/s 0.6 s sooner past its error, 3.45 m/s top where 3.30, but 13
   of 32 down where 8, falls past their error (`2e913a209`, reverted); at 0.2, 17 down, at 0.4, 32.
   *Shown.*
+- **The flying run gets to 4 m/s only by the forward pitch that then puts it down.** Each take-off
+  leaves the whole body more forward pitch the faster it runs: 2.1 kg m²/s in flight at 2 to 2.6
+  m/s, 4.5 at 3, 5.4 at 3.5 (`RUN_MOMENTUM` asks 3.3), still 1.1 at mid-stance at 3.5. The stance
+  ankle gives about 37 N m, so under a 1400 N stance the pressure stays at the heel while the push is
+  aimed from the sole's middle, and that offset is most of the pitch. Its folded foot held behind
+  the centre by a flight's travel puts the swing hip at its strength mid-swing from 3 m/s and the
+  foot 0.01 m ahead at the other's take-off where 0.30 is asked; with the fold at 0 it lands where
+  asked and the run reaches 4 m/s by 6 to 8 s, then 29 of 32 fall at 3.1 to 4.1 m/s. Whatever got
+  it there sooner (the fold at half, retraction, the swing's peak earlier, a shorter push lead, a
+  shorter planned stance or flight) fell more; whatever held it up (a 0.15 s push lead, the line
+  from the heel, more lever, a larger pitch target with it) kept it under 3 m/s. A longer bounce,
+  0.16 to 0.20 s or ramped with speed, sinks the centre and falls at 2 to 2.5 m/s. About one flying
+  landing in six bounces: one frame of rigid impact (the body's vy -0.24 to +0.52), the stance spent
+  and the next landing short; it begins most of the falls at speed, and a take-off held until past
+  the sole, less late descent or a hold nearer the ground did not change it. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
@@ -217,11 +232,8 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Not yet tried**
 
-- **The flying run's swing led forward through its bearer's stance**: its falls still pitch forward
-  over the steps before them, each landing nearer under the centre; the swing foot is 0.4 m behind
-  the centre as its bearer takes off and a runner's passes under the hip at mid-stance, so the
-  folded foot led on by the stance's own phase to arrive ahead at the take-off. Then a learned actor
-  over it on starts from rest with the swing foot's landing in its action (`840a8ac0`).
+- **A learned actor over the flying run** on starts from rest, with the swing foot's landing in its
+  action (`840a8ac0`).
 
 ### The walk
 
