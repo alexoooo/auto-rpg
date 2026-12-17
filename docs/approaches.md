@@ -140,12 +140,6 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
   asked: on the dash 2 m/s at 1.7 s and 3 m/s at 4.1 s, each about a second sooner past its error,
   0.42 m more covered in its first 2 s, 8 of 32 down where 6, a tie (its landing commit). *Shown.*
-- **The flying run's swing retracting before it lands reaches 3 m/s sooner.** Its held foot moved
-  with the body from its bearer's take-off, and the leg it swung forward was braked in the next
-  stance against the ground: in a stopping stance the swing leg's slowing was 8 of the whole body's
-  13 kg m²/s gained forward. Held going back against the body by 0.1 of its speed
-  (`RUN_RETRACT`, Seyfarth 2003): on the dash 3 m/s 0.6 s sooner past its error, 3.45 m/s top where
-  3.30, 13 of 32 down where 8, a tie (its landing commit); at 0.2, 17 down, at 0.4, 32. *Shown.*
 
 **Does not work, and why**
 
@@ -159,6 +153,13 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   Stopping, each stance pitches the body 25 to 40 degrees forward whether its push is aimed by the
   speed owed or ends as the centre comes over the foot: the swing leg braking and the stance leg's
   sweep make most of it. *Shown.*
+- **The flying run's swing retracting before it lands reaches 3 m/s sooner and falls more.** Its
+  held foot moved with the body from its bearer's take-off, and the leg it swung forward was braked
+  in the next stance against the ground: in a stopping stance the swing leg's slowing was 8 of the
+  whole body's 13 kg m²/s gained forward. Held going back against the body by 0.1 of its speed
+  (Seyfarth 2003): on the dash 3 m/s 0.6 s sooner past its error, 3.45 m/s top where 3.30, but 13
+  of 32 down where 8, falls past their error (`2e913a209`, reverted); at 0.2, 17 down, at 0.4, 32.
+  *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
