@@ -13,8 +13,9 @@ import { repository } from "../hub/code.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
-import { withVariations } from "../src/core/bodies/spec/body.ts";
+import { pawsOf, withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
+import { FeetReader } from "../src/evaluation/feet.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
@@ -311,6 +312,31 @@ test("a probe asked behind a waiting job of no lane runs before it once the one 
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(started, ["lapses one", "probe a", "lapses two"], "then the second set");
   for (const end of ends.splice(0)) end();
+});
+
+// Reading the Warrior's lapses against the Rat threw at its first touching paw. The other
+// lapses fixture reads no contacts, so it never asked for a paw's missing sole corners.
+test("the lapses reader counts paw landings and slides without a sole to measure", () => {
+  for (const model of ["rat", "reptile"]) {
+    const spec = modelSpec(model), paws = pawsOf(spec);
+    assert.equal(paws.length, 4);
+    const ends = Object.fromEntries(paws.map(({ segment }) => [segment, {
+      middle: { x: 0, y: 0, z: 0 }, touching: false, asked: { force: { y: 0 } },
+    }]));
+    const balance = { centre: { x: 0, y: 0.2, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, facing: 0, phase: "stand", own: null, ends };
+    const seen = { body: { spec, segments: new Map(), joints: new Map() }, balance, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      goal: null, down: false, doing: null };
+    const reader = new FeetReader();
+    reader.take(0, seen);
+    for (const paw of Object.values(ends)) paw.touching = true;
+    reader.take(0.1, seen);
+    const name = paws[0].segment;
+    ends[name].middle.x = 0.3;
+    reader.take(0.2, seen);
+    const { landings, lifts } = reader.read();
+    assert.deepEqual(landings, [4, [[0.1, name, 0.3, 0.1, "stand", null, null, null, null, false, 0]]]);
+    assert.deepEqual(lifts, []);
+  }
 });
 
 // Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.
