@@ -8,10 +8,10 @@ import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import type { Limb } from "../bearing.ts";
 import { rotationAtToRef } from "../kinematics.ts";
-import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND } from "./tuning.ts";
+import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_SPRING } from "./tuning.ts";
 import { sideOf } from "./swing.ts";
-import { LEAST_HEIGHT, named, otherFoot } from "./step.ts";
-import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type StepUnderway } from "./state.ts";
+import { fliesOn, LEAST_HEIGHT, named, otherFoot } from "./step.ts";
+import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type PlanState, type StepUnderway } from "./state.ts";
 import {
   type FootState, type SoleEnd,
   bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, landingHeight,
@@ -70,6 +70,7 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
     plan.at.set(c.x, height, c.z);
     plan.velocity.copyFrom(vel);
     plan.on = true;
+    plan.rest = null;
   }
   // The pendulum is the plan's as this step finds it, before the plan goes on.
   const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
@@ -86,10 +87,68 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
 }
 
 /**
+ * A spring's acceleration `a` turned to point along the leg from `sole` to where the plan at `r` moving at `u` will be
+ * `RUN_SPRING.ahead` s on: it pushes the body on along its way, not only up off the sole.
+ */
+function aimedAhead(a: [number, number, number], r: Vector3, u: Vector3, sole: FootState): [number, number, number] {
+  const lead = RUN_SPRING.ahead;
+  const dx = r.x + u.x * lead - sole.middle.x;
+  const dy = r.y + u.y * lead;
+  const dz = r.z + u.z * lead - sole.middle.z;
+  const k = hypot(a[0], a[1], a[2]) / hypot(dx, dy, dz);
+  return [k * dx, k * dy, k * dz];
+}
+
+/**
+ * A spring-mass runner's stance (Blickhan 1989, "The spring-mass model for running and hopping"): the plan at `r` moving
+ * at `u`, its y over the soles, pushed from the bearing sole's middle along the line to it by a spring (`RUN_SPRING`) of the
+ * plan's rest length (`PlanState.rest`), damped, and never pulling: its acceleration but gravity, m/s^2, and whether it has
+ * unloaded, lengthening back to its rest or asking nothing.
+ */
+function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, height: number):
+  { a: [number, number, number]; unloaded: boolean } {
+  const dx = r.x - sole.middle.x;
+  const dz = r.z - sole.middle.z;
+  const length = hypot(dx, r.y, dz);
+  const rate = (dx * u.x + r.y * u.y + dz * u.z) / length;
+  // Its rest is the line's at the first stance, no longer: a stance the run takes over mid-way from the walk's, or one
+  // landed low, is not thrown up at once. Lengthening, its rest is longer by its thrust.
+  plan.rest ??= Math.min(RUN_SPRING.length * height, length);
+  const rest = plan.rest * (rate > 0 ? 1 + RUN_SPRING.thrust : 1);
+  const w = Math.PI / RUN_SPRING.seconds;
+  const force = w * w * (rest - length) - 2 * RUN_SPRING.damping * w * rate;
+  const along = Math.max(force, 0) / length;
+  return { a: [along * dx, along * r.y, along * dz], unloaded: rate > 0 && (length >= rest || force <= 0) };
+}
+
+/** A run's pitch momentum, kg m^2/s, at its speed: `rate` a m/s past `from`, up to `most`; taken up over `seconds`. */
+export const RUN_MOMENTUM = { rate: 3.2, from: 0.6, most: 3.3, seconds: 0.1 };
+
+/**
+ * What a flying step's stance owes the whole body's pitch momentum (`RUN_MOMENTUM`), kg m^2/s, forward: what a run carries at
+ * its speed less what the body carries. None for any other step.
+ */
+function momentumOwed(s: CarryPiece, goal: BalanceGoal, underway: StepUnderway): number {
+  if (underway.phase !== "swing" || underway.flown) return 0;
+  const under = underway.swing;
+  if (!fliesOn(under)) return 0;
+  const { momentum: L, velocity: v } = s.state.reading;
+  const carries = L.x * cos(goal.heading) - L.z * sin(goal.heading);
+  return Math.min(RUN_MOMENTUM.rate * (hypot(v.x, v.z) - RUN_MOMENTUM.from), RUN_MOMENTUM.most) - carries;
+}
+
+/**
  * The least time, s, a pivot is chosen for (`planAcross`): a phase whose time has run out is still
  * aimed, its pivot at the edge of what the ankles hold. A numeric setting.
  */
 const PIVOT_FLOOR = 1e-3;
+/** How far the body's centre is past `foot`'s sole's middle the way it goes, m. */
+function pastSole(s: CarryPiece, foot: FootState): number {
+  const { centre, velocity } = s.state.reading;
+  const speed = hypot(velocity.x, velocity.z);
+  return speed > 0 ? ((centre.x - foot.middle.x) * velocity.x + (centre.z - foot.middle.z) * velocity.z) / speed : 0;
+}
+
 /** The heading's right and the lean's turn about it (`turnRoot`): scratch. */
 const RIGHT = new Vector3();
 const LEANED = new Quaternion();
@@ -125,7 +184,7 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
     // pressure is kept within what the ankle holds. Before the foot has lifted, its path is from where it is.
     const foot = named(s.feet, swing.foot);
     const hip = foot.chain[0]!;
-    const from = underway.lifted ? step.from : foot.middle;
+    const from = underway.lifted ? foot.memory.left : foot.middle;
     pointOfToRef(hip.parent, hip.spec.centre.value, hipAt);
     swingBowToRef(
       from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
@@ -198,6 +257,9 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
   return [gain.error * (gx - r.x) - gain.rate * u.x, gain.error * (gz - r.z) - gain.rate * u.z];
 }
 
+/** The knee's bend a running stance bears at, rad (`heightLimits`): the run cycle's through its stance, 29 to 32 deg. */
+const RUN_KNEE_BEND = 0.5;
+
 /**
  * The plan's height limits. No higher than the goal's height less the walk's crouch for its steps
  * (`paceToward`), nor than each leg reaches with its knee bent by `BALANCE_KNEE_BEND`,
@@ -214,15 +276,16 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
  * with the end of the sole whose stop it is: the dorsiflexion stop's, the body over or past the
  * front edge, or the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
  */
-function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number):
-  { high: number; floors: [FootState, number, SoleEnd][] } {
+function heightLimits(
+  s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number, crouch: number,
+): { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s;
   const { plan, reading, step } = s.state;
   const { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  let high = goal.height - plan.crouch;
+  let high = goal.height - crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x;
   let landZ = r.z;
@@ -235,7 +298,10 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
     landX = reading.place.x + (r.x - reading.place.x) * ch + u.x / w * sh - step.shift.centre[0];
     landZ = reading.place.z + (r.z - reading.place.z) * ch + u.z / w * sh - step.shift.centre[1];
   }
-  for (const foot of landing ? feet : balance) {
+  // A flying step's (`WalkSwing.flies`) landing leg bounds nothing: the body comes down to it in the flight. Its bearing
+  // leg bears it bent by `RUN_KNEE_BEND`, from which it yields and pushes off.
+  const flies = landing !== null && fliesOn(landing.swing);
+  for (const foot of landing && !flies ? feet : balance) {
     const [hip, knee, ankle] = foot.chain;
     pointOfToRef(hip!.parent, hip!.spec.centre.value, hipAt);
     pointOfToRef(ankle!.parent, ankle!.spec.centre.value, ankleAt);
@@ -250,7 +316,7 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
       ankleAt.addInPlaceFromFloats(to[0] - foot.middle.x, lands - foot.middle.y, to[1] - foot.middle.z);
     }
     if (!s.work.pose) {
-      const long = legLength(foot, BALANCE_KNEE_BEND);
+      const long = legLength(foot, flies ? RUN_KNEE_BEND : BALANCE_KNEE_BEND);
       const spread = hypot(hx - ankleAt.x, hz - ankleAt.z);
       if (spread < long) high = Math.min(high, ankleAt.y + reachedHeight(long, spread) + rise);
     }
@@ -347,27 +413,64 @@ function advancePlan(
   const r = plan.at;
   const u = plan.velocity;
   const [fx, fz] = planAcross(s, goal, balance, underway, pendulum);
+  plan.reach = RUN_SPRING.length * goal.height;
   const [px, pz] = pushOf(s, goal, balance);
   // The push moves the point the plan falls about by its acceleration over the pendulum's: as far as the soles bear.
   const place = reading.place;
   const [qx, qz] = px === 0 && pz === 0 ? [place.x, place.z]
     : withinSupport(pressureRegions(balance), place.x - px / pendulum, place.z - pz / pendulum, 0);
-  const ax = fx + pendulum * (place.x - qx);
-  const az = fz + pendulum * (place.z - qz);
+  const walkX = fx + pendulum * (place.x - qx);
+  const walkZ = fz + pendulum * (place.z - qz);
+  // A flying step's (`WalkSwing.launch`) stance crouches as the walk's does until its body is over the bearing sole, and
+  // from there rises out of the crouch to take off from a knee still bent (`launched`).
+  const swung = underway.phase === "swing" ? underway.swing : null;
+  const bearing = balance.length === 1 ? balance[0]! : null;
+  const past = bearing ? pastSole(s, bearing) : -Infinity;
+  const flying = swung !== null && "launch" in swung && swung.launch !== undefined;
   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
-  const limits = heightLimits(s, goal, balance, underway, pendulum);
+  const limits = heightLimits(s, goal, balance, underway, pendulum, flying && past >= 0 ? 0 : plan.crouch);
   rollFeet(s, balance, underway, limits.floors, limits.high);
   let low = -Infinity;
   for (const [foot, floor] of limits.floors) if (!foot.memory.rolled) low = Math.max(low, floor);
   const high = Math.max(limits.high, low);
   const gain = damping(1 / seconds.height, dt);
-  const ay = gain.error * (high - r.y) - gain.rate * u.y;
+  // A flying step's stance brings the plan up at the speed its flight needs as its bearing leg leaves: asked from where
+  // the body passes over the bearing sole, rising out of its crouch, until it takes off.
+  const leaving = flying && underway.phase === "swing" && !underway.flown && past >= 0;
+  const launch = flying && underway.phase === "swing" && !underway.flown ? swung.launch! : 0;
+  // Launched, the body rising as fast as asked, the plan at the ceiling takes off there: past it the leg would extend
+  // into its stop behind the body. And it takes off as the body passes what its bearing leg reaches (`WalkSwing.flies`),
+  // launched or not: further, the hip stops the thigh and the trunk pitches over the leg.
+  const reached = leaving && past >= swung.flies!;
+  // Or at the ceiling once its rise has stopped growing: the leg's push is spent, and the body would only come down the leg.
+  const vy = reading.velocity.y;
+  const peaked = vy > 0 && vy < plan.rose;
+  plan.rose = leaving ? vy : 0;
+  // A flying step's stance is a spring-mass runner's (`springOf`), and takes off as its spring unloads, or at the reach.
+  const sprungNow = flying && underway.phase === "swing" && !underway.flown && bearing !== null
+    ? springOf(r, u, bearing, plan, goal.height) : null;
+  const sprung = sprungNow && bearing ? { unloaded: sprungNow.unloaded, a: aimedAhead(sprungNow.a, r, u, bearing) } : null;
+  const launches = sprung ? sprung.unloaded && u.y > 0 : leaving && (r.y >= high && (vy >= launch || peaked) || reached);
+  if (underway.phase === "swing" && launches) underway.launched = true;
+  // A flying step's stance pushes on by the pitch momentum the body carries past a run's at its speed (`momentumOwed`): the
+  // ground's force at the sole below the centre turns the body back by its height times the force along the ground.
+  const back = sprung ? -momentumOwed(s, goal, underway) / (RUN_MOMENTUM.seconds * s.parts().mass * gravityOf(s) / pendulum) : 0;
+  const ax = sprung ? sprung.a[0] + back * sin(goal.heading) : walkX;
+  const ay = sprung ? sprung.a[1] - gravityOf(s) : gain.error * (high - r.y) - gain.rate * (u.y - launch);
+  const az = sprung ? sprung.a[2] + back * cos(goal.heading) : walkZ;
   const m = plan.missed;
   const over = 1 / s.parts().mass;
   u.addInPlaceFromFloats((ax - m.x * over) * dt, (ay - m.y * over) * dt, (az - m.z * over) * dt);
   r.addInPlace(u.scale(dt));
   reading.plan.copyFrom(r);
   reading.planVelocity.copyFrom(u);
+  // The force a flying stance asks of its sole, where it bears (`PlanState.push`).
+  plan.push.on = sprung !== null && bearing !== null;
+  if (plan.push.on) {
+    const mass = s.parts().mass;
+    plan.push.force.set(mass * ax, mass * (ay + gravityOf(s)), mass * az);
+    plan.push.at.copyFrom(bearing!.middle);
+  }
   return [ax, ay, az];
 }
 
@@ -606,7 +709,8 @@ function aimFreedom(
 /**
  * Whether `foot`'s leg is about to swing or swinging with its sole still on the ground: the step's
  * swing is its own, and it is in the walk's double support before the lift (`SwingGoal.transfer`)
- * with the foot rolled onto its toes, or lifted with the ground still pressing the sole.
+ * with the foot rolled onto its toes, or lifted with the ground still pressing the sole; or it is a
+ * flying step's (`flyingStep`) bearing leg, folding in the flight (`foldFoot`) from a sole still down.
  */
 function preswinging(s: CarryPiece, foot: FootState): boolean {
   const { reading, step } = s.state;
@@ -614,7 +718,9 @@ function preswinging(s: CarryPiece, foot: FootState): boolean {
   if (underway.phase === "shift") {
     return underway.swing.foot === foot.name && (underway.swing.transfer ?? 0) > 0 && foot.memory.rolled !== null;
   }
-  return underway.phase === "swing" && underway.swing.foot === foot.name && underway.lifted && reading.ends[foot.name]!.touching;
+  if (underway.phase !== "swing" || !underway.lifted || !reading.ends[foot.name]!.touching) return false;
+  const folding = underway.flown && fliesOn(underway.swing);
+  return underway.swing.foot === foot.name || folding;
 }
 
 /**

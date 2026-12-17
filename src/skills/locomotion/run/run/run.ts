@@ -163,7 +163,8 @@ const RUN_REST: Pose = Object.freeze({
  * It enters the run at a walking landing or at the first clear lift (`entry`, `handover`), the body
  * having faced the way asked `settled` s. With `holdsStop` it holds its stop (`Locomotion.holdsStop`),
  * and the arms at rest at its sides (`RUN_REST`) while its walk has the body in that stop. With `walks`
- * its walk carries the body the whole way, asked no faster than `run`, and the run never takes the legs.
+ * its walk carries the body the whole way, asked no faster than `run` unless its stride flies (`StepTuning.flies`), and the
+ * run never takes the legs.
  */
 export function runMotion(
   body: Body,
@@ -274,10 +275,11 @@ export function runMotion(
   };
   /**
    * The walk the balance is asked, where it runs: forward no faster than the run's pace, its way kept. Balance walk asked past
-   * what it holds sets its steps for a pace it does not make, and comes up to less than it would at its own.
+   * what it holds sets its steps for a pace it does not make, and comes up to less than it would at its own. A stride that
+   * flies the whole way (`walks`, `StepTuning.flies`) is asked the walk asked: it runs past its walk.
    */
   const walkable = (asked: readonly [number, number] | null): readonly [number, number] | null =>
-    may && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
+    may && !(walks && stride.flies) && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
 
   return {
     state,

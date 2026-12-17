@@ -18,7 +18,7 @@
 import type { SwingGoal } from "./balance/goal.ts";
 import type { Vector3 } from "../core/math/vector.ts";
 import { acos, asin, atan2, cos, cosh, exp, hypot, sin, sinh } from "../core/math/real.ts";
-import { swingPathToRef, SWING_PEAK, swingWayToRef, type SwingBow } from "./swing-path.ts";
+import { swingPathToRef, SWING_PEAK, swingWayToRef, sinceLifted, wholeSeconds, type SwingBow } from "./swing-path.ts";
 import type { ReadJoint } from "../core/bodies/read-body.ts";
 
 /** A leg as a pendulum about its hip: the segments from the hip joint to the ankle's child, on the straight leg. */
@@ -132,7 +132,7 @@ export function swingLegOf(chain: readonly ReadJoint[]): SwingLeg {
  * Scalars and a flag, no fields: it runs inside the pace's and the height's bisections every
  * control step (`stepsWithin`), where an object a call is allocation.
  */
-function reachAt(leg: SwingLeg, range: number, bends: boolean, hip: number, long: number): number {
+export function reachAt(leg: SwingLeg, range: number, bends: boolean, hip: number, long: number): number {
   if (hip >= long) return 0;
   if (acos(hip / long) <= range) return Math.sqrt(long * long - hip * hip);
   if (!bends) return long * sin(range);
@@ -334,8 +334,8 @@ export function swingShiftToRef(
   from: Vector3, time: number, place: Vector3, plan: Vector3, velocity: Vector3, w: number, weight: number,
   progress: Vector3, point: Vector3, rate: Vector3, accel: Vector3, work: SwingShiftWork, out: SwingShift,
 ): void {
-  const T = swing.seconds;
-  const left = Math.max(T - time, 0);
+  const T = wholeSeconds(swing);
+  const left = Math.max(swing.seconds - time, 0);
   const h = INTERVALS;
   const dt = left / h;
   const { pose, momentum: L } = work;
@@ -344,7 +344,7 @@ export function swingShiftToRef(
   const { thigh, shank, foot } = leg.links;
   // The leg's hip, knee and ankle s after now, into pose at o.
   const poseAt = (s: number, o: number): void => {
-    const tau = Math.min(1, (time + s) / T);
+    const tau = Math.min(1, sinceLifted(swing, time + s) / T);
     swingWayToRef(swing, time + s, progress);
     swingPathToRef(from, swing.to, swing.lift, bow, tau, T, progress.x, progress.y, progress.z, point, rate, accel, progress);
     const ch = cosh(w * s);

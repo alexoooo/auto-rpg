@@ -3,13 +3,16 @@ import { channelName, type MuscleReading } from "../../core/bodies/muscle/driver
 import type { AssistReading } from "../../core/bodies/assist.ts";
 import type { ReadBody } from "../../core/bodies/read-body.ts";
 import type { WholeBodyAsk } from "../solve.ts";
-import { landingHeading } from "../support.ts";
+import { DOWN, landingHeading, soleHeight, soleMiddleToRef } from "../support.ts";
+import { wholeSeconds } from "../swing-path.ts";
+import { Vector3 } from "../../core/math/vector.ts";
+import { hypot } from "../../core/math/real.ts";
 import { strideWithin, type BalanceTuning } from "./tuning.ts";
-import { makeBalance, ownOf, recovering, type Balance } from "./state.ts";
+import { makeBalance, ownOf, recovering, type Balance, type Swinging } from "./state.ts";
 import { sense, soleOnGround } from "./sense.ts";
-import { bearerOf, facingOf, landStep, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
-import { swingFoot } from "./swing.ts";
-import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf } from "./carry.ts";
+import { bearerOf, facingOf, fliesOn, landStep, named, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
+import { foldFoot, swingFoot } from "./swing.ts";
+import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf, RUN_MOMENTUM } from "./carry.ts";
 
 /**
  * **Standing: the body carried by the legs, the feet where they are.** The balance plans its
@@ -135,6 +138,7 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       state.plan.bearing = null;
       step.stride = null;
       step.striding = null;
+      step.running = false;
       state.pace[0] = 0;
       state.pace[1] = 0;
       step.underway = { phase: "stand", whose: null, swing: null };
@@ -154,6 +158,32 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const { stepTuning } = s.work;
       const share = recovering(s.state.step.underway) || stepTuning.push !== undefined ? stepTuning.recoveryLever ?? 1 : 1;
       s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share;
+      // A flying step's stance holds the trunk at its lean by its bearing hip (`WholeBodyAsk.turn`).
+      const under = s.state.step.underway;
+      const running = under.phase === "swing" && fliesOn(under.swing) && !under.flown;
+      s.ask.turn = running ? RUN_TURN : 0;
+      // And it asks the ground's moment that brings the body's pitch momentum to a run's at its speed (`RUN_PITCH`).
+      const { velocity: v, momentum: L, centre } = s.state.reading;
+      const speed = hypot(v.x, v.z);
+      const pitch = s.ask.pitch;
+      pitch.on = running && speed > 0.1;
+      // And it is told what its bearing limbs' strength cannot give (`WholeBodyAsk.within`).
+      s.ask.within = running;
+      if (pitch.on) {
+        pitch.axis.set(v.z / speed, 0, -v.x / speed);
+        pitch.centre.copyFrom(centre);
+        const { on, force: f, at } = s.state.plan.push;
+        if (on) {
+          // The moment the plan's force makes at the bearing sole's middle about the centre, along the pitch's axis.
+          const arm = s.scratch.v.copyFrom(at).subtractInPlace(centre);
+          pitch.moment = Vector3.Dot(Vector3.CrossToRef(arm, f, arm), pitch.axis);
+        } else {
+          const carries = L.x * pitch.axis.x + L.z * pitch.axis.z;
+          const wanted = Math.min(RUN_MOMENTUM.rate * (speed - RUN_MOMENTUM.from), RUN_MOMENTUM.most);
+          pitch.moment = (wanted - carries) / RUN_MOMENTUM.seconds;
+        }
+        pitch.weight = RUN_PITCH_WEIGHT;
+      }
       return s.ask;
     },
     read() {
@@ -164,6 +194,26 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       publish(s);
     },
   };
+}
+
+/** The weight a running stance holds the trunk's spin at (`WholeBodyAsk.turn`): a numeric setting. */
+const RUN_TURN = 10;
+
+/** The weight a running stance asks the ground's pitching moment at (`WholeBodyAsk.pitch`): a numeric setting. */
+const RUN_PITCH_WEIGHT = 10;
+
+/**
+ * A flying step's trailing foot's swing as it takes off (`StepState.aloft`): its stride the one under way's, from where it
+ * leaves the ground, and its time in the air the one under way's whole.
+ */
+function trailingSwing(s: Balance, under: Swinging): Swinging {
+  const foot = otherFoot(s.feet, under.swing.foot);
+  const sole = soleMiddleToRef(foot, s.scratch.sole);
+  const from = named(s.feet, under.swing.foot).memory.left;
+  const to: [number, number] = [sole.x + under.swing.to[0] - from.x, sole.z + under.swing.to[1] - from.z];
+  const swing = { ...under.swing, foot: foot.name, to, seconds: wholeSeconds(under.swing), aloft: undefined };
+  return { phase: "swing", whose: under.whose, swing, pivoted: false, lifted: false, time: 0, met: false, flown: true, bore: true,
+    launched: true };
 }
 
 /** One command of balance (`BalanceControl.command`), its step under way left to be published. */
@@ -181,9 +231,16 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
     return;
   }
   const underway = takeStep(s, goal, dt);
-  // A stride that pushes (`StepTuning.push`) flies once the foot swinging has lifted and the one behind has left the ground too.
+  // A stride that pushes (`StepTuning.push`) flies once the foot swinging has lifted and the one behind has left the ground
+  // too. A flying step's (`flyingStep`) behind has left it once it has borne and its sole is up off it (`DOWN`), not only
+  // pressing it for a step no more, as a sole landing flat does, or once its stance has launched it.
   if (underway.phase === "swing" && work.stepTuning.push !== undefined) {
-    underway.flown = underway.lifted && !soleOnGround(s, otherFoot(feet, underway.swing.foot));
+    const behind = otherFoot(feet, underway.swing.foot);
+    if (fliesOn(underway.swing)) {
+      const bearing = soleOnGround(s, behind) || soleHeight(behind) < DOWN;
+      if (bearing) underway.bore = true;
+      underway.flown = underway.lifted && underway.bore && (underway.launched || !bearing);
+    } else underway.flown = underway.lifted && !soleOnGround(s, behind);
   }
   const carried = carryPlan(s, goal, bearerOf(s, goal, underway), underway, dt);
   // In flight no sole bears and nothing carries the body: the pelvis is turned and the foot swung on to its landing.
@@ -197,7 +254,11 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   // (`landingHeading`): a turn past that is taken step by step.
   const swinging = s.state.step.underway;
   if (swinging.phase !== "swing") return;
-  if (swingFoot(s, swinging, s.state.step, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
+  if (flying && fliesOn(swinging.swing)) {
+    const aloft = s.state.step.aloft ??= trailingSwing(s, swinging);
+    foldFoot(s, aloft, work, dt);
+  }
+  if (swingFoot(s, s.state, swinging, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };
     landStep(s, swinging);
   }
