@@ -419,18 +419,20 @@ node research/minds-apart.mjs --entrants --threads 1,2 --fork 10   # minds on wo
 
 ## Allocation ceilings
 
-`CEILING` in `tests/core-step-cost.test.mjs`, KiB a body a step by fixture (`standing`, `down`,
+`CEILING` in `tests/core-step-cost.test.mjs`, KiB a body a step by fixture (`standing`,
 `fall`, `mind`; each test's comment says what its fixture plays), each reading in a process of its
-own. A ceiling is the highest of five readings plus a quarter, rounded up; one `mind` ceiling
-holds every game mind. A change that goes over a ceiling takes its allocation out of the step or,
-where the allocation is the feature's, raises the ceiling by this rule and says why in its commit;
+own. A ceiling is the highest of five readings plus a quarter, rounded up; the `mind` fixture
+uses the base Option Mind on two Warriors holding swords. The heap profiler samples every
+16 KiB in that bout and every 2 KiB in the smaller fixtures. A change that goes over a ceiling
+takes its allocation out of the step or, where the allocation is the feature's, raises the
+ceiling by this rule and says why in its commit;
 an allocation that falls well below its ceiling lowers it. A lower allocation alone does not
 establish faster execution: time is read apart from it.
 
 ```powershell
 node tests/harness/step-allocation.mjs standing
-node tests/harness/step-allocation.mjs down
+node tests/harness/step-allocation.mjs down                # diagnostic for the ground reader
 node tests/harness/step-allocation.mjs fall
-node tests/harness/step-allocation.mjs mind option man sword
+node tests/harness/step-allocation.mjs mind option-base man sword
 node --test tests/core-step-cost.test.mjs                  # every ceiling
 ```

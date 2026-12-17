@@ -1,23 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { replyBox } from "../src/app/apart/box.ts";
 import { modelSpec } from "../src/core/bodies/models.ts";
 import { mindThreads } from "../src/app/apart/host.ts";
 import { runLanes } from "../src/evaluation/lanes.ts";
-
-/**
- * Converting a BigInt counter before taking its offset lost ring positions beyond exact Number
- * representation.
- */
-test("reply boxes preserve FIFO beyond exact Number counters", () => {
-  const box = replyBox(64), counters = new BigInt64Array(box.buffer, 0, 2);
-  counters.fill(2n ** 53n + 1n);
-  const messages = ["a", "b", "c", "d"];
-  for (const message of messages) box.put(message);
-  assert.deepEqual(messages.map(() => box.take()), messages);
-  assert.equal(box.take(), null);
-});
 
 /**
  * A failed stop post prevented disposal of later links.

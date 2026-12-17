@@ -58,11 +58,11 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   await arena.setLevel("open");
-  const flashes = damageFlashes(scene);
-  context.own(flashes.dispose);
   const dress = await dresserFor("man", scene);
   const link = await opening;
   context.signal.throwIfAborted();
+  const flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, ARENA_SIDES[card.side].colour])));
+  context.own(flashes.dispose);
 
   const bodies = link.roster.map(({ id, card }, k) => {
     const puppet = puppetBody(teamSpec(recipe[card.side]), scene);

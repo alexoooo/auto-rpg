@@ -243,7 +243,7 @@ class ArenaPage {
     context.own(() => scene.dispose());
     this.routes = movementRoutes(scene);
     context.own(this.routes.dispose);
-    this.flashes = damageFlashes(scene);
+    this.flashes = damageFlashes(scene, new Map(SIDES.map(side => [side, ARENA_SIDES[side].colour])));
     context.own(this.flashes.dispose);
     context.signal.throwIfAborted();
 

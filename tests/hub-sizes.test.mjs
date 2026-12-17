@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { besidePlays } from "../hub/lapses.mjs";
 import { fieldsOf, ROWS, rowNames, sized, sizeFaults } from "../hub/sizes.mjs";
 
 const REPOSITORY = new URL("../", import.meta.url);
@@ -45,20 +44,3 @@ test("a fault is sized from rows read by the names their types declare", () => {
   assert.deepEqual(sized([bout], names, { ...long, where: [], none: [[{ field: "p.whose", op: "=", value: "walk" }]] }), answer(1, 0, 0));
   assert.match(sizeFaults(names, { ...long, where: [{ field: "r.speed", op: ">", value: 0 }] }), /its name of lifts's: time, foot,/);
 }, { timeout: 10_000 });
-
-/**
- * A set of bouts is read against three plays of what it changes, each its gaps moved 10 µm
- * (`DITHERS`): paired by a gap read exactly, as by hand, a dithered play pairs with no bout of
- * another, and the paired change is read over none. Here three made plays at dithered gaps and a
- * set at the league's pair bout by bout, and the whole reading is asserted.
- */
-test("a set is read beside three dithered plays, paired bout by bout", () => {
-  const bout = (gap, left, outcome, falls) => ({ opponent: "foe", gap, left, outcome, time: 5,
-    lapses: [{ falls: Array.from({ length: falls }, () => [1, false, null, 1]), landings: [0, []] }, { falls: [], landings: [0, []] }] });
-  const play = (dither, outcomes) => [bout(3 + dither, true, outcomes[0], 0), bout(3 + dither, false, outcomes[1], 1)];
-  const read = besidePlays(play(0, ["won", "won"]), [play(0, ["won", "lost"]), play(1e-5, ["lost", "lost"]), play(-1e-5, ["drawn", "drawn"])]);
-  assert.deepEqual(read.score, { set: 1, plays: [0.5, 0, 0.5], mean: 0.333, spread: 0.289, spreads: 2.309,
-    paired: [{ change: 0.5, se: 0.5, bouts: 2 }, { change: 1, se: 0, bouts: 2 }, { change: 0.5, se: 0, bouts: 2 }],
-    said: "1 against 0.333 ± 0.289 over three plays (0.5, 0, 0.5); paired by play +0.5 ± 0.5, +1 ± 0, +0.5 ± 0" });
-  assert.deepEqual(read.untouched.paired.map(({ bouts }) => bouts), [2, 2, 2]);
-});

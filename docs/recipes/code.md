@@ -134,8 +134,8 @@ of a test.
   (`node scripts/inventory.mjs`) lists them as a bout begins and plays no bout: each body in
   front of the empty-handed man, and him in front of each. Its rows that fail, each guess in the
   registry among them, are held to the list known today with the standings each fails for
-  (`scripts/inventory-known.json`, by `tests/minds/inventory.test.mjs`). A mended row leaves the
-  list, and a row joins it only with the change that says why. The price of an Option that is
+  (`scripts/inventory-known.json`, checked by the full `node scripts/inventory.mjs` run). A mended row
+  leaves the list, and a row joins it only with the change that says why. The price of an Option that is
   not on offer as a bout begins is not on the list: the bout trace counts its answers
   (`research/skills/strikes/strike-bouts.mjs`).
 - **A screen is an explicit argument**, never inferred from a state machine. Pause freezes the

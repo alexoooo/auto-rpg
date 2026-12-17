@@ -25,6 +25,13 @@ const MIN_DIAMETER_PIXELS = 20;
 
 /** A number lingers above the contact long enough to read, s. */
 const NUMBER_SECONDS = .7;
+/** On another wound, glide to the new contact and briefly enlarge the same total. */
+const GLIDE_SECONDS = .14;
+const PULSE_SECONDS = .2;
+const PULSE_GROWTH = .25;
+/** Keep the damage number legible at a distance. */
+const MIN_NUMBER_PIXELS = 40;
+const NUMBER_HEIGHT = .32;
 
 Effect.ShadersStore.contactMarkerVertexShader = `precision highp float;
 attribute vec3 position; attribute vec2 uv; uniform mat4 worldViewProjection; varying vec2 markerUv;
@@ -69,8 +76,10 @@ function markerMaterial(name: string, texture: DynamicTexture, scene: Scene): Sh
 /** One readable HP total for repeated wounds at a contact (`damageNumber`). */
 interface DamageNumber {
   readonly mesh: Mesh;
-  /** Writes `damage` on it. */
-  show(damage: number): void;
+  /** Horizontal offset in label heights, chosen on first display. */
+  offset: number | null;
+  show(damage: number, previous: number): void;
+  update(time: number, flash: Flash, scale: number): void;
   dispose(): void;
 }
 
@@ -82,34 +91,51 @@ interface Flash {
   time: number;
 }
 
-/** One readable HP total for repeated wounds at a contact. */
-function damageNumber(scene: Scene): DamageNumber {
+/** A segment's total rises once. Another wound refreshes its fade without restarting its rise. */
+function damageNumber(scene: Scene, colour: string, first: Flash): DamageNumber {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
-  canvas.height = 96;
+  canvas.height = 128;
   const context = canvas.getContext("2d")!;
   context.font = "bold 64px sans-serif";
+  context.lineWidth = 64 / 6;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.lineWidth = 8;
   context.lineJoin = "round";
-  context.strokeStyle = "#21100d";
-  context.fillStyle = "#fff2cb";
+  context.strokeStyle = "#100e16";
+  context.fillStyle = colour;
   const texture = new DynamicTexture("damage number", canvas, scene, false);
   texture.hasAlpha = true;
   const material = markerMaterial("damage number", texture, scene);
-  const mesh = CreatePlane("damage number", { width: .64, height: .24 }, scene);
+  const mesh = CreatePlane("damage number", { width: .64, height: NUMBER_HEIGHT }, scene);
   mesh.material = material;
   mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
   mesh.isPickable = false;
+  const born = first.time;
+  const anchor = first.mesh.position.clone();
+  const from = anchor.clone();
+  let total = false;
   return {
     mesh,
-    show(damage: number): void {
+    offset: null,
+    show(damage, previous) {
+      from.copyFrom(anchor);
+      total = previous > 0;
       const text = String(Number(damage.toFixed(1)));
       context.clearRect(0, 0, canvas.width, canvas.height);
-      context.strokeText(text, 128, 48, 240);
-      context.fillText(text, 128, 48, 240);
+      context.strokeText(text, 128, 64, 240);
+      context.fillText(text, 128, 64, 240);
       texture.update();
+    },
+    update(time, flash, scale) {
+      const elapsed = time - flash.time;
+      const glide = Math.min(1, elapsed / GLIDE_SECONDS);
+      Vector3.LerpToRef(from, flash.mesh.position, glide * (2 - glide), anchor);
+      const pulse = total ? Math.sin(Math.PI * Math.min(1, elapsed / PULSE_SECONDS)) : 0;
+      mesh.scaling.setAll(scale * (1 + PULSE_GROWTH * pulse));
+      mesh.position.copyFrom(anchor);
+      mesh.position.y += .18 * scale + .3 * Math.min(1, (time - born) / NUMBER_SECONDS);
+      mesh.visibility = Math.min(1, (1 - elapsed / NUMBER_SECONDS) / .35);
     },
     dispose(): void {
       mesh.dispose(false, false);
@@ -117,6 +143,26 @@ function damageNumber(scene: Scene): DamageNumber {
       texture.dispose();
     },
   };
+}
+
+/** A label's centre and height in screen pixels relative to the camera axis. */
+interface LabelSpace {
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
+}
+
+/** Try the contact first, then alternate right and left. Leave room for the total to pulse. */
+function freeOffset(at: LabelSpace, placed: readonly LabelSpace[]): number {
+  const stride = 1.5;
+  for (let slot = 0; ; slot++) {
+    const offset = (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * stride;
+    const x = at.x + offset * at.height;
+    if (placed.every(other => {
+      const gap = (at.height + other.height) / 2;
+      return Math.abs(at.y - other.y) >= gap || Math.abs(x - other.x) >= stride * gap;
+    })) return offset;
+  }
 }
 
 /** The flashes of blows (`damageFlashes`). */
@@ -131,7 +177,7 @@ export interface DamageFlashes {
 }
 
 /** Contact flashes shared by every body and weapon, animated only by the displayed frame clock. */
-export function damageFlashes(scene: Scene): DamageFlashes {
+export function damageFlashes(scene: Scene, colours: ReadonlyMap<string, string>): DamageFlashes {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const context = canvas.getContext("2d")!;
@@ -177,6 +223,8 @@ export function damageFlashes(scene: Scene): DamageFlashes {
   sparkTexture.update();
   const sparkMaterial = markerMaterial("damage spark", sparkTexture, scene);
   const cameraPoint = new Vector3();
+  const right = new Vector3();
+  const placed: LabelSpace[] = [];
   const state = { pending: [] as DamageCue[], flashes: new Map<string, Flash>() };
   const clear = () => {
     state.pending.length = 0;
@@ -202,24 +250,31 @@ export function damageFlashes(scene: Scene): DamageFlashes {
           flash = { mesh, number: null, damage: 0, time: cue.time };
           state.flashes.set(key, flash);
         }
-        if (cue.time - flash.time >= NUMBER_SECONDS) flash.damage = 0;
+        if (cue.time - flash.time >= NUMBER_SECONDS) {
+          flash.damage = 0;
+          flash.number?.dispose();
+          flash.number = null;
+        }
+        const previous = flash.damage;
+        flash.time = cue.time;
+        flash.mesh.position.set(cue.point[0], cue.point[1], cue.point[2]);
         flash.damage += cue.damage;
         const numbered = flash.damage >= NUMBER_MINIMUM;
         flash.mesh.material = numbered ? material : sparkMaterial;
         if (numbered) {
-          flash.number ??= damageNumber(scene);
-          flash.number.show(flash.damage);
+          flash.number ??= damageNumber(scene, colours.get(cue.fighter)!, flash);
+          flash.number.show(flash.damage, previous);
         }
-        flash.number?.mesh.setEnabled(numbered);
-        flash.time = cue.time;
-        flash.mesh.position.set(cue.point[0], cue.point[1], cue.point[2]);
         return false;
       });
       const camera = scene.activeCamera;
       const engine = scene.getEngine();
       const height = engine.getRenderingCanvas()?.clientHeight || engine.getRenderHeight();
       const pixelsAtUnitDepth = camera ? height * camera.viewport.height * camera.getProjectionMatrix().m[5]! / 2 : 0;
-      for (const [key, { mesh, number, damage, time: began }] of state.flashes) {
+      placed.length = 0;
+      camera?.getDirectionToRef(Vector3.RightReadOnly, right);
+      for (const [key, flash] of state.flashes) {
+        const { mesh, number, damage, time: began } = flash;
         const elapsed = time - began;
         const age = elapsed / NUMBER_SECONDS;
         if (age >= 1) {
@@ -235,12 +290,23 @@ export function damageFlashes(scene: Scene): DamageFlashes {
         mesh.visibility = Math.max(0, opacity);
         if (camera) Vector3.TransformCoordinatesToRef(mesh.position, camera.getViewMatrix(), cameraPoint);
         const depth = camera?.mode === Camera.PERSPECTIVE_CAMERA ? Math.abs(cameraPoint.z) : 1;
-        const minimum = pixelsAtUnitDepth > 0 ? MIN_DIAMETER_PIXELS * depth / (DIAMETER * pixelsAtUnitDepth) : 0;
+        const metresPerPixel = pixelsAtUnitDepth > 0 ? depth / pixelsAtUnitDepth : 0;
+        const minimum = MIN_DIAMETER_PIXELS * metresPerPixel / DIAMETER;
         mesh.scaling.setAll((light ? SPARK_SCALE : 1) * Math.max(minimum, .7 + .3 * Math.min(1, elapsed / seconds)));
-        if (number) {
-          number.mesh.position.copyFrom(mesh.position);
-          number.mesh.position.y += .18 + .3 * age;
-          number.mesh.visibility = Math.min(1, (1 - age) / .35);
+        if (!number) continue;
+        const scale = Math.max(1, MIN_NUMBER_PIXELS * metresPerPixel / NUMBER_HEIGHT);
+        number.update(time, flash, scale);
+        if (camera && metresPerPixel > 0) {
+          Vector3.TransformCoordinatesToRef(number.mesh.position, camera.getViewMatrix(), cameraPoint);
+          const label = {
+            x: cameraPoint.x / metresPerPixel,
+            y: cameraPoint.y / metresPerPixel,
+            height: NUMBER_HEIGHT * scale / metresPerPixel,
+          };
+          number.offset ??= freeOffset(label, placed);
+          label.x += number.offset * label.height;
+          placed.push(label);
+          right.scaleAndAddToRef(number.offset * NUMBER_HEIGHT * scale, number.mesh.position);
         }
       }
     },

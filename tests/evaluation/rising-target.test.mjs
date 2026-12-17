@@ -33,7 +33,7 @@ test("held Warrior club-and-buckler shove escalates to an actual fall", async ()
   const built = await buildFall({model:"man", loadout:{left:"buckler",right:"club"}, seed:1, start:"shoved", degrees:213.75, steadiness:0, grit:0, gusts:false, target:true, mind:MINDS["option-base"].config}, DEFAULT_ENGINE);
   assert.ok(!("refused" in built), "the observed missing-fall recipe must construct");
   try {
-    while (!built.ended) { built.world.step(); built.afterStep(); }
+    while (built.state.check.takeover === null && !built.ended) { built.world.step(); built.afterStep(); }
     assert.ok(built.state.shoves > 1, "the fixture must hold its first shove, or escalation is not exercised");
     assert.notEqual(built.reading().takeover, null, "the fixture must establish a fall before recovery can be judged");
   } finally { built.dispose(); }

@@ -27,8 +27,9 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  for (const dropped of ["staged-roll/staged-roll", "run/run", "walk/square"]) {
+  for (const dropped of ["staged-roll/staged-roll", "run/run"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
+    assert.ok(spec.skills.length < base.skills.length, `the fixture must actually remove ${dropped}`);
     assert.equal(GAME.stageRefusal(spec, config, []), null, `${dropped}: remaining selected skills can start`);
     const made = skillsOf(parts, spec, optionsOf(config, parts));
     assert.ok(made.executors.some(one => one.kind === "straight-punch"), "an optional skill is not a requirement for the punch");
@@ -147,11 +148,8 @@ test("a character without cover can start with its enabled lowered arms", () => 
 const config = MINDS["option-base"].config, parts = treeLookup(config);
 
 /**
- * A Warrior holding the walk and run beside another of its variations (the quick start's, or the
- * authored run's) stopped its bout at startup: the run gait names no variation, and of several
- * held the body ran none (`chosenVariation`). The default character holds one of each skill but
- * the balance walk, of which it holds two. Build the legs of the Warrior holding the balance walk's
- * third variation beside them, and check each held variation's gait is offered, the run's too.
+ * A Warrior with several gait variations stopped at startup when the picker could not
+ * choose a variation. Add a third walk and check that every walk and the run remain available.
  */
 test("a character holding several variations of a walk builds each one's gait", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });

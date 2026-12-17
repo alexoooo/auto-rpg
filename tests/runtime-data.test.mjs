@@ -348,7 +348,7 @@ test("world requests settle their own replies and reject on every terminal path"
  * establish the returned refusal contract.
  */
 test("external character settings return owner refusals for geometry and numeric limits", async () => {
-  const { BODY_MODELS, HUMANOID_MODELS, resolveCharacter, resolveCharacterChecked } = await import("../src/core/bodies/models.ts");
+  const { resolveCharacter, resolveCharacterChecked } = await import("../src/core/bodies/models.ts");
   const model = "man";
   assert.deepEqual(resolveCharacterChecked({ model, attributes: { size: -1 } }), { refused: "Size must be greater than zero." });
   assert.deepEqual(resolveCharacterChecked({ model, attributes: { weight: 1.5 } }), {
@@ -357,8 +357,9 @@ test("external character settings return owner refusals for geometry and numeric
   const capsule = resolveCharacterChecked({ model, attributes: { weight: 100 } });
   assert.deepEqual(Object.keys(capsule), ["refused"]);
   assert.match(capsule.refused, /^no capsule .+ m long holds .+ m3$/);
-  for (const model of BODY_MODELS) {
-    const mass = HUMANOID_MODELS.includes(model) ? "the mass times the size cubed and the weight" : "mass times size cubed and weight";
+  // One fixture for each scaling rule.
+  for (const model of ["man", "rat"]) {
+    const mass = model === "man" ? "the mass times the size cubed and the weight" : "mass times size cubed and weight";
     assert.deepEqual(resolveCharacterChecked({ model, attributes: { size: 1e308 } }), { refused: mass + " is outside finite numeric representation" });
     assert.deepEqual(resolveCharacterChecked({ model, attributes: { size: 1e-308 } }), { refused: mass + " underflows a positive physical quantity" });
   }

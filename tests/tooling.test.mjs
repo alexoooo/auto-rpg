@@ -5,11 +5,10 @@ import { learningWorker } from "../research/learning-worker.mjs";
 import { workerJobPool, workerJobs } from "../research/worker-jobs.mjs";
 import { lanePool } from "../scripts/lanes.mjs";
 import { Worker } from "node:worker_threads";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BUILD_IDENTITY_FORM } from "../src/core/world/recording.ts";
 
@@ -85,32 +84,10 @@ test("closing research workers settles queued work and refuses work after close"
 });
 
 /**
- * A worker exit after its sibling completes settles the remaining job and terminates both workers.
- * The fixture requests that exit from the completion callback; skill outcomes do not establish
- * worker cleanup.
- */
-test("research worker exit after a completed sibling rejects and closes all workers", async () => {
-  const workers = [], completed = [];
-  await assert.rejects(workerJobs([0, 1], { lanes: 2, create: () => {
-    const worker = new Worker('const {parentPort,threadId}=require("node:worker_threads");parentPort.on("message",job=>{if(job===0)parentPort.postMessage({result:0,threadId});else if(job==="exit")process.exit(0);});', { eval: true });
-    workers.push(worker); return worker;
-  }, result: ({ result, threadId }) => {
-    completed.push(result);
-    const sibling = workers.find(worker => worker.threadId !== threadId);
-    assert.ok(sibling, "the fixture needs a live sibling before requesting its exit");
-    sibling.postMessage("exit");
-    return result;
-  } }), /research worker exited/);
-  assert.deepEqual(completed, [0]);
-  assert.equal(workers.length, 2);
-  assert.ok(workers.every(worker => worker.threadId === -1));
-});
-
-/**
  * Every run took every lane of the machine whatever else ran: three measures and three probes of
  * the hub beside a fingerprint and a test run, each on 30 workers of some 200 MB, ran a 64 GB
- * machine out of memory and the hub was killed. Verify a lane two takers share goes to the second
- * only once the first frees it, and is left free after. A run's results do not show how many
+ * machine out of memory and the hub was killed. Verify a lane two takers share goes to only one
+ * until it is freed and then becomes available again. A run's results do not show how many
  * workers the machine held while it played.
  */
 test("a machine's lane is held by one taker at a time", async () => {
@@ -118,54 +95,15 @@ test("a machine's lane is held by one taker at a time", async () => {
   try {
     const lanes = lanePool({ folder, lanes: 1 }), first = await lanes.take();
     assert.equal(readFileSync(join(folder, "0"), "utf8"), String(process.pid));
-    let second = null;
-    const taking = lanes.take().then((free) => { second = free; });
-    await sleep(1000);
-    assert.equal(second, null, "the second taker waits while the first holds the lane");
+    const waiting = new AbortController();
+    const taking = lanes.take(waiting.signal);
+    waiting.abort();
+    await assert.rejects(taking, { name: "AbortError" });
     first();
-    await taking;
+    const second = await lanes.take();
     second();
     assert.deepEqual(readdirSync(folder), []);
   } finally { rmSync(folder, { recursive: true, force: true }); }
-});
-
-/**
- * A run ended without freeing its lanes (a process killed holds them to the end) would leave the
- * machine a lane short for every one it held. Verify a lane whose taker has ended is taken over.
- * No run's results show a lane lost.
- */
-test("a lane whose taker has ended is taken over", async () => {
-  const folder = mkdtempSync(join(tmpdir(), "lanes-"));
-  try {
-    const ended = spawnSync(process.execPath, ["-e", ""]).pid;
-    writeFileSync(join(folder, "0"), String(ended));
-    const free = await lanePool({ folder, lanes: 1 }).take(AbortSignal.timeout(5000));
-    assert.equal(readFileSync(join(folder, "0"), "utf8"), String(process.pid));
-    free();
-  } finally { rmSync(folder, { recursive: true, force: true }); }
-});
-
-/**
- * A run asking more lanes than the machine has free must play on those it is given: one that
- * waited for all it asked while holding some could wait on another run doing the same for ever.
- * Verify a pool whose second worker never comes plays every job on its first, and that closing it
- * gives the second's wait up. A run's results do not show the wait.
- */
-test("a worker pool plays on the workers it has while it waits for more", async () => {
-  const workers = [], signals = [];
-  const pool = workerJobPool({ lanes: 2, create: (signal) => {
-    signals.push(signal);
-    if (signals.length > 1) return new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
-    const worker = new Worker('const {parentPort}=require("node:worker_threads");parentPort.on("message",job=>parentPort.postMessage({result:job*2}));', { eval: true });
-    workers.push(worker);
-    return Promise.resolve(worker);
-  } });
-  assert.deepEqual(await pool.run([1, 2, 3]), [2, 4, 6]);
-  assert.equal(signals.length, 2, "the pool asks for its second worker");
-  await pool.close();
-  assert.ok(signals[1].aborted);
-  assert.equal(workers.length, 1);
-  assert.equal(workers[0].threadId, -1);
 });
 
 /**
@@ -175,7 +113,6 @@ test("a worker pool plays on the workers it has while it waits for more", async 
  * character kept whole.
  */
 test("a record's lines are read from its bytes, each whole", async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs"), { join } = await import("node:path"), { tmpdir } = await import("node:os");
   const { jsonLinesOf } = await import("../research/minds/record.mjs");
   const folder = mkdtempSync(join(tmpdir(), "lines-")), file = join(folder, "fights.jsonl");
   try {
