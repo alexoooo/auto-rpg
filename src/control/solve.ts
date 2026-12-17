@@ -80,6 +80,12 @@ export interface WholeBodyAsk {
    * strength is given at its strength and its patch's force counted given.
    */
   within: boolean;
+  /**
+   * How much more a miss of the ground's moment about the vertical weighs in its share than one about the level (a flying
+   * stride's step, `prepareGroundWrench`): there a bearing foot's level force, to the side of the centre, turns the body, and
+   * the sole twists back against it only as far as its friction lets. 1, alike.
+   */
+  yaw: number;
   readonly root: Float64Array;
   readonly helped: { readonly force: Vector3; readonly moment: Vector3 };
   readonly shortfall: { readonly force: Vector3; readonly moment: Vector3 };
@@ -304,7 +310,7 @@ export function solveBody(
   for (let i = 0; i < n; i++) known[6 + i] = inLimb[i] || work.fixed[i] ? NaN : work.accel[i]!;
   const base = baseRows(b, muscles, work, ask);
   const bearing = bearingLimbs(b, ask.limbs);
-  const share = bearing.length ? prepareShares(b, bearing, R, ask.lever) : null;
+  const share = bearing.length ? prepareShares(b, bearing, R, ask.lever, ask.yaw) : null;
   // Nothing bearing, the ground gives no wrench and the root goes as gravity
   // and the limbs have it: its rows are held to none from the first pass.
   let rootToWrench = bearing.length === 0;
@@ -761,7 +767,9 @@ function groundWrenchTo(b: WholeBodyWork, R: MuscleReading["dynamics"]["root"]):
 }
 
 /** Prepare the bearing contacts shared by every pass of this motor update. */
-function prepareShares(b: WholeBodyWork, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number): GroundWrenchShare {
+function prepareShares(
+  b: WholeBodyWork, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number, yaw: number,
+): GroundWrenchShare {
   const { wrench, patches, parts, shares, missed, at } = b;
   for (let k = 0; k < bearing.length; k++) {
     patches[k] = bearing[k]!.work.patch!;
@@ -770,7 +778,7 @@ function prepareShares(b: WholeBodyWork, bearing: readonly Limb[], R: MuscleRead
   patches.length = bearing.length;
   parts.length = bearing.length;
   at.set(R.centre[0], R.centre[1], R.centre[2]);
-  return prepareGroundWrench(wrench, patches, at, GROUND_FRICTION, lever, shares, missed, parts);
+  return prepareGroundWrench(wrench, patches, at, GROUND_FRICTION, lever, shares, missed, parts, undefined, yaw);
 }
 
 /**

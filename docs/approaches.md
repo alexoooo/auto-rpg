@@ -115,6 +115,16 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   step, the trunk pitching over in about a second. On the dash its top 3.29 m/s where 2.36, its stop
   1.79 s where 3.67, value 11.141 where 11.554, 12 of 32 down where 9, its feet crossing 14 times a
   trial where 8 (its landing commit). *Shown.*
+- **The flying run's steps holding its heading in the ground's share fall less.** Its pelvis turned
+  36 degrees either way of its way each step and the chest with it, past the spine's range (the
+  lumbar's 4.5 degrees of rotation at its stop in two thirds of its stances): early in a stance the
+  solve asked the ground for 50 to 95 N m about the vertical to turn it back and was given the
+  other way, the landing foot's braking 0.15 m to the side of the centre turning the body, the sole's
+  twist bounded by its friction. Weighing a miss of that moment 3 times one about the level in a
+  flying stride's steps (`WholeBodyAsk.yaw`): on the dash 6 of 32 down where 12, value 11.033 where
+  11.141, its feet crossing 11 times a trial where 14, its stop 0.79 s, the pelvis 30 degrees either
+  way (its landing commit). Asked in the running stance alone it kept 11 down; in the stand too, the
+  stop never came still. The arms swung as the walk's did not move the pelvis's turn. *Shown.*
 
 **Does not work, and why**
 
