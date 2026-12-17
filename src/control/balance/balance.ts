@@ -256,7 +256,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   if (swinging.phase !== "swing") return;
   if (flying && fliesOn(swinging.swing)) {
     const aloft = s.state.step.aloft ??= trailingSwing(s, swinging);
-    foldFoot(s, aloft, work, dt);
+    foldFoot(s, s.state, aloft, work, dt);
   }
   if (swingFoot(s, s.state, swinging, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };

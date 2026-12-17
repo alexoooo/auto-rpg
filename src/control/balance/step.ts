@@ -978,7 +978,7 @@ function transferStep(
 export const fliesOn = (swing: SwingGoal): swing is WalkSwing & { readonly flies: number } => "flies" in swing && swing.flies !== undefined;
 
 /** A flying step's (`flyingStep`) time in the air, s: about a runner's at 3 to 4 m/s. A numeric setting. */
-const FLIGHT_SECONDS = 0.1;
+export const FLIGHT_SECONDS = 0.1;
 
 /** A spring-mass stance's time, s, and how far short of its neutral point it lands a m/s it should gain, s. */
 const RAIBERT = { stance: 0.25, gain: 0.05 };
