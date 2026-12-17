@@ -152,6 +152,17 @@ interface Walked {
  */
 export interface WalkSwing extends SwingOf, Walked {
   readonly shift: boolean;
+  /**
+   * A stride's flying step (`flyingStep`): how far its bearing leg reaches behind its hip, m, along the
+   * way it goes; it leaves the ground once the body has passed its sole by that (`Swinging.flown`).
+   */
+  readonly flies?: number;
+  /** A flying step's foot's time in the air before its step began, s: its swing began as it took off (`StepState.aloft`). */
+  readonly aloft?: number;
+  /** A flying step's (`flies`) speed up as its bearing leg leaves the ground, m/s: half its flight's time of gravity. */
+  readonly launch?: number;
+  /** A flying step's (`flies`) time in the air before it lands, s: its bearing leg leaves this long before the step's time ends. */
+  readonly flight?: number;
   readonly handover?: readonly [number, number];
   readonly transfer?: undefined;
 }
@@ -234,6 +245,12 @@ export interface FootReading extends SoleState {
    * moment about it, world, m, N and N m; zero where the foot does not bear.
    */
   readonly asked: { readonly at: Vector3; readonly force: Vector3; readonly moment: Vector3 };
+  /**
+   * The ground's impulse up on the sole over the last physics step, N s: its contacts' along up, the force it bore times the
+   * step's time. Where `touching` says whether the ground pushed at all, this says by how much: a sole rolling on an edge is
+   * pushed in one step and not the next, a millimetre's motion, and bears nothing to speak of in either.
+   */
+  readonly load: number;
 }
 
 /**

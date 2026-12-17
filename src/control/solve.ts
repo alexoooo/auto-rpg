@@ -62,6 +62,24 @@ export interface WholeBodyAsk {
   readonly aim: { readonly spin: Vector3; readonly centre: Vector3 };
   readonly limbs: readonly Limb[];
   lever: number;
+  /**
+   * The weight the root's spin first asked keeps once the root is held to the wrench the ground gives: a running stance's
+   * trunk held at its lean by its bearing hip, as a runner's is (Raibert 1986). None, it is aimed at the turn that wrench
+   * gives the body moving rigidly, beneath every task (`WEIGHT.spin`).
+   */
+  turn: number;
+  /**
+   * A moment about the whole body's centre, N m, along a horizontal `axis`, the first pass asks the ground for at `weight`,
+   * so that the body's angular momentum comes where its asker wants it; the root's spin found for it is then held at
+   * `turn`'s weight. Off, none.
+   */
+  readonly pitch: { on: boolean; readonly axis: Vector3; readonly centre: Vector3; moment: number; weight: number };
+  /**
+   * Whether what a bearing limb's freedoms past their strength cannot hold of its patch's force is reported short (a flying
+   * step's stance, `shortfall`): its asker then plans from the force the legs give. Off, a bearing limb's torque past its
+   * strength is given at its strength and its patch's force counted given.
+   */
+  within: boolean;
   readonly root: Float64Array;
   readonly helped: { readonly force: Vector3; readonly moment: Vector3 };
   readonly shortfall: { readonly force: Vector3; readonly moment: Vector3 };
@@ -298,8 +316,9 @@ export function solveBody(
     // The root held to a wrench: its rows stand in for the aims' (the first six), its spin's
     // aimed at the turn the wrench given makes (`rigidTurn`) beneath every task (`WEIGHT.spin`),
     // and with nothing bearing, nothing.
-    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 && bearing.length ? WEIGHT.spin : 0) : WEIGHT.aim;
+    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 && bearing.length ? ask.turn || WEIGHT.spin : 0) : WEIGHT.aim;
     if (rootToWrench) rows = rootRows(b, rows, R, ask.lever);
+    else if (ask.pitch.on) rows = pitchRow(b, rows, R, ask);
     for (let i = 0; i < n; i++) if (!Number.isNaN(pinned[i]!)) {
       known[6 + i] = NaN;
       rows = torqueRow(b, rows, muscles, i, pinned[i]!, b.contact[i]!);
@@ -324,7 +343,7 @@ export function solveBody(
         given[3] = W[3]! + force.x;
         given[4] = W[4]! + force.y;
         given[5] = W[5]! + force.z;
-        rigidTurn(b, R, x);
+        if (!ask.turn || ask.pitch.on) rigidTurn(b, R, x);
         continue;
       }
       asked = true;
@@ -351,6 +370,35 @@ export function solveBody(
       }
     }
     if (!clipped || last) break;
+  }
+  // Asked so (a flying step's stance), what a bearing limb's freedoms past their strength cannot hold of its patch's force is
+  // reported short: the least change of the force whose torque at each such freedom is its excess (Kaczmarz, one sweep).
+  if (ask.within) for (const limb of bearing) {
+    const at = patchPlace(limb.work.patch!);
+    let fx = 0;
+    let fy = 0;
+    let fz = 0;
+    for (const i of limb.memory.channels) {
+      const t = b.torque[i]!;
+      const strength = muscles.strength(i, t >= 0 ? 1 : -1);
+      if (Math.abs(t) <= strength) continue;
+      // The freedom's torque a force at the patch makes is (axis x (patch - pivot)) . force.
+      const m = muscles.dynamics.axis(i);
+      const p = muscles.dynamics.pivot(i);
+      const d0 = at.x - p[0];
+      const d1 = at.y - p[1];
+      const d2 = at.z - p[2];
+      const s0 = m[1] * d2 - m[2] * d1;
+      const s1 = m[2] * d0 - m[0] * d2;
+      const s2 = m[0] * d1 - m[1] * d0;
+      const ss = s0 * s0 + s1 * s1 + s2 * s2;
+      if (ss < 1e-9) continue;
+      const r = (t - Math.sign(t) * strength - (s0 * fx + s1 * fy + s2 * fz)) / ss;
+      fx += r * s0;
+      fy += r * s1;
+      fz += r * s2;
+    }
+    ask.shortfall.force.addInPlaceFromFloats(-fx, -fy, -fz);
   }
   // The commands: every freedom but a pushed one.
   for (let i = 0; i < n; i++) if (!(work.fixed[i] && !inLimb[i])) give(muscles, control.muscles, i, b.torque[i]!);
@@ -592,6 +640,32 @@ function rootRows(b: WholeBodyWork, rows: number, R: MuscleReading["dynamics"]["
     for (let c = 0; c < 6; c++) A[at + c] = R.mass[r]![c]! * scale;
     const coupling = R.coupling[r]!;
     for (let i = 0; i < n; i++) A[at + 6 + i] = coupling[i]! * scale;
+  }
+  return rows;
+}
+
+/**
+ * The row asking the ground's moment about the body's centre along the pitch's axis (`WholeBodyAsk.pitch`): the root's rows'
+ * wrench about its own centre, d from it to the body's, moved to the body's, M - d x F, in the body's weight at the lever.
+ */
+function pitchRow(b: WholeBodyWork, rows: number, R: MuscleReading["dynamics"]["root"], ask: WholeBodyAsk): number {
+  const n = b.count;
+  const { A } = b;
+  const { axis: e, centre } = ask.pitch;
+  const d0 = centre.x - R.centre[0];
+  const d1 = centre.y - R.centre[1];
+  const d2 = centre.z - R.centre[2];
+  const along = [e.x, e.y, e.z, -(e.y * d2 - e.z * d1), -(e.z * d0 - e.x * d2), -(e.x * d1 - e.y * d0)];
+  const g = R.gravity;
+  const scale = 1 / (Math.sqrt(g[3]! * g[3]! + g[4]! * g[4]! + g[5]! * g[5]!) * ask.lever);
+  let free = 0;
+  for (let r = 0; r < 6; r++) free += along[r]! * (R.bias[r]! - g[r]!);
+  const at = openRow(b, rows++, (ask.pitch.moment - free) * scale, ask.pitch.weight);
+  for (let r = 0; r < 6; r++) {
+    const k = along[r]! * scale;
+    for (let c = 0; c < 6; c++) A[at + c] += k * R.mass[r]![c]!;
+    const coupling = R.coupling[r]!;
+    for (let i = 0; i < n; i++) A[at + 6 + i] += k * coupling[i]!;
   }
   return rows;
 }

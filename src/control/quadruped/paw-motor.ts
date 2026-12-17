@@ -59,7 +59,7 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
   const ends: Record<string, FootReading> = Object.fromEntries(endpoints.map((end, i) => {
     const paw = reader.state.endpoints[i]!;
     const asked = zero();
-    return [end.segment, { middle: paw.at, get touching() { return paw.contact; }, asked }];
+    return [end.segment, { middle: paw.at, get touching() { return paw.contact; }, asked, load: 0 }];
   }));
   const reading = {
     centre: reader.state.centre,

@@ -46,9 +46,17 @@ export function launchedProgressToRef(tau: number, peak: number, out: Vector3): 
 /** A swing as its progress reads it: its time, s, and the double support before its lift and its peak, where launched. */
 export interface Timed {
   readonly seconds: number;
+  /** How long the foot had been in the air as its step began, s (`WalkSwing.aloft`): its path began then. */
+  readonly aloft?: number;
   readonly transfer?: number;
   readonly peak?: number;
 }
+
+/** A swing's whole time, s: its own and, begun in the air (`Timed.aloft`), what it had flown before it. */
+export const wholeSeconds = (swing: Timed): number => (swing.aloft ?? 0) + swing.seconds;
+
+/** A swing's time since its foot lifted, s, `time` s into its step. */
+export const sinceLifted = (swing: Timed, time: number): number => (swing.aloft ?? 0) + time;
 
 /**
  * **A swing's way along its path** at `time` s after its lift, into `out`: x its share of the way
@@ -58,10 +66,10 @@ export interface Timed {
  * of that progress, as a share of what was left. Any other's is minimum jerk over its time.
  */
 export function swingWayToRef(swing: Timed, time: number, out: Vector3): Vector3 {
-  const T = swing.seconds;
+  const T = wholeSeconds(swing);
   const launch = swing.peak === undefined ? 0 : swing.transfer ?? 0;
   if (launch <= 0) {
-    swingProgressToRef(Math.min(1, time / T), out);
+    swingProgressToRef(Math.min(1, sinceLifted(swing, time) / T), out);
     return out.set(out.x, out.y / T, out.z / (T * T));
   }
   const total = launch + T;

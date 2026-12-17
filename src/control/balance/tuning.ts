@@ -202,6 +202,12 @@ export interface StepTuning {
    * a quicker, longer swing clears the ground by more. None, every step lifts the step tuning's `lift`.
    */
   readonly rise?: number;
+  /**
+   * Where set, with `push`, a stride runs once the body and the walk asked go past its walk's fastest steady pace
+   * (`StepState.running`): each step a flying one (`flyingStep`), its stance a spring-mass runner's (`springOf`) and its
+   * feet never down together. None, a stride pushing steps the whole way.
+   */
+  readonly flies?: true;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -231,6 +237,14 @@ export interface RecoveryTuning {
  * Jacobian shortens the leg by extending the knee further, into its stop.
  */
 export const BALANCE_KNEE_BEND = 0.2;
+
+/**
+ * A flying stance's spring (`springOf`): the half period it bounces in, s, which its landing is also placed for
+ * (`swingFoot`); its rest length over the goal's height; its damping ratio; how much longer its rest is as it lengthens,
+ * the work it adds to the bounce; and how far ahead, s, of the centre it aims its push. Numeric settings: the bounce probed
+ * on the dash from 0.12 to 0.22 s, 0.14 fewest down (11 of 32 where 0.19 had 26).
+ */
+export const RUN_SPRING = { seconds: 0.14, length: 1.08, damping: 0.1, thrust: 0.04, ahead: 0.1 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
@@ -284,7 +298,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise"] as const;
+  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise", "flies"] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -301,7 +315,8 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
     && (step.catch === undefined || validCatch(step.catch))
     && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)
-    && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0);
+    && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0)
+    && (step.flies === undefined || step.flies === true);
 }
 
 /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */

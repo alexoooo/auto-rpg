@@ -73,6 +73,16 @@ export interface Swinging {
    * foot swinging on to its landing, so no sole bears (`bearerOf`, `flightAims`).
    */
   flown: boolean;
+  /**
+   * Whether its bearer's sole has borne since it began: it flies only once it has. A landing sole that
+   * rebounds off the ground as the step begins has not taken off, and is not folded as one that has.
+   */
+  bore: boolean;
+  /**
+   * Whether its launch (`WalkSwing.launch`) has taken off: the plan rising reached the ceiling its
+   * bearing leg reaches (`advancePlan`), the leg as long as it lifts the body, and the body flies on.
+   */
+  launched: boolean;
 }
 
 /** **A step to take**, and whose it is. */
@@ -105,18 +115,22 @@ export interface StepState {
    */
   striding: readonly [number, number] | null;
   /**
+   * Whether a stride that pushes (`StepTuning.push`) runs: entered from its walk once the body goes past
+   * the walk's fastest steady steps (`fastestPace`) and the walk asked does too; each step a flying one
+   * (`flyingStep`) until the body has come back under them.
+   */
+  running: boolean;
+  /**
    * The way the pelvis faced as the recovery under way began (`recovering`), rad, as a heading is
    * counted; null with none. The pelvis holds it, and the recovery's steps land facing it.
    */
   facing: number | null;
-  /** Where the sole's middle was as the foot under way, or last, left the ground; its turn then. */
-  readonly from: Vector3;
-  readonly lift: Quaternion;
   /**
-   * How far the sole's lowest corner lay below its middle under the turn asked at the last
-   * command, m (`soleDrop`), for the path's rate (`swingFoot`).
+   * A flying step's (`WalkSwing.flies`) trailing foot's swing in flight, begun as it took off, before its own step is planned
+   * at the other foot's landing: its stride and its time in the air the step under way's. Its step goes on from it
+   * (`WalkSwing.aloft`). Null with none.
    */
-  drop: number;
+  aloft: Swinging | null;
   /** The swing leg's reaction on the plan, as the last command of a swing found it (`swingShiftToRef`). */
   readonly shift: SwingShift;
   /**
@@ -141,6 +155,17 @@ export interface PlanState {
   readonly at: Vector3;
   readonly velocity: Vector3;
   readonly missed: Vector3;
+  /** The body's rise, m/s, as a flying step's stance last read it leaving its sole (`carryPlan`): its take-off as the rise peaks. */
+  rose: number;
+  /**
+   * A flying stance's spring's rest length, m (`springOf`): the line's from the bearing sole to the plan as its first stance
+   * bore, no longer than `RUN_SPRING.length` of the goal's height; null from the plan's start until then.
+   */
+  rest: number | null;
+  /** How far from the centre a flying swing holds its sole to land (`swingFoot`), m: `RUN_SPRING.length` of the goal's height. */
+  reach: number;
+  /** The force a flying stance's spring asks of its bearing sole (`springOf`), N, world, and that sole's middle; off for any other. */
+  readonly push: { on: boolean; readonly force: Vector3; readonly at: Vector3 };
   /**
    * How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing.
    */
@@ -316,16 +341,18 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       underway: { phase: "stand", whose: null, swing: null },
       stride: null,
       striding: null,
+      running: false,
       facing: null,
-      from: new Vector3(),
-      lift: new Quaternion(),
-      drop: 0,
+      aloft: null,
       shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] },
       landed: { quick: 0, beat: 0 },
       quick: false,
     },
     pace,
-    plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null },
+    plan: {
+      on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null, rose: 0, rest: null,
+      reach: 0, push: { on: false, force: new Vector3(), at: new Vector3() },
+    },
     reading: {
       centre: new Vector3(),
       velocity: new Vector3(),
@@ -348,7 +375,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       swingAsk: new Vector3(),
       ends: Object.fromEntries(feet.map((foot) => {
         const asked = { at: new Vector3(), force: new Vector3(), moment: new Vector3() };
-        return [foot.name, { middle: foot.middle, touching: false, asked }];
+        return [foot.name, { middle: foot.middle, touching: false, asked, load: 0 }];
       })),
     },
     helped: { force: new Vector3(), moment: new Vector3() },
@@ -361,7 +388,8 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
   return {
     built, assist, tuning: resolved, pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
     feet, names: Object.freeze(feet.map((foot) => foot.name)), rest: restWidth(feet), rise, limbs,
-    ask: { aim: work.aim, limbs, lever: 0, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,
+    ask: { aim: work.aim, limbs, lever: 0, turn: 0, pitch: { on: false, axis: new Vector3(), centre: new Vector3(), moment: 0, weight: 0 },
+      within: false, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,
       asked: feet.map((foot) => state.reading.ends[foot.name]!.asked) },
     state,
     work,

@@ -207,6 +207,14 @@ const onBalance = (config: RunConfig, stride: Partial<StepTuning> = {}): RunConf
 const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
 
 /**
+ * The flying run's own (`StepTuning.flies`): the stride run, which past its walk's fastest steady pace runs in flying steps
+ * (`flyingStep`), its stance a spring-mass runner's (`springOf`). Authored, and not yet what it is for: probed on the dash it
+ * flies at about 2 m/s where 4 is asked, 6 of 32 down, its stop slow (settled short in 27 of 32) and its feet crossing,
+ * landing 13 times a trial outside the line its run goes along.
+ */
+const FLYING = { ...STRIDE_PUSH, flies: true } as const;
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
  * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
@@ -232,12 +240,13 @@ const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
  * faced the way asked `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`). And the
  * stride run, balance's run whose walk carries it the whole way and never hands it to the run's
- * cycle, its stance pushing (`STRIDE_PUSH`).
+ * cycle, its stance pushing (`STRIDE_PUSH`); and the flying run, the stride run that flies past its walk (`FLYING`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, onBalance(config), BALANCE_SETTLED, true),
   "stride": (body: Body, config: RunConfig) => made(body, onBalance(config, STRIDE_PUSH), BALANCE_SETTLED, true, true),
+  "flying": (body: Body, config: RunConfig) => made(body, onBalance(config, FLYING), BALANCE_SETTLED, true, true),
 };
 
 /**

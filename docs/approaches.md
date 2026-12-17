@@ -80,6 +80,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   lifted with the pace (`StepTuning.rise`): 0.10 m more than balance's run by 1 s and 0.23 m more
   than balance's walk, holding 1.75 to 2.07 m/s where the walk holds 1.58, but 4 of 32 down and far
   behind the run past the first second; it has not flown (`2fadc8dd64b0`). *Shown.*
+- **Balance's flying run flies from a stand with no recording under it (the `flying` variation,
+  `StepTuning.flies`).** Past its walk's fastest pace each step is a flying one (`flyingStep`): a
+  spring-mass stance (Blickhan 1989) pushing along the line from the sole to where the centre will
+  be 0.1 s on, then a flight, the swing held late at the spring's neutral point, half its bounce of
+  the body's velocity ahead and across (Raibert 1986). On the dash, 31 flying steps and 11.7 s run a
+  trial, its top 2.06 m/s, 6 of 32 down (its landing commit). The spring's bounce decided the falls:
+  0.19 s put 26 down, 0.16 16, 0.14 11, 0.12 15; the neutral point across took 11 to 7. *Shown.*
+- **A flying stance told what its legs cannot give falls less.** The solve gives a bearing limb's
+  torque past its strength at its strength and counted the patch's force given; reported short
+  (`WholeBodyAsk.within`), the plan goes on from what the legs give: 24 of 32 down where 31 were,
+  3.2 +- 1.1 s more run, paired (its landing commit). *Shown.*
 
 **Does not work, and why**
 
@@ -106,6 +117,15 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **A run looked at alone loses what its learned settings chose for it.** A look drops the actor
   and its-way's `entry` and `trim`; its own `trim` (`after-pace`) gives 6 of 32, none down
   (`891e59869d13`), and its `first-lift` entry falls without the actor (`968fdd2b4448`). *Shown.*
+- **The flying run's stance gets half the ground's force its solve chooses, and tops out near
+  2.1 m/s.** At mid-stance the solve chooses about 3180 N up for the sole and the body gets about
+  1650; on walking stances the two match within 2 %. Not a step's lag (the body's force read one to
+  three steps on is no higher), nor its pitch or turn asks (each off, the same gap); the bearing
+  torques are pulled as commanded. Every freedom's acceleration misses the solve's by about ten times
+  walking's, and the spine stands at its strength and its stops through the stance (thoracic lateral
+  bend at strength in 56 to 79 % of steps, its rotation at a stop in 62 to 96 %, walking's about 2 %).
+  Raibert's speed term in its landing (k 0.05 to 0.1 s) bought 0.15 m/s with 12 and 13 down where 7
+  were; its feet cross, landing outside its line 13 times a trial. *Suspected.*
 - **its-way's stop falls on the stance after its braking one.** That stance takes 0.9 to 1.3 m/s
   off, but its sole leaves only 0.03 to 0.31 m behind the centre (a run's 0.55) and the next lands
   behind; ten braking, lean and phase rules each went 6 to 14 down (`16c238a67a27`,
@@ -113,10 +133,11 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Not yet tried**
 
-- **The stride run's flight**: past the speed its steps reach, the step as stance and flight, its
-  landing placed through the flight (`Swinging.flown`, set for a stride that pushes, is exercised
-  0.03 to 0.2 s a trial). Then a learned actor over it on starts from rest with the swing foot's
-  landing in its action (`840a8ac0`).
+- **The flying run's spine solved with its stance**: the spine's freedoms among the solve's
+  unknowns under a flying stance, so that its torques are found within their strength with the
+  stance's rather than taken from the posture's servo; and the arms swung against the legs' turn.
+  Then a learned actor over it on starts from rest with the swing foot's landing in its action
+  (`840a8ac0`).
 
 ### The walk
 

@@ -37,8 +37,21 @@ export function sense(body: BalanceBody, bearing: readonly BearingEnd[] | null, 
   for (const foot of feet) {
     const end = reading.ends[foot.name]!;
     end.touching = soleOnGround(body, foot);
+    end.load = soleLoad(body, foot);
     if (end.touching && standingOn(foot) === null) foot.memory.ground = soleGroundHeight(body, foot);
   }
+}
+
+/** The ground's impulse up on `foot` over the last physics step, N s (`FootReading.load`). */
+function soleLoad(body: BalanceBody, foot: FootState): number {
+  let impulse = 0;
+  for (const part of foot.contactParts) {
+    if (!part.chain.every(joint => joint.attached())) continue;
+    for (const c of body.built.physics.contactsOf(part.segment.body, groundOnly)) {
+      if (groundContact(c, LANDED_NORMAL)) impulse -= c.impulse * c.normal[1];
+    }
+  }
+  return impulse;
 }
 
 /** Whether the ground pushed on `foot` in the last step, from below (`LANDED_NORMAL`). */

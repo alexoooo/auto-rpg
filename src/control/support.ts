@@ -84,6 +84,13 @@ export interface FootMemory {
    * and one the body has tipped off is not.
    */
   lifted: number;
+  /**
+   * Where the sole's middle was as the foot last lifted into a swing (`swingFoot`), its turn then, and how far its lowest
+   * corner lay below its middle under the turn asked at the last command, m (`soleDrop`), for the path's rate.
+   */
+  readonly left: Vector3;
+  readonly leftTurn: Quaternion;
+  drop: number;
 }
 
 /** The height of the lowest of `foot`'s sole's corners, m. */
@@ -319,7 +326,10 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
       segment,
       chain,
       contactParts,
-      memory: { channels: [] as number[], rolled: null, hip: new Vector3(), ground: 0, lifted: 0 },
+      memory: {
+        channels: [] as number[], rolled: null, hip: new Vector3(), ground: 0, lifted: 0,
+        left: new Vector3(), leftTurn: new Quaternion(), drop: 0,
+      },
       corners: flat.sole.map(() => new Vector3()),
       lengths: lengthsOf(chain),
       holdNow: { points, under: new Vector3(), ankle: points[12]!, full: regions(0), half: regions(6) },
