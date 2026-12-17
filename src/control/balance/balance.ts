@@ -167,8 +167,10 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const speed = hypot(v.x, v.z);
       const pitch = s.ask.pitch;
       pitch.on = running && speed > 0.1;
-      // And it is told what its bearing limbs' strength cannot give (`WholeBodyAsk.within`).
+      // And it is told what its bearing limbs' strength cannot give (`WholeBodyAsk.within`); and a flying stride's step holds
+      // its heading against the turn a foot's level force, to the side of the centre, gives the body (`WholeBodyAsk.yaw`).
       s.ask.within = running;
+      s.ask.yaw = stepTuning.flies === true && under.phase === "swing" ? RUN_YAW : 1;
       if (pitch.on) {
         pitch.axis.set(v.z / speed, 0, -v.x / speed);
         pitch.centre.copyFrom(centre);
@@ -201,6 +203,14 @@ const RUN_TURN = 10;
 
 /** The weight a running stance asks the ground's pitching moment at (`WholeBodyAsk.pitch`): a numeric setting. */
 const RUN_PITCH_WEIGHT = 10;
+
+/**
+ * How much more a flying stride's step (`StepTuning.flies`) weighs a miss of the ground's moment about the vertical in its
+ * share (`WholeBodyAsk.yaw`). Numeric settings: probed on the dash from 2 to 100 in every phase, 3 the fewest down, 30 and
+ * past it the share gave up the stance's push and braking; asked in the running stance alone it kept 11 of 32 down, in the
+ * stand too the stop never came still.
+ */
+const RUN_YAW = 3;
 
 /**
  * A flying step's trailing foot's swing as it takes off (`StepState.aloft`): its stride the one under way's, from where it
@@ -256,7 +266,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   if (swinging.phase !== "swing") return;
   if (flying && fliesOn(swinging.swing)) {
     const aloft = s.state.step.aloft ??= trailingSwing(s, swinging);
-    foldFoot(s, aloft, work, dt);
+    foldFoot(s, s.state, aloft, work, dt);
   }
   if (swingFoot(s, s.state, swinging, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };

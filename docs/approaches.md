@@ -91,9 +91,97 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   torque past its strength at its strength and counted the patch's force given; reported short
   (`WholeBodyAsk.within`), the plan goes on from what the legs give: 24 of 32 down where 31 were,
   3.2 +- 1.1 s more run, paired (its landing commit). *Shown.*
+- **The flying run's folded foot carried with the body runs it faster.** Held in flight where it
+  left the ground, the trailing foot was left far behind, and its swing through carried the body's
+  largest pitch momentum (about 11 kg m^2/s back at mid-stance against the stance leg's 8 forward),
+  which put the trunk 13 degrees back and the bearing hip at its extension stop in 22 to 81 % of
+  stance steps: no hip was left to push with, and late in the stance the ground braked where the
+  solve asked a push. Carried on with the body a flight's travel behind its centre (`foldFoot`), the
+  hip lands flexed 21 degrees and extends through the stance, at its stop in 1 to 5 % of steps
+  through its sixth tenth; on the dash its top 2.36 m/s where 2.06, 2 m/s 1.5 s sooner, value
+  11.554 where 11.795, 9 of 32 down where 6 (its landing commit). Carried under the centre it tops
+  2.70 m/s with 20 down, and 0.1 s ahead 2.66 with 29: the falls pitch forward over the steps
+  before them. *Shown.*
+- **The flying run's swing held only from its bearer's take-off runs it faster still, and stops it
+  in running steps.** Its hold ramped in from 0.7 of the swing's planned time, the swing leg met it
+  while the bearing foot still bore and was braked against the ground: from the sixth tenth of the
+  stance the whole body gained about 6 kg m^2/s forward, which the ground could give only with the
+  pressure point behind the sole's middle; held from the take-off (`Swinging.flown`), the run reached
+  3.5 to 4.5 m/s, its falls moved to the stop. Held so, the neutral point alone has no speed in it,
+  so the hold lands short of it by what the speed should gain (`runGoes`), as the planned step does;
+  the run goes on while the body is past the walk's fastest pace, whatever is asked, so a stop brakes
+  in flying steps; and the swing is timed for a 0.22 s stance where 0.25 (`RAIBERT`), since timed
+  longer it is still 0.4 m behind the centre at the take-off and lands short, a little more each
+  step, the trunk pitching over in about a second. On the dash its top 3.29 m/s where 2.36, its stop
+  1.79 s where 3.67, value 11.141 where 11.554, 12 of 32 down where 9, its feet crossing 14 times a
+  trial where 8 (its landing commit). *Shown.*
+- **The flying run's steps holding its heading in the ground's share fall less.** Its pelvis turned
+  36 degrees either way of its way each step and the chest with it, past the spine's range (the
+  lumbar's 4.5 degrees of rotation at its stop in two thirds of its stances): early in a stance the
+  solve asked the ground for 50 to 95 N m about the vertical to turn it back and was given the
+  other way, the landing foot's braking 0.15 m to the side of the centre turning the body, the sole's
+  twist bounded by its friction. Weighing a miss of that moment 3 times one about the level in a
+  flying stride's steps (`WholeBodyAsk.yaw`): on the dash 6 of 32 down where 12, value 11.033 where
+  11.141, its feet crossing 11 times a trial where 14, its stop 0.79 s, the pelvis 30 degrees either
+  way (its landing commit). Asked in the running stance alone it kept 11 down; in the stand too, the
+  stop never came still. The arms swung as the walk's did not move the pelvis's turn. *Shown.*
+- **The flying run's lean asked through its push's line holds, where asked through the whole body's
+  momentum it fell.** A flying stance has no actuator for the whole body's pitch but the line its
+  push passes the centre by. Moving that line behind its aim by the lever whose moment brings the
+  pitch momentum owed, the pelvis's lean short of atan(a/g) of its push counted in at 20 kg m²/s a
+  radian, no more than 0.04 m (`RUN_LINE`): on the dash it reaches 3 m/s 1.6 s sooner, past its
+  error, top 3.40 m/s where 3.22, 6 of 32 down as before, the pelvis's median tilt forward from
+  −2.5 to −0.4 degrees (its landing commit). The lean targets asked of the root's spin, or by the
+  pressure point, had cost 5 to 17 more down. With the lead it aims by taken away and the line
+  moved 0.1 m or more, every trial went over forward. The pelvis's rocking within a stance, 7
+  degrees in 0.1 s at the median, is the same at every cap and gain. *Shown.*
+- **The flying run driving flying steps from its second step reaches its speed a second sooner.**
+  It had walked until the body outran the walk's steps, its steps near 0.6 s each and braking at
+  each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
+  asked: on the dash 2 m/s at 1.7 s and 3 m/s at 4.1 s, each about a second sooner past its error,
+  0.42 m more covered in its first 2 s, 8 of 32 down where 6, a tie (its landing commit). *Shown.*
+- **The flying run's stop asking no run's pitch momentum falls half as often.** Its stances asked
+  the whole body forward pitch momentum for the speed it had (`RUN_MOMENTUM`), braking or not, on a
+  body each braking stance already pitched forward. Asked none while the pace asked is below the
+  body's: on the dash 4 of 32 down where 8, its cell better past its error, the run itself
+  unchanged (its landing commit). With its push aimed to brake by the pace owed as well, or its
+  braking stance cut as the centre comes over the foot, every trial fell. *Shown.*
 
 **Does not work, and why**
 
+- **The flying stance cannot take its pressure forward of its heel, and its stop pitches it over.**
+  Through the stance the ankle dorsiflexes to 36 degrees, no heel rise, the pressure point 9 to 10
+  cm behind the sole's middle and the dorsiflexors asked twice their strength: the push asked
+  along the run is 2 to 3 times what a line from the heel through the centre carries. Held to the
+  ground in flight instead of a spring's reach below it, the foot lands where asked and the leg
+  bent, the centre sinks stride by stride and every trial falls; a heel rise freed about the front
+  edge takes the plantar side but the trunk pitches over; the walk's roll onto the toes brakes.
+  Stopping, each stance pitches the body 25 to 40 degrees forward whether its push is aimed by the
+  speed owed or ends as the centre comes over the foot: the swing leg braking and the stance leg's
+  sweep make most of it. *Shown.*
+- **The flying run's swing retracting before it lands reaches 3 m/s sooner and falls more.** Its
+  held foot moved with the body from its bearer's take-off, and the leg it swung forward was braked
+  in the next stance against the ground: in a stopping stance the swing leg's slowing was 8 of the
+  whole body's 13 kg m²/s gained forward. Held going back against the body by 0.1 of its speed
+  (Seyfarth 2003): on the dash 3 m/s 0.6 s sooner past its error, 3.45 m/s top where 3.30, but 13
+  of 32 down where 8, falls past their error (`2e913a209`, reverted); at 0.2, 17 down, at 0.4, 32.
+  *Shown.*
+- **The flying run gets to 4 m/s only by the forward pitch that then puts it down.** Each take-off
+  leaves the whole body more forward pitch the faster it runs: 2.1 kg m²/s in flight at 2 to 2.6
+  m/s, 4.5 at 3, 5.4 at 3.5 (`RUN_MOMENTUM` asks 3.3), still 1.1 at mid-stance at 3.5. The stance
+  asks its ankle about 37 N m, the dorsiflexors bound and the plantar side idle (a heel rise had it
+  carry 75 to 154), so under a 1400 N stance the pressure stays at the heel while the push is aimed
+  from the sole's middle, and that offset is most of the pitch. Its folded foot held behind
+  the centre by a flight's travel puts the swing hip at its strength mid-swing from 3 m/s and the
+  foot 0.01 m ahead at the other's take-off where 0.30 is asked; with the fold at 0 it lands where
+  asked and the run reaches 4 m/s by 6 to 8 s, then 29 of 32 fall at 3.1 to 4.1 m/s. Whatever got
+  it there sooner (the fold at half, retraction, the swing's peak earlier, a shorter push lead, a
+  shorter planned stance or flight) fell more; whatever held it up (a 0.15 s push lead, the line
+  from the heel, more lever, a larger pitch target with it) kept it under 3 m/s. A longer bounce,
+  0.16 to 0.20 s or ramped with speed, sinks the centre and falls at 2 to 2.5 m/s. About one flying
+  landing in six bounces: one frame of rigid impact (the body's vy -0.24 to +0.52), the stance spent
+  and the next landing short; it begins most of the falls at speed, and a take-off held until past
+  the sole, less late descent or a hold nearer the ground did not change it. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
@@ -117,15 +205,27 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **A run looked at alone loses what its learned settings chose for it.** A look drops the actor
   and its-way's `entry` and `trim`; its own `trim` (`after-pace`) gives 6 of 32, none down
   (`891e59869d13`), and its `first-lift` entry falls without the actor (`968fdd2b4448`). *Shown.*
-- **The flying run's stance gets half the ground's force its solve chooses, and tops out near
-  2.1 m/s.** At mid-stance the solve chooses about 3180 N up for the sole and the body gets about
-  1650; on walking stances the two match within 2 %. Not a step's lag (the body's force read one to
-  three steps on is no higher), nor its pitch or turn asks (each off, the same gap); the bearing
-  torques are pulled as commanded. Every freedom's acceleration misses the solve's by about ten times
-  walking's, and the spine stands at its strength and its stops through the stance (thoracic lateral
-  bend at strength in 56 to 79 % of steps, its rotation at a stop in 62 to 96 %, walking's about 2 %).
-  Raibert's speed term in its landing (k 0.05 to 0.1 s) bought 0.15 m/s with 12 and 13 down where 7
-  were; its feet cross, landing outside its line 13 times a trial. *Suspected.*
+- **The flying run's stance is asked about twice the force it gets, and the over-ask is not what
+  holds its speed.** At mid-stance the solve chooses about 3180 N up and the body gets about 1650,
+  what its spring's bounce needs at its timings; the rest is the centre's track taking up the body
+  sinking behind its plan, which the stance knee, asked up to 1.4 times its strength, cuts off. No
+  torque stands past strength after the solve's last pass; every freedom held at its stops, the
+  bearing limb's carried torques pinned at strength, or no vertical track each went 15 to 32 down.
+  Nor the spine: the arms swung against the legs' turn left it at its stops as often, 11 down. The
+  lean is the stance's: its pitch asked of the root's own lean aim, or of a run's pitch momentum
+  with the plan's force's moment, or its turn weighed 10 times, each left the trunk 10 to 13
+  degrees back or pitched it over (9 to 30 down). Its stance turns the body's way about 21 degrees,
+  alternating, 49 N s across a step where a runner's is a fifth of it; Raibert's neutral point
+  across, and its walk's step width gone, took that to 17 degrees but not the cell's value. Rolled
+  onto its forefoot through the stance, the walk's way, it went 27 and 29 down. *Shown.*
+- **No ask row puts the flying stance's pressure point behind the ankle.** With its pitch row off,
+  its turn rows off, both, or a lean target asked, it stays 0.05 to 0.12 m behind the sole's middle
+  through the stance, the sole flat and rolling back onto its heel late; what puts it there is the
+  motion's own pitch momentum (see the swing held from take-off above). A whole-body pitch momentum
+  that settles the trunk's lean toward 0.035 rad a m/s, its inertia summed from the segments, moves
+  the trunk (median 10 degrees back to 3) but put 15 to 18 of 32 down over settling times of 0.3 to
+  1.2 s, and 29 on the take-off hold; the root's own upright aim kept through the solve's later
+  passes put 19 and 25 down. *Shown.*
 - **its-way's stop falls on the stance after its braking one.** That stance takes 0.9 to 1.3 m/s
   off, but its sole leaves only 0.03 to 0.31 m behind the centre (a run's 0.55) and the next lands
   behind; ten braking, lean and phase rules each went 6 to 14 down (`16c238a67a27`,
@@ -133,11 +233,8 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Not yet tried**
 
-- **The flying run's spine solved with its stance**: the spine's freedoms among the solve's
-  unknowns under a flying stance, so that its torques are found within their strength with the
-  stance's rather than taken from the posture's servo; and the arms swung against the legs' turn.
-  Then a learned actor over it on starts from rest with the swing foot's landing in its action
-  (`840a8ac0`).
+- **A learned actor over the flying run** on starts from rest, with the swing foot's landing in its
+  action (`840a8ac0`).
 
 ### The walk
 

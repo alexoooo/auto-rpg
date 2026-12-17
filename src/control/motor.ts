@@ -345,6 +345,7 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
       if (state.points.length) {
         driven ??= drivenAsk(ask, points);
         driven.lever = ask.lever;
+        driven.yaw = ask.yaw;
         for (const one of points) aimPoint(one, state.points, driver, work);
         asked = driven;
       }
@@ -452,6 +453,7 @@ function drivenAsk(ask: WholeBodyAsk, points: readonly PointLimb[]): WholeBodyAs
     turn: ask.turn,
     pitch: ask.pitch,
     within: ask.within,
+    yaw: ask.yaw,
     root: ask.root,
     helped: ask.helped,
     shortfall: ask.shortfall,

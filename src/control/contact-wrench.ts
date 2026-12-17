@@ -204,9 +204,10 @@ export function shareGroundWrench(
 export type GroundWrenchShare = (force: Vector3, moment: Vector3) => void;
 
 /** Prepare the contacts once. Each call shares a fresh wrench into the given outputs.
- * The geometry, weights and effort stay fixed until the caller prepares this work again. */
+ * The geometry, weights and effort stay fixed until the caller prepares this work again. A miss of the moment about the
+ * vertical weighs `yaw` times one of the moment's level parts. */
 export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3,
-  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort,
+  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort, yaw = 1,
 ): GroundWrenchShare {
   for (const factor of work.factors) factor.valid = false;
   const { first, A, b, Q, D, H, g, C, d, x } = work;
@@ -258,7 +259,7 @@ export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Pa
   Q[1] = 1;
   Q[2] = 1;
   Q[3] = turn;
-  Q[4] = turn;
+  Q[4] = turn * yaw;
   Q[5] = turn;
   // H = A' Q A + e D; e small against the problem's own scale.
   let scale = -Infinity;
