@@ -140,6 +140,12 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
   asked: on the dash 2 m/s at 1.7 s and 3 m/s at 4.1 s, each about a second sooner past its error,
   0.42 m more covered in its first 2 s, 8 of 32 down where 6, a tie (its landing commit). *Shown.*
+- **The flying run's stop asking no run's pitch momentum falls half as often.** Its stances asked
+  the whole body forward pitch momentum for the speed it had (`RUN_MOMENTUM`), braking or not, on a
+  body each braking stance already pitched forward. Asked none while the pace asked is below the
+  body's: on the dash 4 of 32 down where 8, its cell better past its error, the run itself
+  unchanged (its landing commit). With its push aimed to brake by the pace owed as well, or its
+  braking stance cut as the centre comes over the foot, every trial fell. *Shown.*
 
 **Does not work, and why**
 

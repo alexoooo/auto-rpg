@@ -144,7 +144,8 @@ export const RUN_MOMENTUM = { rate: 3.2, from: 0.6, most: 3.3, seconds: 0.1 };
 
 /**
  * What a flying step's stance owes the whole body's pitch momentum (`RUN_MOMENTUM`), kg m^2/s, forward: what a run carries at
- * its speed less what the body carries. None for any other step.
+ * its speed less what the body carries; slowing to a pace asked below the body's, none less what it carries: a braking body
+ * pitches forward over its feet of itself, and a run's momentum asked on top put it over. None for any other step.
  */
 function momentumOwed(s: CarryPiece, goal: BalanceGoal, underway: StepUnderway): number {
   if (underway.phase !== "swing" || underway.flown) return 0;
@@ -152,7 +153,10 @@ function momentumOwed(s: CarryPiece, goal: BalanceGoal, underway: StepUnderway):
   if (!fliesOn(under)) return 0;
   const { momentum: L, velocity: v } = s.state.reading;
   const carries = L.x * cos(goal.heading) - L.z * sin(goal.heading);
-  return Math.min(RUN_MOMENTUM.rate * (hypot(v.x, v.z) - RUN_MOMENTUM.from), RUN_MOMENTUM.most) - carries;
+  const speed = v.x * sin(goal.heading) + v.z * cos(goal.heading);
+  const asked = goal.walk ? goal.walk[0] * sin(goal.heading) + goal.walk[1] * cos(goal.heading) : 0;
+  const runs = asked < speed ? 0 : Math.min(RUN_MOMENTUM.rate * (hypot(v.x, v.z) - RUN_MOMENTUM.from), RUN_MOMENTUM.most);
+  return runs - carries;
 }
 
 /**
