@@ -135,6 +135,11 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   pressure point, had cost 5 to 17 more down. With the lead it aims by taken away and the line
   moved 0.1 m or more, every trial went over forward. The pelvis's rocking within a stance, 7
   degrees in 0.1 s at the median, is the same at every cap and gain. *Shown.*
+- **The flying run driving flying steps from its second step reaches its speed a second sooner.**
+  It had walked until the body outran the walk's steps, its steps near 0.6 s each and braking at
+  each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
+  asked: on the dash 2 m/s at 1.7 s and 3 m/s at 4.1 s, each about a second sooner past its error,
+  0.42 m more covered in its first 2 s, 8 of 32 down where 6, a tie (its landing commit). *Shown.*
 
 **Does not work, and why**
 

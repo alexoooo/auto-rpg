@@ -1349,8 +1349,9 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const fromStand = walk !== null && walk !== undefined && !step.stride;
       const lead = fromStand ? towardWalk(s, pace, walk, heading, stepTuning.seconds) : pace;
       const reach = reachablePace({ ...asked, last: step.stride }, lead);
-      // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), while the body
-      // goes faster than the walk's steps can take it, whatever pace is asked: slowing, its flying steps brake it to that pace.
+      // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), from its
+      // second step while a pace past what the walk's steps can take is asked, as a runner drives from the start, and while the
+      // body goes past it, whatever pace is asked: slowing, its flying steps brake it to that pace.
       const v = reading.velocity;
       const wanted = walk ? hypot(walk[0], walk[1]) : 0;
       const speed = hypot(v.x, v.z);
@@ -1358,7 +1359,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const along = v.x * wx + v.z * wz;
       const top = wx === 0 && wz === 0 ? Infinity : fastestPace(feet, wx, wz, heading, stepTuning, hips, bend);
       step.running = stepTuning.flies === true && stepTuning.push !== undefined && !fromStand && step.stride !== null
-        && along > top;
+        && (along > top || wanted > top);
       const flies = step.running;
       if (reach && !fromStand && !flies) {
         pace[0] = reach[0];
