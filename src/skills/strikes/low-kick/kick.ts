@@ -272,7 +272,7 @@ export function lowKickExecutor(
     height: number;
     bearing: Footing;
     posture: Pose;
-    /** Whether aim is a predicted crossing, fixed before the weight shifts. */
+    /** Whether aim is a predicted crossing. */
     intercept: boolean;
     aim: Vec3;
     touched: number | null;
@@ -375,7 +375,7 @@ export function lowKickExecutor(
         paths: {},
       };
     },
-    update(view, continued, _around, dt) {
+    update(view, continued, around, dt) {
       const live = state.live;
       if (!live) return [];
       // The feet read where they stand now: the standing sole's outline the centre is held over moves as the body does.
@@ -424,6 +424,13 @@ export function lowKickExecutor(
           if (base[0] !== centre.x || base[1] !== centre.z) release({ kind: "interrupted", reason: "centre left its base" }, "recenter");
           else if (live.time >= tuning.transferLimit) release({ kind: "stalled", reason: "support transfer deadline" }, "recenter");
           else if (live.held >= tuning.hold) {
+            // The step and weight shift moved the support. Check the crossing again
+            // from the sole that will actually carry the swing, with no transfer left.
+            if (live.intercept) {
+              const shot = swings[foot].readiness({ view, around, target: live.request.target,
+                approach: live.aim, bearing: view.legs.ends[nameOf(other)]!.middle, launching: true });
+              if (shot.kind === "ready" && shot.window) live.aim = shot.window.at;
+            }
             nextPaths(view, "chamber");
             live.phase = "commit";
             // The kicking leg's freedoms, its hip's, knee's and ankle's, held where the drive finds them.
