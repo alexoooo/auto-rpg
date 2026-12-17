@@ -102,6 +102,19 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   11.554 where 11.795, 9 of 32 down where 6 (its landing commit). Carried under the centre it tops
   2.70 m/s with 20 down, and 0.1 s ahead 2.66 with 29: the falls pitch forward over the steps
   before them. *Shown.*
+- **The flying run's swing held only from its bearer's take-off runs it faster still, and stops it
+  in running steps.** Its hold ramped in from 0.7 of the swing's planned time, the swing leg met it
+  while the bearing foot still bore and was braked against the ground: from the sixth tenth of the
+  stance the whole body gained about 6 kg m^2/s forward, which the ground could give only with the
+  pressure point behind the sole's middle; held from the take-off (`Swinging.flown`), the run reached
+  3.5 to 4.5 m/s, its falls moved to the stop. Held so, the neutral point alone has no speed in it,
+  so the hold lands short of it by what the speed should gain (`runGoes`), as the planned step does;
+  the run goes on while the body is past the walk's fastest pace, whatever is asked, so a stop brakes
+  in flying steps; and the swing is timed for a 0.22 s stance where 0.25 (`RAIBERT`), since timed
+  longer it is still 0.4 m behind the centre at the take-off and lands short, a little more each
+  step, the trunk pitching over in about a second. On the dash its top 3.29 m/s where 2.36, its stop
+  1.79 s where 3.67, value 11.141 where 11.554, 12 of 32 down where 9, its feet crossing 14 times a
+  trial where 8 (its landing commit). *Shown.*
 
 **Does not work, and why**
 
@@ -141,6 +154,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   alternating, 49 N s across a step where a runner's is a fifth of it; Raibert's neutral point
   across, and its walk's step width gone, took that to 17 degrees but not the cell's value. Rolled
   onto its forefoot through the stance, the walk's way, it went 27 and 29 down. *Shown.*
+- **No ask row puts the flying stance's pressure point behind the ankle.** With its pitch row off,
+  its turn rows off, both, or a lean target asked, it stays 0.05 to 0.12 m behind the sole's middle
+  through the stance, the sole flat and rolling back onto its heel late; what puts it there is the
+  motion's own pitch momentum (see the swing held from take-off above). A whole-body pitch momentum
+  that settles the trunk's lean toward 0.035 rad a m/s, its inertia summed from the segments, moves
+  the trunk (median 10 degrees back to 3) but put 15 to 18 of 32 down over settling times of 0.3 to
+  1.2 s, and 29 on the take-off hold; the root's own upright aim kept through the solve's later
+  passes put 19 and 25 down. *Shown.*
 - **its-way's stop falls on the stance after its braking one.** That stance takes 0.9 to 1.3 m/s
   off, but its sole leaves only 0.03 to 0.31 m behind the centre (a run's 0.55) and the next lands
   behind; ten braking, lean and phase rules each went 6 to 14 down (`16c238a67a27`,
@@ -148,9 +169,10 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Not yet tried**
 
-- **The flying run's pitch caught at its landings**: with the folded foot carried with the body, its
-  falls pitch forward over the steps before them, the body's pitch momentum forward at each landing;
-  the stance asked for the momentum that lands the trunk at a runner's lean. Then a learned actor
+- **The flying run's swing led forward through its bearer's stance**: its falls still pitch forward
+  over the steps before them, each landing nearer under the centre; the swing foot is 0.4 m behind
+  the centre as its bearer takes off and a runner's passes under the hip at mid-stance, so the
+  folded foot led on by the stance's own phase to arrive ahead at the take-off. Then a learned actor
   over it on starts from rest with the swing foot's landing in its action (`840a8ac0`).
 
 ### The walk

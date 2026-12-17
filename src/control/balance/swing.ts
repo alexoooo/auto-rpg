@@ -13,7 +13,7 @@ import { damping } from "../approach.ts";
 import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../support.ts";
 import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
-import { FLIGHT_SECONDS, fliesOn, named, otherFoot } from "./step.ts";
+import { FLIGHT_SECONDS, fliesOn, named, otherFoot, RAIBERT, runGoes } from "./step.ts";
 import { BALANCE_ANKLE_SPARE, RUN_SPRING } from "./tuning.ts";
 import type { BalanceBody, BalanceState, BalanceWork, Swinging } from "./state.ts";
 
@@ -136,12 +136,6 @@ function soleDrop(foot: FootState, turn: Quaternion, work: Vector3): number {
 }
 
 /**
- * Where a flying swing hands its path to its hold (`swingFoot`): from `from` of its way to `to`, smoothly. Numeric settings:
- * from 0.5 to 0.75 it had 31 of 32 down on the dash, from 0.7 to 0.9 30, and its swing kept its path for longer.
- */
-const RUN_HOLD = { from: 0.7, to: 0.9 };
-
-/**
  * A flying step's trailing foot in flight (`StepState.aloft`): its sole drawn up to its shank's length over the ground it
  * left, the knee folded, carried on with the body behind its centre by what the body goes in a flight (`FLIGHT_SECONDS`),
  * taken up critically damped at the swing's constant, its turn held; its swing's time goes on from its take-off, where its
@@ -175,8 +169,8 @@ export function foldFoot(body: BalanceBody, state: BalanceState, aloft: Swinging
 /**
  * **The swing**: the step under way's foot's sole carried along its path (`swingPathToRef`), its turn
  * carried from the one it left the ground with (`FootMemory.leftTurn`) to its landing's, facing `heading`
- * (`landingTurnToRef`), into its leg's task and the channels driven (`work`); a flying step's (`flyingStep`) held late in its
- * swing where it lands for the body's spring (`RUN_HOLD`), from what balance remembers (`state`). Whether the step has ended:
+ * (`landingTurnToRef`), into its leg's task and the channels driven (`work`); a flying step's (`flyingStep`) held, from its
+ * bearer's take-off, where it lands for the body's spring, from what balance remembers (`state`). Whether the step has ended:
  * as it lands (`SwingGoal.early`), once its sole has met the ground, or late; a flying step's as it meets the ground flown.
  */
 export function swingFoot(
@@ -247,25 +241,27 @@ export function swingFoot(
   path.y += drop - dropLift + share * descent;
   along.y += (drop - memory.drop) / dt + rate * ds * descent;
   accel.y += ((flies ? 2 * ds * ds : 0) + rate * dds) * descent;
-  // A flying swing, late in its way (`RUN_HOLD`), holds its sole at the spring's reach from the centre (`PlanState.reach`) at
-  // its neutral point, half the spring's bounce (`RUN_SPRING.seconds`) of the body's velocity ahead and across, moving with
-  // the body (Raibert 1986): the stance begins when the ground meets it.
-  if (flies) {
+  // A flying swing, from its bearer's take-off (`Swinging.flown`), holds its sole at the spring's reach from the centre
+  // (`PlanState.reach`) at its neutral point, half the spring's bounce (`RUN_SPRING.seconds`) of the body's velocity ahead and
+  // across, short of it by what the speed should gain (`RAIBERT`, `runGoes`), moving with the body (Raibert 1986): the stance
+  // begins when the ground meets it. Held while its bearer still bore, the swing leg was braked against the ground, and the
+  // body ran slower.
+  if (flies && underway.flown) {
     const { centre: c, velocity: cv } = state.reading;
     const reach = state.plan.reach;
     const hx = sin(heading);
     const hz = cos(heading);
     const rx = hz;
     const rz = -hx;
-    const ahead = Math.min(Math.max((cv.x * hx + cv.z * hz) * RUN_SPRING.seconds / 2, 0), 0.5 * reach);
+    const ask = state.step.striding;
+    const speed = cv.x * hx + cv.z * hz;
+    const goes = runGoes(stepTuning, ask ? ask[0] * hx + ask[1] * hz : 0, speed, swing.seconds);
+    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - RAIBERT.gain * (goes - speed), 0), 0.5 * reach);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
-    const k = Math.min(Math.max((tau - RUN_HOLD.from) / (RUN_HOLD.to - RUN_HOLD.from), 0), 1);
-    const beta = k * k * (3 - 2 * k);
-    path.set(path.x + beta * (c.x + ahead * hx + lat * rx - path.x), path.y + beta * (c.y - below - LATE_DESCENT * late - path.y),
-      path.z + beta * (c.z + ahead * hz + lat * rz - path.z));
-    along.set(along.x + beta * (cv.x - along.x), along.y + beta * (cv.y - along.y), along.z + beta * (cv.z - along.z));
-    accel.scaleInPlace(1 - beta);
+    path.set(c.x + ahead * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + ahead * hz + lat * rz);
+    along.copyFrom(cv);
+    accel.setAll(0);
   }
   memory.drop = drop;
   const settle = seconds.swing;

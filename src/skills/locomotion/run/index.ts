@@ -209,8 +209,8 @@ const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
 /**
  * The flying run's own (`StepTuning.flies`): the stride run, which past its walk's fastest steady pace runs in flying steps
  * (`flyingStep`), its stance a spring-mass runner's (`springOf`). Authored, and not yet what it is for: probed on the dash it
- * flies at about 2.4 m/s where 4 is asked, 9 of 32 down, its stop slow (settled short in 24 of 32) and its feet crossing,
- * landing 11 times a trial outside the line its run goes along.
+ * flies at about 3.3 m/s where 4 is asked, 12 of 32 down, its stop 1.8 s and settled short in 24 of 32, and its feet crossing,
+ * landing 16 times a trial outside the line its run goes along.
  */
 const FLYING = { ...STRIDE_PUSH, flies: true } as const;
 
