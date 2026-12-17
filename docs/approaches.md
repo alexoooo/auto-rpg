@@ -234,7 +234,8 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 **Not yet tried**
 
 - **A learned actor over the flying run** on starts from rest, with the swing foot's landing in its
-  action (`840a8ac0`).
+  action (`840a8ac0`), once the authored run works: a search or a learned layer goes on top of
+  authored code that already works, never as the way to make it work (the owner).
 
 ### The walk
 
