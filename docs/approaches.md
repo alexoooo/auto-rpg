@@ -89,7 +89,7 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   0.19 s put 26 down, 0.16 16, 0.14 11, 0.12 15; the neutral point across took 11 to 7. *Shown.*
 - **A flying stance told what its legs cannot give falls less.** The solve gives a bearing limb's
   torque past its strength at its strength and counted the patch's force given; reported short
-  (`WholeBodyAsk.within`), the plan goes on from what the legs give: 24 of 32 down where 31 were,
+  (`WholeBodyAsk.shortfall`, now for every body and step), the plan goes on from what the legs give: 24 of 32 down where 31 were,
   3.2 +- 1.1 s more run, paired (its landing commit). *Shown.*
 - **The flying run's folded foot carried with the body runs it faster.** Held in flight where it
   left the ground, the trailing foot was left far behind, and its swing through carried the body's
