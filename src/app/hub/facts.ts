@@ -45,7 +45,7 @@
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import { skillsFor } from "../catalog.ts";
+import { FIGHT_ENTRY, MINDS, modelRefusal, skillsFor } from "../catalog.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
 import { writeAttributes } from "../../game/attribute-link.ts";
 import { writeSkills } from "../../game/skill-link.ts";
@@ -338,6 +338,15 @@ export interface Drilled {
    */
   readonly nudge?: number | readonly [number, "load" | "step" | "landing" | number];
   readonly draws?: readonly (readonly MomentRead[])[];
+}
+
+/** Why the game refuses a fighter in a hub bout, or null. */
+export function boutRefusal(c: Configuration): string | null {
+  if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
+  const mind = MINDS[c.mind];
+  if (!mind) return `no mind preset called ${c.mind}`;
+  const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
+  return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind.config, FIGHT_ENTRY);
 }
 
 /**

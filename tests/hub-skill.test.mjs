@@ -18,7 +18,7 @@ import { feetOf } from "../src/control/support.ts";
 import { FeetReader } from "../src/evaluation/feet.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
-import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
+import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
 
 // The low swing became a Warrior default. Its control then had no entrant name and the hub
@@ -143,12 +143,15 @@ test("a skill is trialled and installed only once its fights show it helps", () 
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.
-test("a fighter holding a skill being developed is not rated until its task closes done", () => {
+// The low kick's panel twice drew a fighter with retired skills. Its Mind still existed and its
+// rating still put it on the frontier, but it could neither enter the bank nor play a bout.
+test("a holder is rated once its task closes done and a panel draws only playable fighters", () => {
   const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
   const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
   const read = (fighter, compute) => ({ type: "compute", at, fighter, compute, noop: 1, method: COMPUTE_METHOD });
-  const plays = [tried("foe", ["move/move"], {}), tried("plain", ["move/move"], { foe: [8, 0, 2] }),
-    tried("holder", ["move/move", "straight-punch/head"], { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
+  const skills = characterNamed(modelCharacter("man")).skills, base = skills.filter(name => name !== "straight-punch/head");
+  const plays = [tried("foe", base, {}), tried("plain", base, { foe: [8, 0, 2] }),
+    tried("holder", skills, { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
   const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "straight-punch/head", cell: "punch", panel: ["plain", "foe"] };
   const closed = (met) => ({ type: "closed", at, by: "agent", task: "t", met });
   assert.deepEqual(strongest(plays, "man"), ["holder", "plain", "foe"], "no task on its skill: a fighter like any other");
@@ -156,6 +159,10 @@ test("a fighter holding a skill being developed is not rated until its task clos
   assert.deepEqual(strongest([...plays, opened, closed(false)], "man"), ["plain", "foe"], "closed not met: its skill does not work, and it is still none");
   assert.deepEqual(strongest([...plays, opened, closed(true)], "man"), ["holder", "plain", "foe"], "closed done: rated");
   assert.deepEqual(ratingHistory([...plays, opened]).filter((point) => point.fighter === "holder"), [], "nor has it a point on the ratings over time");
+  const retired = withVariations(base, ["kick/front", "walk/quick-start", "balance/feet"]);
+  const history = [...plays, tried("retired", retired, { foe: [1, 0, 9] }), read("retired", 0.5)];
+  assert.ok(frontierOf(history).some(f => f.fighter === "retired"), "the retired fighter remains on the historical frontier");
+  assert.deepEqual(strongest(history, "man"), ["holder", "plain", "foe"], "only playable fighters can be drawn");
 });
 
 // The hub was stopped as it banked the head punch's matchup against `carry-0.75` (2026-12-05): started again it found a bank there, of 7 of its 12 bouts, and forked that. And its five banks, 12 bouts each on a machine of 30 lanes, were played one after another: 20 minutes of a first measure, most of the lanes idle.

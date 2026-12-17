@@ -168,7 +168,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   against its task's panel: the frontier's strongest fighters as the task opened (`strongest`,
   `src/app/hub/ratings.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
-  alone: its code is measured again against it, its trial and finish run again). The frontier,
+  alone: its code is measured again against it, its trial and finish run again). Each draw requires
+  the Arena to accept the fighter and the fight bank to have an entrant name for it. A retired
+  configuration keeps its rating and its place on any panel already drawn. The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
   setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
   strongest, because the frontier always holds its cheapest fighter, a body lying limp, its

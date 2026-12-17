@@ -20,7 +20,7 @@
  */
 import "../tests/harness/preload-data.mjs";
 import { isMainThread, parentPort } from "node:worker_threads";
-import { FIGHT_ENTRY, MINDS, modelRefusal } from "../src/app/catalog.ts";
+import { boutRefusal } from "../src/app/hub/facts.ts";
 import { builtBout, gapsOf } from "./bout.mjs";
 import { watchLapses } from "./lapses.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
@@ -28,15 +28,6 @@ import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
 /** How far apart the fighter starts from itself in the bout its compute is read from, m. */
 const MIRROR_GAP = 4;
-
-const loadoutOf = ([left, right]) => ({ left, right });
-
-/** Why the game refuses `c`, or null. */
-function refusal(c) {
-  if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
-  if (!MINDS[c.mind]) return `no mind preset called ${c.mind}`;
-  return modelRefusal({ model: c.body, loadout: loadoutOf(c.loadout), attributes: c.attributes, skills: c.skills }, MINDS[c.mind].config, FIGHT_ENTRY);
-}
 
 /**
  * One bout, `a` on the left and `b` on the right, `gap` m apart, as the Arena plays its link: `winner`,
@@ -64,7 +55,7 @@ if (!isMainThread) {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
   const { fighter, opponents, starts = null, dither = 0 } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
-  const refused = refusal(fighter);
+  const refused = boutRefusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));
   } else if (opponents.length === 0) {
@@ -72,7 +63,7 @@ if (!isMainThread) {
     const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP, timed: true }), { ms: least } = await bout({ a: noop, b: noop, gap: MIRROR_GAP, timed: true });
     console.log(JSON.stringify({ compute: ms / least, ms: ms / 2, noop: least / 2 }));
   } else {
-    const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = refusal(o.configuration); return why ? [[o.id, why]] : []; }));
+    const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = boutRefusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
     const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [];

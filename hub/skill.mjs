@@ -1302,7 +1302,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {}, at = now();
       if (!Array.isArray(limp) || limp.some((fighter) => !facts().some((e) => e.type === "tried" && e.fighter === fighter))) return refuse(400, "limp: the fighters of the record that do not fight back, or none");
       const marked = limp.map((fighter) => ({ type: "limp", at, by, fighter, ...said })), known = [...facts(), ...marked];
-      const { body, variation } = s.task, panel = strongest(known, body, s.task.bar?.against);
+      const { body, variation, bar } = s.task;
+      const unfit = bar && barRefusal(known, bar.against, variation);
+      if (unfit) return refuse(409, unfit);
+      const panel = strongest(known, body, bar?.against);
       if (panel.join() === s.task.panel.join()) return refuse(409, "its panel is as a task opened now would have it");
       if (!subjectsOf(known, { body, variation, panel, bar: s.task.bar }).length) return refuse(409, `no fighter of ${body} on the frontier with another to fight`);
       for (const fact of marked) record(fact);
