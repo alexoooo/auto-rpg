@@ -125,6 +125,16 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   11.141, its feet crossing 11 times a trial where 14, its stop 0.79 s, the pelvis 30 degrees either
   way (its landing commit). Asked in the running stance alone it kept 11 down; in the stand too, the
   stop never came still. The arms swung as the walk's did not move the pelvis's turn. *Shown.*
+- **The flying run's lean asked through its push's line holds, where asked through the whole body's
+  momentum it fell.** A flying stance has no actuator for the whole body's pitch but the line its
+  push passes the centre by. Moving that line behind its aim by the lever whose moment brings the
+  pitch momentum owed, the pelvis's lean short of atan(a/g) of its push counted in at 20 kg m²/s a
+  radian, no more than 0.04 m (`RUN_LINE`): on the dash it reaches 3 m/s 1.6 s sooner, past its
+  error, top 3.40 m/s where 3.22, 6 of 32 down as before, the pelvis's median tilt forward from
+  −2.5 to −0.4 degrees (its landing commit). The lean targets asked of the root's spin, or by the
+  pressure point, had cost 5 to 17 more down. With the lead it aims by taken away and the line
+  moved 0.1 m or more, every trial went over forward. The pelvis's rocking within a stance, 7
+  degrees in 0.1 s at the median, is the same at every cap and gain. *Shown.*
 
 **Does not work, and why**
 
