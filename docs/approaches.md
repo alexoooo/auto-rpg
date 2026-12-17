@@ -169,8 +169,9 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **The flying run gets to 4 m/s only by the forward pitch that then puts it down.** Each take-off
   leaves the whole body more forward pitch the faster it runs: 2.1 kg m²/s in flight at 2 to 2.6
   m/s, 4.5 at 3, 5.4 at 3.5 (`RUN_MOMENTUM` asks 3.3), still 1.1 at mid-stance at 3.5. The stance
-  ankle gives about 37 N m, so under a 1400 N stance the pressure stays at the heel while the push is
-  aimed from the sole's middle, and that offset is most of the pitch. Its folded foot held behind
+  asks its ankle about 37 N m, the dorsiflexors bound and the plantar side idle (a heel rise had it
+  carry 75 to 154), so under a 1400 N stance the pressure stays at the heel while the push is aimed
+  from the sole's middle, and that offset is most of the pitch. Its folded foot held behind
   the centre by a flight's travel puts the swing hip at its strength mid-swing from 3 m/s and the
   foot 0.01 m ahead at the other's take-off where 0.30 is asked; with the fold at 0 it lands where
   asked and the run reaches 4 m/s by 6 to 8 s, then 29 of 32 fall at 3.1 to 4.1 m/s. Whatever got
