@@ -5,6 +5,11 @@
 ([step cost](../docs/reference/step-cost.md)); what a step allocates is held under
 [ceilings](../docs/reference/step-cost.md#allocation-ceilings).
 
+The runner discovers every `*.test.mjs` file. Related files share game setup within a process.
+Arena startup needs unloaded data and the calibration fixture replaces the entrant catalog, so
+they run separately. The source scan and allocation checks also run independently.
+Every `npm test` run starts from scratch. Individual files also run directly with `node --test`.
+
 ## The rules
 
 - **Tests are a liability; less is more.** A new test reproduces a concrete observed regression:

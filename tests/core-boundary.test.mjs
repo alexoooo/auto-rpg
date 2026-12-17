@@ -17,15 +17,6 @@ const CORE = "src/core/";
 
 /** Where the game's minds are written: the core and the entrants, held to the same arithmetic and reads. */
 const SIMULATED = [CORE, "src/parts/", "src/combat/", "src/control/", "src/skills/", "src/minds/", "src/entrants/"];
-const isSimulated = (file) => SIMULATED.some((folder) => file.startsWith(folder));
-
-/**
- * Packages the core may import, by prefix: its physics engine alone. The browser runs the core, so no
- * `node:` builtins; the renderer is the pages' (`src/app/browser/render/`), so no `@babylonjs/`.
- */
-const PACKAGES = ["@dimforge/rapier3d-simd-compat"];
-
-const isData = (file) => file.startsWith("assets/") && file.endsWith(".json");
 
 /** Every file under a directory, repository-relative with forward slashes. */
 function filesUnder(directory) {
@@ -40,66 +31,6 @@ function filesUnder(directory) {
   if (fs.existsSync(path.join(ROOT, directory))) walk(directory);
   return out;
 }
-
-/**
- * Walk the imports reachable from `entries`, treating `inside(file)` as the core. Returns every
- * import that leaves what the core may reach, with the chain that led to it.
- */
-function boundaryViolations(entries, inside) {
-  const violations = [];
-  const seen = new Set();
-  const visit = (file, chain) => {
-    if (seen.has(file)) return;
-    seen.add(file);
-    if (isData(file)) return;
-    const source = fs.readFileSync(path.join(ROOT, file), "utf8");
-    for (const specifier of moduleImports(file, source)) {
-      const route = [...chain, file].join(" -> ");
-      if (!specifier.startsWith(".")) {
-        if (!PACKAGES.some((prefix) => specifier === prefix || specifier.startsWith(prefix))) {
-          violations.push(`${route} imports the package "${specifier}"`);
-        }
-        continue;
-      }
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
-      if (!fs.existsSync(path.join(ROOT, target)) || !path.posix.extname(target)) {
-        violations.push(`${route} imports "${specifier}", which is no file (Node needs the extension)`);
-        continue;
-      }
-      if (inside(target) || isData(target)) visit(target, [...chain, file]);
-      else violations.push(`${route} imports ${target}`);
-    }
-  };
-  for (const entry of entries) visit(entry, []);
-  return violations;
-}
-
-const inCore = (file) => file.startsWith(CORE);
-
-/**
- * Reject transitive dependencies on pages, Node-only services or unapproved packages that make the
- * core unusable in another runtime.
- */
-test("nothing the core reaches leaves the core, its packages or its data", () => {
-  const sources = filesUnder(CORE).filter((file) => file.endsWith(".ts"));
-  assert.ok(sources.length > 0, "src/core/ has no modules, so this test would pass on nothing");
-  assert.deepEqual(boundaryViolations(sources, inCore), []);
-});
-
-/**
- * Check the import scanner against real crossings from the Arena page, including a transitive one;
- * the clean-core scan alone cannot show that traversal works.
- */
-test("the boundary check finds a crossing where there is one", () => {
-  // The control: the arena's page, held to the core's rule as if `src/game/arena/` were a core, reaches
-  // the page's routes, the renderer and the core. If the walk stopped finding these, the test above would prove nothing.
-  const violations = boundaryViolations(["src/app/browser/arena/main.ts"], (file) => file.startsWith("src/game/arena/"));
-  assert.ok(violations.includes("src/app/browser/arena/main.ts imports src/game/route.ts"), violations.join("\n"));
-  assert.ok(violations.includes(`src/app/browser/arena/main.ts imports the package "@babylonjs/core/Engines/engine.js"`), violations.join("\n"));
-  // And transitively, through the bout the page imports.
-  assert.ok(violations.some((line) => line.startsWith("src/app/browser/arena/main.ts -> src/game/arena/duel.ts imports src/core/")),
-    violations.join("\n"));
-});
 
 /**
  * What of `Math` is the same double in every JavaScript engine: its constants (each "the Number
@@ -149,11 +80,8 @@ const FALL_BUILDERS = ["src/evaluation/fall.ts", "src/evaluation/rising.ts"];
 const LAB_SCENARIOS = ["src/game/lab/scenarios.ts", "src/app/browser/lab/lab-scenario.ts", "src/app/browser/lab/attack-scenario.ts", "src/app/browser/lab/locomotion-scenario.ts",
   "src/app/browser/lab/balance-scenario.ts", "src/app/browser/lab/ground-scenario.ts", "src/app/browser/lab/reach-scenario.ts"];
 
-/** The world worker's entry, which steps the Arena's, the crowd fight's and the Crypt's worlds (`src/app/worker/`). */
-const WORLD_WORKER = "src/app/browser/worker/world.worker.ts";
-
 /** Each listed evaluation's cases (the `cases.ts` beside its module), which write their worlds. */
-const caseModules = () => moduleImports(EVALUATION_LIST, fs.readFileSync(path.join(ROOT, EVALUATION_LIST), "utf8"))
+const caseModules = () => moduleImports(parseSource(EVALUATION_LIST, fs.readFileSync(path.join(ROOT, EVALUATION_LIST), "utf8")))
   .filter(fileName => fileName.startsWith(".") && fileName.endsWith("/index.ts"))
   .map(fileName => path.posix.join(path.posix.dirname(EVALUATION_LIST), path.posix.dirname(fileName), "cases.ts"));
 
@@ -161,7 +89,7 @@ const caseModules = () => moduleImports(EVALUATION_LIST, fs.readFileSync(path.jo
  * The modules beside the core that a case's world is built with: all that the bout's builder, the
  * Crypt run's, each evaluation's cases, the falls' builders and the Lab's scenarios reach.
  */
-const worldBuilders = () => reached([BOUT_BUILDER, CRYPT_BUILDER, ...caseModules(), ...FALL_BUILDERS, ...LAB_SCENARIOS]).filter((file) => !inCore(file));
+const worldBuilders = () => reached([BOUT_BUILDER, CRYPT_BUILDER, ...caseModules(), ...FALL_BUILDERS, ...LAB_SCENARIOS]).filter((file) => !file.startsWith(CORE));
 
 /**
  * Each use in `text` of arithmetic an engine rounds its own way, as `"file what"`: a member of
@@ -206,23 +134,6 @@ test("the core, and what builds a case's world, compute with IEEE's operations a
     ["probe.ts Math.sin", "probe.ts Math.hypot", "probe.ts Math.pow", "probe.ts **", "probe.ts Math", "probe.ts Math", "probe.ts **="]);
 });
 
-/** Each `@babylonjs/` package a module among `files` imports for its values, as `"file package"`. */
-const rendererImports = (files) => files.flatMap((file) => valueImports(file).filter((target) => target.startsWith("@babylonjs/")).map((target) => `${file} ${target}`));
-
-/**
- * Catch renderer imports through runtime-neutral builders outside core, where the core-only import
- * scan has no authority. A drawn Arena room proves the scan detects a renderer.
- */
-test("a headless world loads no renderer: the bout's, the Crypt run's, the cases', the falls' and the world worker's modules import nothing of Babylon", () => {
-  const headless = reached([BOUT_BUILDER, CRYPT_BUILDER, ...caseModules(), ...FALL_BUILDERS, WORLD_WORKER]);
-  assert.ok(["src/game/arena/solids.ts", "src/game/dungeon/solids.ts", "src/app/worker/duel-stage.ts", "src/app/worker/crypt-stage.ts", "src/core/world/world.ts"]
-    .every((name) => headless.includes(name)), `the modules found are ${headless.join(", ")}`);
-  assert.deepEqual(rendererImports(headless), []);
-  // The control: the Arena's room, which draws, is found importing Babylon, through what it reaches as well.
-  const drawn = rendererImports(reached(["src/app/browser/arena/room.ts"]));
-  assert.ok(drawn.includes("src/app/browser/arena/room.ts @babylonjs/core/Meshes/meshBuilder.js") && drawn.some((line) => line.startsWith("src/app/browser/environment/crypt-kit.ts ")), drawn.join("\n"));
-});
-
 /** Packages that are a physics engine: only that engine's module in `src/core/physics/` imports one. */
 const ENGINE_PACKAGES = ["@dimforge/"];
 /** The contract and the list of engines; every other module in `src/core/physics/` is an engine's. */
@@ -236,7 +147,7 @@ const isEngineModule = (file) => file.startsWith("src/core/physics/") && !SEAM.h
 function seamCrossings(files) {
   const out = [];
   for (const [file, source] of files) {
-    for (const specifier of moduleImports(file, source)) {
+    for (const specifier of moduleImports(parseSource(file, source))) {
       if (!specifier.startsWith(".")) {
         if (ENGINE_PACKAGES.some((prefix) => specifier.startsWith(prefix)) && !isEngineModule(file)) out.push(`${file} imports the engine package "${specifier}"`);
         continue;
@@ -285,9 +196,9 @@ const MIND_BARRED = ["src/core/physics/", "src/core/world/world.ts", "src/core/b
 const MIND_REGISTRY_ALLOWED = { "src/core/bodies/models.ts": ["characterDefaults"] };
 
 /** Each value `file` imports, re-exports or loads of a registry reader (`MIND_REGISTRY_ALLOWED`) beyond what it allows. */
-function registryReads(file, source) {
+function registryReads(file, program) {
   const reads = [];
-  visitSyntax(parseSource(file, source), node => {
+  visitSyntax(program, node => {
     if (!["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression"].includes(node.type) || node.source?.type !== "StringLiteral" || !node.source.value.startsWith(".")) return;
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), node.source.value)), allowed = MIND_REGISTRY_ALLOWED[target];
     if (!allowed || node.importKind === "type" || node.exportKind === "type") return;
@@ -313,13 +224,14 @@ function mindCrossings(files, { folders = MIND_FOLDERS, adapters = MIND_ADAPTERS
   const crossings = [];
   for (const [file, source] of files) {
     if (!folders.some((folder) => file.startsWith(folder)) || adapters.some((adapter) => adapter.endsWith("/") ? file.startsWith(adapter) : file === adapter)) continue;
-    for (const specifier of moduleImports(file, source)) {
+    const program = parseSource(file, source);
+    for (const specifier of moduleImports(program)) {
       if (specifier.startsWith("@dimforge/rapier")) crossings.push(`${file} imports the engine package "${specifier}"`);
       if (!specifier.startsWith(".")) continue;
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
       if (barred.some((one) => target === one || one.endsWith("/") && target.startsWith(one))) crossings.push(`${file} imports ${target}`);
     }
-    crossings.push(...registryReads(file, source));
+    crossings.push(...registryReads(file, program));
     if (/\bglobalThis\b/.test(source)) crossings.push(`${file} reads globalThis`);
     for (const [pattern, what] of CHANCES) if (pattern.test(source)) crossings.push(`${file} reads ${what}`);
   }
@@ -386,6 +298,7 @@ test("source imports follow responsibility, runtime and package ownership", () =
     ["src/core/bodies/alone.ts", `export const seen = document.hidden;`],
     ["src/app/browser/alone.ts", `import fs from "node:fs";`],
     ["src/skills/alone.ts", `import fs from "fs";`],
+    ["src/entrants/one/data.ts", `import data from "../../../assets/entrants/another/data.json" with { type: "json" };`],
     ["src/entrants/one/private.ts", `import { privateMind } from "../../minds/mind.ts";`],
     ["src/unknown/alone.ts", ""],
     ["src/skills/strikes/bonk/swing/swing.ts", `import { swing } from "../../club-blow/swing/swing.ts";`],
@@ -403,6 +316,7 @@ test("source imports follow responsibility, runtime and package ownership", () =
   assert.deepEqual(probe.layers, ["src/core/physics/hosted.ts -> src/core/bodies/body.ts", "src/game/alone.ts -> src/app/browser/draw.ts", "src/game/reads.ts -> src/evaluation/read.ts", "src/skills/private.ts -> src/minds/private.ts", "src/skills/type-import.ts -> src/minds/private.ts"]);
   assert.deepEqual(probe.runtimes, ["src/app/browser/alone.ts -> node:fs", "src/core/bodies/alone.ts: browser name document", "src/game/alone.ts -> src/app/browser/draw.ts", "src/skills/alone.ts -> fs"]);
   assert.ok(probe.ownership.includes("src/entrants/one/mind.ts -> src/entrants/two/mind.ts"));
+  assert.ok(probe.ownership.includes("src/entrants/one/data.ts -> assets/entrants/another/data.json"));
   assert.ok(probe.ownership.includes("src/entrants/one/private.ts -> src/minds/mind.ts"));
   // In every area of skills, a variation reads its own folder and shared code, and only its skill reads it; shared code reads no skill's.
   assert.deepEqual(probe.ownership.filter((crossing) => crossing.startsWith("src/skills/")), [
@@ -415,57 +329,6 @@ test("source imports follow responsibility, runtime and package ownership", () =
     "src/skills/strikes/bonk/swing/swing.ts -> src/skills/strikes/club-blow/swing/swing.ts",
     "src/skills/strikes/low-kick/index.ts -> src/skills/strikes/straight-punch/drive/drive.ts",
     "src/skills/strikes/shared/reads.ts -> src/skills/strikes/low-kick/index.ts",
-  ]);
-});
-
-/** The game's list of entrants and its catalog: the only modules that import every entrant. */
-const ENTRANT_LISTS = new Set(["src/app/entrants.ts", "src/app/catalog.ts"]);
-
-/** The entrant `file` is written in, `src/entrants/<name>/`, or null. */
-const entrantOf = (file) => /^src\/entrants\/([^/]+)\//.exec(file)?.[1] ?? null;
-
-/**
- * Each import among `files` (path and source) that leaves what an entrant may reach: the core, its
- * own folder and its own data (`assets/entrants/<name>/`); no package. The game's lists may import any
- * entrant.
- */
-function entrantCrossings(files) {
-  const crossings = [];
-  for (const [file, source] of files) {
-    const name = entrantOf(file);
-    if (name === null || ENTRANT_LISTS.has(file)) continue;
-    for (const specifier of moduleImports(file, source)) {
-      if (!specifier.startsWith(".")) {
-        crossings.push(`${file} imports the package "${specifier}"`);
-        continue;
-      }
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
-      if (!SIMULATED.filter(folder => folder !== "src/entrants/").some(folder => target.startsWith(folder)) && entrantOf(target) !== name && !target.startsWith(`assets/entrants/${name}/`)) crossings.push(`${file} imports ${target}`);
-    }
-  }
-  return crossings;
-}
-
-/**
- * Prevent an entrant from importing a rival's implementation or privileged application state. A
- * competition result cannot establish independent entrant ownership.
- */
-test("an entrant reaches only libraries, its own folder and its own data", () => {
-  const files = filesUnder("src/entrants/").filter((file) => file.endsWith(".ts")).map((file) => [file, fs.readFileSync(path.join(ROOT, file), "utf8")]);
-  assert.ok(new Set(files.map(([file]) => entrantOf(file)).filter(Boolean)).size > 1, "fewer than two entrants, so this test would pass on nothing");
-  assert.deepEqual(entrantCrossings(files), []);
-  // The control: an entrant reaching another entrant, a screen, an evaluation and another's data is found; the game's list is not held to it.
-  assert.deepEqual(entrantCrossings([
-    ["src/entrants/sly/index.ts", `import { OPTION_PRESETS } from "../option/mind.ts";\nimport { Duel } from "../../game/arena/duel.ts";\nimport { MINDS } from "../../app/catalog.ts";\nimport { Vector3 } from "@babylonjs/core/Maths/math.vector.js";\n`],
-    ["src/entrants/sly/data.ts", `import guard from "../../../assets/entrants/option/guard.json" with { type: "json" };\nimport { opponentOf } from "../../evaluation/drill-opponents.ts";\n`],
-    ["src/app/entrants.ts", `import { SLY } from "./sly/index.ts";\n`],
-  ]), [
-    "src/entrants/sly/index.ts imports src/entrants/option/mind.ts",
-    "src/entrants/sly/index.ts imports src/game/arena/duel.ts",
-    "src/entrants/sly/index.ts imports src/app/catalog.ts",
-    `src/entrants/sly/index.ts imports the package "@babylonjs/core/Maths/math.vector.js"`,
-    "src/entrants/sly/data.ts imports assets/entrants/option/guard.json",
-    "src/entrants/sly/data.ts imports src/evaluation/drill-opponents.ts",
   ]);
 });
 

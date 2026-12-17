@@ -14,8 +14,10 @@ export function parseSource(file, text) {
 export function visitSyntax(node, visitor, parent = null) {
   const result = visitor(node, parent);
   if (result !== undefined) return result;
-  for (const [key, value] of Object.entries(node)) {
+  for (const key of Object.keys(node)) {
     if (["loc", "extra", "comments", "leadingComments", "trailingComments", "innerComments"].includes(key)) continue;
+    const value = node[key];
+    if (!value || typeof value !== "object") continue;
     for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child.type === "string") {
       const found = visitSyntax(child, visitor, node);
       if (found !== undefined) return found;
@@ -38,9 +40,9 @@ export function bindingNames(pattern) {
 }
 
 /** Every literal module reference, including type imports, dynamic imports and require calls. */
-export function moduleImports(file, text) {
+export function moduleImports(program) {
   const imports = [];
-  visitSyntax(parseSource(file, text), node => {
+  visitSyntax(program, node => {
     const source = ["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression", "TSImportType"].includes(node.type) ? node.source
       : node.type === "TSExternalModuleReference" ? node.expression
       : node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "require" ? node.arguments[0] : null;

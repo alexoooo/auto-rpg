@@ -40,14 +40,14 @@ function rankOf(file) {
 }
 
 /** Every import, including dynamic imports and re-exports, resolved relative to its owner. */
-function imports(file, source) {
-  return moduleImports(file, source).map(fileName => fileName.startsWith(".")
+function imports(file, program) {
+  return moduleImports(program).map(fileName => fileName.startsWith(".")
     ? path.posix.normalize(path.posix.join(path.posix.dirname(file), fileName)) : fileName);
 }
 
 /** Browser and Node-only names, outside strings and comments. These are not runtime-neutral contracts. */
-function runtimeNames(file, source) {
-  const parsed = parseSource(file, source), names = new Set(), local = new Set();
+function runtimeNames(parsed) {
+  const names = new Set(), local = new Set();
   const browser = /^(?:window|document|navigator|localStorage|sessionStorage|HTMLElement|HTML\w*Element|Document|Window|OffscreenCanvas|AudioContext|AudioBuffer|AudioNode|Worker|MessageEvent|Transferable|ImageBitmap|requestAnimationFrame|cancelAnimationFrame)$/;
   const node = /^(?:process|Buffer|__dirname|__filename)$/;
   visitSyntax(parsed, at => {
@@ -116,10 +116,11 @@ export function sourceCrossings(files) {
     const from = file;
     if (rankOf(from) < 0) { unplaced.add(file); continue; }
     const own = entrant(from), fromRuntime = runtime(from);
-    for (const name of runtimeNames(file, source)) {
+    const program = parseSource(file, source);
+    for (const name of runtimeNames(program)) {
       if (fromRuntime === "neutral" || fromRuntime === "browser" && name.startsWith("Node") || fromRuntime === "node" && name.startsWith("browser")) runtimes.add(`${from}: ${name}`);
     }
-    for (const target of imports(file, source)) {
+    for (const target of imports(file, program)) {
       const to = target;
       if (to.startsWith("src/")) {
         if (rankOf(to) < 0) { unplaced.add(target); continue; }

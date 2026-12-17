@@ -9,10 +9,15 @@ import { modelSpec } from "../../src/core/bodies/models.ts";
 import { woodenClub } from "../../src/core/bodies/items/club.ts";
 import { standingDriver, standingSkills } from "../../src/app/standing-skills.ts";
 import { createWorld } from "../../src/core/world/world.ts";
-import { freshEngine } from "./core-stand.mjs";
 import { GUARD } from "../../src/skills/guard/shared/guard.ts";
 import { poseAngles } from "../../src/control/kinematics.ts";
 import { plainHandle } from "../../src/minds/mind.ts";
+
+/** Only the fixture process needs the stand and its game data. */
+async function measurementWorld() {
+  const { freshEngine } = await import("./core-stand.mjs");
+  return createWorld(await freshEngine());
+}
 
 /**
  * `count` bodies of `model` with the club on a ground in a world of their own, on a square grid
@@ -21,7 +26,7 @@ import { plainHandle } from "../../src/minds/mind.ts";
  */
 export async function standBodies(count, model = "skeleton") {
   const spec = armed(modelSpec(model), "right", woodenClub());
-  const world = createWorld(await freshEngine());
+  const world = await measurementWorld();
   world.physics.addFixedBox([0, -0.5, 0], [200, 1, 200]);
   const side = Math.ceil(Math.sqrt(count));
   const bodies = Array.from({ length: count }, (_, i) => {
@@ -47,7 +52,7 @@ const lying = (_own, view) => plainHandle("lie", {
 
 /** A Warrior on its back, lying still (`lying`), so every step reads all fixed support. */
 export async function downBody() {
-  const world = createWorld(await freshEngine());
+  const world = await measurementWorld();
   world.physics.addFixedBox([0, -.5, 0], [20, 1, 20]);
   const spec = modelSpec("man"), half = Math.sqrt(.5);
   const built = buildBody(spec, world, { position: [0, .4, 0], rotation: [-half, 0, 0, half], joints: poseAngles(spec, GUARD) });

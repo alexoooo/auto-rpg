@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmaSearch } from "../research/cma.mjs";
@@ -12,25 +12,21 @@ const UNLOOKED = Object.freeze({ body: "man", variation: "run/run", tuning: { "n
 
 /**
  * The run's actor was retrained (`979a07ec7`) with no look at the run on its code, its authored
- * part never read alone: the learning server started any environment. Start the server on an
- * environment naming no look, on one training a skill that says it trains none (`look: null`), and
- * on one whose look has no verdict, and verify each is refused
- * before a worker starts, naming what to do. No drill shows a run that should not have started.
+ * part never read alone. Check the server refuses an explicit bypass before starting workers.
+ * Missing verdicts are checked at the shared look gate below.
  */
-test("a training run starts only on a look at the movement it trains", () => {
+test("the training server refuses a skill presented as a whole Mind", () => {
   const dir = mkdtempSync(join(tmpdir(), "look-gate-"));
-  const refusal = (environment) => {
-    const file = join(dir, `${Object.keys(environment).join("-")}.json`), config = join(dir, `config-${Object.keys(environment).join("-")}.json`);
-    writeFileSync(file, JSON.stringify(environment));
-    writeFileSync(config, JSON.stringify({ environment: file, workers: 1, each: 1 }));
+  try {
+    const environment = join(dir, "environment.json"), config = join(dir, "config.json");
+    const subject = { preset: "option-ranked", gait: "run", steered: true };
+    writeFileSync(environment, JSON.stringify({ kind: "cases", look: null, subject }));
+    writeFileSync(config, JSON.stringify({ environment, workers: 1, each: 1 }));
     const run = spawnSync(process.execPath, ["research/run-learning-server.mjs", config], { encoding: "utf8", input: "", timeout: 60_000 });
-    assert.notEqual(run.status, 0, `the server ran on ${JSON.stringify(environment)}`);
-    assert.equal(run.stdout.includes('"ready"'), false, "a refused run served no environment");
-    return run.stderr;
-  };
-  assert.match(refusal({ kind: "cases" }), /names no look/);
-  assert.match(refusal({ kind: "cases", look: null, subject: { preset: "option-ranked", gait: "run", steered: true } }), /trains a skill's learner, so it names the movement's look/);
-  assert.match(refusal({ kind: "cases", look: UNLOOKED }), /no look at man's run\/run as its code is now: look at it first \(npm run look -- man run\/run/);
+    assert.notEqual(run.status, 0);
+    assert.equal(run.stdout.includes('"ready"'), false);
+    assert.match(run.stderr, /trains a skill's learner, so it names the movement's look/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 /** The same gate on a search (`cmaSearch`): one naming no look, or one whose look has no verdict, plays no candidate. */

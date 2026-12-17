@@ -247,7 +247,8 @@ function assertClearRoute(route, from, spec, solids) {
 /**
  * Reproduce a dragged destination clearing the navigation report during an unavailable movement
  * step. Check the updated route around a wall and suppressed movement together; skill drills do
- * not check paths reported between movement steps.
+ * not check paths reported between movement steps. On seed 10 in the Crypt, retargeting
+ * a route around a corner also overwrote the end of the previously published route.
  */
 test("a changed destination retains a planned route while locomotion is unavailable", () => {
   const navigation = VISIBILITY_NAVIGATION.make(modelSpec("man"), VISIBILITY_NAVIGATION.defaults),
@@ -256,7 +257,12 @@ test("a changed destination retains a planned route while locomotion is unavaila
       senses: { side: "party", others: [], solids } }, report: { legs: { heading: 0 } } },
     request = x => ({ kind: "place", points: [{ x, z: 6 }], near: .1 });
   navigation.step({ sight, request: request(0), gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
-  assert.ok(navigation.report.route.length > 1, "fixture must route around the wall");
+  const published = navigation.report, before = structuredClone(published);
+  assert.ok(published.route.length > 1, "fixture must route around the wall");
+  sight.view.time += 1 / 120;
+  navigation.step({ sight, request: request(.1), gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
+  assert.deepEqual(navigation.report.route.at(-1), { x: .1, z: 6 });
+  assert.deepEqual(published, before, "the earlier report must still describe the original route");
   sight.view.time += 1 / 120;
   assert.deepEqual(navigation.step({ sight, request: request(1), gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: false }), { move: null, face: null });
   assert.equal(navigation.report.status, "unavailable");

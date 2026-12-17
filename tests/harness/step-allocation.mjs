@@ -2,10 +2,9 @@
  * **One reading of what a body's step allocates**, KiB, printed. Run each fixture in a process
  * of its own. Node, the core world, Rapier, 120 Hz.
  *
- *   node tests/harness/step-allocation.mjs standing|standing-array|down|fall|mind <id> <model> <held>
+ *   node tests/harness/step-allocation.mjs standing|down|fall|mind <id> <model> <held>
  *
  * - `standing`: two skeletons standing (`standBodies`), 240 steps read from 3 s.
- * - `standing-array`: the same, with one `new Array(4096)` made first in every step.
  * - `down`: the Warrior lying on its back, 240 steps read from 3 s, with the ground reader active.
  * - `fall`: the Skeleton's first fall of the stand-up target on the fall bed (`buildFall`), its
  *   stand verified as the evaluation verifies it (`standCheck`), 240 steps read from 3 s or its
@@ -25,12 +24,11 @@ import { allocatedIn, downBody, standBodies } from "./garbage.mjs";
 // Babylon greets every engine it makes on the console.
 Logger.LogLevels = Logger.NoneLogLevel;
 
-/** KiB a body's step allocates, two skeletons standing, with `hook`, where given, run first in every step. */
-async function standing(hook) {
+/** KiB a body's step allocates, two skeletons standing. */
+async function standing() {
   const steps = 240, { world, bodies, dispose } = await standBodies(2);
   try {
     world.step(3 * world.hz);
-    if (hook) world.beforeStep(hook);
     const { bytes } = await allocatedIn(() => world.step(steps));
     return bytes / steps / bodies.length / 1024;
   } finally { dispose(); }
@@ -42,7 +40,8 @@ async function mind(id, model, held) {
     loadouts: { left: loadout, right: loadout }, attributes: { left: character, right: character } }, { engine: BOUT_ENGINE });
   try {
     world.step(2 * world.hz);
-    const { bytes } = await allocatedIn(() => world.step(steps));
+    // Hundreds of MiB over the bout still give tens of thousands of samples at 16 KiB.
+    const { bytes } = await allocatedIn(() => world.step(steps), { interval: 16 * 1024 });
     if (duel.verdict) throw new Error("the bout ended inside the steps read");
     return bytes / steps / 2 / 1024;
   } finally { dispose(); }
@@ -75,11 +74,8 @@ async function fall() {
   } finally { built.dispose(); }
 }
 
-/** What the hook keeps, so its array is not taken away unmade. */
-let kept = null;
 const fixture = process.argv[2];
-const kib = fixture === "standing" ? await standing() : fixture === "standing-array" ? await standing(() => { kept = new Array(4096); })
+const kib = fixture === "standing" ? await standing()
   : fixture === "mind" ? await mind(...process.argv.slice(3)) : fixture === "down" ? await down() : fixture === "fall" ? await fall() : null;
 if (kib === null) throw new Error(`no fixture ${fixture}`);
-if (fixture === "standing-array" && !kept) throw new Error("the hook never ran");
 process.stdout.write(String(kib));

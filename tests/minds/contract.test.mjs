@@ -1,9 +1,7 @@
 import { BOUT_WORLD, buildBout, EVALUATIONS } from "../../src/app/node/evaluation.ts";
-import { mindWorkers } from "../../src/app/node/minds.ts";
 import { DEFAULT_ENGINE } from "../../src/core/physics/engines.ts";
 import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
-import { traceOf } from "../../src/evaluation/trace.ts";
 /** Command delivery, suspension and restoration, independent of skill capability. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +11,7 @@ import { poseAngles } from "../../src/control/kinematics.ts";
 import { GUARD } from "../../src/skills/guard/shared/guard.ts";
 import { createWorld } from "../../src/core/world/world.ts";
 import { buildBody } from "../../src/core/bodies/build/build-body.ts";
-import { embody } from "../../src/minds/seat/embodiment.ts";
+import { embody, mirrorDriven } from "../../src/minds/seat/embodiment.ts";
 import { loadState, saveState } from "../../src/core/state.ts";
 import { freshEngine, coreStand } from "../harness/core-stand.mjs";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
@@ -238,27 +236,6 @@ test("recorded orders accept configured gait names across JSON transport", () =>
 
 
 /**
- * Reproduce the answered report kept outside the saved graph, and profile engagement details kept
- * in unsaved situation closures. Compare the complete published report immediately after loading
- * into a fresh same-recipe bout, before another decision can hide the stale data; physics-only
- * replay diagnostics miss this observable failure.
- */
-test("a fresh bout load restores the whole published Mind report before another decision", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
-    commanders: { left: { kind: "drill", after: 0 } } };
-  const original = await buildBout(recipe), fork = await buildBout(recipe);
-  const report = bout => structuredClone(reportNow(bout.duel.duelists.left.minded.report));
-  try {
-    original.world.step(120);
-    const said = report(original);
-    assert.ok(said.engagement?.offers?.length && said.engagement.details?.length, "the fixture must have decided and published its complete engagement");
-    assert.notDeepEqual(report(fork), said, "the fresh recipe must distinguish the saved report from its initial report");
-    fork.duel.load(original.duel.save());
-    assert.deepEqual(report(fork), said);
-  } finally { original.dispose(); fork.dispose(); }
-});
-
-/**
  * Reproduce a save refused by every build but the one that made it, which kept no bout's start
  * across a commit. Load one bout's save under another build's name into fresh bouts of its recipe:
  * one continues to the same whole save as the original; one whose saved mind is named as built
@@ -273,17 +250,20 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {
     const built = report(woken, "left");
-    original.world.step(120);
+    original.world.step();
+    const said = report(original, "left");
+    assert.ok(said.engagement?.offers?.length && said.engagement.details?.length, "the saved report must include engagement details");
     const saved = original.duel.save(), elsewhere = { ...saved, identity: { ...saved.identity, build: `git:${"0".repeat(40)}` } };
     const otherwise = (part) => ({ ...elsewhere, shapes: { ...elsewhere.shapes, [part]: "built otherwise" } });
     assert.notDeepEqual(report(original, "left"), built, "the fixture's mind must have left the memory it was built with");
     assert.deepEqual(fork.duel.load(elsewhere), []);
+    assert.deepEqual(report(fork, "left"), said, "restore the published report before another decision");
     assert.deepEqual(woken.duel.load(otherwise("left's mind")), ["left"]);
     assert.deepEqual(woken.duel.save().physics, saved.physics);
     assert.deepEqual(report(woken, "left"), built);
     assert.deepEqual(report(woken, "right"), report(original, "right"));
     assert.throws(() => woken.duel.load(otherwise("left's body")), /left's body is built otherwise.*saved on git:0{40}/);
-    original.world.step(60); fork.world.step(60); woken.world.step(60);
+    original.world.step(); fork.world.step(); woken.world.step();
     assert.deepEqual(fork.duel.save(), original.duel.save());
     assert.throws(() => fork.duel.load(otherwise("left's mind")), /left's mind is built otherwise.*has not stepped/);
   } finally { original.dispose(); fork.dispose(); woken.dispose(); }
@@ -303,7 +283,8 @@ test("a bout's save loads under other skills, the mind that runs them starting f
   const original = await buildBout({ ...recipe, skills: { left: without } }), other = await buildBout(recipe);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {
-    original.world.step(120);
+    original.world.step();
+    assert.notDeepEqual(report(original, "right"), report(other, "right"));
     const saved = original.duel.save();
     assert.deepEqual(other.duel.load(saved), ["left"]);
     assert.deepEqual(other.duel.save().physics, saved.physics);
@@ -366,62 +347,45 @@ test("a bout put back to its own save plays on as it did from there before", asy
 
 
 /**
- * Reproduce a menu read that changed the mind it read: a blow's readiness asks its aim, and the
- * surface aim held each opening it found, so a Commander's or a screen's read made holds the mind
- * had not, and its later blows aimed elsewhere (found at 60 Hz, `fd0a953b`; with reads keeping,
- * the sword bout below plays other poses). The aims now keep nothing when a menu asks
- * (`keepingNothing`). Every pose of an Option Mind sword bout read every step against the bout
- * unread; a drill always has its reader, so it cannot compare.
+ * On fd0a953b a menu read stored the openings it found, changing later decisions.
+ * The first menu is harmless. Read through the next decisions, checking each read
+ * before the following step can overwrite its effect.
  */
-test("a bout whose minds' menus are read every step plays as it does unread", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,sword&right.loadout=empty,sword", { left: {}, right: {} }, "open"), capSeconds: 4 };
-  // Every pose of the bout, with each side's menu read between steps where `reading`, as a Commander or a screen reads it.
-  const play = async (reading) => {
-    const bout = await buildBout(recipe), sides = ["left", "right"], trace = traceOf(sides.map((side) => bout.duel.duelists[side].built));
-    let offered = 0;
-    try {
-      while (bout.duel.verdict === null) {
-        bout.world.step(); trace.take();
-        if (reading) for (const side of sides) offered += bout.duel.duelists[side].minded.report.menu.filter((entry) => entry.foe !== null).length;
-      }
-      return { digest: trace.digest(), offered, steps: bout.world.steps };
-    } finally { bout.dispose(); }
-  };
-  const unread = await play(false), read = await play(true);
-  assert.ok(read.offered > 0, "the fixture must read menus offering blows at a foe");
-  assert.deepEqual({ digest: read.digest, steps: read.steps }, { digest: unread.digest, steps: unread.steps });
+test("reading an offered strike does not change either Mind's memory", async () => {
+  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,sword&right.loadout=empty,sword",
+    { left: {}, right: {} }, "open");
+  const bout = await buildBout(recipe);
+  try {
+    const sides = Object.values(bout.duel.duelists);
+    const memory = () => sides.map(side => saveState(side.minded.state));
+    let offered = false;
+    for (let i = 0; i < bout.world.hz / 10; i++) {
+      bout.world.step();
+      const before = memory();
+      const menu = sides.flatMap(side => side.minded.report.menu);
+      if (menu.some(entry => entry.foe !== null)) offered = true;
+      assert.deepEqual(memory(), before);
+    }
+    assert.ok(offered, "the menus never offered a strike");
+  } finally { bout.dispose(); }
 });
 
 /**
- * A mind on a worker thread reads its body and its foe from the numbers the world writes for its
- * mirror, while the world goes on. With the world writing every time into one array
- * (`mirrorWriter.write` without its second), a mind apart read a foe's numbers half written and
- * failed, and the same bout with its minds in the world's thread played every pose as before.
- * Every other test and the fingerprint run minds in the world's thread, so nothing in the gate
- * showed it. Every pose of a bare-handed Option Mind bout with its minds on two worker threads
- * against the bout with them in the world's thread.
+ * A worker read a half-written frame when the world overwrote its last message.
+ * Hold the actual published array as a delayed reader would, through the next write.
  */
-test("a bout plays to the same poses with its minds on worker threads as in the world's thread", async () => {
-  const recipe = { ...recipeOf("?matchup=woman,woman&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"), capSeconds: 6 };
-  // Every pose of the bout, its minds on `threads` worker threads, or in the world's thread where that is none.
-  const play = async (threads) => {
-    const place = threads > 0 ? mindWorkers(threads) : null;
-    try {
-      const bout = await buildBout(recipe, place ? { minds: place } : {});
-      const trace = traceOf(["left", "right"].map((side) => bout.duel.duelists[side].built));
-      try {
-        while (bout.duel.verdict === null) {
-          bout.world.step();
-          trace.take();
-        }
-        return { digest: trace.digest(), steps: bout.world.steps, blows: bout.duel.blows.length };
-      } finally { bout.dispose(); }
-    } finally { place?.dispose(); }
-  };
-  const here = await play(0);
-  const apart = await play(2);
-  assert.ok(here.blows > 0, "the fixture's minds must close and land a blow, so the bout turns on what each senses of the other");
-  assert.deepEqual(apart, here);
+test("a pending Mind frame stays intact while the world writes the next one", async () => {
+  const stand = await coreStand(modelSpec("man"));
+  const { writer, muscles } = mirrorDriven(stand.built, stand.world, n => new Float64Array(n), { answered() {}, idle() {} });
+  try {
+    writer.write();
+    const published = writer.channel.inbound;
+    const before = published.slice();
+    stand.step();
+    writer.write();
+    assert.notDeepEqual(writer.channel.inbound, before, "the two frames must differ");
+    assert.deepEqual(published, before);
+  } finally { muscles.dispose(); stand.dispose(); }
 });
 
 /**

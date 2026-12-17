@@ -5,10 +5,9 @@
  * otherwise hold it alive, and the gate would wait on it without a word of what failed.
  */
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { suites } from "../tests/harness/suites.mjs";
 import { BUILD_IDENTITY } from "./build-identity.mjs";
 
-const files = readdirSync("tests", { recursive: true }).filter((file) => file.endsWith(".test.mjs"))
-  .map((file) => `tests/${file.replaceAll("\\", "/")}`).sort();
+const files = [...suites.keys()].map((entry) => `tests/${entry}`);
 const run = spawnSync(process.execPath, ["--test", "--test-force-exit", ...process.argv.slice(2), ...files], { stdio: "inherit", env: { ...process.env, AUTO_RPG_BUILD_IDENTITY: BUILD_IDENTITY } });
 process.exit(run.status ?? 1);
