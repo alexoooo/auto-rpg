@@ -26,7 +26,8 @@
  *   bar (`bar: { against, within, share }`, the owner's words for it its `note`: its fighters
  *   holding the skill beat that fighter of the record within so many seconds in so many of their
  *   bouts against it), the bar's opponent is on its panel, and its finish is met only where the
- *   bar is (`barOf`, `hub/finish.mjs`).
+ *   bar is (`barOf`, `hub/finish.mjs`). An optional `maxUntouched` limits the mean falls with
+ *   nothing touching per bout across holders at the finish, also fixed as the task opens.
  * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
  *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
  *   first change writes it. Beside its look it reads the skill in fights (`fights`, `fightReader`),
@@ -362,12 +363,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
-    const { task: id, body, variation, cell, hub } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
+    const { task: id, body, variation, cell, hub, maxUntouched } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const search = searchOf(variation, code);
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, measuring: underway.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, measuring: underway.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id, { bar: s.task.bar, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
+      input: { instruction: instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -1040,7 +1041,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      * drill it is judged on); held to `bar` where one is given (`Bar`), its `note` saying on whose
      * word, in their words: a bar is the owner's; judged on its `feet` where they are named (`SkillTask.feet`).
      */
-    open({ by, body, variation, cell, bar, note, feet }) {
+    open({ by, body, variation, cell, bar, maxUntouched, note, feet }) {
       if (![body, variation, cell].every((x) => typeof x === "string" && x) || !variation.includes("/"))
         return refuse(400, "a skill task needs { by, workflow: \"skill\", body, variation: \"skill/variation\", cell }: npm run look's arguments");
       const open = skillTasks(facts()).find((s) => !s.closed && s.task.body === body && s.task.variation === variation);
@@ -1051,8 +1052,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
           return refuse(400, "a bar is { against: <a fighter of the record>, within: <seconds of the bout>, share: <of its bouts against it, above 0 to 1> }");
         const unfit = barRefusal(facts(), bar.against, variation);
         if (unfit) return refuse(400, `a bar's opponent is a fighter the task can be read against: ${unfit}`);
-        if (typeof note !== "string" || !note.trim()) return refuse(400, "a bar is the owner's: say on whose word it is asked, in their words: { note }");
       }
+      if (maxUntouched !== undefined && (!Number.isFinite(maxUntouched) || maxUntouched < 0))
+        return refuse(400, "maxUntouched must be a nonnegative number of falls with nothing touching per holder bout");
+      if ((bar || maxUntouched !== undefined) && (typeof note !== "string" || !note.trim()))
+        return refuse(400, "give the owner's words for the bar or fall limit in note");
       if (feet != null && (!Array.isArray(feet) || !feet.length || feet.some((name) => !Object.hasOwn(FEET, name))))
         return refuse(400, `a task judged on its feet names the readings it is judged on: { feet: [...] }, of ${Object.keys(FEET).join(", ")}`);
       const id = `${body}-${variation.replace("/", "-")}-${Date.now().toString(36)}`;
@@ -1060,9 +1064,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell }, panel = strongest([...facts(), opening], body, bar?.against);
       if (!subjectsOf(facts(), { body, variation, panel, bar }).length)
         return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
-      record({ ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share }, note: note.trim() } : {}) });
+      record({ ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
+        ...(maxUntouched !== undefined ? { maxUntouched } : {}), ...(bar || maxUntouched !== undefined ? { note: note.trim() } : {}) });
       commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell, judged on and against ${panel.join(", ")}`
         + (feet ? `; judged on its feet (${feet.join(", ")}) and its fights` : "")
+        + (maxUntouched !== undefined ? `; at most ${maxUntouched} falls with nothing touching per holder bout` : "")
         + (bar ? `; its bar, ${bar.against} beaten within ${bar.within} s in ${Math.round(bar.share * 100)}% of its bouts against it` : ""));
       queue(id);
       return answer(200, shown(stateOf(id)));

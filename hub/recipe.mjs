@@ -286,12 +286,13 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
 }
 
 /** What whoever takes skill task `id` is asked to do, held to `bar` where it was opened with one (`Bar`), judged on its `feet` where it was opened to be (`SkillTask.feet`), tuned by `search` where its variation has one (its name). */
-export const instruction = (id, { bar = null, feet = null, search = null, runs = INSTALL } = {}) => [
+export const instruction = (id, { bar = null, maxUntouched, feet = null, search = null, runs = INSTALL } = {}) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + `passing its drill some of the time, ${search ? "tuned, " : ""}installed; then the task closed. Nobody is asked anything on the way.`,
   ...(bar ? [`Its bar, the owner's: its fighters holding the skill beat ${bar.against} within ${bar.within} s of the bout in at least ${Math.round(bar.share * 100)}% of their bouts against it. `
     + `${bar.against} is on its panel, so every measure reads the skill in fights against it apart (its "fights.opponents"), its trial says the bar's share on its strongest fighter's bouts, and its finish (rate) is met only where the bar is. `
     + `What is between the skill and its bar is read from those bouts (GET /bouts/<fighter>), each with the Arena link that plays it again.`] : []),
+  ...(maxUntouched !== undefined ? [`The finish also requires at most ${maxUntouched} falls with nothing touching per bout across fighters holding the skill. The trial reports this rate.`] : []),
   ...(feet ? [`It is judged on its feet (src/evaluation/feet.ts): where its body's feet went in each of its cell's trials, read by the rules a bout's lapses are, set beside its baseline's trial by trial (each fact's "footing"; a look's "feet" over its trials). `
     + `A change is better where one of ${feet.join(", ")} moved the better way past its error times the many readings' bar (beyondOf: 2 for one, 2.53 for four), and worse where one of them or its falls moved the worse way so, or its fights read worse by twice their error: a probe to its cell reads its feet in minutes.`] : []),
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `

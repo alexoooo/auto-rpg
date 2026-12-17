@@ -466,6 +466,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`src/game/arena/ends/drain.ts`), so a win within 60 s is a knockout. The low kick's (the
   owner, 2026-12-05): "i want it to work well enough for the empty-handed warrior to defeat the
   empty-handed skeleton within 60s 75% of the time".
+- **A limit on falls with nothing touching** can be set when opening a skill task. Give
+  `maxUntouched` as the maximum mean per bout and the owner's words in `note`. The hub counts
+  each fall with no touch in the preceding second across all bouts of the fighters holding the
+  skill. The trial reports the count. The finish requires a reading for every bout and compares
+  the unrounded mean with the limit. It also reports how many bouts had two or more such falls.
 - **A task is worked until it is done** (`met`): installed, and its finish met. The owner,
   2026-12-05: "if the skill development fails, that's not good, i want it to succeed -- why would
   we want to stop it if the goal is to finish it?" One closed before that is recorded not met

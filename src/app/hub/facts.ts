@@ -433,6 +433,8 @@ export interface SkillTask {
   readonly panel?: readonly string[];
   /** The bar it is held to, fixed as it opened, where it was opened with one. */
   readonly bar?: Bar;
+  /** Maximum mean falls with nothing touching per holder bout, fixed at opening where given. */
+  readonly maxUntouched?: number;
   /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
   readonly trade?: number;
   /**
@@ -440,7 +442,7 @@ export interface SkillTask {
    * were set (`Accompanying`): balance's walk.
    */
   readonly with?: readonly string[];
-  /** Who asked its bar and on whose word, in their words. */
+  /** Who asked its bar or fall limit and on whose word, in their words. */
   readonly note?: string;
   /**
    * The readings of the feet it is judged on, where it was opened to be (`FEET`,
@@ -805,6 +807,20 @@ export interface Rated {
    * a trial reads it and is not held to it.
    */
   readonly bar?: BarReading;
+  /**
+   * Falls with nothing touching over the skill holders' bouts. `repeated` counts bouts with at
+   * least two. Without a reading of every bout the mean is null and the limit is unmet.
+   * A trial reports the limit and only the finish requires it.
+   */
+  readonly untouched?: {
+    readonly maximum: number;
+    readonly bouts: number;
+    readonly read: number;
+    readonly falls: number;
+    readonly repeated: number;
+    readonly mean: number | null;
+    readonly met: boolean;
+  };
   /**
    * A mirror's reading (`hub/finish.mjs`'s `mirror`): the fighter holding the skill and the one it
    * was made from, itself without it, its `[won, drawn, lost]` against that, and how far its score
