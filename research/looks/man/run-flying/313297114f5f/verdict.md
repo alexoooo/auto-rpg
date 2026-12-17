@@ -2,4 +2,6 @@
 
 Looks like the motion: no
 
-What the strips show, against how a person does it:
+No fall. Start (strip-1/4/7/10): no forward lean; pelvis pushed ahead of the trunk, feet shuffle together frames 3-9, first real step only at frame 10, short and wide. Trunk upright to back, never forward at speed (strip-0 f7-9); thrown back ~20 deg in strip-3 f9-11 and strip-9 f10-11; strip-6 f11 back with arms flung overhead. Arms held up in a guard at the face in every travel frame, no opposite swing. Swing leg kicks the heel back with the thigh near vertical, little knee drive (strip-0 f5,8,10; strip-3 f6,9; strip-8 f1-9). Stance foot under the hips, knee bent: fine. No clear flight: one foot always at or near the ground. Stop: same stride kept ~2 s (strip-2 f1-9), then a wide split stance (strip-2 f10-13); not settled in 3 s in strip-2, 5, 8 or 11.
+
+By looker-0d54, through the hub's task man-run-flying-mxrnkelf (counted: 0/32 passed, 6 down, value 11.541; short of entry not reached 32, held speed 32, corridor 32, stop entry not reached 32, stop and settle 32, fall 6; feet falls 0.188, stubs 0.219, ownStubs 0, crossed 12.219, outside 15.313, toward 4.125, aim 0.033, lift 7.956, least 0.475, middle 12.819, unreached 0.063, firstLift 0.31, unstood 0.969, twist 53.442, backward 0, held 0.621, paceOff 1, miss 0.591, rise 3.8, stanceKnee 45.669, kneeMost 83.825, ankle 0.024, push 75.031, brake -23.5, reach2 2.778, reach3 5.533, reach36 10.055, covered1 0.555, covered2 1.803, covered3 3.575; its fights wait on its motion).
