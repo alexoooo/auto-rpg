@@ -122,6 +122,18 @@ interface Lapses {
    * they were.
    */
   readonly strikes?: readonly [standing: number, lying: number, standingLife: number, lyingLife: number];
+  /**
+   * Each live strike, including one still running at the verdict. Absent from older readings.
+   * The foe's posture is from the first step the strike was seen running.
+   * Each change gives the time at the end of its first step and the first index in this side's
+   * `touches` it covers. Its range ends before the next change or ending, or runs to the last
+   * touch when unfinished. An ending also indexes `ends`. A refusal never ran and has only an end.
+   */
+  readonly strikePhases?: readonly (readonly [
+    id: number, action: string, limb: string, lying: boolean,
+    changes: readonly (readonly [time: number, touch: number, phase: string, stage: string])[],
+    ending: readonly [time: number, touch: number, end: number] | null,
+  ])[];
   /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
   readonly beside?: Readonly<Record<string, number>>;
   /**

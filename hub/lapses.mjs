@@ -24,6 +24,12 @@
  *   or to another strike) at a foe standing and at a foe lying, and the share of the foe's full
  *   life the blows took that landed while a strike of its ran, at each: what a strike begun at a
  *   foe lying comes to, apart from what bodies falling on each other take;
+ * - **each strike's phases**: the changes of phase or stage of each live action aimed at a body
+ *   (`MindReport.actions`), including a strike still running as the bout ends. The Mind reports
+ *   with its answer before it thinks again (`embody`), so at the game's one-step delay the report
+ *   and this step's blows belong together. Each change gives the step's end time, as blows do,
+ *   and the first index in this side's `touches` it covers. Consecutive steps can round to the
+ *   same touch time. Slice up to the next index, exclusive, or through the last touch if unfinished;
  * - **how each of its strikes ended**: each action it ended that was aimed at a body (its skills'
  *   own record, `MindReport.ended`): when it began, the action and limb, how it ended (its
  *   ending's kind, and why where it says), whether it committed (went past its preparation),
@@ -136,7 +142,8 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * Watch `duel`: `take()` after each step of its world, `lifts(k)` and `falls(k)` as it plays, `read()` once it is over, each side's
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately, last tall, last upright]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
- * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
+ * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
+ * [[id, action, limb, foe lying, [[time, touch index, phase, stage]], [time, touch index, end index] or null]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
@@ -159,7 +166,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, stance: {}, touches: [], feet: new FeetReader() }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: null, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, strikePhases: new Map(), firstTouch: 0, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], closing: [], at: null, toward: 0, tall: null, upright: null, sinks: [], sink: null, stance: {}, touches: [], feet: new FeetReader() }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -178,6 +185,18 @@ export function watchLapses(duel) {
     take() {
       const now = duel.clock, blows = duel.blows, dt = now - last;
       last = now;
+      const seen = sides.map(shown);
+      // The foe as the strike first ran, before this step's touches.
+      for (const [k, one] of sides.entries()) {
+        one.firstTouch = one.touches.length;
+        for (const { id, action, effector, target, phase, stage } of one.me.minded?.report?.actions ?? []) {
+          if (target.kind !== "body") continue;
+          let strike = one.strikePhases.get(id);
+          if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null]);
+          const changes = strike[4], previous = changes.at(-1);
+          if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([fine(now), one.firstTouch, phase, stage]);
+        }
+      }
       // A blow that wounds a body lying is the first at it, where it has had none this spell.
       for (; read < blows.length; read++) for (const [k, one] of sides.entries()) {
         const spell = one.down ? one.lay.at(-1) : null;
@@ -186,7 +205,7 @@ export function watchLapses(duel) {
         if (mine) one.touches.push([round(blow.time), blow.kind, mine.segment, theirs?.segment ?? null, fine(lifeTaken(mine) / one.me.pool.total), one.striking, sides[1 - k].striking, round(blow.kind === "impact" ? blow.energy : Math.hypot(...blow.impulse))]);
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
-      const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
+      const [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       // How far each has gone toward the other, along the line between them as it stands each step, kept every `CLOSING` seconds of the opening.
       if (now <= OPENING + 1e-9) sides.forEach((one, k) => {
         const c = k === 0 ? a : b, foe = k === 0 ? b : a;
@@ -239,6 +258,8 @@ export function watchLapses(duel) {
         if (ended.target.kind !== "body") continue;
         const foe = sides[1 - k], life = foe.hurts.reduce((sum, [at, lost]) => at >= ended.began && at <= ended.ended ? sum + lost : sum, 0);
         const lying = foe.lay.some(([from, to]) => ended.began >= from && (to === null || ended.began < to));
+        const strike = one.strikePhases.get(ended.id);
+        if (strike) strike[5] = [fine(now), one.firstTouch, one.ends.length];
         one.ends.push([round(ended.began), ended.action, ended.effector, ended.ending.kind + (ended.ending.reason ? `: ${ended.ending.reason}` : ""), ended.committed, fine(life), lying, stoodAt(one, ended.began)]);
       }
       // Which way each went: its centre's travel over the last `OVER` seconds against the way its pelvis faces.
@@ -267,7 +288,7 @@ export function watchLapses(duel) {
     ends: (k) => sides[k].ends,
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), touches, closing, ...feet.read() }));
+      return sides.map(({ falls, lay, wounds, strikes, strikePhases, ends, beside, picks, went, backs, sinks, stance, touches, closing, feet }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), strikePhases: [...strikePhases.values()], ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, sinks, stance: Object.fromEntries(Object.entries(stance).map(([bin, seconds]) => [bin, round(seconds)])), touches, closing, ...feet.read() }));
     },
   };
 }
