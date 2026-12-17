@@ -75,6 +75,12 @@ export interface WholeBodyAsk {
    */
   readonly pitch: { on: boolean; readonly axis: Vector3; readonly centre: Vector3; moment: number; weight: number };
   /**
+   * Whether what a bearing limb's freedoms past their strength cannot hold of its patch's force is reported short (a flying
+   * step's stance, `shortfall`): its asker then plans from the force the legs give. Off, a bearing limb's torque past its
+   * strength is given at its strength and its patch's force counted given.
+   */
+  within: boolean;
+  /**
    * How much more a miss of the ground's moment about the vertical weighs in its share than one about the level (a flying
    * stride's step, `prepareGroundWrench`): there a bearing foot's level force, to the side of the centre, turns the body, and
    * the sole twists back against it only as far as its friction lets. 1, alike.
@@ -371,10 +377,9 @@ export function solveBody(
     }
     if (!clipped || last) break;
   }
-  // What a bearing limb's freedoms past their strength cannot hold of its patch's force is reported short (`shortfall`), so
-  // its asker plans from the force the legs give: the least change of the force whose torque at each such freedom is its
-  // excess (Kaczmarz, one sweep).
-  for (const limb of bearing) {
+  // Asked so (a flying step's stance), what a bearing limb's freedoms past their strength cannot hold of its patch's force is
+  // reported short: the least change of the force whose torque at each such freedom is its excess (Kaczmarz, one sweep).
+  if (ask.within) for (const limb of bearing) {
     const at = patchPlace(limb.work.patch!);
     let fx = 0;
     let fy = 0;
