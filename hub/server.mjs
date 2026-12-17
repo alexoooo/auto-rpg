@@ -54,7 +54,13 @@
  * (a play of the main tree's code is read with its own three, once they are kept);
  * `GET /lapses`, what is being played now; `DELETE /lapses/<fighter>` withdraws its plays asked and
  * waiting, and stops the one playing (its bouts are kept only once all are played, so a play stopped
- * keeps none), the answer saying which. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
+ * keeps none), the answer saying which.
+ * `GET /tasks/<id>/repeats?fighter=<id>&against=<id>&stage=<stage>` reads the latest saved
+ * main-tree lapses for repeated damaging strikes while up against a foe lying (`hub/repeats.mjs`).
+ * Pin a `commit`, select comma-separated `gaps`, or ask for a `minimum` count of openings with a
+ * second hit, optionally `within` seconds of the first. A first hit timed at a win (`firstAtWin`)
+ * shares its recorded time, to 0.01 s. This check leaves ratings and the task's finish alone.
+ * **A fault sized** (`hub/sizes.mjs`): `POST /sizes
  * { fighters, rows, where, any, none, within }` reads, from each fighter's newest bouts that keep
  * their lapses played on the main tree's code and playing nothing, how often its rows of a kind the condition holds for come and
  * the falls with nothing touching that follow one against any other second. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
@@ -140,6 +146,7 @@ import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { repository } from "./code.mjs";
 import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
 import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
+import { repeatsOf } from "./repeats.mjs";
 import { gapsOf } from "./bout.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
@@ -832,6 +839,10 @@ createServer(async (request, response) => {
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
+    if (request.method === "GET" && action === "repeats" && id !== task.id) {
+      const read = repeatsOf(store, id, Object.fromEntries(new URL(request.url, `http://localhost:${PORT}`).searchParams));
+      return send(response, read.error ? 400 : 200, read);
+    }
     if (request.method === "GET" && action === undefined && id !== undefined) {
       if (id === task.id) return send(response, 200, shown());
       const query = new URL(request.url, `http://localhost:${PORT}`).searchParams, first = skills.get(id);
