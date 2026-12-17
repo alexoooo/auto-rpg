@@ -242,6 +242,16 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   To see a rare opening more often, use `POST /lapses` with an opponent's
   relevant skills changed. Count how often the opening arises, and keep
   these results apart from the unchanged panel.
+- **Read repeat hits in one opening** with `GET /tasks/<id>/repeats?fighter=<holder>&against=<foe>&stage=extend`.
+  Use the strike's own drive stage. The hub reads the latest clean main
+  `/lapses` bouts, optionally at `commit` and at comma-separated `gaps`,
+  both sides of each gap. It counts the first wound by the striking limb
+  once per action, including a blow still running at the bell. Read how
+  often a standing fighter hits twice while the opponent lies down, the
+  delay and how often the first hit ends the bout. A rise under 1.5 s
+  stays in the same spell. Give `within` in seconds to count quick pairs
+  and `minimum` for a required number of such openings. Without openings
+  there is no verdict. This check is separate from the paired finish.
 - **A task's variation takes the place of the fighter's own of its skill**, as an entrant's
   `+skill/variation` does (`withVariations`; `subjectsOf`, `hub/fights.mjs`; `fork-bank.mjs
   --skill`): a balance or a run's way of starting is read in place of the one the Warrior holds, a
