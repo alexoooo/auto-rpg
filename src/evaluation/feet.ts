@@ -88,6 +88,12 @@ export const RISE_SPEEDS: readonly number[] = [2, 3, 3.6, 4];
 export const RISE_COVERED: readonly number[] = [1, 2, 3];
 /** A stop has stood once its centre is slower than `STILL`, m/s, for `HELD`, s. */
 const STILL = 0.1;
+/**
+ * A stop read from its order whether or not it stands (`Stop`): the speed it lost over its first `LOST_OVER` s, m/s, and the
+ * seconds until its centre is slower than `SLOW`, m/s.
+ */
+const LOST_OVER = 1;
+const SLOW = 0.15;
 /** How many parts of a swing's time the ground's force along the walk is read by (`FeetRead.thrust`): sixths. */
 const THRUST = 6;
 /** The parts of a swing's time its push is read over, its first third; its brake, over the rest (`FeetBrief.push`, `brake`). */
@@ -201,10 +207,13 @@ export type Rise = readonly [time: number, asked: number, reach: readonly (numbe
  * and the distance, m, to then, the most its pelvis turned off the heading asked, deg, the most the
  * heading asked turned from the one asked as it began, deg, the landings after balance's plan went
  * slower than `STILL` (`settled`), and the foot that landed last (null, none) and where, m, along
- * and across the heading asked as it began (to its right) from the other foot.
+ * and across the heading asked as it began (to its right) from the other foot; and, stood or not, the
+ * speed it lost over its first `LOST_OVER` s (null, it ended first), the seconds until it went slower
+ * than `SLOW` (null, never) and whether it went down.
  */
 export type Stop = readonly [time: number, speed: number, seconds: number | null, steps: number, distance: number, twist: number,
-  turned: number, settled: number, last: string | null, along: number | null, across: number | null];
+  turned: number, settled: number, last: string | null, along: number | null, across: number | null, lost: number | null,
+  slow: number | null, down: boolean];
 
 /**
  * A spell balance's capture point lay past where its catch steps (`BalanceReading.unheld` above 0):
@@ -413,6 +422,9 @@ interface Stopping {
   braked: number | null;
   /** The foot that landed last in it, and where from the other along and across its heading. */
   last: readonly [foot: string, along: number, across: number] | null;
+  /** The speed it lost over its first `LOST_OVER` s, and when it first went slower than `SLOW`, from its order; null, not yet. */
+  lost: number | null;
+  slow: number | null;
 }
 
 const round = (x: number) => Math.round(x * 100) / 100;
@@ -975,7 +987,7 @@ export class FeetReader {
       const heading = goal?.heading ?? null;
       this.stopping = {
         from: now, speed, landings: this.landed, x: centre.x, z: centre.z, twist: 0, heading, turned: 0, still: null,
-        braked: null, last: null,
+        braked: null, last: null, lost: null, slow: null,
       };
     }
     if (asked && !this.asked) this.walk = [round(now), 0, 0, 0, 0, 0, 0, 0];
@@ -1000,6 +1012,8 @@ export class FeetReader {
       return;
     }
     if (goal) stopping.twist = Math.max(stopping.twist, Math.abs(off(balance.facing, goal.heading)));
+    if (stopping.lost === null && now - stopping.from >= LOST_OVER) stopping.lost = stopping.speed - speed;
+    if (stopping.slow === null && speed < SLOW) stopping.slow = now - stopping.from;
     if (stopping.braked === null && hypot(balance.planVelocity.x, balance.planVelocity.z) < STILL) stopping.braked = this.landed;
     if (goal && stopping.heading !== null) stopping.turned = Math.max(stopping.turned, Math.abs(off(goal.heading, stopping.heading)));
     if (speed >= STILL) stopping.still = null;
@@ -1036,11 +1050,11 @@ export class FeetReader {
   }
 
   private stopped(still: number | null, centre: { readonly x: number; readonly z: number } | null = null): void {
-    const { from, speed, landings, x, z, twist, turned, braked, last } = this.stopping!;
+    const { from, speed, landings, x, z, twist, turned, braked, last, lost, slow } = this.stopping!;
     const distance = centre ? hypot(centre.x - x, centre.z - z) : 0;
     this.stops.push([round(from), round(speed), still === null ? null : round(still - from), this.landed - landings, round(distance),
       round(twist * 180 / PI), round(turned * 180 / PI), braked === null ? 0 : this.landed - braked, last?.[0] ?? null, last?.[1] ?? null,
-      last?.[2] ?? null]);
+      last?.[2] ?? null, lost === null ? null : round(lost), slow === null ? null : round(slow), this.down !== null]);
     this.stopping = null;
   }
 
@@ -1193,7 +1207,9 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
  * (`firstLift`), each start's pace asked, seconds, landings and first lift (`starting`), its stops' mean landings,
  * those after balance's plan went still (`stopSettled`), each stop's pace, landings, those after, twist and last
  * landing (`stopping`), and distance
- * to standing (and its seconds, `stopSeconds`) and how many never stood, its starts' mean seconds to each
+ * to standing (and its seconds, `stopSeconds`) and how many never stood, every stop's mean speed at its order, speed
+ * lost over its first second and seconds to slow (`stopSpeed`, `stopLost`, `stopSlow`) and how many never went slow or
+ * went down in it (`stopNever`, `stopDown`), its starts' mean seconds to each
  * of `RISE_SPEEDS` and ground covered by each of `RISE_COVERED` (`reach2` to `reach4`, `covered1` to
  * `covered3`), what was under way as it went down (`fellIn`), the most a stop turned off its heading, deg, and the
  * seconds it went backward while asked forward; the share of the walk asked its centre went the way
@@ -1235,6 +1251,11 @@ export function feetBrief(read: FeetRead): FeetBrief {
       [speed, steps, settled, twist, last, along, across] as const),
     stopDistance: r(meanOf(stood.map(([, , , , distance]) => distance))),
     stopSeconds: r(meanOf(stood.map(([, , seconds]) => seconds!))),
+    stopSpeed: r(meanOf(read.stops.map(([, speed]) => speed))),
+    stopLost: r(meanOf(read.stops.flatMap((stop) => stop[11] === undefined || stop[11] === null ? [] : [stop[11]]))),
+    stopSlow: r(meanOf(read.stops.flatMap((stop) => stop[12] === undefined || stop[12] === null ? [] : [stop[12]]))),
+    stopNever: read.stops.filter((stop) => stop[12] === null).length,
+    stopDown: read.stops.filter((stop) => stop[13] === true).length,
     ...risesOf(read.rises ?? []), fellIn: read.fellIn ?? null,
     unstood: read.stops.length - stood.length, twist: read.stops.length ? Math.max(...read.stops.map(([, , , , , twist]) => twist)) : null,
     backward: read.backward,
@@ -1320,6 +1341,15 @@ export interface FeetBrief {
   readonly stopDistance: number | null;
   /** Its stops' mean seconds to standing. */
   readonly stopSeconds: number | null;
+  /**
+   * Every stop from its order, stood or not (`Stop`): its mean speed at the order, m/s lost over its first `LOST_OVER` s and
+   * seconds to slower than `SLOW`; how many never went so slow, and how many went down in it.
+   */
+  readonly stopSpeed: number | null;
+  readonly stopLost: number | null;
+  readonly stopSlow: number | null;
+  readonly stopNever: number;
+  readonly stopDown: number;
   /** Its starts' mean seconds to each of `RISE_SPEEDS` (`reach36`, 3.6 m/s), and ground covered by each of `RISE_COVERED`, m. */
   readonly reach2: number | null;
   readonly reach3: number | null;
@@ -1367,7 +1397,8 @@ export const FEET = Object.freeze({
   stopSteps: "lower", stopSettled: "lower", stopDistance: "lower", unstood: "lower", twist: "lower", backward: "lower", held: "higher",
   paceOff: "lower", miss: "lower", rise: "higher", stanceKnee: "lower", kneeMost: "lower", ankle: "higher",
   push: "lower", brake: "higher",
-  stopSeconds: "lower", reach2: "lower", reach3: "lower", reach36: "lower", reach4: "lower",
+  stopSeconds: "lower", stopSpeed: "higher", stopLost: "higher", stopSlow: "lower", stopNever: "lower", stopDown: "lower",
+  reach2: "lower", reach3: "lower", reach36: "lower", reach4: "lower",
   covered1: "higher", covered2: "higher", covered3: "higher",
 } as const);
 export type FeetMeasure = keyof typeof FEET;

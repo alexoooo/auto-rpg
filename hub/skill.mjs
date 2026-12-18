@@ -123,6 +123,18 @@ const LIST_MOST = 32, LIST_KEPT = 64, LIST_EVERY = 10_000;
 
 /** What `judge` says of a change against the code it changed, in words. */
 const DID = { better: "better than the code it changed", same: "not told apart from the code it changed", worse: "worse than the code it changed" };
+/**
+ * What a change was told on (`judge`), in words: each level of its cell that told it (`drill`, trial by trial) and each
+ * reading of the feet its task is judged on (`feet`, `JudgedOn.feet`) that moved past its error times `beyondOf` them, the
+ * way each went: so a change better in its cell and worse in one reading its task names says both, not "worse" alone.
+ */
+const judgedBy = (drill, feet) => {
+  const cell = (drill ?? []).filter((one) => told(one)).map((one) => `${one.level} ${one.moved > 0 ? "better" : "worse"}`);
+  const judged = feet ? feet.said.filter((one) => one.name === "falls" || feet.on.includes(one.name)) : [];
+  const beyond = feet ? beyondOf(new Set(["falls", ...feet.on]).size) : 2;
+  const moved = judged.flatMap((one) => { const way = feetTold(one, beyond); return way ? [`${one.name} ${way > 0 ? "better" : "worse"}`] : []; });
+  return cell.length || moved.length ? ` (${[...cell, ...moved].join(", ")})` : "";
+};
 /** A clock started now: called, the whole seconds since. */
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
 /** What each level of a drill said of a code against the one it is set beside, trial by trial (`drillSaid`), in words: the mean change of a trial's value, its error and over how many trials, and which way where it tells it (`told`). */
@@ -733,7 +745,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const said = change.by === "search" && !s.verdicts.has(fact.look) ? s.facts.findLast((f) => f.type === "verdict" && f.candidate) : null;
     const carried = said ? { by: "search", looks: said.looks, note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried, ...shownBy(fact.look) });
-    commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`,
+    commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}${judgedBy(drill, feetOn(footing))}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`,
       carried ? writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact }) : lookFiles(fact.look));
     carryKept(id);
   }
