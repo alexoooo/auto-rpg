@@ -1266,7 +1266,8 @@ export function aimRecovery(s: StepPiece): void {
  * fell in 44 of 128 trials; in his bouts, a stop braked at it took his falls with a stop asked in
  * the second before from 0.092 to 0.128 a bout. A change more along the facing than across it,
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
- * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower.
+ * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
+ * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
  */
 function towardWalk(
   s: StepPiece, pace: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
@@ -1275,7 +1276,7 @@ function towardWalk(
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   let rate = accel;
-  if (s.tuning.ahead) {
+  if (s.tuning.ahead && s.work.stepTuning.flies !== true) {
     const fx = sin(heading);
     const fz = cos(heading);
     const along = dx * fx + dz * fz;

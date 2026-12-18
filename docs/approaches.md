@@ -253,6 +253,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   0.20 s sooner (-0.1991 +- 0.0349), standing 0.24 s sooner, but falls +0.019 +- 0.011, its value
   a tie; so it is the flying stride's alone (`StepTuning.flies`), until the stop's falls are
   mended. *Shown.*
+- **The flying run's stop waits on the walk's ramp, held to the man's `follow` (0.75 m/s²).** Its
+  stride hands the body to the walk about 1.0 s after the order at 1.7 m/s, and the walk took 1.5
+  s more to still, its pace ramped toward none no faster than `follow`. A stride that flies
+  ramped at its own (`towardWalk`), over five draws a trial: standing 0.45 s sooner (-0.448 +-
+  0.0768), under 0.15 m/s 0.25 s sooner, falls +0.006 +- 0.044, its value a tie (its landing
+  commit). A stronger braking landing, a wider push lever or a stronger lean ask while slowing,
+  or the braking landing's reach capped at 0.15 or 0.25 m, each moved neither the stop's falls nor
+  its time past their error. *Shown.*
 - **The stride run falls in 1 trial in 20 over draws, not none.** Proved at 0 down in 32 on one
   draw of its dash, over five draws a trial it falls 0.050 +- 0.018 a trial (8 of 160 plays, in 7
   of its 32 trials), 0.025 +- 0.012 in the stop; under 0.15 m/s 2.76 s after the stop's order,
