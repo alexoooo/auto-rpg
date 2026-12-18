@@ -179,8 +179,10 @@ const travelling = (built, shape) => {
  * With `trace` (`{ paths, every }`), each `every`th step's value at each dotted path of the case's
  * state (`built.state`: its world, script, body, mind, senses), its time first (`rows`), and the
  * names that state holds (`keys`): what a gate or a goal did tick by tick, read by the hub's probe.
+ *
+ * With `nudge`, a draw of it: its lone body's start moved that far along x, m (`LoneCase.nudge`).
  */
-export async function playTrial(trial, value, { hz, watch, shape, feet, trace } = {}) {
+export async function playTrial(trial, value, { hz, watch, shape, feet, trace, nudge } = {}) {
   let ended = null, shaped, ticks = 0;
   const footing = feet ? new FeetReader() : null;
   const traced = trace ? { paths: trace.paths, keys: null, rows: [] } : null;
@@ -195,8 +197,10 @@ export async function playTrial(trial, value, { hz, watch, shape, feet, trace } 
     watch?.(built);
   };
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);
-  const world = cases.world([value], trial.condition, cases.engine ?? DEFAULT_ENGINE, [subject]);
-  if (isRefused(world)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${world.refused}`);
+  const made = cases.world([value], trial.condition, cases.engine ?? DEFAULT_ENGINE, [subject]);
+  if (isRefused(made)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${made.refused}`);
+  if (nudge && made.kind !== "lone") throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: a draw moves a lone body's start, and its world is a ${made.kind}`);
+  const world = nudge ? { ...made, lone: { ...made.lone, nudge } } : made;
   const played = await playCase(world, cases.seconds, (built) => cases.read(built, trial.condition), { ...(hz === undefined ? {} : { hz }), watch: seen });
   if (isRefused(played)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${played.refused}`);
   const judge = JUDGES[trial.judge.judge];
@@ -306,8 +310,8 @@ const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, 
 export function trialPool(count) {
   const pool = workerPool(fileURLToPath(import.meta.url), { drillTrials: true }, count);
   return {
-    play: async (trial, value, { hz, shape, feet, trace } = {}) => {
-      const r = await pool.evaluate({ trial, value, hz, shape, feet, trace });
+    play: async (trial, value, { hz, shape, feet, trace, nudge } = {}) => {
+      const r = await pool.evaluate({ trial, value, hz, shape, feet, trace, nudge });
       if (r.error) throw new Error(`${trial.name}: ${r.error}`);
       return r;
     },
@@ -331,8 +335,8 @@ export async function scoreOn(trials, valueOf, { play, hz = 120 }) {
 }
 
 if (!isMainThread && workerData?.drillTrials) {
-  parentPort.on("message", async ({ id, x: { trial, value, hz, shape, feet, trace } }) => {
-    let r; try { r = brief(trial, await playTrial(trial, value, { ...(hz === undefined ? {} : { hz }), ...(shape ? { shape } : {}), ...(feet ? { feet } : {}), ...(trace ? { trace } : {}) })); } catch (error) { r = { error: String(error?.stack ?? error) }; }
+  parentPort.on("message", async ({ id, x: { trial, value, hz, shape, feet, trace, nudge } }) => {
+    let r; try { r = brief(trial, await playTrial(trial, value, { ...(hz === undefined ? {} : { hz }), ...(shape ? { shape } : {}), ...(feet ? { feet } : {}), ...(trace ? { trace } : {}), ...(nudge ? { nudge } : {}) })); } catch (error) { r = { error: String(error?.stack ?? error) }; }
     parentPort.postMessage({ id, r });
   });
 }

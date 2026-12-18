@@ -186,6 +186,23 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   landing in six bounces: one frame of rigid impact (the body's vy -0.24 to +0.52), the stance spent
   and the next landing short; it begins most of the falls at speed, and a take-off held until past
   the sole, less late descent or a hold nearer the ground did not change it. *Shown.*
+- **The dash's falls are decided by its rounding.** Its spring's time moved by 1e-8 s, 14, 8, 13
+  and 9 of its 32 trials fell where 4 did (21c0f811d's code), and one draw of a change that did
+  nothing paired "worse past its error" against it. Over those five draws it falls 0.30 of its
+  trials, so every reading above made on one draw of the dash, each "fell more" against 4 of 32
+  down, was a draw against a lucky baseline; the hub now plays its trials five times each, their
+  starts a micron apart (`lookDraws`). Across draws a trial's falls spread 0.45 of a fall (sd),
+  its time to 3 m/s 0.45 s, to 2 m/s 0.11 s. Over them, the stance's own ankle left out of the
+  solve's report (`WholeBodyAsk.ankle`), it falls 0.41 where 0.30, +0.11 +- 0.04. *Shown.*
+- **A flying stance's time steers the next take-off's pitch; its push's line barely does.** Each
+  flying step's landing, push lever and spring time given a known random offset (1,684 steps): a
+  stance 0.01 s longer leaves 1.5 to 2.3 kg m²/s more forward pitch at the next take-off, its
+  speed unchanged within its error; the lever's (`RUN_LINE`) is within its error of none above
+  2.6 m/s; a landing 0.01 m further ahead pitches back 0.2 to 0.4. A pitch error does not carry
+  to the next take-off (kept -0.17 to 0.08): each stance sets it anew from the speed, 8 to 10 kg
+  m²/s per m/s, and the height. The stance's time set from the pitch it owes, alone or with the
+  landing moved by the neutral point's share of it, at gains 95 to 380 a s, fell 19 to 23 of 32
+  on one draw each. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
