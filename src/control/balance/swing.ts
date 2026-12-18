@@ -245,12 +245,15 @@ export function swingFoot(
   // (`PlanState.reach`) at its neutral point, half the spring's bounce (`RUN_SPRING.seconds`) of the body's velocity ahead and
   // across, short of it by what the speed should gain or past it by what it should lose (`raibertGain`, `runGoes`), moving
   // with the body (Raibert 1986): the stance begins when the ground meets it. Held while its bearer still bore, the swing leg
-  // was braked against the ground, and the body ran slower. One whose bearer has not taken off as the body comes down past
-  // the spring's neutral point over the bearing sole gets no flight (a stop's braking stance, `RUN_BRAKE`): it is held from
-  // there as from a take-off, and lands. Coming down late for a flight, it stood off the ground while the bearing leg slid
-  // out behind and the body sank.
+  // was braked against the ground, and the body ran slower. One slowing (a stop's braking stance, `RUN_BRAKE`) whose bearer
+  // has not taken off as the body comes down past the spring's neutral point over the bearing sole gets no flight: it is held
+  // from there as from a take-off, and lands. Coming down late for a flight, it stood off the ground while the bearing leg slid
+  // out behind and the body sank; held so not slowing too, it landed early in the run's start, which covered less.
   const { reading } = state;
-  const sank = flies && !underway.flown && reading.velocity.y < 0
+  const striding = state.step.striding;
+  const slowing = (striding ? striding[0] * sin(heading) + striding[1] * cos(heading) : 0)
+    < reading.velocity.x * sin(heading) + reading.velocity.z * cos(heading);
+  const sank = flies && slowing && !underway.flown && reading.velocity.y < 0
     && (reading.centre.x - bearer.middle.x) * sin(heading) + (reading.centre.z - bearer.middle.z) * cos(heading)
       > (reading.velocity.x * sin(heading) + reading.velocity.z * cos(heading)) * RUN_SPRING.seconds / 2;
   const held = flies && (underway.flown || sank);
