@@ -250,9 +250,10 @@ export const RUN_SPRING = { seconds: 0.14, quicker: 0.01, from: 2.6, length: 1.0
 /**
  * The share of a flying swing's way (`Swinging`) from which its sole is held at its landing (`swingFoot`), its bearer taken
  * off or not. Held from 0.5, a landing touched early in the flight's descent and bounced: a tenth of the way later bounced
- * 0.08 fewer of its landings over 3 m/s, and went down within a second 0.06 less often over 3.5 m/s.
+ * 0.08 fewer of its landings over 3 m/s, and went down within a second 0.06 less often over 3.5 m/s. Held sooner, the run
+ * comes faster to its stop, and its stop goes down more unless it lengthens with less thrust (`RUN_BRAKE.thrust`).
  */
-export const RUN_HOLD = 0.6;
+export const RUN_HOLD = 0.575;
 
 /**
  * A run's stop: a flying stance asked a pace slower than its speed aims its push further ahead (`RUN_SPRING.ahead`) by
@@ -260,9 +261,11 @@ export const RUN_HOLD = 0.6;
  * stride flies on (`StepState.running`) only while the body goes `past` m/s past the walk's fastest pace, the walk's steps
  * stopping it from there. Numeric settings, paired on the dash over its draws: the three together, four stops in five come
  * still where one in fifty did; each left out, its stops read worse. A lead of 0.05 s braked 0.8 m/s more in the first
- * second, and more trials went down; a handover at 1 m/s past, more went down too; at the stop's order, half.
+ * second, and more trials went down; a handover at 1 m/s past, more went down too; at the stop's order, half. Its stances
+ * sank the faster it stopped from: with no thrust less, its stops went down 0.14 more a trial; with 0.01 less a m/s, 0.03
+ * fewer, and the run held from sooner in its swing (`RUN_HOLD`) came to them faster and no more went down.
  */
-export const RUN_BRAKE = { lead: 0.02, thrust: 0.005, past: 1.5 };
+export const RUN_BRAKE = { lead: 0.02, thrust: 0.01, past: 1.5 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis

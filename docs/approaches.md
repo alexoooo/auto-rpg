@@ -229,7 +229,16 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   sooner, 2 m/s 0.11 +- 0.03 s sooner, 0.22 +- 0.04 m more covered in 3 s, falls -0.01 +- 0.03,
   its value a tie, its feet crossed and outside their line more (+1.1 +- 0.3 each) (its landing
   commit). From 0.5, 3 m/s 3.3 s sooner but falls +0.31 +- 0.06; from 0.7, 3 m/s 0.5 s sooner;
-  the foot 0.02 m higher, falls +0.52 from 0.5 and +0.09 from 0.6. *Shown.*
+  the foot 0.02 m higher, falls +0.52 from 0.5 and +0.09 from 0.6. Held sooner, the run's extra
+  falls are in its stop (8 of 10 on a first draw from 0.55), come to faster: there each braking
+  stance sinks 0.02 to 0.04 m where a stop that stands holds its height, and its body runs on
+  over a first landing short of its neutral point. Its stance lengthening with 0.01 less thrust a
+  m/s past the pace asked (`RUN_BRAKE.thrust`, where 0.005), the stop no more down, and held from
+  0.575: 3 m/s 1.26 +- 0.13 s sooner again, at 3.5 s, falls +0.025 +- 0.039, its stop's lines
+  ties (its landing commit). With no thrust less, its stop down +0.14 +- 0.04; held from sooner
+  with the hold only while not slowing, or held from 0.5 only once the centre came down, no
+  better; a stop's flying step braking at most 3 m/s² where its push asks 5 at 3.3 m/s, no fewer
+  down and a slower stop. *Shown.*
 - **The flying run stops by aiming its push further ahead with less thrust, and handing its last
   1.5 m/s to the walk.** Asked a slower pace, each stance aims its push 0.02 s further ahead and
   thrusts 0.005 less a m/s it goes past it, lands at its neutral point, not past it, and the
