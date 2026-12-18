@@ -25,7 +25,8 @@
  * beat a fighter within so many seconds in so many of their bouts), the bar is read on the same
  * bouts (`barOf`): its opponent is on the task's panel, so the finish plays it as it plays the
  * others. The finish is met only where the bar is too; a trial reads it and is not held to it,
- * its question being whether the skill is worth tuning.
+ * its question being whether the skill is worth tuning. The same holds for a task's limit on
+ * falls with nothing touching (`maxUntouched`), read over all its holders' bouts.
  *
  * **A skill task's mirror** (`mirror`, the run `mirror`), the reading in whole bouts before its
  * trial: its strongest fighter holding the skill against itself without it, the two in one bout,
@@ -116,13 +117,19 @@ function tradeOf(cost, pooled, carriage, looks) {
 }
 
 /** Each pair's difference: a win one, a draw a half. */
-const SCORE = { won: 1, drawn: 0.5, lost: 0 }, differences = (pairs) => pairs.map(([m, b]) => SCORE[m.outcome] - SCORE[b.outcome]);
+export const SCORE = { won: 1, drawn: 0.5, lost: 0 };
+const differences = (pairs) => pairs.map(([m, b]) => SCORE[m.outcome] - SCORE[b.outcome]);
 
-/** Differences `d`' count (`bouts`), mean and its standard error (null for fewer than two), to three places. */
-function meanOf(d) {
-  const n = d.length, mean = n ? d.reduce((a, x) => a + x, 0) / n : 0, round = (x) => Math.round(x * 1000) / 1000;
+/** Differences `d`' count (`bouts`), mean and its standard error (null for fewer than two). */
+export function pairedMean(d) {
+  const n = d.length, mean = n ? d.reduce((a, x) => a + x, 0) / n : 0;
   const se = n > 1 ? Math.sqrt(d.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1) / n) : null;
-  return { bouts: n, mean: round(mean), se: se === null ? null : round(se) };
+  return { bouts: n, mean, se };
+}
+
+function meanOf(d) {
+  const { bouts, mean, se } = pairedMean(d), round = (x) => Math.round(x * 1000) / 1000;
+  return { bouts, mean: round(mean), se: se === null ? null : round(se) };
 }
 
 /**
@@ -134,6 +141,14 @@ export function barOf(bar, held, based) {
   const against = (bouts) => bouts.filter((b) => b.opponent === bar.against), beat = (bouts) => bouts.filter((b) => b.outcome === "won" && b.time <= bar.within).length;
   const mine = against(held), theirs = against(based), won = beat(mine);
   return { ...bar, bouts: mine.length, won, baseBouts: theirs.length, baseWon: beat(theirs), met: mine.length > 0 && won / mine.length >= bar.share };
+}
+
+/** Use the falls themselves because the carriage report rounds the mean to three places. */
+export function untouchedOf(maximum, held) {
+  const counts = held.flatMap(b => b.lapses ? [b.lapses[0].falls.filter(([, touched]) => !touched).length] : []);
+  const falls = counts.reduce((sum, n) => sum + n, 0), bouts = held.length;
+  const mean = bouts && counts.length === bouts ? falls / bouts : null;
+  return { maximum, bouts, read: counts.length, falls, repeated: counts.filter(n => n > 1).length, mean, met: mean !== null && mean <= maximum };
 }
 
 /** A bar's reading in words. */
@@ -187,10 +202,13 @@ export async function finish({ s, facts, fight, commit, by, starts, best: onlyBe
   const better = pooled.se !== null && (traded ? traded.fights && (notWorse || traded.carried && looks) : notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
   // A run asked only that the skill be no worse (`notWorse`, a trial) reads the bar and is not held to it: the bar asks more than that.
   const complete = !starts || played.every((one) => one.same || (one.against && one.against.bouts === 2 * starts * one.against.opponents.length));
-  const barred = bar ? barOf(bar, held, bases) : null, met = complete && better && (notWorse || !barred || barred.met);
+  const barred = bar ? barOf(bar, held, bases) : null;
+  const untouched = s.task.maxUntouched === undefined ? null : untouchedOf(s.task.maxUntouched, held);
+  const met = complete && better && (notWorse || (!barred || barred.met) && (!untouched || untouched.met));
   const said = [`${met ? "met" : "not met"}: ${pooled.mean >= 0 ? "+" : ""}${pooled.mean} ± ${pooled.se} a bout over ${pooled.bouts} pairs of ${played.filter((one) => one.against).length} fighters, `
     + `met ${traded ? `unless worse than its trade's ${cost} a bout${notWorse ? "" : ", where it carries itself better and looks like the motion"}` : notWorse ? "unless worse" : "where better"} by more than twice its error${barred ? `; ${barLine(barred)}${notWorse ? " (read here, asked of its finish)" : ""}` : ""}; the record ${best} at ${rating}`,
+    ...(untouched ? [`Falls with nothing touching while holding the skill: ${untouched.falls} in ${untouched.read} of ${untouched.bouts} bouts read, repeated in ${untouched.repeated}. Limit ${untouched.maximum} per bout ${untouched.met ? "met" : "not met"}${notWorse ? " (required at the finish)" : ""}.`] : []),
     ...(carriage ? [carriage.said] : []), ...(traded && !notWorse ? [traded.said] : []), ...fighters.map((one) => line(one, variation))].join("\n");
-  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, ...(carriage ? { carriage } : {}), ...(traded ? { trade: { cost, fights: traded.fights, carried: traded.carried, looks } } : {}), record: { fighter: best, rating }, fighters },
+  return { rated: { met, ...(barred ? { bar: barred } : {}), ...(untouched ? { untouched } : {}), pooled, ...(carriage ? { carriage } : {}), ...(traded ? { trade: { cost, fights: traded.fights, carried: traded.carried, looks } } : {}), record: { fighter: best, rating }, fighters },
     said: complete ? said : `incomplete finish at ${starts} gaps\n${said}`, ...(starts ? { played: grid } : {}) };
 }

@@ -412,7 +412,8 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   `assets/evaluations/<id>.json` (`results.ts`), from rows of the commit it names alone.
 - **A subject's variations**: a subject name may end in one or more `+<skill>/<variation>`
   (`option+straight-punch/moving`); its bodies' characters then have those variations in place
-  of their own. Two variations of one skill are read against each other as two subjects on the
+  of their own. `+<skill>/-` leaves that skill out entirely, so a hub task can bank a control
+  without a default strike. Two variations of one skill are read against each other as two subjects on the
   same cases, one the other's `--previous`.
 - **Drills**: a drill's trials pass or fail, its rungs its protocols. A drill's struck target
   stands with its arms lowered, so a failed trial is the striker's. A strike against a foe

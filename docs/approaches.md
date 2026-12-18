@@ -863,6 +863,96 @@ offer needs no particular segment in it, and only the game awards damage.
   at 51 s. The long waits and cancellations remain. This smaller check
   cannot establish the same gain as the fixed panel.
 
+#### Repeating the swing while the opponent lies down
+
+- **Walk to mass at the toe's driving height** (`fc2632479`). Where the
+  foot has no good crossing, aim for the surface of the heaviest part
+  in the requested region at that height. Pass up a bare extremity if
+  the order gives a choice. Slow for the transfer and refresh the aim
+  from the supporting sole when the weight gets there. Cancelling
+  whenever that last forecast lost the crossing led to repeated starts.
+- **Keep the value of waiting tied to the threat.** The Mind projected
+  damage from concurrent strikes over a long hold. With no opposing
+  strike in that posture, use the open Option's own terms. Back Step
+  could then take the whole opening. Start its sway only against a
+  possible strike or incoming damage. Both changes apply to every foe.
+- **Check whole bouts after fitting** (`28a36ca92`, `24160dbad`,
+  `9a1547833`). At 11 gaps both ways against Skeleton, the new swing
+  wounded within a second on 63 ended kicks at a fallen foe, the refitted
+  strike on 47, both refits on 44. Restoring the prices cost 0.0201 ±
+  0.0025 life on the refits' first runs. Over six seconds the restored
+  swing still gained 0.0216 ± 0.0020 against going without at 964
+  decisions. In 128 separate confirmation saves each foot had 14
+  offers, ten that hurt. Forcing declined swings found 27 more wounds
+  on the left and 18 on the right.
+- **Held-out fights** (`man-low-kick-swing-mxqwhhks`, 3.1 to 4.9 m in
+  0.2 m steps, both sides, the four changed files restored in the
+  control worktree). Count the first wound by the foot in extension
+  once per swing, including a finishing blow. A pair needs two such
+  swings in one spell with the Warrior up and the opponent down
+  ([repeat check](recipes/skill.md), `c0c726b93`). Read both
+  fighters in each of the ten mirror bouts.
+
+| Foe | Seconds standing over foe, before → after | Damaging swings | Openings with a pair | Warrior falls |
+| --- | ---: | ---: | ---: | ---: |
+| Skeleton | 1024 → 506 | 12 → 34 | 3 → 10 | 16 → 29 |
+| Rogue | 96 → 104 | 1 → 8 | 0 → 2 | 3 → 8 |
+| Warrior | 166 → 86 | 1 → 6 | 0 → 0 | 9 → 18 |
+| Rat | 95 → 0.4 | 2 → 0 | 0 → 0 | 4 → 2 |
+| Reptile | 270 → 88 | 10 → 4 | 1 → 1 | 0 → 3 |
+
+Against Skeleton, holding and backing off together fell from 810 to
+75 seconds. Cancelled kicks at a fallen foe fell from 86 to 26. Seven
+of ten pairs came within five seconds, up from one of three. None had
+two swings over 5% of life. There were 414 committed punches against
+the standing Skeleton in both runs. Rat and Reptile took 34 and 29
+damaging drives from swings begun while they stood. All 20 bouts
+against each non-mirror foe were wins. At 3.4 m on the development
+grid, Warrior left, watch the feet from 15 to 21 s.
+
+- **The finish** (`9a1547833`, table `4369e368a`). The mirror was
+  108–112 against going without. At 55 gaps both ways against Skeleton,
+  equipped won 110 against 90 without, a gain of 0.182 ± 0.037 per
+  bout. In 92 bouts at least one swing hurt a fallen Skeleton, in 55
+  two hurt in one opening. Of 262 openings, 143 saw a hit, 60 a pair,
+  26 a pair within five seconds and nine two hits over 5% each.
+  The median time between first and second hits was 5.9 s.
+  Only 16 wins came within a minute against nine without, well short
+  of the owner's 75% aim. Of 142 falls, 55 came on the approach to
+  kick and 57 during the kick. Without the skill there were 14 falls.
+  The drill passed seven of twelve at 120 Hz and nine at 480 Hz.
+  The reader recognised the swing but saw a sharp backward lean.
+- **Moving the centre 4 cm forward** (`329323294404` in the same
+  task) gave more pairs but did not reduce falls. At 12 fresh gaps
+  both ways against Skeleton the median delay went from 3.08 to 3.71 s,
+  falls from 31 to 34. At the 11 development gaps the mirror's falls
+  rose from 10 to 14 and one-second wounds against a fallen Reptile
+  dropped from 12 to three. The first runs could not tell the settings
+  apart (−0.0019 ± 0.0031 life at 1,684).
+
+#### Falls on the approach and after the swing
+
+The earlier change more than doubled time spent walking beside a fallen Skeleton
+(364 to 807 s in 42 bouts). Unassisted falls rose from 14 to 25. Of those 25,
+12 came on the approach to kick and six during set-down. The hub counts a fall
+as unassisted if it recorded no blow or clash in the preceding second. Sustained
+contact can escape that count.
+
+Limit travel beside a fallen body over the route's lookahead to the radius
+the walk accepts on arrival. During retraction, give the foot back to balance
+as soon as the supporting sole loses the transfer's balance point (`d92c8121a`).
+Before the motor change, the pace limit alone gave 14 unassisted falls, the
+earlier set-down alone 18 and both together ten. On 44 fresh starts both
+together gave 13 against 23, with repeat kicks in 25 bouts against 26.
+
+On the merged game (`man-low-kick-swing-mxs4vxka`, 21 gaps from 3 to 5 m
+both sides), unassisted falls fell from 22 to 14, repeated in one bout
+against three. All falls went from 56 to 41. Repeat kicks hurt in 27 bouts
+against 26, with 16 pairs within five seconds against 15. Wins went from
+42 to 41, seven inside a minute against three. Walking took 211 s longer
+in total. The drill lost a pass (six of twelve) and gained a backward fall.
+These changes leave recovery when both fighters are down to the rise skills.
+
 ### The low kick at a lying foe
 
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The

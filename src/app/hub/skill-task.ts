@@ -342,6 +342,9 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         t.task = { ...t.task, panel: e.panel };
         t.drawn = e.at;
         break;
+      case "regression":
+        t.task = { ...t.task, regression: e };
+        break;
       case "trade":
         t.task = { ...t.task, trade: e.cost };
         break;
@@ -400,7 +403,7 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.baseline?.code !== code || !accompaniedNow(state, state.baseline.at)) return "measure";
   const readAgain = fights === undefined || !readNow(state, state.baseline.at)
     || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights));
-  if (state.baseline.look !== null && readAgain) return "measure";
+  if (!state.task.regression && state.baseline.look !== null && readAgain) return "measure";
   if (state.candidate && state.approved === null) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

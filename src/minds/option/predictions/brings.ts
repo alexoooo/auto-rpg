@@ -99,6 +99,9 @@ export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | 
     const features = stateFeatures(reading);
     const predict = damageReader(model);
     return (terms, open) => {
+      // With no opposing strike in this posture there is no exchange to project
+      // over a hold. Use the Option's own terms, including any blow in flight.
+      if (open && at.predictions.pressure.edge(at) === 0) return terms;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
       const [dealtError, takenError] = predict(x);

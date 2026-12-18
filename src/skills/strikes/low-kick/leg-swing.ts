@@ -4,21 +4,40 @@ import { scalarPathToRef } from "../../../control/point-path.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
-import { asin, cos, sin } from "../../../core/math/real.ts";
+import { asin, cos, hypot, sin } from "../../../core/math/real.ts";
 import { Vector3 } from "../../../core/math/vector.ts";
+import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { ActionAround, Readiness, TargetRef } from "../../framework/action.ts";
 import { regionSegments, sensedActionTarget } from "../../framework/action-aim.ts";
 import { firstCrossing, type SweepSample } from "../../perception/sweep.ts";
 import { nearestSurface } from "../../perception/targets.ts";
+import { surfaceEntry } from "../../perception/openings.ts";
 import type { LowKickTuning } from "./kick.ts";
+
+/** Walk toward the most mass the toe can meet at its driving height. The actual swing
+ * still has to cross an exposed surface from the foot that will bear the weight. */
+function driveTarget(foe: BodySense, region: readonly string[], from: Vec3) {
+  let best: { at: Vec3; part: string; mass: number } | null = null;
+  for (const segment of foe.spec.segments) {
+    const mass = segment.mass.value;
+    if (!region.includes(segment.name) || (best && mass <= best.mass)) continue;
+    const centre = foe.segments.get(segment.name)?.centre;
+    if (!centre) continue;
+    const hit = surfaceEntry(foe, segment.name, from, [centre.x, from[1], centre.z]);
+    if (hit) best = { at: hit.at, part: segment.name, mass };
+  }
+  return best;
+}
 
 /** A swing's three joint goals and the forecast of its drive over the bearing sole. */
 export interface LegSwing {
   readonly chamber: Record<string, number>;
   readonly extend: Record<string, number>;
   readonly retract: Record<string, number>;
-  readiness(ask: { view: BodyView; target: TargetRef; around: ActionAround; approach: Vec3; bearing: Vector3 }): Readiness;
+  readiness(ask: {
+    view: BodyView; target: TargetRef; around: ActionAround; approach: Vec3; bearing: Vector3; launching?: boolean;
+  }): Readiness;
 }
 
 /** A folded knee draws the foot back. The hip then swings the straightening leg through the approach distance. */
@@ -56,16 +75,18 @@ export function legSwing({ spec, side, path, reach }: {
     const points = edge.map(p => pointAtToRef(chain, angles, p, point).asArray());
     return { time: path.transferSeconds + path.chamberSeconds + t, points };
   });
+  // The joint paths move fastest halfway through extension. Aim the walk at the toe's height then.
+  const toeAtDrive = stroke[(stroke.length - 1) / 2]!.points[1]!;
   return {
     chamber, extend, retract,
-    readiness({ view, target, around, approach, bearing }) {
+    readiness({ view, target, around, approach, bearing, launching }) {
       const foe = sensedActionTarget(view, target);
       if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
       const forward = sin(view.legs.facing);
       const right = cos(view.legs.facing);
       const y = bearing.y - sole[1] - path.lower - around.lower;
       const samples = stroke.map(sample => ({
-        time: sample.time + Math.max(0, view.time - (foe.time ?? view.time)),
+        time: sample.time - (launching ? path.transferSeconds : 0) + Math.max(0, view.time - (foe.time ?? view.time)),
         points: sample.points.map(([x, h, z]): Vec3 => [
           bearing.x + x * right + (z - sole[2] + path.ahead) * forward,
           y + h,
@@ -73,21 +94,31 @@ export function legSwing({ spec, side, path, reach }: {
         ]),
       }));
       const hit = firstCrossing(foe, samples);
-      const meets = hit && hit.closing > 0 && regionSegments(foe.spec, target.region).includes(hit.segment);
-      const segment = meets ? hit.segment : nearestSurface(view.senses, approach, () => true, foe.id, target.region)?.part;
+      const region = regionSegments(foe.spec, target.region);
+      // A hand or foot can stop a bare strike without a wound. Where the order
+      // allows a choice, reposition for a better crossing.
+      const meets = hit && hit.closing > 0 && region.includes(hit.segment)
+        && (region.length === 1 || !foe.spec.wounds.bareExtremities?.includes(hit.segment));
+      const centre = view.legs.centre;
+      const goal = !meets && foe.down ? driveTarget(foe, region, [centre.x, y + toeAtDrive[1], centre.z]) : null;
+      const segment = meets ? hit.segment
+        : goal?.part ?? nearestSurface(view.senses, approach, () => true, foe.id, target.region)?.part;
       const window = {
-        at: meets ? hit.at : approach, on: foe.id,
+        at: meets ? hit.at : goal?.at ?? approach, on: foe.id,
         ...(segment ? { strike: { segment, seconds, ...(meets ? { closing: hit.closing } : {}) } } : {}),
         along: [path.alongNear * reach, path.alongFar * reach] as const,
         across: [-path.across * reach, path.across * reach] as const,
         facing: path.facing, speed: path.admitSpeed,
       };
-      if (!meets) return { kind: "position", window, reason: "swing clears target" };
+      if (!meets) return { kind: "position", window, reason: "no damaging crossing" };
+      if (launching) return { kind: "ready", window };
+      const { velocity } = view.legs;
+      if (hypot(velocity.x, velocity.z) > window.speed) return { kind: "position", window, reason: "moving too fast to transfer" };
       // Weight may already be over the support or may need a second transfer interval.
       // A crossing confined to one precise start time is too fleeting to commit to.
       for (const offset of [-path.transferSeconds, path.transferSeconds]) {
         const at = firstCrossing(foe, samples.map(({ time, points }) => ({ time: time + offset, points })));
-        if (!at || at.closing <= 0 || !regionSegments(foe.spec, target.region).includes(at.segment)) {
+        if (!at || at.closing <= 0 || !region.includes(at.segment)) {
           return { kind: "position", window, reason: "contact uncertain during transfer" };
         }
       }

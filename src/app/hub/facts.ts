@@ -43,10 +43,9 @@
  * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
  */
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
-import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
-import { withVariations } from "../../core/bodies/spec/body.ts";
+import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import { skillsFor } from "../catalog.ts";
+import { FIGHT_ENTRY, MINDS, modelRefusal, skillsFor } from "../catalog.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
 import { writeAttributes } from "../../game/attribute-link.ts";
 import { writeSkills } from "../../game/skill-link.ts";
@@ -123,6 +122,18 @@ interface Lapses {
    * they were.
    */
   readonly strikes?: readonly [standing: number, lying: number, standingLife: number, lyingLife: number];
+  /**
+   * Each live strike, including one still running at the verdict. Absent from older readings.
+   * The foe's posture is from the first step the strike was seen running.
+   * Each change gives the time at the end of its first step and the first index in this side's
+   * `touches` it covers. Its range ends before the next change or ending, or runs to the last
+   * touch when unfinished. An ending also indexes `ends`. A refusal never ran and has only an end.
+   */
+  readonly strikePhases?: readonly (readonly [
+    id: number, action: string, limb: string, lying: boolean,
+    changes: readonly (readonly [time: number, touch: number, phase: string, stage: string])[],
+    ending: readonly [time: number, touch: number, end: number] | null,
+  ])[];
   /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
   readonly beside?: Readonly<Record<string, number>>;
   /**
@@ -329,6 +340,15 @@ export interface Drilled {
   readonly draws?: readonly (readonly MomentRead[])[];
 }
 
+/** Why the game refuses a fighter in a hub bout, or null. */
+export function boutRefusal(c: Configuration): string | null {
+  if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
+  const mind = MINDS[c.mind];
+  if (!mind) return `no mind preset called ${c.mind}`;
+  const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
+  return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind.config, FIGHT_ENTRY);
+}
+
 /**
  * **A bout of two fighters as an Arena link**: `left` and `right`, `gap` m apart, each its body's
  * character under its mind preset, holding its loadout, with its attributes and skills. The hub
@@ -349,8 +369,8 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
  * **A fighter as the research tools name an entrant** (`mind/body/left,right`, each
  * `+skill/variation` its character holds in place of its own, `variedSubjects`): every variation
  * of each skill whose variations differ from its character's, among those its body holding its
- * loadout is offered (`skillsFor`, as `describe` reads them). Null where no name is it: a physique
- * or attributes set, or a skill of its character's it does not hold at all.
+ * loadout is offered (`skillsFor`, as `describe` reads them). An absent default is `+skill/-`.
+ * Null for a physique or attributes set, or an unavailable choice.
  */
 export function entrantOf(c: Configuration): string | null {
   if (Object.keys(c.physique).length || Object.keys(c.attributes).length) return null;
@@ -360,10 +380,12 @@ export function entrantOf(c: Configuration): string | null {
   const own = characterNamed(modelCharacter(model)).skills;
   const skillOf = (name: string) => name.slice(0, name.indexOf("/"));
   const variations = (list: readonly string[], skill: string) => list.filter((name) => skillOf(name) === skill).sort().join(",");
-  const differ = [...new Set(c.skills.map(skillOf))].filter((skill) => variations(c.skills, skill) !== variations(own, skill));
+  const held = new Set(c.skills.map(skillOf));
+  const differ = [...held].filter((skill) => variations(c.skills, skill) !== variations(own, skill));
   const chosen = c.skills.filter((name) => differ.includes(skillOf(name)));
-  const key = (list: readonly string[]) => list.filter((name) => offered.has(name)).sort().join(",");
-  if (key(withVariations(own, chosen)) !== key(c.skills)) return null;
+  if (chosen.some(name => !offered.has(name))) return null;
+  const defaults = new Set(own.filter(name => offered.has(name)).map(skillOf));
+  for (const skill of defaults) if (!held.has(skill)) chosen.push(`${skill}/${NO_VARIATION}`);
   return `${c.mind}/${c.body}/${c.loadout.join(",")}${chosen.map((name) => `+${name}`).join("")}`;
 }
 
@@ -420,6 +442,10 @@ export interface SkillTask {
   readonly panel?: readonly string[];
   /** The bar it is held to, fixed as it opened, where it was opened with one. */
   readonly bar?: Bar;
+  /** Maximum mean falls with nothing touching per holder bout, fixed at opening where given. */
+  readonly maxUntouched?: number;
+  /** A repair to an installed variation, judged on its holder's paired bouts. */
+  readonly regression?: Regression;
   /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
   readonly trade?: number;
   /**
@@ -427,7 +453,7 @@ export interface SkillTask {
    * were set (`Accompanying`): balance's walk.
    */
   readonly with?: readonly string[];
-  /** Who asked its bar and on whose word, in their words. */
+  /** Who asked its bar or fall limit and on whose word, in their words. */
   readonly note?: string;
   /**
    * The readings of the feet it is judged on, where it was opened to be (`FEET`,
@@ -793,6 +819,20 @@ export interface Rated {
    */
   readonly bar?: BarReading;
   /**
+   * Falls with nothing touching over the skill holders' bouts. `repeated` counts bouts with at
+   * least two. Without a reading of every bout the mean is null and the limit is unmet.
+   * A trial reports the limit and only the finish requires it.
+   */
+  readonly untouched?: {
+    readonly maximum: number;
+    readonly bouts: number;
+    readonly read: number;
+    readonly falls: number;
+    readonly repeated: number;
+    readonly mean: number | null;
+    readonly met: boolean;
+  };
+  /**
    * A mirror's reading (`hub/finish.mjs`'s `mirror`): the fighter holding the skill and the one it
    * was made from, itself without it, its `[won, drawn, lost]` against that, and how far its score
    * moved `since` its mirror on another code. Its `pooled` is then each bout's score less a half,
@@ -840,16 +880,55 @@ export interface Rated {
   }[];
 }
 
+export interface Regression {
+  readonly type: "regression";
+  readonly task: string;
+  readonly at: string;
+  readonly by: "owner";
+  readonly note: string;
+  readonly fighter: string;
+  readonly against: string;
+  readonly stage: string;
+  readonly starts: number;
+  readonly commit: string;
+  readonly baselineAt: string;
+}
+
+interface RegressionPlay {
+  readonly commit: string;
+  readonly at: string;
+  readonly untouched: NonNullable<Rated["untouched"]>;
+  readonly wins: number;
+  readonly draws: number;
+  readonly repeats: number;
+}
+
+interface PairedChange {
+  readonly bouts: number;
+  readonly mean: number;
+  readonly se: number | null;
+  readonly met: boolean;
+}
+
 export interface Ended {
   readonly type: "reopened" | "closed";
   readonly at: string;
   readonly by: string;
   readonly task: string;
   /**
-   * A close's: whether it closes done, its finish met and every install run run (closes before this
-   * field said only the finish's `met`).
+   * Whether all install runs and the finish passed, or a regression repair passed its check.
+   * Closes before this field said only the finish's `met`.
    */
   readonly met?: boolean;
+  /** The paired reading as it was at close, where repairing a regression. */
+  readonly regression?: {
+    readonly met: boolean;
+    readonly reasons: readonly string[];
+    readonly before?: RegressionPlay;
+    readonly after?: RegressionPlay;
+    readonly score?: PairedChange;
+    readonly repeats?: PairedChange;
+  };
   /** A close not met: why it ends there, said by whoever closed it. */
   readonly note?: string;
 }
@@ -870,6 +949,7 @@ export type SkillEvent =
   | SkillTask
   | Drawn
   | Trade
+  | Regression
   | Accompanying
   | Measured
   | Changed

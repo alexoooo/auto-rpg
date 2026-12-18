@@ -16,7 +16,7 @@ import type { BuiltLone, LoneCase } from "./lone.ts";
 import type { BuiltTechnique, TechniqueCase } from "./technique.ts";
 import type { BuiltBody } from "../core/bodies/build/build-body.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
-import { characterSkills, modelHolding, type BodyModel } from "../core/bodies/models.ts";
+import { characterSkills, modelHolding, NO_VARIATION, type BodyModel } from "../core/bodies/models.ts";
 import { withVariations, type BodySpec, type SkillChoices } from "../core/bodies/spec/body.ts";
 import type { Loadout } from "../core/bodies/items/carried.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
@@ -83,7 +83,7 @@ export function mindSubject(
     ...(variations === undefined ? {} : { variations }) };
 }
 
-/** Why `variations` are no choice of the skills `offered` (`SkillOffer`), or null: each a `skill/variation` it offers, none twice. */
+/** Each choice names an offered variation or omits the whole skill, never both or twice. */
 function variationsFault(variations: readonly string[], offered: readonly SkillOffer[]): string | null {
   for (const [at, name] of variations.entries()) {
     const slash = name.indexOf("/");
@@ -92,7 +92,9 @@ function variationsFault(variations: readonly string[], offered: readonly SkillO
     if (slash < 0) return `${name} is not skill/variation`;
     const offer = offered.find((one) => one.skill === skill);
     if (!offer) return `no skill ${skill} has variations: ${offered.map((one) => one.skill).join(", ")}`;
-    if (!offer.variations.includes(variation)) return `the ${skill} has no variation ${variation}: ${offer.variations.join(", ")}`;
+    if (variation === NO_VARIATION) {
+      if (variations.some(other => other !== name && other.startsWith(`${skill}/`))) return `cannot both omit and equip ${skill}`;
+    } else if (!offer.variations.includes(variation)) return `the ${skill} has no variation ${variation}: ${offer.variations.join(", ")}`;
     if (variations.indexOf(name) !== at) return `${name} twice`;
   }
   return null;

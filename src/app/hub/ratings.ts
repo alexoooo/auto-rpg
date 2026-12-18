@@ -8,7 +8,7 @@ import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "..
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { MINDS, skillsFor } from "../catalog.ts";
-import { COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried } from "./facts.ts";
+import { boutRefusal, COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried } from "./facts.ts";
 
 /** The facts of fighters that played: a fighter the game refused has no games. */
 const played = (events: readonly HubEvent[]): Tried[] => events.filter((e): e is Tried => e.type === "tried" && e.games !== undefined);
@@ -213,6 +213,11 @@ function computeBlocks(all: readonly FrontierFighter[], group: (c: Configuration
  */
 export const PANEL_SIZE = 6;
 
+/** A panel fighter must play the Arena's bouts and have an entrant name for the bank. */
+function panelRefusal(c: Configuration): string | null {
+  return boutRefusal(c) ?? (entrantOf(c) ? null : "no entrant name for its fight reading");
+}
+
 /**
  * **The fighters a skill task on `body` is judged on and against**, fixed as it opens: the
  * `size` highest-rated of the frontier (`frontierOf`, every body's), the strongest first. Two
@@ -221,13 +226,13 @@ export const PANEL_SIZE = 6;
  * of the task's bar (`against`, `Bar`), so a skill held to a bar is read against the fighter the
  * bar names from its first measure. The bar's opponent is fought and never read on, so it is not
  * the body's own; it is the one fighter here the rules below do not choose (`barRefusal` checks
- * it as the task opens), and it comes last where it is not of the frontier. The frontier, because its fighters differ in
+ * it on opening and redraw), and it comes last where it is not of the frontier. The frontier, because its fighters differ in
  * kind, each the strongest at what it costs: the highest-rated of every fighter were six of one
  * Mind a setting apart (the head punch's, 1100 to 1109, two of them the same fights), a skill
  * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
  * fighter, a body lying limp, its lowest-rated, and none said not to fight back (`Limp`): a skill
- * that hits a body lying still reads as helping. Only those the game plays now: the record keeps
- * a fighter whose Mind preset has since left the game, rated and on the frontier, and a fight
+ * that hits a body lying still reads as helping. Only those the game plays and the bank names now:
+ * the record keeps fighters whose Mind or skills have since left the game, rated and on the frontier, and a fight
  * reading that names one fails whole (the head punch's, on `option-imitator-forked`). None holds
  * the task's variation: a fighter holding a variation being developed is not rated
  * (`developing`), so what a skill adds is read on a fighter given it, against opponents that
@@ -239,7 +244,7 @@ export const PANEL_SIZE = 6;
 export function strongest(events: readonly HubEvent[], body: string, against: string | null = null, size = PANEL_SIZE): string[] {
   const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
   const front = frontierOf(events)
-    .filter((e) => MINDS[e.configuration.mind] && !limp.has(e.fighter))
+    .filter((e) => !limp.has(e.fighter) && !panelRefusal(e.configuration))
     .sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter));
   const ranked = front.map((e) => e.fighter);
   const own = front.find((e) => e.configuration.body === body && e.fighter !== against)?.fighter;
@@ -257,12 +262,12 @@ export function strongest(events: readonly HubEvent[], body: string, against: st
 export function barRefusal(events: readonly HubEvent[], against: string, variation: string): string | null {
   const foe = pool(events).fighters.get(against);
   if (!foe) return `${against} is no fighter of the record: propose it in the ratings task first`;
-  if (!MINDS[foe.mind]) return `${against} is of a Mind the game no longer plays (${foe.mind})`;
+  const reason = panelRefusal(foe);
+  if (reason) return `${against}: ${reason}`;
   if (events.some((e) => e.type === "limp" && e.fighter === against)) return `${against} is said not to fight back`;
   if (foe.skills.includes(variation)) {
     return `${against} holds ${variation}: a skill is read against fighters that stay as they are while it changes`;
   }
-  if (!entrantOf(foe)) return `${against} has no entrant's name, so no fight could be read against it`;
   return null;
 }
 

@@ -59,9 +59,10 @@ export function backStepping(
   /** Its profile's reading against the focus as the two stand at `at`; null with no focus, or where none reads so. */
   const readingAt = (at: Situation): ProfileReading | null =>
     at.focus ? act?.reading(at.focus.spec, spec, { own: "standing", target: at.foePosture }) ?? null : null;
-  /** What `reading` (`readingAt` of `at`) expects from there; null where the focus is past its reach. */
+  /** Start a sway only against a foe that can strike or a blow already on its way. */
   const expectedBy = (reading: ProfileReading, at: Situation): Expected | null =>
     at.apart > reading.reach(at.phase)
+      || (state.since === null && at.predictions.pressure.edge(at) === 0 && at.predictions.danger.life === 0)
       ? null
       : reading.expect({ range: at.apart, phase: at.phase, velocity: startOf(at), carriages: at.carriages }, at.focus?.spec ?? null);
   /** What its profile against the focus expects from `at`; null where none reads it there. */
@@ -80,7 +81,7 @@ export function backStepping(
    */
   const fromOf = remembered((source: Source): TermSources =>
     Object.freeze({ duration: source, dealt: NO_BLOW, taken: takenFrom(source), leaves: source }));
-  const NO_FOE = blocked("no foe within the back step's measured range");
+  const NO_FOE = blocked("no threat within the back step's measured range");
   const CARRIAGE = blocked("not standing in the back step's carriage");
   const LEFT = blocked("the legs leave a carriage asked undone");
   /** Whether it can begin or go on now. */

@@ -54,7 +54,13 @@
  * (a play of the main tree's code is read with its own three, once they are kept);
  * `GET /lapses`, what is being played now; `DELETE /lapses/<fighter>` withdraws its plays asked and
  * waiting, and stops the one playing (its bouts are kept only once all are played, so a play stopped
- * keeps none), the answer saying which. **A fault sized** (`hub/sizes.mjs`): `POST /sizes
+ * keeps none), the answer saying which.
+ * `GET /tasks/<id>/repeats?fighter=<id>&against=<id>&stage=<stage>` reads the latest saved
+ * main-tree lapses for repeated damaging strikes while up against a foe lying (`hub/repeats.mjs`).
+ * Pin a `commit`, select comma-separated `gaps`, or ask for a `minimum` count of openings with a
+ * second hit, optionally `within` seconds of the first. A first hit timed at a win (`firstAtWin`)
+ * shares its recorded time, to 0.01 s. This check leaves ratings and the task's finish alone.
+ * **A fault sized** (`hub/sizes.mjs`): `POST /sizes
  * { fighters, rows, where, any, none, within }` reads, from each fighter's newest bouts that keep
  * their lapses played on the main tree's code and playing nothing, how often its rows of a kind the condition holds for come and
  * the falls with nothing touching that follow one against any other second. **A drill made of a fault** (`hub/moments.mjs`): `POST /moments
@@ -140,6 +146,7 @@ import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { repository } from "./code.mjs";
 import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
 import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
+import { repeatsOf } from "./repeats.mjs";
 import { gapsOf } from "./bout.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
@@ -583,7 +590,7 @@ const WHO = Object.freeze({ error: "say who you are: { by }" });
 /** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
 const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
 
-const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight, spar });
+const skills = skillWorkflow({ root: ROOT, facts, boutsOf: keptBouts, record, commitRecord: commit, run, now, fight, spar });
 
 /** The longest a `GET /tasks/<id>?wait=` is held, in seconds. */
 const WAIT_MOST = 600;
@@ -592,8 +599,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, next, input: { body, variation, cell, hub, bar, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, maxUntouched, regression, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -832,6 +839,14 @@ createServer(async (request, response) => {
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
+    if (request.method === "GET" && action === "regression" && id && id !== task.id) {
+      const got = skills.regression(id);
+      return send(response, got.status, got.body);
+    }
+    if (request.method === "GET" && action === "repeats" && id !== task.id) {
+      const read = repeatsOf(store, id, Object.fromEntries(new URL(request.url, `http://localhost:${PORT}`).searchParams));
+      return send(response, read.error ? 400 : 200, read);
+    }
     if (request.method === "GET" && action === undefined && id !== undefined) {
       if (id === task.id) return send(response, 200, shown());
       const query = new URL(request.url, `http://localhost:${PORT}`).searchParams, first = skills.get(id);
@@ -849,7 +864,7 @@ createServer(async (request, response) => {
     if (!named(body.by)) return send(response, 400, WHO);
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
-        : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
+        : action === "regression" ? skills.regression(id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
         : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }

@@ -668,8 +668,12 @@ export class FeetReader {
       }
       const { x, z } = end.middle;
       if (end.touching) {
-        const lowest = this.lowest(seen.body, name);
-        if (this.level(name)) foot.ground = [end.middle.y, lowest];
+        // A paw lands and slides too, but has no foot corners to measure a lift from.
+        const sole = this.solesOf(seen.body).get(name);
+        if (sole) {
+          const lowest = this.lowest(sole);
+          if (this.level(sole)) foot.ground = [end.middle.y, lowest];
+        }
         if (foot.touch) {
           foot.touch.struck ||= struck;
           foot.touch.slid = Math.max(foot.touch.slid, hypot(x - foot.touch.x, z - foot.touch.z));
@@ -728,7 +732,7 @@ export class FeetReader {
     }
     if (!swinging) return;
     const end = ends[swinging.foot]!;
-    const lowest = this.lowest(body, swinging.foot);
+    const lowest = this.lowest(this.solesOf(body).get(swinging.foot)!);
     if (!this.swing) {
       const base = this.feet.get(swinging.foot)?.ground ?? [end.middle.y, lowest];
       const middle = now + swinging.seconds / 2;
@@ -856,8 +860,7 @@ export class FeetReader {
    */
   private worked(dt: number, { body, muscles }: FeetSeen): void {
     if (!this.asked || !muscles || dt <= 0) return;
-    this.soles ??= new Map(footStatesOf(body).map((foot) => [foot.name, foot]));
-    for (const { chain } of this.soles.values()) {
+    for (const { chain } of this.solesOf(body).values()) {
       chain.forEach((joint, j) => joint.dofs.forEach((_, k) => {
         const c = muscles.channel(channelName(joint, k));
         this.work[j]! += Math.max(0, muscles.pulled[c]! * muscles.speed(c)) * dt;
@@ -911,21 +914,23 @@ export class FeetReader {
     return round(atan2(up.x * sin(facing) + up.z * cos(facing), up.y) * 180 / PI);
   }
 
-  /** The height of the lowest of `body`'s foot `name`'s sole's corners now, m: its feet read as balance reads them, once. */
-  private lowest(body: ReadBody, name: string): number {
-    this.soles ??= new Map(footStatesOf(body).map((foot) => [foot.name, foot]));
-    const foot = this.soles.get(name)!;
+  /** The body's feet as balance reads them, once. */
+  private solesOf(body: ReadBody): ReadonlyMap<string, FootState> {
+    return this.soles ??= new Map(footStatesOf(body).map((foot) => [foot.name, foot]));
+  }
+
+  /** The height of the lowest corner of the sole now, m. */
+  private lowest(foot: FootState): number {
     soleMiddleToRef(foot, this.sole);
     return lowestCorner(foot);
   }
 
   /**
-   * Whether foot `name`'s sole, as `lowest` last read it, lies level: its corners within `DOWN` of
+   * Whether the sole, as `lowest` last read it, lies level: its corners within `DOWN` of
    * one another, as balance reads a sole on neither end alone. Up on one edge, its corners stand over
    * the floor it bears on.
    */
-  private level(name: string): boolean {
-    const { corners } = this.soles!.get(name)!;
+  private level({ corners }: FootState): boolean {
     let low = Infinity;
     let high = -Infinity;
     for (const { y } of corners) {

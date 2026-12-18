@@ -1,47 +1,100 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
-import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
+import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
+import { HUB, skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
+import { pawsOf, withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
+import { FeetReader } from "../src/evaluation/feet.ts";
+import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
-import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
+import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
+
+// The low swing became a Warrior default. Its control then had no entrant name and the hub
+// dropped the entire matchup before banking it, even though a direct Arena bout could play it.
+test("a skill task banks the control without its character's default strike", () => {
+  const skills = characterNamed(modelCharacter("man")).skills;
+  const variation = "low-kick/swing";
+  assert.ok(skills.includes(variation));
+  const base = skills.filter(name => name !== variation);
+  const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
+  const facts = [base, skills].map((held, fighter) => ({
+    type: "tried", fighter: String(fighter), configuration: { ...warrior, skills: held }, games: {},
+  }));
+  const task = { body: "man", variation, panel: ["0", "1"] };
+  const matchups = fightMatchups(facts, task);
+  assert.equal(matchups.length, 1);
+  const { tournament } = EVALUATIONS;
+  const seats = matchups[0].entrants.map(id => tournament.subjects([id])[0]);
+  assert.notEqual(seats[0].id, seats[1].id);
+  const cases = tournament.protocols.measuring;
+  const { recipe } = cases.world(seats.map(seat => seat.value), cases.conditions[0], cases.engine, seats);
+  assert.deepEqual(recipe.skills, { left: base });
+  const [{ holder }] = subjectsOf(facts, task);
+  assert.deepEqual([...withVariations(recipe.skills.left, [variation])].sort(), holder.skills);
+});
 
 /**
  * Trimming Git's status lost an unstaged change. Later, unrelated edits discarded hours of
- * completed measures. Only files actually used by the measure should invalidate it.
+ * completed measures. A merged change to the game then left the superseded low kick measure
+ * running for two hours. Only a committed change to what it reads should stop a running child.
  */
-test("the hub sees an unstaged dependency and ignores edits outside the measure", () => {
+test("the hub sees unstaged dependencies and stops a running measure only on a committed code change", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "hub-skill-"));
   const git = (...args) => execFileSync("git", args, { cwd: root });
   try {
     git("init", "-q");
-    writeFileSync(join(root, "play.mjs"), 'import "./skill.mjs";\n');
+    mkdirSync(join(root, "research"));
+    writeFileSync(join(root, "research/look.mjs"), 'import "../skill.mjs";\n');
     const skill = join(root, "skill.mjs");
     writeFileSync(skill, "export default 1;\n");
     writeFileSync(join(root, "README"), "before");
     git("add", "-A");
-    git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
-    const repo = repository(root, ["play.mjs"]);
+    const commit = message => git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "-a", "--no-gpg-sign", "-qm", message);
+    commit("start");
+    const repo = repository(root, ["research/look.mjs"]);
     const committed = repo.codeKey();
+    const jobs = [], facts = [{ type: "skill-task", at: new Date().toISOString(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB }];
+    const child = new EventEmitter(), stop = t.mock.fn(() => child.emit("close", null));
+    t.mock.timers.enable({ apis: ["setInterval"] });
+    const hub = skillWorkflow({ root, facts: () => facts, record: e => facts.push(e), run: job => jobs.push(job),
+      now: () => new Date().toISOString(), exported: () => ({}),
+      node: () => Object.assign(child, { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: stop }) });
+    hub.get("t");
+    const running = jobs.shift()();
+    assert.equal(child.listenerCount("close"), 1, "the measure has a running child");
     writeFileSync(skill, "export default 2;\n");
     assert.deepEqual(repo.uncommitted(), ["skill.mjs"]);
     assert.notEqual(repo.worktreeKey(), committed);
+    t.mock.timers.tick(10_000);
+    assert.equal(stop.mock.callCount(), 0);
     writeFileSync(skill, "export default 1;\n");
     writeFileSync(join(root, "README"), "after");
     assert.deepEqual(repo.uncommitted(), []);
     assert.equal(repo.worktreeKey(), committed);
+    commit("documentation");
+    t.mock.timers.tick(10_000);
+    assert.equal(stop.mock.callCount(), 0);
+    writeFileSync(skill, "export default 2;\n");
+    commit("game change");
+    t.mock.timers.tick(10_000);
+    assert.equal(stop.mock.callCount(), 1);
+    await running;
+    assert.equal(jobs.length, 1, "the new code is queued once");
+    assert.equal(facts.length, 1, "the stopped measure wrote no result");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -116,12 +169,15 @@ test("a skill is trialled and installed only once its fights show it helps", () 
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.
-test("a fighter holding a skill being developed is not rated until its task closes done", () => {
+// The low kick's panel twice drew a fighter with retired skills. Its Mind still existed and its
+// rating still put it on the frontier, but it could neither enter the bank nor play a bout.
+test("a holder is rated once its task closes done and a panel draws only playable fighters", () => {
   const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
   const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
   const read = (fighter, compute) => ({ type: "compute", at, fighter, compute, noop: 1, method: COMPUTE_METHOD });
-  const plays = [tried("foe", ["move/move"], {}), tried("plain", ["move/move"], { foe: [8, 0, 2] }),
-    tried("holder", ["move/move", "straight-punch/head"], { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
+  const skills = characterNamed(modelCharacter("man")).skills, base = skills.filter(name => name !== "straight-punch/head");
+  const plays = [tried("foe", base, {}), tried("plain", base, { foe: [8, 0, 2] }),
+    tried("holder", skills, { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
   const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "straight-punch/head", cell: "punch", panel: ["plain", "foe"] };
   const closed = (met) => ({ type: "closed", at, by: "agent", task: "t", met });
   assert.deepEqual(strongest(plays, "man"), ["holder", "plain", "foe"], "no task on its skill: a fighter like any other");
@@ -129,6 +185,10 @@ test("a fighter holding a skill being developed is not rated until its task clos
   assert.deepEqual(strongest([...plays, opened, closed(false)], "man"), ["plain", "foe"], "closed not met: its skill does not work, and it is still none");
   assert.deepEqual(strongest([...plays, opened, closed(true)], "man"), ["holder", "plain", "foe"], "closed done: rated");
   assert.deepEqual(ratingHistory([...plays, opened]).filter((point) => point.fighter === "holder"), [], "nor has it a point on the ratings over time");
+  const retired = withVariations(base, ["kick/front", "walk/quick-start", "balance/feet"]);
+  const history = [...plays, tried("retired", retired, { foe: [1, 0, 9] }), read("retired", 0.5)];
+  assert.ok(frontierOf(history).some(f => f.fighter === "retired"), "the retired fighter remains on the historical frontier");
+  assert.deepEqual(strongest(history, "man"), ["holder", "plain", "foe"], "only playable fighters can be drawn");
 });
 
 // The hub was stopped as it banked the head punch's matchup against `carry-0.75` (2026-12-05): started again it found a bank there, of 7 of its 12 bouts, and forked that. And its five banks, 12 bouts each on a machine of 30 lanes, were played one after another: 20 minutes of a first measure, most of the lanes idle.
@@ -285,6 +345,31 @@ test("a probe asked behind a waiting job of no lane runs before it once the one 
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(started, ["lapses one", "probe a", "lapses two"], "then the second set");
   for (const end of ends.splice(0)) end();
+});
+
+// Reading the Warrior's lapses against the Rat threw at its first touching paw. The other
+// lapses fixture reads no contacts, so it never asked for a paw's missing sole corners.
+test("the lapses reader counts paw landings and slides without a sole to measure", () => {
+  for (const model of ["rat", "reptile"]) {
+    const spec = modelSpec(model), paws = pawsOf(spec);
+    assert.equal(paws.length, 4);
+    const ends = Object.fromEntries(paws.map(({ segment }) => [segment, {
+      middle: { x: 0, y: 0, z: 0 }, touching: false, asked: { force: { y: 0 } },
+    }]));
+    const balance = { centre: { x: 0, y: 0.2, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, facing: 0, phase: "stand", own: null, ends };
+    const seen = { body: { spec, segments: new Map(), joints: new Map() }, balance, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      goal: null, down: false, doing: null };
+    const reader = new FeetReader();
+    reader.take(0, seen);
+    for (const paw of Object.values(ends)) paw.touching = true;
+    reader.take(0.1, seen);
+    const name = paws[0].segment;
+    ends[name].middle.x = 0.3;
+    reader.take(0.2, seen);
+    const { landings, lifts } = reader.read();
+    assert.deepEqual(landings, [4, [[0.1, name, 0.3, 0.1, "stand", null, null, null, null, false, 0]]]);
+    assert.deepEqual(lifts, []);
+  }
 });
 
 // Seven of 106 falls kept from saves did not replay: each save was taken while he lay from a fall before, and a replay's reader counted his lying as a fall at its first step.

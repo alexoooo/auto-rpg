@@ -168,7 +168,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   against its task's panel: the frontier's strongest fighters as the task opened (`strongest`,
   `src/app/hub/ratings.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
-  alone: its code is measured again against it, its trial and finish run again). The frontier,
+  alone: its code is measured again against it, its trial and finish run again). Each draw requires
+  the Arena to accept the fighter and the fight bank to have an entrant name for it. A retired
+  configuration keeps its rating and its place on any panel already drawn. The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
   setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
   strongest, because the frontier always holds its cheapest fighter, a body lying limp, its
@@ -242,6 +244,16 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   To see a rare opening more often, use `POST /lapses` with an opponent's
   relevant skills changed. Count how often the opening arises, and keep
   these results apart from the unchanged panel.
+- **Read repeat hits in one opening** with `GET /tasks/<id>/repeats?fighter=<holder>&against=<foe>&stage=extend`.
+  Use the strike's own drive stage. The hub reads the latest clean main
+  `/lapses` bouts, optionally at `commit` and at comma-separated `gaps`,
+  both sides of each gap. It counts the first wound by the striking limb
+  once per action, including a blow still running at the bell. Read how
+  often a standing fighter hits twice while the opponent lies down, the
+  delay and how often the first hit ends the bout. A rise under 1.5 s
+  stays in the same spell. Give `within` in seconds to count quick pairs
+  and `minimum` for a required number of such openings. Without openings
+  there is no verdict. This check is separate from the paired finish.
 - **A task's variation takes the place of the fighter's own of its skill**, as an entrant's
   `+skill/variation` does (`withVariations`; `subjectsOf`, `hub/fights.mjs`; `fork-bank.mjs
   --skill`): a balance or a run's way of starting is read in place of the one the Warrior holds, a
@@ -456,6 +468,26 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`src/game/arena/ends/drain.ts`), so a win within 60 s is a knockout. The low kick's (the
   owner, 2026-12-05): "i want it to work well enough for the empty-handed warrior to defeat the
   empty-handed skeleton within 60s 75% of the time".
+- **A limit on falls with nothing touching** can be set when opening a skill task. Give
+  `maxUntouched` as the maximum mean per bout and the owner's words in `note`. The hub counts
+  each fall with no touch in the preceding second across all bouts of the fighters holding the
+  skill. The trial reports the count. The finish requires a reading for every bout and compares
+  the unrounded mean with the limit. It also reports how many bouts had two or more such falls.
+- **Repair falls in an installed strike** with the owner's approval. Before the fix, save a
+  clean main `POST /lapses` on the holder and opponent at the chosen `starts`. Pin it once on
+  an open task here with `POST /tasks/<id>/regression` and `{ by: "owner", note, commit,
+  fighter, against, starts, stage }`. Or give `regression: { commit, fighter, against, starts,
+  stage }` at opening with the same approval. The variation must have passed a previous
+  installation on this body. Set `maxUntouched` at opening without a bar, trade or feet gate.
+  Its changes still get a motion look. Probes play the cell only. Training, decision replays
+  and installation are skipped.
+  Save the same `/lapses` on the committed fix. `GET /tasks/<id>/regression` reads both sets,
+  as does close. Each needs both sides of every gap with the same fighters on clean main.
+  To close met the current look must show the motion (`looks` or `motion`), untouched falls
+  must decrease and meet the limit, and each set must have repeat hits. Pair by gap and side
+  for score (a draw counts half) and the share of bouts with a repeat in an opening (as in
+  `/repeats`, once per bout). Neither may drop by more than two standard errors of its paired
+  differences. The close keeps this reading. These bouts add no ratings results.
 - **A task is worked until it is done** (`met`): installed, and its finish met. The owner,
   2026-12-05: "if the skill development fails, that's not good, i want it to succeed -- why would
   we want to stop it if the goal is to finish it?" One closed before that is recorded not met
