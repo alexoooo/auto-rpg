@@ -247,6 +247,16 @@ export const BALANCE_KNEE_BEND = 0.2;
 export const RUN_SPRING = { seconds: 0.14, length: 1.08, damping: 0.1, thrust: 0.04, ahead: 0.1 };
 
 /**
+ * A run's stop: a flying stance asked a pace slower than its speed aims its push further ahead (`RUN_SPRING.ahead`) by
+ * `lead` s and lengthens with less thrust (`RUN_SPRING.thrust`) by `thrust`, each a m/s it goes past the pace asked; and its
+ * stride flies on (`StepState.running`) only while the body goes `past` m/s past the walk's fastest pace, the walk's steps
+ * stopping it from there. Numeric settings, paired on the dash over its draws: the three together, four stops in five come
+ * still where one in fifty did; each left out, its stops read worse. A lead of 0.05 s braked 0.8 m/s more in the first
+ * second, and more trials went down; a handover at 1 m/s past, more went down too; at the stop's order, half.
+ */
+export const RUN_BRAKE = { lead: 0.02, thrust: 0.005, past: 1.5 };
+
+/**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
  * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpec`) ends it;
  * asked lower, the balance sinks only as far as the ankles reach less this spare, where held to the

@@ -256,7 +256,7 @@ export function swingFoot(
     const ask = state.step.striding;
     const speed = cv.x * hx + cv.z * hz;
     const goes = runGoes(stepTuning, ask ? ask[0] * hx + ask[1] * hz : 0, speed, swing.seconds);
-    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - RAIBERT.gain * (goes - speed), 0), 0.5 * reach);
+    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - RAIBERT.gain * Math.max(goes - speed, 0), 0), 0.5 * reach);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
     path.set(c.x + ahead * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + ahead * hz + lat * rz);

@@ -216,6 +216,21 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   momentum read at a take-off swings 1 to 7 kg m²/s at 2 m/s, so each stance's time set from it
   is noise in the stance's time, which the run takes worst (its spring's time dithered +-0.0075
   s, 14 of 32 down on one draw, where five draws of the code fall 0.24). *Shown.*
+- **The flying run stops by aiming its push further ahead with less thrust, and handing its last
+  1.5 m/s to the walk.** Asked a slower pace, each stance aims its push 0.02 s further ahead and
+  thrusts 0.005 less a m/s it goes past it, lands at its neutral point, not past it, and the
+  stride flies on only while the body goes 1.5 m/s past the walk's fastest pace (`RUN_BRAKE`):
+  over five draws a trial, 0.20 of its stops never come still where 0.98 (-0.78 +- 0.05), 0.62
+  m/s lost in the stop's first second where 0.26, its value better (+0.63 +- 0.18), its falls
+  +0.04 +- 0.03 and down in the stop +0.03 +- 0.03; but the walk's steps that end it drag their
+  feet, its own steps' stubs +0.31 +- 0.05 (its landing commit). The stop's choices each given a
+  known random offset (787 flying steps after the order): the lead brakes 0.011 m/s a step per
+  0.01 s longer without pitching, the landing 0.008 to 0.014 per cm further ahead, the push's
+  lever, the spring's time and its thrust none within their error. Before it, the flying stride
+  never let the walk take over in the stop's window. A lead of 0.05 s brakes 0.8 m/s more in the
+  first second and falls +0.11; a lead taken back, the push aimed behind the plan, loses less
+  speed and falls all; a landing further ahead, with flight lost, comes down before the body and
+  does not bear, the body sinking between its legs; the walk at the order falls +0.54. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,

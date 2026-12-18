@@ -9,7 +9,7 @@ import type { Vector3 } from "../../core/math/vector.ts";
 import {
   gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type StepUnderway, type Taken, type Whose,
 } from "./state.ts";
-import { BALANCE_KNEE_BEND, type StepTuning, type RecoveryTuning } from "./tuning.ts";
+import { BALANCE_KNEE_BEND, RUN_BRAKE, type StepTuning, type RecoveryTuning } from "./tuning.ts";
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
   type FootState,
@@ -982,8 +982,10 @@ export const FLIGHT_SECONDS = 0.1;
 
 /**
  * A spring-mass stance's time, s, which a flying step's swing is also timed by, and how far short of its neutral point it
- * lands a m/s it should gain, s. Numeric settings: the stance probed on the dash from 0.14 to 0.25 s, 0.22 the least value
- * (12 of 32 down where 0.25 had 22): longer, the swing is still behind the body as its bearer takes off and lands short.
+ * lands a m/s it should gain, s; slowing, it lands at it, its stance braking (`RUN_BRAKE`): further ahead, its foot came down
+ * before the body and did not bear, and the body sank between its legs. Numeric settings: the stance probed on the dash from
+ * 0.14 to 0.25 s, 0.22 the least value (12 of 32 down where 0.25 had 22): longer, the swing is still behind the body as its
+ * bearer takes off and lands short.
  */
 export const RAIBERT = { stance: 0.22, gain: 0.05 };
 
@@ -1069,7 +1071,7 @@ function flyingStep(ask: WalkAsk): Planned<WalkSwing> {
   const goes = runGoes(tuning, p, v, T);
   // A spring-mass stance (Raibert 1986, "Legged Robots That Balance"): at its neutral point, the speed times half its stance,
   // short of it by what the speed should gain.
-  const a = Math.min(Math.max(v * RAIBERT.stance / 2 - RAIBERT.gain * (goes - v), -0.5 * r), r);
+  const a = Math.min(Math.max(v * RAIBERT.stance / 2 - RAIBERT.gain * Math.max(goes - v, 0), -0.5 * r), r);
   let tx = lx + a * ux + sign * W / 2 * rx;
   let tz = lz + a * uz + sign * W / 2 * rz;
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
@@ -1351,7 +1353,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const reach = reachablePace({ ...asked, last: step.stride }, lead);
       // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), from its
       // second step while a pace past what the walk's steps can take is asked, as a runner drives from the start, and while the
-      // body goes past it, whatever pace is asked: slowing, its flying steps brake it to that pace.
+      // body goes past it by `RUN_BRAKE.past`, whatever pace is asked: slowing, its flying steps brake it to there.
       const v = reading.velocity;
       const wanted = walk ? hypot(walk[0], walk[1]) : 0;
       const speed = hypot(v.x, v.z);
@@ -1359,7 +1361,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const along = v.x * wx + v.z * wz;
       const top = wx === 0 && wz === 0 ? Infinity : fastestPace(feet, wx, wz, heading, stepTuning, hips, bend);
       step.running = stepTuning.flies === true && stepTuning.push !== undefined && !fromStand && step.stride !== null
-        && (along > top || wanted > top);
+        && (along > top + RUN_BRAKE.past || wanted > top);
       const flies = step.running;
       if (reach && !fromStand && !flies) {
         pace[0] = reach[0];
