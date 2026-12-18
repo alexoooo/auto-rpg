@@ -76,6 +76,22 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   from -47 to +160 N against a loss of about 390 N; the walk held, but the dash fell 0.081 ± 0.028
   more and run/balance read 0.46 ± 0.21 worse, its stance still tracking a plan that asks more than
   the stance gives (on d2398d5e2). *Shown.*
+- **The shared solve lets its bearing foot accelerate, and a body that holds it falls every
+  trial.** Its foot's rows weigh 1e-4 under the root's 1, so its solution pays what the aims over-ask
+  with the patch moving: in a running stance up 34 m/s² on average, 53 in size, and in only 302 of
+  36,311 frames within 1 m/s². The ground gives less than counted where the paper foot leaves it
+  and more where it presses (0.54 to 2.2 of it, about 20 N per m/s²); the walk's flat stance misses
+  by 3 m/s². Held, rows at zero acceleration over the root's, the solve's root acceleration and
+  wrench match the body to a few percent (`114a3765dc7d`), but the dash falls 160 of 160 at every
+  form tried: held at 1e-2 to 100, damped or not, only on one sole, only past a landing, only in a
+  flying stance, with a freedom asked ahead freed, with the spin, the run's turn and pitch or the
+  share's moment ranked under, the swing's rows raised to 1 or 30, the spring stiffer or slower,
+  its rest kept across flights, or a held leg's freedoms pinned at their strength through the
+  solution's own wrench. The walk held at 100 falls 29 of 128 (none on the game's). Held, the miss
+  moves to the swinging foot (median 54 for 35 m/s², landings 0.205 ± 0.079 m ahead for 0.254 ±
+  0.029), the moment asked past the sole doubles (320 to 530 N m for 130 to 200), and 3% of stance
+  frames ask the ground to pull (none on the game's): a held row knows no one-sided contact (on
+  d2398d5e2). *Shown.*
 
 **Not yet tried**
 
