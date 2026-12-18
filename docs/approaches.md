@@ -308,7 +308,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   down as where it stands, but lasts 0.168 s where 0.137, sinks 0.06 m where 0.03, and its
   pitch momentum goes from 8.7 to 15.9 kg m²/s forward where from 6.5 to 7.1, its trunk from 10°
   back to 6° forward where it holds 11° back; the next lands short and the body sinks between
-  its feet. *Shown.*
+  its feet. Through that stance its leg keeps its pitch momentum (9.2 to 8.7) where a standing
+  stop's gives up 3 (9.6 to 6.6), and its trunk and pelvis gain 5.5 where 3; its soles give
+  about 300 N more braking than asked either way, and 31 N m less of the pitch moment asked
+  where 5. Braking (the stride's pace 0.5 m/s under the body's speed), the stance's weight on
+  the ground's pitching moment (`RUN_PITCH_WEIGHT`) at 30 or 100 or on its trunk's hold
+  (`RUN_TURN`) at 30 or 100, where 10, put more stops down (+0.013 to +0.075); so did a turn back
+  of the carried pitch twice or half as strong, and its plan's braking capped at 2 to 5 m/s²
+  read the same. *Shown.*
 - **The stride run falls in 1 trial in 20 over draws, not none.** Proved at 0 down in 32 on one
   draw of its dash, over five draws a trial it falls 0.050 +- 0.018 a trial (8 of 160 plays, in 7
   of its 32 trials), 0.025 +- 0.012 in the stop; under 0.15 m/s 2.76 s after the stop's order,
