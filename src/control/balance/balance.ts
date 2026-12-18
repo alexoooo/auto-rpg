@@ -167,9 +167,9 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const speed = hypot(v.x, v.z);
       const pitch = s.ask.pitch;
       pitch.on = running && speed > 0.1;
-      // And it is told what its bearing limbs' strength cannot give (`WholeBodyAsk.within`); and a flying stride's step holds
+      // And it is told what its bearing sole's ankle cannot give too (`WholeBodyAsk.ankle`); and a flying stride's step holds
       // its heading against the turn a foot's level force, to the side of the centre, gives the body (`WholeBodyAsk.yaw`).
-      s.ask.within = running;
+      s.ask.ankle = running;
       s.ask.yaw = stepTuning.flies === true && under.phase === "swing" ? RUN_YAW : 1;
       if (pitch.on) {
         pitch.axis.set(v.z / speed, 0, -v.x / speed);

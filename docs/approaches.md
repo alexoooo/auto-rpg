@@ -89,8 +89,12 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   0.19 s put 26 down, 0.16 16, 0.14 11, 0.12 15; the neutral point across took 11 to 7. *Shown.*
 - **A flying stance told what its legs cannot give falls less.** The solve gives a bearing limb's
   torque past its strength at its strength and counted the patch's force given; reported short
-  (`WholeBodyAsk.within`), the plan goes on from what the legs give: 24 of 32 down where 31 were,
-  3.2 +- 1.1 s more run, paired (its landing commit). *Shown.*
+  (`WholeBodyAsk.shortfall`), the plan goes on from what the legs give: 24 of 32 down where 31 were,
+  3.2 +- 1.1 s more run, paired (its landing commit). Reported for every body and step, a sole's
+  own ankle left out (held past its strength it tips the sole, the force still given), the man's
+  walk falls less: the swerve 9 of 128 down where 19; with the ankle counted it fell 22 of 128 on
+  ahead where 0, its 12 N m over read as 150 N missed. The flying stance alone still counts its
+  ankle (`WholeBodyAsk.ankle`): its dash fell 12 where 4 without it. *Shown.*
 - **The flying run's folded foot carried with the body runs it faster.** Held in flight where it
   left the ground, the trailing foot was left far behind, and its swing through carried the body's
   largest pitch momentum (about 11 kg m^2/s back at mid-stance against the stance leg's 8 forward),
@@ -234,7 +238,8 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 **Not yet tried**
 
 - **A learned actor over the flying run** on starts from rest, with the swing foot's landing in its
-  action (`840a8ac0`).
+  action (`840a8ac0`), once the authored run works: a search or a learned layer goes on top of
+  authored code that already works, never as the way to make it work (the owner).
 
 ### The walk
 
