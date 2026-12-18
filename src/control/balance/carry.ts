@@ -48,11 +48,11 @@ export interface Carried {
 
 /**
  * The share of the body's lean (`Carried.lean`) its pelvis is turned to (`turnRoot`): the line of its legs' push
- * carries the rest, and a flying stance's line still steers the body to the whole lean (`RUN_LINE.lean`), as the plan
- * goes on from it. Paired on the dash over five draws a trial against the pelvis turned to the whole lean the wrong
- * way, back into a push: turned forward to a third, 3 m/s reached 0.72 s sooner, 2 m/s 0.09 s sooner, and 0.08 +- 0.05
- * of the trials more fell; to a half and a quarter, 0.10 and 0.14 more fell, to the whole 0.26; the lean the stance's
- * line and the plan steer to cut to a third and a half as well, 3 m/s 0.1 to 0.3 s later than this.
+ * carries the rest. Paired on the dash over five draws a trial against the pelvis turned to the whole lean the wrong
+ * way, back into a push, a flying stance's line pulling it toward the whole lean: turned forward to a third, 3 m/s
+ * reached 0.72 s sooner, 2 m/s 0.09 s sooner, and 0.08 +- 0.05 of the trials more fell; to a half and a quarter, 0.10
+ * and 0.14 more fell, to the whole 0.26. With the line's pull taken away (`RUN_LINE`), 3 m/s 0.44 s sooner and 2 m/s
+ * 0.12 s sooner than the wrong way, and no more fell (+0.00 +- 0.05).
  */
 export const PELVIS_LEAN = 1 / 3;
 
@@ -86,7 +86,7 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
   const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
   // Leaning into the push, or back from a brake, along the heading.
   const lean = atan2(pushOf(s, goal, balance)[2], g);
-  return { planned: advancePlan(s, goal, balance, underway, pendulum, lean, dt), height, balance, lean };
+  return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance, lean };
 }
 
 /** The root's aims toward the plan `carried`, the pelvis facing `heading`, and its bearing feet held. */
@@ -99,14 +99,14 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
 /**
  * How a flying stance's push steers the body's pitch (`aimedAhead`): the share of the way from its sole's middle to its heel
  * the line starts (`heel`), where the stance's pressure stays, its ankle's dorsiflexors bound under the push; the farthest, m,
- * its line is moved along the heading from where it aims (`most`); and the pitch momentum, kg m^2/s, a radian the pelvis leans
- * short of the lean its push asks (`Carried.lean`) adds to what the stance owes (`momentumOwed`) for it. Numeric settings,
- * paired on the dash over five draws a trial against the line from the middle and 0.04 m: from halfway and 0.12 m its value
- * better, falls 0.10 of its trials where 0.24, but 3 m/s 1.6 s later; from the heel, 3 m/s 5.3 s later; 0.12 to 0.2 m read
- * alike. From the middle, 0.04 m and 20 reached 3 m/s 1.6 s sooner than none; 0.1 m and past it, with the lead it aims by
- * (`RUN_SPRING.ahead`) taken away, every trial went over forward; at 60 a radian, 9 of 32 down.
+ * its line is moved along the heading from where it aims (`most`). Numeric settings, paired on the dash over five draws a
+ * trial against the line from the middle and 0.04 m: from halfway and 0.12 m its value better, falls 0.10 of its trials where
+ * 0.24, but 3 m/s 1.6 s later; from the heel, 3 m/s 5.3 s later; 0.12 to 0.2 m read alike. From the middle, 0.04 m reached
+ * 3 m/s 1.6 s sooner than none; 0.1 m and past it, with the lead it aims by (`RUN_SPRING.ahead`) taken away, every trial went
+ * over forward. The pelvis's lean is the root's spin's to ask (`PELVIS_LEAN`): the line also pulling the pelvis toward the
+ * lean its push asks, 20 kg m^2/s a radian it leaned short, 0.08 of the dash's trials more fell, 10 a radian 0.11.
  */
-export const RUN_LINE = { heel: 0.5, most: 0.12, lean: 20 };
+export const RUN_LINE = { heel: 0.5, most: 0.12 };
 
 /**
  * A spring's acceleration `a` turned to point along the leg from `sole`, `RUN_LINE.heel` of the way from its middle to its heel,
@@ -186,15 +186,6 @@ function pastSole(s: CarryPiece, foot: FootState): number {
   const { centre, velocity } = s.state.reading;
   const speed = hypot(velocity.x, velocity.z);
   return speed > 0 ? ((centre.x - foot.middle.x) * velocity.x + (centre.z - foot.middle.z) * velocity.z) / speed : 0;
-}
-
-/** The pelvis's turn and its up (`pelvisLean`): scratch. */
-const PELVIS_TURN = new Quaternion();
-const PELVIS_UP = new Vector3();
-/** How far the pelvis leans forward along `heading`, rad, from its reference pose's. */
-function pelvisLean(s: CarryPiece, heading: number): number {
-  const up = PELVIS_UP.set(0, 1, 0).applyRotationQuaternionToRef(turnOfToRef(s.pelvis, PELVIS_TURN), PELVIS_UP);
-  return atan2(up.x * sin(heading) + up.z * cos(heading), up.y);
 }
 
 /** The heading's right and the lean's turn about it (`turnRoot`): scratch. */
@@ -454,7 +445,6 @@ function advancePlan(
   balance: readonly FootState[],
   underway: StepUnderway,
   pendulum: number,
-  lean: number,
   dt: number,
 ): [number, number, number] {
   const { plan, reading } = s.state;
@@ -502,8 +492,8 @@ function advancePlan(
   const slowing = Math.max(u.x * hx + u.z * hz - (goal.walk ? goal.walk[0] * hx + goal.walk[1] * hz : 0), 0);
   const sprungNow = flying && underway.phase === "swing" && !underway.flown && bearing !== null
     ? springOf(r, u, bearing, plan, goal.height, slowing) : null;
-  // Its push's line steers the body's pitch toward a run's momentum, and the pelvis toward the lean the push asks (`RUN_LINE`).
-  const owed = sprungNow ? momentumOwed(s, goal, underway) + RUN_LINE.lean * (lean - pelvisLean(s, goal.heading)) : 0;
+  // Its push's line steers the body's pitch toward a run's momentum (`RUN_LINE`).
+  const owed = sprungNow ? momentumOwed(s, goal, underway) : 0;
   const sprung = sprungNow && bearing
     ? { unloaded: sprungNow.unloaded, a: aimedAhead(sprungNow.a, r, u, bearing, owed, s.parts().mass, goal.heading, slowing) }
     : null;
