@@ -1187,12 +1187,13 @@ export function paceToward(
     const low = hip - stepTuning.crouch;
     const v = state.reading.velocity;
     // A stride that pushes (`StepTuning.push`) goes past the walk's fastest by its push: its pace follows the body's own speed
-    // there toward a pace asked at least that fast. Slowing, it does not: the walk's pace held at the body's, no slower pace's
-    // step was within reach, and the walk carried the body on at its speed.
+    // there; a stride that flies (`StepTuning.flies`), only toward a pace asked at least that fast. Slowing, the walk's pace
+    // held at the body's, no slower pace's step was within reach, and the walk carried the body on at its speed. The stride
+    // run's stop braked so came 0.2 s sooner, but more trials went down.
     const along = v.x * ux + v.z * uz;
     const asked = walk ? walk[0] * ux + walk[1] * uz : 0;
     const fastest = Math.max(fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend),
-      stepTuning.push === undefined || asked < along ? 0 : along);
+      stepTuning.push === undefined || stepTuning.flies === true && asked < along ? 0 : along);
     if (p > fastest) {
       pace[0] *= fastest / p;
       pace[1] *= fastest / p;
