@@ -196,6 +196,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   starts a micron apart (`lookDraws`). Across draws a trial's falls spread 0.45 of a fall (sd),
   its time to 3 m/s 0.45 s, to 2 m/s 0.11 s. Over them, the stance's own ankle left out of the
   solve's report (`WholeBodyAsk.ankle`), it falls 0.41 where 0.30, +0.11 +- 0.04. *Shown.*
+- **A flying stance pushing from where its pressure is falls less, and runs slower.** Its push
+  aimed from halfway between the sole's middle and its heel (`RUN_LINE.heel`), where the pressure
+  stays under the push, and its lever's reach widened to 0.12 m so the pitch the run's momentum
+  owes is still asked: over five draws a trial, 0.094 of its trials down where 0.238 (-0.1438 +-
+  0.0339), its value better (+0.4979 +- 0.2108), 2 m/s 0.10 s sooner, but 3 m/s 1.6 s later
+  (its landing commit). From the heel, 3 m/s 5.3 s later; a lever of 0.12 to 0.2 m reads alike.
+  On the hold from half the swing, from halfway with the old lever, 3 m/s at 2.75 s, 1.4 s sooner,
+  but 0.48 of its trials down. *Shown.*
 - **A flying stance's time steers the next take-off's pitch; its push's line barely does.** Each
   flying step's landing, push lever and spring time given a known random offset (1,684 steps): a
   stance 0.01 s longer leaves 1.5 to 2.3 kg m²/s more forward pitch at the next take-off, its
