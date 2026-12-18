@@ -14,7 +14,7 @@ import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../sup
 import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
 import { FLIGHT_SECONDS, fliesOn, named, otherFoot, raibertGain, runGoes } from "./step.ts";
-import { BALANCE_ANKLE_SPARE, RUN_HOLD, RUN_SPRING } from "./tuning.ts";
+import { BALANCE_ANKLE_SPARE, RUN_BRAKE, RUN_HOLD, RUN_SPRING } from "./tuning.ts";
 import type { BalanceBody, BalanceState, BalanceWork, Swinging } from "./state.ts";
 
 /**
@@ -250,7 +250,7 @@ export function swingFoot(
   // from there as from a take-off, and lands. Coming down late for a flight, it stood off the ground while the bearing leg slid
   // out behind and the body sank; held so not slowing too, it landed early in the run's start, which covered less. Past
   // `RUN_HOLD` of its way it is held as well, its bearer taken off or not: held from its take-off alone, it came down too late
-  // to run fast.
+  // to run fast. A stop's swing lands further ahead still (`RUN_BRAKE.land`), past the leg's half reach.
   const { reading } = state;
   const striding = state.step.striding;
   const slowing = (striding ? striding[0] * sin(heading) + striding[1] * cos(heading) : 0)
@@ -268,8 +268,10 @@ export function swingFoot(
     const rz = -hx;
     const ask = state.step.striding;
     const speed = cv.x * hx + cv.z * hz;
-    const goes = runGoes(stepTuning, ask ? ask[0] * hx + ask[1] * hz : 0, speed, swing.seconds);
-    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - raibertGain(goes, speed) * (goes - speed), 0), 0.5 * reach);
+    const asked = ask ? ask[0] * hx + ask[1] * hz : 0;
+    const goes = runGoes(stepTuning, asked, speed, swing.seconds);
+    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - raibertGain(goes, speed) * (goes - speed), 0), 0.5 * reach)
+      + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
     path.set(c.x + ahead * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + ahead * hz + lat * rz);

@@ -284,10 +284,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   commit). A stronger braking landing, a wider push lever or a stronger lean ask while slowing,
   or the braking landing's reach capped at 0.15 or 0.25 m, each moved neither the stop's falls nor
   its time past their error. *Shown.*
-- **The run's stop still takes about 2.1 s to under 0.15 m/s, its stride's half the most of it.**
-  Its stride takes about 1.0 s to slow from near 2.8 m/s to the 1.7 m/s it hands the walk. The
-  brakes that slow that half sooner cost falls: a lead 0.05 s per m/s or a braking landing gain
-  of 0.3 s, each about 0.33 s sooner at falls +0.11. A hand-back sooner, the stride flying only
+- **The run's stop still takes about 2.0 s to under 0.15 m/s, its stride's half the most of it.**
+  Its stride takes about 1.0 s to slow from near 2.8 m/s to the 1.7 m/s it hands the walk,
+  braking 1.25 m/s² a step. Each stop step's landing, lever, bounce time, thrust and lead given a
+  known random offset (483 flying steps): a landing 0.01 m further ahead braked 0.045 +- 0.012
+  m/s² more and went down no more often; a lead or thrust as much braked as much but sank the
+  body or put it down more; a longer bounce braked each step more but, its step longer, each
+  second less. Its held swing landing 0.02 m further a m/s past the pace asked (`RUN_BRAKE.land`),
+  over five draws a trial: under 0.15 m/s 0.16 +- 0.05 s sooner, standing 0.15 +- 0.07 s sooner,
+  falls +0.013 +- 0.028, its value a tie (its landing commit); 0.04 m, 0.28 s sooner with falls
+  +0.12 +- 0.04. Every other brake that slows that half sooner cost falls too: a lead 0.05 s per
+  m/s or a braking landing gain of 0.3 s, each about 0.33 s sooner at falls +0.11. A hand-back sooner, the stride flying only
   while 2 m/s past the walk's fastest, is no sooner than the walk's ramp alone, its stubs +0.33 +-
   0.07; 2.5 m/s past falls +0.21 +- 0.05 and 3 m/s +0.37 +- 0.05, since the walk cannot take a
   body handed it at 2 m/s or more. *Shown.*
