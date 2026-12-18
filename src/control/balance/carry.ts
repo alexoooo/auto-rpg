@@ -41,10 +41,20 @@ export interface Carried {
   readonly planned: readonly [number, number, number];
   readonly height: number;
   readonly balance: readonly FootState[];
-  /** The pelvis's lean forward into the push (`StepTuning.push`), or back from its brake, rad:
-   * the angle whose tangent is its acceleration over g. */
+  /** The body's lean forward into the push (`StepTuning.push`), or back from its brake, rad:
+   * the angle whose tangent is its acceleration over g; its pelvis is turned to its share of it (`PELVIS_LEAN`). */
   readonly lean: number;
 }
+
+/**
+ * The share of the body's lean (`Carried.lean`) its pelvis is turned to (`turnRoot`): the line of its legs' push
+ * carries the rest, and a flying stance's line still steers the body to the whole lean (`RUN_LINE.lean`), as the plan
+ * goes on from it. Paired on the dash over five draws a trial against the pelvis turned to the whole lean the wrong
+ * way, back into a push: turned forward to a third, 3 m/s reached 0.72 s sooner, 2 m/s 0.09 s sooner, and 0.08 +- 0.05
+ * of the trials more fell; to a half and a quarter, 0.10 and 0.14 more fell, to the whole 0.26; the lean the stance's
+ * line and the plan steer to cut to a third and a half as well, 3 m/s 0.1 to 0.3 s later than this.
+ */
+export const PELVIS_LEAN = 1 / 3;
 
 /**
  * **The plan, this command**: the feet `bearing` bear the body; a plan of other feet, or gone from the
@@ -553,8 +563,8 @@ function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
-  // Leaning into the push: tipped forward about the heading's right (a turn about it by a negative angle tips the top forward).
-  if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), -lean, LEANED).multiplyInPlace(target));
+  // Leaning into the push: tipped forward about the heading's right (a turn about it by a positive angle tips the top forward).
+  if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), lean, LEANED).multiplyInPlace(target));
   turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
 }
 
@@ -584,7 +594,7 @@ function aimRoot(
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
   const gain = damping(e, s.work.dt);
-  turnRoot(s, heading, lean);
+  turnRoot(s, heading, PELVIS_LEAN * lean);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
   aim.on = true;

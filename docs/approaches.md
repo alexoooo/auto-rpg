@@ -170,6 +170,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   pressure point, had cost 5 to 17 more down. With the lead it aims by taken away and the line
   moved 0.1 m or more, every trial went over forward. The pelvis's rocking within a stance, 7
   degrees in 0.1 s at the median, is the same at every cap and gain. *Shown.*
+- **The pelvis's lean had been asked the wrong way; turned forward it reaches 3 m/s 0.7 s sooner
+  and falls more in its braking.** The root's spin aim tipped the pelvis back by the lean its push
+  asked forward (and forward by its brake's), while the stance's line steered toward the forward
+  lean; the old solve's spin delivered too little of it to show, the contact form delivered it
+  whole and leaned back into every push. Turned the right way to a third of the lean
+  (`PELVIS_LEAN`), the line still steering to the whole: on the dash 3 m/s 0.72 s sooner and 2 m/s
+  0.09 s sooner, 42 of 160 down where 29 (falls +0.08 ± 0.05), two of the extra falls inside the
+  run and three in its braking at 2.7 to 3.0 m/s, feet landing behind the body or a brake stance's
+  spring throwing a long flight; a half, a quarter and the whole lean fell 0.10, 0.14 and 0.26 more;
+  the stride run's cell better (+0.35 ± 0.16), the walk and balance's run unchanged to the digit
+  (its landing commit). *Shown.*
 - **The flying run driving flying steps from its second step reaches its speed a second sooner.**
   It had walked until the body outran the walk's steps, its steps near 0.6 s each and braking at
   each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
