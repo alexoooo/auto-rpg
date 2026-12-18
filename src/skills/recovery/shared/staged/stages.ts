@@ -548,12 +548,15 @@ export const SIT_BACK: Recipe = deepFreeze({
 });
 
 /**
- * **Rock up**: push back through the hands while planting the toes. The feet arriving under
- * the body start the sit-back directly, without stopping to balance on hands and knees.
+ * **Rock up**: carry the roll into the push through the hands. Once supported on hands
+ * and knees, tuck the toes quickly, still waiting for both to plant before rocking back.
  */
 export const ROCK_UP: Recipe = deepFreeze({
   ...SIT_BACK,
-  rise: SIT_BACK.rise.filter(stage => stage.name !== "fours"),
+  rise: SIT_BACK.rise.map(stage =>
+    stage.kind === "pose" && stage.name === "plant"
+      ? { ...stage, drive: { speed: 3, within: 0.15, turning: true } }
+      : stage),
 });
 
 /**

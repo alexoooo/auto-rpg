@@ -1,6 +1,6 @@
 import { routeTechnique, type StagedConfig } from "../shared/staged/techniques.ts";
 
-/** Rock from the front onto the feet in one push through the hands. */
+/** Turn onto the front and rock back onto the feet in one attempt. */
 export const ROCK_UP = routeTechnique("rock-up", "Rock up");
 
 declare module "../shared/technique.ts" {

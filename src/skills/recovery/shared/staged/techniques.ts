@@ -66,7 +66,7 @@ const PARTS = Object.freeze({
   "staged-down": { first: "fold", from: ["front"], to: "fours", entry: "still" },
   "sit-back": { recipe: SIT_BACK, first: "plant", from: ["fours"], to: "standing", entry: "moving" },
   "front-sit-back": { recipe: SIT_BACK, first: "fold", from: ["front"], to: "standing", entry: "still" },
-  "rock-up": { recipe: ROCK_UP, first: "fold", from: ["front"], to: "standing", entry: "moving" },
+  "rock-up": { recipe: ROCK_UP, first: "fold", from: ["back", "left", "right", "front"], to: "standing", entry: "still" },
 } as const satisfies Record<string, Part>);
 type StagedKind = keyof typeof PARTS;
 
@@ -108,7 +108,33 @@ const stagedEntry = (kind: StagedKind, tuning: StepUpTuning, g: GroundReading, s
  * step up's whole attempt (`LIMIT`) times out.
  */
 function routePart(own: OwnBody, view: BodyView, fitted: MotorAndGuard, kind: StagedKind, tuning: StepUpTuning): TechniqueRun<Side> {
-  return PARTS[kind].first === null ? rollPart(own, view, kind, tuning) : risePart(own, view, fitted, kind, tuning);
+  const part: Part = PARTS[kind];
+  if (part.first === null) return rollPart(own, view, kind, tuning);
+  const rise = risePart(own, view, fitted, kind, tuning);
+  if (!part.from.includes("back")) return rise;
+
+  // Keep the turn and the push in one attempt. A blocked turn still changes sides as it
+  // would on its own, and only hands over once the body is settled on its front.
+  const roll = rollPart(own, view, "staged-roll", tuning);
+  const state = { turning: false, roll: roll.state, rise: rise.state };
+  const active = () => state.turning ? roll : rise;
+  return {
+    state, get phase() { return active().phase; }, get stage() { return active().stage ?? active().phase; },
+    get yields() { return active().yields; },
+    admits: rise.admits, reached: rise.reached,
+    begin(side) {
+      state.turning = view.ground?.lie !== "front";
+      active().begin(side);
+    },
+    end: why => active().end(why),
+    step(g, senses, control, dt) {
+      const result = active().step(g, senses, control, dt);
+      if (!state.turning || result !== "done") return result;
+      state.turning = false;
+      rise.begin("left");
+      return null;
+    },
+  };
 }
 
 /** The exact roll or rise slices this route constructs, shared with its body admission. */
@@ -122,11 +148,12 @@ function routeRecipes(kind: StagedKind, tuning: StepUpTuning): readonly Recipe[]
   }
   const first = whole.rise.findIndex(stage => stage.name === part.first);
   if (first < 0) throw new Error(`the rise has no ${JSON.stringify(part.first)} stage`);
-  return [derivedRecipe(whole, `unrolled from ${first}`, () => ({
+  const rise = derivedRecipe(whole, `unrolled from ${first}`, () => ({
     ...whole,
     roll: { back: [], left: [], right: [] },
     rise: whole.rise.slice(first),
-  }))];
+  }));
+  return part.from.includes("back") ? [rise, ...routeRecipes("staged-roll", tuning)] : [rise];
 }
 
 /**
