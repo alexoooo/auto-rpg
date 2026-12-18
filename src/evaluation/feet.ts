@@ -1059,7 +1059,7 @@ export class FeetReader {
     const distance = centre ? hypot(centre.x - x, centre.z - z) : 0;
     this.stops.push([round(from), round(speed), still === null ? null : round(still - from), this.landed - landings, round(distance),
       round(twist * 180 / PI), round(turned * 180 / PI), braked === null ? 0 : this.landed - braked, last?.[0] ?? null, last?.[1] ?? null,
-      last?.[2] ?? null, lost === null ? null : round(lost), slow === null ? null : round(slow), this.down !== null]);
+      last?.[2] ?? null, lost === null ? null : round(lost), slow === null ? null : round(slow), this.down !== null && this.down >= from]);
     this.stopping = null;
   }
 
