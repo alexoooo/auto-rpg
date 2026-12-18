@@ -599,8 +599,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, maxUntouched, regression, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -839,8 +839,8 @@ createServer(async (request, response) => {
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
-    if (request.method === "GET" && action === "regression" && id && id !== task.id) {
-      const got = skills.regression(id);
+    if (request.method === "GET" && (action === "regression" || action === "rises") && id && id !== task.id) {
+      const got = skills[action](id);
       return send(response, got.status, got.body);
     }
     if (request.method === "GET" && action === "repeats" && id !== task.id) {
@@ -864,7 +864,7 @@ createServer(async (request, response) => {
     if (!named(body.by)) return send(response, 400, WHO);
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
-        : action === "regression" ? skills.regression(id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
+        : action === "regression" || action === "rises" ? skills[action](id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
         : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }

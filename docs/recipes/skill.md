@@ -473,6 +473,23 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   each fall with no touch in the preceding second across all bouts of the fighters holding the
   skill. The trial reports the count. The finish requires a reading for every bout and compares
   the unrounded mean with the limit. It also reports how many bouts had two or more such falls.
+- **Judge a new way up on the whole rise**. On an open task for a registered way up on its
+  own cell without other gates, the worker fixes the comparison with
+  `POST /tasks/<id>/rises { by, control }`. Omit `control` for the old order or name the old
+  technique to rank first. The candidate holds its variation and tries it ahead of that same
+  order. The control omits it. The task keeps the independent motion look and cell probes.
+  The paired rises replace the decision forks, search and install runs.
+
+  Further `POST /tasks/<id>/rises { by }` plays the working tree on the
+  [way-up drill's twins](../reference/rising.md#the-way-up-drill).
+  `GET /tasks/<id>/rises` gives the latest training and confirmation, with the time from down
+  to verified standing for each fall (control then candidate), attempts by technique and
+  failure reasons. After a positive motion verdict, post with `confirm: true` once per
+  committed code on the held-out cases at 120 and 480 Hz. At each rate require a successful
+  attempt with the new way up, less mean time to stand, fewer rises over
+  `STAND_WITHIN` (10 s) and no more failures. Failures count at the 30 s cap.
+  Both sides must reach the same first fall at the same time and pose. A case where
+  neither falls counts for neither. Close requires the current confirmation and verdict.
 - **Repair falls in an installed strike** with the owner's approval. Before the fix, save a
   clean main `POST /lapses` on the holder and opponent at the chosen `starts`. Pin it once on
   an open task here with `POST /tasks/<id>/regression` and `{ by: "owner", note, commit,
