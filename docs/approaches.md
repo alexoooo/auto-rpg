@@ -243,6 +243,13 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   stand's height instead, uncrouched or crouched for its pace alone, falls +0.29 and +0.15;
   handing to the walk once it can slow the body is handing at its top, the stride left with a
   stop it does not make. *Shown.*
+- **The walk the flying run hands its stop to brakes once its pace stops following the body's
+  speed.** A stride that pushes let its walk's pace follow the body past the walk's fastest
+  (`paceToward`), slowing too: the pace held at the body's own, and no slower pace's step was in
+  reach. Followed only toward a pace asked at least that fast, over five draws a trial: under
+  0.15 m/s 1.22 s sooner (-1.2236 +- 0.0579), standing 0.87 s sooner, 2.8 fewer steps, its own
+  steps' stubs -0.28 +- 0.04, falls -0.01 +- 0.01, its value +1.13 +- 0.09 (its landing commit).
+  *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
