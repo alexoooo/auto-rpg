@@ -58,11 +58,22 @@ export function repeatsOf(store, id, { fighter, against, stage, commit, gaps, mi
   const bouts = (store.boutsOf(play) ?? []).filter(b => b.opponent === against && starts.includes(b.gap));
   if (!starts.length || starts.some(g => [true, false].some(left => !bouts.some(b => b.gap === g && b.left === left))))
     return unavailable("Both sides of each requested gap are needed");
+  const rows = repeatRows(bouts, action, stage);
+  if (!rows) return unavailable("Each bout needs strike phases, down spells and paired touches");
+  const hit = rows.filter(r => r.first).length, pairs = rows.filter(r => r.second);
+  const counted = pairs.filter(r => limit === null || r.between <= limit).length;
+  return { ...source, action, bouts: bouts.length, openings: rows.length, hit, unhit: rows.length - hit,
+    firstAtWin: rows.filter(r => r.firstAtWin).length, pairs: pairs.length, within: limit, counted, minimum: target,
+    met: rows.length && target !== null ? counted >= target : null, rows };
+}
+
+/** Each opening of the bouts, or null where one did not keep what it takes to read it. */
+export function repeatRows(bouts, action, stage) {
   const rows = [];
   for (const { left, gap, time, outcome, lapses } of bouts) {
     const [own, foe] = lapses ?? [];
     if (!own?.strikePhases || !own.lay || !foe?.lay || !foe.touches || own.touches?.length !== foe.touches.length)
-      return unavailable("Each bout needs strike phases, down spells and paired touches");
+      return null;
     const hits = hitsOf(own, foe, action, stage);
     for (const [from, to] of openings(own, foe)) {
       const [first, second] = hits.filter(h => h.time >= from && (h.time < to || to === time && h.time === time));
@@ -71,9 +82,5 @@ export function repeatsOf(store, id, { fighter, against, stage, commit, gaps, mi
         firstAtWin: outcome === "won" && first?.time === time });
     }
   }
-  const hit = rows.filter(r => r.first).length, pairs = rows.filter(r => r.second);
-  const counted = pairs.filter(r => limit === null || r.between <= limit).length;
-  return { ...source, action, bouts: bouts.length, openings: rows.length, hit, unhit: rows.length - hit,
-    firstAtWin: rows.filter(r => r.firstAtWin).length, pairs: pairs.length, within: limit, counted, minimum: target,
-    met: rows.length && target !== null ? counted >= target : null, rows };
+  return rows;
 }

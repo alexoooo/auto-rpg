@@ -444,6 +444,8 @@ export interface SkillTask {
   readonly bar?: Bar;
   /** Maximum mean falls with nothing touching per holder bout, fixed at opening where given. */
   readonly maxUntouched?: number;
+  /** A repair to an installed variation, judged on its holder's paired bouts. */
+  readonly regression?: Regression;
   /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
   readonly trade?: number;
   /**
@@ -878,16 +880,55 @@ export interface Rated {
   }[];
 }
 
+export interface Regression {
+  readonly type: "regression";
+  readonly task: string;
+  readonly at: string;
+  readonly by: "owner";
+  readonly note: string;
+  readonly fighter: string;
+  readonly against: string;
+  readonly stage: string;
+  readonly starts: number;
+  readonly commit: string;
+  readonly baselineAt: string;
+}
+
+interface RegressionPlay {
+  readonly commit: string;
+  readonly at: string;
+  readonly untouched: NonNullable<Rated["untouched"]>;
+  readonly wins: number;
+  readonly draws: number;
+  readonly repeats: number;
+}
+
+interface PairedChange {
+  readonly bouts: number;
+  readonly mean: number;
+  readonly se: number | null;
+  readonly met: boolean;
+}
+
 export interface Ended {
   readonly type: "reopened" | "closed";
   readonly at: string;
   readonly by: string;
   readonly task: string;
   /**
-   * A close's: whether it closes done, its finish met and every install run run (closes before this
-   * field said only the finish's `met`).
+   * Whether all install runs and the finish passed, or a regression repair passed its check.
+   * Closes before this field said only the finish's `met`.
    */
   readonly met?: boolean;
+  /** The paired reading as it was at close, where repairing a regression. */
+  readonly regression?: {
+    readonly met: boolean;
+    readonly reasons: readonly string[];
+    readonly before?: RegressionPlay;
+    readonly after?: RegressionPlay;
+    readonly score?: PairedChange;
+    readonly repeats?: PairedChange;
+  };
   /** A close not met: why it ends there, said by whoever closed it. */
   readonly note?: string;
 }
@@ -908,6 +949,7 @@ export type SkillEvent =
   | SkillTask
   | Drawn
   | Trade
+  | Regression
   | Accompanying
   | Measured
   | Changed

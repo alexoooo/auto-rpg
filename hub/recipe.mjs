@@ -214,6 +214,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
   const past = search ? !!tuned : ranOf(s, TRIAL.run), installing = past && step === "change";
   const develop = (name, fact, said) => stage(name, "develop", step === name && !installing ? "now" : fact || past ? "done" : "ahead", fact, said);
   const measured = last((f) => f.type === "measured" && f.of === "baseline"), looked = last((f) => f.type === "verdict");
+  if (s.task.regression) return [develop("measure", s.baseline), develop("look", looked), develop("change", last(f => f.type === "changed"))];
   // A run's stage in `phase`, next once `ready`.
   const run = (one, phase, ready) => {
     // One played against a panel since drawn again is as not run, whatever it found.
@@ -247,7 +248,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, unready = null, asked = true, measuring = null } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, regression, error = null, probing = false, best = null, unready = null, asked = true, measuring = null } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
@@ -257,6 +258,10 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
+  if (regression && step === "measure" && !error)
+    return asked ? hub("the hub measures the motion only") : { who: "you", say: `GET /tasks/${id} to measure its motion`, call: null };
+  if (regression && probing) return hub("the hub is probing its motion");
+  if (regression && step === "change") return { who: "you", say: regression, call: null };
   // A measure stopped is not waited on: it goes on only once what stopped it is mended and the task taken, which has the hub measure again (one stopped on a file not committed, once the task is read with none).
   if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed: the hub then measures as the task is read), `
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };

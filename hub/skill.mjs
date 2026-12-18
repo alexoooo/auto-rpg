@@ -98,6 +98,7 @@ import { designOf, effectsOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
 import { GAPS } from "./bout.mjs";
 import { finish, mirror, mirrorRefusal } from "./finish.mjs";
+import { pinRegression, readRegression } from "./regression.mjs";
 import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, installOf, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
@@ -178,9 +179,10 @@ function keptProbes(file) {
  * ratings (`fight`), its bouts against one other kept by its asker alone (`spar`), a fight reading (`fights`) and its moments played by themselves (`moments`) are given in place
  * of the real ones by its test, which plays neither; and how a probe waiting in a list waits (`wait`).
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, spar = null, fights = null, moments = null,
+export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, spar = null, fights = null, moments = null,
   wait = (ms) => new Promise((done) => setTimeout(done, ms)) }) {
   const repo = repository(root, [LOOK, ...FIGHTS]), { codeKey } = repo;
+  const store = { facts, boutsOf }, played = repository(root, ["hub/play.mjs"]);
   node ??= (args, cwd = root) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
   const ranNode = (args, cwd = root) => ended(node(args, cwd));
   exported ??= repo.exported;
@@ -350,6 +352,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * probe of the code as it stands, by the hub, with the main tree its baseline's code.
    */
   const readFights = (s) => {
+    if (s.task.regression) return;
     const id = s.task.task;
     if (!mine(s) || s.closed || !s.baseline || unreadyToTune(s) || fightsOn(s) || queuedJob(`probe ${id}`) || running.has(id) || stepAt(s, codeKey()) === "measure" || repo.worktreeKey() !== s.baseline.code) return;
     queueJob(id, "probe", (task) => probe(task, "hub"));
@@ -363,11 +366,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub, maxUntouched } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
-    const search = searchOf(variation, code);
+    const { regression } = s.task, search = regression ? null : searchOf(variation, code);
+    const repair = regression && `Take and report a fix as usual. After the motion verdict, POST /lapses for ${regression.fighter} against ${regression.against} at ${regression.starts} starts on clean main. GET /tasks/${id}/regression for the paired result before close.`;
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, measuring: underway.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, measuring: underway.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: searchesOf(variation, code) },
+      next: mine(s) ? nextOf(id, step, stages, { regression: repair, holder: holders.get(id) ?? null, measuring: underway.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      input: { regression, instruction: repair ?? instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: regression ? [CELL] : LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: regression ? [] : searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -483,6 +487,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * a probe's of a working tree whose code is that code (one read again where its measure's failed).
    */
   function fightsOn(s) {
+    if (s.task.regression) return;
     const readings = [s.baseline, ...s.facts.filter((f) => f.type === "probed" && !f.failed && f.code === s.baseline?.code)];
     return readings.filter((f) => f?.fights && readNow(s, f.at) && (f.fights.failed || fightsNow(f.fights))).sort((a, b) => a.at.localeCompare(b.at)).at(-1)?.fights ?? (s.baseline?.fights?.waits ? undefined : s.baseline?.fights);
   }
@@ -614,6 +619,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // Another cell's, or at another rate than the game's, its trials are kept as that cell's or rate's and set beside its baseline's code's there.
     const keyOf = (one) => `${named ? `${named}-` : ""}${one}${hz === null ? "" : `-${hz}hz`}`, apart = named !== null || hz !== null;
     const before = apart ? s.baseline && { code: keyOf(s.baseline.code) } : s.baseline;
+    if (s.task.regression) to = CELL;
     const short = to === CELL || to === FIRST_RUNS;
     await asHub(id, async () => {
       // A trace is played, never a look that stands: its trials traced tick by tick, kept beside the probe's look (`trace.json`).
@@ -728,9 +734,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
     // Its fights wait on its motion: while it has not yet been ready to tune (`unreadyToTune`), a measure is its look alone, minutes where its fights are an hour; they are read once a look opens its tune (`readFights`).
-    const waits = !looked.failed && !looked.fights && !developed(s) && unreadyToTune(s);
-    if (!looked.failed && !waits && !looked.fights) underway.set(id, { on: "fights", since: now() });
-    const fought = looked.failed ? undefined : waits ? { waits } : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null, play);
+    const skip = looked.failed || s.task.regression;
+    const waits = !skip && !looked.fights && !developed(s) && unreadyToTune(s);
+    if (!skip && !waits && !looked.fights) underway.set(id, { on: "fights", since: now() });
+    const fought = skip ? undefined : waits ? { waits } : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null, play);
     if (moved() || unclean(id, true)) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed && !fought.waits ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
@@ -827,7 +834,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (!first || first.look === look || has?.looks === first.looks) return false;
     const note = carriedNote(first, has);
     const files = writeVerdict(s, look, look.split("/").at(-1), { by: "hub", looks: first.looks, note, counted: measured });
-    record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks, note, ...shownBy(look) });
+    record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks,
+      ...(s.task.regression && first.motion ? { motion: true } : {}), note, ...shownBy(look) });
     commitRecord(`${id}: its look shows the strips of ${first.look.split("/").at(-1)}, said ${first.looks ? "" : "not "}to look like the motion`, files);
     return true;
   }
@@ -1061,7 +1069,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      * drill it is judged on); held to `bar` where one is given (`Bar`), its `note` saying on whose
      * word, in their words: a bar is the owner's; judged on its `feet` where they are named (`SkillTask.feet`).
      */
-    open({ by, body, variation, cell, bar, maxUntouched, note, feet }) {
+    open({ by, body, variation, cell, bar, maxUntouched, note, feet, regression }) {
       if (![body, variation, cell].every((x) => typeof x === "string" && x) || !variation.includes("/"))
         return refuse(400, "a skill task needs { by, workflow: \"skill\", body, variation: \"skill/variation\", cell }: npm run look's arguments");
       const open = skillTasks(facts()).find((s) => !s.closed && s.task.body === body && s.task.variation === variation);
@@ -1084,13 +1092,32 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell }, panel = strongest([...facts(), opening], body, bar?.against);
       if (!subjectsOf(facts(), { body, variation, panel, bar }).length)
         return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
-      record({ ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
-        ...(maxUntouched !== undefined ? { maxUntouched } : {}), ...(bar || maxUntouched !== undefined ? { note: note.trim() } : {}) });
+      const task = { ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
+        ...(maxUntouched !== undefined ? { maxUntouched } : {}), ...(bar || maxUntouched !== undefined ? { note: note.trim() } : {}) };
+      const repair = regression && pinRegression(store, played, task, { ...regression, by, note }, now());
+      if (repair?.error) return refuse(400, repair.error);
+      record(task);
+      if (repair) record(repair);
       commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell, judged on and against ${panel.join(", ")}`
         + (feet ? `; judged on its feet (${feet.join(", ")}) and its fights` : "")
         + (maxUntouched !== undefined ? `; at most ${maxUntouched} falls with nothing touching per holder bout` : "")
         + (bar ? `; its bar, ${bar.against} beaten within ${bar.within} s in ${Math.round(bar.share * 100)}% of its bouts against it` : ""));
       queue(id);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** Pin a repair on an open task, or read it without queuing any work. A pending change
+     * left by an interrupted measure is still measured on the next task read. */
+    regression(id, request) {
+      const s = stateOf(id);
+      if (!request) return s.task.regression ? answer(200, readRegression(store, played, repo, s)) : refuse(409, "No regression pinned");
+      if (!mine(s) || s.closed || s.task.regression || s.tuning || s.candidate || queued.has(id) || hubWorks.has(id)
+        || [...jobs.values()].some(job => job.endsWith(` ${id}`)))
+        return refuse(409, "Pin once on an open task here with no hub job running or queued");
+      const repair = pinRegression(store, played, s.task, request, now());
+      if (repair.error) return refuse(400, repair.error);
+      record(repair);
+      commitRecord(`${id}: paired regression against ${repair.commit.slice(0, 9)}`);
       return answer(200, shown(stateOf(id)));
     },
 
@@ -1188,7 +1215,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /** Tune the skill: its search begun on the code kept (`search` one of its variation's by name, its first where none is named), by the owner or whoever holds it (`generations` a count in place of its plateau, `hours` its budget in place of `BUDGET_HOURS`). */
     tune(id, { by, search: named, generations, hours }) {
-      const s = stateOf(id), searches = searchesOf(s.task.variation), search = named ?? searches[0] ?? null, refused = refusedTo(s, by, "tuned");
+      const s = stateOf(id);
+      if (s.task.regression) return refuse(409, "A regression is checked on saved bouts");
+      const searches = searchesOf(s.task.variation), search = named ?? searches[0] ?? null, refused = refusedTo(s, by, "tuned");
       if (refused) return refused;
       const step = stepAt(s, codeKey());
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
@@ -1208,7 +1237,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /** Run a task's mirror (at `bouts` where asked) or its trial, or an install run of a task whose search has ended where its variation has one, or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
     install(id, { by, run: name, hours, bouts, starts }) {
-      const s = stateOf(id), asked = [...RUNS.filter((one) => !INSTALL.includes(one)), ...installOf(s)], step = asked.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
+      const s = stateOf(id);
+      if (s.task.regression) return refuse(409, "A regression is checked on saved bouts");
+      const asked = [...RUNS.filter((one) => !INSTALL.includes(one)), ...installOf(s)], step = asked.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
       if (!step && RUNS.some((one) => one.run === name)) return refuse(409, `${name} is not asked of ${s.task.variation}: ${INSTALL.find((one) => one.run === name)?.of ? `it is ${INSTALL.find((one) => one.run === name).of.join(" and ")}'s` : "it makes no Option of the Mind, so it has no price of its own"}`);
       if (!step) return refuse(400, `run: one of ${asked.map((one) => one.run).join(", ")}`);
@@ -1238,6 +1269,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       // A worker's own tree probed to its cell, by one who has worked on the skill, runs beside the hub's own work on it (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`). The run's worker was refused each probe for the hour its measure held the task.
       // And while its measure waits its turn, held by none: the run's worker was refused "take it first" at its step "measure", and a measure may not be taken.
       const s = stateOf(id), holder = s ? holders.get(id) : undefined;
+      if (s?.task.regression) {
+        to ??= CELL;
+        if (to !== CELL) return refuse(400, "A regression probes its cell only");
+      }
       const hubs = !!s && (holder?.by === "hub" || (!holder && stepAt(s, codeKey()) === "measure"));
       const beside = hubs && tree !== undefined && to === CELL && workedOn(s, by);
       const refused = beside ? (mine(s) ? null : refuse(409, `it is ${s.task.hub}'s: probed there`)) : refusedTo(s, by, "probed");
@@ -1314,6 +1349,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      */
     redraw(id, { by, note, limp = [] }) {
       const s = stateOf(id);
+      if (s.task.regression) return refuse(409, "A regression has fixed opponents");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: drawn there`);
       if (by !== "owner") return refuse(409, "a task's panel is drawn again at the owner's word alone: it is fixed as the task opens");
       if (s.closed) return refuse(409, "it is closed");
@@ -1344,6 +1380,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      */
     with(id, { by, with: beside, note }) {
       const s = stateOf(id), refused = refusedTo(s, by, "set");
+      if (s.task.regression) return refuse(409, "A regression has fixed fighters");
       if (refused) return refused;
       if (s.closed) return refuse(409, "it is closed");
       if (queued.has(id) || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
@@ -1364,6 +1401,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      */
     trade(id, { by, cost, note }) {
       const s = stateOf(id);
+      if (s.task.regression) return refuse(409, "A regression has fixed conditions");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: set there`);
       if (by !== "owner") return refuse(409, "what a skill may cost in fights for how it moves is the owner's word alone");
       if (s.closed) return refuse(409, "it is closed");
@@ -1386,14 +1424,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (type === "reopened" && !s.closed) return refuse(409, "it is not closed");
       if (type === "reopened" && !s.task.panel) return refuse(409, "it was opened before a task's opponents were fixed as it opens: open a new task on its variation");
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
-      const left = type === "closed" ? toInstall(s, codeKey()) : [], why = typeof note === "string" ? note.trim() : "";
+      const regression = type === "closed" && s.task.regression ? readRegression(store, played, repo, s) : undefined;
+      const left = type === "closed" && !regression ? toInstall(s, codeKey()) : [], why = typeof note === "string" ? note.trim() : "";
+      if (regression && !regression.met && !why) return refuse(400, `${regression.reasons.join(". ")}. To close unmet, say why in note`);
       if (type === "closed" && left.length && !why) return refuse(400, `not done (${left.map((one) => one.run).join(", ")} to run${left.some((one) => unmetOf(s, one.run)) ? ", its finish not met" : ""}): `
         + "closed so, it is recorded not met; say why it ends here: { note }");
       const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.run === FINISH && f.rated)?.rated : undefined;
-      const met = type === "closed" ? !left.length : undefined;
+      const met = type === "closed" ? regression?.met ?? !left.length : undefined;
       holders.delete(id);
-      record({ type, at: now(), by, task: id, ...(met === undefined ? {} : { met }), ...(why ? { note: why } : {}) });
-      commitRecord(`${id} ${type} by ${by}${met === undefined ? "" : met ? `: done, it fights better (the record ${rated?.record.rating})` : `, not met: ${why.split("\n")[0]}`}`);
+      record({ type, at: now(), by, task: id, ...(met === undefined ? {} : { met }), ...(regression ? { regression } : {}), ...(why ? { note: why } : {}) });
+      const done = regression ? "paired regression met" : `done, it fights better (the record ${rated?.record?.rating})`;
+      commitRecord(`${id} ${type} by ${by}${met === undefined ? "" : met ? `: ${done}` : `, not met: ${why.split("\n")[0]}`}`);
       if (type === "reopened") queue(id);
       return answer(200, shown(stateOf(id)));
     },

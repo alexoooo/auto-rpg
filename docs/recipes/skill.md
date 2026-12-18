@@ -473,6 +473,21 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   each fall with no touch in the preceding second across all bouts of the fighters holding the
   skill. The trial reports the count. The finish requires a reading for every bout and compares
   the unrounded mean with the limit. It also reports how many bouts had two or more such falls.
+- **Repair falls in an installed strike** with the owner's approval. Before the fix, save a
+  clean main `POST /lapses` on the holder and opponent at the chosen `starts`. Pin it once on
+  an open task here with `POST /tasks/<id>/regression` and `{ by: "owner", note, commit,
+  fighter, against, starts, stage }`. Or give `regression: { commit, fighter, against, starts,
+  stage }` at opening with the same approval. The variation must have passed a previous
+  installation on this body. Set `maxUntouched` at opening without a bar, trade or feet gate.
+  Its changes still get a motion look. Probes play the cell only. Training, decision replays
+  and installation are skipped.
+  Save the same `/lapses` on the committed fix. `GET /tasks/<id>/regression` reads both sets,
+  as does close. Each needs both sides of every gap with the same fighters on clean main.
+  To close met the current look must show the motion (`looks` or `motion`), untouched falls
+  must decrease and meet the limit, and each set must have repeat hits. Pair by gap and side
+  for score (a draw counts half) and the share of bouts with a repeat in an opening (as in
+  `/repeats`, once per bout). Neither may drop by more than two standard errors of its paired
+  differences. The close keeps this reading. These bouts add no ratings results.
 - **A task is worked until it is done** (`met`): installed, and its finish met. The owner,
   2026-12-05: "if the skill development fails, that's not good, i want it to succeed -- why would
   we want to stop it if the goal is to finish it?" One closed before that is recorded not met

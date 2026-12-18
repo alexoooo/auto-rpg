@@ -117,13 +117,19 @@ function tradeOf(cost, pooled, carriage, looks) {
 }
 
 /** Each pair's difference: a win one, a draw a half. */
-const SCORE = { won: 1, drawn: 0.5, lost: 0 }, differences = (pairs) => pairs.map(([m, b]) => SCORE[m.outcome] - SCORE[b.outcome]);
+export const SCORE = { won: 1, drawn: 0.5, lost: 0 };
+const differences = (pairs) => pairs.map(([m, b]) => SCORE[m.outcome] - SCORE[b.outcome]);
 
-/** Differences `d`' count (`bouts`), mean and its standard error (null for fewer than two), to three places. */
-function meanOf(d) {
-  const n = d.length, mean = n ? d.reduce((a, x) => a + x, 0) / n : 0, round = (x) => Math.round(x * 1000) / 1000;
+/** Differences `d`' count (`bouts`), mean and its standard error (null for fewer than two). */
+export function pairedMean(d) {
+  const n = d.length, mean = n ? d.reduce((a, x) => a + x, 0) / n : 0;
   const se = n > 1 ? Math.sqrt(d.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1) / n) : null;
-  return { bouts: n, mean: round(mean), se: se === null ? null : round(se) };
+  return { bouts: n, mean, se };
+}
+
+function meanOf(d) {
+  const { bouts, mean, se } = pairedMean(d), round = (x) => Math.round(x * 1000) / 1000;
+  return { bouts, mean: round(mean), se: se === null ? null : round(se) };
 }
 
 /**
@@ -138,7 +144,7 @@ export function barOf(bar, held, based) {
 }
 
 /** Use the falls themselves because the carriage report rounds the mean to three places. */
-function untouchedOf(maximum, held) {
+export function untouchedOf(maximum, held) {
   const counts = held.flatMap(b => b.lapses ? [b.lapses[0].falls.filter(([, touched]) => !touched).length] : []);
   const falls = counts.reduce((sum, n) => sum + n, 0), bouts = held.length;
   const mean = bouts && counts.length === bouts ? falls / bouts : null;
