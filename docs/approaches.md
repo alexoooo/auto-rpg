@@ -298,6 +298,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   while 2 m/s past the walk's fastest, is no sooner than the walk's ramp alone, its stubs +0.33 +-
   0.07; 2.5 m/s past falls +0.21 +- 0.05 and 3 m/s +0.37 +- 0.05, since the walk cannot take a
   body handed it at 2 m/s or more. *Shown.*
+- **A run's stop goes down from a first braking stance that pitches it forward, whatever its
+  phase at the order.** Its order arriving in the first third of a flight or a stance, or the
+  last third of a flight, 42 of 105 stops went down; mid-flight or past mid-stance, 16 of 136
+  (dithered stop dashes and two traces). But no timing of the brake to it fell less, over five
+  draws a trial: the whole stop taken only once a bearing sole was behind the centre, falls
+  +0.006 +- 0.033; the stance braking from the pace its stride was planned at, stopDown +0.075
+  +- 0.028. Stance by stance, its first braking stance lands as far ahead (0.25 m) where it goes
+  down as where it stands, but lasts 0.168 s where 0.137, sinks 0.06 m where 0.03, and its
+  pitch momentum goes from 8.7 to 15.9 kg m²/s forward where from 6.5 to 7.1, its trunk from 10°
+  back to 6° forward where it holds 11° back; the next lands short and the body sinks between
+  its feet. *Shown.*
 - **The stride run falls in 1 trial in 20 over draws, not none.** Proved at 0 down in 32 on one
   draw of its dash, over five draws a trial it falls 0.050 +- 0.018 a trial (8 of 160 plays, in 7
   of its 32 trials), 0.025 +- 0.012 in the stop; under 0.15 m/s 2.76 s after the stop's order,
