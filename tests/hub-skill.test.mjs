@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import { watchLapses } from "../hub/lapses.mjs";
 import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
+import { HUB, skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
@@ -47,28 +49,52 @@ test("a skill task banks the control without its character's default strike", ()
 
 /**
  * Trimming Git's status lost an unstaged change. Later, unrelated edits discarded hours of
- * completed measures. Only files actually used by the measure should invalidate it.
+ * completed measures. A merged change to the game then left the superseded low kick measure
+ * running for two hours. Only a committed change to what it reads should stop a running child.
  */
-test("the hub sees an unstaged dependency and ignores edits outside the measure", () => {
+test("the hub sees unstaged dependencies and stops a running measure only on a committed code change", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "hub-skill-"));
   const git = (...args) => execFileSync("git", args, { cwd: root });
   try {
     git("init", "-q");
-    writeFileSync(join(root, "play.mjs"), 'import "./skill.mjs";\n');
+    mkdirSync(join(root, "research"));
+    writeFileSync(join(root, "research/look.mjs"), 'import "../skill.mjs";\n');
     const skill = join(root, "skill.mjs");
     writeFileSync(skill, "export default 1;\n");
     writeFileSync(join(root, "README"), "before");
     git("add", "-A");
-    git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
-    const repo = repository(root, ["play.mjs"]);
+    const commit = message => git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "-a", "--no-gpg-sign", "-qm", message);
+    commit("start");
+    const repo = repository(root, ["research/look.mjs"]);
     const committed = repo.codeKey();
+    const jobs = [], facts = [{ type: "skill-task", at: new Date().toISOString(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB }];
+    const child = new EventEmitter(), stop = t.mock.fn(() => child.emit("close", null));
+    t.mock.timers.enable({ apis: ["setInterval"] });
+    const hub = skillWorkflow({ root, facts: () => facts, record: e => facts.push(e), run: job => jobs.push(job),
+      now: () => new Date().toISOString(), exported: () => ({}),
+      node: () => Object.assign(child, { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: stop }) });
+    hub.get("t");
+    const running = jobs.shift()();
+    assert.equal(child.listenerCount("close"), 1, "the measure has a running child");
     writeFileSync(skill, "export default 2;\n");
     assert.deepEqual(repo.uncommitted(), ["skill.mjs"]);
     assert.notEqual(repo.worktreeKey(), committed);
+    t.mock.timers.tick(10_000);
+    assert.equal(stop.mock.callCount(), 0);
     writeFileSync(skill, "export default 1;\n");
     writeFileSync(join(root, "README"), "after");
     assert.deepEqual(repo.uncommitted(), []);
     assert.equal(repo.worktreeKey(), committed);
+    commit("documentation");
+    t.mock.timers.tick(10_000);
+    assert.equal(stop.mock.callCount(), 0);
+    writeFileSync(skill, "export default 2;\n");
+    commit("game change");
+    t.mock.timers.tick(10_000);
+    assert.equal(stop.mock.callCount(), 1);
+    await running;
+    assert.equal(jobs.length, 1, "the new code is queued once");
+    assert.equal(facts.length, 1, "the stopped measure wrote no result");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

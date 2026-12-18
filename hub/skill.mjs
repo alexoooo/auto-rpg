@@ -185,7 +185,6 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const ranNode = (args, cwd = root) => ended(node(args, cwd));
   exported ??= repo.exported;
   look ??= lookOnce;
-  fights ??= fightReader({ facts, ranNode });
   moments ??= momentsReader({ facts, ranNode });
 
   /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (each its `kind id`, by what it was asked) and the kind running, each search's process and who asked it stopped. */
@@ -408,19 +407,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * trials `trace` names, with its actor (`withActor`) where it has one, and with its bodies having
    * `beside` it (the task's `with`).
    */
-  async function lookOnce(body, variation, cell, { tuning = null, into = null, tree = root, trace = null, withActor = true, beside = [], hz = null } = {}) {
+  async function lookOnce(body, variation, cell, { tuning = null, into = null, tree = root, trace = null, withActor = true, beside = [], hz = null, play = ranNode } = {}) {
     const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
     if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
     const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", join(root, into)] : []), ...(trace ? ["--trace", trace] : []), ...(beside.length ? ["--with", beside.join(",")] : []),
       ...(hz === null ? [] : ["--hz", String(hz)])];
-    const ran = await ranNode(args, tree);
+    const ran = await play(args, tree);
     if (ran.exit !== 0) return { failed: errorLine(ran) };
     const code = lookCode(variation, tuning, hz ?? undefined, beside), home = lookDir(body, variation, code), dir = into ? join(root, into) : home, kept = join(dir, "look.json"), acted = join(dir, "actor.json");
     const where = { look: relative(root, dir).replaceAll("\\", "/"), home: relative(root, home).replaceAll("\\", "/") };
     if (!existsSync(kept)) return { failed: `no look.json in ${relative(root, dir)}` };
     const read = JSON.parse(readFileSync(kept, "utf8")), count = countOf(read);
     if (!withActor || !(tuning === null ? hasActor(body, variation) : holdsNetwork(tuning))) return { ...where, code, count, each: eachOf(read) };
-    const steered = await ranNode([...args, "--actor"], tree);
+    const steered = await play([...args, "--actor"], tree);
     if (steered.exit !== 0) return { failed: `with its actor, ${errorLine(steered)}` };
     if (!existsSync(acted)) return { failed: `no actor.json in ${relative(root, dir)}` };
     // Its trials' values are of the skill as it fights, with its actor.
@@ -493,8 +492,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
   const statesOf = (m) => { const file = m?.fights?.read || m?.fights?.waits ? join(root, fightsFile(m.task, m.code)) : null; return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
   /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`), each first run's over its own windows as a level of its drill (`FIRST_RUNS`, `keepEach`), and over the windows of the reading on game `beside` (its baseline's) where one is given (`keepBeside`). */
-  async function fightsAt(task, code, beside = null) {
-    const read = await fights(task, beside);
+  async function fightsAt(task, code, beside, play = ranNode) {
+    const read = await (fights ?? fightReader({ facts, ranNode: play }))(task, beside);
     if (read.failed) return read;
     const { states, firstRuns, besideRuns, ...summary } = read;
     mkdirSync(join(root, ".tmp", "hub", task.task), { recursive: true });
@@ -673,7 +672,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * change is not passed by a referee's file committed beside it.
    */
   async function measured(s, held = null) {
-    const { task: id, body, variation, cell } = s.task, code = codeKey(), commit = repo.head(), seconds = clock();
+    const { task: id, body, variation, cell } = s.task, commit = repo.head(), code = codeKey(commit), seconds = clock();
     let change = s.pending, measuring = null;
     if (change && codeKey(change.commit) !== code) {
       record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, why: "the code moved past it before it was measured: it is left in, and the code is measured again" });
@@ -689,16 +688,37 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         record(change);
       }
     }
+    // Watch only this automatic measure's children. Parallel banks share the stop, and all
+    // children close before moved() queues the new code. Probes and searches run separately.
+    const children = new Set();
+    let watch, superseded = null;
+    const check = () => {
+      try {
+        const head = repo.head();
+        if (head === commit || codeKey(head) === code) return;
+        superseded = head;
+        for (const child of children) child.kill();
+      } catch (error) { console.error(`Checking ${id}'s code: ${error.message}`); }
+    };
+    const play = async (args, cwd = root) => {
+      if (superseded) return { exit: 1, out: "", err: "the code moved" };
+      const child = node(args, cwd);
+      if (!children.size) watch = setInterval(check, 10_000);
+      children.add(child);
+      try { return await ended(child); }
+      finally { children.delete(child); if (!children.size) clearInterval(watch); }
+    };
     underway.set(id, { on: "look", since: now() });
-    const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell, { into: measureDir(id, code), withActor: !unreadyToTune(s), beside: s.task.with ?? [] }), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
+    const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell, { play, into: measureDir(id, code), withActor: !unreadyToTune(s), beside: s.task.with ?? [] }), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
     // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
     const moved = () => {
-      if (codeKey() === code) return false;
+      const to = superseded ?? "HEAD";
+      if (codeKey(to) === code) return false;
       // The commits that moved it, each whose code is not the one before's, and what they moved: a record commit landing after them moves nothing, and was named in their place (a report on the upright balance, taken by its worker for the cause).
-      const revs = repo.git(["rev-list", "--reverse", `${commit}..HEAD`]).split(/\s+/).filter(Boolean);
+      const revs = repo.git(["rev-list", "--reverse", `${commit}..${to}`]).split(/\s+/).filter(Boolean);
       let was = code;
       const by = revs.filter((rev) => { const key = codeKey(rev), moves = key !== was; was = key; return moves; }).map((rev) => rev.slice(0, 9));
-      errors.set(id, `the code moved as it was measured (${by.join(", ") || repo.head().slice(0, 9)}: ${repo.moved(commit, "HEAD").join(", ")}): measured again`);
+      errors.set(id, `the code moved as it was measured (${by.join(", ") || repo.head().slice(0, 9)}: ${repo.moved(commit, to).join(", ")}): measured again`);
       queue(id);
       return true;
     };
@@ -710,8 +730,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // Its fights wait on its motion: while it has not yet been ready to tune (`unreadyToTune`), a measure is its look alone, minutes where its fights are an hour; they are read once a look opens its tune (`readFights`).
     const waits = !looked.failed && !looked.fights && !developed(s) && unreadyToTune(s);
     if (!looked.failed && !waits && !looked.fights) underway.set(id, { on: "fights", since: now() });
-    const fought = looked.failed ? undefined : waits ? { waits } : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null);
-    if (unclean(id, true) || moved()) return;
+    const fought = looked.failed ? undefined : waits ? { waits } : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null, play);
+    if (moved() || unclean(id, true)) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed && !fought.waits ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
     const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null, fightsOn(s)?.game ?? null);
