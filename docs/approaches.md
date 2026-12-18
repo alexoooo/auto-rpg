@@ -127,8 +127,9 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   twist bounded by its friction. Weighing a miss of that moment 3 times one about the level in a
   flying stride's steps (`WholeBodyAsk.yaw`): on the dash 6 of 32 down where 12, value 11.033 where
   11.141, its feet crossing 11 times a trial where 14, its stop 0.79 s, the pelvis 30 degrees either
-  way (its landing commit). Asked in the running stance alone it kept 11 down; in the stand too, the
-  stop never came still. The arms swung as the walk's did not move the pelvis's turn. *Shown.*
+  way (its landing commit); over five draws a trial, weighed 1 it falls +0.35 +- 0.06 more. Asked
+  in the running stance alone it kept 11 down; in the stand too, the stop never came still. The
+  arms swung as the walk's did not move the pelvis's turn. *Shown.*
 - **The flying run's lean asked through its push's line holds, where asked through the whole body's
   momentum it fell.** A flying stance has no actuator for the whole body's pitch but the line its
   push passes the centre by. Moving that line behind its aim by the lever whose moment brings the
@@ -144,12 +145,13 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
   asked: on the dash 2 m/s at 1.7 s and 3 m/s at 4.1 s, each about a second sooner past its error,
   0.42 m more covered in its first 2 s, 8 of 32 down where 6, a tie (its landing commit). *Shown.*
-- **The flying run's stop asking no run's pitch momentum falls half as often.** Its stances asked
-  the whole body forward pitch momentum for the speed it had (`RUN_MOMENTUM`), braking or not, on a
+- **The flying run's stop asking no run's pitch momentum falls no less.** Its stances asked the
+  whole body forward pitch momentum for the speed it had (`RUN_MOMENTUM`), braking or not, on a
   body each braking stance already pitched forward. Asked none while the pace asked is below the
-  body's: on the dash 4 of 32 down where 8, its cell better past its error, the run itself
-  unchanged (its landing commit). With its push aimed to brake by the pace owed as well, or its
-  braking stance cut as the centre comes over the foot, every trial fell. *Shown.*
+  body's, one draw of the dash read 4 of 32 down where 8 (its landing commit); over five draws a
+  trial, asked again it falls +0.013 +- 0.036, the same. With its push aimed to brake by the pace
+  owed as well, or its braking stance cut as the centre comes over the foot, every trial fell.
+  *Shown.*
 
 **Does not work, and why**
 
@@ -168,8 +170,8 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   in the next stance against the ground: in a stopping stance the swing leg's slowing was 8 of the
   whole body's 13 kg m²/s gained forward. Held going back against the body by 0.1 of its speed
   (Seyfarth 2003): on the dash 3 m/s 0.6 s sooner past its error, 3.45 m/s top where 3.30, but 13
-  of 32 down where 8, falls past their error (`2e913a209`, reverted); at 0.2, 17 down, at 0.4, 32.
-  *Shown.*
+  of 32 down where 8, falls past their error (`2e913a209`, reverted); over five draws a trial, 3 m/s
+  0.49 +- 0.09 s sooner and falls +0.26 +- 0.05; at 0.2, 17 down, at 0.4, 32. *Shown.*
 - **The flying run gets to 4 m/s only by the forward pitch that then puts it down.** Each take-off
   leaves the whole body more forward pitch the faster it runs: 2.1 kg m²/s in flight at 2 to 2.6
   m/s, 4.5 at 3, 5.4 at 3.5 (`RUN_MOMENTUM` asks 3.3), still 1.1 at mid-stance at 3.5. The stance
@@ -201,8 +203,11 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   2.6 m/s; a landing 0.01 m further ahead pitches back 0.2 to 0.4. A pitch error does not carry
   to the next take-off (kept -0.17 to 0.08): each stance sets it anew from the speed, 8 to 10 kg
   m²/s per m/s, and the height. The stance's time set from the pitch it owes, alone or with the
-  landing moved by the neutral point's share of it, at gains 95 to 380 a s, fell 19 to 23 of 32
-  on one draw each. *Shown.*
+  landing moved by the neutral point's share of it, falls +0.42 +- 0.05 over five draws a trial,
+  shortened only +0.41 +- 0.05, and on the hold from half the swing no fewer than it alone: the
+  momentum read at a take-off swings 1 to 7 kg m²/s at 2 m/s, so each stance's time set from it
+  is noise in the stance's time, which the run takes worst (its spring's time dithered +-0.0075
+  s, 14 of 32 down on one draw, where five draws of the code fall 0.24). *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
