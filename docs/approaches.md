@@ -930,6 +930,29 @@ grid, Warrior left, watch the feet from 15 to 21 s.
   dropped from 12 to three. The first runs could not tell the settings
   apart (−0.0019 ± 0.0031 life at 1,684).
 
+#### Falls on the approach and after the swing
+
+The earlier change more than doubled time spent walking beside a fallen Skeleton
+(364 to 807 s in 42 bouts). Unassisted falls rose from 14 to 25. Of those 25,
+12 came on the approach to kick and six during set-down. The hub counts a fall
+as unassisted if it recorded no blow or clash in the preceding second. Sustained
+contact can escape that count.
+
+Limit travel beside a fallen body over the route's lookahead to the radius
+the walk accepts on arrival. During retraction, give the foot back to balance
+as soon as the supporting sole loses the transfer's balance point (`d92c8121a`).
+Before the motor change, the pace limit alone gave 14 unassisted falls, the
+earlier set-down alone 18 and both together ten. On 44 fresh starts both
+together gave 13 against 23, with repeat kicks in 25 bouts against 26.
+
+On the merged game (`man-low-kick-swing-mxs4vxka`, 21 gaps from 3 to 5 m
+both sides), unassisted falls fell from 22 to 14, repeated in one bout
+against three. All falls went from 56 to 41. Repeat kicks hurt in 27 bouts
+against 26, with 16 pairs within five seconds against 15. Wins went from
+42 to 41, seven inside a minute against three. Walking took 211 s longer
+in total. The drill lost a pass (six of twelve) and gained a backward fall.
+These changes leave recovery when both fighters are down to the rise skills.
+
 ### The low kick at a lying foe
 
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The
