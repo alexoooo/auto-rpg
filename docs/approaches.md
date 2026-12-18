@@ -62,6 +62,20 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **A run with nothing holding its height sinks stance by stance until one cannot lift.** Landing
   0.99 → 0.956 m over 4 s, one swing then lands early bent 56° and the rest follow down (`941d249a`);
   `flies` reads no fall time below the last landing (`54c2cf5989d1`). *Shown.*
+- **A flying stance's ground gives about half the force its solve counts on, and no report of
+  clipped joints carries the rest.** In the stance's second half the plan asks 1.4 kN up, the
+  solve's torques count on 2.1 kN at the sole, the delivered torques imply 2.6 kN through the same
+  levers, and the soles give 1.0 to 1.1 kN (their load matches the body's mass times its
+  acceleration to 1 N). Not the command's delay (no lag brings the two together), the patch's place
+  (the ground pushes within 1 cm of it), the contact (under 80 W of work) nor the solver's
+  iterations (64 and 8 PGS alike). The body's energy against its motors' power (`pulled` times
+  speed) closes in flight to 27 W, but each hip stop engaged there puts in 0.9 to 1.3 kW no motor
+  counts; and any stance, the walk's too, loses work growing with its bearing limb's joint speed,
+  0 W under 2 rad/s to 1.3 kW at 10 to 12. The least-squares shortfall over the whole limb (each
+  clipped freedom's excess, the others' none) in place of one sweep took the plan's vertical miss
+  from -47 to +160 N against a loss of about 390 N; the walk held, but the dash fell 0.081 ± 0.028
+  more and run/balance read 0.46 ± 0.21 worse, its stance still tracking a plan that asks more than
+  the stance gives (on d2398d5e2). *Shown.*
 
 **Not yet tried**
 
