@@ -261,6 +261,13 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   commit). A stronger braking landing, a wider push lever or a stronger lean ask while slowing,
   or the braking landing's reach capped at 0.15 or 0.25 m, each moved neither the stop's falls nor
   its time past their error. *Shown.*
+- **The run's stop still takes about 2.1 s to under 0.15 m/s, its stride's half the most of it.**
+  Its stride takes about 1.0 s to slow from near 2.8 m/s to the 1.7 m/s it hands the walk. The
+  brakes that slow that half sooner cost falls: a lead 0.05 s per m/s or a braking landing gain
+  of 0.3 s, each about 0.33 s sooner at falls +0.11. A hand-back sooner, the stride flying only
+  while 2 m/s past the walk's fastest, is no sooner than the walk's ramp alone, its stubs +0.33 +-
+  0.07; 2.5 m/s past falls +0.21 +- 0.05 and 3 m/s +0.37 +- 0.05, since the walk cannot take a
+  body handed it at 2 m/s or more. *Shown.*
 - **The stride run falls in 1 trial in 20 over draws, not none.** Proved at 0 down in 32 on one
   draw of its dash, over five draws a trial it falls 0.050 +- 0.018 a trial (8 of 160 plays, in 7
   of its 32 trials), 0.025 +- 0.012 in the stop; under 0.15 m/s 2.76 s after the stop's order,
