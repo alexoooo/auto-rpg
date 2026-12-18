@@ -7,6 +7,7 @@ import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { partLookup } from "../src/app/catalog.ts";
 import { risingMind } from "../src/app/node/evaluation.ts";
+import { SIDES } from "../src/core/bodies/bilateral.ts";
 import { NO_VARIATION } from "../src/core/bodies/models.ts";
 import { FALL_CAP, STAND_WITHIN, timeToStand } from "../src/evaluation/fall.ts";
 import { traceOf } from "../src/evaluation/trace.ts";
@@ -36,23 +37,37 @@ export function trialsOf({ body, variation, control, confirm }) {
   return trials.map(trial => ({ trial, before, after }));
 }
 
-/** Compare the actual takeover, including which side fell and every segment's pose.
- * A bout with a different first fall cannot count as a pair just because it began alike. */
+/** SeatedBody reads down before physics. The drill reads that flag after physics,
+ * when the pose can already reflect a different response. Attach once on the first
+ * step (both drills start upright), after the bodies' own beforeStep hooks. */
 async function rise(trial, value, hz) {
-  let fall = null;
+  let hook, fall = null;
   const watch = built => {
-    if (fall) return;
+    if (hook) return;
     const bodies = built.duel?.duelists ?? { riser: built.combatant };
-    const down = Object.keys(bodies).find(side => bodies[side].body.down);
-    if (!down) return;
-    const trace = traceOf(Object.values(bodies).map(one => one.built));
-    trace.take();
-    fall = [down, built.world.time, trace.digest()].join("/");
+    const sides = built.duel ? SIDES : ["riser"];
+    hook = built.world.beforeStep(() => {
+      const down = sides.find(side => bodies[side].body.down);
+      if (!down) return;
+      const trace = traceOf(sides.map(side => bodies[side].built));
+      trace.take();
+      fall = { down, takeover: (built.world.steps + 1) / hz, pose: trace.digest() };
+      hook.dispose();
+    });
   };
   const { reading } = await playTrial(trial, value, { hz, watch });
   // A bout without a fall has no riser and therefore names no way.
   if (reading.takeover !== null && reading.way !== value.way) throw new Error(`Expected ${value.way} first, got ${reading.way}`);
   return { fall, ...reading };
+}
+
+/** Both the drill's takeover and its matching first-down pose must agree exactly. */
+function mismatch(a, b) {
+  if (a.takeover !== b.takeover) return `takeover ${a.takeover ?? "none"} vs ${b.takeover ?? "none"}`;
+  if (a.fall?.takeover !== a.takeover || b.fall?.takeover !== b.takeover) return "missing pose at takeover";
+  if (a.fall.down !== b.fall.down) return `side ${a.fall.down} vs ${b.fall.down}`;
+  if (a.fall.pose !== b.fall.pose) return `pose at ${a.takeover} s on ${a.fall.down} (${a.fall.pose} vs ${b.fall.pose})`;
+  return null;
 }
 
 function totals(readings) {
@@ -76,8 +91,9 @@ export function compareRises(plays, { skill, hz }) {
   let missing = 0;
   for (const play of plays) {
     const { before, after, name } = play;
-    if (before.takeover === null && after.takeover === null) missing++;
-    else if (!before.fall || before.fall !== after.fall || before.takeover !== after.takeover) different.push(name);
+    if (before.takeover === null && after.takeover === null) { missing++; continue; }
+    const why = mismatch(before, after);
+    if (why) different.push(`${name}: ${why}`);
     else pairs.push(play);
   }
   const before = totals(pairs.map(p => p.before)), after = totals(pairs.map(p => p.after));
