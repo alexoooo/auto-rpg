@@ -231,6 +231,18 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   first second and falls +0.11; a lead taken back, the push aimed behind the plan, loses less
   speed and falls all; a landing further ahead, with flight lost, comes down before the body and
   does not bear, the body sinking between its legs; the walk at the order falls +0.54. *Shown.*
+- **The flying run's stop brakes further by planting: landing past its neutral point and coming
+  down as the body does.** Between about 1.5 and 2.5 m/s neither its stride nor the walk it hands
+  to brakes: the stride's choices lose 0.02 m/s a step there, and the walk, crouched for the
+  body's speed (`paceToward`), finds no slower pace whose step it reaches, so it carries the body
+  at its own speed. Its swing landing as the body comes down past the spring's neutral point
+  with no flight (`swingFoot`), and slowing, landing 0.2 s a m/s it should lose past that point
+  (`RAIBERT.brake`): over five draws a trial, under 0.15 m/s 0.48 s sooner (-0.4845 +- 0.0592),
+  0.53 m/s more lost in its first second, its falls +0.03 +- 0.03, its value a tie (its landing
+  commit). At 0.3 and 0.4, 0.82 and 1.11 s sooner, but falls +0.14 and +0.18. The walk handed the
+  stand's height instead, uncrouched or crouched for its pace alone, falls +0.29 and +0.15;
+  handing to the walk once it can slow the body is handing at its top, the stride left with a
+  stop it does not make. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,

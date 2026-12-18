@@ -13,7 +13,7 @@ import { damping } from "../approach.ts";
 import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../support.ts";
 import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
-import { FLIGHT_SECONDS, fliesOn, named, otherFoot, RAIBERT, runGoes } from "./step.ts";
+import { FLIGHT_SECONDS, fliesOn, named, otherFoot, raibertGain, runGoes } from "./step.ts";
 import { BALANCE_ANKLE_SPARE, RUN_SPRING } from "./tuning.ts";
 import type { BalanceBody, BalanceState, BalanceWork, Swinging } from "./state.ts";
 
@@ -243,10 +243,18 @@ export function swingFoot(
   accel.y += ((flies ? 2 * ds * ds : 0) + rate * dds) * descent;
   // A flying swing, from its bearer's take-off (`Swinging.flown`), holds its sole at the spring's reach from the centre
   // (`PlanState.reach`) at its neutral point, half the spring's bounce (`RUN_SPRING.seconds`) of the body's velocity ahead and
-  // across, short of it by what the speed should gain (`RAIBERT`, `runGoes`), moving with the body (Raibert 1986): the stance
-  // begins when the ground meets it. Held while its bearer still bore, the swing leg was braked against the ground, and the
-  // body ran slower.
-  if (flies && underway.flown) {
+  // across, short of it by what the speed should gain or past it by what it should lose (`raibertGain`, `runGoes`), moving
+  // with the body (Raibert 1986): the stance begins when the ground meets it. Held while its bearer still bore, the swing leg
+  // was braked against the ground, and the body ran slower. One whose bearer has not taken off as the body comes down past
+  // the spring's neutral point over the bearing sole gets no flight (a stop's braking stance, `RUN_BRAKE`): it is held from
+  // there as from a take-off, and lands. Coming down late for a flight, it stood off the ground while the bearing leg slid
+  // out behind and the body sank.
+  const { reading } = state;
+  const sank = flies && !underway.flown && reading.velocity.y < 0
+    && (reading.centre.x - bearer.middle.x) * sin(heading) + (reading.centre.z - bearer.middle.z) * cos(heading)
+      > (reading.velocity.x * sin(heading) + reading.velocity.z * cos(heading)) * RUN_SPRING.seconds / 2;
+  const held = flies && (underway.flown || sank);
+  if (held) {
     const { centre: c, velocity: cv } = state.reading;
     const reach = state.plan.reach;
     const hx = sin(heading);
@@ -256,7 +264,7 @@ export function swingFoot(
     const ask = state.step.striding;
     const speed = cv.x * hx + cv.z * hz;
     const goes = runGoes(stepTuning, ask ? ask[0] * hx + ask[1] * hz : 0, speed, swing.seconds);
-    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - RAIBERT.gain * Math.max(goes - speed, 0), 0), 0.5 * reach);
+    const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - raibertGain(goes, speed) * (goes - speed), 0), 0.5 * reach);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
     path.set(c.x + ahead * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + ahead * hz + lat * rz);
@@ -284,7 +292,7 @@ export function swingFoot(
   task.on = true;
   task.bearing = false;
   for (const i of foot.memory.channels) work.owned[i] = 1;
-  return met && (swing.early === true || flies && underway.flown) || tau >= 1 && underway.met || late >= LATE_MOST * swing.seconds;
+  return met && (swing.early === true || held) || tau >= 1 && underway.met || late >= LATE_MOST * swing.seconds;
 }
 
 /** `value` within `spec`'s range less `spare` at each end; the range's middle where that leaves none. */
