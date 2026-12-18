@@ -448,7 +448,8 @@ export function lowKickExecutor(
           if (live.time >= (live.touched ?? path.extendSeconds) + tuning.follow) nextPaths(view, "retract");
           break;
         case "retract":
-          if (live.time >= path.retractSeconds) stage("set");
+          // Once the support can no longer catch the body, let balance place the foot.
+          if (!caught || live.time >= path.retractSeconds) stage("set");
           break;
         case "set": {
           live.held = view.legs.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;

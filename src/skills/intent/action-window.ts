@@ -444,6 +444,8 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
   const distance = hypot(x, z);
+  // Beside a fallen body, travel at most one arrival radius over the route's lookahead.
+  if (spot.by !== undefined) ceiling = Math.min(ceiling, spot.near / LYING.lead);
   const velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;
