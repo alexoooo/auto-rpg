@@ -548,6 +548,15 @@ export const SIT_BACK: Recipe = deepFreeze({
 });
 
 /**
+ * **Rock up**: push back through the hands while planting the toes. The feet arriving under
+ * the body start the sit-back directly, without stopping to balance on hands and knees.
+ */
+export const ROCK_UP: Recipe = deepFreeze({
+  ...SIT_BACK,
+  rise: SIT_BACK.rise.filter(stage => stage.name !== "fours"),
+});
+
+/**
  * **A lowering**: how a body standing comes down to bear on `ends` (`BodySpec.ends`' names): its
  * feet set at `footing` first, each foot's end that far ahead of where it stands along the way the
  * body faces, m, then `recipe`'s rise played from its first stage and its last held. Borne so, its

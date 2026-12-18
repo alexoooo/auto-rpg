@@ -9,7 +9,7 @@ import { carrying } from "../../../../control/motor.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import { stagedRise } from "./staged.ts";
-import { SIT_BACK, derivedRecipe, stageFaults, type Recipe } from "./stages.ts";
+import { ROCK_UP, SIT_BACK, derivedRecipe, stageFaults, type Recipe } from "./stages.ts";
 import { standReady, type GroundReading, type Position } from "../../../../control/ground-reading.ts";
 import { recordFault } from "../../../framework/records.ts";
 import {
@@ -66,6 +66,7 @@ const PARTS = Object.freeze({
   "staged-down": { first: "fold", from: ["front"], to: "fours", entry: "still" },
   "sit-back": { recipe: SIT_BACK, first: "plant", from: ["fours"], to: "standing", entry: "moving" },
   "front-sit-back": { recipe: SIT_BACK, first: "fold", from: ["front"], to: "standing", entry: "still" },
+  "rock-up": { recipe: ROCK_UP, first: "fold", from: ["front"], to: "standing", entry: "moving" },
 } as const satisfies Record<string, Part>);
 type StagedKind = keyof typeof PARTS;
 
@@ -333,7 +334,7 @@ const fitsStepUp = recordFault<never>("step up", STEP_UP_BODIES, () => false);
 const fitsSitBack = recordFault<never>("sit-back", SIT_BACK_BODIES, () => false);
 const fitsPart = (kind: StagedKind) => (spec: BodySpec, config: { readonly tuning?: StepUpTuning }): string | null => {
   const missing = config.tuning === undefined
-    ? ((PARTS[kind] as Part).recipe === SIT_BACK ? fitsSitBack(spec, {}) : null) ?? fitsStepUp(spec, {})
+    ? ((PARTS[kind] as Part).recipe ? fitsSitBack(spec, {}) : null) ?? fitsStepUp(spec, {})
     : null;
   if (missing) return missing;
   const tuning = config.tuning ?? stepUpTuning(spec);
