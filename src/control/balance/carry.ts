@@ -138,7 +138,8 @@ function aimedAhead(
  * A spring-mass runner's stance (Blickhan 1989, "The spring-mass model for running and hopping"): the plan at `r` moving
  * at `u`, its y over the soles, pushed from the bearing sole's middle along the line to it by a spring (`RUN_SPRING`) of the
  * plan's rest length (`PlanState.rest`), damped, and never pulling: its acceleration but gravity, m/s^2, and whether it has
- * unloaded, lengthening back to its rest or asking nothing. Going `over` the pace asked, m/s, it thrusts less (`RUN_BRAKE`).
+ * unloaded, lengthening back to its rest or asking nothing. Going `over` the pace asked, m/s, it thrusts less and is damped
+ * more (`RUN_BRAKE`).
  */
 function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, height: number, over: number):
   { a: [number, number, number]; unloaded: boolean } {
@@ -151,7 +152,8 @@ function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, heig
   plan.rest ??= Math.min(RUN_SPRING.length * height, length);
   const rest = plan.rest * (rate > 0 ? 1 + RUN_SPRING.thrust - RUN_BRAKE.thrust * over : 1);
   const w = Math.PI / (RUN_SPRING.seconds - RUN_SPRING.quicker * Math.max(hypot(u.x, u.z) - RUN_SPRING.from, 0));
-  const force = w * w * (rest - length) - 2 * RUN_SPRING.damping * w * rate;
+  const damping = RUN_SPRING.damping + RUN_BRAKE.damping * Math.min(over, 1);
+  const force = w * w * (rest - length) - 2 * damping * w * rate;
   const along = Math.max(force, 0) / length;
   return { a: [along * dx, along * r.y, along * dz], unloaded: rate > 0 && (length >= rest || force <= 0) };
 }

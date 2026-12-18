@@ -183,6 +183,19 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   0.44 s and 2 m/s 0.12 s sooner than the wrong way; at 10 a radian, 47 down. The stride run's cell
   better (+0.35 ± 0.16), the walk and balance's run unchanged to the digit (the two landing
   commits). *Shown.*
+- **A stop's flying stances damped more fall half as often; damping the run's own stances slows
+  it.** The run's stop fell in its third braking stance, still 2 to 2.5 m/s past the pace: the
+  centre sank, the bearing knee asked 1.25 times its strength (0.80 in the stops that stood), and he
+  sat down backward. Its damping ratio 0.1 more over the first m/s past the pace
+  (`RUN_BRAKE.damping`): on the dash 16 of 160 down where 29, paired with the code before it
+  falls −0.081 ± 0.028 and its stops' falls −0.075 ± 0.029, the run to the order the same to the
+  digit; the stride run's and balance's runs unchanged. Every other place the stance's bounce was
+  damped bought fewer falls for less speed: 0.2 everywhere 6 down, 3 m/s 4 s later; on
+  compression only, on its vertical part, or by a vertical force alone, 3 to 10 down and 3 m/s 2
+  to 4 s later; on landings faster than 0.5 m/s down only, nothing. The run's own falls go with
+  its speed: every row that reached 3 m/s sooner (the landing's neutral point or gain, a shorter
+  rest, more thrust) fell more, and holding the pelvis upright did not save them (its landing
+  commit). *Shown.*
 - **The flying run driving flying steps from its second step reaches its speed a second sooner.**
   It had walked until the body outran the walk's steps, its steps near 0.6 s each and braking at
   each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
