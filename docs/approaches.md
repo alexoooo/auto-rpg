@@ -249,7 +249,9 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   reach. Followed only toward a pace asked at least that fast, over five draws a trial: under
   0.15 m/s 1.22 s sooner (-1.2236 +- 0.0579), standing 0.87 s sooner, 2.8 fewer steps, its own
   steps' stubs -0.28 +- 0.04, falls -0.01 +- 0.01, its value +1.13 +- 0.09 (its landing commit).
-  *Shown.*
+  The stride run (`run/stride`), a pushing stride too, its dash over five draws: under 0.15 m/s
+  0.20 s sooner (-0.1991 +- 0.0349), standing 0.24 s sooner, falls +0.019 +- 0.011, its value a
+  tie. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,
