@@ -140,7 +140,7 @@ function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, heig
   // landed low, is not thrown up at once. Lengthening, its rest is longer by its thrust.
   plan.rest ??= Math.min(RUN_SPRING.length * height, length);
   const rest = plan.rest * (rate > 0 ? 1 + RUN_SPRING.thrust - RUN_BRAKE.thrust * over : 1);
-  const w = Math.PI / RUN_SPRING.seconds;
+  const w = Math.PI / (RUN_SPRING.seconds - RUN_SPRING.quicker * Math.max(hypot(u.x, u.z) - RUN_SPRING.from, 0));
   const force = w * w * (rest - length) - 2 * RUN_SPRING.damping * w * rate;
   const along = Math.max(force, 0) / length;
   return { a: [along * dx, along * r.y, along * dz], unloaded: rate > 0 && (length >= rest || force <= 0) };

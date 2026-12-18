@@ -216,6 +216,20 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   momentum read at a take-off swings 1 to 7 kg m²/s at 2 m/s, so each stance's time set from it
   is noise in the stance's time, which the run takes worst (its spring's time dithered +-0.0075
   s, 14 of 32 down on one draw, where five draws of the code fall 0.24). *Shown.*
+- **A flying landing bounces when it touches early in the flight's descent; a swing held from 0.6
+  of its way reaches 3 m/s 1.2 s sooner and falls no more.** On the hold from half the swing with
+  the bounce 0.01 s shorter a m/s past 2.6, each swing's hold start and its foot's depth given a
+  known random offset (5,866 landings): about one landing in five bounced, and a bounced one went
+  down within a second twice as often as one that held (0.12 where 0.06 at 3 to 3.5 m/s). It
+  bounced by when it touched, not by the stance's choices: a hold 0.1 of the way later landed the
+  centre 0.08 m/s faster down and bounced 0.08 fewer, over 3.5 m/s went down within a second 0.06
+  less often; the foot held 0.01 m higher bounced 0.025 fewer. The landing ahead, the push's
+  lever, the bounce's time, its thrust and its lead, each dithered, moved the bounce less than
+  twice its error. Held from 0.6 (`RUN_HOLD`), over five draws a trial: 3 m/s 1.23 +- 0.22 s
+  sooner, 2 m/s 0.11 +- 0.03 s sooner, 0.22 +- 0.04 m more covered in 3 s, falls -0.01 +- 0.03,
+  its value a tie, its feet crossed and outside their line more (+1.1 +- 0.3 each) (its landing
+  commit). From 0.5, 3 m/s 3.3 s sooner but falls +0.31 +- 0.06; from 0.7, 3 m/s 0.5 s sooner;
+  the foot 0.02 m higher, falls +0.52 from 0.5 and +0.09 from 0.6. *Shown.*
 - **The flying run stops by aiming its push further ahead with less thrust, and handing its last
   1.5 m/s to the walk.** Asked a slower pace, each stance aims its push 0.02 s further ahead and
   thrusts 0.005 less a m/s it goes past it, lands at its neutral point, not past it, and the

@@ -14,7 +14,7 @@ import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../sup
 import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds } from "../swing-path.ts";
 import { soleOnGround } from "./sense.ts";
 import { FLIGHT_SECONDS, fliesOn, named, otherFoot, raibertGain, runGoes } from "./step.ts";
-import { BALANCE_ANKLE_SPARE, RUN_SPRING } from "./tuning.ts";
+import { BALANCE_ANKLE_SPARE, RUN_HOLD, RUN_SPRING } from "./tuning.ts";
 import type { BalanceBody, BalanceState, BalanceWork, Swinging } from "./state.ts";
 
 /**
@@ -248,7 +248,9 @@ export function swingFoot(
   // was braked against the ground, and the body ran slower. One slowing (a stop's braking stance, `RUN_BRAKE`) whose bearer
   // has not taken off as the body comes down past the spring's neutral point over the bearing sole gets no flight: it is held
   // from there as from a take-off, and lands. Coming down late for a flight, it stood off the ground while the bearing leg slid
-  // out behind and the body sank; held so not slowing too, it landed early in the run's start, which covered less.
+  // out behind and the body sank; held so not slowing too, it landed early in the run's start, which covered less. Past
+  // `RUN_HOLD` of its way it is held as well, its bearer taken off or not: held from its take-off alone, it came down too late
+  // to run fast.
   const { reading } = state;
   const striding = state.step.striding;
   const slowing = (striding ? striding[0] * sin(heading) + striding[1] * cos(heading) : 0)
@@ -257,7 +259,7 @@ export function swingFoot(
     && (reading.centre.x - bearer.middle.x) * sin(heading) + (reading.centre.z - bearer.middle.z) * cos(heading)
       > (reading.velocity.x * sin(heading) + reading.velocity.z * cos(heading)) * RUN_SPRING.seconds / 2;
   const held = flies && (underway.flown || sank);
-  if (held) {
+  if (held || flies && tau >= RUN_HOLD) {
     const { centre: c, velocity: cv } = state.reading;
     const reach = state.plan.reach;
     const hx = sin(heading);

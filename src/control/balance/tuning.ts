@@ -241,10 +241,18 @@ export const BALANCE_KNEE_BEND = 0.2;
 /**
  * A flying stance's spring (`springOf`): the half period it bounces in, s, which its landing is also placed for
  * (`swingFoot`); its rest length over the goal's height; its damping ratio; how much longer its rest is as it lengthens,
- * the work it adds to the bounce; and how far ahead, s, of the centre it aims its push. Numeric settings: the bounce probed
- * on the dash from 0.12 to 0.22 s, 0.14 fewest down (11 of 32 where 0.19 had 26).
+ * the work it adds to the bounce; and how far ahead, s, of the centre it aims its push. Its bounce is `quicker` s shorter
+ * a m/s the body goes past `from`: on the dash a shorter bounce took the next step faster (0.033 m/s a 0.01 s over 3 m/s).
+ * Numeric settings: the bounce probed on the dash from 0.12 to 0.22 s, 0.14 fewest down (11 of 32 where 0.19 had 26).
  */
-export const RUN_SPRING = { seconds: 0.14, length: 1.08, damping: 0.1, thrust: 0.04, ahead: 0.1 };
+export const RUN_SPRING = { seconds: 0.14, quicker: 0.01, from: 2.6, length: 1.08, damping: 0.1, thrust: 0.04, ahead: 0.1 };
+
+/**
+ * The share of a flying swing's way (`Swinging`) from which its sole is held at its landing (`swingFoot`), its bearer taken
+ * off or not. Held from 0.5, a landing touched early in the flight's descent and bounced: a tenth of the way later bounced
+ * 0.08 fewer of its landings over 3 m/s, and went down within a second 0.06 less often over 3.5 m/s.
+ */
+export const RUN_HOLD = 0.6;
 
 /**
  * A run's stop: a flying stance asked a pace slower than its speed aims its push further ahead (`RUN_SPRING.ahead`) by
