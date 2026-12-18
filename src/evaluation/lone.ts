@@ -58,6 +58,11 @@ export interface LoneCase {
   readonly script?: readonly LoneCue[];
   readonly gusts?: true;
   readonly seed?: number;
+  /**
+   * Its start moved along x, m: a draw of a play whose outcome its rounding decides (a cell's `lookDraws`), on a floor where
+   * no place differs from another.
+   */
+  readonly nudge?: number;
 }
 
 /** An open floor's side, m (`LoneCase.floorSize`): room for a run of the drills' longest course with no wall or post in its way. */
@@ -111,7 +116,7 @@ export const createLone = perContext((context: GameContext) => {
         rules: rulebook("arena"),
         mind: lone.mind,
         catalog: GAME,
-        at: [0, 0, 0],
+        at: [lone.nudge ?? 0, 0, 0],
         ...(lone.heading !== undefined ? { heading: lone.heading } : {}),
         senses,
         out: () => false,

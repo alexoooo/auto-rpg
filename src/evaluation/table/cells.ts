@@ -80,8 +80,9 @@ export type Span = { readonly from: "start" | "stop"; readonly seconds: number }
 /**
  * **A cell**: its body, loadout and skill, what its value is in words (`value`), its readings, and
  * how many of their trials a look at its skill plays, spread over them (`lookTrials`; 32 where none),
- * and which of them its strips show and when (`lookStrips`; none, the first of each way a trial came
- * out, then spread over the rest, each as its skill acts).
+ * how many times it plays each (`lookDraws`; once where none), and which of them its strips show
+ * and when (`lookStrips`; none, the first of each way a trial came out, then spread over the rest,
+ * each as its skill acts).
  */
 export type Cell = {
   readonly body: BodyModel;
@@ -90,6 +91,7 @@ export type Cell = {
   readonly value: string;
   readonly readings: readonly Reading[];
   readonly lookTrials?: number;
+  readonly lookDraws?: number;
   readonly lookStrips?: Strips;
 };
 
@@ -110,6 +112,7 @@ type Skill = {
   readonly has: (body: BodyModel, loadout: Loadout) => boolean;
   readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[];
   readonly lookTrials?: number;
+  readonly lookDraws?: number;
   readonly lookStrips?: Strips;
 };
 
@@ -231,6 +234,9 @@ export const createTableCells = perContext((context: GameContext) => {
       name: "dash",
       has: (body) => body === "man",
       readings: () => [{ drill: "travel", protocol: "dash", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      // Each trial played five times, its start a micron apart (`LoneCase.nudge`): a run's falls are decided by its rounding,
+      // 4 to 14 of its 32 down as its spring's time moved by 1e-8 s, so one play of each tells no change from another.
+      lookDraws: 5,
       // Its start to the first second and its stop to the eased bar's still, each drawn whole beside the trial's own strip.
       lookStrips: { spans: [{ from: "start", seconds: 1 }, { from: "stop", seconds: 3 }] },
       value: `${MOVE}: Warrior, the Travel drill's dashes: from a stand, faced to his heading, the run asked straight ahead `
@@ -317,6 +323,7 @@ export const createTableCells = perContext((context: GameContext) => {
         value: skill.value,
         readings: skill.readings(body, loadout),
         ...(skill.lookTrials === undefined ? {} : { lookTrials: skill.lookTrials }),
+        ...(skill.lookDraws === undefined ? {} : { lookDraws: skill.lookDraws }),
         ...(skill.lookStrips === undefined ? {} : { lookStrips: skill.lookStrips }),
       })));
   });

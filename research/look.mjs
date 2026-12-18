@@ -2,7 +2,7 @@
  * **A look at a skill's movement** ([the skill recipe](../docs/recipes/skill.md#the-procedure)): a
  * body's skill, as one of its variations, played on its table cell's research trials (its drill's
  * training twin; `--cell` names the table's skill where it is not the skill's own, `punch` for
- * `straight-punch`; `--trials`, how many of them, spread over them, else its cell's `lookTrials`,
+ * `straight-punch`; `--trials`, how many of them, spread over them, else its cell's `lookTrials`, each played its cell's `lookDraws` times (`DRAW_NUDGE`),
  * else 32), how many landed (or reached what the drill asks), went down, and ended where the skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
  * strip of frames of a few of them, the first of each way a trial came out among them (or those its
  * cell names, `Cell.lookStrips`, in turn by the values it names, and where it names a stride, one
@@ -49,6 +49,12 @@ import { feetOver } from "../src/evaluation/feet.ts";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The most panels a strip has; a strip with more keeps each change of stage and spaces the rest in runs (`RUN`). */
 const PANELS = 14;
+/**
+ * How much further along x each draw of a trial after its first starts, m (`LoneCase.nudge`, a cell's `lookDraws`): a play its
+ * rounding decides, read over plays as far apart as nothing a body does can tell; its counts are over every draw, each
+ * trial's values (`each`, `feet`) the mean of its draws', its strips and trace its first draw's.
+ */
+const DRAW_NUDGE = 1e-6;
 /** How often a frame is drawn while the skill acts, s, and after it ends. */
 const EVERY = 0.1, AFTER = [0.3, 1];
 /**
@@ -242,8 +248,15 @@ async function main() {
   // With `--trace <file>` (`{ trials, paths, every }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look, or `actor-trace.json` played with its actor (`--actor`), as `look.json` and `actor.json` are apart: the run's actor's trace was read as its authored part's.
   const tracing = flag("trace", null) === null ? null : JSON.parse(readFileSync(flag("trace"), "utf8"));
   const traceOf = (trial) => tracing?.trials.includes(trial.name) ? { trace: { paths: tracing.paths, every: tracing.every ?? 1 } } : {};
-  try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variationsOn, tuning, alone), { hz, feet: true, ...(shaping ? { shape: cell.skill } : {}), ...traceOf(trial) }))); }
-  finally { await pool.terminate().catch(() => {}); }
+  const draws = cell.lookDraws ?? 1;
+  let plays;
+  try {
+    plays = await Promise.all(trials.flatMap((trial) => Array.from({ length: draws }, (_, d) => pool.play(trial, valueOf(trial, variationsOn, tuning, alone),
+      { hz, feet: true, ...(shaping ? { shape: cell.skill } : {}), ...(d === 0 ? traceOf(trial) : { nudge: d * DRAW_NUDGE }) }))));
+  } finally { await pool.terminate().catch(() => {}); }
+  // Each trial's draws, and its first: the play its strips and trace show.
+  const drawsOf = trials.map((_, k) => plays.slice(k * draws, (k + 1) * draws));
+  played = drawsOf.map((some) => some[0]);
   if (tracing) {
     writeFileSync(join(dir, withActor ? "actor-trace.json" : "trace.json"), JSON.stringify(Object.fromEntries(played.filter((one) => one.trace).map((one) => [one.name, one.trace]))) + "\n");
     for (const one of played) delete one.trace;
@@ -293,24 +306,32 @@ async function main() {
     return { outcomes, ...(Object.keys(outside).length ? { outside } : {}), ...(Object.keys(met).length ? { met } : {}), ...(Object.keys(landedOn).length ? { struck: landedOn } : {}), ...(Object.keys(values).length ? { values } : {}), ...(Object.keys(trades).length ? { trades } : {}), ...(Object.keys(hits).length ? { hits } : {}),
       ...(short.length ? { nearest: [.25, .5, .75].map((q) => +short[Math.min(short.length - 1, Math.floor(q * short.length))].toFixed(3)) } : {}) };
   };
-  const came = cameOut(played), { outcomes } = came;
+  const came = cameOut(plays), { outcomes } = came;
   const ends = endsOf(trials[0].skill);
   // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), its mean value as its cell values a trial (`JUDGES`),
   // and each of those trials' value by its name (`each`), the look saying which way a value is better (`better`, its judge's `unit`): two codes' looks are set side by side trial by trial (the hub's `drillSaid`), which tells a change a count of those passed cannot.
   const rungs = {};
-  played.forEach((one, k) => {
-    if (one.value === null) return;
+  // A trial's readings over its draws: each one's mean over those that read it, null where none did.
+  const meanOver = (some) => Object.fromEntries([...new Set(some.flatMap(Object.keys))].map((name) => {
+    const read = some.map((x) => x[name]).filter((x) => typeof x === "number");
+    return [name, read.length ? read.reduce((sum, x) => sum + x, 0) / read.length : null];
+  }));
+  drawsOf.forEach((some, k) => {
+    const counting = some.filter((one) => one.value !== null);
+    if (!counting.length) return;
+    const one = counting[0];
     const rung = rungs[trials[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, each: {}, missed: {} };
-    rung.trials++; rung.value += one.value; rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0; rung.each[trials[k].name] = +one.value.toFixed(4);
+    for (const each of counting) { rung.trials++; rung.value += each.value; rung.passed += each.passed ? 1 : 0; rung.landed += reached(each) ? 1 : 0; rung.down += each.down ? 1 : 0; rung.endedAsItMust += ends.includes(each.ended) ? 1 : 0; }
+    rung.each[trials[k].name] = +(counting.reduce((sum, each) => sum + each.value, 0) / counting.length).toFixed(4);
     // And each trial's gates it fell short of (a travel case's `short`), by its name: which trial misses on one thing only.
     if (one.short?.length) rung.missed[trials[k].name] = one.short;
     // And each trial's shape by its name (`shapes`), its readings rounded: which trials read a shape outside a person's, where the look's mean is of every travel mode its cell plays (its-way's lean of 16.6 against its runs' 12 to 13 alone).
     if (one.shape) (rung.shapes ??= {})[trials[k].name] = Object.fromEntries(Object.entries(one.shape).map(([name, value]) => [name, value === null ? null : +value.toFixed(3)]));
     // And where its actor's feet went (`feetBrief`, `src/evaluation/feet.ts`, read by the rules a bout's are), with whether it fell, by its name: the hub sets them beside its baseline's trial by trial (`feetSaid`).
-    if (one.feet) (rung.feet ??= {})[trials[k].name] = { ...one.feet, falls: one.down ? 1 : 0 };
+    if (one.feet) (rung.feet ??= {})[trials[k].name] = meanOver(counting.map((each) => ({ ...each.feet, falls: each.down ? 1 : 0 })));
   });
   for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
-  const struck = played.filter((_, k) => counted[k]);
+  const struck = plays.filter((one) => one.value !== null);
   // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
   const shortOf = {};
   for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
@@ -318,7 +339,7 @@ async function main() {
   const shapes = struck.map((one) => one.shape).filter(Boolean), shape = shaping && shapes.length ? shapeAgainst(cell.skill, meanShape(shapes)) : null;
   // Its feet over the trials that count (`feetOver`): each reading's mean and error.
   const feet = feetOver(Object.values(rungs).flatMap((rung) => Object.values(rung.feet ?? {})));
-  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning, alone, better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
+  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning, alone, ...(draws > 1 ? { draws } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
     ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), ...(shape ? { shape } : {}), feet, rungs, strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");

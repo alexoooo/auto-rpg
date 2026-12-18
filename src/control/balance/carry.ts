@@ -87,20 +87,23 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
 }
 
 /**
- * How a flying stance's push steers the body's pitch (`aimedAhead`): the farthest, m, its line is moved along the heading from
- * where it aims, and the pitch momentum, kg m^2/s, a radian the pelvis leans short of the lean its push asks (`Carried.lean`)
- * adds to what the stance owes (`momentumOwed`) for it. Numeric settings: probed on the dash, 0.04 m and 20 reaching 3 m/s
- * 1.6 s sooner, no more down (6 of 32); 0.1 m and past it, with the lead it aims by (`RUN_SPRING.ahead`) taken away, every
- * trial went over forward; at 60 a radian, 9 down.
+ * How a flying stance's push steers the body's pitch (`aimedAhead`): the share of the way from its sole's middle to its heel
+ * the line starts (`heel`), where the stance's pressure stays, its ankle's dorsiflexors bound under the push; the farthest, m,
+ * its line is moved along the heading from where it aims (`most`); and the pitch momentum, kg m^2/s, a radian the pelvis leans
+ * short of the lean its push asks (`Carried.lean`) adds to what the stance owes (`momentumOwed`) for it. Numeric settings,
+ * paired on the dash over five draws a trial against the line from the middle and 0.04 m: from halfway and 0.12 m its value
+ * better, falls 0.10 of its trials where 0.24, but 3 m/s 1.6 s later; from the heel, 3 m/s 5.3 s later; 0.12 to 0.2 m read
+ * alike. From the middle, 0.04 m and 20 reached 3 m/s 1.6 s sooner than none; 0.1 m and past it, with the lead it aims by
+ * (`RUN_SPRING.ahead`) taken away, every trial went over forward; at 60 a radian, 9 of 32 down.
  */
-export const RUN_LINE = { most: 0.04, lean: 20 };
+export const RUN_LINE = { heel: 0.5, most: 0.12, lean: 20 };
 
 /**
- * A spring's acceleration `a` turned to point along the leg from `sole` to where the plan at `r` moving at `u` will be
- * `RUN_SPRING.ahead` s on: it pushes the body on along its way, not only up off the sole. And that place is moved behind
- * the plan along `heading` by the lever whose moment, the push's `mass` times `a` about the plan, brings the pitch momentum
- * `owed` over `RUN_MOMENTUM.seconds`, no farther than `RUN_LINE.most` either way: the one actuator a flying stance has for the
- * whole body's pitch.
+ * A spring's acceleration `a` turned to point along the leg from `sole`, `RUN_LINE.heel` of the way from its middle to its heel,
+ * to where the plan at `r` moving at `u` will be `RUN_SPRING.ahead` s on: it pushes the body on along its way, not only up off
+ * the sole. And that place is moved behind the plan along `heading` by the lever whose moment, the push's `mass` times `a`
+ * about the plan, brings the pitch momentum `owed` over `RUN_MOMENTUM.seconds`, no farther than `RUN_LINE.most` either way:
+ * the one actuator a flying stance has for the whole body's pitch.
  */
 function aimedAhead(
   a: [number, number, number], r: Vector3, u: Vector3, sole: FootState, owed: number, mass: number, heading: number,
@@ -110,9 +113,12 @@ function aimedAhead(
   const length = hypot(r.x - sole.middle.x, r.y, r.z - sole.middle.z);
   const moved = force > 0 ? -owed / (RUN_MOMENTUM.seconds * force) * length / r.y : 0;
   const lever = Math.min(Math.max(moved, -RUN_LINE.most), RUN_LINE.most);
-  const dx = r.x + u.x * lead + lever * sin(heading) - sole.middle.x;
+  const heel = sole.ends.heel.middle;
+  const fromX = sole.middle.x + RUN_LINE.heel * (heel.x - sole.middle.x);
+  const fromZ = sole.middle.z + RUN_LINE.heel * (heel.z - sole.middle.z);
+  const dx = r.x + u.x * lead + lever * sin(heading) - fromX;
   const dy = r.y + u.y * lead;
-  const dz = r.z + u.z * lead + lever * cos(heading) - sole.middle.z;
+  const dz = r.z + u.z * lead + lever * cos(heading) - fromZ;
   const k = hypot(a[0], a[1], a[2]) / hypot(dx, dy, dz);
   return [k * dx, k * dy, k * dz];
 }
