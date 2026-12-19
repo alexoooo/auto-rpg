@@ -12,10 +12,10 @@ declare module "../shared/technique.ts" {
   }
 }
 
-/** Swing the legs down from the back to land on both feet. */
+/** Free the legs and push through the hands into a spring from the knees. */
 export const KIP_UP = technique("kip-up", {
   asSkill: { group: "Stand-up", ends: ["standing"] },
-  label: "Kip up",
+  label: "Knee spring",
   icon: RISE_ICON,
   requires: [SUPPORT_REFERENCE, MOTOR_BALANCE],
   purpose: "ascent",

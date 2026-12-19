@@ -4,18 +4,15 @@ import { carrying } from "../../../../control/motor.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
-import { mirrorPosture } from "../../shared/bilateral.ts";
+import { bothSides, mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
 import { poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 
-/** Reach across the body with the free arm and throw the bent leg over the straight one. */
-const PEEL = {
-  "shoulder.left flexion": 2.95, "shoulder.right flexion": 1.6, "shoulder.right internal rotation": .95,
-  "lumbar rotation right": -.08, "thoracic rotation right": -.4, "lumbar flexion": .5,
-  "hip.right flexion": 1.9, "hip.right abduction": -.23, "knee.right flexion": 1.25, "hip.left flexion": -.2,
-};
-
-const UNHOOK_LEFT = { ...PEEL, "hip.left flexion": 1.65, "hip.left abduction": .48, "knee.left flexion": 2.52,
+/** Tuck both heels against the thighs before opening the upper leg to clear the other body.
+ * From the back, lift the legs together and carry them to one side instead. */
+const TWIST = { "shoulder.left flexion": 2.95, "shoulder.right flexion": 1.6,
+  "shoulder.right internal rotation": .95, "hip.right abduction": -.23, "lumbar flexion": .5 };
+const UNHOOK_LEFT = { ...TWIST, "hip.left flexion": 1.65, "hip.left abduction": .48, "knee.left flexion": 2.52,
   "knee.right flexion": 2.52, "hip.right flexion": 2.2, "thoracic rotation right": .51, "lumbar rotation right": .18 };
 const UNHOOK = { left: UNHOOK_LEFT, right: mirrorPosture(UNHOOK_LEFT) };
 const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
@@ -24,47 +21,39 @@ const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const CURL_LEFT = { ...PEEL, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
+const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
   "hip.right flexion": 1.25, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
   "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
   "lumbar flexion": .65, "thoracic flexion": .55 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
 const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 
-/** Draw both elbows back, pointing the toes into the floor. */
-const LOAD = {
-  "shoulder.left flexion": 2.95, "shoulder.right flexion": 2.95, "shoulder.left abduction": .35, "shoulder.right abduction": .35,
-  "elbow.left flexion": .1, "elbow.right flexion": .1, "wrist.left flexion": -1.2, "wrist.right flexion": -1.2,
-  "hip.left abduction": .42, "hip.right abduction": .42,
-  "knee.left flexion": .9, "knee.right flexion": .9, "ankle.left dorsiflexion": .48, "ankle.right dorsiflexion": .48,
-  "neck flexion": -.35,
-};
+/** Spread the thighs and lift the shins clear before the hands catch the floor. */
+const LOAD = bothSides({
+  "shoulder.@ flexion": 2.95, "shoulder.@ abduction": .35, "elbow.@ flexion": .1, "wrist.@ flexion": -1.2,
+  "hip.@ abduction": .42, "knee.@ flexion": .9, "ankle.@ dorsiflexion": .48, "neck flexion": -.35,
+});
 
-/** Push into a pike on hands and toes. */
-const WHIP = {
-  ...LOAD, "shoulder.left flexion": 1.65, "shoulder.right flexion": 1.65, "elbow.left flexion": .05, "elbow.right flexion": .05,
-  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .21, "hip.right abduction": .21,
-  "hip.left internal rotation": 0, "hip.right internal rotation": 0,
-  "knee.left flexion": 2.4, "knee.right flexion": 2.4, "ankle.left dorsiflexion": .79, "ankle.right dorsiflexion": .79,
-  "lumbar flexion": .05, "shoulder.left abduction": .45, "shoulder.right abduction": .45,
-};
-
-const SPRING = {
-  ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.left flexion": .78, "shoulder.right flexion": .78,
-  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "shoulder.left abduction": .2, "shoulder.right abduction": .2,
-  "knee.left flexion": 2.26, "knee.right flexion": 2.26,
-};
-const RELEASE = {
-  ...SPRING, "shoulder.left flexion": .1, "shoulder.right flexion": .1, "elbow.left flexion": 0, "elbow.right flexion": 0,
-  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
-  "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
-};
+/** Pull the knees toward the elbows as the straight arms sweep down. */
+const WHIP = bothSides({
+  ...LOAD, "shoulder.@ flexion": 1.65, "shoulder.@ abduction": .45, "elbow.@ flexion": .05,
+  "hip.@ flexion": 2.2, "hip.@ abduction": .21, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
+  "lumbar flexion": .05,
+});
+const SPRING = bothSides({
+  ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .78,
+  "shoulder.@ abduction": .2, "knee.@ flexion": 2.26,
+});
+const RELEASE = bothSides({
+  ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
+  "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
+});
 const SNAP = { within: .065, top: 10, activation: 1 };
 type Phase = "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
-/** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
+/** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
-  const spring = { ...RELEASE };
+  const spring: Record<string, number> = { ...RELEASE };
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
@@ -79,6 +68,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state.fold = 2.1;
   }
   function beginFrom(g: GroundReading) {
+    // World height of the local right axis. Positive means the left hip is lower.
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
     if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
@@ -108,11 +98,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           drive(control.muscles, CURL[state.side], SNAP);
           if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
+            // The curl has already raised the feet. Go straight to the reach.
             state.time = .34;
           }
           break;
         case "peel":
-          drive(control.muscles, state.time < .34 ? UNHOOK[state.side] : state.time < .64 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
+          drive(control.muscles, (state.time < .34 ? UNHOOK : state.time < .64 ? CLEAR : SWEEP)[state.side], SNAP);
           if (g.lie === "front" && state.time > .67) enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
@@ -127,14 +118,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.5 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
-          else if (g.upright > .13 && state.time > .62) {
-            enter("post");
-          }
+          else if (g.upright > .13 && state.time > .62) enter("post");
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
           else if (state.time > .9 && state.time < 1.28 && g.upright < .4) drive(control.muscles, WHIP, SNAP);
           else {
+            // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
             state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
             const fold = state.fold + Math.max(0, .44 - heel) * 4;
