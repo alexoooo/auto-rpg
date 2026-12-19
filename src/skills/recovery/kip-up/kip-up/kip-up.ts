@@ -16,7 +16,7 @@ import { derivedRecipe, RISE, ROCK_UP } from "../../shared/staged/stages.ts";
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
-    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back" }>;
+    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back"; readonly fold: number }>;
   }
 }
 
@@ -31,7 +31,7 @@ function supportedEntry(own: OwnBody, view: BodyView) {
     return { ...RISE, rise: ROCK_UP.rise.slice(0, last + 1) };
   });
   const run = stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach));
-  return { from: record.settings.from, run };
+  return { settings: record.settings, run };
 }
 
 /** Tuck both heels against the thighs before opening the upper leg to clear the other body.
@@ -112,7 +112,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
-    state.fold = 2.1;
+    state.fold = entry?.settings.fold ?? 2.1;
   }
   function beginFrom(g: GroundReading) {
     // World height of the local right axis. Positive means the left hip is lower.
@@ -134,7 +134,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
-      if (entry?.from === "turn") {
+      if (entry?.settings.from === "turn") {
         enter("gather");
         entry.run.beginRolling();
       } else beginFrom(view.ground!);
@@ -145,11 +145,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       if (state.ended) return state.ended;
       state.time += dt;
       switch (state.phase) {
-        case "gather":
-          entry!.run.step(senses, control, dt);
-          if (entry!.run.state.phase === "idle") enter("post");
-          else if (state.time > LIMIT || entry!.from === "front" && entry!.run.state.phase === "roll") state.ended = "stalled";
+        case "gather": {
+          const { run, settings } = entry!;
+          run.step(senses, control, dt);
+          if (run.state.phase === "idle") enter("post");
+          else if (state.time > LIMIT || settings.from === "front" && run.state.phase === "roll") state.ended = "stalled";
           break;
+        }
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
           if (state.time > 1.65 || g.lie === "front") {
