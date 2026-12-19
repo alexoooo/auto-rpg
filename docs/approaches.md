@@ -224,7 +224,7 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   landed 0.46 m ahead for a step aimed to stop him dead (`goes` 0), and he sat back. Each step's
   slowing bounded to 0.7 of his speed past the pace (`RUN_BRAKE.most`) lands it nearer: slow
   0.131 ± 0.031 s and standing 0.139 ± 0.035 s sooner again, 10 of 160 down where 7, within their
-  error; 0.6, 9 down and 0.05 s less sooner; within 3 m/s, 13; at every speed, 14; within 2 m/s,
+  error; 0.6, 9 down and 0.05 s less sooner; within 3 m/s, 13; at every speed, 15; within 2 m/s,
   slower; the spring's push against the heading taken away once he is at the pace, not a trial
   moved. The rows that braked harder in the first second (4.5 m/s² at every step, the swing in the
   air re-aimed for the stop) were sooner and fell more, 10 to 13; their falls have not been traced
