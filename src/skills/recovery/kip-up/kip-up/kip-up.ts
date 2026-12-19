@@ -20,15 +20,13 @@ const CURL = { "neck flexion": .45, "thoracic flexion": .35, "lumbar flexion": .
 
 /** Bring both legs high with the head tucked and hands wide alongside the hips. */
 const LOAD = {
-  ...CURL, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": .55, "knee.right flexion": .55,
-  "shoulder.left abduction": .45, "shoulder.right abduction": .45, "wrist.left flexion": -.9, "wrist.right flexion": -.9,
+  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "knee.left flexion": .3, "knee.right flexion": .3,
 };
 
 /** Strike down with the heels, pressing the arms back to lift the shoulders. */
 const WHIP = {
-  ...LOAD, "lumbar flexion": -.18, "thoracic flexion": -.1, "hip.left flexion": .8, "hip.right flexion": .8,
-  "knee.left flexion": 1.8, "knee.right flexion": 1.8,
-  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "elbow.left flexion": 1.5, "elbow.right flexion": 1.5,
+  ...CURL, "hip.left flexion": 1.25, "hip.right flexion": 1.25,
+  "shoulder.left flexion": 1.5, "shoulder.right flexion": 1.5,
 };
 
 /** Pull the heels under the seat and reach past the knees to carry the weight forward. */
@@ -40,9 +38,7 @@ const LAND = {
 
 /** With feet down, keep pushing through the hands while drawing the heels in. */
 const POST = {
-  ...WHIP, ...CURL, "hip.left flexion": 1.5, "hip.right flexion": 1.5,
-  "knee.left flexion": 2.45, "knee.right flexion": 2.45,
-  "wrist.left flexion": -1.25, "wrist.right flexion": -1.25,
+  ...WHIP, "shoulder.left flexion": -.7, "shoulder.right flexion": -.7, "shoulder.left abduction": .45, "shoulder.right abduction": .45,
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -99,7 +95,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (g.footLoad[0]! + g.footLoad[1]! > .1 || state.time > .57) enter("post");
+          if (state.time > .35) enter("post");
           break;
         case "post":
           drive(control.muscles, POST, SNAP);
