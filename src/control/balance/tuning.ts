@@ -271,9 +271,9 @@ export const RUN_HOLD = 0.575;
  * down where 29, its stops 0.07 fewer, the run before them unchanged: its third braking stance, still 2 to 2.5 m/s past,
  * had sunk under a knee past its strength and sat him down. 0.15 more, 21 down; 0.2 more everywhere, the run slowed (3 m/s
  * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31. Its push had also aimed 0.02 s further ahead
- * (`RUN_SPRING.ahead`) a m/s past: at 3 m/s past, 0.48 m ahead of the body, past the sole its first stance landed on 0.24
- * ahead, which pushed on instead of braking and left the stop to its third stance; aimed no further, 6 of 160 dash trials
- * went down where 27, the stop 0.2 s longer; 0.02 s less a m/s, 7.
+ * (`RUN_SPRING.ahead`) a m/s past, 0.48 m ahead of the body from 3 m/s: it braked 0.34 m/s more in the stop's first second,
+ * and 21 more of 160 dash trials went down (why that braking dropped him is not shown); aimed no further, 6 down where 27,
+ * the stop 0.2 s longer; 0.02 s less a m/s, 7.
  */
 export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1 };
 

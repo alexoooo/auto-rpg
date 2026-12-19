@@ -122,7 +122,7 @@ export const RUN_LINE = { heel: 0.5, most: 0.12 };
 /**
  * A spring's acceleration `a` turned to point along the leg from `sole`, `RUN_LINE.heel` of the way from its middle to its heel,
  * to where the plan at `r` moving at `u` will be `RUN_SPRING.ahead` s on: it pushes the body on along its way, not only up off
- * the sole. A stop's stance aimed further ahead the faster it went past the pace asked pushed on into its first stance
+ * the sole. A stop's stance aimed further ahead the faster it went past the pace asked braked harder early and fell more
  * (`RUN_BRAKE`). And that place is moved behind the plan along
  * `heading` by the lever whose moment, the push's `mass` times `a` about the plan, brings the pitch momentum `owed` over
  * `RUN_MOMENTUM.seconds`, no farther than `RUN_LINE.most` either way: the one actuator a flying stance has for the whole body's
