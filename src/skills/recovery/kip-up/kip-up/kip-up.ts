@@ -26,7 +26,7 @@ const LOAD = {
 
 /** Strike down with the heels, pressing the arms back to lift the shoulders. */
 const WHIP = {
-  ...LOAD, "hip.left flexion": 1.1, "hip.right flexion": 1.1, "knee.left flexion": 1.7, "knee.right flexion": 1.7,
+  ...LOAD, "hip.left flexion": .85, "hip.right flexion": .85, "knee.left flexion": .45, "knee.right flexion": .45,
   "shoulder.left flexion": -1.1, "shoulder.right flexion": -1.1,
 };
 
@@ -37,8 +37,14 @@ const LAND = {
   "shoulder.left flexion": 1.75, "shoulder.right flexion": 1.75, "shoulder.left abduction": .3, "shoulder.right abduction": .3,
 };
 
+/** With feet down, keep pushing through the hands while drawing the heels in. */
+const POST = {
+  ...LAND, "shoulder.left flexion": -1.1, "shoulder.right flexion": -1.1,
+  "wrist.left flexion": -1.25, "wrist.right flexion": -1.25,
+};
+
 const SNAP = { within: .065, top: 10, activation: 1 };
-type Phase = "peel" | "load" | "whip" | "land" | "climb";
+type Phase = "peel" | "load" | "whip" | "post" | "land" | "climb";
 
 /** A kip from the back. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
@@ -91,7 +97,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .22 || g.upright > .6) enter("land");
+          if (g.footLoad[0]! + g.footLoad[1]! > .1 || state.time > .48) enter("post");
+          break;
+        case "post":
+          drive(control.muscles, POST, SNAP);
+          if (g.upright > .92 && state.time > .25) enter("land");
+          else if (state.time > 1) state.ended = "failed";
           break;
         case "land":
           drive(control.muscles, LAND, SNAP);
