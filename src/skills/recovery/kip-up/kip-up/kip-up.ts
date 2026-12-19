@@ -30,7 +30,8 @@ function supportedEntry(own: OwnBody, view: BodyView) {
     if (last < 0) throw new Error(`Unknown knee spring entry stage ${springAfter}`);
     return { ...RISE, rise: ROCK_UP.rise.slice(0, last + 1) };
   });
-  return { ...record.settings, run: stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach)) };
+  const run = stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach));
+  return { from: record.settings.from, run };
 }
 
 /** Tuck both heels against the thighs before opening the upper leg to clear the other body.
@@ -111,8 +112,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
-    // Sitting back has already opened the hips. Keep that angle instead of pitching forward again.
-    state.fold = entry?.springAfter === "sit back" ? 1.9 : 2.1;
+    state.fold = 2.1;
   }
   function beginFrom(g: GroundReading) {
     // World height of the local right axis. Positive means the left hip is lower.
