@@ -997,12 +997,15 @@ export const raibertGain = (goes: number, v: number): number => goes < v ? RAIBE
 /**
  * The pace along the walk a flying step's stance goes for, m/s: from `v` toward `p`, the one asked, by at most its push
  * (`StepTuning.push`) over the step's `seconds`, or by the walk's own ramp (`StepTuning.accel`); slowing, within
- * `RUN_BRAKE.within` of the pace asked, at no less than `RUN_BRAKE.least`.
+ * `RUN_BRAKE.within` of the pace asked, at no less than `RUN_BRAKE.least` and by no more than `RUN_BRAKE.most` of its speed
+ * past it.
  */
 export function runGoes(tuning: StepTuning, p: number, v: number, seconds: number): number {
   const pushed = tuning.push === undefined ? tuning.accel : tuning.push * Math.abs(p - v);
-  const ramp = tuning.push !== undefined && p < v && v - p < RUN_BRAKE.within ? Math.max(pushed, RUN_BRAKE.least) : pushed;
-  return Math.min(Math.max(p, v - ramp * seconds), v + ramp * seconds);
+  const floored = tuning.push !== undefined && p < v && v - p < RUN_BRAKE.within;
+  const ramp = floored ? Math.max(pushed, RUN_BRAKE.least) : pushed;
+  const most = floored ? v - RUN_BRAKE.most * (v - p) : p;
+  return Math.min(Math.max(p, v - ramp * seconds, most), v + ramp * seconds);
 }
 
 /**
