@@ -1,3 +1,3 @@
 [
-
+{"fighter":"option-tuned-5a0546","label":"Tuned (on the Warrior) · + sword-thrust (drive) · + bonk (swing) · + club-blow (swing)","rating":1065,"compute":5.488537054402837,"configuration":{"body":"man","physique":{},"attributes":{},"loadout":["empty","empty"],"skills":["straight-punch/moving","straight-punch/head","sword-thrust/drive","bonk/swing","club-blow/swing","low-kick/swing","cover-guard/cover-guard","lowered/lowered","move/move","walk/upright","walk/staggered","run/run","back-step/back-step","balance/push","flatten/flatten","brace/brace","rock-up/rock-up","visibility-navigation/visibility-navigation","local-navigation/local-navigation"],"mind":"option-tuned"}}
 ]
