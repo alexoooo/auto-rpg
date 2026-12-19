@@ -256,6 +256,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Does not work, and why**
 
+- **Past 2.5 m/s the flying stance gains nothing: its leg is at its strength, and asking more only
+  drops him.** On the dash (a trace of `00c3c1333`), the start's stances gain 0.38 m/s each under
+  1.5 m/s, 0.13 from 2.2 to 2.7 and nothing past 2.7. From 2.2 m/s the stance knee is solved past
+  its strength in more than half of its stance's last third and the ankle in two thirds of
+  mid-stance (1.45 to 1.64 times it), the hip at half its own; the foot is asked 700 N forward at
+  mid-stance at every speed and the body gets 315 N of it at 1.3 m/s, 76 at 2.8. At 2.8 m/s the
+  stance pulls him on until he is over the sole (+0.13 m/s) and brakes him from there to lift-off
+  (−0.14) while it lifts him (the guide's bins). Thrust 0.005 or 0.01 more a m/s short of the
+  pace, 29 and 42 of 160 down and 2 m/s 0.1 s later; the push aimed 0.12 or 0.15 s ahead, 3 m/s
+  1.3 and 5.8 s later; the stance let go at its rest length, 0.5 m/s slower (1 down); taking off
+  sooner behind it, no stance ever ends there. *Shown.*
 - **The flying stance cannot take its pressure forward of its heel, and its stop pitches it over.**
   Through the stance the ankle dorsiflexes to 36 degrees, no heel rise, the pressure point 9 to 10
   cm behind the sole's middle and the dorsiflexors asked twice their strength: the push asked
