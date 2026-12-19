@@ -9,7 +9,7 @@ import type { Vector3 } from "../../core/math/vector.ts";
 import {
   gravityOf, recovering, type BalanceBody, type BalanceState, type BalanceWork, type StepUnderway, type Taken, type Whose,
 } from "./state.ts";
-import { BALANCE_KNEE_BEND, type StepTuning, type RecoveryTuning } from "./tuning.ts";
+import { BALANCE_KNEE_BEND, RUN_BRAKE, type StepTuning, type RecoveryTuning } from "./tuning.ts";
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
   type FootState,
@@ -982,18 +982,30 @@ export const FLIGHT_SECONDS = 0.1;
 
 /**
  * A spring-mass stance's time, s, which a flying step's swing is also timed by, and how far short of its neutral point it
- * lands a m/s it should gain, s. Numeric settings: the stance probed on the dash from 0.14 to 0.25 s, 0.22 the least value
- * (12 of 32 down where 0.25 had 22): longer, the swing is still behind the body as its bearer takes off and lands short.
+ * lands a m/s it should gain, and past it a m/s it should lose (`brake`, its stance braking too, `RUN_BRAKE`), s. Numeric
+ * settings: the brake probed on the dash over its draws from 0 to 0.4 with its swing landing as the body comes down
+ * (`swingFoot`), its stop under 0.15 m/s 0.48 s sooner at 0.2, 0.82 at 0.3 and 1.11 at 0.4, but at 0.3 and past, more trials
+ * down; with its swing landing only from a take-off, its foot came down before the body and did not bear, and the body sank
+ * between its legs. The stance probed on the dash from 0.14 to 0.25 s, 0.22 the least value (12 of 32 down where 0.25 had
+ * 22): longer, the swing is still behind the body as its bearer takes off and lands short.
  */
-export const RAIBERT = { stance: 0.22, gain: 0.05 };
+export const RAIBERT = { stance: 0.22, gain: 0.05, brake: 0.2 };
+
+/** The gain, s, a flying step lands short of its neutral point by a m/s its pace `goes` past `v`, its speed (`RAIBERT`). */
+export const raibertGain = (goes: number, v: number): number => goes < v ? RAIBERT.brake : RAIBERT.gain;
 
 /**
  * The pace along the walk a flying step's stance goes for, m/s: from `v` toward `p`, the one asked, by at most its push
- * (`StepTuning.push`) over the step's `seconds`, or by the walk's own ramp (`StepTuning.accel`).
+ * (`StepTuning.push`) over the step's `seconds`, or by the walk's own ramp (`StepTuning.accel`); slowing, within
+ * `RUN_BRAKE.within` of the pace asked, at no less than `RUN_BRAKE.least` and by no more than `RUN_BRAKE.most` of its speed
+ * past it.
  */
 export function runGoes(tuning: StepTuning, p: number, v: number, seconds: number): number {
-  const ramp = tuning.push === undefined ? tuning.accel : tuning.push * Math.abs(p - v);
-  return Math.min(Math.max(p, v - ramp * seconds), v + ramp * seconds);
+  const pushed = tuning.push === undefined ? tuning.accel : tuning.push * Math.abs(p - v);
+  const floored = tuning.push !== undefined && p < v && v - p < RUN_BRAKE.within;
+  const ramp = floored ? Math.max(pushed, RUN_BRAKE.least) : pushed;
+  const most = floored ? v - RUN_BRAKE.most * (v - p) : p;
+  return Math.min(Math.max(p, v - ramp * seconds, most), v + ramp * seconds);
 }
 
 /**
@@ -1069,7 +1081,7 @@ function flyingStep(ask: WalkAsk): Planned<WalkSwing> {
   const goes = runGoes(tuning, p, v, T);
   // A spring-mass stance (Raibert 1986, "Legged Robots That Balance"): at its neutral point, the speed times half its stance,
   // short of it by what the speed should gain.
-  const a = Math.min(Math.max(v * RAIBERT.stance / 2 - RAIBERT.gain * (goes - v), -0.5 * r), r);
+  const a = Math.min(Math.max(v * RAIBERT.stance / 2 - raibertGain(goes, v) * (goes - v), -0.5 * r), r);
   let tx = lx + a * ux + sign * W / 2 * rx;
   let tz = lz + a * uz + sign * W / 2 * rz;
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
@@ -1179,9 +1191,14 @@ export function paceToward(
     const uz = pace[1] / p;
     const low = hip - stepTuning.crouch;
     const v = state.reading.velocity;
-    // A stride that pushes (`StepTuning.push`) goes past the walk's fastest by its push: its pace follows the body's own speed there.
+    // A stride that pushes (`StepTuning.push`) goes past the walk's fastest by its push: its pace follows the body's own speed
+    // there; a stride that flies (`StepTuning.flies`), only toward a pace asked at least that fast. Slowing, the walk's pace
+    // held at the body's, no slower pace's step was within reach, and the walk carried the body on at its speed. The stride
+    // run's stop braked so came 0.2 s sooner, but more trials went down.
+    const along = v.x * ux + v.z * uz;
+    const asked = walk ? walk[0] * ux + walk[1] * uz : 0;
     const fastest = Math.max(fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend),
-      stepTuning.push === undefined ? 0 : v.x * ux + v.z * uz);
+      stepTuning.push === undefined || stepTuning.flies === true && asked < along ? 0 : along);
     if (p > fastest) {
       pace[0] *= fastest / p;
       pace[1] *= fastest / p;
@@ -1254,7 +1271,8 @@ export function aimRecovery(s: StepPiece): void {
  * fell in 44 of 128 trials; in his bouts, a stop braked at it took his falls with a stop asked in
  * the second before from 0.092 to 0.128 a bout. A change more along the facing than across it,
  * taken at the stride's own, started him 0.17 s sooner in his bouts and walked him into the first
- * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower.
+ * blow: he landed it 0.087 ± 0.015 a bout less often, and scored 0.060 ± 0.020 lower. A stride that flies (`StepTuning.flies`)
+ * goes at its own, its run's stop handed to its walk at 1.5 to 2 m/s: held to `follow`, it stood 0.45 s later.
  */
 function towardWalk(
   s: StepPiece, pace: readonly [number, number], walk: readonly [number, number], heading: number, seconds: number,
@@ -1263,7 +1281,7 @@ function towardWalk(
   const dx = walk[0] - pace[0];
   const dz = walk[1] - pace[1];
   let rate = accel;
-  if (s.tuning.ahead) {
+  if (s.tuning.ahead && s.work.stepTuning.flies !== true) {
     const fx = sin(heading);
     const fz = cos(heading);
     const along = dx * fx + dz * fz;
@@ -1351,7 +1369,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const reach = reachablePace({ ...asked, last: step.stride }, lead);
       // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), from its
       // second step while a pace past what the walk's steps can take is asked, as a runner drives from the start, and while the
-      // body goes past it, whatever pace is asked: slowing, its flying steps brake it to that pace.
+      // body goes past it by `RUN_BRAKE.past`, whatever pace is asked: slowing, its flying steps brake it to there.
       const v = reading.velocity;
       const wanted = walk ? hypot(walk[0], walk[1]) : 0;
       const speed = hypot(v.x, v.z);
@@ -1359,7 +1377,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const along = v.x * wx + v.z * wz;
       const top = wx === 0 && wz === 0 ? Infinity : fastestPace(feet, wx, wz, heading, stepTuning, hips, bend);
       step.running = stepTuning.flies === true && stepTuning.push !== undefined && !fromStand && step.stride !== null
-        && (along > top || wanted > top);
+        && (along > top + RUN_BRAKE.past || wanted > top);
       const flies = step.running;
       if (reach && !fromStand && !flies) {
         pace[0] = reach[0];
@@ -1391,7 +1409,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
           : stepTuning.transfer && step.stride ? transferStep(ask) : walkStep(ask)).step };
         reading.strides += 1;
       }
-    } else if (!halted && step.stride && across(feet, heading) < rest) {
+    } else if (!halted && step.stride && !stepTuning.standsAsLanded && across(feet, heading) < rest) {
       // A walk has ended on the step tuning's width, narrower than the body's own balance: one step
       // puts the feet back at the width it was built standing at.
       step.striding = null;

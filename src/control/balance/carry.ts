@@ -8,7 +8,7 @@ import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import type { Limb } from "../bearing.ts";
 import { rotationAtToRef } from "../kinematics.ts";
-import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_SPRING } from "./tuning.ts";
+import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING } from "./tuning.ts";
 import { sideOf } from "./swing.ts";
 import { fliesOn, LEAST_HEIGHT, named, otherFoot } from "./step.ts";
 import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type PlanState, type StepUnderway } from "./state.ts";
@@ -41,10 +41,31 @@ export interface Carried {
   readonly planned: readonly [number, number, number];
   readonly height: number;
   readonly balance: readonly FootState[];
-  /** The pelvis's lean forward into the push (`StepTuning.push`), or back from its brake, rad:
-   * the angle whose tangent is its acceleration over g. */
+  /** The body's lean forward into the push (`StepTuning.push`), or back from its brake, rad:
+   * the angle whose tangent is its acceleration over g; its pelvis is turned to its share of it (`PELVIS_LEAN`). */
   readonly lean: number;
 }
+
+/**
+ * The share of the body's lean (`Carried.lean`) its pelvis is turned to (`turnRoot`): the line of its legs' push
+ * carries the rest. Paired on the dash over five draws a trial against the pelvis turned to the whole lean the wrong
+ * way, back into a push, a flying stance's line pulling it toward the whole lean: turned forward to a third, 3 m/s
+ * reached 0.72 s sooner, 2 m/s 0.09 s sooner, and 0.08 +- 0.05 of the trials more fell; to a half and a quarter, 0.10
+ * and 0.14 more fell, to the whole 0.26. With the line's pull taken away (`RUN_LINE`), 3 m/s 0.44 s sooner and 2 m/s
+ * 0.12 s sooner than the wrong way, and no more fell (+0.00 +- 0.05).
+ */
+export const PELVIS_LEAN = 1 / 3;
+
+/**
+ * A run's root turn (`turnRoot`): asked over the time the run takes to cover `travel` m, no shorter than `least` s, and no
+ * longer than the balance's own (`BALANCE_SECONDS.turn`), at which its upper trunk rode 9 deg behind the upright it asked
+ * at mid-stance. Numeric settings, paired on the dash over five draws a trial against the balance's own: 2 m/s on time,
+ * 0.23 m/s faster at the stop's order, 14 of 32 cells to 3.6 m/s where 9, its feet crossing the line 7 times a trial
+ * where 11 and landing outside their side 9 where 13; and 0.07 of its trials more down, in the stop, which falls more
+ * the faster it starts from. Asked at 0.1 s from the first flying step, 2 m/s 0.09 s later; at 0.08 s, 45 of 160 down
+ * where 16, at 0.05 s, all.
+ */
+export const RUN_TURN_TIME = { travel: 0.3, least: 0.1 };
 
 /**
  * **The plan, this command**: the feet `bearing` bear the body; a plan of other feet, or gone from the
@@ -76,7 +97,7 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
   const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
   // Leaning into the push, or back from a brake, along the heading.
   const lean = atan2(pushOf(s, goal, balance)[2], g);
-  return { planned: advancePlan(s, goal, balance, underway, pendulum, lean, dt), height, balance, lean };
+  return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance, lean };
 }
 
 /** The root's aims toward the plan `carried`, the pelvis facing `heading`, and its bearing feet held. */
@@ -89,21 +110,23 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
 /**
  * How a flying stance's push steers the body's pitch (`aimedAhead`): the share of the way from its sole's middle to its heel
  * the line starts (`heel`), where the stance's pressure stays, its ankle's dorsiflexors bound under the push; the farthest, m,
- * its line is moved along the heading from where it aims (`most`); and the pitch momentum, kg m^2/s, a radian the pelvis leans
- * short of the lean its push asks (`Carried.lean`) adds to what the stance owes (`momentumOwed`) for it. Numeric settings,
- * paired on the dash over five draws a trial against the line from the middle and 0.04 m: from halfway and 0.12 m its value
- * better, falls 0.10 of its trials where 0.24, but 3 m/s 1.6 s later; from the heel, 3 m/s 5.3 s later; 0.12 to 0.2 m read
- * alike. From the middle, 0.04 m and 20 reached 3 m/s 1.6 s sooner than none; 0.1 m and past it, with the lead it aims by
- * (`RUN_SPRING.ahead`) taken away, every trial went over forward; at 60 a radian, 9 of 32 down.
+ * its line is moved along the heading from where it aims (`most`). Numeric settings, paired on the dash over five draws a
+ * trial against the line from the middle and 0.04 m: from halfway and 0.12 m its value better, falls 0.10 of its trials where
+ * 0.24, but 3 m/s 1.6 s later; from the heel, 3 m/s 5.3 s later; 0.12 to 0.2 m read alike. From the middle, 0.04 m reached
+ * 3 m/s 1.6 s sooner than none; 0.1 m and past it, with the lead it aims by (`RUN_SPRING.ahead`) taken away, every trial went
+ * over forward. The pelvis's lean is the root's spin's to ask (`PELVIS_LEAN`): the line also pulling the pelvis toward the
+ * lean its push asks, 20 kg m^2/s a radian it leaned short, 0.08 of the dash's trials more fell, 10 a radian 0.11.
  */
-export const RUN_LINE = { heel: 0.5, most: 0.12, lean: 20 };
+export const RUN_LINE = { heel: 0.5, most: 0.12 };
 
 /**
  * A spring's acceleration `a` turned to point along the leg from `sole`, `RUN_LINE.heel` of the way from its middle to its heel,
  * to where the plan at `r` moving at `u` will be `RUN_SPRING.ahead` s on: it pushes the body on along its way, not only up off
- * the sole. And that place is moved behind the plan along `heading` by the lever whose moment, the push's `mass` times `a`
- * about the plan, brings the pitch momentum `owed` over `RUN_MOMENTUM.seconds`, no farther than `RUN_LINE.most` either way:
- * the one actuator a flying stance has for the whole body's pitch.
+ * the sole. A stop's stance aimed further ahead the faster it went past the pace asked braked harder early and fell more
+ * (`RUN_BRAKE`). And that place is moved behind the plan along
+ * `heading` by the lever whose moment, the push's `mass` times `a` about the plan, brings the pitch momentum `owed` over
+ * `RUN_MOMENTUM.seconds`, no farther than `RUN_LINE.most` either way: the one actuator a flying stance has for the whole body's
+ * pitch.
  */
 function aimedAhead(
   a: [number, number, number], r: Vector3, u: Vector3, sole: FootState, owed: number, mass: number, heading: number,
@@ -127,9 +150,10 @@ function aimedAhead(
  * A spring-mass runner's stance (Blickhan 1989, "The spring-mass model for running and hopping"): the plan at `r` moving
  * at `u`, its y over the soles, pushed from the bearing sole's middle along the line to it by a spring (`RUN_SPRING`) of the
  * plan's rest length (`PlanState.rest`), damped, and never pulling: its acceleration but gravity, m/s^2, and whether it has
- * unloaded, lengthening back to its rest or asking nothing.
+ * unloaded, lengthening back to its rest or asking nothing. Going `over` the pace asked, m/s, it thrusts less and is damped
+ * more (`RUN_BRAKE`).
  */
-function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, height: number):
+function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, height: number, over: number):
   { a: [number, number, number]; unloaded: boolean } {
   const dx = r.x - sole.middle.x;
   const dz = r.z - sole.middle.z;
@@ -138,9 +162,10 @@ function springOf(r: Vector3, u: Vector3, sole: FootState, plan: PlanState, heig
   // Its rest is the line's at the first stance, no longer: a stance the run takes over mid-way from the walk's, or one
   // landed low, is not thrown up at once. Lengthening, its rest is longer by its thrust.
   plan.rest ??= Math.min(RUN_SPRING.length * height, length);
-  const rest = plan.rest * (rate > 0 ? 1 + RUN_SPRING.thrust : 1);
-  const w = Math.PI / RUN_SPRING.seconds;
-  const force = w * w * (rest - length) - 2 * RUN_SPRING.damping * w * rate;
+  const rest = plan.rest * (rate > 0 ? 1 + RUN_SPRING.thrust - RUN_BRAKE.thrust * over : 1);
+  const w = Math.PI / (RUN_SPRING.seconds - RUN_SPRING.quicker * Math.max(hypot(u.x, u.z) - RUN_SPRING.from, 0));
+  const damping = RUN_SPRING.damping + RUN_BRAKE.damping * Math.min(over, 1);
+  const force = w * w * (rest - length) - 2 * damping * w * rate;
   const along = Math.max(force, 0) / length;
   return { a: [along * dx, along * r.y, along * dz], unloaded: rate > 0 && (length >= rest || force <= 0) };
 }
@@ -175,15 +200,6 @@ function pastSole(s: CarryPiece, foot: FootState): number {
   const { centre, velocity } = s.state.reading;
   const speed = hypot(velocity.x, velocity.z);
   return speed > 0 ? ((centre.x - foot.middle.x) * velocity.x + (centre.z - foot.middle.z) * velocity.z) / speed : 0;
-}
-
-/** The pelvis's turn and its up (`pelvisLean`): scratch. */
-const PELVIS_TURN = new Quaternion();
-const PELVIS_UP = new Vector3();
-/** How far the pelvis leans forward along `heading`, rad, from its reference pose's. */
-function pelvisLean(s: CarryPiece, heading: number): number {
-  const up = PELVIS_UP.set(0, 1, 0).applyRotationQuaternionToRef(turnOfToRef(s.pelvis, PELVIS_TURN), PELVIS_UP);
-  return atan2(up.x * sin(heading) + up.z * cos(heading), up.y);
 }
 
 /** The heading's right and the lean's turn about it (`turnRoot`): scratch. */
@@ -443,7 +459,6 @@ function advancePlan(
   balance: readonly FootState[],
   underway: StepUnderway,
   pendulum: number,
-  lean: number,
   dt: number,
 ): [number, number, number] {
   const { plan, reading } = s.state;
@@ -484,11 +499,15 @@ function advancePlan(
   const vy = reading.velocity.y;
   const peaked = vy > 0 && vy < plan.rose;
   plan.rose = leaving ? vy : 0;
-  // A flying step's stance is a spring-mass runner's (`springOf`), and takes off as its spring unloads, or at the reach.
+  // A flying step's stance is a spring-mass runner's (`springOf`), and takes off as its spring unloads, or at the reach;
+  // asked a pace slower than the plan's along its heading, it brakes (`RUN_BRAKE`) by how much.
+  const hx = sin(goal.heading);
+  const hz = cos(goal.heading);
+  const slowing = Math.max(u.x * hx + u.z * hz - (goal.walk ? goal.walk[0] * hx + goal.walk[1] * hz : 0), 0);
   const sprungNow = flying && underway.phase === "swing" && !underway.flown && bearing !== null
-    ? springOf(r, u, bearing, plan, goal.height) : null;
-  // Its push's line steers the body's pitch toward a run's momentum, and the pelvis toward the lean the push asks (`RUN_LINE`).
-  const owed = sprungNow ? momentumOwed(s, goal, underway) + RUN_LINE.lean * (lean - pelvisLean(s, goal.heading)) : 0;
+    ? springOf(r, u, bearing, plan, goal.height, slowing) : null;
+  // Its push's line steers the body's pitch toward a run's momentum (`RUN_LINE`).
+  const owed = sprungNow ? momentumOwed(s, goal, underway) : 0;
   const sprung = sprungNow && bearing
     ? { unloaded: sprungNow.unloaded, a: aimedAhead(sprungNow.a, r, u, bearing, owed, s.parts().mass, goal.heading) }
     : null;
@@ -543,14 +562,20 @@ function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[])
   return [push * error * ux, push * error * uz, ahead];
 }
 
-/** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
+/**
+ * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`), or
+ * running, its run's (`RUN_TURN_TIME`).
+ */
 function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
+  const { velocity } = s.state.reading;
+  const run = Math.max(RUN_TURN_TIME.least, RUN_TURN_TIME.travel / hypot(velocity.x, velocity.z));
+  const seconds = s.state.step.running ? Math.min(s.tuning.seconds.turn, run) : s.tuning.seconds.turn;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
-  // Leaning into the push: tipped forward about the heading's right (a turn about it by a negative angle tips the top forward).
-  if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), -lean, LEANED).multiplyInPlace(target));
-  turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+  // Leaning into the push: tipped forward about the heading's right (a turn about it by a positive angle tips the top forward).
+  if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), lean, LEANED).multiplyInPlace(target));
+  turnToRef(pelvis.pose.rotation, target, seconds, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
 }
 
 /**
@@ -579,7 +604,7 @@ function aimRoot(
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
   const gain = damping(e, s.work.dt);
-  turnRoot(s, heading, lean);
+  turnRoot(s, heading, PELVIS_LEAN * lean);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
   aim.on = true;

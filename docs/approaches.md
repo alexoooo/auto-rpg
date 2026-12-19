@@ -62,6 +62,36 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **A run with nothing holding its height sinks stance by stance until one cannot lift.** Landing
   0.99 → 0.956 m over 4 s, one swing then lands early bent 56° and the rest follow down (`941d249a`);
   `flies` reads no fall time below the last landing (`54c2cf5989d1`). *Shown.*
+- **A flying stance's ground gives about half the force its solve counts on, and no report of
+  clipped joints carries the rest.** In the stance's second half the plan asks 1.4 kN up, the
+  solve's torques count on 2.1 kN at the sole, the delivered torques imply 2.6 kN through the same
+  levers, and the soles give 1.0 to 1.1 kN (their load matches the body's mass times its
+  acceleration to 1 N). Not the command's delay (no lag brings the two together), the patch's place
+  (the ground pushes within 1 cm of it), the contact (under 80 W of work) nor the solver's
+  iterations (64 and 8 PGS alike). The body's energy against its motors' power (`pulled` times
+  speed) closes in flight to 27 W, but each hip stop engaged there puts in 0.9 to 1.3 kW no motor
+  counts; and any stance, the walk's too, loses work growing with its bearing limb's joint speed,
+  0 W under 2 rad/s to 1.3 kW at 10 to 12. The least-squares shortfall over the whole limb (each
+  clipped freedom's excess, the others' none) in place of one sweep took the plan's vertical miss
+  from -47 to +160 N against a loss of about 390 N; the walk held, but the dash fell 0.081 ± 0.028
+  more and run/balance read 0.46 ± 0.21 worse, its stance still tracking a plan that asks more than
+  the stance gives (on d2398d5e2). *Shown.*
+- **The shared solve lets its bearing foot accelerate, and a body that holds it falls every
+  trial.** Its foot's rows weigh 1e-4 under the root's 1, so its solution pays what the aims over-ask
+  with the patch moving: in a running stance up 34 m/s² on average, 53 in size, and in only 302 of
+  36,311 frames within 1 m/s². The ground gives less than counted where the paper foot leaves it
+  and more where it presses (0.54 to 2.2 of it, about 20 N per m/s²); the walk's flat stance misses
+  by 3 m/s². Held, rows at zero acceleration over the root's, the solve's root acceleration and
+  wrench match the body to a few percent (`114a3765dc7d`), but the dash falls 160 of 160 at every
+  form tried: held at 1e-2 to 100, damped or not, only on one sole, only past a landing, only in a
+  flying stance, with a freedom asked ahead freed, with the spin, the run's turn and pitch or the
+  share's moment ranked under, the swing's rows raised to 1 or 30, the spring stiffer or slower,
+  its rest kept across flights, or a held leg's freedoms pinned at their strength through the
+  solution's own wrench. The walk held at 100 falls 29 of 128 (none on the game's). Held, the miss
+  moves to the swinging foot (median 54 for 35 m/s², landings 0.205 ± 0.079 m ahead for 0.254 ±
+  0.029), the moment asked past the sole doubles (320 to 530 N m for 130 to 200), and 3% of stance
+  frames ask the ground to pull (none on the game's): a held row knows no one-sided contact (on
+  d2398d5e2). *Shown.*
 
 **Not yet tried**
 
@@ -140,6 +170,77 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   pressure point, had cost 5 to 17 more down. With the lead it aims by taken away and the line
   moved 0.1 m or more, every trial went over forward. The pelvis's rocking within a stance, 7
   degrees in 0.1 s at the median, is the same at every cap and gain. *Shown.*
+- **The pelvis's lean had been asked the wrong way; turned forward, and left to the root's spin
+  alone, the run reaches 3 m/s 0.44 s sooner and falls no more.** The root's spin aim tipped the
+  pelvis back by the lean its push asked forward (and forward by its brake's), while the flying
+  stance's line pulled it toward the forward lean; the old solve's spin delivered too little of it
+  to show, the contact form delivered it whole and leaned back into every push. Turned the right
+  way to a third of the lean (`PELVIS_LEAN`), the line still pulling to the whole: on the dash 3 m/s
+  0.72 s sooner and 2 m/s 0.09 s sooner, 42 of 160 down where 29 (falls +0.08 ± 0.05), the extra
+  falls in the run and its braking, the trunk pitched forward through the run's end in those that
+  fell after the stop (+3.5° where those standing were −12.8°); a half, a quarter and the whole lean
+  fell 0.10, 0.14 and 0.26 more. With the line's pull taken away (`RUN_LINE`): 29 down, 3 m/s
+  0.44 s and 2 m/s 0.12 s sooner than the wrong way; at 10 a radian, 47 down. The stride run's cell
+  better (+0.35 ± 0.16), the walk and balance's run unchanged to the digit (the two landing
+  commits). *Shown.*
+- **A stop's flying stances damped more fall half as often; damping the run's own stances slows
+  it.** The run's stop fell in its third braking stance, still 2 to 2.5 m/s past the pace: the
+  centre sank, the bearing knee asked 1.25 times its strength (0.80 in the stops that stood), and he
+  sat down backward. Its damping ratio 0.1 more over the first m/s past the pace
+  (`RUN_BRAKE.damping`): on the dash 16 of 160 down where 29, paired with the code before it
+  falls −0.081 ± 0.028 and its stops' falls −0.075 ± 0.029, the run to the order the same to the
+  digit; the stride run's and balance's runs unchanged. Every other place the stance's bounce was
+  damped bought fewer falls for less speed: 0.2 everywhere 6 down, 3 m/s 4 s later; on
+  compression only, on its vertical part, or by a vertical force alone, 3 to 10 down and 3 m/s 2
+  to 4 s later; on landings faster than 0.5 m/s down only, nothing. The run's own falls go with
+  its speed: every row that reached 3 m/s sooner (the landing's neutral point or gain, a shorter
+  rest, more thrust) fell more, and holding the pelvis upright did not save them (its landing
+  commit). *Shown.*
+- **A stop's push aimed no further ahead than the run's falls a quarter as often, and stops 0.2 s
+  later.** A stop's stance had aimed its push 0.02 s further ahead a m/s past the pace
+  (`RUN_BRAKE`'s lead), 0.48 m ahead of the body from 3 m/s. Aimed as the run's
+  (`RUN_SPRING.ahead`): on the dash 6 of 160 down where 27, paired falls −0.131 ± 0.036 and its
+  stops' −0.119 ± 0.028, the run to the order unchanged, the stop 0.20 ± 0.06 s and 0.32 m longer,
+  0.34 ± 0.05 m/s less shed in its first second; 0.02 s less a m/s, 7 down. So the lead braked hard
+  and early and dropped him; why that braking does is not shown (its landing commit). *Shown.*
+- **A run's stop ends on its feet as they landed, half a second sooner.** Its last braking steps left
+  the feet 0.31 m apart across, under the body's own 0.39, and a settle step (`settleStep`) widened
+  them as he came still: a weight shift across and back that held the centre over 0.1 m/s for half
+  a second more. Settled faster (0.2 s) or walked on until slower than 0.3 or 0.15 m/s, the stop
+  stood 0.06, 0.37 and 0.66 s later; with no settle step on balance's run
+  (`StepTuning.standsAsLanded`), on the dash 0.52 ± 0.02 s sooner to standing and 0.14 ± 0.02 s to
+  slow, no trial more down, the stride run's stop 0.81 s sooner. The settle stays for every other
+  body and skill: dropped for all, 65 fingerprint cases moved, fights and other bodies among them
+  (its landing commit). *Shown.*
+- **A stop's last 2.5 m/s braked at 6 m/s² or more, by no more than 0.7 of its speed a step, is slow
+  0.28 s sooner; harder or wider, it falls more.** A flying step's slowing (`runGoes`) was its push times its speed past the pace asked, least
+  as he went slowest: from 2 m/s the stances lengthened from 0.15 to 0.35 s and each still took off
+  0.45 m/s, the rate falling from 3 to 1.3 m/s². The stance foot is asked next to no braking force
+  there; the landing ahead does the braking. Aimed to slow at no less than 6 m/s² within 2 m/s of
+  the pace (`RUN_BRAKE.within`, `.least`): on the dash slow 0.147 ± 0.032 s sooner, standing
+  0.115 ± 0.036 s sooner, 0.26 m shorter, falls within their error (7 of 160 down for 6), 5 and 7
+  m/s² as soon (its landing commit). Within 2.5 m/s, 19 down, 12 in the stop: traced, they went
+  down 0.8 to 1.2 s after the order, his speed spent with both feet ahead of him, the front one
+  landed 0.46 m ahead for a step aimed to stop him dead (`goes` 0), and he sat back. Each step's
+  slowing bounded to 0.7 of his speed past the pace (`RUN_BRAKE.most`) lands it nearer: slow
+  0.131 ± 0.031 s and standing 0.139 ± 0.035 s sooner again, 10 of 160 down where 7, within their
+  error; 0.6, 9 down and 0.05 s less sooner; within 3 m/s, 13; at every speed, 15; within 2 m/s,
+  slower; the spring's push against the heading taken away once he is at the pace, not a trial
+  moved. The rows that braked harder in the first second (4.5 m/s² at every step, the swing in the
+  air re-aimed for the stop) were sooner and fell more, 10 to 13; their falls have not been traced
+  (its landing commit). On older code 5 of 7 traced stop falls went down beside their feet. *Shown.*
+- **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
+  crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
+  own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the
+  spin rows' weight (`RUN_TURN`, 3 to 100) changed nothing, the time did. Asked over the time the
+  run covers 0.3 m, no shorter than 0.1 s (`RUN_TURN_TIME`): on the dash 0.23 ± 0.02 m/s faster at
+  the stop's order, 14 of 32 cells to 3.6 m/s where 9, crossed 7 where 11 and outside 9 where 13 a
+  trial, the upper trunk upright at mid-stance, 2 m/s on time; 27 of 160 down where 16, all in the
+  stop, whose falls rise with the speed it starts from on every code. Why the feet cross less is
+  not known: the lower trunk's pitch scatters as much as before, its yaw and roll a tenth less
+  (its landing commit). At 0.1 s from the first
+  flying step the start lost 0.08 m by 2 s, through less push-off at the ankle; at 0.08 s, 45 down;
+  the faster time on yaw and roll alone, 38 down and the start still slow. *Shown.*
 - **The flying run driving flying steps from its second step reaches its speed a second sooner.**
   It had walked until the body outran the walk's steps, its steps near 0.6 s each and braking at
   each landing, 1.4 m/s at 1.8 s. Running from its second step whenever a pace past the walk's is
@@ -155,6 +256,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 
 **Does not work, and why**
 
+- **Past 2.5 m/s the flying stance gains nothing: its leg is at its strength, and asking more only
+  drops him.** On the dash (a trace of `00c3c1333`), the start's stances gain 0.38 m/s each under
+  1.5 m/s, 0.13 from 2.2 to 2.7 and nothing past 2.7. From 2.2 m/s the stance knee is solved past
+  its strength in more than half of its stance's last third and the ankle in two thirds of
+  mid-stance (1.45 to 1.64 times it), the hip at half its own; the foot is asked 700 N forward at
+  mid-stance at every speed and the body gets 315 N of it at 1.3 m/s, 76 at 2.8. At 2.8 m/s the
+  stance pulls him on until he is over the sole (+0.13 m/s) and brakes him from there to lift-off
+  (−0.14) while it lifts him (the guide's bins). Thrust 0.005 or 0.01 more a m/s short of the
+  pace, 29 and 42 of 160 down and 2 m/s 0.1 s later; the push aimed 0.12 or 0.15 s ahead, 3 m/s
+  1.3 and 5.8 s later; the stance let go at its rest length, 0.5 m/s slower (1 down); taking off
+  sooner behind it, no stance ever ends there. *Shown.*
 - **The flying stance cannot take its pressure forward of its heel, and its stop pitches it over.**
   Through the stance the ankle dorsiflexes to 36 degrees, no heel rise, the pressure point 9 to 10
   cm behind the sole's middle and the dorsiflexors asked twice their strength: the push asked
@@ -216,6 +328,110 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   momentum read at a take-off swings 1 to 7 kg m²/s at 2 m/s, so each stance's time set from it
   is noise in the stance's time, which the run takes worst (its spring's time dithered +-0.0075
   s, 14 of 32 down on one draw, where five draws of the code fall 0.24). *Shown.*
+- **A flying landing bounces when it touches early in the flight's descent; a swing held from 0.6
+  of its way reaches 3 m/s 1.2 s sooner and falls no more.** On the hold from half the swing with
+  the bounce 0.01 s shorter a m/s past 2.6, each swing's hold start and its foot's depth given a
+  known random offset (5,866 landings): about one landing in five bounced, and a bounced one went
+  down within a second twice as often as one that held (0.12 where 0.06 at 3 to 3.5 m/s). It
+  bounced by when it touched, not by the stance's choices: a hold 0.1 of the way later landed the
+  centre 0.08 m/s faster down and bounced 0.08 fewer, over 3.5 m/s went down within a second 0.06
+  less often; the foot held 0.01 m higher bounced 0.025 fewer. The landing ahead, the push's
+  lever, the bounce's time, its thrust and its lead, each dithered, moved the bounce less than
+  twice its error. Held from 0.6 (`RUN_HOLD`), over five draws a trial: 3 m/s 1.23 +- 0.22 s
+  sooner, 2 m/s 0.11 +- 0.03 s sooner, 0.22 +- 0.04 m more covered in 3 s, falls -0.01 +- 0.03,
+  its value a tie, its feet crossed and outside their line more (+1.1 +- 0.3 each) (its landing
+  commit). From 0.5, 3 m/s 3.3 s sooner but falls +0.31 +- 0.06; from 0.7, 3 m/s 0.5 s sooner;
+  the foot 0.02 m higher, falls +0.52 from 0.5 and +0.09 from 0.6. Held sooner, the run's extra
+  falls are in its stop (8 of 10 on a first draw from 0.55), come to faster: there each braking
+  stance sinks 0.02 to 0.04 m where a stop that stands holds its height, and its body runs on
+  over a first landing short of its neutral point. Its stance lengthening with 0.01 less thrust a
+  m/s past the pace asked (`RUN_BRAKE.thrust`, where 0.005), the stop no more down, and held from
+  0.575: 3 m/s 1.26 +- 0.13 s sooner again, at 3.5 s, falls +0.025 +- 0.039, its stop's lines
+  ties (its landing commit). With no thrust less, its stop down +0.14 +- 0.04; held from sooner
+  with the hold only while not slowing, or held from 0.5 only once the centre came down, no
+  better; a stop's flying step braking at most 3 m/s² where its push asks 5 at 3.3 m/s, no fewer
+  down and a slower stop. *Shown.*
+- **The flying run stops by aiming its push further ahead with less thrust, and handing its last
+  1.5 m/s to the walk.** Asked a slower pace, each stance aims its push 0.02 s further ahead and
+  thrusts 0.005 less a m/s it goes past it, lands at its neutral point, not past it, and the
+  stride flies on only while the body goes 1.5 m/s past the walk's fastest pace (`RUN_BRAKE`):
+  over five draws a trial, 0.20 of its stops never come still where 0.98 (-0.78 +- 0.05), 0.62
+  m/s lost in the stop's first second where 0.26, its value better (+0.63 +- 0.18), its falls
+  +0.04 +- 0.03 and down in the stop +0.03 +- 0.03; but the walk's steps that end it drag their
+  feet, its own steps' stubs +0.31 +- 0.05 (its landing commit). The stop's choices each given a
+  known random offset (787 flying steps after the order): the lead brakes 0.011 m/s a step per
+  0.01 s longer without pitching, the landing 0.008 to 0.014 per cm further ahead, the push's
+  lever, the spring's time and its thrust none within their error. Before it, the flying stride
+  never let the walk take over in the stop's window. A lead of 0.05 s brakes 0.8 m/s more in the
+  first second and falls +0.11; a lead taken back, the push aimed behind the plan, loses less
+  speed and falls all; a landing further ahead, with flight lost, comes down before the body and
+  does not bear, the body sinking between its legs; the walk at the order falls +0.54. *Shown.*
+- **The flying run's stop brakes further by planting: landing past its neutral point and coming
+  down as the body does.** Between about 1.5 and 2.5 m/s neither its stride nor the walk it hands
+  to brakes: the stride's choices lose 0.02 m/s a step there, and the walk, crouched for the
+  body's speed (`paceToward`), finds no slower pace whose step it reaches, so it carries the body
+  at its own speed. Its swing landing as the body comes down past the spring's neutral point
+  with no flight (`swingFoot`), and slowing, landing 0.2 s a m/s it should lose past that point
+  (`RAIBERT.brake`): over five draws a trial, under 0.15 m/s 0.48 s sooner (-0.4845 +- 0.0592),
+  0.53 m/s more lost in its first second, its falls +0.03 +- 0.03, its value a tie (its landing
+  commit). At 0.3 and 0.4, 0.82 and 1.11 s sooner, but falls +0.14 and +0.18. The walk handed the
+  stand's height instead, uncrouched or crouched for its pace alone, falls +0.29 and +0.15;
+  handing to the walk once it can slow the body is handing at its top, the stride left with a
+  stop it does not make. *Shown.*
+- **The walk the flying run hands its stop to brakes once its pace stops following the body's
+  speed.** A stride that pushes let its walk's pace follow the body past the walk's fastest
+  (`paceToward`), slowing too: the pace held at the body's own, and no slower pace's step was in
+  reach. Followed only toward a pace asked at least that fast, over five draws a trial: under
+  0.15 m/s 1.22 s sooner (-1.2236 +- 0.0579), standing 0.87 s sooner, 2.8 fewer steps, its own
+  steps' stubs -0.28 +- 0.04, falls -0.01 +- 0.01, its value +1.13 +- 0.09 (its landing commit).
+  On the stride run (`run/stride`), a pushing stride too, its dash over five draws: under 0.15 m/s
+  0.20 s sooner (-0.1991 +- 0.0349), standing 0.24 s sooner, but falls +0.019 +- 0.011, its value
+  a tie; so it is the flying stride's alone (`StepTuning.flies`), until the stop's falls are
+  mended. *Shown.*
+- **The flying run's stop waits on the walk's ramp, held to the man's `follow` (0.75 m/s²).** Its
+  stride hands the body to the walk about 1.0 s after the order at 1.7 m/s, and the walk took 1.5
+  s more to still, its pace ramped toward none no faster than `follow`. A stride that flies
+  ramped at its own (`towardWalk`), over five draws a trial: standing 0.45 s sooner (-0.448 +-
+  0.0768), under 0.15 m/s 0.25 s sooner, falls +0.006 +- 0.044, its value a tie (its landing
+  commit). A stronger braking landing, a wider push lever or a stronger lean ask while slowing,
+  or the braking landing's reach capped at 0.15 or 0.25 m, each moved neither the stop's falls nor
+  its time past their error. *Shown.*
+- **The run's stop still takes about 2.0 s to under 0.15 m/s, its stride's half the most of it.**
+  Its stride takes about 1.0 s to slow from near 2.8 m/s to the 1.7 m/s it hands the walk,
+  braking 1.25 m/s² a step. Each stop step's landing, lever, bounce time, thrust and lead given a
+  known random offset (483 flying steps): a landing 0.01 m further ahead braked 0.045 +- 0.012
+  m/s² more and went down no more often; a lead or thrust as much braked as much but sank the
+  body or put it down more; a longer bounce braked each step more but, its step longer, each
+  second less. Its held swing landing 0.02 m further a m/s past the pace asked (`RUN_BRAKE.land`),
+  over five draws a trial: under 0.15 m/s 0.16 +- 0.05 s sooner, standing 0.15 +- 0.07 s sooner,
+  falls +0.013 +- 0.028, its value a tie (its landing commit); 0.04 m, 0.28 s sooner with falls
+  +0.12 +- 0.04. Every other brake that slows that half sooner cost falls too: a lead 0.05 s per
+  m/s or a braking landing gain of 0.3 s, each about 0.33 s sooner at falls +0.11. A hand-back sooner, the stride flying only
+  while 2 m/s past the walk's fastest, is no sooner than the walk's ramp alone, its stubs +0.33 +-
+  0.07; 2.5 m/s past falls +0.21 +- 0.05 and 3 m/s +0.37 +- 0.05, since the walk cannot take a
+  body handed it at 2 m/s or more. *Shown.*
+- **A run's stop goes down from a first braking stance that pitches it forward, whatever its
+  phase at the order.** Its order arriving in the first third of a flight or a stance, or the
+  last third of a flight, 42 of 105 stops went down; mid-flight or past mid-stance, 16 of 136
+  (dithered stop dashes and two traces). But no timing of the brake to it fell less, over five
+  draws a trial: the whole stop taken only once a bearing sole was behind the centre, falls
+  +0.006 +- 0.033; the stance braking from the pace its stride was planned at, stopDown +0.075
+  +- 0.028. Stance by stance, its first braking stance lands as far ahead (0.25 m) where it goes
+  down as where it stands, but lasts 0.168 s where 0.137, sinks 0.06 m where 0.03, and its
+  pitch momentum goes from 8.7 to 15.9 kg m²/s forward where from 6.5 to 7.1, its trunk from 10°
+  back to 6° forward where it holds 11° back; the next lands short and the body sinks between
+  its feet. Through that stance its leg keeps its pitch momentum (9.2 to 8.7) where a standing
+  stop's gives up 3 (9.6 to 6.6), and its trunk and pelvis gain 5.5 where 3; its soles give
+  about 300 N more braking than asked either way, and 31 N m less of the pitch moment asked
+  where 5. Braking (the stride's pace 0.5 m/s under the body's speed), the stance's weight on
+  the ground's pitching moment (`RUN_PITCH_WEIGHT`) at 30 or 100 or on its trunk's hold
+  (`RUN_TURN`) at 30 or 100, where 10, put more stops down (+0.013 to +0.075); so did a turn back
+  of the carried pitch twice or half as strong, and its plan's braking capped at 2 to 5 m/s²
+  read the same. *Shown.*
+- **The stride run falls in 1 trial in 20 over draws, not none.** Proved at 0 down in 32 on one
+  draw of its dash, over five draws a trial it falls 0.050 +- 0.018 a trial (8 of 160 plays, in 7
+  of its 32 trials), 0.025 +- 0.012 in the stop; under 0.15 m/s 2.76 s after the stop's order,
+  standing 3.47 s after it. *Shown.*
 - **The clip cycle cannot start from a stand, travel below 2.75 m/s, turn on the spot or stop
   quickly.** It replays joint angles by phase with no balance-driven placement; slower clips, a
   capture-point handover and searched braking met 2 of 8 starts, falling on 21 of 24 (`0c959c5a`,

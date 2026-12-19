@@ -176,6 +176,11 @@ export interface StepTuning {
    */
   readonly holdsHeading?: boolean;
   /**
+   * Whether a walk ends standing on its feet as they landed; false or none, feet narrower across than the body's own
+   * stance are put back at its width by one step more (`settleStep`).
+   */
+  readonly standsAsLanded?: boolean;
+  /**
    * Through a recovery, and through a walk that pushes (`push`), the share of balance's lever (`leverOf`)
    * its solve weighs a moment the soles cannot give against a force they cannot (`shareGroundWrench`):
    * under 1, the soles hold the body's pitch before its centre's braking or its push; none, 1.
@@ -241,10 +246,51 @@ export const BALANCE_KNEE_BEND = 0.2;
 /**
  * A flying stance's spring (`springOf`): the half period it bounces in, s, which its landing is also placed for
  * (`swingFoot`); its rest length over the goal's height; its damping ratio; how much longer its rest is as it lengthens,
- * the work it adds to the bounce; and how far ahead, s, of the centre it aims its push. Numeric settings: the bounce probed
- * on the dash from 0.12 to 0.22 s, 0.14 fewest down (11 of 32 where 0.19 had 26).
+ * the work it adds to the bounce; and how far ahead, s, of the centre it aims its push. Its bounce is `quicker` s shorter
+ * a m/s the body goes past `from`: on the dash a shorter bounce took the next step faster (0.033 m/s a 0.01 s over 3 m/s).
+ * Numeric settings: the bounce probed on the dash from 0.12 to 0.22 s, 0.14 fewest down (11 of 32 where 0.19 had 26).
  */
-export const RUN_SPRING = { seconds: 0.14, length: 1.08, damping: 0.1, thrust: 0.04, ahead: 0.1 };
+export const RUN_SPRING = { seconds: 0.14, quicker: 0.01, from: 2.6, length: 1.08, damping: 0.1, thrust: 0.04, ahead: 0.1 };
+
+/**
+ * The share of a flying swing's way (`Swinging`) from which its sole is held at its landing (`swingFoot`), its bearer taken
+ * off or not. Held from 0.5, a landing touched early in the flight's descent and bounced: a tenth of the way later bounced
+ * 0.08 fewer of its landings over 3 m/s, and went down within a second 0.06 less often over 3.5 m/s. Held sooner, the run
+ * comes faster to its stop, and its stop goes down more unless it lengthens with less thrust (`RUN_BRAKE.thrust`).
+ */
+export const RUN_HOLD = 0.575;
+
+/**
+ * A run's stop: a flying stance asked a pace slower than its speed lengthens with less thrust (`RUN_SPRING.thrust`) by
+ * `thrust`, and its held swing lands `land` m further ahead
+ * (`swingFoot`), each a m/s it goes past the pace asked; within `within` m/s of that pace its step's landing is aimed
+ * to slow at no less than `least` m/s² and by no more than `most` of its speed past it (`runGoes`); its stance's damping
+ * ratio (`RUN_SPRING.damping`) is `damping` more
+ * a m/s past it up to the first, all of it through a stop and none at a pace held; and its
+ * stride flies on (`StepState.running`) only while the body goes `past` m/s past the walk's fastest pace, the walk's steps
+ * stopping it from there. Numeric settings, paired on the dash over its draws: these two with a push aimed further ahead
+ * (below), four stops in five came still where one in fifty did; each left out, its stops read worse. A handover at 1 m/s
+ * past, more went down; at the stop's order, half. Its stances
+ * sank the faster it stopped from: with no thrust less, its stops went down 0.14 more a trial; with 0.01 less a m/s, 0.03
+ * fewer, and the run held from sooner in its swing (`RUN_HOLD`) came to them faster and no more went down. A landing 0.01 m
+ * further braked its step 0.045 m/s² more and went down no more often; landing 0.02 m further a m/s, its stops came under
+ * 0.15 m/s 0.16 s sooner, at 0.04 m 0.28 s sooner with 0.12 more trials down. Damped 0.1 more, 16 of 160 dash trials went
+ * down where 29, its stops 0.07 fewer, the run before them unchanged: its third braking stance, still 2 to 2.5 m/s past,
+ * had sunk under a knee past its strength and sat him down. 0.15 more, 21 down; 0.2 more everywhere, the run slowed (3 m/s
+ * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31. Its push had also aimed 0.02 s further ahead
+ * (`RUN_SPRING.ahead`) a m/s past, 0.48 m ahead of the body from 3 m/s: it braked 0.34 m/s more in the stop's first second,
+ * and 21 more of 160 dash trials went down (why that braking dropped him is not shown); aimed no further, 6 down where 27,
+ * the stop 0.2 s longer; 0.02 s less a m/s, 7. Its step's slowing had been its push times its speed past the pace,
+ * least as it went slowest: from 2 m/s its stances lengthened from 0.15 to 0.35 s and each still took off 0.45 m/s,
+ * 3 m/s² falling to 1.3. At no less than 6 m/s² within 2 m/s, paired on the dash: slow 0.15 s sooner, standing 0.12 s
+ * sooner, no more down within their error; 5 and 7 m/s², as soon; 8, or 6 within 2.5 m/s, or 4.5 at every step, more
+ * down, braking harder in the first second; within 1.5 m/s, no sooner. Within 2.5 m/s, 19 of 160 dash trials down, 12
+ * in the stop, sat back behind a foot landed 0.46 m ahead, the step aimed to stop him dead: by no more than 0.7 of his
+ * speed past, its landing nearer, slow 0.13 s and standing 0.14 s sooner than within 2 m/s at no bound, 10 down for 7
+ * (5 in the stop for 3); 0.6, 9 down and 0.05 s less sooner; within 3 m/s, 13; at every speed, 15; within 2 m/s at
+ * 0.6, 6 down and 0.06 s later to slow.
+ */
+export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1, within: 2.5, least: 6, most: 0.7 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
@@ -298,7 +344,9 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise", "flies"] as const;
+  const optional = [
+    "preswing", "fallsToStart", "launch", "holdsHeading", "standsAsLanded", "recoveryLever", "catch", "push", "rise", "flies",
+  ] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -312,6 +360,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
       && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
     && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
     && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
+    && (step.standsAsLanded === undefined || typeof step.standsAsLanded === "boolean")
     && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
     && (step.catch === undefined || validCatch(step.catch))
     && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)
