@@ -196,6 +196,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   its speed: every row that reached 3 m/s sooner (the landing's neutral point or gain, a shorter
   rest, more thrust) fell more, and holding the pelvis upright did not save them (its landing
   commit). *Shown.*
+- **A stop's push aimed no further ahead than the run's falls a quarter as often, and stops 0.2 s
+  later.** A stop's stance had aimed its push 0.02 s further ahead a m/s past the pace
+  (`RUN_BRAKE`'s lead): from 3 m/s, 0.48 m ahead of the body, past the sole its first stance landed
+  on 0.24 ahead, so that stance pushed on (3.05 to 3.19 m/s) and the stop's speed piled onto its
+  third stance (−1.07 m/s from past 3.05, the knee over its strength 40% of the stance). Aimed as
+  the run's (`RUN_SPRING.ahead`): on the dash 6 of 160 down where 27, paired falls −0.131 ± 0.036
+  and its stops' −0.119 ± 0.028, the run to the order unchanged, the stop 0.20 ± 0.06 s and
+  0.32 m longer; 0.02 s less a m/s, 7 down (its landing commit). *Shown.*
 - **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
   crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
   own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the

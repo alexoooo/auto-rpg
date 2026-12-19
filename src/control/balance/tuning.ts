@@ -256,23 +256,26 @@ export const RUN_SPRING = { seconds: 0.14, quicker: 0.01, from: 2.6, length: 1.0
 export const RUN_HOLD = 0.575;
 
 /**
- * A run's stop: a flying stance asked a pace slower than its speed aims its push further ahead (`RUN_SPRING.ahead`) by
- * `lead` s and lengthens with less thrust (`RUN_SPRING.thrust`) by `thrust`, and its held swing lands `land` m further ahead
+ * A run's stop: a flying stance asked a pace slower than its speed lengthens with less thrust (`RUN_SPRING.thrust`) by
+ * `thrust`, and its held swing lands `land` m further ahead
  * (`swingFoot`), each a m/s it goes past the pace asked; its stance's damping ratio (`RUN_SPRING.damping`) is `damping` more
  * a m/s past it up to the first, all of it through a stop and none at a pace held; and its
  * stride flies on (`StepState.running`) only while the body goes `past` m/s past the walk's fastest pace, the walk's steps
- * stopping it from there. Numeric settings, paired on the dash over its draws: the three together, four stops in five come
- * still where one in fifty did; each left out, its stops read worse. A lead of 0.05 s braked 0.8 m/s more in the first
- * second, and more trials went down; a handover at 1 m/s past, more went down too; at the stop's order, half. Its stances
+ * stopping it from there. Numeric settings, paired on the dash over its draws: these two with a push aimed further ahead
+ * (below), four stops in five came still where one in fifty did; each left out, its stops read worse. A handover at 1 m/s
+ * past, more went down; at the stop's order, half. Its stances
  * sank the faster it stopped from: with no thrust less, its stops went down 0.14 more a trial; with 0.01 less a m/s, 0.03
  * fewer, and the run held from sooner in its swing (`RUN_HOLD`) came to them faster and no more went down. A landing 0.01 m
  * further braked its step 0.045 m/s² more and went down no more often; landing 0.02 m further a m/s, its stops came under
  * 0.15 m/s 0.16 s sooner, at 0.04 m 0.28 s sooner with 0.12 more trials down. Damped 0.1 more, 16 of 160 dash trials went
  * down where 29, its stops 0.07 fewer, the run before them unchanged: its third braking stance, still 2 to 2.5 m/s past,
  * had sunk under a knee past its strength and sat him down. 0.15 more, 21 down; 0.2 more everywhere, the run slowed (3 m/s
- * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31.
+ * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31. Its push had also aimed 0.02 s further ahead
+ * (`RUN_SPRING.ahead`) a m/s past: at 3 m/s past, 0.48 m ahead of the body, past the sole its first stance landed on 0.24
+ * ahead, which pushed on instead of braking and left the stop to its third stance; aimed no further, 6 of 160 dash trials
+ * went down where 27, the stop 0.2 s longer; 0.02 s less a m/s, 7.
  */
-export const RUN_BRAKE = { lead: 0.02, thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1 };
+export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis

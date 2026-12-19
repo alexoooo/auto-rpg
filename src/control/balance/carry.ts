@@ -121,16 +121,17 @@ export const RUN_LINE = { heel: 0.5, most: 0.12 };
 
 /**
  * A spring's acceleration `a` turned to point along the leg from `sole`, `RUN_LINE.heel` of the way from its middle to its heel,
- * to where the plan at `r` moving at `u` will be `RUN_SPRING.ahead` s on, and `RUN_BRAKE.lead` s more a m/s it goes `over` the
- * pace asked: it pushes the body on along its way, not only up off the sole. And that place is moved behind the plan along
+ * to where the plan at `r` moving at `u` will be `RUN_SPRING.ahead` s on: it pushes the body on along its way, not only up off
+ * the sole. A stop's stance aimed further ahead the faster it went past the pace asked pushed on into its first stance
+ * (`RUN_BRAKE`). And that place is moved behind the plan along
  * `heading` by the lever whose moment, the push's `mass` times `a` about the plan, brings the pitch momentum `owed` over
  * `RUN_MOMENTUM.seconds`, no farther than `RUN_LINE.most` either way: the one actuator a flying stance has for the whole body's
  * pitch.
  */
 function aimedAhead(
-  a: [number, number, number], r: Vector3, u: Vector3, sole: FootState, owed: number, mass: number, heading: number, over: number,
+  a: [number, number, number], r: Vector3, u: Vector3, sole: FootState, owed: number, mass: number, heading: number,
 ): [number, number, number] {
-  const lead = RUN_SPRING.ahead + RUN_BRAKE.lead * over;
+  const lead = RUN_SPRING.ahead;
   const force = mass * hypot(a[0], a[1], a[2]);
   const length = hypot(r.x - sole.middle.x, r.y, r.z - sole.middle.z);
   const moved = force > 0 ? -owed / (RUN_MOMENTUM.seconds * force) * length / r.y : 0;
@@ -508,7 +509,7 @@ function advancePlan(
   // Its push's line steers the body's pitch toward a run's momentum (`RUN_LINE`).
   const owed = sprungNow ? momentumOwed(s, goal, underway) : 0;
   const sprung = sprungNow && bearing
-    ? { unloaded: sprungNow.unloaded, a: aimedAhead(sprungNow.a, r, u, bearing, owed, s.parts().mass, goal.heading, slowing) }
+    ? { unloaded: sprungNow.unloaded, a: aimedAhead(sprungNow.a, r, u, bearing, owed, s.parts().mass, goal.heading) }
     : null;
   const launches = sprung ? sprung.unloaded && u.y > 0 : leaving && (r.y >= high && (vy >= launch || peaked) || reached);
   if (underway.phase === "swing" && launches) underway.launched = true;
