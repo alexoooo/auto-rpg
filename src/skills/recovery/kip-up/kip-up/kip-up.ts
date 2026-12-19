@@ -1,5 +1,6 @@
 import { SERVO_SECONDS, type BodyView } from "../../../../control/body.ts";
 import { standReady, type GroundReading } from "../../../../control/ground-reading.ts";
+import { uprightness } from "../../../../control/ground.ts";
 import { carrying } from "../../../../control/motor.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
@@ -64,6 +65,7 @@ type Phase = "curl" | "peel" | "load" | "whip" | "post" | "climb";
 /** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const spring: Record<string, number> = { ...RELEASE };
+  const support = uprightness(own.built);
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
@@ -95,7 +97,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state,
     get phase() { return state.phase; },
     get yields() { return state.ended !== null; },
-    admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5,
+    // A dip at the waist alone need not be a fall. Wait for the body to come down off its feet.
+    admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5 && support.fallen(),
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
@@ -109,7 +112,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || g.lie === "front") {
+          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .2 && g.upright < .1)) {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;
