@@ -40,7 +40,7 @@ const WHIP = bothSides({
   "hip.@ flexion": 2.2, "hip.@ abduction": .21, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
   "lumbar flexion": .05,
 });
-const WIDE = bothSides({ ...WHIP, "hip.@ flexion": .25, "knee.@ flexion": 1.25 });
+const WIDE = bothSides({ ...WHIP, "hip.@ flexion": 0, "knee.@ flexion": 1, "hip.@ abduction": .48, "shoulder.@ flexion": 2.25 });
 const SPRING = bothSides({
   ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .78,
   "shoulder.@ abduction": .2, "knee.@ flexion": 2.26,
@@ -124,7 +124,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
-          drive(control.muscles, state.time < .65 ? (state.wide && state.time < .16 ? WIDE : WHIP) : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
+          drive(control.muscles, state.time < .65 ? (state.wide && state.time < .36 ? WIDE : WHIP) : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.25 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           // On hands and shins the chest may still be low. Press from there
           // instead of repeatedly throwing the legs back out and tucking them in again.
