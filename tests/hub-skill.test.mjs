@@ -255,6 +255,23 @@ function listFixture(prefix) {
   return { root, git, commit, code, facts, started, until };
 }
 
+// A probe asked on a task's own route in an earlier session was asked again by a resume and played beside the frontier search: it showed in no list, and nothing withdrew it (2026-12-19).
+test("a probe asked on its task's route shows in the probes' list and is withdrawn while it waits", async () => {
+  const fixture = listFixture("hub-withdraw-");
+  try {
+    const queued = [];
+    const { hub } = fixture.started({ run: (job) => { const one = { job }; queued.push(one); return () => { queued.splice(queued.indexOf(one), 1); return true; }; } });
+    const asked = hub.probe("t", { by: "owner", to: CELL });
+    assert.equal(asked.status, 200, JSON.stringify(asked.body));
+    assert.deepEqual(hub.probesListed().asked.map((one) => [one.task, one.by, one.state]), [["t", "owner", "waiting"]]);
+    assert.equal(hub.withdraw("t", { by: "" }).status, 400);
+    const withdrawn = hub.withdraw("t", { by: "owner" });
+    assert.deepEqual([withdrawn.status, withdrawn.body.withdrawn.length, withdrawn.body.playing, queued.length], [200, 1, [], 0]);
+    assert.deepEqual(hub.probesListed().asked, []);
+    assert.deepEqual(JSON.parse(readFileSync(join(fixture.root, ".tmp/hub/probes.json"), "utf8")), {}, "a resume asks it no more");
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 /**
  * A worker's list of probes could not be held while the owner's run took the machine: it was stopped
  * by stopping the hub, which dropped the probe in play (2026-12-19). Paused, the probe in play ends
