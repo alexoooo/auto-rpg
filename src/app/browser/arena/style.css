@@ -89,8 +89,12 @@
 :where(#screen-root[data-screen="arena"]) .hud-reel button { width: auto; margin-top: 0; padding: 6px 12px; }
 :where(#screen-root[data-screen="arena"]) #arena-pause { pointer-events: auto; width: auto; min-height: 44px; padding: 8px 14px; }
 :where(#screen-root[data-screen="arena"]) #arena-pause[aria-pressed="true"] { color: var(--hot); border-color: var(--hot); }
-/* The bout's tools, one row under its clock. A panel one of them opens floats over the page (`floatingPanel`). */
+/* The bout's tools under its clock. A panel one of them opens floats over the page (`floatingPanel`). */
 :where(#screen-root[data-screen="arena"]) .hud-tools { display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (min-width: 701px) and (max-width: 1020px) {
+  :where(#screen-root[data-screen="arena"]) .hud-tools { flex-wrap: wrap; max-width: 270px; }
+  :where(#screen-root[data-screen="arena"]) .hud-col[data-side] > details { max-width: 100%; }
+}
 /* The frame meter keeps one width as its numbers change, so the row it is in the middle of stays where it is. */
 :where(#screen-root[data-screen="arena"]) .hud-tools .frame-meter > button { min-width: 14ch; text-align: left; }
 /* Who the person leads: a picture stands for its name, which a screen reader still reads. */

@@ -1,3 +1,4 @@
+import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { isSeedText, randomSeed, scenarioOf, usesReferenceLook, type DungeonScenario, type DungeonSetup } from "./setup.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { playerControls, type PlayerControls } from "../ui/player-controls.ts";
@@ -81,6 +82,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const canvas = need<HTMLCanvasElement>("dungeon");
   const start = need<HTMLButtonElement>("start");
+  const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
   const { seedInput, choice, players, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
@@ -198,7 +200,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     };
     viewFields.push(...viewControls(() => view, chooseView, cameras));
     need("dungeon-view-controls").append(...viewFields.map(control => control.element));
-    need("pause-button").before(meter.element);
+    need("pause-button").before(meter.element, speed.element);
     const abort = new AbortController();
     const page: DungeonPage = {
       skeletonArt,
@@ -410,7 +412,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         enemies: page.commanders.enemies,
         lead,
       },
-    }, page.signal, readPlayback(location.search));
+    }, page.signal, readPlayback(location.search, speed));
     // The worker is the run's from here: torn down with it, or at once where the run is not made.
     let made: RunView;
     try {

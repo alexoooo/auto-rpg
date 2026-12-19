@@ -330,6 +330,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     let complete = false;
     try {
     world = scope.own(createWorld(physicsEngine, { hz: to.hz }));
+    transport.speed.showRate(world.hz);
     world.physics.addFixedBox([0, -0.5, 0], [FLOOR, 1, FLOOR]);
     const built = scope.own(buildBody(spec, world, placement));
     // A limb crippled, and one cut off, from the start, where the body has it (`LabAddress.crippled`, `LabAddress.cut`).
@@ -493,7 +494,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const seconds = firstFrame ? 0 : engine.getDeltaTime();
     firstFrame = false;
     current?.run.drive(held);
-    current?.run.player.tick(seconds * transport.speed(), performance.now() + SEEK_BUDGET_MS);
+    current?.run.player.tick(seconds * transport.speed.scale, performance.now() + SEEK_BUDGET_MS);
     readout();
     scene.render();
     if (current) {

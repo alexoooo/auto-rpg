@@ -1,4 +1,5 @@
 import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
+import type { PlaybackSpeed } from "../ui/playback-speed.ts";
 import type { Puppet } from "../render/puppet.ts";
 import { BODY_HEAD, SEGMENT_ROW, frameLayout, type RosterBody } from "../../worker/frame.ts";
 import { frameRing, type FrameRing } from "../../worker/frame-ring.ts";
@@ -26,17 +27,18 @@ const FRAMES_KEPT = 256;
  * is seen. The cost: what a person does reaches the drawn world `lead` late.
  */
 export interface Playback {
-  /** How far ahead of the moment drawn the world runs, s; one step at the least. */
+  /** How far ahead of the moment drawn the world runs, real seconds. */
   readonly lead: number;
+  readonly speed: PlaybackSpeed | null;
 }
 
 /** How a page plays its world unless its address says otherwise (`readPlayback`). */
-const PLAYBACK: Playback = Object.freeze({ lead: .25 });
+const PLAYBACK: Playback = Object.freeze({ lead: .25, speed: null });
 
-/** A page's `Playback` from its address: `lead=<s>`, a number 0 or more, else `defaults`'. */
-export function readPlayback(search: string, defaults: Playback = PLAYBACK): Playback {
+/** A page's `Playback` from its address: `lead=<s>`, a number 0 or more, else the default. */
+export function readPlayback(search: string, speed: PlaybackSpeed): Playback {
   const lead = Number(new URLSearchParams(search).get("lead") ?? NaN);
-  return { lead: Number.isFinite(lead) && lead >= 0 ? lead : defaults.lead };
+  return { lead: Number.isFinite(lead) && lead >= 0 ? lead : PLAYBACK.lead, speed };
 }
 
 /** The longest a page lets the moment drawn fall behind the newest frame before it skips to `lead` behind it, in leads. */
@@ -62,7 +64,7 @@ export interface WorldLink<Card = unknown> {
   readonly offsets: readonly number[];
   /** The newest frame, in its ring: read at once, since the worker writes over it in time. */
   readonly newest: Float64Array;
-  /** Run the world in real time, or hold it. */
+  /** Run the world at the selected speed, or hold it. */
   run(running: boolean): void;
   /** Take `steps` steps now and show the newest: a console's step, resolved once the frames are here. */
   step(steps: number): Promise<void>;
@@ -194,7 +196,7 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
    * frames sent before it heard may still come (until `held`). `played`: world time played on screen, s, skips left out.
    * `at`: the frame the moment shown is at or past, by its count in the ring.
    */
-  const clock = { shown: 0, last: -1, flowing: false, holding: false, played: 0, at: 0 };
+  const clock = { scale: 1, shown: 0, last: -1, flowing: false, holding: false, played: 0, at: 0 };
   /** The frames counted as arrived (`received`): every one but the first, which came as the world was built. */
   let counted = 1;
   /** The ring of frames, made as the world is built, and the frames older than its newest `kept` let go. */
@@ -248,6 +250,17 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
         case "ready": {
           const { offsets, length } = frameLayout(data.roster);
           const lead = Math.max(playback.lead, 1 / data.hz);
+          const speed = playback.speed;
+          if (speed) {
+            speed.showRate(data.hz);
+            const change = () => {
+              if (clock.scale === speed.scale) return;
+              clock.scale = speed.scale;
+              send({ kind: "speed", scale: clock.scale, shown: clock.shown });
+            };
+            speed.element.addEventListener("change", change, { signal: events.signal });
+            change();
+          }
           const slots = Math.max(FRAMES_KEPT, 2 * (Math.ceil(LEADS_KEPT * lead * data.hz) + 2));
           const ring = frames = frameRing(length, slots);
           kept = Math.floor(slots / 2);
@@ -359,14 +372,16 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
  * frame of the newest `kept` and the newest; what it played is added to `clock.played`. The two
  * frames it falls between are copied into `view`, again should the worker write over one meanwhile.
  */
-function between(frames: FrameRing, kept: number, clock: { shown: number; last: number; flowing: boolean; played: number; at: number },
+function between(frames: FrameRing, kept: number,
+  clock: { scale: number; shown: number; last: number; flowing: boolean; played: number; at: number },
   now: number, lead: number, view: { from: Float64Array; to: Float64Array; share: number }): void {
   const newest = frames.slot(frames.written() - 1)[0]!;
   const real = clock.last < 0 ? 0 : Math.min(0.1, (now - clock.last) / 1000);
   clock.last = now;
   if (newest - clock.shown > LEADS_KEPT * lead) clock.shown = newest - lead;
   const start = clock.shown;
-  clock.shown = Math.min(newest, clock.shown + real * playRate(newest - clock.shown, lead, clock.flowing));
+  const rate = playRate(newest - clock.shown, lead, clock);
+  clock.shown = Math.min(newest, clock.shown + real * rate);
   clock.played += Math.max(0, clock.shown - start);
   for (;;) {
     const n = frames.written();
@@ -382,24 +397,20 @@ function between(frames: FrameRing, kept: number, clock: { shown: number; last: 
   view.share = span > 0 ? Math.min(1, (clock.shown - view.from[0]!) / span) : 1;
 }
 
-/** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second kept past its lead. */
+/** A page's slowest and fastest multiples of its chosen speed, and how much faster it plays for each second kept past its lead. */
 const SLOWEST = .1;
 const FASTEST = 1.5;
 const CATCH_UP = .5;
 
 /**
- * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames kept
- * past the moment shown:
- * - a held world (`flowing` false): at real time, to its last frame;
- * - from a third of the lead up to the lead: at real time, so a step that comes late does not show;
- * - less: slower in proportion, down to `SLOWEST`, so a world that cannot keep real time plays in
- *   smooth slow motion and the last frames of a bout are still reached;
- * - more than the lead: a little faster (`CATCH_UP`), up to `FASTEST`, to bring it back to the lead.
+ * World seconds to draw per real second. Ease off when less than a third of the requested buffer
+ * remains, unless the worker is held and we need to reach its last frame. Catch up only beyond a
+ * full-speed buffer, so selecting slow motion plays the frames already buffered at the new speed.
  */
-function playRate(ahead: number, lead: number, flowing: boolean): number {
-  if (!flowing) return 1;
-  if (ahead < lead / 3) return Math.max(SLOWEST, 3 * ahead / lead);
-  return Math.min(FASTEST, 1 + Math.max(0, ahead - lead) * CATCH_UP);
+function playRate(ahead: number, lead: number, { scale, flowing }: { scale: number; flowing: boolean }): number {
+  if (!flowing) return scale;
+  if (ahead < lead * scale / 3) return Math.max(SLOWEST * scale, 3 * ahead / lead);
+  return scale * Math.min(FASTEST, 1 + Math.max(0, ahead - lead) * CATCH_UP);
 }
 
 const work = { from: new Quaternion(), to: new Quaternion() };

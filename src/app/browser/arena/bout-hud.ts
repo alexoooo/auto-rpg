@@ -89,6 +89,7 @@ interface HudTools {
   readonly controlField: HTMLElement;
   /** The view's button and panel. */
   readonly viewPanel: HTMLElement;
+  readonly speed: HTMLElement;
   /** The frame meter. */
   readonly meter: HTMLElement;
   /** The pause menu, which floats under the tools, by the button that opens it. */
@@ -140,10 +141,10 @@ export class BoutHud {
     const choosingText = "A new choice: pick one under your side, or go on (Space)";
     this.choosingLine.append(Object.assign(document.createElement("span"), { textContent: choosingText }), this.goOn);
     for (const control of [tools.controlField, this.choiceLabel, this.goOn]) keepPointer(control);
-    // The bout's tools stand in one row under its clock: who the person leads, pause, the view and the frame meter.
+    // The bout's tools stand under its clock.
     const row = document.createElement("div");
     row.className = "hud-tools";
-    row.append(tools.controlField, pause, tools.viewPanel, tools.meter);
+    row.append(tools.controlField, pause, tools.speed, tools.viewPanel, tools.meter);
     clockColumn.append(this.clock, row, this.choiceLabel, this.choosingLine, tools.pauseMenu);
     element.insertBefore(clockColumn, this.columns[1]!.element);
 

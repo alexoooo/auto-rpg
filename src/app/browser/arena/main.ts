@@ -1,3 +1,4 @@
+import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 // `scene.createPickingRay` is this module's patch: without it the build compiles and the ray is missing.
 import "@babylonjs/core/Culling/ray.js";
@@ -176,6 +177,7 @@ class ArenaPage {
   private readonly beginButton: HTMLButtonElement;
   /** The view's button and panel, and the panel's fields. */
   private readonly viewPanel: HTMLElement;
+  private readonly speed = new PlaybackSpeed();
   private readonly viewFields: Control[] = [];
 
   /** The characters of the bout shown, or of the setup. */
@@ -279,6 +281,7 @@ class ArenaPage {
     this.hud = new BoutHud(this.need("hud"), {
       controlField: this.controlField,
       viewPanel: this.viewPanel,
+      speed: this.speed.element,
       meter: this.meter.element,
       pauseMenu: this.need("pause-menu"),
     }, reel?.auto ?? false, {
@@ -643,7 +646,7 @@ class ArenaPage {
       person,
       hold: this.pauseOnChoice,
       traced: given !== null,
-    } }, readPlayback(address.search));
+    } }, readPlayback(address.search, this.speed));
     const specs = { left: duelSpec(recipe, "left"), right: duelSpec(recipe, "right") };
     const damage = { left: [], right: [] };
     const bout: Bout = { link, recipe, specs, person, news: null, damage, inspected: { left: null, right: null } };
@@ -1045,9 +1048,9 @@ class ArenaPage {
     const received = link.received();
     const now = performance.now();
     this.meter.world(received, this.running ? link.newest[2]! : 0);
-    if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(link.newest[1]!, link.hz, received.ms, now);
     const newest = link.newest;
     this.pose(still ? { from: newest, to: newest, share: 1 } : link.between(now));
+    if (this.running && !news?.verdict && !news?.done) this.arena.drawing?.sample(this.shownTime, this.speed.scale, received.ms, now);
     if (still || !bout.news) return;
     for (const { side, speed, at } of bout.news.air) this.audio.swish(side, speed, this.airAt.set(at[0], at[1], at[2]));
   }
