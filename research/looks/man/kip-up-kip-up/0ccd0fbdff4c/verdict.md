@@ -1,5 +1,7 @@
 # man's kip-up/kip-up at 0ccd0fbdff4c
 
-Looks like the motion: no
+Looks like the motion: yes
 
-What the strips show, against how a person does it:
+I see a knee spring in strips 0, 2 and 3. In 2 and 3 the legs lift or unfold, the body rolls onto its front, the hands brace as the knees come underneath, and the chest rises to a tall kneel. The next frame shows both feet down and legs extended. The arms settle into guard and the stance holds, wider in 3. The foot swing from kneeling happens between frames, so the timing of the plant is unclear. Strip 0 has the same rise with the hands harder to see. Strip 1 fails. The bent legs stay up, then the body curls and rolls back with no chest lift or stand.
+
+By spring-look, through the hub's task man-kip-up-kip-up-mxupvp31 (counted: 28/32 passed, 0 down, value 6.4296; feet falls 0, stubs 0.438, ownStubs 0.219, crossed 0.969, outside 0.063, toward 0.125, aim 0.13, lift 5.137, least 1.806, middle 6.566, start 0.486, startSteps 0.473, unreached 0.031, firstLift 0.107, stopSteps 3, stopSettled 1, stopDistance 0.39, unstood 0.281, twist 58.933, backward 0.105, held 0.258, paceOff 0.272, miss 0.104, rise 4.863, stanceKnee 25.222, kneeMost 35.259, ankle 0.132, push 54.813, brake 48.313, stopSeconds 1.56, stopSpeed 1.164, stopLost -0.46, stopSlow 0.775, stopNever 0.25, stopDown 0.281, covered1 0.271, covered2 0.93, covered3 1.52, fastLandings 0.031, landKnee 41.2, landKneeLow 41.19, landStraight 0, takeoffHeight 0.011, landDown 0.434, landSlide 0.022, landCentre 0.977, landSink 0.082, flight 0).
