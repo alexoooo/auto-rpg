@@ -22,13 +22,12 @@ const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
-  "hip.right flexion": 1.25, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
+const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.8, "hip.left abduction": 1.25, "knee.left flexion": .1,
+  "hip.right flexion": 1.85, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
   "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
   "lumbar flexion": .65, "thoracic flexion": .55 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
-const REACH_LEFT = { ...REACH, "thoracic rotation right": .52, "lumbar rotation right": .2 };
-const CLEAR = { left: REACH_LEFT, right: mirrorPosture(REACH_LEFT) };
+const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 
 /** Spread the thighs and lift the shins clear before the hands catch the floor. */
 const LOAD = bothSides({
@@ -113,7 +112,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .65 && Math.abs(g.upright) < .2)) {
+          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .5 && Math.abs(g.upright) < .2)) {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;
