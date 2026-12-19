@@ -18,7 +18,8 @@ const PEEL = {
 };
 
 const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
-  "hip.left flexion": .6, "hip.right flexion": -.24, "hip.right abduction": .5, "knee.right flexion": 1.6, "thoracic rotation right": -.4, "lumbar rotation right": -.08 };
+  "hip.left flexion": -.2, "hip.right flexion": 1.25, "hip.right abduction": .5, "knee.right flexion": .2,
+  "lumbar flexion": -.25, "thoracic flexion": -.2 };
 const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
@@ -32,7 +33,10 @@ const LOAD = {
 /** Push into a pike on hands and toes. */
 const WHIP = {
   ...LOAD, "shoulder.left flexion": 1.4, "shoulder.right flexion": 1.4, "elbow.left flexion": .05, "elbow.right flexion": .05,
-  "hip.left flexion": 1.55, "hip.right flexion": 1.55, "hip.left abduction": .3, "hip.right abduction": .3, "lumbar flexion": .48,
+  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .52, "hip.right abduction": .52,
+  "hip.left internal rotation": -.55, "hip.right internal rotation": -.55,
+  "knee.left flexion": 1.9, "knee.right flexion": 1.9, "ankle.left dorsiflexion": .79, "ankle.right dorsiflexion": .79,
+  "lumbar flexion": .18,
 };
 
 /** Drive the hips back over the feet with the hands as outriggers. */
@@ -43,8 +47,8 @@ const TRANSFER: Recipe = {
   rise: [{
     kind: "bear", name: "pike",
     on: [{ limb: "foot.left", share: .5 }, { limb: "foot.right", share: .5 }],
-    leave: ["hand.left", "hand.right"], overProp: false, height: .68, pitch: 1.25,
-    posture: { ...WHIP, "knee.left flexion": .65, "knee.right flexion": .65 }, seconds: .24, limit: 3,
+    leave: ["hand.left", "hand.right"], overProp: false, height: .52, pitch: .7,
+    posture: { ...WHIP, "hip.left abduction": .25, "hip.right abduction": .25 }, seconds: .24, limit: 3,
   }],
 };
 
@@ -103,7 +107,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .42) {
+          if (state.time > .75) {
             enter("post");
             transfer.beginRising();
           }
