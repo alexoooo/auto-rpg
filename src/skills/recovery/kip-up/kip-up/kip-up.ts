@@ -30,7 +30,7 @@ const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 
 /** Spread the thighs and lift the shins clear before the hands catch the floor. */
 const LOAD = bothSides({
-  "shoulder.@ flexion": 2.95, "shoulder.@ abduction": .35, "elbow.@ flexion": .1, "wrist.@ flexion": -1.2,
+  "shoulder.@ flexion": 2.52, "shoulder.@ abduction": .26, "elbow.@ flexion": .35, "wrist.@ flexion": -1.2,
   "hip.@ abduction": .42, "knee.@ flexion": .9, "ankle.@ dorsiflexion": .48, "neck flexion": -.35,
 });
 
