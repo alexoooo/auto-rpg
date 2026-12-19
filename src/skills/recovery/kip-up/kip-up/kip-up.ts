@@ -27,7 +27,8 @@ const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.2, "hip.left abduction": 1.2
   "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
   "lumbar flexion": .65, "thoracic flexion": .55 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
-const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
+const REACH_LEFT = { ...REACH, "thoracic rotation right": .52, "lumbar rotation right": .2 };
+const CLEAR = { left: REACH_LEFT, right: mirrorPosture(REACH_LEFT) };
 
 /** Spread the thighs and lift the shins clear before the hands catch the floor. */
 const LOAD = bothSides({
@@ -112,10 +113,10 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && Math.abs(g.upright) < .2)) {
+          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .65 && Math.abs(g.upright) < .2)) {
             enter("peel");
-            // The curl has already raised the feet. Sweep the upper leg behind us.
-            state.time = .64;
+            // The curl has already raised the feet. Go straight to the reach.
+            state.time = TUCK_SECONDS;
           }
           break;
         case "peel":
