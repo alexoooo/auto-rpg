@@ -22,9 +22,10 @@ const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const CURL_LEFT = { ...PEEL, "hip.left flexion": 1.8, "hip.left abduction": .7, "knee.left flexion": .35,
-  "hip.right flexion": 1.8, "knee.right flexion": .2, "thoracic rotation right": .52, "lumbar rotation right": .2,
-  "lumbar flexion": .35, "thoracic flexion": .33 };
+const CURL_LEFT = { ...PEEL, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
+  "hip.right flexion": 1.25, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
+  "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
+  "lumbar flexion": .65, "thoracic flexion": .55 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
@@ -77,7 +78,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   function beginFrom(g: GroundReading) {
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
-    if (Math.abs(bank) > .15) state.side = bank > 0 ? "left" : "right";
+    if (Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
     if (g.onFeet && g.upright > .9) {
       enter("climb");
       climb.begin(g);
@@ -102,7 +103,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > .8 || (g.lie !== "back" && state.time > .28)) enter("peel");
+          if (state.time > 1.2 || (g.lie !== "back" && state.time > .28)) enter("peel");
           break;
         case "peel":
           drive(control.muscles, state.time < .38 ? TURN[state.side] : state.time < .76 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
