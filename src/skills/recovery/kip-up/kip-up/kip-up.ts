@@ -112,10 +112,10 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .2 && g.upright < .1)) {
+          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && Math.abs(g.upright) < .2)) {
             enter("peel");
-            // The curl has already raised the feet. Go straight to the reach.
-            state.time = TUCK_SECONDS;
+            // The curl has already raised the feet. Sweep the upper leg behind us.
+            state.time = .64;
           }
           break;
         case "peel":
