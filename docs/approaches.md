@@ -298,7 +298,15 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   152 of 160 down, from −0.15 nothing), the swing's lead floored or carried to where a full-reach
   leg meets the ground (12 and nearly all 160 down), a low stance's rest made up (25), the stance
   let go past its sole taking off falling, the swing's tracking 0.03 or 0.06 s (132 and 122), the
-  drift's catch a gain more, the stride narrower (the foot's own width binds). *Shown.*
+  drift's catch a gain more, the stride narrower (the foot's own width binds). The dash asks
+  4 m/s (`TRAVEL.forward`) and he holds 3.07; asked 3 he holds 2.63, asked 2.5, 2.42, and the
+  run's falls go (18 and 16 of 800 down for 49, nearly all in the stop, whose falls stay); 3 m/s
+  is then reached in 6.7 s by 19 of 32 cells, so the gate's speed is not kept. His speed is where
+  the stance's second half, past the sole, stops giving: on all five draws its speed change is
+  +0.19 m/s at 1.5 m/s, nothing at 2.5 and −0.10 at 3.05, while 33 N s forward is asked of it, the
+  half before the sole +0.05 to +0.12. The push's gain twice or thrice (`StepTuning.push`) holds no
+  faster (2.67 m/s asked 3) and on the dash puts 25 and 60 down, the stop slow 0.07 and 0.13 s
+  sooner. *Shown.*
 - **The flying stance cannot take its pressure forward of its heel, and its stop pitches it over.**
   Through the stance the ankle dorsiflexes to 36 degrees, no heel rise, the pressure point 9 to 10
   cm behind the sole's middle and the dorsiflexors asked twice their strength: the push asked
