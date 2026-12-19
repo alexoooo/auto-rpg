@@ -379,6 +379,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
   const optional = [
     "preswing", "fallsToStart", "launch", "holdsHeading", "standsAsLanded", "recoveryLever", "catch", "push", "rise", "flies",
+    "heightAtPace", "retracts", "landing",
   ] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
@@ -398,7 +399,18 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && (step.catch === undefined || validCatch(step.catch))
     && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)
     && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0)
-    && (step.flies === undefined || step.flies === true);
+    && (step.flies === undefined || step.flies === true)
+    && (step.heightAtPace === undefined || Number.isFinite(step.heightAtPace))
+    && (step.retracts === undefined || Number.isFinite(step.retracts) && step.retracts >= 0)
+    && (step.landing === undefined || validLanding(step.landing));
+}
+
+/** A flying swing's landing (`StepTuning.landing`): its two keys only, its clearance not negative, its line's share positive. */
+function validLanding(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const own = value as NonNullable<StepTuning["landing"]>;
+  return Object.keys(own).every(key => key === "clear" || key === "line")
+    && Number.isFinite(own.clear) && own.clear >= 0 && Number.isFinite(own.line) && own.line > 0;
 }
 
 /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */
