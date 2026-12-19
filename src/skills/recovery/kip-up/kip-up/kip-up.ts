@@ -67,7 +67,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   };
   function enter(phase: Phase) {
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
-    if (phase === "load") state.stretch = view.ground!.spin > 3;
+    if (phase === "load") state.stretch = view.ground!.spin > 6;
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
