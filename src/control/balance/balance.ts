@@ -236,6 +236,10 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   askNothing(s);
   // Following ahead (`BalanceTuning.ahead`), the stride keeps its own acceleration and the pace follows by both (`towardWalk`).
   work.stepTuning = strideWithin(goal?.step ?? s.tuning.step, s.tuning.least, s.tuning.ahead ? Infinity : s.tuning.follow, s.tuning.launch);
+  const { flies, heightAtPace } = work.stepTuning;
+  if (goal && flies && heightAtPace !== undefined) {
+    goal = { ...goal, height: goal.height + heightAtPace * hypot(s.state.pace[0], s.state.pace[1]) };
+  }
   work.pose = goal?.pose ?? null;
   if (goal?.pose) {
     holdPose(s, goal, goal.pose);

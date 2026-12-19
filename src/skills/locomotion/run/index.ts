@@ -218,6 +218,20 @@ const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
 const FLYING = { ...STRIDE_PUSH, flies: true, accel: 4 } as const;
 
 /**
+ * The sprinting run's own (`StepTuning.heightAtPace`, `StepTuning.retracts`): the flying run held 3 mm higher for each m/s of
+ * its pace, its flying swing's sole going back from the body at 0.5 m/s as the body comes down to it. Paired on the dash
+ * against the flying run, five draw sets of 32 trials: 3 m/s in 2.75 s where 3.40 (-0.65 +- 0.03 s; 16 of 160 trials still
+ * over 3 s, the worst 3.27), 11 of 800 down where 6 (+0.006 +- 0.005; 6 in the stop, 4 before its pace), slow at the stop in
+ * 1.375 s where 1.306 (6 of 160 over 1.5 s), its swing clearing the floor by 6.0 cm where 7.9, its feet crossing 5.0 times a
+ * trial where 3.8. Held higher alone, 4.9 mm a m/s: 3 m/s in 2.86 s and 13 of 800 down, 8 of them tripping at about 3 m/s
+ * on a landing whose knee had all but straightened (16% of its landings past 2.5 m/s under 30 deg, where 2%, on one draw
+ * set), its swing reaching its landing late and diving 2 m/s to the floor. Retracted alone, on one draw set: 3 m/s in 2.98 s,
+ * its landings bent (0.2% under 30 deg), 4 of 160 down where 2. Retracted at 1 m/s, 24 down, its stops sinking under a body
+ * run lower; held from sooner in its swing (`RUN_HOLD` 0.5), 3 m/s in 2.32 s but 18 down, its swing low and stubbing.
+ */
+const SPRINT = { ...FLYING, heightAtPace: 0.003, retracts: 0.5 } as const;
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
  * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
@@ -247,13 +261,15 @@ const FLYING = { ...STRIDE_PUSH, flies: true, accel: 4 } as const;
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
  * faced the way asked `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`). And the
  * stride run, balance's run whose walk carries it the whole way and never hands it to the run's
- * cycle, its stance pushing (`STRIDE_PUSH`); and the flying run, the stride run that flies past its walk (`FLYING`).
+ * cycle, its stance pushing (`STRIDE_PUSH`); the flying run, the stride run that flies past its walk (`FLYING`); and the
+ * sprinting run, the flying run held higher at pace and its swing retracted as it lands (`SPRINT`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
   "balance": (body: Body, config: RunConfig) => made(body, onBalance(config), BALANCE_SETTLED, true),
   "stride": (body: Body, config: RunConfig) => made(body, onBalance(config, STRIDE_PUSH), BALANCE_SETTLED, true, true),
   "flying": (body: Body, config: RunConfig) => made(body, onBalance(config, FLYING), BALANCE_SETTLED, true, true),
+  "sprint": (body: Body, config: RunConfig) => made(body, onBalance(config, SPRINT), BALANCE_SETTLED, true, true),
 };
 
 /**

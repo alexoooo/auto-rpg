@@ -213,6 +213,18 @@ export interface StepTuning {
    * feet never down together. None, a stride pushing steps the whole way.
    */
   readonly flies?: true;
+  /**
+   * Where set, with `flies`, the body is held this much higher, m, for each m/s of the walk's pace (`StepState.pace`): every
+   * reader of the goal's height that tick reads it raised (`commandStep`). None, at the goal's height at any pace.
+   */
+  readonly heightAtPace?: number;
+  /**
+   * Where set, with `flies`, a flying swing's sole, its bearer taken off and the body coming down, goes back from the body
+   * along the heading at this many m/s, and is held as far behind its landing place as it would have gone since the top of
+   * the flight at that speed (`swingFoot`): swing-leg retraction (Seyfarth, Geyer and Herr 2003, "Swing-leg retraction: a
+   * simple control model for stable running"). None, the held sole moves with the body.
+   */
+  readonly retracts?: number;
 }
 
 /** The settings of a step taken to catch a push. */

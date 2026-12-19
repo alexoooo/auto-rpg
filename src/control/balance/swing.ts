@@ -15,7 +15,7 @@ import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds
 import { soleOnGround } from "./sense.ts";
 import { FLIGHT_SECONDS, fliesOn, named, otherFoot, raibertGain, runGoes } from "./step.ts";
 import { BALANCE_ANKLE_SPARE, RUN_BRAKE, RUN_HOLD, RUN_SPRING } from "./tuning.ts";
-import type { BalanceBody, BalanceState, BalanceWork, Swinging } from "./state.ts";
+import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type Swinging } from "./state.ts";
 
 /**
  * The share of a swing's time from which the ground meeting its sole lands it (`SwingGoal.early`):
@@ -274,8 +274,11 @@ export function swingFoot(
       + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
-    path.set(c.x + ahead * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + ahead * hz + lat * rz);
-    along.copyFrom(cv);
+    // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
+    const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
+    const back = retracts * -cv.y / gravityOf(body);
+    path.set(c.x + (ahead - back) * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
+    along.set(cv.x - retracts * hx, cv.y, cv.z - retracts * hz);
     accel.setAll(0);
   }
   memory.drop = drop;
