@@ -1,5 +1,7 @@
 # man's kip-up/kip-up at 93130804c34b
 
-Looks like the motion: no
+Looks like the motion: yes
 
-What the strips show, against how a person does it:
+Strips 2 and 3 show a knee spring most clearly. The feet lift clear, the body turns onto the front, the hands brace on the floor as the knees gather under the hips, and the chest comes upright over the knees. Both feet then come under the body and the legs straighten into a standing guard. Strip 0 shows the same rise from behind. The step from kneeling to planted feet looks abrupt, with little of the landing bend visible. In strip 1 the legs stay splayed with the feet high, then the body rolls back into a curl without getting up.
+
+By spring-reader, through the hub's task man-kip-up-kip-up-mxupvp31 (counted: 23/32 passed, 0 down, value 7.1897; feet falls 0, stubs 0.438, ownStubs 0.219, crossed 0.969, outside 0.063, toward 0.125, aim 0.132, lift 5.15, least 1.806, middle 6.581, start 0.521, startSteps 0.621, unreached 0.031, firstLift 0.108, stopSteps 3, stopSettled 1, stopDistance 0.39, unstood 0.281, twist 58.933, backward 0.088, held 0.233, paceOff 0.292, miss 0.099, rise 4.825, stanceKnee 24.825, kneeMost 34.706, ankle 0.136, push 54.344, brake 58.125, stopSeconds 1.56, stopSpeed 1.164, stopLost -0.46, stopSlow 0.775, stopNever 0.25, stopDown 0.281, covered1 0.271, covered2 0.93, covered3 1.52, fastLandings 0.031, landKnee 41.2, landKneeLow 41.19, landStraight 0, takeoffHeight 0.011, landDown 0.434, landSlide 0.022, landCentre 0.977, landSink 0.082, flight 0).
