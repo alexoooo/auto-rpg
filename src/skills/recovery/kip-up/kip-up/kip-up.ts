@@ -48,6 +48,8 @@ const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
+const PRESS = bothSides({ ...WHIP, "lumbar flexion": .55, "thoracic flexion": .45,
+  "shoulder.@ flexion": 1.3, "shoulder.@ abduction": .15, "knee.@ flexion": 2.25 });
 const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -127,7 +129,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (g.upright < 0 && state.time > .9 && state.time < 1.28) drive(control.muscles, WHIP, SNAP);
+          else if (g.upright < 0 && state.time > .72 && state.time < 1.32) drive(control.muscles, PRESS, SNAP);
           else if (g.upright >= 0 && state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
