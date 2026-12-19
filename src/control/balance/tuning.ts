@@ -228,16 +228,18 @@ export interface StepTuning {
   /**
    * Where set, with `flies`, a flying swing lands on the body's way down (`swingFoot`): its whole way, forward and up, over by its
    * bearer's take-off (`Swinging.flew`), and its held sole's aim brought down from where the sole was as it was held at this many m/s
-   * (`Swinging.aim`), or as fast as its step's time left needs (`LANDING_LEAD`), on through the floor to the spring's reach under the
-   * centre, so that it meets the floor at about that rate, led on down as it comes. None, its way runs its whole time and its held sole
-   * is aimed at the reach, under the floor while the body runs lower than that: it is furthest ahead 0.03 s after its bearer has left
-   * the ground, starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift alone over by the take-off, its way forward on its
-   * own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down. Its whole way quickened
-   * by the planned flight from the first step, it caught his bearing leg before he had flown: 160 down. By the flight he last had, the
-   * aim held at the floor with no speed, the sole hovered 8 cm over it and each stance began late on a body lower than the last (0.77 m
-   * at the touch where 0.95): 160 down. Aimed, flown, at the reach with the body's motion, 6 down, 3 m/s in 2.98 s, touching at 2.24
-   * m/s as flying's; at 0.9 of the reach, 160 down, hovering. Brought down at 1 m/s alone from his first step, before he had flown, it
-   * touched at 1.1 m/s but late, the centre 0.78 m: 160 down before pace.
+   * (`Swinging.aim`), or as fast as its step's time left needs (`LANDING_LEAD`), and no higher than its quickened way's own height, on
+   * through the floor to the spring's reach under the centre, so that it meets the floor at about that rate, led on down as it comes.
+   * None, its way runs its whole time and its held sole is aimed at the reach, under the floor while the body runs lower than that: it
+   * is furthest ahead 0.03 s after its bearer has left the ground, starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift
+   * alone over by the take-off, its way forward on its own time, the sole swept forward low and met the floor going 4.6 m/s over it:
+   * 160 of 160 dash trials down. Its whole way quickened by the planned flight from the first step, it caught his bearing leg before he
+   * had flown: 160 down. By the flight he last had, the aim held at the floor with no speed, the sole hovered 8 cm over it and each
+   * stance began late on a body lower than the last (0.77 m at the touch where 0.95): 160 down. Aimed, flown, at the reach with the
+   * body's motion, 6 down, 3 m/s in 2.98 s, touching at 2.24 m/s as flying's; at 0.9 of the reach, 160 down, hovering. Brought down at
+   * 1 m/s alone from his first step, before he had flown, it touched at 1.1 m/s but late, the centre 0.78 m: 160 down before pace. As
+   * fast as its time left needed too, from where the sole was held, it was 0.18 m up at the take-off as flying's and touched at 2.6
+   * m/s: 27 down, 3 m/s in 2.91 s.
    */
   readonly sinks?: number;
 }
