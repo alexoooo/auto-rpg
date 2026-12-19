@@ -21,7 +21,7 @@ export const KIP_UP = technique("kip-up", {
   purpose: "ascent",
   moving: true,
   sides: ONE_SIDE,
-  edges: deepFreeze((["back", "left", "right", "front", "sitting", "fours", "crouch"] as const)
+  edges: deepFreeze((["back", "left", "right", "front", "sitting", "fours"] as const)
     .map(from => ({ from, to: "standing" as const }))),
   make: (own, view, _clock, fitted) => kipUp(own, view, fitted),
 });

@@ -48,6 +48,8 @@ const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
+const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
+  "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
 const TUCK_SECONDS = .34;
 type Phase = "curl" | "peel" | "load" | "whip" | "post" | "climb";
@@ -73,17 +75,14 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
     if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
-    if (g.onFeet && g.upright > .9) {
-      enter("climb");
-      climb.begin(g);
-    } else if (g.lie === "back") enter("curl");
+    if (g.lie === "back") enter("curl");
     else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,
     get phase() { return state.phase; },
     get yields() { return state.ended !== null; },
-    admits: g => view.down && g.raw !== "standing" && g.spin < 3 && g.velocity.lengthSquared() < 1.5,
+    admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5,
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
@@ -126,7 +125,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time > .9 && state.time < 1.28 && g.upright < .4) drive(control.muscles, WHIP, SNAP);
+          else if (state.time > .8 && state.time < 1.15 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
