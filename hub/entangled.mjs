@@ -47,7 +47,12 @@ function pushTogether({ world, duel }, legs) {
   for (const side of SIDES) {
     const { built } = duel.duelists[side], pushed = parts(built, legs);
     const mass = pushed.reduce((sum, [, part]) => sum + part.rigid.mass, 0);
-    const speed = targetImpulse(built) / mass;
+    const speed = targetImpulse(built) / mass * (legs ? 1 : 2);
+    if (legs) {
+      const shove = { side, segment: built.spec.marks.middle[0], impulse: targetImpulse(built),
+        degrees: side === "left" ? -90 : 90, at: duel.clock };
+      shoveOnCue(world, built, shove, { at: null }, () => duel.clock);
+    }
     for (const [segment, part] of pushed) {
       const shove = { side, segment, impulse: speed * part.rigid.mass, degrees: side === "left" ? 90 : -90, at: duel.clock };
       shoveOnCue(world, built, shove, { at: null }, () => duel.clock);
