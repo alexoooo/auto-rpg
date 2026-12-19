@@ -49,6 +49,7 @@ const RELEASE = bothSides({
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
 const SNAP = { within: .065, top: 10, activation: 1 };
+const TUCK_SECONDS = .34;
 type Phase = "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
 /** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
@@ -99,11 +100,11 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
-            state.time = .34;
+            state.time = TUCK_SECONDS;
           }
           break;
         case "peel":
-          drive(control.muscles, (state.time < .34 ? UNHOOK : state.time < .64 ? CLEAR : SWEEP)[state.side], SNAP);
+          drive(control.muscles, (state.time < TUCK_SECONDS ? UNHOOK : state.time < .64 ? CLEAR : SWEEP)[state.side], SNAP);
           if (g.lie === "front" && state.time > .67) enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
@@ -112,13 +113,16 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "load":
           drive(control.muscles, LOAD, SNAP);
-          if (g.lie !== "front" && state.time > .4) beginFrom(g);
+          // Give the Mind another choice if the turn slipped back onto a side.
+          if (g.lie !== "front" && state.time > .4) state.ended = "failed";
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.5 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
-          else if (g.upright > .13 && state.time > .62 || g.raw === "fours" && state.time > .85) enter("post");
+          // On hands and shins the chest may still be low. Press from there
+          // instead of repeatedly throwing the legs back out and tucking them in again.
+          else if ((g.upright > .13 && state.time > .62) || (g.raw === "fours" && state.time > .85)) enter("post");
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
