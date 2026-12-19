@@ -72,7 +72,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const spring = { ...RELEASE };
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
-  const climb = balanceRegain(own, view, motor, fitted.posture, 1.15);
+  const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
     phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     transfer: transfer.state, motor: motor.state, climb: climb.state,
@@ -136,8 +136,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
             spring["hip.right flexion"] = fold;
             drive(control.muscles, spring, { within: .12, top: 4, activation: 1 });
           }
-          state.loaded = g.onFeet && g.footLoad[0]! + g.footLoad[1]! > .65 ? state.loaded + dt : 0;
-          if (state.loaded > .04 && g.upright > .82) {
+          state.loaded = g.upright > .95 && g.footLoad[0]! + g.footLoad[1]! > .4 ? state.loaded + dt : 0;
+          if (state.loaded > .06) {
             enter("climb");
             climb.begin(g);
           } else if (state.time > 4 || transfer.state.phase !== "rise") state.ended = "failed";
