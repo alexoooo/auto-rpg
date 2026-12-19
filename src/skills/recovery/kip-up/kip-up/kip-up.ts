@@ -30,7 +30,7 @@ const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 
 /** Spread the thighs and lift the shins clear before the hands catch the floor. */
 const LOAD = bothSides({
-  "shoulder.@ flexion": 2.95, "shoulder.@ abduction": .35, "elbow.@ flexion": .1, "wrist.@ flexion": -1.2,
+  "shoulder.@ flexion": 2.73, "shoulder.@ abduction": .32, "elbow.@ flexion": .2, "wrist.@ flexion": -1.2,
   "hip.@ abduction": .42, "knee.@ flexion": .9, "ankle.@ dorsiflexion": .48, "neck flexion": -.35,
 });
 
@@ -48,7 +48,6 @@ const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
-const SHORT = bothSides({ ...LOAD, "shoulder.@ flexion": 2.52, "shoulder.@ abduction": .26, "elbow.@ flexion": .35 });
 const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -62,12 +61,10 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
-    // During a fast turn get the lower arm overhead so the trunk can roll past it.
-    if (phase === "load") state.stretch = view.ground!.spin > 6;
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
@@ -116,7 +113,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           }
           break;
         case "load":
-          drive(control.muscles, state.stretch ? LOAD : SHORT, SNAP);
+          drive(control.muscles, LOAD, SNAP);
           // Give the Mind another choice if the turn slipped back onto a side.
           if (g.lie !== "front" && state.time > .4) state.ended = "failed";
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
