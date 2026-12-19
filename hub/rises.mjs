@@ -49,9 +49,10 @@ export function trialsOf({ body, variation, control, confirm, isolated, trace })
   return trials.map(trial => ({ trial, before, after }));
 }
 
-/** SeatedBody reads down before physics. The drill reads that flag after physics,
- * when the pose can already reflect a different response. Attach once on the first
- * step (both drills start upright), after the bodies' own beforeStep hooks. */
+/** A mind can read down by height before the referee reads a fall by contact,
+ * especially on furniture. Capture the first of the two signals for each side,
+ * before physics can reflect its response. Only the drill's physical fall selects
+ * a side and starts verification. Both drills start upright. */
 async function rise(trial, value, { hz, trace, file }) {
   let hook, fall = null;
   const samples = trace && traceFall(trace, file);
@@ -65,14 +66,22 @@ async function rise(trial, value, { hz, trace, file }) {
       if (elapsed + 1e-9 >= trace.seconds) throw samples;
     }
     if (hook) return;
-    const sides = built.duel ? SIDES : ["riser"];
+    const sides = built.duel ? SIDES : ["riser"], starts = new Map();
     hook = built.world.beforeStep(() => {
-      const down = sides.find(side => bodies[side].body.down);
-      if (!down) return;
-      const pose = traceOf(sides.map(side => bodies[side].built));
-      pose.take();
-      fall = { down, takeover: (built.world.steps + 1) / hz, pose: pose.digest() };
-      hook.dispose();
+      for (const down of sides) {
+        const { body } = bodies[down];
+        if (!body.down && !body.commanded.view.down) continue;
+        const tick = (built.world.steps + 1) / hz;
+        if (!starts.has(down)) {
+          const pose = traceOf(sides.map(side => bodies[side].built));
+          pose.take();
+          starts.set(down, { start: tick, pose: pose.digest() });
+        }
+        if (!body.down) continue;
+        fall = { down, ...starts.get(down), takeover: tick, shoves: built.state?.shoves ?? 0 };
+        hook.dispose();
+        break;
+      }
     });
   };
   let reading;
@@ -86,14 +95,20 @@ async function rise(trial, value, { hz, trace, file }) {
   return samples ? { fall, takeover: reading.takeover, status: reading.status, ...samples.read() } : { fall, ...reading };
 }
 
-/** Both the drill's takeover and its matching first-down pose must agree exactly. */
+/** The pose and tick at the first down signal must match exactly. A later
+ * physical takeover may differ, but must not have triggered another shove. */
 function mismatch(a, b) {
-  if (a.takeover !== b.takeover) return `takeover ${a.takeover ?? "none"} vs ${b.takeover ?? "none"}`;
+  if (a.takeover === null || b.takeover === null) return `takeover ${a.takeover ?? "none"} vs ${b.takeover ?? "none"}`;
   if (a.fall?.takeover !== a.takeover || b.fall?.takeover !== b.takeover) return "missing pose at takeover";
   if (a.fall.down !== b.fall.down) return `side ${a.fall.down} vs ${b.fall.down}`;
-  if (a.fall.pose !== b.fall.pose) return `pose at ${a.takeover} s on ${a.fall.down} (${a.fall.pose} vs ${b.fall.pose})`;
+  if (a.fall.start !== b.fall.start) return `start ${a.fall.start} vs ${b.fall.start}`;
+  if (a.fall.pose !== b.fall.pose) return `pose at ${a.fall.start} s on ${a.fall.down} (${a.fall.pose} vs ${b.fall.pose})`;
+  if (a.fall.shoves !== b.fall.shoves) return `shoves ${a.fall.shoves} vs ${b.fall.shoves}`;
   return null;
 }
+
+// Charge the whole recovery on success. A failure still costs exactly the drill's cap.
+const elapsed = r => r.stood ? r.verified + (r.takeover - r.fall.start) : timeToStand(r);
 
 function totals(readings) {
   const techniques = {};
@@ -104,7 +119,7 @@ function totals(readings) {
     if (attempt.end === "done") one.reached++;
     else one.failed[attempt.end] = (one.failed[attempt.end] ?? 0) + 1;
   }
-  const times = readings.map(timeToStand);
+  const times = readings.map(elapsed);
   return { seconds: pairedMean(times).mean, failed: readings.filter(r => !r.stood).length,
     slow: times.filter(t => t > STAND_WITHIN).length, techniques };
 }
@@ -122,14 +137,14 @@ export function compareRises(plays, { skill, hz }) {
     else pairs.push(play);
   }
   const before = totals(pairs.map(p => p.before)), after = totals(pairs.map(p => p.after));
-  const delta = pairedMean(pairs.map(p => timeToStand(p.after) - timeToStand(p.before)));
+  const delta = pairedMean(pairs.map(p => elapsed(p.after) - elapsed(p.before)));
   const reasons = [];
   if (different.length) reasons.push("The routes reached different falls");
   if (!after.techniques[skill]?.reached) reasons.push("No successful attempt at the new technique");
   if (delta.mean >= 0) reasons.push("No reduction in mean time to stand");
   if (after.slow >= before.slow) reasons.push("No reduction in slow or failed rises");
   if (after.failed > before.failed) reasons.push("More failures");
-  const time = r => r.stood ? +r.verified.toFixed(3) : r.status;
+  const time = r => r.stood ? +elapsed(r).toFixed(3) : r.status;
   const falls = pairs.map(p => [p.name, time(p.before), time(p.after)]);
   return { hz, met: !reasons.length, reasons, before, after, delta, different, missing, falls };
 }

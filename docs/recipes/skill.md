@@ -525,8 +525,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   committed code on the held-out cases at 120 and 480 Hz. At each rate require a successful
   attempt with the new way up, less mean time to stand, fewer rises over
   `STAND_WITHIN` (10 s) and no more failures. Failures count at the 30 s cap.
-  Both sides must reach the same first fall at the same time and pose. A case where
-  neither falls counts for neither. Close requires the current confirmation and verdict.
+  Both runs must reach a physical fall on the same side with the same number of shoves.
+  On furniture the mind can begin to recover by height before the referee calls a fall
+  by contact. Pair and time the recovery from that fighter's first down signal from
+  either reader, requiring exactly the same tick and pose. In a trace, `fall.start` is
+  that signal and `fall.takeover` the referee's call. The drill still verifies the
+  stand and walk from physical takeover. A case where neither falls counts for neither.
+  Close requires the current confirmation and verdict.
 - **Repair falls in an installed strike** with the owner's approval. Before the fix, save a
   clean main `POST /lapses` on the holder and opponent at the chosen `starts`. Pin it once on
   an open task here with `POST /tasks/<id>/regression` and `{ by: "owner", note, commit,
