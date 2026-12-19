@@ -165,7 +165,8 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
   /** What the search does next: play a frontier fighter again, propose one, or end, with why. */
   function next() {
     const all = facts(), front = frontierOf(all).filter((e) => ours(e.configuration)).sort((a, b) => a.fighter.localeCompare(b.fighter));
-    const again = front.find((e) => !state.confirmed.includes(e.fighter));
+    // Played again once the era holds a whole panel it has not met: before that, a second play is a no-op, and it is proposed from.
+    const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0).length >= PANEL_SIZE);
     if (again) return { kind: "again", fighter: again.fighter, configuration: again.configuration, change: "played again against a fresh panel" };
     if (played() >= state.proposals) return { end: `its budget: ${state.proposals} proposals played` };
     const tried = new Set([...ofEra(all).filter((e) => e.type === "tried").map((e) => e.fighter), ...state.tried.map((one) => one.fighter)]);

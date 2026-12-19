@@ -8,7 +8,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { fielded, frontierSearch, movesOf } from "../hub/search.mjs";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, describe, developing, ERA, frontierOf, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, describe, developing, ERA, frontierOf, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
 
@@ -91,20 +91,20 @@ test("the frontier search proposes one change at a time from the frontier, plays
       assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals, seed: 7 }).status, 202);
       return { search, facts, clock };
     };
-    const whole = await run(join(folder, "whole.json"), 6);
+    const whole = await run(join(folder, "whole.json"), 14);
     await whole.search.settled();
     const shown = whole.search.shown(), proposed = shown.tried.filter((one) => one.kind === "proposal");
-    assert.equal(shown.ended.why, "its budget: 6 proposals played");
-    assert.equal(proposed.filter((one) => !one.refused).length, 6);
+    assert.equal(shown.ended.why, "its budget: 14 proposals played");
+    assert.equal(proposed.filter((one) => !one.refused).length, 14);
     assert.deepEqual([proposed[0].from, proposed[0].fighter], [null, fighterId(WARRIOR)]);
     assert.equal(new Set(shown.tried.filter((one) => one.kind === "proposal").map((one) => one.fighter)).size, proposed.length);
     const configurations = new Map(whole.facts.filter((e) => e.type === "tried").map((e) => [e.fighter, e.configuration]));
     for (const one of proposed.slice(1)) {
       const from = configurations.get(one.from), move = movesOf(from).find((m) => fighterId(m.configuration) === one.fighter);
       assert.equal(move?.change, one.change, `${one.fighter} is one change from ${one.from}`);
-      assert.ok(shown.confirmed.includes(one.from), `${one.from} was played again before it was proposed from`);
     }
-    for (const [k, one] of shown.tried.entries()) if (one.joined) assert.deepEqual([shown.tried[k + 1].kind, shown.tried[k + 1].fighter], ["again", one.fighter]);
+    assert.ok(shown.tried.some((one) => one.kind === "again"), "a fighter was played again once the era held a panel it had not met");
+    for (const again of shown.tried.filter((one) => one.kind === "again")) assert.equal(again.opponents?.length, PANEL_SIZE, `${again.fighter} played again against a whole fresh panel`);
     for (const again of shown.tried.filter((one) => one.kind === "again" && one.opponents)) {
       const first = whole.facts.find((e) => e.type === "tried" && e.fighter === again.fighter && e.games);
       assert.deepEqual(again.opponents.filter((one) => Object.hasOwn(first.games, one)), [], `${again.fighter}'s second panel is of fighters it had not met`);
@@ -112,7 +112,7 @@ test("the frontier search proposes one change at a time from the frontier, plays
 
     // Stopped by a restart as its third proposal plays: a hub started again on its file goes on, played as the whole search was.
     const file = join(folder, "restarted.json"), third = proposed.filter((one) => !one.refused)[2].fighter;
-    const stopped = await run(file, 6, (fighter) => fighter === third);
+    const stopped = await run(file, 14, (fighter) => fighter === third);
     while (!JSON.parse(readFileSync(file, "utf8")).playing) await new Promise((done) => setTimeout(done, 5));
     assert.equal(JSON.parse(readFileSync(file, "utf8")).playing.fighter, third);
     const again = frontierSearch({ file, facts: () => stopped.facts, plays: madeWorkflow(stopped.facts, stopped.clock), now: stopped.clock });
