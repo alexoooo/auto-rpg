@@ -40,6 +40,7 @@ const WHIP = bothSides({
   "hip.@ flexion": 2.2, "hip.@ abduction": .21, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
   "lumbar flexion": .05,
 });
+const WIDE = bothSides({ ...WHIP, "hip.@ abduction": 0.56 });
 const SPRING = bothSides({
   ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .78,
   "shoulder.@ abduction": .2, "knee.@ flexion": 2.26,
@@ -62,12 +63,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, reversed: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, wide: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
     if (phase === "load") state.stretch = view.ground!.spin > 2 * Math.PI;
+    if (phase === "whip") state.wide = view.ground!.upright < .12;
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
@@ -91,7 +93,6 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
-      state.reversed = false;
       beginFrom(view.ground!);
       state.ended = null;
     },
@@ -102,12 +103,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          // Swing the raised legs over the opposite shoulder if they stop short of turning us.
-          if (!state.reversed && g.lie === "back" && state.time > .8 && g.spin < .55) {
-            state.reversed = true;
-            state.side = state.side === "left" ? "right" : "left";
-            state.time = 0;
-          } else if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .45 && g.upright < .4)) {
+          if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;
@@ -128,7 +124,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
-          drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
+          drive(control.muscles, state.time < .65 ? (state.wide ? WIDE : WHIP) : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.25 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           // On hands and shins the chest may still be low. Press from there
           // instead of repeatedly throwing the legs back out and tucking them in again.
