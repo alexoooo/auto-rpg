@@ -253,7 +253,9 @@ export class PlayerSetup {
     const holds = this.loadout();
     this.host.warm?.(this.editor.faults.length ? [] : treeData(this.editor.config));
     for (const one of this.controlPicker.options) {
-      const named = one.selected ? controlName(one.value, this.editor.config) : CONTROLS[one.value]!;
+      // A frontier fighter of a mind of its own is named by its own name while its mind stands as it was picked.
+      const kept = one.dataset.mind === JSON.stringify(this.editor.config);
+      const named = one.selected && !kept ? controlName(one.value, this.editor.config) : CONTROLS[one.value]!;
       one.textContent = named === CONTROLS[one.value] ? one.dataset.label ?? named : named;
     }
     const takesNone = this.host.leads() && !treeObeys(this.editor.config);
@@ -365,12 +367,18 @@ export class PlayerSetup {
       if (fighter) element.dataset.fighter = fighter;
       return element;
     };
+    // A fighter of a mind of its own is listed under its body's default control, whose tree its own replaces when it is picked.
+    const controlOf = (mind: string | MindConfig) => typeof mind === "string" ? mind : defaultControl(this.model(), this.loadout());
     const options = front.map((one) => {
-      return labelled(one.configuration.mind, `${one.label} · ${one.rating} · ${one.compute.toFixed(1)}× no-op`, one.fighter);
+      const label = `${one.label} · ${one.rating} · ${one.compute.toFixed(1)}× no-op`;
+      const element = labelled(controlOf(one.configuration.mind), label, one.fighter);
+      if (typeof one.configuration.mind !== "string") element.dataset.mind = JSON.stringify(one.configuration.mind);
+      return element;
     });
     const attributes = key(Object.entries(this.attributes).map(String));
     const at = front.findIndex(({ configuration: c }) => {
-      return c.mind === preset && key(c.skills) === skillsKey && key(Object.entries(c.attributes).map(String)) === attributes;
+      const same = typeof c.mind === "string" ? c.mind === preset : JSON.stringify(c.mind) === JSON.stringify(this.editor.config);
+      return same && key(c.skills) === skillsKey && key(Object.entries(c.attributes).map(String)) === attributes;
     });
     for (const entry of Array.from(this.controlPicker.options)) {
       if (!entry.dataset.fighter && entry.value !== preset && !options.some(one => one.value === entry.value))
@@ -382,7 +390,10 @@ export class PlayerSetup {
     this.controller.hidden = false;
   }
 
-  /** Another controller is picked: its preset's tree is shown. A frontier fighter picked brings its skills and attributes with its mind. */
+  /**
+   * Another controller is picked: its preset's tree is shown. A frontier fighter picked brings its
+   * skills, attributes and mind, a preset's or its own.
+   */
   private controlPicked(): void {
     this.controlPicker.blur();
     const picked = this.controlPicker.selectedOptions[0]?.dataset.fighter;
@@ -392,10 +403,14 @@ export class PlayerSetup {
       this.skillPanel.set(this.character, this.skills);
       this.attributes = { ...fighter.configuration.attributes };
       this.attributePanel.set({ model: this.model(), attributes: this.attributes });
-      this.offerFrontier();
     }
-    this.showSettings(MINDS[this.control]!.config);
-    if (fighter) void this.drawPreview();
+    // Its mind shown before the frontier is offered again, so a fighter of a mind of its own is found picked by it.
+    const own = fighter && typeof fighter.configuration.mind !== "string" ? fighter.configuration.mind : null;
+    this.showSettings(own ?? MINDS[this.control]!.config);
+    if (fighter) {
+      this.offerFrontier();
+      void this.drawPreview();
+    }
   }
 
   /** Another character is picked: it starts from its own looks and skills, with the side's attributes. */

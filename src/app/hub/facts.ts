@@ -45,19 +45,45 @@
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import { FIGHT_ENTRY, MINDS, modelRefusal, skillsFor } from "../catalog.ts";
+import { FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partOf, skillsFor } from "../catalog.ts";
+import type { MindConfig } from "../../minds/catalog/config.ts";
+import { mindLinks } from "../../minds/catalog/config-link.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
 import { writeAttributes } from "../../game/attribute-link.ts";
 import { writeSkills } from "../../game/skill-link.ts";
 
-/** What a fighter is made of: its mind a preset's id (`MINDS`), its loadout `[left, right]`. */
+/**
+ * What a fighter is made of: its mind a preset's id (`MINDS`) or the Mind's config itself, as the
+ * game's Mind editor builds it (`namedMind`); its loadout `[left, right]`.
+ */
 export interface Configuration {
   readonly body: string;
   readonly physique: Readonly<Record<string, number>>;
   readonly attributes: Readonly<Record<string, number>>;
   readonly loadout: readonly string[];
   readonly skills: readonly string[];
-  readonly mind: string;
+  readonly mind: string | MindConfig;
+}
+
+/** A key's text for a value: its JSON with every object's keys sorted, so two configs equal but for their keys' order are one. */
+export const canonicalText = (value: unknown): string => JSON.stringify(value, (_, v: unknown) => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+  return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+});
+
+/** The Mind configuration `c` plays: its preset's, or its own; null for a preset the game has not. */
+export const mindOf = (c: Configuration): MindConfig | null =>
+  typeof c.mind === "string" ? MINDS[c.mind]?.config ?? null : c.mind;
+
+/**
+ * **A Mind as a configuration names it**: the id of the preset whose config it is (its keys in any
+ * order), else the config itself, as a link writes one (`mindText`); so a config moved back to a
+ * preset's is that preset's fighter.
+ */
+export function namedMind(mind: string | MindConfig): string | MindConfig {
+  if (typeof mind === "string") return mind;
+  const text = canonicalText(mind);
+  return Object.keys(MINDS).find((id) => canonicalText(MINDS[id]!.config) === text) ?? mind;
 }
 
 export interface Tried {
@@ -340,25 +366,36 @@ export interface Drilled {
   readonly draws?: readonly (readonly MomentRead[])[];
 }
 
-/** Why the game refuses a fighter in a hub bout, or null. */
+/** A mind as an Arena link carries it whole. */
+const { writeMind } = mindLinks(GAME);
+
+/**
+ * Why the game refuses a fighter in a hub bout, or null: a mind of its own must be a tree rooted in
+ * a mind, with no research `tuning` (a link carries none, so its bouts could not be played again).
+ */
 export function boutRefusal(c: Configuration): string | null {
   if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
-  const mind = MINDS[c.mind];
+  const mind = mindOf(c);
   if (!mind) return `no mind preset called ${c.mind}`;
+  if (!isKind(mind.kind) || partOf(mind).role !== "mind") return `no kind of mind called ${JSON.stringify(mind.kind)}`;
+  if (canonicalText(GAME.withoutTuning(mind)) !== canonicalText(mind)) return "a research tuning, which an Arena link does not carry";
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
-  return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind.config, FIGHT_ENTRY);
+  return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind, FIGHT_ENTRY);
 }
 
 /**
  * **A bout of two fighters as an Arena link**: `left` and `right`, `gap` m apart, each its body's
- * character under its mind preset, holding its loadout, with its attributes and skills. The hub
- * plays the recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the
- * bout the hub played.
+ * character under its mind, holding its loadout, with its attributes and skills. A preset is named
+ * (`control`); a mind of its own is carried whole (`<side>.mind`, `writeMind`), the side's control
+ * left to its body's default, as the Arena writes a mind changed in its editor. The hub plays the
+ * recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the bout the hub played.
  */
 export function boutSearch(left: Configuration, right: Configuration, gap: number): string {
-  const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${left.mind},${right.mind}` });
+  const control = (c: Configuration) => typeof c.mind === "string" ? c.mind : "";
+  const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${control(left)},${control(right)}` });
   for (const [side, c] of [["left", left], ["right", right]] as const) {
     query.set(`${side}.loadout`, c.loadout.join(","));
+    if (typeof c.mind !== "string") query.set(`${side}.mind`, writeMind(c.mind));
     writeAttributes(query, side, c.attributes);
     writeSkills(query, side, c.skills);
   }
@@ -370,10 +407,10 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
  * `+skill/variation` its character holds in place of its own, `variedSubjects`): every variation
  * of each skill whose variations differ from its character's, among those its body holding its
  * loadout is offered (`skillsFor`, as `describe` reads them). An absent default is `+skill/-`.
- * Null for a physique or attributes set, or an unavailable choice.
+ * Null for a physique or attributes set, a mind of its own (an entrant names a preset), or an unavailable choice.
  */
 export function entrantOf(c: Configuration): string | null {
-  if (Object.keys(c.physique).length || Object.keys(c.attributes).length) return null;
+  if (Object.keys(c.physique).length || Object.keys(c.attributes).length || typeof c.mind !== "string") return null;
   const model = c.body as BodyModel;
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
   const offered = new Set(skillsFor(modelHolding(model, loadout)).flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));

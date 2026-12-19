@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import "./harness/preload-data.mjs"; // a fighter is checked and described from the game's data, as the hub's server loads it
+import { fighterId } from "../hub/fighter.mjs";
+import { fielded, frontierSearch, movesOf } from "../hub/search.mjs";
+import { MINDS } from "../src/app/catalog.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { computeOf, describe, ERA, frontierOf, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { recipeOf } from "../src/app/node/setup.ts";
+import { arenaAttributes } from "../src/game/arena/matchup.ts";
+
+const WARRIOR = fielded("man", ["empty", "empty"]);
+/** `config` with its keys in the reverse order, every object of it. */
+const reversed = (config) => config && typeof config === "object" && !Array.isArray(config)
+  ? Object.fromEntries(Object.entries(config).reverse().map(([key, value]) => [key, reversed(value)])) : config;
+
+// A: a fighter's mind given as its config (the frontier plan's decision 2) played on a link that named only presets would replay the preset's bout, not its own.
+test("a fighter of a Mind's own config is checked, named by its every setting and played again by its Arena link", () => {
+  const preset = mindOf(WARRIOR), own = { ...preset, chooser: { ...preset.chooser, objective: { ...preset.chooser.objective, initiative: 0.45 } } };
+  const fighter = { ...WARRIOR, mind: own };
+  assert.equal(boutRefusal(fighter), null);
+  assert.match(boutRefusal({ ...WARRIOR, mind: { kind: "no-such-mind" } }), /no kind of mind/);
+  assert.equal(namedMind(reversed(preset)), WARRIOR.mind);
+  assert.equal(namedMind(own), own);
+  assert.equal(fighterId({ ...WARRIOR, mind: reversed(own) }), fighterId(fighter));
+  assert.notEqual(fighterId(fighter), fighterId(WARRIOR));
+  assert.match(describe(fighter), /own, initiative 0\.45/);
+  const search = boutSearch(fighter, WARRIOR, 4), recipe = recipeOf(search, arenaAttributes(search), "open");
+  assert.deepEqual(recipe.minds, { left: own, right: MINDS[WARRIOR.mind].config });
+});
+
+// B: the era (decision 4): fitted over the whole record, fighters holding retired skills and Minds would stay rated and on the frontier.
+test("ratings, compute and the frontier are fitted over the era's plays, the fighters before it kept by id", () => {
+  const before = "2026-01-01T00:00:00.000Z", after = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString();
+  const c = (skills) => ({ ...WARRIOR, skills });
+  const facts = [
+    { type: "tried", at: before, fighter: "old", configuration: c(["a"]), games: {} },
+    { type: "compute", at: before, fighter: "old", compute: 0.5, method: COMPUTE_METHOD },
+    { type: "compute", at: before, fighter: "new", compute: 9, method: COMPUTE_METHOD },
+    { type: "tried", at: after(1), fighter: "new", configuration: c(["b"]), games: { old: [2, 0, 0] } },
+    { type: "compute", at: after(2), fighter: "new", compute: 2, method: COMPUTE_METHOD },
+    { type: "tried", at: after(3), fighter: "next", configuration: c(["c"]), games: { new: [1, 0, 1], old: [0, 0, 2] } },
+    { type: "compute", at: after(4), fighter: "next", compute: 3, method: COMPUTE_METHOD },
+  ];
+  assert.deepEqual([...ratingsOf(facts).keys()].sort(), ["new", "next"]);
+  assert.equal(ratingsOf(facts).get("new"), ratingsOf(facts).get("next"));
+  assert.deepEqual(Object.fromEntries(computeOf(facts)), { new: 2, next: 3 });
+  assert.deepEqual(frontierOf(facts).map((e) => e.fighter), ["new"]);
+  assert.deepEqual([...pool(facts).fighters.keys()].sort(), ["new", "next", "old"]);
+});
+
+/**
+ * A made ratings workflow over `facts`, as the hub's: a fighter the game refuses recorded refused;
+ * else played against `opponents` or the frontier's panel, two bouts each, each won once, and its
+ * compute read, one more skill a tenth dearer. Where `hold` returns true it never answers, a hub stopped.
+ */
+function madeWorkflow(facts, clock, hold = () => false) {
+  return (configuration, opponents, by) => {
+    const fighter = fighterId(configuration), at = clock();
+    if (hold(fighter)) return new Promise(() => {});
+    const refused = boutRefusal(configuration);
+    if (refused) { facts.push({ type: "tried", at, by, fighter, configuration, refused }); return Promise.resolve({ fighter, refused }); }
+    const front = frontierOf(facts, () => ""), against = opponents ?? (front.length ? panelOf(front, fighter) : [...ratingsOf(facts).keys()]).filter((one) => one !== fighter);
+    const games = Object.fromEntries(against.map((one) => [one, [1, 0, 1]]));
+    facts.push({ type: "tried", at, by, fighter, configuration, games }, { type: "compute", at: clock(), fighter, compute: 1 + configuration.skills.length / 10, method: COMPUTE_METHOD });
+    return Promise.resolve({ fighter, games });
+  };
+}
+
+/** A clock from the era's start, a second a reading. */
+const clockOf = () => { let k = 0; return () => new Date(Date.parse(ERA) + 1000 * ++k).toISOString(); };
+
+// C: the frontier search (decision 5), played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.
+test("the frontier search proposes one change at a time from the frontier, plays a joined fighter again first, and goes on after a restart as it would have", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
+  try {
+    const run = async (file, proposals, hold) => {
+      const facts = [], clock = clockOf();
+      const search = frontierSearch({ file, facts: () => facts, plays: madeWorkflow(facts, clock, hold), now: clock });
+      assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals, seed: 7 }).status, 202);
+      return { search, facts, clock };
+    };
+    const whole = await run(join(folder, "whole.json"), 6);
+    await whole.search.settled();
+    const shown = whole.search.shown(), proposed = shown.tried.filter((one) => one.kind === "proposal");
+    assert.equal(shown.ended.why, "its budget: 6 proposals played");
+    assert.equal(proposed.filter((one) => !one.refused).length, 6);
+    assert.deepEqual([proposed[0].from, proposed[0].fighter], [null, fighterId(WARRIOR)]);
+    assert.equal(new Set(shown.tried.filter((one) => one.kind === "proposal").map((one) => one.fighter)).size, proposed.length);
+    const configurations = new Map(whole.facts.filter((e) => e.type === "tried").map((e) => [e.fighter, e.configuration]));
+    for (const one of proposed.slice(1)) {
+      const from = configurations.get(one.from), move = movesOf(from).find((m) => fighterId(m.configuration) === one.fighter);
+      assert.equal(move?.change, one.change, `${one.fighter} is one change from ${one.from}`);
+      assert.ok(shown.confirmed.includes(one.from), `${one.from} was played again before it was proposed from`);
+    }
+    for (const [k, one] of shown.tried.entries()) if (one.joined) assert.deepEqual([shown.tried[k + 1].kind, shown.tried[k + 1].fighter], ["again", one.fighter]);
+    for (const again of shown.tried.filter((one) => one.kind === "again" && one.opponents)) {
+      const first = whole.facts.find((e) => e.type === "tried" && e.fighter === again.fighter && e.games);
+      assert.deepEqual(again.opponents.filter((one) => Object.hasOwn(first.games, one)), [], `${again.fighter}'s second panel is of fighters it had not met`);
+    }
+
+    // Stopped by a restart as its third proposal plays: a hub started again on its file goes on, played as the whole search was.
+    const file = join(folder, "restarted.json"), third = proposed.filter((one) => !one.refused)[2].fighter;
+    const stopped = await run(file, 6, (fighter) => fighter === third);
+    while (!JSON.parse(readFileSync(file, "utf8")).playing) await new Promise((done) => setTimeout(done, 5));
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).playing.fighter, third);
+    const again = frontierSearch({ file, facts: () => stopped.facts, plays: madeWorkflow(stopped.facts, stopped.clock), now: stopped.clock });
+    assert.equal(again.resume(), true);
+    await again.settled();
+    assert.deepEqual(again.shown().tried.map((one) => [one.kind, one.fighter, one.refused !== undefined]), shown.tried.map((one) => [one.kind, one.fighter, one.refused !== undefined]));
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});

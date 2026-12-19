@@ -1,8 +1,9 @@
-/** **A fighter's name in the hub's record** (`fighterId`): its mind and the hash of its whole configuration. */
+/**
+ * **A fighter's name in the hub's record** (`fighterId`): its mind, a preset's id or the kind of a
+ * mind of its own, and the hash of its whole configuration, its own mind's every setting with it.
+ */
 import { createHash } from "node:crypto";
+import { canonicalText } from "../src/app/hub/facts.ts";
 
-/** A key's text for a value: its JSON with every object's keys sorted. */
-const canonical = (value) => JSON.stringify(value, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
-
-/** A fighter's name: its mind and the hash of its whole configuration. */
-export const fighterId = (c) => `${c.mind}-${createHash("sha1").update(canonical(c)).digest("hex").slice(0, 6)}`;
+/** A fighter's name: its mind's preset or kind, and the hash of its whole configuration (`canonicalText`). */
+export const fighterId = (c) => `${typeof c.mind === "string" ? c.mind : c.mind.kind}-${createHash("sha1").update(canonicalText(c)).digest("hex").slice(0, 6)}`;

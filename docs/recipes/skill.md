@@ -165,11 +165,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
-  against its task's panel: the frontier's strongest fighters as the task opened (`strongest`,
-  `src/app/hub/ratings.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
+  against its task's panel: the era's frontier's strongest fighters as the task opened (`strongest`,
+  `src/app/hub/ratings.ts`, `ERA`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
   alone: its code is measured again against it, its trial and finish run again). Each draw requires
-  the Arena to accept the fighter and the fight bank to have an entrant name for it. A retired
+  the Arena to accept the fighter and the fight bank to have an entrant name for it, which a fighter
+  of a Mind of its own has not (an entrant names a preset). A retired
   configuration keeps its rating and its place on any panel already drawn. The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
   setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
