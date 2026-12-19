@@ -67,7 +67,7 @@ test("the hub sees unstaged dependencies and stops a running measure only on a c
     commit("start");
     const repo = repository(root, ["research/look.mjs"]);
     const committed = repo.codeKey();
-    const jobs = [], facts = [{ type: "skill-task", at: new Date().toISOString(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB }];
+    const jobs = [], facts = [{ type: "skill-task", at: new Date().toISOString(), task: "t", body: "man", variation: "walk/staggered", cell: "walk", panel: [], hub: HUB }];
     const child = new EventEmitter(), stop = t.mock.fn(() => child.emit("close", null));
     t.mock.timers.enable({ apis: ["setInterval"] });
     const hub = skillWorkflow({ root, facts: () => facts, record: e => facts.push(e), run: job => jobs.push(job),
@@ -118,7 +118,7 @@ test("a probe with settings plays the committed code's look with them and is nev
     git("add", "-A");
     git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
     const code = repository(root, ["research/look.mjs"]).codeKey(), at = () => new Date().toISOString();
-    const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB },
+    const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/staggered", cell: "walk", panel: [], hub: HUB },
       { type: "measured", at: at(), task: "t", of: "baseline", commit: "start", code, look: null, trials: 12, passed: 0, down: 0, value: 1 }];
     // Its baseline's trials as its measure kept them, and a look that plays nothing: each trial worth one more than the baseline's.
     const trials = (value) => Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, value])), own = join(root, `.tmp/hub/t/drill-${code}.json`);
@@ -177,7 +177,7 @@ test("a probe at sets of draws keeps each set beside the same set of its baselin
     git("add", "-A");
     git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
     const code = repository(root, ["research/look.mjs"]).codeKey(), at = () => new Date().toISOString(), dir = join(root, ".tmp/hub/t");
-    const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB },
+    const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/staggered", cell: "walk", panel: [], hub: HUB },
       { type: "measured", at: at(), task: "t", of: "baseline", commit: "start", code, look: null, trials: 12, passed: 0, down: 0, value: 0 }];
     // A look that plays nothing: each trial worth its "accel" setting and its set of draws, played five times, one of the five down in its stop.
     const each = (value) => ({ [CELL]: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, value])), draws: 5,
@@ -237,7 +237,7 @@ function listFixture(prefix) {
   git("add", "-A");
   commit("start");
   const code = repository(root, ["research/look.mjs"]).codeKey(), at = () => new Date().toISOString();
-  const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB },
+  const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/staggered", cell: "walk", panel: [], hub: HUB },
     { type: "measured", at: at(), task: "t", of: "baseline", commit: git("rev-parse", "HEAD").trim(), code, look: null, trials: 12, passed: 0, down: 0, value: 1 }];
   const each = { [CELL]: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, 1])) };
   // A hub whose jobs the test runs by hand (`jobs`), a probe waiting a turn of the event loop; its look plays nothing unless one is given.

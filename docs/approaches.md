@@ -923,7 +923,11 @@ and steps landed outside 0.064 more. *Shown.*
 - **Why the walks back and to the side stub.**
 
 The separate `walk/quick-start` was retired on the owner's word on 2026-12-16. No character
-had held it since `19c64b2df`. The upright walk still leans into the first step.
+had held it since `19c64b2df`. The upright walk was deleted on the owner's word on 2026-12-19
+(`9cf4a5ba1`): the Warrior walks staggered and runs, and rests in the staggered stance. In the
+frontier search, given back to the fighter without it and without the clip run, it read 883 at
+3.27 times the no-op's compute against 1096 at 2.37, six fighters a play; the 1,200-bout reading
+above, staggered alone 0.569 for the pair's 0.600, was on the walks of 2026-12-15.
 
 The long form of every reading is the feet plan at `225b2b4da`
 (`git show 225b2b4da:docs/plans/2026-12-11-foot-placement.md`) and the push-off plan at `f60353262`
