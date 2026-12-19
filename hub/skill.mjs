@@ -1256,12 +1256,12 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     return { met: result.met, reasons: result.rates.flatMap(r => r.reasons.map(reason => `${r.hz} Hz: ${reason}`)) };
   };
 
-  async function playRises(s, { by, code, confirm, trace, source }) {
+  async function playRises(s, { by, code, confirm, hz, trace, source }) {
     const { task: id, body, variation, rising: { control, isolated } } = s.task;
     await asHub(id, async () => {
       const commit = repo.head(), seconds = clock();
       const runner = source ? ENTANGLED : RISES;
-      const ran = await script(id, [runner, JSON.stringify({ body, variation, control, isolated, confirm, trace, source })]);
+      const ran = await script(id, [runner, JSON.stringify({ body, variation, control, isolated, confirm, hz, trace, source })]);
       const moved = (source ? contactCode : risingCode).worktreeKey() !== code || confirm && risingCode.codeKey() !== code;
       const result = ran.failed || moved ? null : lastJson(ran.out);
       const failed = moved ? "The code changed during the reading" : ran.failed ?? "No rise reading";
@@ -1444,7 +1444,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         return answer(200, { rising, busy, training: last(false), confirmation: last(true), trace,
           ...s.closed ? { met: s.facts.findLast(e => e.type === "closed").met } : riseGate(s) });
       }
-      const { by, confirm = false, control = null, isolated = false } = request;
+      const { by, confirm = false, control = null, isolated = false, hz } = request;
+      if (hz !== undefined && (!rising || confirm || contact && request.shoves === undefined || ![120, 480].includes(hz)))
+        return refuse(400, "Choose 120 or 480 Hz for training, training traces or paired shoves only");
       let { trials } = request, source;
       if (contact && !rising?.control) return refuse(409, "Use a paired rise task with a named control");
       if (contact && request.shoves !== undefined) {
@@ -1514,8 +1516,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         if (kept) return answer(200, kept);
       }
       holders.delete(id);
-      queueJob(id, "rises", () => playRises(s, { by, code, confirm, trace, source }));
-      return answer(202, { code, confirm, trace, then: `GET /tasks/${id}/${contact ? "entangled" : "rises"}` });
+      queueJob(id, "rises", () => playRises(s, { by, code, confirm, hz, trace, source }));
+      return answer(202, { code, confirm, hz, trace, then: `GET /tasks/${id}/${contact ? "entangled" : "rises"}` });
     },
 
     take(id, by) {

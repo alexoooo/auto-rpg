@@ -60,11 +60,11 @@ function pushTogether({ world, duel }, legs) {
   }
 }
 
-async function pairedShove({ fighter, opponent, shove }, before) {
+async function pairedShove({ fighter, opponent, shove, hz }, before) {
   const across = [0, 0.1, -0.1, 0.2][shove - 1], gap = 0.9;
   const bout = await buildBout({ left: fighter, right: opponent, gap, start: { right: { at: [gap / 2, across] } },
     loadouts: { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT }, skills: { left: characterSkills(fighter, before.variations) },
-    steadiness: { left: 0, right: 0 }, ends: [], recoverySeconds: null }, { engine: BOUT_ENGINE });
+    steadiness: { left: 0, right: 0 }, ends: [], recoverySeconds: null }, { engine: BOUT_ENGINE, hz });
   for (const side of SIDES) bout.duel.order(side, STAND_ORDERS);
   pushTogether(bout, true);
   return bout;
@@ -99,7 +99,7 @@ async function rise(save, side, seat, trace, file) {
   if (!skills.some(holds)) skills.push(...characterSkills(recipe[side], seat.variations).filter(holds));
   if (!skills.some(holds)) throw new Error(`The character lacks ${seat.way}`);
   const { world, duel, dispose } = await buildBout({ ...recipe, skills: { ...recipe.skills, [side]: skills },
-    minds: { ...recipe.minds, [side]: seat.mind } }, { engine: BOUT_ENGINE });
+    minds: { ...recipe.minds, [side]: seat.mind } }, { engine: BOUT_ENGINE, hz: trace.hz });
   try {
     const fresh = duel.load(save, [side]);
     if (fresh.length !== 1 || fresh[0] !== side) throw new Error("The opponent's memory changed");
@@ -140,15 +140,15 @@ if (!isMainThread) {
     catch (e) { parentPort.postMessage({ error: String(e?.stack ?? e) }); }
   });
 } else if (import.meta.main) {
-  const { body, variation, control, trace, source } = JSON.parse(process.argv[2]);
+  const { body, variation, control, trace, source, hz = 120 } = JSON.parse(process.argv[2]);
   const { trialsOf } = await import("./rises.mjs");
   const [{ before, after }] = trialsOf({ body, variation, control, isolated: true });
   mkdirSync(trace.dir, { recursive: true });
-  const starts = source.shoves?.map(shove => ({ ...source, shove })) ?? [source];
-  const plays = await workerJobs(starts.map(source => ({ source, trace, before, after })), {
+  const starts = source.shoves?.map(shove => ({ ...source, shove, hz })) ?? [source];
+  const plays = await workerJobs(starts.map(source => ({ source, trace: { ...trace, hz }, before, after })), {
     lanes: Math.min(starts.length, defaultLanes()), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
   });
   const play = source.shoves ? { plays, summary: plays.map((p, i) => ({ shove: starts[i].shove, ...p.summary })) } : plays[0];
-  writeFileSync(join(trace.dir, "trace.json"), JSON.stringify({ source, trace, ...play }));
+  writeFileSync(join(trace.dir, "trace.json"), JSON.stringify({ source, trace, hz, ...play }));
   console.log(JSON.stringify({ trace }));
 }

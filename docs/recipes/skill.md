@@ -518,7 +518,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `trace.json` has its `plays` in that order, and the strip names begin with the shove number.
 
   Further `POST /tasks/<id>/rises { by }` plays the committed change on the
-  [way-up drill's twins](../reference/rising.md#the-way-up-drill).
+  [way-up drill's twins](../reference/rising.md#the-way-up-drill). Training, named training
+  traces and paired shoves take an optional `hz` of 120 (default) or 480. Confirmation
+  always plays both rates. Recorded starts keep their original 120 Hz.
   `GET /tasks/<id>/rises` gives the latest training and confirmation, with the time from down
   to verified standing for each fall (control then candidate), attempts by technique and
   failure reasons. After a positive motion verdict, post with `confirm: true` once per

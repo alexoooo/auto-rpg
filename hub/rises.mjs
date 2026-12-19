@@ -162,7 +162,7 @@ if (!isMainThread) {
   const request = JSON.parse(process.argv[2]), trials = trialsOf(request), rates = [];
   const { trace } = request;
   if (trace) mkdirSync(trace.dir, { recursive: true });
-  for (const hz of request.confirm ? CONFIRM_RATES : CONFIRM_RATES.slice(0, 1)) {
+  for (const hz of request.confirm ? CONFIRM_RATES : [request.hz ?? CONFIRM_RATES[0]]) {
     const plays = await workerJobs(trials, { lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
       message: (trial, index) => ({ ...trial, hz, trace, index }) });
     if (trace) writeFileSync(join(trace.dir, "trace.json"), JSON.stringify({ ...request, hz, plays }));
