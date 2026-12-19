@@ -113,7 +113,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "load":
           drive(control.muscles, LOAD, SNAP);
           // Give the Mind another choice if the turn slipped back onto a side.
-          if (g.lie !== "front" && state.time > .4) state.ended = "failed";
+          if ((g.lie !== "front" || g.upright > .22) && state.time > .4) state.ended = "failed";
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
@@ -125,7 +125,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time > .8 && state.time < 1.15 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
+          else if (state.time < .52) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
