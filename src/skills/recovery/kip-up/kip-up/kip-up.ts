@@ -147,7 +147,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
-            state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
+            state.fold = Math.max(.8, state.fold - (heel > .45 ? 2.6 : 0) * dt);
             const fold = state.fold + Math.max(0, .44 - heel) * 4;
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
