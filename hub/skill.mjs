@@ -46,7 +46,9 @@
  *   seen before it is made. A commit of nothing a look reads (`codeKey`) is not looked at again, and a change
  *   committed exactly as probed is measured by the probe's fight reading where it read one (`lookedAt`). Its look is kept apart from
  *   the looks that stand, in a folder of its own Git does not see (`probeDir`). With settings (`set`), it is the committed code's
- *   look with them set in its skill's research tuning, its trials kept as those settings' and never as the code's.
+ *   look with them set in its skill's research tuning, its trials kept as those settings' and never as the code's. To its cell it
+ *   may play more sets of its trials' draws (`sets`), each set beside the same set of what it is set beside, and be set beside
+ *   an earlier probe's kept trials in place of its baseline's (`beside`); what it kept says its own totals (`totalsOf`).
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
  *   (`judge`, `judged`) against the code it changed and against the task's best code (`progress`),
@@ -93,7 +95,7 @@ import { barRefusal, strongest } from "../src/app/hub/ratings.ts";
 import { accompaniedNow, beyondOf, DEAREST, feetTold, fightsNow, FIRST_RUNS, foretold, judge, pairedTask, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
 import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
-import { FEET } from "../src/evaluation/feet.ts";
+import { FEET, feetOver } from "../src/evaluation/feet.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf, PLACE, pointOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
@@ -121,6 +123,9 @@ const LOOKS_LINE = "Looks like the motion:";
 /** How many of the files a code move moved its note names; a pull's may be hundreds. */
 const MOVED_NAMED = 12;
 
+/** The fewest and the most sets of its trials' draws a probe plays (`sets`): one is a probe's own, and each is its look played once more. */
+const SETS_LEAST = 2, SETS_MOST = 10;
+
 /** The most probes one list asks (`POST /tasks/<id>/probes`), the answered ones kept to be read, and how often one waiting looks again, ms. */
 const LIST_MOST = 32, LIST_KEPT = 64, LIST_EVERY = 10_000;
 
@@ -140,24 +145,68 @@ const judgedBy = (drill, feet) => {
 };
 /** A clock started now: called, the whole seconds since. */
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
-/** What each level of a drill said of a code against the one it is set beside, trial by trial (`drillSaid`), in words: the mean change of a trial's value, its error and over how many trials, and which way where it tells it (`told`). */
-const byTrial = (drill) => !drill?.length ? "" : `; trial by trial against its baseline, ${drill.map((one) => `${one.level} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${told(one) ? one.moved > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
+/** What each level of a drill said of a code against the one it is set beside, trial by trial (`drillSaid`), in words: the mean change of a trial's value, its error and over how many trials, and which way where it tells it (`told`); `against`, what it is set beside. */
+const byTrial = (drill, against = "its baseline") => !drill?.length ? "" : `; trial by trial against ${against}, ${drill.map((one) => `${one.level} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${told(one) ? one.moved > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
 /** The gates of its drill a look's trials fell short of, each with how many (`short`, the look's), in words: a trial fails at the first it misses, and the stop's mends read 8/32 all night while 24 never reached it. */
 const shortOf = (m) => m.short ? `; short of ${Object.entries(m.short).map(([gate, n]) => `${gate} ${n}`).join(", ")}` : "";
 /** Where a look's feet went over its trials (`feet`, `feetOver`), each reading read, in words. */
 const feetOf = (m) => m.feet && Object.values(m.feet).some(Boolean) ? `; feet ${Object.entries(m.feet).filter(([, x]) => x).map(([name, x]) => `${name} ${x.mean}`).join(", ")}` : "";
-/** How a change's feet moved from its baseline's, trial by trial (`feetSaid`), in words, each that told it past `beyond` times its error with which way (`beyondOf` the readings task `task` is judged on). */
-const byFeet = (footing, task) => {
+/** How a change's feet moved from its baseline's (or `against`'s), trial by trial (`feetSaid`), in words, each that told it past `beyond` times its error with which way (`beyondOf` the readings task `task` is judged on). */
+const byFeet = (footing, task, against = "its baseline") => {
   const beyond = beyondOf(task.feet ? new Set(["falls", ...task.feet]).size : 1), way = (one) => feetTold(one, beyond);
-  return !footing?.length ? "" : `; its feet against its baseline's, past ${beyond} times its error, ${footing.map((one) => `${one.name} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${way(one) ? way(one) > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
+  return !footing?.length ? "" : `; its feet against ${against}'s, past ${beyond} times its error, ${footing.map((one) => `${one.name} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${way(one) ? way(one) > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
 };
 /** The settings a probe set (`set`, each by its place), in words; none, nothing. */
 const withSet = (set) => set ? `with ${Object.entries(set).map(([place, value]) => `${place} ${JSON.stringify(value)}`).join(", ")} set, ` : "";
 /** Where the trials of a probe with `set` are kept, after its code's key: by what it set, whatever order it named them in. */
 const setKey = (set) => `-set-${createHash("sha1").update(JSON.stringify(Object.entries(set).sort())).digest("hex").slice(0, 8)}`;
-/** What probe `f` of `task` read, in words: the settings it set, then its counts, its trials and feet beside its baseline's, its moments; or why it failed. */
-const probedSaid = (f, task) => withSet(f.set) + (f.failed ? `failed, ${f.failed}`
-  : counts({ ...f.count, fights: f.fights }) + byTrial(f.drill) + byFeet(f.footing ?? [], task) + inMoments(f.moments ?? null));
+/**
+ * Where a probe's trials are kept, after `code`'s key: as its cell's where it is another than its task's, as its rate's where it is another
+ * than the game's, and by what it set (`setKey`). With a pattern for `code`, the pattern of every such key (a probe's `beside`).
+ */
+const drillKey = (code, { cell = null, hz = null, set = null } = {}) => `${cell ? `${cell}-` : ""}${code}${hz === null ? "" : `-${hz}hz`}${set ? setKey(set) : ""}`;
+/** Where set `k` of a probe's draws is kept, after its key (`drillKey`): its first set as the probe's own, so one played once is its first. */
+const drawKey = (k) => k ? `-draws-${k}` : "";
+/**
+ * **A kept drill's own totals** (`kept`, what `keepEach` wrote of a look: each trial's feet, the mean of its draws', and how many
+ * draws it played, once where it names none): each reading's mean over the trials that read it (`means`), and each count's sum
+ * over its plays (`counts`), a count being a reading whole in every play, so whole in every trial once times its draws: `falls`
+ * the plays that went down, `stopDown` those of them down in a stop, `unreached` the starts that never came to their pace. Null
+ * where it kept no feet. A trial some of whose draws did not count reads no whole number, and its readings are then no counts.
+ */
+function totalsOf(kept) {
+  const records = Object.values(kept?.feet ?? {}), draws = kept?.draws ?? 1, means = {}, sums = {};
+  if (!records.length) return null;
+  for (const name of new Set(records.flatMap(Object.keys))) {
+    const read = records.map((one) => one[name]).filter((x) => typeof x === "number"), plays = read.map((x) => x * draws);
+    if (!read.length) continue;
+    means[name] = +(read.reduce((sum, x) => sum + x, 0) / read.length).toFixed(4);
+    if (plays.every((x) => Math.abs(x - Math.round(x)) < 1e-6)) sums[name] = Math.round(plays.reduce((sum, x) => sum + x, 0));
+  }
+  return { trials: records.length, plays: records.length * draws, means, counts: sums };
+}
+/** A drill's counts over its plays (`totalsOf`), those above none, in words. */
+const playsSaid = (totals) => { const some = Object.entries(totals?.counts ?? {}).filter(([, n]) => n > 0); return some.length ? `; over its ${totals.plays} plays, ${some.map(([name, n]) => `${name} ${n}`).join(", ")}` : ""; };
+/** That nothing is kept of what a reading would be set beside (`unpaired`), in words. */
+const unpairedSaid = (r, against) => r.unpaired ? `; nothing kept of ${against}'s there to set it beside` : "";
+/**
+ * What probe `f` of `task` read, in words: the settings it set, then its counts, its drill's counts over its plays, its trials and feet
+ * beside its baseline's (or the probe's it named, `beside`), its moments; or why it failed. Played at sets of its draws (`bySet`), those
+ * are over every set, and each set's own follow: its counts, and of its feet the readings its task is judged on.
+ */
+const probedSaid = (f, task) => {
+  const against = f.beside ?? "its baseline", judged = (footing) => (footing ?? []).filter((one) => one.name === "falls" || task.feet?.includes(one.name));
+  if (f.failed) return `${withSet(f.set)}failed, ${f.failed}`;
+  return withSet(f.set) + (f.bySet ? `over its ${f.bySet.length} sets of draws, ` : "") + counts({ ...f.count, fights: f.fights }) + playsSaid(f.totals) + byTrial(f.drill, against) + byFeet(f.footing ?? [], task, against) + unpairedSaid(f, against) + inMoments(f.moments ?? null)
+    + (f.bySet ?? []).map((one, k) => `; set ${k}, ${one.count.passed}/${one.count.trials} passed, ${one.count.down} down, value ${one.count.value}${playsSaid(one.totals)}${byTrial(one.drill, against)}${byFeet(judged(one.footing), task, against)}${unpairedSaid(one, against)}`).join("");
+};
+/** The counts of a probe's looks at each set of its draws as one's: their trials, those passed and down, summed, their mean value, the gates they fell short of, and the feet of every trial among them (`records`, `feetOver`). */
+const countOver = (some, records) => {
+  const sum = (of) => some.reduce((all, one) => all + of(one), 0), trials = sum((one) => one.trials), short = {};
+  for (const one of some) for (const [gate, n] of Object.entries(one.short ?? {})) short[gate] = (short[gate] ?? 0) + n;
+  return { trials, passed: sum((one) => one.passed), down: sum((one) => one.down), value: trials ? +(sum((one) => (one.value ?? 0) * one.trials) / trials).toFixed(4) : null,
+    ...(Object.keys(short).length ? { short } : {}), ...(records.length ? { feet: feetOver(records) } : {}) };
+};
 /** A look's counts in words. */
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${shortOf(m)}${feetOf(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
 
@@ -275,9 +324,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs");
   }
 
-  /** Probe task `id` as asked on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`). */
-  const probeQueued = (id, by, to, design, tree, trace, cell, hz, set) => queueJob(id, "probe", (task) => probe(task, by, to, design, tree, trace, cell, hz, set),
-    { asked: JSON.stringify([by, to, design, tree, trace, cell, hz, set]), kept: { by, to, design, tree: tree === null ? null : relative(root, tree).replaceAll("\\", "/"), trace, cell, hz, set } });
+  /** Probe task `id` as asked (`asked`: what `probe` takes, each given or null, its tree a path) on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`). */
+  const probeQueued = (id, by, asked) => queueJob(id, "probe", (task) => probe(task, by, asked),
+    { asked: JSON.stringify([by, asked]), kept: { by, ...asked, tree: asked.tree === null ? null : relative(root, asked.tree).replaceAll("\\", "/") } });
 
   /**
    * **A verdict written as `look`'s `verdict.md`** (`LOOKS_LINE`): its title, whether it looks like the motion, what its frames show, and who said
@@ -403,9 +452,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const eachOf = (read) => {
     const turned = (each) => Object.fromEntries(Object.entries(each).map(([name, value]) => [name, read.better === "lower" ? -value : value]));
     const cell = Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(turned(rung.each ?? {})).map(([name, value]) => [`${protocol} ${name}`, value])));
-    // And where its actor's feet went in each (`feet` by its name in each rung), set beside another code's by `feetSaid`.
+    // And where its actor's feet went in each (`feet` by its name in each rung), set beside another code's by `feetSaid`; and how many times it played each (`draws`, where more than once), by which its counts are summed (`totalsOf`).
     const feet = Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(rung.feet ?? {}).map(([name, one]) => [`${protocol} ${name}`, one])));
-    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}) } : null;
+    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
   };
 
   /** What a look kept (`look.json`, or `actor.json`: the same trials with the skill's learned actor) counts: its trials, those passed and down, and their mean value, with what they traded and how their blows met the mark. */
@@ -427,13 +476,13 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * record given a network probed the same to the digit as without one, the network never run.
    * Played with `tuning` (a search's settings, a probe's `set`) where given, from the worktree `tree`, tracing the
    * trials `trace` names, with its actor (`withActor`) where it has one, and with its bodies having
-   * `beside` it (the task's `with`).
+   * `beside` it (the task's `with`), and at set `drawSet` of its trials' draws (the look's `--draw-set`; a probe's `sets`).
    */
-  async function lookOnce(body, variation, cell, { tuning = null, into = null, tree = root, trace = null, withActor = true, beside = [], hz = null, play = ranNode } = {}) {
+  async function lookOnce(body, variation, cell, { tuning = null, into = null, tree = root, trace = null, withActor = true, beside = [], hz = null, drawSet = 0, play = ranNode } = {}) {
     const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
     if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
     const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", join(root, into)] : []), ...(trace ? ["--trace", trace] : []), ...(beside.length ? ["--with", beside.join(",")] : []),
-      ...(hz === null ? [] : ["--hz", String(hz)])];
+      ...(hz === null ? [] : ["--hz", String(hz)]), ...(drawSet ? ["--draw-set", String(drawSet)] : [])];
     const ran = await play(args, tree);
     if (ran.exit !== 0) return { failed: errorLine(ran) };
     const code = lookCode(variation, tuning, hz ?? undefined, beside), home = lookDir(body, variation, code), dir = into ? join(root, into) : home, kept = join(dir, "look.json"), acted = join(dir, "actor.json");
@@ -594,12 +643,25 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    */
   function drillSaid(id, code, looked, before, beside = null) {
     // Its cell's trials kept with whether its actor played them (`acted`; one kept before that, as its skill holds one), so a look alone is never set beside one with its actor.
-    const task = stateOf(id)?.task, holds = !!task && hasActor(task.body, task.variation);
     if (looked.each) keepEach(id, code, { ...looked.each, acted: !!looked.count?.actor });
-    const was = before && before.code !== code ? keptEach(id, before.code) : null, now = keptEach(id, code), over = keptBeside(id, code);
+    const over = keptBeside(id, code);
+    return trialsBeside(id, before && before.code !== code ? keptEach(id, before.code) : null, keptEach(id, code), beside !== null && over?.game === beside ? over.runs : null);
+  }
+  /** What `drillSaid` says, of what two codes of task `id` kept (`was`, `now`: `keptEach`'s, or several sets' as one, `keptOver`), and of `now`'s fights' first runs over `was`'s windows (`runs`; null, none). */
+  function trialsBeside(id, was, now, runs = null) {
+    const task = stateOf(id)?.task, holds = !!task && hasActor(task.body, task.variation);
     const alike = !!was && !!now && (was.acted ?? holds) === (now.acted ?? holds);
-    const mine = (level) => level !== FIRST_RUNS ? (alike ? now[level] : null) : beside !== null && over?.game === beside ? over.runs : null;
+    const mine = (level) => level !== FIRST_RUNS ? (alike ? now[level] : null) : runs;
     return !was || !now ? [] : [CELL, FIRST_RUNS].flatMap((level) => { const paired = pairedOver(was[level], mine(level)); return paired ? [{ level, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
+  }
+  /**
+   * What task `id` keeps under each of `keys` (a probe's sets of draws, in their order) as one drill's: its cell's trials and their
+   * feet, each named with its set, so two probes' are set side by side set by set, every trial of every set a trial. Null where it keeps none.
+   */
+  function keptOver(id, keys) {
+    const each = keys.map((key) => keptEach(id, key)), first = each.find(Boolean);
+    const named = (level) => Object.fromEntries(each.flatMap((one, k) => Object.entries(one?.[level] ?? {}).map(([name, value]) => [`set ${k} ${name}`, value])));
+    return first ? { [CELL]: named(CELL), feet: named("feet"), ...("acted" in first ? { acted: first.acted } : {}), ...(first.draws ? { draws: first.draws } : {}) } : null;
   }
 
   /**
@@ -609,8 +671,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * looks played their actors alike. None where either kept no trial's feet.
    */
   function feetSaid(id, code, before) {
+    return feetBeside(id, before && before.code !== code ? keptEach(id, before.code) : null, keptEach(id, code));
+  }
+  /** What `feetSaid` says, of what two codes of task `id` kept (`was`, `now`: `keptEach`'s, or several sets' as one, `keptOver`). */
+  function feetBeside(id, was, now) {
     const task = stateOf(id)?.task, holds = !!task && hasActor(task.body, task.variation);
-    const was = before && before.code !== code ? keptEach(id, before.code) : null, now = keptEach(id, code);
     if (!was?.feet || !now?.feet || (was.acted ?? holds) !== (now.acted ?? holds)) return [];
     const of = (trials, name) => Object.fromEntries(Object.entries(trials).filter(([, one]) => typeof one[name] === "number").map(([trial, one]) => [trial, one[name]]));
     return Object.keys(FEET).flatMap((name) => { const paired = pairedOver(of(was.feet, name), of(now.feet, name)); return paired ? [{ name, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
@@ -625,8 +690,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * baseline's fights are played by themselves on the tree besides (`momentsAt`), committed or
    * not: what its fights say of a change to what the skill does, of the forks it ran in alone, in
    * minutes; with a `design`, each moment under one of its points, many settings read from the one
-   * playing. Either reads no fights. Probed on another cell of the table (`named`), to its cell
-   * alone, its trials are kept as that cell's (`keyOf`) and set beside its baseline's code's on
+   * playing. Either reads no fights. Probed on another cell of the table (`cell`), to its cell
+   * alone, its trials are kept as that cell's (`drillKey`) and set beside its baseline's code's on
    * that cell where one was probed: what a change does on a drill the task is not judged on, the
    * run cell's stubs of a change judged on the swerves. Probed with settings (`set`, each a place
    * under its skill's research tuning with its value; `pointOf`), to its cell alone, its look is
@@ -634,30 +699,58 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * a tuning naming no network playing no learned actor) on committed code only, a tree with a
    * file a look reads changed and not committed failing it: a setting committed with its default
    * unchanged, read by naming it. Its trials are kept as those settings' (`setKey`, with what was
-   * set), never as its code's, and set beside its baseline's with none set; its fact names them.
+   * set), never as its code's, and set beside its baseline's with none set, which it plays first
+   * where the tree is its baseline's code and none is kept there; its fact names them. Probed at
+   * `sets` of its trials' draws, to its cell alone, its look is played once at each (`lookOnce`'s
+   * `drawSet`), each set kept as its own (`drawKey`) and set beside the same set of what it is set
+   * beside, one with none kept there saying so (`unpaired`); its fact holds each set's reading
+   * (`bySet`) and, as its own, the reading over every set, each set's trial a trial (`keptOver`):
+   * one set of the run's told no falls apart, five did. Probed `beside` an earlier probe's kept
+   * trials (its fact's `kept`, a `drillKey`), those stand where its baseline's would. What it kept
+   * is named by its fact (`kept`) with its own totals (`totalsOf`).
    */
-  async function probe(id, by, to = null, design = null, tree = null, trace = null, named = null, hz = null, set = null) {
+  async function probe(id, by, { to = null, design = null, tree = null, trace = null, cell: named = null, hz = null, set = null, sets = null, beside = null } = {}) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const at = tree ? repository(tree, [LOOK, ...FIGHTS]) : repo, { body, variation } = s.task, cell = named ?? s.task.cell, code = at.worktreeKey(), files = at.changed(), seconds = clock();
-    // Another cell's, or at another rate than the game's, its trials are kept as that cell's or rate's and set beside its baseline's code's there (`thereOf`); with settings set, as those settings' besides (`keyOf`), beside its baseline's with none set.
-    const thereOf = (one) => `${named ? `${named}-` : ""}${one}${hz === null ? "" : `-${hz}hz`}`, keyOf = (one) => `${thereOf(one)}${set ? setKey(set) : ""}`, elsewhere = named !== null || hz !== null, apart = elsewhere || set !== null;
-    const before = elsewhere ? s.baseline && { code: thereOf(s.baseline.code) } : s.baseline;
+    // Another cell's, at another rate than the game's or with settings set, its trials are kept as that cell's, rate's and settings' (`own`), and set beside the probe's it names or its baseline's code's on that cell at that rate with none set (`base`).
+    const own = drillKey(code, { cell: named, hz, set }), base = beside ?? (s.baseline ? drillKey(s.baseline.code, { cell: named, hz }) : null), apart = named !== null || hz !== null || set !== null;
     if (pairedTask(s.task)) to = CELL;
     const short = to === CELL || to === FIRST_RUNS;
     await asHub(id, async () => {
-      // A trace is played, never a look that stands: its trials traced tick by tick, kept beside the probe's look (`trace.json`).
-      const traceFile = trace ? join(root, ".tmp", "hub", id, `trace-${Date.now()}.json`) : null, dir = probeDir(id, keyOf(code));
+      // A trace is played, never a look that stands: its trials traced tick by tick, kept beside the probe's look (`trace.json`), each set of its draws' beside that set's.
+      const traceFile = trace ? join(root, ".tmp", "hub", id, `trace-${Date.now()}.json`) : null, dir = probeDir(id, own);
       if (traceFile) { mkdirSync(dirname(traceFile), { recursive: true }); writeFileSync(traceFile, JSON.stringify(trace)); }
       // A skill below its tune's gate is looked at alone, its learned actor not played: one trained on an authored motion since changed tells nothing of the change, and played it doubled each probe of the run's (the owner, 2026-12-10: "stop wasting time on running something that can't help us").
-      const dirty = set ? at.uncommitted() : [];
-      const stands = s.baseline?.code === code && !trace && !apart ? lookedAt(s, code) : null, looked = dirty.length ? { failed: `${dirty.join(", ")} changed and not committed: settings are set on committed code alone` } : stands?.look ? stands
-        : await look(body, variation, cell, { tuning: set ? pointOf(Object.entries(set)).skill.tuning : null, into: dir, tree: tree ?? root, trace: traceFile, withActor: !unreadyToTune(s), beside: s.task.with ?? [], hz });
-      const fought = looked.failed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
-      const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
-      const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, keyOf(code), looked, before, named ? null : fightsOn(s)?.game ?? null), footing = failed ? [] : feetSaid(id, keyOf(code), before);
-      if (set && !failed) keepEach(id, keyOf(code), { set });
-      const fact = { type: "probed", at: now(), by, task: id, code, ...(named ? { cell: named } : {}), ...(hz === null ? {} : { hz }), ...(set ? { set } : {}), ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${dir}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${dir}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(short ? {} : { fights: fought }) }) };
+      const lookAt = (key, k, given) => look(body, variation, cell, { ...given, into: probeDir(id, `${key}${drawKey(k)}`), tree: tree ?? root, withActor: !unreadyToTune(s), beside: s.task.with ?? [], hz, drawSet: k });
+      const dirty = set ? at.uncommitted() : [], stands = s.baseline?.code === code && !trace && !apart ? lookedAt(s, code) : null, lookeds = [];
+      for (let k = 0; k < (sets ?? 1) && !lookeds.at(-1)?.failed; k++) {
+        if (dirty.length) { lookeds.push({ failed: `${dirty.join(", ")} changed and not committed: settings are set on committed code alone` }); continue; }
+        // Settings set on its baseline's code: its baseline's own at this set, none set, is this tree's, played first where none is kept.
+        if (set && beside === null && s.baseline?.code === code && !keptEach(id, `${base}${drawKey(k)}`)) {
+          const its = await lookAt(base, k, { tuning: null, trace: null });
+          if (!its.failed) drillSaid(id, `${base}${drawKey(k)}`, its, null);
+        }
+        lookeds.push(k === 0 && stands?.look ? stands : await lookAt(own, k, { tuning: set ? pointOf(Object.entries(set)).skill.tuning : null, trace: traceFile }));
+      }
+      const looked = lookeds[0], lost = lookeds.findIndex((one) => one.failed), lookFailed = lost < 0 ? undefined : `${sets === null ? "" : `set ${lost} of its draws, `}${lookeds[lost].failed}`;
+      const fought = lookFailed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
+      const played = lookFailed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
+      const failed = lookFailed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), game = named ? null : fightsOn(s)?.game ?? null;
+      // Each set's reading: its look, its trials and feet beside the same set of what it is set beside, its own totals, and whether nothing is kept there to set it beside.
+      const keys = (key) => lookeds.map((_, k) => `${key}${drawKey(k)}`), readings = failed ? [] : lookeds.map((one, k) => {
+        const key = keys(own)[k], before = base === null ? null : { code: keys(base)[k] };
+        const drill = drillSaid(id, key, one, before, game), footing = feetSaid(id, key, before), totals = totalsOf(keptEach(id, key));
+        if (set) keepEach(id, key, { set });
+        return { look: one.look, count: one.count, ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(totals ? { totals } : {}), ...(to === CELL && before && before.code !== key && !keptEach(id, before.code) ? { unpaired: true } : {}) };
+      });
+      // Over its sets: every set's trials as one drill's (`keptOver`), counted, totalled and set beside the same sets of what it is set beside.
+      const over = () => {
+        const now = keptOver(id, keys(own)), was = base === null || base === own ? null : keptOver(id, keys(base)), drill = trialsBeside(id, was, now), footing = feetBeside(id, was, now), totals = totalsOf(now);
+        return { look: looked.look, count: countOver(readings.map((one) => one.count), Object.values(now?.feet ?? {})), ...(drill.length ? { drill } : {}), ...(footing.length ? { footing } : {}), ...(totals ? { totals } : {}), bySet: readings };
+      };
+      const fact = { type: "probed", at: now(), by, task: id, code, ...(named ? { cell: named } : {}), ...(hz === null ? {} : { hz }), ...(set ? { set } : {}), ...(sets === null ? {} : { sets }), ...(beside === null ? {} : { beside }), ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${dir}/trace.json`, ...(looked.count?.actor ? { actorTrace: `${dir}/actor-trace.json` } : {}) } : {}), files, ...(short ? { to } : {}), seconds: seconds(),
+        ...(failed ? { failed } : { ...(sets === null ? readings[0] : over()), ...(keptEach(id, own) ? { kept: own } : {}), ...(played ? { moments: played } : {}), ...(short ? {} : { fights: fought }) }) };
       record(fact);
       commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${named ? ` on its ${named} cell` : ""}${tree ? ` in ${fact.tree}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${probedSaid(fact, s.task)}`);
     });
@@ -1007,7 +1100,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
 
   /**
    * **The probes asked as a list** (`POST /tasks/<id>/probes`), played one at a time in the order asked,
-   * each answered where `GET /probes` shows it: its reading (its probed fact's, `probedSaid`) or its
+   * each answered where `GET /probes` shows it: its reading (its probed fact's, `probedSaid`, with what it kept, `kept`, and its totals) or its
    * refusal. One waits out the hub's own work on its task (a measure), taken for its asker as the
    * hub lets go, where one posted alone is refused "take it first". Kept in `.tmp/hub/probe-list.json`,
    * and played on when the next hub is asked to resume. A day's tries were each posted by a script of
@@ -1051,7 +1144,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const tree = asked.tree === undefined ? undefined : relative(root, resolve(root, String(asked.tree))).replaceAll("\\", "/");
     const fact = facts().findLast((f) => f.type === "probed" && f.task === id && f.by === by && f.at >= one.at && f.tree === tree);
     const s = stateOf(id);
-    return !fact ? { failed: "it ended with no probe recorded: the hub's log says why" } : { at: fact.at, ...(fact.look ? { look: fact.look } : {}), said: probedSaid(fact, s.task) };
+    return !fact ? { failed: "it ended with no probe recorded: the hub's log says why" } : { at: fact.at, ...(fact.look ? { look: fact.look } : {}), ...(fact.kept ? { kept: fact.kept } : {}), said: probedSaid(fact, s.task), ...(fact.totals ? { totals: fact.totals } : {}) };
   }
 
   /** A held-out reading belongs to the measured, committed motion alone. */
@@ -1105,7 +1198,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
      * someone works the task (it is read by itself, `get`, or taken). The jobs it queued.
      */
     resume: () => {
-      for (const { id, by, to, design, tree, trace, cell, hz, set } of probesAsked.all()) probeQueued(id, by, to, design, tree === null ? null : resolve(root, tree), trace, cell ?? null, hz ?? null, set ?? null);
+      for (const { id, by, ...asked } of probesAsked.all()) probeQueued(id, by, { ...asked, tree: asked.tree === null ? null : resolve(root, asked.tree) });
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
@@ -1364,7 +1457,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     },
 
     /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of its curriculum where given (`LEVELS`), else its look and its fights. */
-    probe(id, { by, to, design, tree, trace, cell, hz, set }) {
+    probe(id, { by, to, design, tree, trace, cell, hz, set, sets, beside: against }) {
       // A worker's own tree probed to its cell, by one who has worked on the skill, runs beside the hub's own work on it (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`). The run's worker was refused each probe for the hour its measure held the task.
       // And while its measure waits its turn, held by none: the run's worker was refused "take it first" at its step "measure", and a measure may not be taken.
       const s = stateOf(id), holder = s ? holders.get(id) : undefined;
@@ -1405,8 +1498,14 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       // At another rate than the game's (`hz`, the look's `--hz`), to its cell alone: what a confirmation's finer rate does to it.
       if (hz !== undefined && (!Number.isInteger(hz) || hz < 60 || hz > 960 || to !== CELL))
         return refuse(400, `hz: the rate its cell's trials are played at, a whole number of steps a second from 60 to 960, probed to "${CELL}"`);
+      // At more sets of its trials' draws (`sets`, the look's `--draw-set`), to its cell alone: its first set is the one a probe plays, each later one further draws of the same trials.
+      if (sets !== undefined && (!Number.isInteger(sets) || sets < SETS_LEAST || sets > SETS_MOST || to !== CELL || design !== undefined))
+        return refuse(400, `sets: how many sets of its cell's trials' draws are played, a whole number from ${SETS_LEAST} to ${SETS_MOST}, probed to "${CELL}" and with no design`);
+      // Beside an earlier probe's kept trials (`beside`, that probe's `kept`), to its cell alone: a drill this task keeps, of this probe's cell and rate (`drillKey`'s every key there, with any settings).
+      if (against !== undefined && (to !== CELL || design !== undefined || typeof against !== "string" || !new RegExp(`^${drillKey("[0-9a-f]+", { cell: cell ?? null, hz: hz ?? null })}(-set-[0-9a-f]+)?$`).test(against) || !keptEach(id, against)))
+        return refuse(400, `beside: the "kept" of an earlier probe of this task to "${CELL}", on this probe's cell and at its rate (its trials, .tmp/hub/${id}/drill-<kept>.json), probed to "${CELL}" and with no design`);
       if (!beside) holders.delete(id);
-      probeQueued(id, by, to ?? null, design ?? null, inTree, trace ?? null, cell ?? null, hz ?? null, set ?? null);
+      probeQueued(id, by, { to: to ?? null, design: design ?? null, tree: inTree, trace: trace ?? null, cell: cell ?? null, hz: hz ?? null, set: set ?? null, sets: sets ?? null, beside: against ?? null });
       return answer(200, shown(stateOf(id)));
     },
 
@@ -1415,7 +1514,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       const s = stateOf(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: probed there`);
       if (!Array.isArray(probes) || !probes.length || probes.length > LIST_MOST || !probes.every((one) => one && typeof one === "object" && !Array.isArray(one) && !("by" in one)))
-        return refuse(400, `probes: up to ${LIST_MOST} probes, each as POST /tasks/${id}/probe takes it without its by: { to, cell, tree, trace, design, hz, set }`);
+        return refuse(400, `probes: up to ${LIST_MOST} probes, each as POST /tasks/${id}/probe takes it without its by: { to, cell, tree, trace, design, hz, set, sets, beside }`);
       const since = now();
       probeList.push(...probes.map((asked) => ({ task: id, by, asked, since })));
       saveList();

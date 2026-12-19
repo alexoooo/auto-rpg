@@ -160,6 +160,72 @@ test("a probe with settings plays the committed code's look with them and is nev
 });
 
 /**
+ * One set of the run's cell told no falls apart, and its deciding tables were five sets made by
+ * patching the start nudge by hand, two settings set side by side by reading their files
+ * (2026-12-19). A probe at sets of draws plays each set, keeps each as its own beside the same set
+ * of what it is set beside (its baseline's, played where none is kept; an earlier probe's where it
+ * names one, a set that probe never played saying so), and says its drill's totals in its answer.
+ */
+test("a probe at sets of draws keeps each set beside the same set of its baseline's or of the probe it names, and says its totals", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-sets-"));
+  const git = (...args) => execFileSync("git", args, { cwd: root });
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "research"));
+    writeFileSync(join(root, "research/look.mjs"), "export default 1;\n");
+    writeFileSync(join(root, ".gitignore"), ".tmp/\n");
+    git("add", "-A");
+    git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
+    const code = repository(root, ["research/look.mjs"]).codeKey(), at = () => new Date().toISOString(), dir = join(root, ".tmp/hub/t");
+    const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB },
+      { type: "measured", at: at(), task: "t", of: "baseline", commit: "start", code, look: null, trials: 12, passed: 0, down: 0, value: 0 }];
+    // A look that plays nothing: each trial worth its "accel" setting and its set of draws, played five times, one of the five down in its stop.
+    const each = (value) => ({ [CELL]: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, value])), draws: 5,
+      feet: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, { falls: 0.2, stopDown: 0.2, unreached: 0, start: 1.5, fallen: null }])) });
+    const kept = (key) => JSON.parse(readFileSync(join(dir, `drill-${key}.json`), "utf8")), means = { falls: 0.2, stopDown: 0.2, unreached: 0, start: 1.5 };
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `drill-${code}.json`), JSON.stringify({ ...each(0), acted: false }));
+    writeFileSync(join(dir, `drill-${code}-480hz.json`), JSON.stringify({ ...each(0), acted: false }));
+    const looks = [];
+    const look = async (body, variation, cell, given) => {
+      const value = (given.tuning?.accel ?? 0) + given.drawSet;
+      looks.push([given.tuning?.accel ?? null, given.drawSet]);
+      return { look: given.into, home: given.into, code: "look", count: { trials: 12, passed: 0, down: 0, value }, each: each(value) };
+    };
+    const started = () => { const jobs = []; return { jobs, hub: skillWorkflow({ root, facts: () => facts, record: (e) => facts.push(e), commitRecord: () => {}, run: (job) => jobs.push(job), now: at, exported: () => ({}), look,
+      wait: async () => { await jobs.shift()?.(); } }) }; };
+    const first = started(), four = { "skill.tuning.accel": 4 }, asked = { by: "owner", to: CELL, set: four, sets: 3 };
+    for (const wrong of [{ ...asked, sets: 1 }, { ...asked, sets: 11 }, { ...asked, sets: 2.5 }, { ...asked, sets: "3" }, { by: "owner", sets: 3 }, { ...asked, beside: "none" }, { ...asked, beside: 5 },
+      { ...asked, beside: `${code}-480hz` }, { ...asked, beside: code, hz: 480 }, { by: "owner", beside: code }])
+      assert.equal(first.hub.probe("t", wrong).status, 400, `refused: ${JSON.stringify(wrong)}`);
+    assert.equal(first.hub.probe("t", asked).status, 200);
+    // The first hub stops with its probe not played; the next, asked to resume, plays it at its sets.
+    const next = started(), probed = async (body) => { assert.equal(next.hub.probe("t", { by: "owner", to: CELL, ...body }).status, 200); await next.jobs.shift()(); return facts.at(-1); };
+    next.hub.resume();
+    assert.equal(next.jobs.length, 1, "the fixture reached its case: the probe is asked again");
+    await next.jobs.shift()();
+    assert.deepEqual(looks, [[4, 0], [null, 1], [4, 1], [null, 2], [4, 2]], "each set is played, and its baseline's with none set where none was kept");
+    const over = facts.at(-1), by = (trials, moved) => [{ level: CELL, moved, se: 0, trials }];
+    assert.deepEqual([kept(over.kept).set, kept(`${over.kept}-draws-2`).set, kept(`${code}-draws-2`)[CELL]["twin 0"]], [four, four, 2], "each set is kept as its own, its baseline's beside it");
+    assert.deepEqual({ sets: over.sets, drill: over.drill, bySet: over.bySet.map((one) => one.drill), trials: over.count.trials, value: over.count.value, totals: over.totals },
+      { sets: 3, drill: by(36, 4), bySet: [by(12, 4), by(12, 4), by(12, 4)], trials: 36, value: 5, totals: { trials: 36, plays: 180, means, counts: { falls: 36, stopDown: 36, unreached: 0 } } });
+    // Beside an earlier probe's kept trials: the sets that probe played are paired, and the one it never played says so.
+    const one = await probed({ set: { "skill.tuning.accel": 1 } });
+    assert.deepEqual([one.drill, one.totals.plays, one.kept === over.kept], [by(12, 1), 60, false]);
+    assert.equal(next.hub.probes("t", { by: "owner", probes: [{ to: CELL, set: four, sets: 2, beside: one.kept }] }).status, 202);
+    for (let turn = 0; turn < 100 && !next.hub.probesListed()[0].answer; turn++) await new Promise((done) => setImmediate(done));
+    const beside = facts.at(-1), { answer } = next.hub.probesListed()[0];
+    assert.deepEqual(looks.slice(6), [[4, 0], [4, 1]], "its baseline's is not played for it");
+    assert.deepEqual({ beside: beside.beside, drill: beside.drill, bySet: beside.bySet.map((set) => [set.drill ?? null, set.unpaired ?? false]) }, { beside: one.kept, drill: by(12, 3), bySet: [[by(12, 3), false], [null, true]] });
+    assert.deepEqual({ kept: answer.kept, totals: answer.totals }, { kept: over.kept, totals: { trials: 24, plays: 120, means, counts: { falls: 24, stopDown: 24, unreached: 0 } } });
+    assert.ok(answer.said.includes(`over its 2 sets of draws, 0/24 passed`) && answer.said.includes(`; over its 120 plays, falls 24, stopDown 24; trial by trial against ${one.kept}, its cell +3 ± 0 at 12`)
+      && answer.said.endsWith(`; set 1, 0/12 passed, 0 down, value 5; over its 60 plays, falls 12, stopDown 12; nothing kept of ${one.kept}'s there to set it beside`), answer.said);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
  * The hub compared a measurement commit with its change's commit. A kept change then
  * disappeared from the next comparison. Replay the actual event order with distinct commits.
  */

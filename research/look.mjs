@@ -27,9 +27,10 @@
  * skill's own settings on each of its gaits (a record being written). `--hz` plays it at another rate than the game's, a look of its own
  * (its code names the rate) that no search reads; `--down` draws the strips of trials that went
  * down, to read a fall. `--with` names variations its bodies hold beside it, each of another skill:
- * balance read on a walk its cell does not hold (on `walk/staggered`).
+ * balance read on a walk its cell does not hold (on `walk/staggered`). `--draw-set` plays another set of its trials' draws (`DRAW_NUDGE`),
+ * set k's starting where set k - 1's end, so no two sets share a draw: its falls read over more plays than one set's (the hub's probes, `sets`); kept in a folder named (`--dir`), no look of the code that stands.
  *
- *   npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--with <skill/variation>,...] [--loadout left,right] [--tuning settings.json] [--actor] [--trials 32] [--strips 4] [--hz 480] [--down] [--dir <folder>]
+ *   npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--with <skill/variation>,...] [--loadout left,right] [--tuning settings.json] [--actor] [--trials 32] [--strips 4] [--hz 480] [--down] [--dir <folder>] [--draw-set 1]
  */
 import "../tests/harness/preload-data.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -52,7 +53,8 @@ const PANELS = 14;
 /**
  * How much further along x each draw of a trial after its first starts, m (`LoneCase.nudge`, a cell's `lookDraws`): a play its
  * rounding decides, read over plays as far apart as nothing a body does can tell; its counts are over every draw, each
- * trial's values (`each`, `feet`) the mean of its draws', its strips and trace its first draw's.
+ * trial's values (`each`, `feet`) the mean of its draws', its strips and trace its first draw's. A later set of its draws (`--draw-set`)
+ * goes on from where the set before it ends: set k's draw d starts k times its cell's draws and d of them along.
  */
 const DRAW_NUDGE = 1e-6;
 /** How often a frame is drawn while the skill acts, s, and after it ends. */
@@ -248,11 +250,12 @@ async function main() {
   // With `--trace <file>` (`{ trials, paths, every }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look, or `actor-trace.json` played with its actor (`--actor`), as `look.json` and `actor.json` are apart: the run's actor's trace was read as its authored part's.
   const tracing = flag("trace", null) === null ? null : JSON.parse(readFileSync(flag("trace"), "utf8"));
   const traceOf = (trial) => tracing?.trials.includes(trial.name) ? { trace: { paths: tracing.paths, every: tracing.every ?? 1 } } : {};
-  const draws = cell.lookDraws ?? 1;
+  const draws = cell.lookDraws ?? 1, drawSet = Number(flag("draw-set", 0));
+  if (drawSet && flag("dir", null) === null) throw new Error("--draw-set is kept in a folder named (--dir): the skill's own folder holds its first set's look");
   let plays;
   try {
     plays = await Promise.all(trials.flatMap((trial) => Array.from({ length: draws }, (_, d) => pool.play(trial, valueOf(trial, variationsOn, tuning, alone),
-      { hz, feet: true, ...(shaping ? { shape: cell.skill } : {}), ...(d === 0 ? traceOf(trial) : { nudge: d * DRAW_NUDGE }) }))));
+      { hz, feet: true, ...(shaping ? { shape: cell.skill } : {}), ...(d === 0 ? traceOf(trial) : {}), ...(drawSet * draws + d ? { nudge: (drawSet * draws + d) * DRAW_NUDGE } : {}) }))));
   } finally { await pool.terminate().catch(() => {}); }
   // Each trial's draws, and its first: the play its strips and trace show.
   const drawsOf = trials.map((_, k) => plays.slice(k * draws, (k + 1) * draws));
@@ -339,7 +342,7 @@ async function main() {
   const shapes = struck.map((one) => one.shape).filter(Boolean), shape = shaping && shapes.length ? shapeAgainst(cell.skill, meanShape(shapes)) : null;
   // Its feet over the trials that count (`feetOver`): each reading's mean and error.
   const feet = feetOver(Object.values(rungs).flatMap((rung) => Object.values(rung.feet ?? {})));
-  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning, alone, ...(draws > 1 ? { draws } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
+  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning, alone, ...(draws > 1 ? { draws } : {}), ...(drawSet ? { drawSet } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
     ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), ...(shape ? { shape } : {}), feet, rungs, strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
