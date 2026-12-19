@@ -69,6 +69,7 @@ type Phase = "peel" | "load" | "whip" | "post" | "climb";
 /** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const transfer = stagedRise(own, view, TRANSFER);
+  const tuck = { ...WHIP };
   const spring = { ...RELEASE };
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
@@ -118,14 +119,21 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           drive(control.muscles, LOAD, SNAP);
           if (state.time > .7) enter("whip");
           break;
-        case "whip":
-          drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
+        case "whip": {
+          const q = view.root.rotation;
+          const bank = 2 * (q.x * q.y + q.w * q.z);
+          tuck["hip.left abduction"] = .21 + 1.8 * bank;
+          tuck["hip.right abduction"] = .21 - 1.8 * bank;
+          tuck["shoulder.left abduction"] = .45 + bank;
+          tuck["shoulder.right abduction"] = .45 - bank;
+          drive(control.muscles, state.time < .65 ? tuck : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.8) state.ended = "failed";
           else if (g.upright > .16 && g.footLoad[0]! + g.footLoad[1]! > .25 && state.time > .7) {
             enter("post");
             transfer.beginRising();
           }
           break;
+        }
         case "post":
           if (state.time < .48) transfer.step(senses, control, dt);
           else {
