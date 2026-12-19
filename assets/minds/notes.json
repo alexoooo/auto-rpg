@@ -1,10 +1,4 @@
 {
-  "option-base": {
-    "note": "scored 0.646 against Original (yardstick) over 576 bouts; 81.0% knockouts within 60 s (that Mind 91.2%)"
-  },
-  "option-original": {
-    "note": "the game's Mind before the fitted mean; 91.2% knockouts within 60 s"
-  },
   "option-aggressive": {
     "bodies": {
       "rat": {

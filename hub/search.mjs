@@ -1,0 +1,268 @@
+/**
+ * **The frontier search** (`POST /frontier/search`, the frontier plan's decision 5): the hub
+ * proposing fighters to its own ratings workflow, in series, to find the frontier of a body holding
+ * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
+ * era's frontier of that body (`frontierOf`, `ERA`) drawn at random by the search's seed, so a run is
+ * repeatable: a skill the body is offered added, one it holds dropped or swapped for another
+ * variation of its skill, or one of its Option Mind's settings moved a step within its range
+ * (`SETTINGS`). The first, where the frontier holds none of the body, is the body's character as the
+ * game fields it (`fielded`). A configuration played on the era, or refused there, is not proposed
+ * again; one the game refuses is recorded refused by the ratings workflow, as any is, and costs no
+ * bout and no place in the budget. A fighter of the frontier is played once more against a fresh
+ * panel (`freshPanel`), opponents it has not met, before the search proposes from it: a panel of six
+ * can put a fighter on the frontier by its draw. It plays through the ratings task (`plays`, given
+ * by the server), so it waits on an agent holding the task and its bouts run alone on the hub's
+ * queue, never beside a skill task's job; it ends at its budget of proposals played, when nothing is
+ * left to propose, on a failure of the bouts, or asked to stop after the fighter in play. Its state
+ * is kept in `file` (`.tmp/hub/frontier-search.json`): stopped by a restart, it goes on from it when
+ * the hub is asked to resume (`POST /resume`), its fighter in play proposed again, drawn the same.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { defaultMind, skillsFor } from "../src/app/catalog.ts";
+import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
+import { randomStream, seedOf } from "../src/core/math/random.ts";
+import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { computeOf, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { fighterId } from "./fighter.mjs";
+
+/**
+ * **The Option Mind's settings the search moves**, each by its path in the Mind's config: a number
+ * moved a `step` up or down within its `range` (one left out, to either end of it), or one of its
+ * `choices`, null leaving it out. The ranges are those the one-setting presets of `option-tuned`
+ * tried (`src/entrants/option/mind.ts` before the frontier plan), the steps their spacing: aggression
+ * and initiative of its objective, how much a state's best line counts against their mean (`best`),
+ * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
+ * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
+ * runs (`prior`), its kind of leaf, and each prediction measured or left to its model (`predictions.*`).
+ */
+export const SETTINGS = Object.freeze([
+  { path: "chooser.objective.aggression", range: [3, 6], step: 1 },
+  { path: "chooser.objective.initiative", range: [0.15, 0.6], step: 0.15 },
+  { path: "chooser.best", range: [0, 1], step: 0.25 },
+  { path: "chooser.runs", range: [5, 50], step: 5 },
+  { path: "chooser.carry", range: [0.25, 0.75], step: 0.25 },
+  { path: "chooser.keeps", range: [0.25, 0.75], step: 0.25 },
+  { path: "rethink", range: [0.05, 0.2], step: 0.05 },
+  { path: "rate", range: [10, 60], step: 10 },
+  { path: "chooser.prior", choices: ["took", null] },
+  { path: "chooser.leaf", choices: ["tail", "fitted", "fitted-when"] },
+  ...["brings", "goes", "falls", "ground", "walks", "switches"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
+].map((setting) => Object.freeze(setting)));
+
+/** Where the search keeps its state, from the repository's root. */
+export const SEARCH_FILE = ".tmp/hub/frontier-search.json";
+
+/** The value at dotted `path` of `config`, undefined where it has none; and whether the object it would be in is there. */
+function at(config, path) {
+  const words = path.split("."), parent = words.slice(0, -1).reduce((one, word) => one?.[word], config);
+  return { held: !!parent && typeof parent === "object", value: parent?.[words.at(-1)] };
+}
+
+/** `config` with `value` at dotted `path` (null, left out), each object on the way copied. */
+function setAt(config, path, value) {
+  const [word, ...rest] = path.split(".");
+  if (rest.length) return { ...config, [word]: setAt(config[word], rest.join("."), value) };
+  const { [word]: _, ...others } = config;
+  return value === null ? others : { ...others, [word]: value };
+}
+
+/** A setting's values in words: a number as written, one left out "none". */
+const said = (value) => value === undefined || value === null ? "none" : String(value);
+
+/** The values `setting` moves to from `mind`'s, one change each (`SETTINGS`); none where the object it is in is not there. */
+function movedValues(setting, mind) {
+  const { held, value } = at(mind, setting.path);
+  if (!held) return [];
+  if (setting.choices) return setting.choices.filter((one) => one !== (value ?? null));
+  const [least, most] = setting.range, near = (x) => Math.round(x * 1e6) / 1e6;
+  if (typeof value !== "number") return [least, most];
+  return [near(value - setting.step), near(value + setting.step)].filter((x) => x >= least && x <= most);
+}
+
+/** The skills a body of `c`'s holding its loadout is offered, each `skill/variation`, by skill. */
+const offersOf = (c) => skillsFor(modelHolding(c.body, { left: c.loadout[0], right: c.loadout[1] }));
+
+/**
+ * **Every configuration one change from `c`**, each with the change in words: a skill its body is
+ * offered (`skillsFor`) added, one it holds dropped or swapped for another variation of its skill;
+ * a setting of its Mind moved (`SETTINGS`), its mind then named as a preset where it is one's
+ * (`namedMind`). Skills the body is not offered, held by its character, are left as they are; its
+ * skills are kept in one order (its character's, then its offers'), so two ways to one set are one fighter.
+ */
+export function movesOf(c) {
+  const offers = offersOf(c), held = new Set(c.skills);
+  const order = [...characterNamed(modelCharacter(c.body)).skills, ...offers.flatMap(({ skill, variations }) => variations.map((v) => `${skill}/${v}`))];
+  const withSkills = (skills, change) => ({ change, configuration: { ...c, skills: [...skills].sort((a, b) => order.indexOf(a) - order.indexOf(b)) } });
+  const skills = offers.flatMap(({ skill, variations }) => variations.flatMap((variation) => {
+    const name = `${skill}/${variation}`;
+    if (!held.has(name)) return [withSkills([...c.skills, name], `+ ${name}`)];
+    const others = variations.filter((other) => !held.has(`${skill}/${other}`));
+    return [withSkills(c.skills.filter((one) => one !== name), `− ${name}`),
+      ...others.map((other) => withSkills(c.skills.map((one) => one === name ? `${skill}/${other}` : one), `${name} → ${skill}/${other}`))];
+  }));
+  const mind = mindOf(c);
+  const settings = mind?.kind !== "option" ? [] : SETTINGS.flatMap((setting) => movedValues(setting, mind).map((value) => ({
+    change: `${setting.path} ${said(at(mind, setting.path).value)} → ${said(value)}`,
+    configuration: { ...c, mind: namedMind(setAt(mind, setting.path, value)) },
+  })));
+  return [...skills, ...settings];
+}
+
+/** **The body `body` holding `loadout` as the game fields it**: its character's skills and the Mind it plays unless told otherwise (`defaultMind`), named as its preset. */
+export const fielded = (body, loadout) => ({
+  body, physique: {}, attributes: {}, loadout, skills: [...characterNamed(modelCharacter(body)).skills],
+  mind: namedMind(defaultMind(body, { left: loadout[0], right: loadout[1] })),
+});
+
+/** The fighters `id` has met on the era of `facts`, either side of a play. */
+function metBy(facts, id) {
+  const met = new Set();
+  for (const e of ofEra(facts)) if (e.type === "tried" && e.games) {
+    if (e.fighter === id) for (const one of Object.keys(e.games)) met.add(one);
+    else if (e.games[id]) met.add(e.fighter);
+  }
+  return met;
+}
+
+/**
+ * **A fresh panel for `id`** (`seed`, a draw of its own): up to `PANEL_SIZE` fighters of the era it
+ * has not met, drawn from the frontier of every body (`panelOf`), filled where it holds too few from
+ * the other fighters rated.
+ */
+export function freshPanel(facts, id, seed) {
+  const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter);
+  const front = frontierOf(facts, () => "").filter((e) => unmet(e.fighter)), on = new Set(front.map((e) => e.fighter));
+  const first = panelOf(front, id, PANEL_SIZE, seed);
+  const rest = [...ratingsOf(facts).keys()].filter((fighter) => unmet(fighter) && !on.has(fighter)).sort().map((fighter) => ({ fighter }));
+  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed)];
+}
+
+/** Why a search `asked` cannot start, or null. */
+function askedRefusal({ body, loadout, proposals, seed }) {
+  if (typeof body !== "string" || !isBodyModel(body)) return "body: a body model of the game's (\"man\")";
+  if (!Array.isArray(loadout) || loadout.length !== 2 || !loadout.every((hand) => typeof hand === "string")) return "loadout: [left, right], as [\"empty\", \"empty\"]";
+  if (!Number.isSafeInteger(proposals) || proposals < 1) return "proposals: how many fighters it plays at most, a whole number from 1";
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) return "seed: a 32-bit word";
+  const refused = boutRefusal(fielded(body, loadout));
+  return refused && `the game refuses the body as it fields it: ${refused}`;
+}
+
+/**
+ * **The frontier search over the record `facts`**, kept in `file`: proposing through `plays`
+ * (`(configuration, opponents | null, by) => Promise<tried answer>`, the ratings workflow's), which
+ * records each fighter and reads its compute before it answers; `now()`, the clock's time.
+ */
+export function frontierSearch({ file, facts, plays, now = () => new Date().toISOString() }) {
+  let state = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null, loop = null;
+  const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(state, null, 1)); };
+  /** Whether a configuration is of the search's body, physique and loadout. */
+  const ours = (c) => c.body === state.body && !Object.keys(c.physique).length && c.loadout.join() === state.loadout.join();
+  /** The `k`th draw at the search's place: its log's length, so a play stopped by a restart is drawn the same again. */
+  const draw = (k) => randomStream(seedOf(state.seed, `${state.tried.length} ${k}`)).next();
+  const played = () => state.tried.filter((one) => one.kind === "proposal" && !one.refused).length;
+
+  /** What the search does next: play a frontier fighter again, propose one, or end, with why. */
+  function next() {
+    const all = facts(), front = frontierOf(all).filter((e) => ours(e.configuration)).sort((a, b) => a.fighter.localeCompare(b.fighter));
+    // Played again once the era holds a whole panel it has not met: before that, a second play is a no-op, and it is proposed from.
+    const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0).length >= PANEL_SIZE);
+    if (again) return { kind: "again", fighter: again.fighter, configuration: again.configuration, change: "played again against a fresh panel" };
+    if (played() >= state.proposals) return { end: `its budget: ${state.proposals} proposals played` };
+    const tried = new Set([...ofEra(all).filter((e) => e.type === "tried").map((e) => e.fighter), ...state.tried.map((one) => one.fighter)]);
+    const seed = fielded(state.body, state.loadout), id = fighterId(seed);
+    if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
+    // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter.
+    const bases = front.length ? front : [{ fighter: id, configuration: seed }];
+    const start = Math.floor(draw(0) * bases.length);
+    for (let k = 0; k < bases.length; k++) {
+      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration)));
+      if (!moves.length) continue;
+      const move = moves[Math.floor(draw(1) * moves.length)];
+      return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };
+    }
+    return { end: "every configuration one change from the frontier played on this era" };
+  }
+
+  /** Play `step` through the ratings workflow and log what it read: its rating, compute and place on the frontier. */
+  async function play(step) {
+    const began = Date.now(), opponents = step.kind === "again" ? freshPanel(facts(), step.fighter, state.seed + 1 >>> 0) : null;
+    const entry = { at: now(), kind: step.kind, fighter: step.fighter, from: step.from ?? null, change: step.change };
+    if (opponents && !opponents.length) {
+      state.tried.push({ ...entry, read: "nothing played: it has met every fighter of the era" });
+      state.confirmed.push(step.fighter);
+      return save();
+    }
+    state.playing = { ...entry, since: entry.at };
+    save();
+    const answer = await plays(step.configuration, opponents, `${state.by} (frontier search)`);
+    const all = facts(), rating = ratingsOf(all).get(step.fighter) ?? null, compute = computeOf(all).get(step.fighter) ?? null;
+    const onFrontier = frontierOf(all).some((e) => e.fighter === step.fighter);
+    state.playing = null;
+    state.tried.push({ ...entry, seconds: Math.round((Date.now() - began) / 1000),
+      ...answer.refused ? { refused: answer.refused } : answer.failed ? { failed: answer.failed }
+        : { opponents: Object.keys(answer.games ?? {}), rating, compute, onFrontier, ...(step.kind === "proposal" ? { joined: onFrontier } : {}) } });
+    if (step.kind === "again") state.confirmed.push(step.fighter);
+    if (answer.failed) state.ended = { at: now(), why: `${step.fighter}'s bouts failed: ${answer.failed}` };
+    save();
+  }
+
+  /** Propose and play until the search ends; one loop at a time (`loop`, null while none plays). */
+  function searchOn() {
+    loop ??= searching().finally(() => { loop = null; });
+  }
+  async function searching() {
+    try {
+      while (state && !state.ended) {
+        if (state.stopping) { state.ended = { at: now(), why: `stopped by ${state.stopping.by}` }; save(); break; }
+        const step = next();
+        if (step.end) { state.ended = { at: now(), why: step.end }; save(); break; }
+        await play(step);
+      }
+    } catch (error) {
+      state.playing = null;
+      state.ended = { at: now(), why: `it stopped: ${error.message ?? error}` };
+      save();
+    }
+  }
+
+  /** What the search is doing, what it tried and what each read; with how many it played of its budget and their mean seconds. */
+  function shown() {
+    if (!state) return { search: null, start: "POST /frontier/search { by, body, loadout, proposals, seed }" };
+    const timed = state.tried.filter((one) => one.seconds !== undefined && !one.refused);
+    return { ...state, running: loop !== null, played: played(), meanSeconds: timed.length ? Math.round(timed.reduce((sum, one) => sum + one.seconds, 0) / timed.length) : null };
+  }
+
+  return {
+    shown,
+    /** Start a search `asked` (`{ by, body, loadout, proposals, seed }`): refused while one goes on; an ended one is kept beside, named by when it began. */
+    start(asked) {
+      if (state && !state.ended) return { status: 409, body: { error: `a search by ${state.by} goes on since ${state.since}: DELETE /frontier/search { by } stops it after the fighter in play` } };
+      const one = { by: asked.by, body: asked.body, loadout: asked.loadout ?? ["empty", "empty"], proposals: asked.proposals, seed: asked.seed ?? 0 };
+      const refused = askedRefusal(one);
+      if (refused) return { status: 400, body: { error: refused } };
+      if (state) renameSync(file, file.replace(/\.json$/, `-${state.since.replaceAll(":", "-")}.json`));
+      state = { ...one, since: now(), confirmed: [], tried: [], playing: null, stopping: null, ended: null };
+      save();
+      searchOn();
+      return { status: 202, body: { searching: shown(), then: "GET /frontier/search" } };
+    },
+    /** Stop the search after the fighter in play, at once where none plays (a restart stopped it): none goes on, a 409. */
+    stop(by) {
+      if (!state || state.ended) return { status: 409, body: { error: "no search goes on" } };
+      state.stopping = { by, since: now() };
+      if (loop === null) state.ended = { at: now(), why: `stopped by ${by}` };
+      save();
+      return { status: 200, body: shown() };
+    },
+    /** Go on with a search a restart stopped (`POST /resume`): whether there was one to go on with. */
+    resume() {
+      if (!state || state.ended || loop !== null) return false;
+      state.playing = null;
+      searchOn();
+      return true;
+    },
+    /** Its loop's end: resolved once it no longer plays. */
+    settled: () => loop ?? Promise.resolve(),
+  };
+}

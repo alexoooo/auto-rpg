@@ -342,7 +342,7 @@ type Start = "settled" | "walking";
  */
 const FIGHT = deepFreeze({
   models: ["man"] as BodyModel[],
-  foes: ["option-base"],
+  foes: ["option-standard"],
   moments: [1, 2, 3, 4],
   marks: ["high", "middle"] as Mark[],
   hands: [...SIDES] as Hand[],
@@ -498,9 +498,9 @@ function drawnFights(protocol: typeof FIGHTS_DRAWN): FightCondition[] {
 
 /**
  * **The foe a strike spars against**: Option Mind as the game fights with it
- * (`MINDS["option-base"]`), fighting from the start: it guards, steps and strikes as it would in a bout.
+ * (`MINDS["option-standard"]`), fighting from the start: it guards, steps and strikes as it would in a bout.
  */
-const SPARRING_FOE = "option-base";
+const SPARRING_FOE = "option-standard";
 
 /**
  * **Sparring**: the sampled rung's starts (`SAMPLED`), drawn so they cover the ranges, the

@@ -27,14 +27,14 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const stock = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const base = { ...stock, skills: [...stock.skills, "staged-roll/staged-roll"] };
-  for (const dropped of ["staged-roll/staged-roll", "run/run"]) {
+  const base = { ...stock, skills: [...stock.skills, "staged-down/staged-down"] };
+  for (const dropped of ["staged-down/staged-down", "run/run"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.ok(spec.skills.length < base.skills.length, `the fixture must actually remove ${dropped}`);
     assert.equal(GAME.stageRefusal(spec, config, []), null, `${dropped}: remaining selected skills can start`);
     const made = skillsOf(parts, spec, optionsOf(config, parts));
     assert.ok(made.executors.some(one => one.kind === "straight-punch"), "an optional skill is not a requirement for the punch");
-    if (dropped.startsWith("staged-roll/")) assert.equal(made.techniques.some(one => one.kind === "staged-roll"), false);
+    if (dropped.startsWith("staged-down/")) assert.equal(made.techniques.some(one => one.kind === "staged-down"), false);
   }
   for (const model of ["man", "rat", "reptile"]) {
     const base = resolveCharacter({ model }).spec, role = model === "man" ? "gait" : "paw-gait";
@@ -146,7 +146,7 @@ test("a character without cover can start with its enabled lowered arms", () => 
   }
 });
 
-const config = MINDS["option-base"].config, parts = treeLookup(config);
+const config = MINDS["option-standard"].config, parts = treeLookup(config);
 
 /**
  * A Warrior with several gait variations stopped at startup when the picker could not
@@ -158,6 +158,6 @@ test("a character holding several variations of a walk builds each one's gait", 
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));
-    for (const gait of ["square", "upright", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
+    for (const gait of ["square", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
   } finally { actor.dispose(); stand.dispose(); }
 });

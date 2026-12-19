@@ -87,7 +87,7 @@ export const createBaselineIndex = perContext((context: GameContext) => {
     every: true,
     analysis: {},
     subjects: (choice) => {
-      const chosen = mindSubjects(choice, ["option-base"]);
+      const chosen = mindSubjects(choice, ["option-standard"]);
       if (chosen.length !== 1) throw new Error("the baseline reads one mind");
       return chosen;
     },

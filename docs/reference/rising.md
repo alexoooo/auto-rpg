@@ -22,8 +22,8 @@ npm run evaluate -- way-up [option-ranked/<way up> ...] [--protocol fresh | bout
   the drills' Mind with the way up read ranked first, seconds an attempt.
 - **`fresh` and `bouts-fresh`** are the training twins
   ([the skill recipe](../recipes/skill.md#research-scores-on-its-drill)).
-- **One record, two ways up**: the step-up record drives staged-roll and staged-down, the
-  sit-back record sit-back and front-sit-back, so a search of one record reads the cells of both.
+- **One record, two ways up**: the step-up record drives Rock up's roll and staged-down, so a
+  search of it reads the cells of both; the sit-back record drives the sit-back.
 
 ## The owner's target
 
@@ -33,7 +33,7 @@ npm run evaluate -- rising-target [riser ...] [--protocol fresh]
 
 - **The falls**: the Warrior, the Rogue and the Skeleton in each of the five rated loadouts, each
   shoved sixteen ways: 240, Steadiness 0 and Grit 0, a 30 s cap.
-- **A riser** is a mind by its preset's or kind's name (`option-ranked`, the table's; `option-base`,
+- **A riser** is a mind by its preset's or kind's name (`option-ranked`, the table's; `option-standard`,
   the game's), the game's Stand up (`game`, where none is named), `stand-up` with every
   technique, or a technique's name.
 - **The value** (`timeToStand`): the mean time from the body first down to a verified stand

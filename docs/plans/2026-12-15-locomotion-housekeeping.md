@@ -16,7 +16,8 @@ the feet were read 2026-12-13 (`balance/feet`, [the approaches](../approaches.md
    `balance/push` and `walk/upright` ([the approaches](../approaches.md#where-the-feet-go)).
 2. [The housekeeping](2026-12-15-locomotion-housekeeping.md): what the landing leaves to be made
    true before the run is worked.
-3. [The run](2026-12-11-run.md): hub work. The run on balance; the run cycle goes.
+3. The run, landed 2026-12-19 on the owner's word as options, the Warrior's own run unchanged:
+   `run/sprint` pickable, the landing settings unlisted ([the approaches](../approaches.md#starting-and-stopping-the-run)).
 
 This plan is the second. It adds no skill and changes no way he moves: it makes true what the
 push-off's landing leaves untrue, so the run is worked on a Warrior whose Mind and whose measures
@@ -71,5 +72,5 @@ better than the task's best on its cell and asks for it to be taken back; its fi
 read, its panel naming fighters since renamed. The landing stands on the owner's word and on
 its bouts, and nothing is taken back; the task is judged again after step 6's replay.
 
-The run has [its own plan](2026-12-11-run.md). The low kick landed separately. The readings
+The run's work is in [the approaches](../approaches.md#starting-and-stopping-the-run). The low kick landed separately. The readings
 on falls with nothing touching are in the approaches.

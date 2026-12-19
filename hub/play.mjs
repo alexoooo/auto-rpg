@@ -15,8 +15,8 @@
  * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
- * skills, mind }`, `mind` a preset's name (`MINDS`). A bout is the Arena's from its link
- * (`builtBout`, `hub/bout.mjs`), so the link plays it again.
+ * skills, mind }`, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
+ * from its link (`builtBout`, `hub/bout.mjs`), which carries a mind of its own whole, so the link plays it again.
  */
 import "../tests/harness/preload-data.mjs";
 import { isMainThread, parentPort } from "node:worker_threads";

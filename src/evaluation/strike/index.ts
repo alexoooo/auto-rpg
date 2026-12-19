@@ -7,8 +7,8 @@ import { isRefused } from "../../core/refusal.ts";
  * `walk`: one walked to, asked settled or still walking; a fight's moments, `fight`, and over many
  * fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and
  * `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The subject is a
- * mind and one of its skills (`option-base/straight-punch`), and what its striker holds where it
- * names a loadout (`option-base/bonk@buckler,club`, its left hand first); a drill Commander
+ * mind and one of its skills (`option-standard/straight-punch`), and what its striker holds where it
+ * names a loadout (`option-standard/bonk@buckler,club`, its left hand first); a drill Commander
  * (`DrillCommanderConfig`) orders the skill, so the skill, its executor's settings and the body's
  * other parts are the mind's.
  */
@@ -44,7 +44,7 @@ const whereOf = (condition: StrikeCondition) => {
 };
 
 /** The strike drilled when none is named: Option Mind's straight punch. */
-const DRILLED = ["option-base/straight-punch"];
+const DRILLED = ["option-standard/straight-punch"];
 
 /**
  * A subject given whole (a file or JSON): its mind and skill, and the character its bodies take

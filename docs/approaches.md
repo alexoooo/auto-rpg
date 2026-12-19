@@ -283,6 +283,21 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   applied across: on the dash 0.077 ± 0.018 m/s faster at the stop's order, 3 m/s 0.11 ± 0.04 s
   sooner, crossed −0.61 and outside −0.69 a trial, 15 of 160 down as before, 4 in the run where 7.
   From any drift toward its side, 18 down; either way, 16 (its landing commit). *Shown.*
+- **The run's start and stop fall far less with its own heading, no actor under a walk, a held
+  stand and the right starting foot.** The learned run read its heading in the wrong frame
+  (`f0c11c1d6`); a run carried by the walk took the learned actor too (`7968bbb2b`); a stop's
+  last stance now stands held (`4d30107de`) and a start steps off the foot the turn leaves free
+  (`2af909062`). Five sets of the dash, 800 plays: 51 down where 6, the stop slow in 1.65 s where
+  1.31, 3 m/s from a stand in 2.78 s where 3.40: the fall and stop gates met, the speed gate
+  not. *Shown.*
+- **The swing retracted as the body comes down, and the run held higher at pace, reach 3 m/s
+  inside the owner's 3 s (the `sprint` variation, `ac807c3e6`).** The held swing's sole moves
+  back against the body at `retracts` m/s for each m/s the body falls (`StepTuning.retracts`
+  0.5), and the stance's height rises with pace (`heightAtPace` 0.003). Five sets on main
+  (`b9d5428f9`): 3 m/s in 2.74 to 2.78 s, the stop slow in 1.37 to 1.39 s, but 1, 4, 4, 3 and
+  5 down of 160 (7 in the stop, 2 before pace, 8 in the run) where the owner's gate is under 3;
+  pickable, not the Warrior's. Retraction alone reads 4 down and 2.98 s on one set; at 1 and 2
+  m/s a m/s it put 24 and 102 down. *Shown.*
 
 **Does not work, and why**
 
@@ -535,12 +550,38 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   off, but its sole leaves only 0.03 to 0.31 m behind the centre (a run's 0.55) and the next lands
   behind; ten braking, lean and phase rules each went 6 to 14 down (`16c238a67a27`,
   `efb30b02e4cf`). *Shown.*
+- **A run's remaining falls in the run are its stance folding on a landing near straight.** At
+  top speed the swing's sole is 0.18 m up and 0.28 m ahead as its bearer takes off and the flight
+  lasts about 0.07 s, so it dives 2.1 to 2.5 m/s onto the ground; landings under 30 degrees of
+  knee (2.4% of flying's at 2.5 m/s or more; 15.6% with the height raised alone) are where the
+  stance collapses, about one in ninety. *Shown.*
+- **The landing reach, the hold's start and its rise do not cure them.** The reach 0.99 and 0.96
+  of the leg put 160 of 160 down; 1.04 and 1.06 ran faster (3 m/s 0.6 s sooner) at 8 to 22 down;
+  the hold from 0.5 of the swing put 18 down and from 0.45 159 (it only starts the dive sooner);
+  the swing's rise 0.033 changed nothing. *Shown.*
+- **A soft landing aimed at or over the floor hovers, and every form of it fell (the landing
+  settings, `StepTuning.sinks`, unlisted).** The lift over by the bearer's take-off with the sole
+  held at the floor: 160 down, the sole meeting the ground going 4.6 m/s forward
+  (`8c95b38e0`); the whole swing quickened by the planned flight: 160 down before pace, the swing
+  striking his own bearing leg in strides with no flight (`3d05833ae`); quickened by the flight
+  he last had: 160 down (`7099f03e7`). In each the sole stood 0.08 m up at the take-off: the leg
+  does not reach an aim it is shown, only one that leads it. Flying's aim is 0.12 m under the
+  floor at the body's rate, and that drive brings the foot down and loads the leg; aimed under
+  the floor again from the take-off, 6 down, 3 m/s in 2.98 s, knee 47 degrees (`393dd1a69`), a
+  line 0.9 of the leg's (0 to 2 cm under) 160. The aim come down at a set 1 m/s fell 160, too
+  slow in strides not quickened (`58b1b057a`); bounded by the time left to be 0.05 m under by
+  the step's end, 27 down and 2.65 m/s at the touch, harder than flying's (`6629b5381`); the
+  sole brought low before the take-off along the quickened swing passed his bearing leg low,
+  148 down (`b9d5428f9`). A sole low before the take-off has hurt every time. *Shown.*
 
 **Not yet tried**
 
 - **A learned actor over the flying run** on starts from rest, with the swing foot's landing in its
   action (`840a8ac0`), once the authored run works: a search or a learned layer goes on top of
   authored code that already works, never as the way to make it work (the owner).
+- **A longer flight or a lower apex late in it** for a softer landing, where an earlier descent
+  has failed every time; and the sprint's falls traced draw by draw (the hub names them,
+  `byDraw`): 7 in the stop and 8 in the run of 800.
 
 ### The walk
 

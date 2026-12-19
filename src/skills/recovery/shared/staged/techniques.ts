@@ -60,12 +60,11 @@ interface Part {
   readonly entry: "moving" | "still";
 }
 
-/** The route's parts, by technique. */
+/** The route's parts, by technique; the roll (`staged-roll`) a part of Rock up's, no technique of its own. */
 const PARTS = Object.freeze({
   "staged-roll": { first: null, from: ["back", "left", "right"], to: "front", entry: "still" },
   "staged-down": { first: "fold", from: ["front"], to: "fours", entry: "still" },
   "sit-back": { recipe: SIT_BACK, first: "plant", from: ["fours"], to: "standing", entry: "moving" },
-  "front-sit-back": { recipe: SIT_BACK, first: "fold", from: ["front"], to: "standing", entry: "still" },
   "rock-up": { recipe: ROCK_UP, first: "fold", from: ["back", "left", "right", "front"], to: "standing", entry: "still" },
 } as const satisfies Record<string, Part>);
 type StagedKind = keyof typeof PARTS;

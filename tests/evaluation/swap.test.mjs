@@ -10,14 +10,14 @@ const { casesOf } = await import("../../src/evaluation/run.ts");
 const { slotsOf } = await import("../../src/evaluation/compare.ts");
 
 /** Sword strikes expose loadout widening when added to a calibrated bare-hand source. */
-const SWORD_STRIKES = optionsOf(MINDS["option-base"].config, partLookup).filter(option => option.kind === "strike-sword-thrust");
+const SWORD_STRIKES = optionsOf(MINDS["option-standard"].config, partLookup).filter(option => option.kind === "strike-sword-thrust");
 
 /**
  * Prevent an ablated configuration from expanding to bodies/loadouts outside its source
  * calibration or leaving unpaired work in a comparison.
  */
 test("CLI ablations inherit calibrated bodies and loadouts before scheduling paired cases", () => {
-  const evaluation = EVALUATIONS.tournament, panel = "option-base/man/empty,empty";
+  const evaluation = EVALUATIONS.tournament, panel = "option-standard/man/empty,empty";
   assert.ok(SWORD_STRIKES.length > 0, "Option Mind has a sword blow to widen with");
   for (const [id, changes] of [["swap-stub", ["rate=30"]],
     ["swap-unarmed", [`options=${JSON.stringify([...MINDS["swap-unarmed"].config.options, ...SWORD_STRIKES])}`]]]) {
@@ -100,22 +100,22 @@ test("a match admits complete pairs within named calibrations and preserves the 
   const cases = subjects => casesOf(evaluation, "standard", subjects,
     { engine: BOUT_ENGINE, schedule: { kind: "versus", panel: [subjects.at(-1).id] } });
   for (const [id, model] of [["swap-stub", "man"], ["swap-unarmed", "man"]]) {
-    const named = evaluation.subjects([id, "option-base"]), before = JSON.stringify(named);
-    const scoped = cases(named), raw = cases(evaluation.subjects([{ id, label: id, value: MINDS[id].config }, "option-base"]));
+    const named = evaluation.subjects([id, "option-standard"]), before = JSON.stringify(named);
+    const scoped = cases(named), raw = cases(evaluation.subjects([{ id, label: id, value: MINDS[id].config }, "option-standard"]));
     assert.ok(scoped.units.length > 0, "the calibration has complete cases");
     assert.deepEqual(scoped.units, raw.units.filter(unit => unit.every(one => one.world.recipe.left === model && one.world.recipe.right === model)),
       "scope filters complete units without changing their recipes or keys");
     assert.ok(raw.units.some(unit => unit.some(one => one.world.recipe.left !== model)), "the independent configuration exercises wider physical fit");
     assert.equal(JSON.stringify(named), before, "admission preserves its subjects");
   }
-  const original = cases(evaluation.subjects(["swap-stub", "option-base"]));
-  const changed = cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-stub", ablations: ["rate=30"] }).subjects);
+  const original = cases(evaluation.subjects(["swap-stub", "option-standard"]));
+  const changed = cases(resolveSubjects(evaluation, { names: ["option-standard"], previous: "swap-stub", ablations: ["rate=30"] }).subjects);
   assert.deepEqual(changed.units.map(unit => unit.map(one => one.condition)), original.units.map(unit => unit.map(one => one.condition)));
   const skeleton = cases(evaluation.subjects(["swap-skeleton", "option"]));
   assert.ok(skeleton.units.length > 0, "the skeleton's calibration has complete cases");
   assert.ok(skeleton.units.every(unit => unit.every(one => one.world.recipe.left === "skeleton" && one.world.recipe.right === "skeleton")),
     "a calibration is admitted only where both bodies are its own: the man against the skeleton is left out");
-  const ablated = cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-skeleton", ablations: ["rate=30"] }).subjects);
+  const ablated = cases(resolveSubjects(evaluation, { names: ["option-standard"], previous: "swap-skeleton", ablations: ["rate=30"] }).subjects);
   assert.deepEqual(ablated.units.map(unit => unit.map(one => one.condition)), skeleton.units.map(unit => unit.map(one => one.condition)),
     "an ablation keeps its source's scope");
 });
@@ -151,7 +151,7 @@ test("every evaluation protocol and the Node stand play on the game's engine", a
  */
 test("custom subjects retain execution scope through normalization", async () => {
   const scope = { models: ["man"], character: { strength: 1.1 } };
-  const choice = { id: "independent", label: "Independent", value: MINDS["option-base"].config, ...scope };
+  const choice = { id: "independent", label: "Independent", value: MINDS["option-standard"].config, ...scope };
   for (const name of ["locomotion", "match", "court", "rising-target"]) {
     const [subject] = EVALUATIONS[name].subjects(name === "match" ? [choice, "option"] : [choice]);
     assert.deepEqual({ models: subject.models, character: subject.character }, scope, `${name} retains execution facts`);

@@ -433,6 +433,6 @@ establish faster execution: time is read apart from it.
 node tests/harness/step-allocation.mjs standing
 node tests/harness/step-allocation.mjs down                # diagnostic for the ground reader
 node tests/harness/step-allocation.mjs fall
-node tests/harness/step-allocation.mjs mind option-base man sword
+node tests/harness/step-allocation.mjs mind option-standard man sword
 node --test tests/core-step-cost.test.mjs                  # every ceiling
 ```

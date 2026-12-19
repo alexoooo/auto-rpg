@@ -379,11 +379,11 @@ test("external character settings return owner refusals for geometry and numeric
  */
 test("nested configured parts return whole role and value faults before graph traversal", async () => {
   const { GAME, MINDS } = await import("../src/app/catalog.ts");
-  const tuned = legs => ({ ...MINDS["option-base"].config, tuning: { parts: { legs } } });
+  const tuned = legs => ({ ...MINDS["option-standard"].config, tuning: { parts: { legs } } });
   const move = legs => ({ kind: "move", gaits: [{ name: "square", label: "Square", legs }], otherwise: "square" });
   const cases = [
-    ...[4, [], null].map(parts => [{ ...MINDS["option-base"].config, tuning: { parts } }, ["tuning.parts: a record of service parts"]]),
-    ...[4, [], null].map(tuning => [{ ...MINDS["option-base"].config, tuning }, ["tuning: a record of research settings"]]),
+    ...[4, [], null].map(parts => [{ ...MINDS["option-standard"].config, tuning: { parts } }, ["tuning.parts: a record of service parts"]]),
+    ...[4, [], null].map(tuning => [{ ...MINDS["option-standard"].config, tuning }, ["tuning: a record of research settings"]]),
     [tuned({ kind: "walk" }), ["tuning.parts.legs: a gait part cannot go where a locomotion part goes"]],
     [tuned({ kind: "missing" }), ['tuning.parts.legs: no part of kind "missing"']],
     [tuned(move({ kind: "run", tuning: { walk: { run: -1 } } })),

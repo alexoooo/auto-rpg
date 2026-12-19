@@ -38,14 +38,14 @@ const TRAVEL = 1;
 /**
  * Seconds a foot is off the ground before its next touch is a landing, and its stance has ended: a
  * swing. A foot that slaps flat bounces, touching again 0.01 to 0.07 s after it landed and a little
- * further back each time, and each touch read as a landing read the upright walk's steps landing
+ * further back each time, and each touch read as a landing read a walk's steps landing
  * 0.14 to 0.18 m ahead where its swung steps landed 0.26 to 0.29.
  */
 const SWING = .1;
 /**
  * The segments a trunk's lean is read between, and a body's hands and shoulders (its upper arms'
  * landmark), by side. A hand's swing is read about its shoulder, so a trunk that yaws over the steps
- * carrying arms that hang still is no swing: read about the trunk, the upright walk's arms held still
+ * carrying arms that hang still is no swing: read about the trunk, a walk's arms held still
  * read 0.33 to 0.65.
  */
 const TRUNK = ["lowerTrunk", "upperTrunk"] as const;

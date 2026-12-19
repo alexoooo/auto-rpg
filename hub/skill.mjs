@@ -239,7 +239,7 @@ function keptProbes(file) {
   try { kept = JSON.parse(readFileSync(file, "utf8")); } catch { /* none kept yet */ }
   const asked = new Map(Object.entries(kept));
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(Object.fromEntries(asked))); };
-  return { all: () => { const all = [...asked.values()]; asked.clear(); save(); return all; }, add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); } };
+  return { all: () => { const all = [...asked.values()]; asked.clear(); save(); return all; }, add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); }, entries: () => [...asked.entries()], };
 }
 
 /**
@@ -277,8 +277,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const holders = keptHolds(join(root, ".tmp/hub/holds.json")), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Map(), running = new Map(), searching = new Map(), stopping = new Map();
   /** Each task's measure under way: what of it plays (`on`: its look, its fights), since when and of which commit, so none reads a measure for a task waiting on no one. */
   const underway = new Map();
-  /** Each job running, by its key, since when; and what the last job of each key that threw said, until whoever waits on it reads it (`listed`). */
-  const began = new Map(), stopped = new Map();
+  /**
+   * Each job running, by its key, since when; what the last job of each key that threw said, until whoever waits on it reads it (`listed`);
+   * and each job queued, what withdraws it while it waits (`scheduler`).
+   */
+  const began = new Map(), stopped = new Map(), withdrawals = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
   /** Where `s` is on `code`. */
@@ -329,8 +332,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     jobs.set(key, `${kind} ${id}`);
     if (kept) probesAsked.add(key, { id, ...kept });
     // A probe plays a worker's tree into a folder of its own and judges nothing, so it runs beside its own task's measure or search: the run's worker waited an hour behind its measure's fights for each probe.
-    run(async () => {
+    withdrawals.set(key, run(async () => {
       jobs.delete(key);
+      withdrawals.delete(key);
       running.set(id, [...(running.get(id) ?? []), kind]);
       began.set(key, now());
       stopped.delete(key);
@@ -342,11 +346,15 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         left.splice(left.indexOf(kind), 1);
         if (left.length) running.set(id, left); else running.delete(id);
       }
-    }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs");
+    }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs"));
     return key;
   }
 
   /** Probe task `id` as asked (`asked`: what `probe` takes, each given or null, its tree a path) on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`): its job's key (`queueJob`). */
+  /** The probes asked by a task's own route and not ended (`keptProbes`): each task, who asked, what, and whether it plays or waits. */
+  const askedShown = () => probesAsked.entries().map(([key, { id, by, ...asked }]) => ({ task: id, by, asked, key,
+    state: began.has(key) ? "playing" : "waiting", ...(began.has(key) ? { since: began.get(key) } : {}) }));
+
   const probeQueued = (id, by, asked) => queueJob(id, "probe", (task) => probe(task, by, asked),
     { asked: JSON.stringify([by, asked]), kept: { by, ...asked, tree: asked.tree === null ? null : relative(root, asked.tree).replaceAll("\\", "/") } });
 
@@ -1683,7 +1691,26 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     },
 
     /** The probes asked as lists (`probes`): those not answered, in the order they are played, each with where it stands (`standing`), and the newest answered, each with its answer; and whether the list is paused (`paused`: by whom and since when, or null). */
-    probesListed: () => ({ paused: paused.get(), probes: probeList.map(shownListed) }),
+    probesListed: () => ({ paused: paused.get(), probes: probeList.map(shownListed), asked: askedShown() }),
+
+    /**
+     * Withdraw task `id`'s probes asked by its own route (`POST /tasks/<id>/probe`) and still waiting (`POST /tasks/<id>/withdraw`):
+     * kept across restarts (`keptProbes`), a probe asked in an earlier session was asked again by a resume and played beside a search.
+     */
+    withdraw(id, { by }) {
+      if (typeof by !== "string" || !by.trim()) return refuse(400, "say who withdraws them: { by }");
+      const withdrawn = [], playing = [];
+      for (const [key, one] of probesAsked.entries()) {
+        if (one.id !== id) continue;
+        if (began.has(key)) { playing.push(key); continue; }
+        withdrawals.get(key)?.();
+        withdrawals.delete(key);
+        jobs.delete(key);
+        probesAsked.delete(key);
+        withdrawn.push(key);
+      }
+      return answer(200, { withdrawn, playing });
+    },
 
     /** Pause the list of probes, asked by `by` (`POST /probes/pause`): the probe in play ends and is answered, and the next waits, across the hub's restarts, until the list is played on. */
     pauseList(by) {

@@ -12,7 +12,6 @@
         "cover-guard/cover-guard",
         "lowered/lowered",
         "move/move",
-        "walk/upright",
         "walk/staggered",
         "run/run",
         "back-step/back-step",

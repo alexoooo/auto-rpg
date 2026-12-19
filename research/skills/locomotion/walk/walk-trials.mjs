@@ -185,8 +185,8 @@ function shoveTrunk(stand, impulse, way) {
 /**
  * The locomotion skill `legs` names, driving `b`: null for the balance's own walk, which a trial asks
  * of the balance's goal itself; `"run"` for the walk and run (`src/skills/locomotion/run/run/run.ts`),
- * free to run; and each of the balance walk's gaits by its name (`WALK_PART.gaits`: square, upright,
- * and staggered), as a body may hold several.
+ * free to run; and each of the balance walk's gaits by its name (`WALK_PART.gaits`: square and
+ * staggered), as a body may hold several.
  */
 function skillOf(legs, b, stride) {
   if (legs === null || legs === undefined) return null;

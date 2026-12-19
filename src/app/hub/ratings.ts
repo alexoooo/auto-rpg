@@ -7,13 +7,29 @@ import { bradleyTerry } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
-import { MINDS, skillsFor } from "../catalog.ts";
-import { boutRefusal, COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried } from "./facts.ts";
+import { defaultMind, MINDS, skillsFor } from "../catalog.ts";
+import {
+  boutRefusal, canonicalText, COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried,
+} from "./facts.ts";
+
+/**
+ * **The hub's era**: when the game's cleanup of its presets and ways up landed (the frontier plan's
+ * decision 4). Ratings, their history, compute and the frontier are fitted over the plays and
+ * readings from then on (`ofEra`): the fighters before it hold retired skills and Minds, and stay in
+ * the record, named and played again by id (`pool`), out of the fit. A constant, not a file of the
+ * hub's: it is what every copy of the game and every hub fits on, so it is kept in Git with the code
+ * it is the era of, and moved by a commit when the game is cleaned again.
+ */
+export const ERA = "2026-12-19T18:10:00.000Z";
+
+/** The facts of the era (`ERA`): its plays and its readings of compute; every fact of another kind as it stands. */
+export const ofEra = (events: readonly HubEvent[]): HubEvent[] =>
+  events.filter((e) => e.type !== "tried" && e.type !== "compute" || e.at >= ERA);
 
 /** The facts of fighters that played: a fighter the game refused has no games. */
 const played = (events: readonly HubEvent[]): Tried[] => events.filter((e): e is Tried => e.type === "tried" && e.games !== undefined);
 
-/** Every fighter played, by id, and every bout between two of them. */
+/** Every fighter played, by id, and every bout between two of them: of every era, as the record names them (`ofEra` for this one's). */
 export function pool(events: readonly HubEvent[]) {
   const fighters = new Map<string, Configuration>();
   const games: { a: string; b: string; won: number; drawn: number; lost: number }[] = [];
@@ -33,7 +49,9 @@ export function pool(events: readonly HubEvent[]) {
  * (`fielded`), so it is on no frontier and on no task's panel, and a skill is developed against
  * the configurations there were before it. Once its task closes done, its holders are rated like
  * any other. The head punch's first task rated its holders as it went: ten fighters holding a
- * punch its bouts did not show to help, four of them the highest-rated.
+ * punch its bouts did not show to help, four of them the highest-rated. A variation the body's own
+ * character holds (`stockHolds`) is not one: the game fields it as it stands, and the era rates the
+ * game as it stands; its holders were read on no frontier while its task stood open at a measure.
  */
 export function developing(events: readonly HubEvent[]): Set<string> {
   const of = new Map<string, string>();
@@ -45,22 +63,36 @@ export function developing(events: readonly HubEvent[]): Set<string> {
       open[closedDone ? "delete" : "add"](of.get(e.task)!);
     }
   }
+  for (const held of open) {
+    const [body, variation] = held.split(" ");
+    if (stockHolds(body!, variation!)) open.delete(held);
+  }
   return open;
 }
 
+/** Whether the game's own character for the body model `body` holds `variation` (`characters.json`); none for a body with no character. */
+function stockHolds(body: string, variation: string): boolean {
+  try {
+    return characterNamed(modelCharacter(body as BodyModel)).skills.includes(variation);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * The plays of the record's fighters, those holding no variation being developed (`developing`),
- * each without its bouts against the others.
+ * The era's plays (`ofEra`) of the record's fighters, those holding no variation being developed
+ * (`developing`), each without its bouts against the others: those of no play of the era (a skill's
+ * finish played against a panel drawn before it) and those holding one.
  */
 function fielded(events: readonly HubEvent[]): Tried[] {
   const unfinished = developing(events);
-  const all = played(events);
+  const all = played(ofEra(events));
   const holdsUnfinished = (c: Configuration) => c.skills.some((variation) => unfinished.has(`${c.body} ${variation}`));
-  const out = new Set(all.filter(({ configuration }) => holdsUnfinished(configuration)).map((tried) => tried.fighter));
-  if (!out.size) return all;
-  return all.filter((tried) => !out.has(tried.fighter)).map((tried) => ({
+  const kept = all.filter(({ configuration }) => !holdsUnfinished(configuration));
+  const fitted = new Set(kept.map((tried) => tried.fighter));
+  return kept.map((tried) => ({
     ...tried,
-    games: Object.fromEntries(Object.entries(tried.games!).filter(([opponent]) => !out.has(opponent))),
+    games: Object.fromEntries(Object.entries(tried.games!).filter(([opponent]) => fitted.has(opponent))),
   }));
 }
 
@@ -98,18 +130,49 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
   return points;
 }
 
-/** Each fighter's compute, the mean of its readings by `COMPUTE_METHOD`, by id. */
+/** Each fighter's compute, the mean of its readings of the era (`ofEra`) by `COMPUTE_METHOD`, by id. */
 export function computeOf(events: readonly HubEvent[]): Map<string, number> {
   const readings = new Map<string, number[]>();
-  for (const e of events) {
+  for (const e of ofEra(events)) {
     if (e.type === "compute" && e.method === COMPUTE_METHOD) readings.set(e.fighter, [...readings.get(e.fighter) ?? [], e.compute]);
   }
   return new Map([...readings].map(([fighter, all]) => [fighter, all.reduce((a, b) => a + b) / all.length]));
 }
 
+/** Each setting of `config` by its dotted path, an array or a value a leaf. */
+function leavesOf(config: unknown, at = ""): Map<string, unknown> {
+  if (!config || typeof config !== "object" || Array.isArray(config)) return new Map([[at, config]]);
+  return new Map(Object.entries(config).flatMap(([key, value]) => [...leavesOf(value, at ? `${at}.${key}` : key)]));
+}
+
+/**
+ * **A mind in words**: its preset's label; a mind of its own, its body's default preset's
+ * (`defaultMind`) and each setting it sets otherwise, by the setting's name (its path's last
+ * word, its part's where that is the part's kind), "none" where it leaves one out.
+ */
+function mindLabel(c: Configuration, loadout: Loadout): string {
+  if (typeof c.mind === "string") return MINDS[c.mind]?.label ?? c.mind;
+  const base = defaultMind(c.body as BodyModel, loadout);
+  const label = Object.values(MINDS).find((preset) => preset.config === base)?.label ?? "Default";
+  const from = leavesOf(base);
+  const to = leavesOf(c.mind);
+  const named = (path: string) => {
+    const words = path.split(".");
+    return words.at(-1) === "kind" && words.length > 1 ? words.at(-2)! : words.at(-1)!;
+  };
+  const valued = (path: string) => {
+    const value = to.get(path);
+    if (!to.has(path)) return "none";
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  };
+  const paths = [...new Set([...from.keys(), ...to.keys()])];
+  const changed = paths.filter((path) => canonicalText(from.get(path)) !== canonicalText(to.get(path)));
+  return [`${label}, own`, ...changed.map((path) => `${named(path)} ${valued(path)}`)].join(", ");
+}
+
 /**
  * **A fighter in words**, from the game's own names: its body's character (unless `body` is false),
- * its mind preset's label, what it holds where its hands are not empty, the physique and attributes
+ * its mind's (`mindLabel`), what it holds where its hands are not empty, the physique and attributes
  * set, and the skills it holds beyond or lacks against its character's, among those offered.
  */
 export function describe(c: Configuration, { body = true } = {}): string {
@@ -127,7 +190,7 @@ export function describe(c: Configuration, { body = true } = {}): string {
   const set = (values: Readonly<Record<string, number>>) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
   return [
     ...body ? [character.label] : [],
-    MINDS[c.mind]?.label ?? c.mind,
+    mindLabel(c, loadout),
     ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
     ...set(c.physique),
     ...set(c.attributes),
@@ -277,11 +340,12 @@ export function barRefusal(events: readonly HubEvent[], against: string, variati
  * Otherwise it plays `size` of them drawn at random, with `id` as the seed: the same fighter
  * submitted again draws the same ones, and different fighters draw different ones, so over many
  * submissions every frontier fighter gets played. This keeps a submission's bouts fixed however
- * large the frontier grows.
+ * large the frontier grows. Another `seed` draws a fresh panel of the same fighter (the frontier
+ * search's second play of one that joined, `hub/search.mjs`).
  */
-export function panelOf(front: readonly FrontierFighter[], id: string, size = PANEL_SIZE): string[] {
+export function panelOf(front: readonly FrontierFighter[], id: string, size = PANEL_SIZE, seed = 0): string[] {
   const ids = front.map((e) => e.fighter).filter((fighter) => fighter !== id);
-  const draw = randomStream(seedOf(0, id));
+  const draw = randomStream(seedOf(seed, id));
   while (ids.length > size) ids.splice(Math.floor(draw.next() * ids.length), 1);
   return ids;
 }

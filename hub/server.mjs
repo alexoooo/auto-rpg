@@ -17,15 +17,31 @@
  * **The ratings workflow**, one task, `ratings`:
  * - `propose`: an agent takes it, follows its instruction (`INSTRUCTION`, the task's `input`: the
  *   steps an agent takes) and reports a fighter, `{ configuration }` (a body, physique,
- *   attributes, loadout, skills and a mind preset; see `hub/play.mjs`).
- * - `play`: the hub reads the compute of every fighter played with none by `COMPUTE_METHOD`, then
+ *   attributes, loadout, skills and a mind, a preset's id or the Mind's config itself, one the same
+ *   as a preset's named by its id, `namedMind`; see `hub/play.mjs`).
+ * - `play`: the hub reads the compute of every fighter played on the era with none by `COMPUTE_METHOD`, then
  *   plays it against the frontier of all fighters, the fighters worth beating (with none yet,
- *   every fighter played): against every other frontier fighter while there are at most
+ *   every fighter played on the era): against every other frontier fighter while there are at most
  *   `PANEL_SIZE`, else against that many drawn with its id as the seed (`panelOf`), so a
  *   submission's bouts stay fixed as the frontier grows. Unless the game refuses it, it records what
  *   came of it. Back to `propose`; then it reads the fighter's compute. A fighter proposed again is
  *   a rematch: its bouts add to those it played before, its compute readings to its others; on the
  *   same game against the same opponents it is not played again, a bout being fixed by its recipe.
+ *
+ * **The era** (`ERA`, `src/app/hub/ratings.ts`): ratings (`GET /ratings`), compute (`GET /compute`),
+ * the frontier (`GET /frontier`, `GET /frontier/below`, `hub/frontier.json`) and the panel a fighter
+ * is drawn are fitted over the plays and readings since the game's cleanup landed; a fighter of before
+ * stays in the record, named, its bouts played again by id (`GET /fighters`, `/bouts`, `/lapses`).
+ *
+ * **The frontier search** (`hub/search.mjs`): `POST /frontier/search { by, body, loadout, proposals,
+ * seed }` has the hub propose fighters to this task itself, in series, each one change from a fighter
+ * of the era's frontier of that body and loadout drawn by `seed` (0 where none is given), the first
+ * the body as the game fields it, each a fighter of the frontier played once more against a fresh
+ * panel before it is proposed from, until `proposals` are played. `GET /frontier/search` is what it
+ * does (`playing`), what it tried and what each read (`tried`: its change, rating, compute, whether
+ * it joined the frontier, or why the game refused it), and why it ended (`ended`);
+ * `DELETE /frontier/search { by }` stops it after the fighter in play. A restart stops it; `POST
+ * /resume` goes on with it.
  *
  * Its bouts run alone, so nothing of its own runs beside a reading of compute. Up to three skill
  * jobs run at once (`hub/schedule.mjs`): a probe beside its own task's measure, and one task's look
@@ -136,7 +152,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutSearch, COMPUTE_METHOD } from "../src/app/hub/facts.ts";
+import { boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
@@ -160,6 +176,7 @@ import { askReplay } from "./replays.mjs";
 import { errorLine } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
 import { scheduler } from "./schedule.mjs";
+import { frontierSearch, SEARCH_FILE } from "./search.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -202,7 +219,7 @@ const once = (read) => {
   let of = null, value;
   return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
 };
-const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf);
+const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
 const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier);
 const { describe, panelOf } = ratings;
 
@@ -215,8 +232,9 @@ const INSTRUCTION = [
   "The aim: a fighter on the frontier, one no other is both stronger and cheaper than (the page; GET /frontier, GET /ratings, GET /compute).",
   "1. GET /tasks/ratings. Go on only where its step is \"propose\" and its holder null; at \"play\" the hub is playing a fighter.",
   "2. POST /tasks/ratings/take { \"by\": <your name> }.",
-  "3. Pick a fighter: { \"body\", \"physique\": {}, \"attributes\": {}, \"loadout\": [left, right], \"skills\": [\"skill/variation\", ...], \"mind\": <a preset's id> }. "
-    + "A new skill variation or Mind preset enters the way the ones there do, pickable in the game, committed on main before it is proposed. "
+  "3. Pick a fighter: { \"body\", \"physique\": {}, \"attributes\": {}, \"loadout\": [left, right], \"skills\": [\"skill/variation\", ...], \"mind\": <a preset's id, or the Mind's config as the game's Mind editor builds it> }. "
+    + "A Mind's config the same as a preset's is that preset's fighter. A new skill variation or kind of Mind enters the way the ones there do, pickable in the game, committed on main before it is proposed. "
+    + "The hub proposes fighters itself too, one change at a time from the frontier (POST /frontier/search; GET /frontier/search says what it tried), taking this task for each as an agent does and waiting while an agent holds it. "
     + "A fighter proposed again is a rematch, its bouts added to its others, where the game or its opponents changed since; a bout is fixed by its recipe, so on the same game against the same opponents it is not played again.",
   "4. POST /tasks/ratings/result { \"by\", \"commit\": <git rev-parse HEAD>, \"data\": { \"configuration\": <the fighter> } }. "
     + "The hub checks it with the game, plays it against the frontier, records what came of it and reads its compute.",
@@ -287,17 +305,17 @@ let baselining = false;
  */
 async function measureBaselines() {
   try {
-    for (const configuration of pool(facts()).fighters.values()) if (!baselines.has(bodyKey(configuration))) {
+    for (const configuration of pool(ofEra(facts())).fighters.values()) if (!baselines.has(bodyKey(configuration))) {
       const answer = await bouts({ ...configuration, mind: "noop" }, []);
       if (answer.noop !== undefined) baselines.set(bodyKey(configuration), answer.noop);
     }
   } finally { baselining = false; }
 }
 
-/** The fighters a fighter of `configuration` is played against: the frontier's panel drawn by its id (`panelOf`), or with no frontier every other fighter played; each with its configuration. */
+/** The fighters a fighter of `configuration` is played against: the era's frontier's panel drawn by its id (`panelOf`), or with no frontier every other fighter played on the era; each with its configuration. */
 function opponentsOf(configuration) {
   const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "");
-  return (front.length ? panelOf(front, id) : [...fighters.keys()].filter((f) => f !== id)).map((o) => ({ id: o, configuration: fighters.get(o) }));
+  return (front.length ? panelOf(front, id) : [...pool(ofEra(facts())).fighters.keys()].filter((f) => f !== id)).map((o) => ({ id: o, configuration: fighters.get(o) }));
 }
 
 /**
@@ -324,7 +342,7 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
     const skipped = Object.keys(answer.skipped ?? {});
     record({ ...tried, games: answer.games, bouts: answer.bouts, ...skipped.length ? { skipped: answer.skipped } : {} });
     const rating = ratingsOf(facts()).get(id);
-    commit(`${id} played ${opponents.length - skipped.length} fighters, ${rating === undefined ? "not rated, holding a skill being developed" : `rated ${rating}`}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
+    commit(`${id} played ${opponents.length - skipped.length} fighters, ${rating === undefined ? opponents.length ? "not rated, holding a skill being developed" : "not rated: no fighter of the era to play yet" : `rated ${rating}`}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
     if (answer.compute !== undefined) recordCompute(id, configuration, answer);
   } else if (answer.refused) {
     record({ ...tried, refused: answer.refused });
@@ -333,12 +351,31 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   return { fighter: id, ...answer };
 }
 
-/** Play the fighter proposed, record what came of it, go back to `propose`, then read its compute. */
+/** Play the fighter proposed, record what came of it, go back to `propose`, then read its compute: what came of it (`tryFighter`). */
 async function play() {
   const { configuration } = task.proposal, tried = await tryFighter(task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
   if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, configuration);
+  return tried;
 }
+
+/** How often the frontier search looks again at a ratings task an agent holds, ms. */
+const SEARCH_WAIT = 5000;
+
+/**
+ * **A fighter the frontier search proposes** (`hub/search.mjs`), through the ratings task as an
+ * agent's is: taken once it is at `propose` and no one holds it, played in the hub's turn (alone,
+ * `run`), against `opponents` (ids) where named, else the frontier's panel; what came of it once its
+ * compute is read.
+ */
+async function searchPlays(configuration, opponents, by) {
+  while (task.step !== "propose" || task.holder) await new Promise((done) => setTimeout(done, SEARCH_WAIT));
+  Object.assign(task, { step: "play", holder: { by: "hub", since: now() }, proposal: { configuration, by, commit: head(), ...(opponents ? { opponents } : {}) } });
+  return new Promise((done, failed) => run(() => play().then(done, failed)));
+}
+
+/** The frontier search (`POST /frontier/search`), its state kept across the hub's restarts. */
+const search = frontierSearch({ file: resolve(ROOT, SEARCH_FILE), facts, plays: searchPlays, now });
 
 /** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/finish.mjs`): its id, games and bouts, or why it has none. */
 async function fight(proposal) {
@@ -367,10 +404,10 @@ function recordCompute(id, configuration, answer) {
   commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind`);
 }
 
-/** Read the compute of every fighter played with no reading by `COMPUTE_METHOD`, one at a time. */
+/** Read the compute of every fighter played on the era with no reading of the era by `COMPUTE_METHOD`, one at a time. */
 async function measureMissing() {
   const read = computeOf(facts());
-  for (const [id, configuration] of pool(facts()).fighters) if (!read.has(id)) await measure(id, configuration);
+  for (const [id, configuration] of pool(ofEra(facts())).fighters) if (!read.has(id)) await measure(id, configuration);
 }
 
 /** Every bout `id` played, as the fighter or as an opponent, from its side, newest first, each with the Arena link that plays it again. */
@@ -386,8 +423,8 @@ function boutsOf(id) {
 }
 
 /** The fields of a configuration `c` that are missing or of the wrong kind. */
-const CONFIGURATION = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
-const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
+const CONFIGURATION = { body: ["string"], physique: ["object"], attributes: ["object"], loadout: ["object"], skills: ["object"], mind: ["string", "object"] };
+const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, types]) => !types.includes(typeof c[k]) || c[k] === null).map(([k]) => k);
 
 /**
  * The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job
@@ -685,7 +722,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB });
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
     if (request.method === "GET" && path === "/compute") {
-      const { fighters } = pool(facts());
+      const { fighters } = pool(ofEra(facts()));
       if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }
       return send(response, 200, Object.fromEntries([...computeOf(facts())].map(([fighter, times]) => {
         const baseline = baselines.get(bodyKey(fighters.get(fighter)));
@@ -706,7 +743,15 @@ createServer(async (request, response) => {
     if (request.method === "POST" && path === "/resume") {
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
-      const answer = skills.resume();
+      // The frontier search goes on with them, where a restart stopped one.
+      const answer = skills.resume(), searching = search.resume();
+      return send(response, answer.status, searching ? { ...answer.body, search: "the frontier search goes on: GET /frontier/search" } : answer.body);
+    }
+    if (path === "/frontier/search") {
+      if (request.method === "GET") return send(response, 200, search.shown());
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = request.method === "POST" ? search.start(body) : request.method === "DELETE" ? search.stop(body.by) : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (request.method === "GET" && path === "/probes") return send(response, 200, skills.probesListed());
@@ -881,7 +926,7 @@ createServer(async (request, response) => {
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
         : ["regression", "rises", "entangled"].includes(action) ? skills[action](id, body) : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
-        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
+        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "run" ? skills.install(id, body) : action === "probe" ? skills.probe(id, body) : action === "withdraw" ? skills.withdraw(id, body) : action === "probes" ? skills.probes(id, body) : action === "report" ? skills.report(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "panel" ? skills.redraw(id, body) : action === "trade" ? skills.trade(id, body) : action === "with" ? skills.with(id, body) : action === "reopen" ? skills.end(id, body, "reopened") : action === "close" ? skills.end(id, body, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (action === "take") {
@@ -894,7 +939,7 @@ createServer(async (request, response) => {
       if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
       const c = body.data?.configuration, wrong = !c ? ["configuration"] : configurationFaults(c);
       if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
-      Object.assign(task, { step: "play", holder: { by: "hub", since: now() }, proposal: { configuration: c, by: body.by, commit: String(body.commit ?? "") } });
+      Object.assign(task, { step: "play", holder: { by: "hub", since: now() }, proposal: { configuration: { ...c, mind: namedMind(c.mind) }, by: body.by, commit: String(body.commit ?? "") } });
       run(play);
       return send(response, 200, shown());
     }

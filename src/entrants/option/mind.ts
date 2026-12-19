@@ -74,75 +74,22 @@ const LEAN = deepFreeze({
   predictions: { ...SHARED.predictions, walks: "measured" },
 }) satisfies OptionMindConfig;
 
-/** `option-tuned` with one of its chooser's settings, its objective's or its own (`OptionMindConfig`) set to `value`. */
-const chooserSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, chooser: { ...LEAN.chooser, [key]: value } });
-const objectiveSet = (key: string, value: number): OptionMindConfig => {
-  const objective = { ...LEAN.chooser.objective, [key]: value };
-  return { ...LEAN, chooser: { ...LEAN.chooser, objective } };
-};
-const mindSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, [key]: value });
-
 /**
- * **`option-tuned` with one setting changed**, each value its own preset (`option-tuned-<setting>-<value>`),
- * tried in the hub one at a time: its aggression and initiative, how much a state's best line
- * counts (`best`), its runs a search, how far the foe is carried on (`carry`) and its search's work
- * kept (`keeps`), how often it searches (`rethink`, s) and looks (`rate`, Hz).
- */
-const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
-  ["aggression", [3, 5, 6], objectiveSet],
-  ["initiative", [.15, .5, .6], objectiveSet],
-  ["best", [.5, 1], chooserSet],
-  ["runs", [5, 20], chooserSet],
-  ["carry", [.25, .75], chooserSet],
-  ["keeps", [.25, .75], chooserSet],
-  ["rethink", [.05, .2], mindSet],
-  ["rate", [10, 40], mindSet],
-] as const).flatMap(([setting, values, set]) => values.map((value) => {
-  return [`option-tuned-${setting}-${value}`, { label: `Tuned, ${setting} ${value}`, config: set(setting, value) }];
-})));
-
-/**
- * **`option-tuned` without one of what it reads measured**, each its own preset
- * (`option-tuned-without-<reading>`), tried in the hub one at a time: what its Options bring
- * (`brings`), where a foe goes (`goes`), how a body
- * falls (`falls`), a try on the ground (`ground`), how long a walk takes (`walks`), each then
- * as its model or a hand's number says; and what guides its search's runs (`prior`), then its
- * Options' worths alone. What says which measured reading a way of fighting comes from. And with
- * the one every body's leaves out (`option-tuned-with-switches`): what letting a running Option
- * go costs as forks measured it, in place of keeping its target a while.
- */
-const WITHOUT: Readonly<Record<string, MindPreset>> = Object.fromEntries([
-  ...(["brings", "goes", "falls", "ground", "walks"] as const).map((reading) => {
-    const { [reading]: _measured, ...predictions } = LEAN.predictions;
-    return [reading, { ...LEAN, predictions }] as const;
-  }),
-  (() => {
-    const { prior: _took, ...chooser } = LEAN.chooser;
-    return ["prior", { ...LEAN, chooser }] as const;
-  })(),
-].map(([reading, config]) => [`option-tuned-without-${reading}`, { label: `Tuned, without measured ${reading}`, config }]));
-
-/**
- * Its config, on any body it fits, for fights and for measuring its profiles (`option-base`); and the
- * drills' mind (`option-ranked`), on no menu: on its priors (`PRIOR_PREDICTIONS`), its options run
- * by their rank (`RANKED_CHOOSER`), nothing priced, searched or drawn. A drill (the table's cells,
- * their opponents, a skill's search) drives a skill fast and the same each time, and no profile
- * decides what its mind does there.
+ * **The presets something needs a name for**: each body's default (`catalog.ts`) and the drills' Mind. Every other way
+ * of setting the Option Mind is its config, as the Mind editor builds it.
  *
- * The bodies' defaults are built on the settings every body shares (`option-standard`), each adding
- * only what was chosen for its situation. The empty-handed man's (`option-tuned`) adds the mean
- * backup at aggression 4 and initiative 0.3, its walks timed as the mirror's walks were measured
- * to arrive, which beat its gait's braking rule. The rat's (`option-aggressive`) presses its attack:
- * each state worth its best line (`best` 1), at aggression 5 and initiative 0.3, so it bites the
- * Warrior more often than it waits.
+ * The drills' Mind (`option-ranked`), on no menu: the Option defaults on their priors (`PRIOR_PREDICTIONS`), its
+ * options run by their rank (`RANKED_CHOOSER`), nothing priced, searched or drawn. A drill (the table's cells, their
+ * opponents, a skill's search) drives a skill fast and the same each time, and no profile decides what its mind does
+ * there.
  *
- * Two fixed opponents keep the old catalogue pressure to play a new Mind against: the Mind as it first searched
- * (`option-original`: the tail's leaf, each state worth its best line, the few terms as they stand),
- * and `option-tuned` as it was before its rebuild by measurement (`option-premeasured`): the fitted
- * leaf, the foe carried on, looking ten times a second, and nothing that its rebuild measured.
+ * The bodies' defaults are built on the settings every body shares (`option-standard`), each adding only what was
+ * chosen for its situation. The empty-handed man's (`option-tuned`) adds the mean backup at aggression 4 and initiative
+ * 0.3, its walks timed as the mirror's walks were measured to arrive, which beat its gait's braking rule. The rat's
+ * (`option-aggressive`) presses its attack: each state worth its best line (`best` 1), at aggression 5 and initiative
+ * 0.3, so it bites the Warrior more often than it waits.
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
-  "option-base": { label: "Base", config: OPTION_DEFAULTS },
   "option-ranked": {
     label: "Ranked (drills)",
     config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } },
@@ -153,43 +100,5 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
     label: "Aggressive (tuned on the rat)",
     config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } },
   },
-  "option-original": {
-    label: "Original (yardstick)",
-    config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" }, predictions: { kind: "measured", pressure: "catalogue" } },
-  },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
-  "option-independent": {
-    label: "Tuned, independent opponent estimate",
-    config: { ...LEAN, predictions: { ...LEAN.predictions, pressure: "independent" } },
-  },
-  "option-observed": {
-    label: "Tuned, observed opponent pressure",
-    config: { ...LEAN, predictions: { ...LEAN.predictions, pressure: "observed" } },
-  },
-  ...ONE_SETTING,
-  ...WITHOUT,
-  "option-tuned-with-switches": {
-    label: "Tuned, with measured switch costs",
-    config: { ...LEAN, predictions: { ...LEAN.predictions, switches: "measured" } },
-  },
-  "option-imitator": { label: "Learned from tree (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned" } } },
-  "option-relabelled": {
-    label: "Learned from tree on learner decisions (unarmed Warrior)",
-    models: ["man"],
-    config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } },
-  },
-  "option-outcomes": {
-    label: "Learned from outcomes (unarmed Warrior)",
-    models: ["man"],
-    config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } },
-  },
-  "option-premeasured": {
-    label: "Tuned, before measurement",
-    config: {
-      kind: "option",
-      chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 },
-      rate: 10,
-      predictions: { kind: "measured", pressure: "catalogue", walkStart: "signed", sways: "own" },
-    },
-  },
 });

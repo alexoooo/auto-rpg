@@ -165,11 +165,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
-  against its task's panel: the frontier's strongest fighters as the task opened (`strongest`,
-  `src/app/hub/ratings.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
+  against its task's panel: the era's frontier's strongest fighters as the task opened (`strongest`,
+  `src/app/hub/ratings.ts`, `ERA`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
   alone: its code is measured again against it, its trial and finish run again). Each draw requires
-  the Arena to accept the fighter and the fight bank to have an entrant name for it. A retired
+  the Arena to accept the fighter and the fight bank to have an entrant name for it, which a fighter
+  of a Mind of its own has not (an entrant names a preset). A retired
   configuration keeps its rating and its place on any panel already drawn. The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
   setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
@@ -775,7 +776,7 @@ The curriculum and plateaus:
 ### Measuring what an opponent costs
 
 Freeze the opponent estimate across a comparison of skills. Measured predictions default to
-`observed`, so `option-tuned` and `option-observed` use the same estimate. Both `observed` and
+`observed`, the estimate `option-tuned` uses. Both `observed` and
 `independent` leave a fighter's own predictors in place and read no catalogue for the opponent.
 Set `pressure` to `catalogue` to reproduce the hub's previous baseline. Keep both seats' other
 settings fixed. Changing the estimate itself is a Mind experiment. The hub describes it at

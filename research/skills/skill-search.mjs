@@ -18,8 +18,8 @@
  * its fights then did (the head punch's cell and every harder rung over 31 changes, the low
  * kick's over 12), so a candidate ranked on it is ranked on nothing its fights reward.
  *
- * - The sit-back: its record drives two ways up (`front-sit-back`, `sit-back`), so it is searched
- *   on the twin of both their table cells on the body, every loadout or `--loadout`'s (the way-up
+ * - The sit-back: its record drives the sit-back (`sit-back`), so it is searched
+ *   on the twin of its table cells on the body, every loadout or `--loadout`'s (the way-up
  *   drill's fresh falls and bouts, `research/skills/recovery/way-up-trials.mjs`), each fall risen by the
  *   drills' Mind with the cell's way up first and every staged way up on the candidate
  *   (`stagedValue`), at 120 Hz, and confirmed on the cells' own falls at 120 and 480 Hz, the worse
@@ -29,7 +29,7 @@
  *   the body's ways up's predictors stale for the game's Mind until they are fitted again from
  *   forks (`research/skills/predictors.mjs --write`); the table reads none.
  * - The roll: the same way, on the cells of the ways up its record (the body's step-up record,
- *   `record`) drives, `staged-roll` and `staged-down`. The search moves the joint angles the
+ *   `record`) drives, Rock up's roll (`rock-up`) and `staged-down`. The search moves the joint angles the
  *   roll's four poses drive toward and each pose's time; the record's roll poses are the game's
  *   (`ROLL_POSES`) where it has none of its own, and a row it writes keeps how the rest was made.
  *   The step-up's loadout rows (the Warrior's) keep the times they set. Its profiles are stale
@@ -194,7 +194,7 @@ export const SEARCHES = {
     get: sitBackTime, set: sitBackTimed, channels: postureChannels,
     trials: wayUpTrials("sit-back"), search: "twin", confirm: "cell", said: wayUpSaid,
     trial: wayUpTrial((sitBack) => ({ sitBack })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
-    task: "the way-up cells of front-sit-back and sit-back" },
+    task: "the way-up cells of sit-back" },
   // Every channel the game's roll poses drive (`ROLL_POSES`), within each body's range, and each stage's time.
   roll: { dims: [["wind: hip.far flexion", .4, 2], ["wind: hip.far abduction", 0, .55], ["wind: hip.near flexion", -.35, .8], ["wind: shoulder.near flexion", 1.4, 3],
       ["swing: hip.far flexion", .2, 1.8], ["swing: hip.far internal rotation", -.5, .64], ["swing: hip.near abduction", -.2, .55], ["swing: lumbar flexion", 0, .88],
@@ -205,7 +205,7 @@ export const SEARCHES = {
     get: rollValue, set: rollWith, channels: postureChannels, record: "step-up",
     trials: wayUpTrials("step-up"), search: "twin", confirm: "cell", said: wayUpSaid,
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
-    task: "the way-up cells of staged-roll and staged-down" },
+    task: "the way-up cells of rock-up and staged-down" },
   // Balance's run on the dash: the run's lead and lean and its swing's feedback on its speed, the
   // braking cycle's period, rate, lean and its swings' clearance of the stance sole, the walk's pace
   // it hands over at, and the stride's lever and catches as it hands back; found together, as one

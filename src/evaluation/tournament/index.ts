@@ -37,9 +37,9 @@ export const createTournamentIndex = perContext((context: GameContext) => {
        * the field at least once; chosen for variety, not strength.
        */
       panel: [
-        "option-base/man/buckler,club", "option-base/skeleton/empty,club", "option-base/man/buckler,sword",
-        "option-base/reptile/empty,empty", "option-base/man/empty,sword", "option-base/man/empty,empty",
-        "option-base/woman/empty,club", "option-base/skeleton/empty,sword",
+        "option-standard/man/buckler,club", "option-standard/skeleton/empty,club", "option-standard/man/buckler,sword",
+        "option-standard/reptile/empty,empty", "option-standard/man/empty,sword", "option-standard/man/empty,empty",
+        "option-standard/woman/empty,club", "option-standard/skeleton/empty,sword",
       ],
       /**
        * When a panel report is settled, on the pair score: a difference of 0.14 is about 100 Elo at

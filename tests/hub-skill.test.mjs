@@ -291,6 +291,23 @@ function listFixture(prefix) {
   return { root, git, commit, code, facts, started, until };
 }
 
+// A probe asked on a task's own route in an earlier session was asked again by a resume and played beside the frontier search: it showed in no list, and nothing withdrew it (2026-12-19).
+test("a probe asked on its task's route shows in the probes' list and is withdrawn while it waits", async () => {
+  const fixture = listFixture("hub-withdraw-");
+  try {
+    const queued = [];
+    const { hub } = fixture.started({ run: (job) => { const one = { job }; queued.push(one); return () => { queued.splice(queued.indexOf(one), 1); return true; }; } });
+    const asked = hub.probe("t", { by: "owner", to: CELL });
+    assert.equal(asked.status, 200, JSON.stringify(asked.body));
+    assert.deepEqual(hub.probesListed().asked.map((one) => [one.task, one.by, one.state]), [["t", "owner", "waiting"]]);
+    assert.equal(hub.withdraw("t", { by: "" }).status, 400);
+    const withdrawn = hub.withdraw("t", { by: "owner" });
+    assert.deepEqual([withdrawn.status, withdrawn.body.withdrawn.length, withdrawn.body.playing, queued.length], [200, 1, [], 0]);
+    assert.deepEqual(hub.probesListed().asked, []);
+    assert.deepEqual(JSON.parse(readFileSync(join(fixture.root, ".tmp/hub/probes.json"), "utf8")), {}, "a resume asks it no more");
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 /**
  * A worker's list of probes could not be held while the owner's run took the machine: it was stopped
  * by stopping the hub, which dropped the probe in play (2026-12-19). Paused, the probe in play ends
@@ -542,10 +559,11 @@ test("a holder is rated once its task closes done and a panel draws only playabl
   const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
   const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
   const read = (fighter, compute) => ({ type: "compute", at, fighter, compute, noop: 1, method: COMPUTE_METHOD });
-  const skills = characterNamed(modelCharacter("man")).skills, base = skills.filter(name => name !== "straight-punch/head");
+  // A variation the man's own character does not hold: one it holds is what the game fields, rated as it stands (`developing`).
+  const base = characterNamed(modelCharacter("man")).skills, skills = [...base, "run/sprint"];
   const plays = [tried("foe", base, {}), tried("plain", base, { foe: [8, 0, 2] }),
     tried("holder", skills, { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
-  const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "straight-punch/head", cell: "punch", panel: ["plain", "foe"] };
+  const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "run/sprint", cell: "run", panel: ["plain", "foe"] };
   const closed = (met) => ({ type: "closed", at, by: "agent", task: "t", met });
   assert.deepEqual(strongest(plays, "man"), ["holder", "plain", "foe"], "no task on its skill: a fighter like any other");
   assert.deepEqual(strongest([...plays, opened], "man"), ["plain", "foe"], "its skill's task open: it is the task's reading, on no panel");

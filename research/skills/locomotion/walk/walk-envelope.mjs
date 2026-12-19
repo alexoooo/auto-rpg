@@ -12,7 +12,7 @@
  * begun are not played. A trial is played once a run: the readings over every thing held read the
  * trials each thing's own played.
  *
- *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run|upright] [--balance push] [--write] [--add] [--out file]
+ *   node research/skills/locomotion/walk/walk-envelope.mjs [--legs balance|run|staggered] [--balance push] [--write] [--add] [--out file]
  *     [--models man,...] [--holds empty,club] [--walks] [--gusts 1:5:1,2,3,4] [--workers 30]
  *     [--physique '{"speed":1.25}']
  *

@@ -1,4 +1,4 @@
-# man's stance/upright at 42b400d5277e
+# man's run/stride at 56916c43e91f
 
 Looks like the motion: no
 

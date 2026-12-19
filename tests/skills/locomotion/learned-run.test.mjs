@@ -87,7 +87,7 @@ test("restoring a moving start preserves the curriculum's stop and pace orders",
   const expected = structuredClone(scripts);
   let env;
   try {
-    env = await travelEnvironment({ settings, warmPaces: [.2], starts: [4], scripts });
+    env = await travelEnvironment({ settings, warmPaces: [.2], starts: [4.5], scripts });
     assert.ok(env.entries.length > 0, "the native walk must reach a moving snapshot before orders are replayed");
     const commands = [];
     for (const program of [scripts[0], scripts[1], scripts[0]]) {
