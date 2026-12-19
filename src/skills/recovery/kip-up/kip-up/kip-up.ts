@@ -106,9 +106,9 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.7 || (g.lie !== "back" && state.time > .4)) {
+          if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
-            state.time = .64;
+            state.time = .34;
           }
           break;
         case "peel":
