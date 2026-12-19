@@ -158,12 +158,14 @@ def spine(z):
     return blend('spine_02', 'spine_03', (z - 1230) / 90)
 
 
-# Height, half-width, front and rear extents, extra depth on the medial ridge.
+# Rest-frame sections fitted to the jacket. Height, half-width, front and rear
+# extents and centre ridge. Below the ribs the overlapping plates supply the ease.
 CHEST = [
-    (1095, 205, -187, 124, 0), (1140, 196, -186, 106, 2), (1190, 191, -188, 105, 5),
-    (1250, 195, -197, 116, 10), (1310, 211, -205, 125, 13), (1380, 226, -209, 134, 15),
-    (1430, 229, -199, 139, 11), (1480, 224, -183, 141, 6), (1530, 209, -154, 126, 3),
-    (1570, 188, -129, 109, 0), (1600, 148, -113, 84, 0), (1620, 98, -100, 65, 0),
+    (1095, 185, -169, 98, 0), (1140, 178, -168, 81, 1), (1190, 172, -165, 82, 2),
+    (1230, 169, -169, 90, 3), (1270, 177, -174, 102, 4), (1310, 191, -179, 113, 5),
+    (1380, 222, -197, 130, 7), (1430, 227, -192, 135, 6), (1480, 224, -181, 140, 4),
+    (1530, 208, -153, 126, 2), (1570, 187, -129, 109, 0), (1600, 143, -110, 82, 0),
+    (1620, 98, -100, 65, 0),
 ]
 
 
@@ -177,7 +179,9 @@ def breast(a, z, lift=0):
     c = cos(a)
     s = sin(a)
     x = (width + lift) * s
-    y = (front + rear) / 2 - ((rear - front) / 2 + lift) * c * (1 + .23 * s * s)
+    # Broaden over the shoulder blades without pushing the centre of the plate out.
+    curve = .23 + .14 * min(1, max(0, (z - 1300) / 110))
+    y = (front + rear) / 2 - ((rear - front) / 2 + lift) * c * (1 + curve * s * s)
     y -= keel * max(0, 1 - abs(s) * 4) * max(0, c)
     return Vector((x, y, z)), spine(z)
 
@@ -204,13 +208,13 @@ def cuirass(plate, brass, dark, hide):
     def peak(a):
         return 64 * (1 - abs(sin(a)))**2
 
-    for z, point, raise_by, crest in [(1095, 87, 13, arch), (1150, 90, 10, arch), (1200, 119, 7, peak)]:
+    for z, point, raise_by, crest in [(1095, 87, 8, arch), (1150, 90, 6, arch), (1200, 119, 4, peak)]:
         rows = []
-        for t, lip in [(0, 0), (.4, 1), (.9, 3), (1, 6)]:
+        for t, lip in [(0, 0), (.4, 0), (.9, 1), (1, 3)]:
             rows.append([breast(a, z + t * (point + crest(a)), raise_by + lip) for a in ring])
         plate.surface(rows, closed=True)
-        dark.welt(rows[-1], 5, closed=True)
-        brass.welt([(p + Vector((sin(a), -cos(a), 0)) * 4, w) for (p, w), a in zip(rows[-1], ring)], 2, closed=True)
+        dark.welt(rows[-1], 3.5, closed=True)
+        brass.welt([(p + Vector((sin(a), -cos(a), 0)) * 3, w) for (p, w), a in zip(rows[-1], ring)], 2, closed=True)
         for i in range(0, 64, 8):
             brass.stud(rows[-2][i])
     # A leather suspension strap travels over the shoulder on both faces.
@@ -218,10 +222,10 @@ def cuirass(plate, brass, dark, hide):
         rows = []
         for z in range(1120, 1601, 10):
             row = []
-            for offset in (-22, -19, 0, 19, 22):
+            for offset in (-19, -16, 0, 16, 19):
                 a = .85 - (z - 1120) * .00325 + offset / 165
-                lift = max(8, 27 - max(0, z - 1380) * .32)
-                row.append(breast(pi - a if back else a, z, lift + (2 if abs(offset) < 22 else 0)))
+                lift = max(6, 17 - max(0, z - 1380) * .22)
+                row.append(breast(pi - a if back else a, z, lift + (2 if abs(offset) < 19 else 0)))
             rows.append(row)
         hide.surface(rows, reverse=back)
         for i in (0, -1):
@@ -250,12 +254,12 @@ def collar(wool):
 
 
 def belt(a, h, lift=0):
-    z = 1100 + h - 13 * sin(a + .4)
-    return breast(a, z, 28 + lift)
+    z = 1110 + h - 13 * sin(a + .4)
+    return breast(a, z, 19 + lift)
 
 
 def waist(hide, brass, dark):
-    rows = [[belt(a, h, lift) for a in angles(64)] for h, lift in [(-33, -32), (-31, 0), (0, 3), (31, 0), (33, -46)]]
+    rows = [[belt(a, h, lift) for a in angles(64)] for h, lift in [(-33, -18), (-31, 0), (0, 2), (31, 0), (33, -24)]]
     hide.surface(rows, closed=True)
     for row in [rows[1], rows[-2]]:
         dark.welt(row, 3.5, closed=True)
@@ -276,17 +280,27 @@ def skirts(sign, side, wool, binding, plate, brass, dark, hide):
     # Separate skirts for riding. The upper hem hangs from the belt, the lower wraps each thigh.
     def hem(t, a, lift=None):
         b = .008 + a * (pi - .016)
-        top = Vector((216 * sin(b), -31 - 171 * cos(b) * (1 + .27 * sin(b)**2), 1095))
-        bottom = Vector((107 + 131 * sin(1.56 * b - .88), -37 - 136 * cos(1.56 * b - .88),
-                         724 + 62 * sin(b)**2 + 17 * cos(b) + 26 * abs(cos(b))**12))
-        p = top.lerp(bottom, t)
-        p.y -= 24 * sin(pi*t) * cos(b)**9
-        p.x += 35 * max(0, t - .5) * abs(cos(b))**6
+        # Follow the seat at hip height, then tuck under it as the skirt splits.
+        # A direct flare from the belt to the hem leaves a hollow over the thighs.
+        x = sin(b)
+        y = cos(b)
+        top = Vector((193*x, -36 - 143*y*(1 + .24*x*x), 1105))
+        hip = Vector((208*x, -19 - 148*y*(1 + .33*x*x), 1000))
+        angle = 1.54*b - .85
+        bottom = Vector((110 + 132*sin(angle), -44 - 134*cos(angle),
+                         724 + 62*x*x + 17*y + 26*abs(y)**12))
+        if t < .33:
+            p = top.lerp(hip, t/.33)
+        else:
+            p = hip.lerp(bottom, (t - .33)/.67)
+        # Give the front of each thigh clearance as the knee comes up.
+        p.y -= 28 * t * (1-t) * max(0, y)
+        p.x += 32 * max(0, t - .5) * abs(y)**6
         if lift is None:
-            lift = (3 + 6 * t) * sin(19 * b + t) + 3 * sin(8 * b - 2*t)
-        p += Vector((sin(b), -cos(b), 0)) * (lift + 10 * sin(t * pi))
+            lift = (2 + 4*t) * sin(19*b + t) + 2*sin(8*b - 2*t)
+        p += Vector((x, -y, 0)) * (lift + 9*sin(t*pi))
         p.x *= sign
-        return p, blend('pelvis', 'thigh_' + side, min(1, max(0, t - .16) * 1.35))
+        return p, blend('pelvis', 'thigh_' + side, min(1, max(0, t - .16) * 1.55))
     rows = [[hem(t/10, i/48) for i in range(49)] for t in range(10, -1, -1)]
     wool.surface(rows, reverse=sign < 0)
     # A gusset closes each split above the crotch. Below it each leg swings freely.
@@ -309,8 +323,8 @@ def skirts(sign, side, wool, binding, plate, brass, dark, hide):
                 for i in range(17):
                     f = i/16
                     a = start + (end - start) * f
-                    t = .084 + .17*k + .22*u - (.035 + .017*k) * u * (2*f - 1)**4
-                    row.append(hem(t, a, 23 - k*4 + lip))
+                    t = .116 + .16*k + .22*u - (.035 + .017*k) * u * (2*f - 1)**4
+                    row.append(hem(t, a, 13 - k*2 + lip))
                 rows.append(row)
             plate.surface(rows, reverse=sign < 0)
             (brass if k == 2 else dark).welt(rows[0], 3)
@@ -318,7 +332,7 @@ def skirts(sign, side, wool, binding, plate, brass, dark, hide):
                 brass.stud(rows[2][i])
         for a in (start+.065, end-.065):
             rows = [[hem(t, a+da, lift) for da in (-.021, 0, .021)]
-                    for t, lift in [(.22, 23), (.18, 28), (.10, 28), (.07, 24)]]
+                    for t, lift in [(.22, 15), (.18, 18), (.12, 17), (.09, 13)]]
             for h, lift in [(-25, 8), (-9, 8), (0, 0)]:
                 rows.append([belt(sign*(a + da)*pi, h, lift) for da in (-.021, 0, .021)])
             hide.surface(rows, reverse=sign < 0)
@@ -343,11 +357,11 @@ def arms(rig, sign, side, plate, brass, dark, hide):
             row.append((p, blend('clavicle_' + side, 'upperarm_swing_' + side, (t+91)/183)))
         return row
     for k, profile in enumerate([
-        [(78, 105, 116, 1.97), (73, 109, 119, 1.97), (51, 112, 128, 1.93), (20, 112, 134, 1.90),
-         (-17, 105, 137, 1.83), (-47, 93, 133, 1.78), (-75, 69, 124, 1.73), (-95, 41, 107, 1.64),
+        [(78, 92, 104, 1.97), (73, 96, 107, 1.97), (51, 99, 115, 1.93), (20, 99, 124, 1.90),
+         (-17, 94, 128, 1.83), (-47, 85, 124, 1.78), (-75, 62, 115, 1.73), (-95, 38, 102, 1.64),
          (-106, 4, 88, 1.53), (-106, -30, 72, 1.45)],
-        [(126, 93, 105, 2.12), (121, 97, 109, 2.12), (91, 97, 109, 2.06), (55, 95, 110, 1.91)],
-        [(172, 83, 93, 2.28), (167, 87, 98, 2.28), (137, 87, 98, 2.19), (101, 85, 97, 2.05)]
+        [(126, 87, 99, 2.12), (121, 91, 103, 2.12), (91, 91, 104, 2.06), (55, 88, 104, 1.91)],
+        [(172, 79, 90, 2.28), (167, 83, 94, 2.28), (137, 82, 94, 2.19), (101, 79, 91, 2.05)]
     ]):
         rows = [cap(*section) for section in profile]
         plate.surface(rows, reverse=sign < 0)
@@ -359,7 +373,7 @@ def arms(rig, sign, side, plate, brass, dark, hide):
             brass.stud(rows[2][i], 5 if k == 0 else 4)
     # The padded upper sleeve takes up the space under the last shoulder lame.
     rows = []
-    for t, r in [(206, 79), (202, 85), (191, 86), (188, 82), (179, 87), (161, 89), (145, 84)]:
+    for t, r in [(206, 76), (202, 82), (191, 82), (188, 80), (179, 83), (161, 84), (145, 82)]:
         rows.append([(shoulder + down*t + out*(r*cos(a) - 4) + back*r*sin(a),
                       {'upperarm_swing_' + side: 1}) for a in angles(32)])
     hide.surface(rows, closed=True, reverse=sign < 0)
