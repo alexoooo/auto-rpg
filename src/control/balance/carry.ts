@@ -58,12 +58,12 @@ export const PELVIS_LEAN = 1 / 3;
 
 /**
  * A run's root turn (`turnRoot`): asked over the time the run takes to cover `travel` m, no shorter than `least` s, and no
- * longer than the balance's own (`BALANCE_SECONDS.turn`), which held its trunk 9 deg behind the upright it asked through a
- * stance of 0.16 s. Numeric settings, paired on the dash over five draws a trial against the balance's own: 2 m/s on time,
+ * longer than the balance's own (`BALANCE_SECONDS.turn`), at which its upper trunk rode 9 deg behind the upright it asked
+ * at mid-stance. Numeric settings, paired on the dash over five draws a trial against the balance's own: 2 m/s on time,
  * 0.23 m/s faster at the stop's order, 14 of 32 cells to 3.6 m/s where 9, its feet crossing the line 7 times a trial
- * where 11 and landing outside their side 9 where 13, 0.07 of its trials more down (within their error), the most of them
- * stopping from past 3 m/s. Asked at 0.1 s from the first flying step, 2 m/s 0.09 s later; at 0.08 s, 45 of 160 down where
- * 16, at 0.05 s, all.
+ * where 11 and landing outside their side 9 where 13; and 0.07 of its trials more down, in the stop, which falls more
+ * the faster it starts from. Asked at 0.1 s from the first flying step, 2 m/s 0.09 s later; at 0.08 s, 45 of 160 down
+ * where 16, at 0.05 s, all.
  */
 export const RUN_TURN_TIME = { travel: 0.3, least: 0.1 };
 

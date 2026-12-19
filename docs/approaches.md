@@ -197,13 +197,15 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   rest, more thrust) fell more, and holding the pelvis upright did not save them (its landing
   commit). *Shown.*
 - **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
-  crosses its feet a third less.** At the balance's own turn time (0.15 s) a running stance of
-  0.16 s closed a third of the trunk's error, and the trunk rode 9° behind the upright it asked;
-  the spin rows' weight (`RUN_TURN`, 3 to 100) changed nothing, the time did. Asked over the time
-  the run covers 0.3 m, no shorter than 0.1 s (`RUN_TURN_TIME`): on the dash 0.23 ± 0.02 m/s
-  faster at the stop's order, 14 of 32 cells to 3.6 m/s where 9, crossed 7 where 11 and outside 9
-  where 13 a trial, 2 m/s on time; 27 of 160 down where 16, within the redraw of that cell, and
-  stopping from past 3 m/s falls more on every code (its landing commit). At 0.1 s from the first
+  crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
+  own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the
+  spin rows' weight (`RUN_TURN`, 3 to 100) changed nothing, the time did. Asked over the time the
+  run covers 0.3 m, no shorter than 0.1 s (`RUN_TURN_TIME`): on the dash 0.23 ± 0.02 m/s faster at
+  the stop's order, 14 of 32 cells to 3.6 m/s where 9, crossed 7 where 11 and outside 9 where 13 a
+  trial, the upper trunk upright at mid-stance, 2 m/s on time; 27 of 160 down where 16, all in the
+  stop, whose falls rise with the speed it starts from on every code. Why the feet cross less is
+  not known: the lower trunk's pitch scatters as much as before, its yaw and roll a tenth less
+  (its landing commit). At 0.1 s from the first
   flying step the start lost 0.08 m by 2 s, through less push-off at the ankle; at 0.08 s, 45 down;
   the faster time on yaw and roll alone, 38 down and the start still slow. *Shown.*
 - **The flying run driving flying steps from its second step reaches its speed a second sooner.**
