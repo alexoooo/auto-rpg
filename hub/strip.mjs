@@ -17,7 +17,8 @@
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
  * each side's being down, its speed over the ground (m/s), the way its pelvis faced (rad, as a
  * heading is counted), which of its feet the ground bore (`FootReading.touching`), how it carried
- * itself (`carriageOf`: its height, its lean, its hips, knees and ankles), what its Mind
+ * itself (`carriageOf`: its height, its lean, its hips, knees and ankles), its ground position,
+ * the technique and stage active on the ground, what its Mind
  * was running and what it weighed at its last decision
  * (`Engagement.offers`: each offer's name, its worth, and the seconds, the life dealt and taken and
  * the range it was priced to leave the body at, where it has terms), and the blows that wounded
@@ -29,6 +30,7 @@ import "../tests/harness/preload-data.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SIDES } from "../src/game/arena/duel.ts";
+import { CONTEXT } from "../src/app/node/context.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
 import { builtBout } from "./bout.mjs";
@@ -76,6 +78,16 @@ const carriageOf = (one) => {
     legs: Object.fromEntries(Object.entries(view.angles).filter(([name]) => LEG_FREEDOMS.test(name)).map(([name, angle]) => [name, r(angle)])) };
 };
 
+/** A posture at this step and the one held long enough to settle. Read an action
+ * through the Mind's kit as the fall drill does, so its engagement can stay generic. */
+const groundOf = one => {
+  const ground = one.body.commanded.view.ground, report = one.minded?.report;
+  const action = report?.actions?.find(a => report.kit?.some(entry =>
+    entry.action === a.action && Object.hasOwn(CONTEXT.techniques, entry.kind)));
+  return { raw: ground?.raw ?? null, position: ground?.position ?? null, settled: ground?.settled ?? false,
+    action: action?.action ?? null, stage: action?.stage ?? null };
+};
+
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 const { left, right, gap, about, from, to, every, scale, out } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -105,7 +117,7 @@ try {
     const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
     panels.push([...ticks(origin, heading), ...drawBodies(shapes, { origin, heading })]);
     frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2), blows: wounds,
-      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.commanded.view.down, ...carriageOf(cast[s]), doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
+      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.commanded.view.down, ...carriageOf(cast[s]), ground: groundOf(cast[s]), doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
     wounds = [];
   }
   mkdirSync(out, { recursive: true });

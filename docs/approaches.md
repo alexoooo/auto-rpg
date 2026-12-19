@@ -861,14 +861,28 @@ The long form of every reading is the feet plan at `225b2b4da`
 ## Standing up
 
 **Where it stands.** Fighters rise from hands and knees on toes that bend and a sit-back: the
-Warrior stood 32 of 32, median 3.3 s, and none without toes (`13684ff1`). The Option Mind prices
-its ground Options with predictors fitted from forks of fights. Not yet: a faster rise, a rise for
-the Rogue, and a way off the side for a body blocked there.
+Warrior stood 32 of 32, median 3.3 s, and none without toes (`13684ff1`). The Warrior, Rogue
+and Skeleton start with Rock up alongside the earlier stand-up skills. Land and Regain are
+optional. The Option Mind uses fitted predictions where available and its general estimate
+for Rock up (`WAYS`). The paired results below are for the Warrior. A reliable rise for
+the Rogue and a way off the side when pinned remain open.
 
 **Works**
 
 - **Toes that bend and the sit-back stand the Warrior from hands and knees.** The toes are the slab
   in `toes.ts`, ankle dorsiflexion to 0.8 rad (`13684ff1`).
+- **Carry the turn into the push.** Rock up (`8411b1109`) turns from the back or side, keeps
+  the hands and knees bearing weight, then plants both toes quickly. The fighter can no longer
+  choose to roll back between turning onto the front and pushing up. On the hub's held-out
+  falls, giving Rock up first choice in place of Sit back from the front cut mean seconds down
+  from 9.57 to 8.92 at 120 Hz (88 falls, 25 to 17 over 10 s, one failure each) and 9.97 to
+  9.16 at 480 Hz (86 falls, 26 to 22 over 10 s, one failure to none). *Shown.*
+  Across 22 Warrior vs Skeleton fights with Land and Regain enabled (3 to 5 m in 0.2 m
+  steps, both sides), adding Rock up
+  to the Warrior cut its mean seconds down per fight from 24.2 to 12.4. With both equipped,
+  the Warrior spent 10.1 s down and both were down together for 7.2 s against the original
+  14.4 s. Time ends at the bell even if still down. These fights can diverge after the first
+  recovery, so only the drill compares the same falls (hub readings 507, 533, 534).
 - **Ground Options are priced by predictors fitted from forks of fights**, in the Option Mind; the
   planned climb.
 - **A roll that goes over the other side next time gets free of a foe lying beside the body more
@@ -877,6 +891,15 @@ the Rogue, and a way off the side for a body blocked there.
 
 **Does not work, and why**
 
+- **A continuous rise still needs support.** Going straight from the push to the toes
+  (`4e52aeb62`) let the hips sink again. Keep the stage on hands and knees.
+- **A roll can loop even well clear of the other fighter.** With the Warrior on the right at
+  4.6 m against the Skeleton, the old route kept turning back after reaching the front.
+  Rock up stood that first fall in 9.4 s. At 3.6 m on the left with only the Warrior
+  holding Rock up, it tried to rise over the Skeleton and then repeated Roll back with
+  an arm caught. Changing the leading shoulder alone did not free it. With both equipped
+  at 4 m, Warrior on the left, it got to hands and knees on top of the Skeleton while
+  the Skeleton repeated the wind-up of Roll back underneath. Both stayed down to the bell.
 - **A faster rise does not come from shorter stages or more strength.** The stages wait on
   balance, so shorter ones fall more, and the joints run well under their strength (`7f3ebcdb`,
   `1a4cfa67`, `317fbf13`, `e8d6c775`). *Repeated.*

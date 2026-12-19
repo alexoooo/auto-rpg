@@ -446,6 +446,8 @@ export interface SkillTask {
   readonly maxUntouched?: number;
   /** A repair to an installed variation, judged on its holder's paired bouts. */
   readonly regression?: Regression;
+  /** A way up measured on paired falls. */
+  readonly rising?: Rising;
   /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
   readonly trade?: number;
   /**
@@ -880,6 +882,54 @@ export interface Rated {
   }[];
 }
 
+interface Rising {
+  readonly type: "rising";
+  readonly task: string;
+  readonly by: string;
+  readonly at: string;
+  /** First among the old ways up, or null for their usual order. */
+  readonly control: string | null;
+}
+
+interface RiseTotals {
+  readonly seconds: number;
+  readonly failed: number;
+  readonly slow: number;
+  readonly techniques: Readonly<Record<string, {
+    readonly attempts: number;
+    readonly reached: number;
+    readonly failed: Readonly<Record<string, number>>;
+  }>>;
+}
+
+interface Rises {
+  readonly type: "rises";
+  readonly task: string;
+  readonly by: string;
+  readonly at: string;
+  readonly commit: string;
+  readonly code: string;
+  readonly confirm: boolean;
+  readonly seconds: number;
+  readonly failed?: string;
+  readonly result?: {
+    readonly met: boolean;
+    readonly within: number;
+    readonly cap: number;
+    readonly rates: readonly {
+      readonly hz: number;
+      readonly met: boolean;
+      readonly reasons: readonly string[];
+      readonly before: RiseTotals;
+      readonly after: RiseTotals;
+      readonly delta: { readonly bouts: number; readonly mean: number; readonly se: number | null };
+      readonly missing: number;
+      readonly different: readonly string[];
+      readonly falls: readonly (readonly [string, number | string, number | string])[];
+    }[];
+  };
+}
+
 export interface Regression {
   readonly type: "regression";
   readonly task: string;
@@ -949,6 +999,8 @@ export type SkillEvent =
   | SkillTask
   | Drawn
   | Trade
+  | Rising
+  | Rises
   | Regression
   | Accompanying
   | Measured

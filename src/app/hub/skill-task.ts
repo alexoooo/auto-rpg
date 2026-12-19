@@ -345,6 +345,10 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "regression":
         t.task = { ...t.task, regression: e };
         break;
+      case "rising":
+        t.task = { ...t.task, rising: e };
+        break;
+      case "rises": break;
       case "trade":
         t.task = { ...t.task, trade: e.cost };
         break;
@@ -403,7 +407,10 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.baseline?.code !== code || !accompaniedNow(state, state.baseline.at)) return "measure";
   const readAgain = fights === undefined || !readNow(state, state.baseline.at)
     || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights));
-  if (!state.task.regression && state.baseline.look !== null && readAgain) return "measure";
+  if (!pairedTask(state.task) && state.baseline.look !== null && readAgain) return "measure";
   if (state.candidate && state.approved === null) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }
+
+/** A task judged on paired whole bouts or falls measures just the motion automatically. */
+export const pairedTask = (task: SkillTask): boolean => !!(task.regression || task.rising);

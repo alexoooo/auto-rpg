@@ -548,6 +548,18 @@ export const SIT_BACK: Recipe = deepFreeze({
 });
 
 /**
+ * **Rock up**: carry the roll into the push through the hands. Once supported on hands
+ * and knees, tuck the toes quickly, still waiting for both to plant before rocking back.
+ */
+export const ROCK_UP: Recipe = deepFreeze({
+  ...SIT_BACK,
+  rise: SIT_BACK.rise.map(stage =>
+    stage.kind === "pose" && stage.name === "plant"
+      ? { ...stage, drive: { speed: 3, within: 0.15, turning: true } }
+      : stage),
+});
+
+/**
  * **A lowering**: how a body standing comes down to bear on `ends` (`BodySpec.ends`' names): its
  * feet set at `footing` first, each foot's end that far ahead of where it stands along the way the
  * body faces, m, then `recipe`'s rise played from its first stage and its last held. Borne so, its
