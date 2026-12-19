@@ -142,7 +142,7 @@ export function learnedRun(
     const driven = motion.goal(view, asked, dt);
     const s = view.legs;
     const phase = motion.state.run.phase;
-    const h = motion.state.runMotion.heading;
+    const h = motion.heading;
     const fx = sin(h);
     const fz = cos(h);
     const rx = fz;
