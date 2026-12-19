@@ -195,7 +195,10 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   to 4 s later; on landings faster than 0.5 m/s down only, nothing. The run's own falls go with
   its speed: every row that reached 3 m/s sooner (the landing's neutral point or gain, a shorter
   rest, more thrust) fell more, and holding the pelvis upright did not save them (its landing
-  commit). *Shown.*
+  commit). On the run since, reaching its stops faster (3.11 m/s at the order where 3.02) and
+  falling in 11 of 160, damped 0.25 more: 4 down in the stop, 8 in all where 15, standing 0.09 s
+  sooner; 0.15, 0.2 and 0.3, 7 in the stop; 0.4, 18; its stance's thrust lowered more or less
+  past the pace, 16 and 20 (its landing commit). *Shown.*
 - **A stop's push aimed no further ahead than the run's falls a quarter as often, and stops 0.2 s
   later.** A stop's stance had aimed its push 0.02 s further ahead a m/s past the pace
   (`RUN_BRAKE`'s lead), 0.48 m ahead of the body from 3 m/s. Aimed as the run's

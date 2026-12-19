@@ -277,7 +277,9 @@ export const RUN_HOLD = 0.575;
  * 0.15 m/s 0.16 s sooner, at 0.04 m 0.28 s sooner with 0.12 more trials down. Damped 0.1 more, 16 of 160 dash trials went
  * down where 29, its stops 0.07 fewer, the run before them unchanged: its third braking stance, still 2 to 2.5 m/s past,
  * had sunk under a knee past its strength and sat him down. 0.15 more, 21 down; 0.2 more everywhere, the run slowed (3 m/s
- * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31. Its push had also aimed 0.02 s further ahead
+ * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31. On the run since, faster to its stops (3.11 m/s at the order
+ * where 3.02), 0.25 more: 4 of its 160 stops down where 11, standing 0.09 s sooner; 0.15, 0.2 and 0.3, 7; 0.4, 18; less
+ * thrust, or more, 16 and 20. Its push had also aimed 0.02 s further ahead
  * (`RUN_SPRING.ahead`) a m/s past, 0.48 m ahead of the body from 3 m/s: it braked 0.34 m/s more in the stop's first second,
  * and 21 more of 160 dash trials went down (why that braking dropped him is not shown); aimed no further, 6 down where 27,
  * the stop 0.2 s longer; 0.02 s less a m/s, 7. Its step's slowing had been its push times its speed past the pace,
@@ -290,7 +292,7 @@ export const RUN_HOLD = 0.575;
  * (5 in the stop for 3); 0.6, 9 down and 0.05 s less sooner; within 3 m/s, 13; at every speed, 15; within 2 m/s at
  * 0.6, 6 down and 0.06 s later to slow.
  */
-export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1, within: 2.5, least: 6, most: 0.7 };
+export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.25, within: 2.5, least: 6, most: 0.7 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
