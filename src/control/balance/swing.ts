@@ -196,6 +196,7 @@ export function swingFoot(
     memory.left.copyFrom(sole);
     memory.leftTurn.copyFrom(foot.segment.pose.rotation);
     memory.drop = soleDrop(foot, memory.leftTurn, v);
+    underway.flew = state.plan.flew;
   }
   if (met) underway.met = true;
   // It lands facing the heading, on its heel stepping ahead (`landingTurnToRef`). (Held at the
@@ -205,9 +206,12 @@ export function swingFoot(
   const T = wholeSeconds(swing);
   const tau = Math.min(1, sinceLifted(swing, underway.time) / T);
   // Landing on the body's way down (`StepTuning.landing`), a flying swing's whole way, forward and up, is over by its
-  // bearer's planned take-off: it runs `quick` times as fast, its sole placed and down by then.
+  // bearer's take-off, as long before its own end as the body's last flight lasted as it lifted (`Swinging.flew`), no
+  // longer than its step plans: it runs `quick` times as fast, its sole placed and down by then. Before he has flown, as fast
+  // as it was; a flight ending under way changes the next swing, never this one.
   const landing = fliesOn(swing) ? stepTuning.landing : undefined;
-  const placed = landing && fliesOn(swing) ? Math.max(T - (swing.flight ?? FLIGHT_SECONDS), dt) : T;
+  const flight = landing && fliesOn(swing) ? Math.min(underway.flew, swing.flight ?? FLIGHT_SECONDS) : 0;
+  const placed = Math.max(T - flight, dt);
   const quick = T / placed;
   const lifting = landing ? Math.min(1, quick * tau) : tau;
   const from = memory.left;

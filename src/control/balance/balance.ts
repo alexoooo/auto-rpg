@@ -141,6 +141,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       step.running = false;
       state.plan.stood.stepped = false;
       state.plan.stood.held = false;
+      state.plan.aloft = 0;
+      state.plan.flew = 0;
       state.pace[0] = 0;
       state.pace[1] = 0;
       step.underway = { phase: "stand", whose: null, swing: null };
@@ -225,7 +227,7 @@ function trailingSwing(s: Balance, under: Swinging): Swinging {
   const to: [number, number] = [sole.x + under.swing.to[0] - from.x, sole.z + under.swing.to[1] - from.z];
   const swing = { ...under.swing, foot: foot.name, to, seconds: wholeSeconds(under.swing), aloft: undefined };
   return { phase: "swing", whose: under.whose, swing, pivoted: false, lifted: false, time: 0, met: false, flown: true, bore: true,
-    launched: true };
+    launched: true, flew: 0 };
 }
 
 /** One command of balance (`BalanceControl.command`), its step under way left to be published. */
@@ -260,6 +262,12 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   const carried = carryPlan(s, goal, bearerOf(s, goal, underway), underway, dt);
   // In flight no sole bears and nothing carries the body: the pelvis is turned and the foot swung on to its landing.
   const flying = underway.phase === "swing" && underway.flown;
+  const { plan } = s.state;
+  if (flying) plan.aloft += dt;
+  else if (plan.aloft > 0) {
+    plan.flew = plan.aloft;
+    plan.aloft = 0;
+  }
   if (!goal || !carried && !flying) return;
   if (carried) shiftWeight(s, underway, carried.height, dt);
   const heading = facingOf(s, goal.heading);

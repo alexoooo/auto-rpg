@@ -83,6 +83,8 @@ export interface Swinging {
    * bearing leg reaches (`advancePlan`), the leg as long as it lifts the body, and the body flies on.
    */
   launched: boolean;
+  /** How long the body's last flight lasted as the foot lifted, s (`PlanState.flew`): kept to its landing (`StepTuning.landing`). */
+  flew: number;
 }
 
 /** **A step to take**, and whose it is. */
@@ -162,6 +164,9 @@ export interface PlanState {
    * bore, no longer than `RUN_SPRING.length` of the goal's height; null from the plan's start until then.
    */
   rest: number | null;
+  /** How long the body has been in the air this flight, s (`Swinging.flown`), and how long its last flight lasted; none, before. */
+  aloft: number;
+  flew: number;
   /** How far from the centre a flying swing holds its sole to land (`swingFoot`), m: `RUN_SPRING.length` of the goal's height. */
   reach: number;
   /** The force a flying stance's spring asks of its bearing sole (`springOf`), N, world, and that sole's middle; off for any other. */
@@ -360,7 +365,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     pace,
     plan: {
       on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null, rose: 0, rest: null,
-      reach: 0, push: { on: false, force: new Vector3(), at: new Vector3() },
+      aloft: 0, flew: 0, reach: 0, push: { on: false, force: new Vector3(), at: new Vector3() },
       stood: { stepped: false, held: false, time: 0, x: 0, z: 0 },
     },
     reading: {
