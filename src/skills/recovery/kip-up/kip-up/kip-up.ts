@@ -59,7 +59,7 @@ const SPRING = {
   "knee.left flexion": 2.26, "knee.right flexion": 2.26,
 };
 const RELEASE = {
-  ...SPRING, "shoulder.left flexion": 1.42, "shoulder.right flexion": 1.42, "elbow.left flexion": 0, "elbow.right flexion": 0,
+  ...SPRING, "shoulder.left flexion": .15, "shoulder.right flexion": .15, "elbow.left flexion": 0, "elbow.right flexion": 0,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
 };
@@ -69,6 +69,7 @@ type Phase = "peel" | "load" | "whip" | "post" | "climb";
 /** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const transfer = stagedRise(own, view, TRANSFER);
+  const spring = { ...RELEASE };
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, 1.15);
@@ -126,12 +127,18 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .48) transfer.step(senses, control, dt);
-          else drive(control.muscles, RELEASE, { within: .26, top: 2, activation: 1 });
+          else {
+            const heel = Math.min(g.sole[0]!, g.sole[1]!);
+            const fold = Math.max(.75, 1.72 + 2 * (.51 - heel));
+            spring["hip.left flexion"] = fold;
+            spring["hip.right flexion"] = fold;
+            drive(control.muscles, spring, { within: .18, top: 2, activation: 1 });
+          }
           state.loaded = g.onFeet && g.footLoad[0]! + g.footLoad[1]! > .65 ? state.loaded + dt : 0;
           if (state.loaded > .05 && g.upright > .82) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 2.8 || transfer.state.phase !== "rise") state.ended = "failed";
+          } else if (state.time > 4 || transfer.state.phase !== "rise") state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
