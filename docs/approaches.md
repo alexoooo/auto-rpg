@@ -909,11 +909,11 @@ The long form of every reading is the feet plan at `225b2b4da`
 
 **Where it stands.** Fighters rise from hands and knees on toes that bend and a sit-back: the
 Warrior stood 32 of 32, median 3.3 s, and none without toes (`13684ff1`). The Warrior, Rogue
-and Skeleton start with Rock up as their only stand-up skill. The six earlier stand-up skills
-remain selectable. Brace and Flatten start enabled, Land and Regain disabled.
+and Skeleton start with Rock up as their only stand-up skill. Knee spring and the six earlier
+stand-up skills remain selectable. Brace and Flatten start enabled, Land and Regain disabled.
 The Option Mind uses fitted predictions where available and its general estimate
-for Rock up (`WAYS`). The paired results below are for the Warrior. A reliable rise for
-the Rogue and a way off the side when pinned remain open.
+for Rock up and Knee spring (`WAYS`). The paired results below are for the Warrior.
+A reliable rise for the Rogue and a way off the side when pinned remain open.
 
 **Works**
 
@@ -931,6 +931,27 @@ the Rogue and a way off the side when pinned remain open.
   the Warrior spent 10.1 s down and both were down together for 7.2 s against the original
   14.4 s. Time ends at the bell even if still down. These fights can diverge after the first
   recovery, so only the drill compares the same falls (hub readings 507, 533, 534).
+- **Draw the heels clear before pressing up.** Knee spring (`4d53a8b5f`, skill key `kip-up`)
+  pulls the heels in on a side or swings both legs over a shoulder from the back. From the
+  front it levels a low chest on straight arms before drawing the knees in. It unfolds the hips
+  as both soles turn down, then uses the shared balance climb. Pulling the knees in too
+  soon tipped the body off one shin. Switching shoulders early could repeat the curl.
+  In the hub's held-out comparison (`e0d4ed3751ae`, after the shared fall setup in
+  `8c37eca12`), the Warrior held one ascent at a time with Brace and Flatten. At 120 Hz
+  Knee spring cut the mean from 8.90 to 8.12 s over 88 falls and the count over 10 s
+  from 14 to 13. At 480 Hz the mean fell from 9.30 to 8.98 s over 87 falls and the
+  count over 10 s from 31 to 27. Both ascents finished every fall. A stand can take
+  several attempts. Knee spring needed 117 attempts at 120 Hz and 150 at 480 Hz.
+  In the [hub's paired shoves](recipes/skill.md#the-procedure) (`441b03f8b365`), each
+  ascent started alone from the same save with both bodies down and legs touching. Both
+  fighters had stand orders. Some contacts cleared immediately. At 120 Hz Knee spring
+  reached verified standing faster on all eight starts than Rock up. Mean seconds fell
+  from 10.17 to 7.09 against the Warrior and 10.09 to 6.73 against the Skeleton (four
+  starts each). Where each Warrior had a foot against the other's thigh, time fell from
+  18.32 to 8.60 s. At 480 Hz the means fell from 9.92 to 8.85 (two faster) and from
+  21.25 to 13.38 (four faster). The latter includes one Rock up that reached standing
+  at 27.81 s but ran out of time during the subsequent hold and walk check. These are
+  diagnostic starts, with no further attacks.
 - **Ground Options are priced by predictors fitted from forks of fights**, in the Option Mind; the
   planned climb.
 - **A roll that goes over the other side next time gets free of a foe lying beside the body more
@@ -939,6 +960,10 @@ the Rogue and a way off the side when pinned remain open.
 
 **Does not work, and why**
 
+- **A direct kick from the back into a squat never caught the feet** (`c9208db5e`, 0/32 on
+  the motion drill). Knee spring uses the lifted legs to turn instead. It can still kick
+  twice without lifting the chest and can jump abruptly from kneeling to standing
+  ([independent look](../research/looks/man/kip-up-kip-up/4075a77adeee/verdict.md)).
 - **A continuous rise still needs support.** Going straight from the push to the toes
   (`4e52aeb62`) let the hips sink again. Keep the stage on hands and knees.
 - **A roll can loop even well clear of the other fighter.** With the Warrior on the right at
