@@ -286,19 +286,19 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   pace, 29 and 42 of 160 down and 2 m/s 0.1 s later; the push aimed 0.12 or 0.15 s ahead, 3 m/s
   1.3 and 5.8 s later; the stance let go at its rest length, 0.5 m/s slower (1 down); taking off
   sooner behind it, no stance ever ends there. *Shown.*
-- **The run's falls at 3 m/s are its legs' edge, not a fault of one stride's plan.** Traced on all
-  five draws of the dash (`0e4e52307`, each draw played as the traced one by its start's nudge),
-  the swing hip is solved at its strength in 37 % of the run's frames and at the median take-off
-  (1,301 flights); a fall in the run begins with one stride that leaves that edge, never the same
-  one: a swing foot that hangs 0.13 m up through a 0.18 s flight and lands under him, one touching
+- **Each fall of the run at 3 m/s begins with a different rare stride, and no row on one helped.**
+  Traced on all five draws of the dash (`0e4e52307`, each draw played as the traced one by its
+  start's nudge), a fall in the run begins with one stride out of the ordinary, never the same
+  kind: a swing foot that hangs 0.13 m up through a 0.18 s flight and lands under him, one touching
   as he rises, a stance landed nearly under the plan at its flight's top that its spring asks
   nothing of (8 of 6,474 stances ask under 1,500 N, 6 of them in a fall's last 1.25 s). The held
-  swing's path through those flights is the ordinary one. Each row on them moved nothing or cost
-  falls: the launch held until the swing foot is out (from 0.1 m ahead 152 of 160 down, from −0.15
-  nothing), the swing's lead floored or carried to where a full-reach leg meets the ground (12 and
-  nearly all 160 down), a low stance's rest made up (25), the stance let go past its sole taking off falling,
-  the swing's tracking 0.03 or 0.06 s (132 and 122), the drift's catch a gain more, the stride
-  narrower (the foot's own width binds). *Shown.*
+  swing's path through those flights is the ordinary one; the swing hip is solved at its strength
+  at the median take-off, which its path held under the ground asks of every stride. Each row on
+  them moved nothing or cost falls: the launch held until the swing foot is out (from 0.1 m ahead
+  152 of 160 down, from −0.15 nothing), the swing's lead floored or carried to where a full-reach
+  leg meets the ground (12 and nearly all 160 down), a low stance's rest made up (25), the stance
+  let go past its sole taking off falling, the swing's tracking 0.03 or 0.06 s (132 and 122), the
+  drift's catch a gain more, the stride narrower (the foot's own width binds). *Shown.*
 - **The flying stance cannot take its pressure forward of its heel, and its stop pitches it over.**
   Through the stance the ankle dorsiflexes to 36 degrees, no heel rise, the pressure point 9 to 10
   cm behind the sole's middle and the dorsiflexors asked twice their strength: the push asked
