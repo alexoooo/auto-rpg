@@ -95,6 +95,7 @@ import { barRefusal, strongest } from "../src/app/hub/ratings.ts";
 import { accompaniedNow, beyondOf, DEAREST, feetTold, fightsNow, FIRST_RUNS, foretold, judge, pairedTask, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
 import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
+import { isBodyModel } from "../src/core/bodies/models.ts";
 import { FALL_CAP } from "../src/evaluation/fall.ts";
 import { FEET, feetOver } from "../src/evaluation/feet.ts";
 import { notCode, repository } from "./code.mjs";
@@ -1445,8 +1446,16 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       }
       const { by, confirm = false, control = null, isolated = false } = request;
       let { trials } = request, source;
-      if (contact) {
-        if (!rising?.control) return refuse(409, "Use a paired rise task with a named control");
+      if (contact && !rising?.control) return refuse(409, "Use a paired rise task with a named control");
+      if (contact && request.shoves !== undefined) {
+        const { shoves, opponent = s.task.body } = request;
+        if (confirm || ["fighter", "against", "gap", "left", "legs", "after", "commit", "trials", "paired"].some(k => k in request)
+          || !isBodyModel(opponent) || !Array.isArray(shoves) || !shoves.length || shoves.length > 4
+          || shoves.length !== new Set(shoves).size || shoves.some(n => ![1, 2, 3, 4].includes(n)))
+          return refuse(400, "Choose distinct shoves from 1 to 4 and optionally an opponent body, without a recorded start");
+        source = { fighter: s.task.body, opponent, left: true, legs: true, after: 0, shoves };
+        trials = shoves.map(n => `shove ${n} vs ${opponent}`);
+      } else if (contact) {
         const { fighter, against, gap, left, legs = false, after = 0, commit } = request;
         if (confirm || trials !== undefined || request.paired !== undefined || typeof fighter !== "string" || typeof against !== "string"
           || !Number.isFinite(gap) || typeof left !== "boolean" || typeof legs !== "boolean" || !Number.isFinite(after) || after < 0

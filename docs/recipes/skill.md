@@ -508,6 +508,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   The summary and trace rows give touches as fighter segment, opposing segment and impulse
   in N s. These traces are diagnostic only.
 
+  For a short, repeatable setup use `POST /tasks/<id>/entangled { by, shoves: [1,2,3,4], strips: true }`.
+  Choose any subset. The two stand empty-handed 0.9 m apart, the right side offset
+  by 0, 0.1, -0.1 or 0.2 m respectively. Both use the task's body unless `opponent` names
+  another body on the right. Sweep each one's legs inward by a target shove, then slide
+  the two together once if both fell apart. Both have stand orders. Only leg contact with
+  both down within three seconds starts a pair. The summary lists each shove in order,
+  `trace.json` has its `plays` in that order, and the strip names begin with the shove number.
+
   Further `POST /tasks/<id>/rises { by }` plays the committed change on the
   [way-up drill's twins](../reference/rising.md#the-way-up-drill).
   `GET /tasks/<id>/rises` gives the latest training and confirmation, with the time from down
