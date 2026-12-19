@@ -25,7 +25,7 @@
  * (`requireLook`), and a change to the skill's code is a new `<code>` with no verdict. `--dir` keeps it in another folder: a look of a working tree not committed (the hub's probes), which is no look of the code that stands, `<code>` naming only the skill's own code. `--tuning` gives a strike's settings over its record (its `network`, an actor not yet written), or a move drill's
  * the move's (`moveValue`: its legs, its gaits' tuning, its balance), or, naming none of those, the
  * skill's own settings on each of its gaits (a record being written). `--hz` plays it at another rate than the game's, a look of its own
- * (its code names the rate) that no search reads; `--down` draws the strips of trials that went
+ * (its code names the rate) that no search reads; `--trace` traces the trials a file names tick by tick, each in its first draw or the one the file names for it; `--down` draws the strips of trials that went
  * down, to read a fall. `--with` names variations its bodies hold beside it, each of another skill:
  * balance read on a walk its cell does not hold (on `walk/staggered`). `--draw-set` plays another set of its trials' draws (`DRAW_NUDGE`),
  * set k's starting where set k - 1's end, so no two sets share a draw: its falls read over more plays than one set's (the hub's probes, `sets`); kept in a folder named (`--dir`), no look of the code that stands.
@@ -53,7 +53,8 @@ const PANELS = 14;
 /**
  * How much further along x each draw of a trial after its first starts, m (`LoneCase.nudge`, a cell's `lookDraws`): a play its
  * rounding decides, read over plays as far apart as nothing a body does can tell; its counts are over every draw, each
- * trial's values (`each`, `feet`) the mean of its draws', its strips and trace its first draw's. A later set of its draws (`--draw-set`)
+ * trial's values (`each`, `feet`) the mean of its draws', its strips its first draw's and its trace its first draw's or the one its trace names (`draws`); which
+ * of its draws went down and what each counted is kept beside the means (`byDraw`). A later set of its draws (`--draw-set`)
  * goes on from where the set before it ends: set k's draw d starts k times its cell's draws and d of them along.
  */
 const DRAW_NUDGE = 1e-6;
@@ -247,22 +248,25 @@ async function main() {
   let played;
   // Where its cell is a motion a person's shape is known of (`SHAPES`: a walk, a run), each trial's shape as it travelled at that motion's paces.
   const shaping = cell.skill in SHAPES;
-  // With `--trace <file>` (`{ trials, paths, every }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look, or `actor-trace.json` played with its actor (`--actor`), as `look.json` and `actor.json` are apart: the run's actor's trace was read as its authored part's.
+  // With `--trace <file>` (`{ trials, paths, every, draws }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look, or `actor-trace.json` played with its actor (`--actor`), as `look.json` and `actor.json` are apart: the run's actor's trace was read as its authored part's.
+  // Each is traced in its first draw, or in the draw `draws` names for it (by its name, a draw of the set played): one draw of five fell, and the trace was of another.
   const tracing = flag("trace", null) === null ? null : JSON.parse(readFileSync(flag("trace"), "utf8"));
-  const traceOf = (trial) => tracing?.trials.includes(trial.name) ? { trace: { paths: tracing.paths, every: tracing.every ?? 1 } } : {};
+  const tracedDraw = (trial) => tracing.draws?.[trial.name] ?? 0;
+  const traceOf = (trial, d) => tracing?.trials.includes(trial.name) && d === tracedDraw(trial) ? { trace: { paths: tracing.paths, every: tracing.every ?? 1 } } : {};
   const draws = cell.lookDraws ?? 1, drawSet = Number(flag("draw-set", 0));
+  for (const [name, d] of Object.entries(tracing?.draws ?? {})) if (!(Number.isInteger(d) && d >= 0 && d < draws)) throw new Error(`--trace: draw ${d} of ${name}: its cell plays ${draws} of a trial, 0 to ${draws - 1}`);
   if (drawSet && flag("dir", null) === null) throw new Error("--draw-set is kept in a folder named (--dir): the skill's own folder holds its first set's look");
   let plays;
   try {
     plays = await Promise.all(trials.flatMap((trial) => Array.from({ length: draws }, (_, d) => pool.play(trial, valueOf(trial, variationsOn, tuning, alone),
-      { hz, feet: true, ...(shaping ? { shape: cell.skill } : {}), ...(d === 0 ? traceOf(trial) : {}), ...(drawSet * draws + d ? { nudge: (drawSet * draws + d) * DRAW_NUDGE } : {}) }))));
+      { hz, feet: true, ...(shaping ? { shape: cell.skill } : {}), ...traceOf(trial, d), ...(drawSet * draws + d ? { nudge: (drawSet * draws + d) * DRAW_NUDGE } : {}) }))));
   } finally { await pool.terminate().catch(() => {}); }
-  // Each trial's draws, and its first: the play its strips and trace show.
+  // Each trial's draws, and its first: the play its strips show.
   const drawsOf = trials.map((_, k) => plays.slice(k * draws, (k + 1) * draws));
   played = drawsOf.map((some) => some[0]);
   if (tracing) {
-    writeFileSync(join(dir, withActor ? "actor-trace.json" : "trace.json"), JSON.stringify(Object.fromEntries(played.filter((one) => one.trace).map((one) => [one.name, one.trace]))) + "\n");
-    for (const one of played) delete one.trace;
+    writeFileSync(join(dir, withActor ? "actor-trace.json" : "trace.json"), JSON.stringify(Object.fromEntries(plays.filter((one) => one.trace).map((one) => [one.name, one.trace]))) + "\n");
+    for (const one of plays) delete one.trace;
   }
   // Its counts and strips are of the trials its cell values (`JUDGES`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
@@ -332,6 +336,11 @@ async function main() {
     if (one.shape) (rung.shapes ??= {})[trials[k].name] = Object.fromEntries(Object.entries(one.shape).map(([name, value]) => [name, value === null ? null : +value.toFixed(3)]));
     // And where its actor's feet went (`feetBrief`, `src/evaluation/feet.ts`, read by the rules a bout's are), with whether it fell, by its name: the hub sets them beside its baseline's trial by trial (`feetSaid`).
     if (one.feet) (rung.feet ??= {})[trials[k].name] = meanOver(counting.map((each) => ({ ...each.feet, falls: each.down ? 1 : 0 })));
+    // And draw by draw, which the means do not say (`byDraw`, by its name): the draws it went down in (`downDraws`, each a draw of this set, which a trace names to read that fall),
+    // and each draw's own counts of what tells a fall's kind (`falls`, 1 where it went down; `stopDown`; `unreached`), null for a draw that does not count.
+    if (one.feet) (rung.byDraw ??= {})[trials[k].name] = { downDraws: some.flatMap((each, d) => each.value !== null && each.down ? [d] : []),
+      ...Object.fromEntries([["falls", (each) => each.down ? 1 : 0], ["stopDown", (each) => each.feet?.stopDown ?? null], ["unreached", (each) => each.feet?.unreached ?? null]]
+        .map(([name, of]) => [name, some.map((each) => each.value === null ? null : of(each))])) };
   });
   for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
   const struck = plays.filter((one) => one.value !== null);

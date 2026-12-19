@@ -6,8 +6,9 @@
  * (`docs/reference/step-cost.md`).
  *
  * `before` and `after` each name a checkout of the repository: `.` for the main one, or a
- * worktree's path from it. The hub makes no tree, so whoever asks checks the code before out in
- * a worktree first. `args` are the script's own, the same for the three plays. A play is one
+ * worktree's path from it, a worktree standing unchanged on a commit of main's (`treeRefusal`,
+ * `hub/code.mjs`). The hub makes no tree, so whoever asks checks the code before out in a
+ * worktree first. `args` are the script's own, the same for the three plays. A play is one
  * thread unless its `--minds` asks for more.
  */
 import { BUDGET_HOURS } from "./recipe.mjs";
@@ -17,14 +18,14 @@ const SCRIPT = "research/step-time.mjs";
 
 /**
  * Plays the script in `before`, in `after` and in `before` again (each a `Checkout`), into `log`.
- * It stops at the first play that fails, and plays no checkout with a file not committed.
+ * It stops at the first play that fails, and plays no checkout it refuses (`Checkout.refusal`).
  */
 async function timeSteps(log, before, after, args) {
   log.say(`the step's time on the code before, the code after and the code before again: node ${[SCRIPT, ...args].join(" ")}`);
   for (const [name, checkout] of [["before", before], ["after", after], ["before again", before]]) {
-    const dirty = checkout.uncommitted();
-    if (dirty.length > 0) {
-      log.say(`\nnot played: ${dirty.join(", ")} changed and not committed in ${checkout.name}`);
+    const refused = checkout.refusal();
+    if (refused) {
+      log.say(`\nnot played: ${refused}`);
       return;
     }
     log.say(`\n${name}: ${checkout.name} at ${checkout.commit()}`);
@@ -47,10 +48,8 @@ export function askStepTimes(runs, asked) {
     return { status: 400, body: { error: "{ by, before, after, args, hours }: before and after two checkouts of this repository, "
       + `each "." for the main one or a worktree's path (${known}); args the flags of ${SCRIPT}; hours up to ${BUDGET_HOURS}` } };
   }
-  const dirty = [before, after].flatMap((one) => one.uncommitted().map((file) => `${file} in ${one.name}`));
-  if (dirty.length > 0) {
-    return { status: 400, body: { error: `${dirty.join(", ")} changed and not committed: a time is read on committed code alone` } };
-  }
+  const refused = before.refusal() ?? after.refusal();
+  if (refused) return { status: 400, body: { error: refused } };
   const reading = { by, before: before.name, after: after.name, args };
   const queued = runs.start("step-times", reading, hours, (log) => timeSteps(log, before, after, args));
   return { status: 202, body: { timing: queued, then: "GET /step-times" } };

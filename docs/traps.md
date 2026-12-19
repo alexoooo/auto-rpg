@@ -154,17 +154,17 @@ its kind or running those tools.
   restore `cp` among them, over whatever was set in its place since. A chain is stopped by its
   tree's PID (`taskkill /PID <pid> /T /F`), and a chain that restores a file is not left to run
   past a change to that file.
-- **A git child of the hub that fails to start ends its list of probes, and /probes does not say
-  so**: Windows refused to start `git rev-parse HEAD^{tree}` (exit 3221225794, `0xC0000142`), the
-  call in the list's `codeKey` (`hub/code.mjs`) threw, and every probe asked after it stayed asked
-  for good. The marks are a `hub.log` that stopped growing, its last lines that stack, and no
-  child process of the hub. The hub is started again.
-- **A hub started again holds every listed probe until it has measured main's committed code**:
-  the task's step reads "measure" where its baseline's code is not HEAD's, a listed probe waits on
-  that step, and the measure refuses a main tree with a change not committed. With the change kept
-  as a patch, the tree is put back to HEAD for the measure and the patch applied again once the
-  step has left "measure" and the hub plays nothing; the patch checked against the tree's diff,
-  byte for byte, both ways.
+- **A child of the hub that fails to start is its probe's answer**: Windows refused to start
+  `git rev-parse HEAD^{tree}` (exit 3221225794, `0xC0000142`). A git or node child that never
+  started says so in words ("git rev-parse HEAD^{tree} failed to start: ...", `unstarted`,
+  `hub/code.mjs`, `hub/runs.mjs`), the listed probe that met it is answered with those words at
+  `GET /probes`, and the list plays its next. A probe lost so is posted again.
+- **A hub started again holds a listed probe of the main tree until it has measured main's
+  committed code**: the task's step reads "measure" where its baseline's code is not HEAD's, a
+  probe of the main tree waits on that step, and the measure refuses a main tree with a change not
+  committed. `GET /probes` says so of each probe it holds ("state": "waiting", its "why" naming
+  the files). A probe of a worktree to its cell does not wait: it plays beside the measure, on a
+  commit of main's (`treeRefusal`).
 - **The laptop sustains about half its CPU for simulation**: its lanes are set once to half its
   hardware threads (`setx AUTO_RPG_LANES 50%`). A run on 18 workers crashed it.
 - **Every simulation worker holds the game and a physics world, some 150 to 200 MB**: runs that

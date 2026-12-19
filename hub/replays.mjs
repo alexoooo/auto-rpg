@@ -1,7 +1,7 @@
 /**
  * **Kept rows played again on other code** (`POST /replays { by, tree, evaluation, protocol,
  * subjects, minutes }`, `askReplay`). The hub plays an evaluation's cases in `tree`, a worktree
- * of the repository that holds a change, and sets each row against the row the main checkout
+ * of the repository standing unchanged on a commit of main's (`Checkout.refusal`), and sets each row against the row the main checkout
  * keeps of the same key (`.cache/evaluations/`, `scripts/evaluation-rows.mjs`). It names each
  * row that moved and what of it moved: its reading, how long it played, its fault or its digest.
  * So a change that claims to move no reading is held to every reading, where the evaluation's
@@ -58,9 +58,9 @@ function comparison(cases, kept, commit) {
 
 /** Plays the evaluation in `tree` (a `Checkout`) with `args`, into `log`, then compares what it wrote to `out`. */
 async function replay(log, { tree, evaluation, args, out, keptRows }) {
-  const dirty = tree.uncommitted();
-  if (dirty.length > 0) {
-    log.say(`not played: ${dirty.join(", ")} changed and not committed in ${tree.name}`);
+  const refused = tree.refusal();
+  if (refused) {
+    log.say(`not played: ${refused}`);
     return;
   }
   // The main checkout's rows are read before anything is played.
@@ -96,11 +96,8 @@ export function askReplay(runs, keptRows, asked) {
       + `subjects its names for them; minutes its budget, up to ${BUDGET_HOURS * 60}`;
     return { status: 400, body: { error } };
   }
-  const dirty = tree.uncommitted();
-  if (dirty.length > 0) {
-    const error = `${dirty.join(", ")} changed and not committed in ${tree.name}: rows are played on committed code alone`;
-    return { status: 400, body: { error } };
-  }
+  const refused = tree.refusal();
+  if (refused) return { status: 400, body: { error: refused } };
   const replaying = { by, tree: tree.name, evaluation, protocol, subjects, minutes };
   const queued = runs.start("replays", replaying, BUDGET_HOURS, (log) => {
     const out = log.file.replace(/\.log$/, ".json");

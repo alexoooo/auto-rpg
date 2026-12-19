@@ -151,8 +151,8 @@ test("a probe with settings plays the committed code's look with them and is nev
     assert.match(said.at(-1), /with skill[.]tuning[.]stride[.]retracts 0[.]5, skill[.]tuning[.]accel 4 set, 0\/12 passed/);
     // Asked in a list, it is played and answered the same.
     assert.equal(next.hub.probes("t", { by: "owner", probes: [{ to: CELL, set }] }).status, 202);
-    for (let turn = 0; turn < 100 && !next.hub.probesListed()[0].answer; turn++) await new Promise((done) => setImmediate(done));
-    const [listed] = next.hub.probesListed();
+    for (let turn = 0; turn < 100 && !next.hub.probesListed().probes[0].answer; turn++) await new Promise((done) => setImmediate(done));
+    const [listed] = next.hub.probesListed().probes;
     assert.deepEqual([listed.asked.set, looks.length, listed.answer?.said.startsWith("with skill.tuning.stride.retracts 0.5, skill.tuning.accel 4 set, ")], [set, 2, true]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -213,8 +213,8 @@ test("a probe at sets of draws keeps each set beside the same set of its baselin
     const one = await probed({ set: { "skill.tuning.accel": 1 } });
     assert.deepEqual([one.drill, one.totals.plays, one.kept === over.kept], [by(12, 1), 60, false]);
     assert.equal(next.hub.probes("t", { by: "owner", probes: [{ to: CELL, set: four, sets: 2, beside: one.kept }] }).status, 202);
-    for (let turn = 0; turn < 100 && !next.hub.probesListed()[0].answer; turn++) await new Promise((done) => setImmediate(done));
-    const beside = facts.at(-1), { answer } = next.hub.probesListed()[0];
+    for (let turn = 0; turn < 100 && !next.hub.probesListed().probes[0].answer; turn++) await new Promise((done) => setImmediate(done));
+    const beside = facts.at(-1), { answer } = next.hub.probesListed().probes[0];
     assert.deepEqual(looks.slice(6), [[4, 0], [4, 1]], "its baseline's is not played for it");
     assert.deepEqual({ beside: beside.beside, drill: beside.drill, bySet: beside.bySet.map((set) => [set.drill ?? null, set.unpaired ?? false]) }, { beside: one.kept, drill: by(12, 3), bySet: [[by(12, 3), false], [null, true]] });
     assert.deepEqual({ kept: answer.kept, totals: answer.totals }, { kept: over.kept, totals: { trials: 24, plays: 120, means, counts: { falls: 24, stopDown: 24, unreached: 0 } } });
@@ -222,6 +222,212 @@ test("a probe at sets of draws keeps each set beside the same set of its baselin
       && answer.said.endsWith(`; set 1, 0/12 passed, 0 down, value 5; over its 60 plays, falls 12, stopDown 12; nothing kept of ${one.kept}'s there to set it beside`), answer.said);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** A repository for the list's tests: a look that reads `skill.mjs`, committed, with a task `t` whose baseline is that code; its facts, and a hub over it (`started`). */
+function listFixture(prefix) {
+  const root = mkdtempSync(join(tmpdir(), prefix)), git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  const commit = (message) => git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "-a", "--no-gpg-sign", "-qm", message);
+  git("init", "-q");
+  mkdirSync(join(root, "research"));
+  writeFileSync(join(root, "research/look.mjs"), 'import "../skill.mjs";\n');
+  writeFileSync(join(root, "skill.mjs"), "export default 1;\n");
+  writeFileSync(join(root, ".gitignore"), ".tmp/\n");
+  git("add", "-A");
+  commit("start");
+  const code = repository(root, ["research/look.mjs"]).codeKey(), at = () => new Date().toISOString();
+  const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB },
+    { type: "measured", at: at(), task: "t", of: "baseline", commit: git("rev-parse", "HEAD").trim(), code, look: null, trials: 12, passed: 0, down: 0, value: 1 }];
+  const each = { [CELL]: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, 1])) };
+  // A hub whose jobs the test runs by hand (`jobs`), a probe waiting a turn of the event loop; its look plays nothing unless one is given.
+  const started = (given = {}) => {
+    const jobs = [], looks = [];
+    const look = async (body, variation, cell, asked) => { looks.push(asked); return { look: asked.into, home: asked.into, code: "look", count: { trials: 12, passed: 0, down: 0, value: 1 }, each }; };
+    const hub = skillWorkflow({ root, facts: () => facts, record: (e) => facts.push(e), commitRecord: () => {}, run: (job) => jobs.push(job), now: at, exported: () => ({}), look,
+      wait: () => new Promise((done) => setImmediate(done)), ...given });
+    return { hub, jobs, looks };
+  };
+  /** Turns of the event loop, each running the jobs queued, until `done()` or a hundred are spent. */
+  const until = async ({ jobs }, done) => {
+    for (let turn = 0; turn < 100 && !done(); turn++) { while (jobs.length) await jobs.shift()().catch(() => {}); await new Promise((next) => setImmediate(next)); }
+  };
+  return { root, git, commit, code, facts, started, until };
+}
+
+/**
+ * A worker's list of probes could not be held while the owner's run took the machine: it was stopped
+ * by stopping the hub, which dropped the probe in play (2026-12-19). Paused, the probe in play ends
+ * and is answered, the next waits and says why, a hub started again keeps the pause, and the list
+ * plays on only when asked by name.
+ */
+test("a paused list of probes ends the probe in play, holds the next across a restart, and plays on when asked", async () => {
+  const fixture = listFixture("hub-pause-");
+  try {
+    // The list is paused as its first probe's look plays.
+    const pausing = fixture.started({ look: async (body, variation, cell, asked) => { assert.equal(pausing.hub.pauseList("owner").status, 200); return { look: asked.into, home: asked.into, code: "look", count: { trials: 12, passed: 0, down: 0, value: 1 }, each: null }; } });
+    assert.equal(pausing.hub.pauseList("").status, 400);
+    assert.equal(pausing.hub.resumeList("owner").status, 409, "a list that plays is not played on");
+    assert.equal(pausing.hub.probes("t", { by: "owner", probes: [{ to: CELL }, { to: CELL, hz: 480 }] }).status, 202);
+    await fixture.until(pausing, () => pausing.hub.probesListed().probes[0].answer);
+    await fixture.until(pausing, () => false);
+    const held = pausing.hub.probesListed();
+    assert.equal(held.paused.by, "owner");
+    assert.ok(held.probes[0].answer?.said, "the probe in play ended and is answered");
+    assert.deepEqual([held.probes[1].answer, held.probes[1].state], [undefined, "waiting"]);
+    assert.match(held.probes[1].why, /^the list is paused by owner since /);
+    assert.equal(pausing.hub.pauseList("owner").status, 409);
+    // The hub is started again and asked to go on: the list stays paused until it is played on by name.
+    const next = fixture.started();
+    next.hub.resume();
+    await fixture.until(next, () => false);
+    assert.deepEqual([next.hub.probesListed().paused.by, next.looks.length, next.hub.probesListed().probes[1].state], ["owner", 0, "waiting"]);
+    assert.equal(next.hub.resumeList("owner").status, 200);
+    await fixture.until(next, () => next.hub.probesListed().probes[1].answer);
+    assert.deepEqual([next.hub.probesListed().paused, next.looks.map((one) => one.hz), !!next.hub.probesListed().probes[1].answer?.said], [null, [480], true]);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A hub started again held every listed probe for hours: the task stood at "measure", the measure
+ * was refused for a file changed and not committed, and GET /probes showed each probe asked and
+ * nothing more (2026-12-19). Each probe not answered says where it stands and why; a probe of a
+ * worktree to its cell, which reads nothing of main's HEAD, is played beside the refused measure;
+ * and the task says what it is measuring and since when.
+ */
+test("a listed probe says why it waits, the refused measure's files among it, and a worktree's probe does not wait on the measure", async () => {
+  const fixture = listFixture("hub-waits-"), { root, git } = fixture, beside = `${root}-tree`;
+  try {
+    git("worktree", "add", "-q", "--detach", beside, "HEAD");
+    const [tree] = repository(root, []).worktrees();
+    // Main's code moves past the task's baseline, and a file its look reads is changed and not committed: its measure is refused.
+    writeFileSync(join(root, "skill.mjs"), "export default 2;\n");
+    fixture.commit("a change");
+    writeFileSync(join(root, "skill.mjs"), "export default 3;\n");
+    // Its measure's look waits until the test lets it end (`release`).
+    let release, measuring = false;
+    const gate = new Promise((done) => { release = done; });
+    const { hub, jobs, looks } = fixture.started({ look: async (body, variation, cell, asked) => {
+      looks.push(asked);
+      if (asked.into.includes("measure-")) { measuring = true; await gate; }
+      return { look: asked.into, home: asked.into, code: "look", count: { trials: 12, passed: 0, down: 0, value: 1 }, each: null };
+    } });
+    const run = { jobs }, probes = () => hub.probesListed().probes;
+    assert.equal(hub.probes("t", { by: "worker", probes: [{ to: CELL, tree }, { to: CELL }, { to: CELL, hz: 480 }] }).status, 202);
+    assert.deepEqual([probes()[0].state, probes()[0].why], ["waiting", "it is asked, and waits its turn among the hub's probes"]);
+    await fixture.until(run, () => probes()[0].answer);
+    assert.deepEqual([looks.map((one) => one.tree), !!probes()[0].answer.said], [[tree], true], "the worktree's probe is played while the task stands at measure");
+    await fixture.until(run, () => hub.get("t").body.error);
+    assert.match(hub.get("t").body.error, /^not measured: skill[.]mjs changed and not committed/, "the fixture reached its case: the measure is refused");
+    assert.equal(probes()[1].state, "waiting");
+    assert.match(probes()[1].why, /^its task stands at "measure".*it is refused, not measured: skill[.]mjs changed and not committed/);
+    assert.match(probes()[2].why, /^the list plays one probe at a time, and 1 asked before it is not answered; the first of them, t's, waits: its task stands at "measure".*not measured: skill[.]mjs changed and not committed/);
+    // The change undone, the measure plays: the probe and the task say what is measured and since when.
+    writeFileSync(join(root, "skill.mjs"), "export default 2;\n");
+    let measure = null;
+    for (let turn = 0; turn < 100 && !measure; turn++) { measure = jobs.shift()?.() ?? null; await new Promise((next) => setImmediate(next)); }
+    assert.ok(measuring, "the fixture reached its case: the measure's look is playing");
+    assert.match(probes()[1].why, /^its task is being measured, its look since /);
+    assert.match(hub.get("t").body.measuringSaid, new RegExp(`^the hub is measuring ${git("rev-parse", "HEAD").trim().slice(0, 9)}, its look, since `));
+    release();
+    await measure;
+    await fixture.until(run, () => probes()[2].answer);
+    assert.deepEqual([probes().map((one) => !!one.answer?.said), probes().map((one) => one.state), hub.get("t").body.measuringSaid], [[true, true, true], [undefined, undefined, undefined], null]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(beside, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A detached copy with a patch applied was probed as a tree for a week, and days of work stayed off
+ * main, nothing of it committed (2026-12-19). A tree plays a commit of main's, unchanged: a clean
+ * worktree at one is taken, one with a tracked file changed is refused, and so is one standing on
+ * a commit made in it.
+ */
+test("a probe's tree is a worktree standing unchanged on a commit of main's", async () => {
+  const fixture = listFixture("hub-tree-"), { root, git } = fixture, beside = `${root}-tree`;
+  try {
+    git("worktree", "add", "-q", "--detach", beside, "HEAD");
+    const [tree] = repository(root, []).worktrees(), { hub, jobs, looks } = fixture.started(), asked = { by: "owner", to: CELL, tree };
+    // Main moves on: the worktree stands on a commit before its HEAD.
+    writeFileSync(join(root, "README"), "after");
+    git("add", "README");
+    fixture.commit("documentation");
+    assert.equal(hub.probe("t", asked).status, 200, "a clean worktree at a commit of main's is taken");
+    writeFileSync(join(beside, "skill.mjs"), "export default 2;\n");
+    const changed = hub.probe("t", { ...asked, hz: 480 });
+    assert.deepEqual([changed.status, /^skill[.]mjs changed and not committed in .*: a tree plays a commit of main's, unchanged: commit the change on main as a setting/.test(changed.body.error)], [400, true], changed.body.error);
+    // The probe asked while it was clean is not played on it changed.
+    await jobs.shift()();
+    assert.deepEqual([looks.length, /^skill[.]mjs changed and not committed in /.test(fixture.facts.at(-1).failed)], [0, true]);
+    execFileSync("git", ["-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "-a", "--no-gpg-sign", "-qm", "a trial"], { cwd: beside });
+    const off = hub.probe("t", { ...asked, hz: 480 });
+    assert.deepEqual([off.status, /stands on [0-9a-f]{9}, which is no commit of main's: a tree plays a commit of main's, unchanged/.test(off.body.error)], [400, true], off.body.error);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(beside, { recursive: true, force: true });
+  }
+});
+
+/**
+ * One draw of the run's five fell in a trial, its kept drill held the mean of the five (falls
+ * 0.2), and its trace was of the trial's first draw, which stood (2026-12-19). A look's draws are
+ * kept draw by draw, the probe's totals name each trial that went down with the draws it went
+ * down in, and a trace that names a draw of a trial reaches the look with it.
+ */
+test("a probe names the draws its trials went down in, and its trace names the draw it reads", async () => {
+  const fixture = listFixture("hub-draws-"), { root } = fixture;
+  try {
+    // A look that plays nothing, as the look script keeps one: twelve trials of five draws, the fourth trial down in its draw 3, in its stop.
+    const names = Array.from({ length: 12 }, (_, k) => `twin ${k}`), fell = (name) => name === "twin 3", traces = [];
+    const kept = { trials: 60, passed: 0, down: 1, draws: 5, better: "higher", strips: [], rungs: { twin: { trials: 60, value: 1, each: Object.fromEntries(names.map((name) => [name, 1])),
+      feet: Object.fromEntries(names.map((name) => [name, { falls: fell(name) ? 0.2 : 0, stopDown: fell(name) ? 0.2 : 0, unreached: 0 }])),
+      byDraw: Object.fromEntries(names.map((name) => [name, { downDraws: fell(name) ? [3] : [], falls: [0, 0, 0, fell(name) ? 1 : 0, 0], stopDown: [0, 0, 0, fell(name) ? 1 : 0, 0], unreached: [0, 0, 0, 0, 0] }])) } } };
+    const node = (args) => {
+      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), pid: 1 }), flag = (name) => args[args.indexOf(name) + 1];
+      if (args.includes("--trace")) traces.push(JSON.parse(readFileSync(flag("--trace"), "utf8")));
+      mkdirSync(flag("--dir"), { recursive: true });
+      writeFileSync(join(flag("--dir"), "look.json"), JSON.stringify(kept));
+      setImmediate(() => child.emit("close", 0));
+      return child;
+    };
+    const { hub, jobs } = fixture.started({ look: null, node }), trace = { trials: ["twin 3", "twin 4"], paths: ["world.time"], draws: { "twin 3": 3 } }, asked = { by: "owner", to: CELL, trace };
+    for (const draws of [{ "twin 5": 0 }, { "twin 3": -1 }, { "twin 3": 1.5 }, { "twin 3": "3" }, [3], null])
+      assert.equal(hub.probe("t", { ...asked, trace: { ...trace, draws } }).status, 400, `refused: ${JSON.stringify(draws)}`);
+    assert.equal(hub.probe("t", asked).status, 200);
+    await jobs.shift()();
+    const probed = fixture.facts.at(-1), drill = JSON.parse(readFileSync(join(root, `.tmp/hub/t/drill-${probed.kept}.json`), "utf8"));
+    assert.deepEqual(traces, [trace], "the look is given the draw to trace");
+    assert.deepEqual([probed.totals.counts, probed.totals.downs], [{ falls: 1, stopDown: 1, unreached: 0 }, { "twin twin 3": [3] }]);
+    assert.deepEqual(drill.byDraw["twin twin 3"], { downDraws: [3], falls: [0, 0, 0, 1, 0], stopDown: [0, 0, 0, 1, 0], unreached: [0, 0, 0, 0, 0] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * Windows refused to start `git rev-parse HEAD^{tree}` under the hub (exit 3221225794): the call
+ * threw in the list's loop, the loop ended, and every probe asked after it stayed asked for good
+ * with nothing at GET /probes to say so (2026-12-18). A git child that never starts is its probe's
+ * answer in words, and the next probe is played.
+ */
+test("a git child that fails to start answers its listed probe, and the next is played", async () => {
+  const fixture = listFixture("hub-unstarted-"), path = process.env.PATH;
+  try {
+    const run = fixture.started(), { hub } = run;
+    // No git on the path as the first probe is asked: its child never starts.
+    process.env.PATH = "";
+    try { assert.equal(hub.probes("t", { by: "owner", probes: [{ to: CELL }, { to: CELL, hz: 480 }] }).status, 202); } finally { process.env.PATH = path; }
+    await fixture.until(run, () => hub.probesListed().probes[1].answer);
+    const [lost, next] = hub.probesListed().probes;
+    assert.match(lost.answer.failed, /^git rev-parse HEAD\^\{tree\} failed to start: ENOENT$/);
+    assert.deepEqual([!!next.answer?.said, run.looks.map((one) => one.hz)], [true, [480]]);
+  } finally {
+    process.env.PATH = path;
+    rmSync(fixture.root, { recursive: true, force: true });
   }
 });
 

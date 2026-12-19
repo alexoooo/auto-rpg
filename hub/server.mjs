@@ -42,7 +42,8 @@
  * own Warrior is no fighter of the record) plays the fighter's bouts against each for them, the
  * bouts their recipes fix (at the league's gaps, or with `starts` at that many gaps spread over
  * them, from both sides: a reading that needs more bouts than the league's 22; with `tree`, a
- * worktree of the repository's, played on its code as a probe plays one), and records them
+ * worktree of the repository's standing unchanged on a commit of main's (`treeAsked`), played on
+ * its code as a probe plays one), and records them
  * (`LapsesRead`, its bouts kept apart in the record): nothing of the ratings, and no fighter of
  * the record made. With `beside` (a fighter, of the record's id or a configuration), they are a set
  * read against three plays of it (`DITHERS`, `besidePlays`): those of its plays against the same
@@ -74,7 +75,7 @@
  * times, the kept fighter nudged `nudge` m/s (`NUDGE` where none is given) as it loads, or with `at`
  * that many s before its kept step lifts, or "landing" as it lands, which each other drill is set
  * beside (`beside`): a change to what a skill does read in minutes on the states its
- * fault came from; with `tree`, on a worktree's code; with `trace` (`{ paths, every, seconds }`), each
+ * fault came from; with `tree`, on a worktree's code (`treeAsked`); with `trace` (`{ paths, every, seconds }`), each
  * moment's state tick by tick from its kept row, kept in a file its fact names. `GET /moments` is every set, each drill of it and how each moved from the first
  * (`drillsBeside`), and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
@@ -108,16 +109,16 @@
  * hours }`, `hub/step-times.mjs`): `research/step-time.mjs` played on the code before, the code
  * after and the code before again, so the reading after is set against the band between the two
  * before. `before` and `after` each name a checkout: `.` the main one, or a worktree's path. It
- * refuses while a file is changed and not committed in either. It is the hub's one job at a time
+ * refuses while a file is changed and not committed in either, and a worktree on no commit of main's. It is the hub's one job at a time
  * and answers at once with its log, under `.tmp/step-times/`. `GET /step-times`, the one running
  * now, or none.
  *
  * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,
  * subjects, minutes }`, `hub/replays.mjs`): the evaluation's cases played in `tree`, a worktree
- * that holds the change and keeps its own rows, each row then set against the one the main
+ * standing on the change's commit, one of main's, that keeps its own rows, each row then set against the one the main
  * checkout keeps of its key. Its log, under `.tmp/replays/`, names each row that moved and what
  * of it moved: its reading, how long it played, its fault or its digest. It refuses the main
- * checkout, and a worktree with a file changed and not committed. `GET /replays`, the one
+ * checkout, and a worktree with a file changed and not committed or on no commit of main's. `GET /replays`, the one
  * running now, or none.
  *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
@@ -246,6 +247,17 @@ const played = repository(ROOT, ["hub/play.mjs"]);
 async function onOneCode(code, run) {
   const key = code.worktreeKey(), answer = await run();
   return code.worktreeKey() === key ? { key, answer } : { key, moved: true };
+}
+
+/**
+ * The worktree a call's `tree` names (`named`; none, null), a path from the main checkout, or why
+ * it is refused: no worktree of this repository's, or one the hub does not play (`treeRefusal`).
+ */
+function treeAsked(named) {
+  if (named === undefined) return { tree: null, refused: null };
+  const trees = played.worktrees(), tree = trees.find((one) => one === resolve(ROOT, String(named))) ?? null;
+  if (!tree) return { tree, refused: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` };
+  return { tree, refused: played.treeRefusal(tree) };
 }
 
 /** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
@@ -599,8 +611,8 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, measuring, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
-  id, body, variation, cell, hub, maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, next, looked, strips, shows,
+const brief = ({ id, step, holder, error, measuring, measuringSaid, next, input: { body, variation, cell, hub, bar, maxUntouched, regression, rising, feet, trade, with: held }, looked, strips, shows, fights, facts: all }) => ({
+  id, body, variation, cell, hub, maxUntouched, regression, rising, ...(bar ? { bar } : {}), ...(feet ? { feet } : {}), ...(trade !== null && trade !== undefined ? { trade } : {}), ...(held?.length ? { with: held } : {}), step, holder, error, measuring, measuringSaid, next, looked, strips, shows,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
@@ -698,6 +710,10 @@ createServer(async (request, response) => {
       return send(response, answer.status, answer.body);
     }
     if (request.method === "GET" && path === "/probes") return send(response, 200, skills.probesListed());
+    if (request.method === "POST" && (path === "/probes/pause" || path === "/probes/resume")) {
+      const { by } = await bodyOf(request), listed = path === "/probes/pause" ? skills.pauseList(by) : skills.resumeList(by);
+      return send(response, listed.status, listed.body);
+    }
     if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
@@ -783,8 +799,8 @@ createServer(async (request, response) => {
         || (trace.seconds !== undefined && !(Number.isFinite(trace.seconds) && trace.seconds > 0 && trace.seconds <= 3))))
         return send(response, 400, { error: "trace: { paths: [up to 40 dotted paths of the bout's state as the fighter's side sees it: own, foe (each body, mind, pool), world], every: <each how many steps, 1 where none>, seconds: <after its kept row's time, up to 3; 1 where none> }, in a drill with no draws; its file holds the names that state holds, to find a path by" });
       // A worktree's code, played as /lapses plays one: a variant of the code drilled beside the main tree's, neither moved for the other.
-      const trees = played.worktrees(), tree = body.tree === undefined ? null : trees.find((one) => one === resolve(ROOT, String(body.tree))) ?? null;
-      if (body.tree !== undefined && !tree) return send(response, 400, { error: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` });
+      const { tree, refused } = treeAsked(body.tree);
+      if (refused) return send(response, 400, { error: refused });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}),
         ...(trace ? { trace: { paths: trace.paths, every: trace.every ?? 1, seconds: trace.seconds ?? 1 } } : {}), ...(tree ? { tree } : {}), since: now() };
       drilling.push(asked);
@@ -809,8 +825,8 @@ createServer(async (request, response) => {
         const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
-        const trees = played.worktrees(), tree = body.tree === undefined ? null : trees.find((one) => one === resolve(ROOT, String(body.tree))) ?? null;
-        if (body.tree !== undefined && !tree) return send(response, 400, { error: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` });
+        const { tree, refused } = treeAsked(body.tree);
+        if (refused) return send(response, 400, { error: refused });
         const base = body.beside === undefined ? null : asConfiguration(body.beside);
         if (body.beside !== undefined && !base) return send(response, 400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
         const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));

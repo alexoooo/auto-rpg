@@ -103,7 +103,7 @@ import { GAPS } from "./bout.mjs";
 import { finish, mirror, mirrorRefusal } from "./finish.mjs";
 import { pinRegression, readRegression } from "./regression.mjs";
 import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, installOf, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
-import { ended, errorLine, lastJson } from "./runs.mjs";
+import { ended, errorLine, lastJson, ran } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
 export const HUB = hostname();
@@ -173,6 +173,8 @@ const drawKey = (k) => k ? `-draws-${k}` : "";
  * over its plays (`counts`), a count being a reading whole in every play, so whole in every trial once times its draws: `falls`
  * the plays that went down, `stopDown` those of them down in a stop, `unreached` the starts that never came to their pace. Null
  * where it kept no feet. A trial some of whose draws did not count reads no whole number, and its readings are then no counts.
+ * With them, where it kept its trials draw by draw (`byDraw`), each trial that went down with the draws it went down in (`downs`):
+ * the draw a trace names to read that fall (`trace.draws`).
  */
 function totalsOf(kept) {
   const records = Object.values(kept?.feet ?? {}), draws = kept?.draws ?? 1, means = {}, sums = {};
@@ -183,7 +185,8 @@ function totalsOf(kept) {
     means[name] = +(read.reduce((sum, x) => sum + x, 0) / read.length).toFixed(4);
     if (plays.every((x) => Math.abs(x - Math.round(x)) < 1e-6)) sums[name] = Math.round(plays.reduce((sum, x) => sum + x, 0));
   }
-  return { trials: records.length, plays: records.length * draws, means, counts: sums };
+  const downs = Object.fromEntries(Object.entries(kept.byDraw ?? {}).filter(([, one]) => one.downDraws.length).map(([trial, one]) => [trial, one.downDraws]));
+  return { trials: records.length, plays: records.length * draws, means, counts: sums, ...(Object.keys(downs).length ? { downs } : {}) };
 }
 /** A drill's counts over its plays (`totalsOf`), those above none, in words. */
 const playsSaid = (totals) => { const some = Object.entries(totals?.counts ?? {}).filter(([, n]) => n > 0); return some.length ? `; over its ${totals.plays} plays, ${some.map(([name, n]) => `${name} ${n}`).join(", ")}` : ""; };
@@ -238,6 +241,17 @@ function keptProbes(file) {
 }
 
 /**
+ * **Whether the list of probes is paused, kept across the hub's restarts** in `file`: by whom and since
+ * when, written as it is paused and removed as it is played on (`pauseList`, `resumeList`); null, it plays.
+ */
+function keptPause(file) {
+  let kept = null;
+  try { kept = JSON.parse(readFileSync(file, "utf8")); } catch { /* not paused */ }
+  const save = () => { if (kept === null) return void rmSync(file, { force: true }); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(kept)); };
+  return { get: () => kept, set: (one) => { kept = one; save(); } };
+}
+
+/**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
  * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
@@ -251,7 +265,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const risingCode = repository(root, [RISES]);
   const store = { facts, boutsOf }, played = repository(root, ["hub/play.mjs"]);
   node ??= (args, cwd = root) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
-  const ranNode = (args, cwd = root) => ended(node(args, cwd));
+  const ranNode = (args, cwd = root) => ran(args, () => node(args, cwd));
   exported ??= repo.exported;
   look ??= lookOnce;
   moments ??= momentsReader({ facts, ranNode });
@@ -259,8 +273,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (each its `kind id`, by what it was asked) and the kind running, each search's process and who asked it stopped. */
   const probesAsked = keptProbes(join(root, ".tmp/hub/probes.json"));
   const holders = keptHolds(join(root, ".tmp/hub/holds.json")), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Map(), running = new Map(), searching = new Map(), stopping = new Map();
-  /** Each task's measure under way: what of it plays (`on`: its look, its fights) and since when, so none reads a measure for a task waiting on no one. */
+  /** Each task's measure under way: what of it plays (`on`: its look, its fights), since when and of which commit, so none reads a measure for a task waiting on no one. */
   const underway = new Map();
+  /** Each job running, by its key, since when; and what the last job of each key that threw said, until whoever waits on it reads it (`listed`). */
+  const began = new Map(), stopped = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
   /** Where `s` is on `code`. */
@@ -303,18 +319,21 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   /**
    * Run `job` for task `id` on the hub's queue, once however often asked the same (`kind`: a search, a write, a probe, a run; `asked`, what
    * tells one such job from another), as the kind running while it runs. A worker's three probes of three trees, posted while the first
-   * waited, were each answered taken, and the second and third never ran.
+   * waited, were each answered taken, and the second and third never ran. Its key, by which it is found while it waits (`jobs`), as it runs (`began`) and where it threw (`stopped`).
    */
   function queueJob(id, kind, job, { asked = "", kept = null } = {}) {
     const key = `${kind} ${id} ${asked}`;
-    if (jobs.has(key)) return;
+    if (jobs.has(key)) return key;
     jobs.set(key, `${kind} ${id}`);
     if (kept) probesAsked.add(key, { id, ...kept });
     // A probe plays a worker's tree into a folder of its own and judges nothing, so it runs beside its own task's measure or search: the run's worker waited an hour behind its measure's fights for each probe.
     run(async () => {
       jobs.delete(key);
       running.set(id, [...(running.get(id) ?? []), kind]);
-      try { await job(id); } finally {
+      began.set(key, now());
+      stopped.delete(key);
+      try { await job(id); } catch (error) { stopped.set(key, String(error.message ?? error)); throw error; } finally {
+        began.delete(key);
         if (kept) probesAsked.delete(key);
         // One of its kind ends: the others of the same kind still run.
         const left = [...(running.get(id) ?? [])];
@@ -322,9 +341,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         if (left.length) running.set(id, left); else running.delete(id);
       }
     }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs");
+    return key;
   }
 
-  /** Probe task `id` as asked (`asked`: what `probe` takes, each given or null, its tree a path) on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`). */
+  /** Probe task `id` as asked (`asked`: what `probe` takes, each given or null, its tree a path) on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`): its job's key (`queueJob`). */
   const probeQueued = (id, by, asked) => queueJob(id, "probe", (task) => probe(task, by, asked),
     { asked: JSON.stringify([by, asked]), kept: { by, ...asked, tree: asked.tree === null ? null : relative(root, asked.tree).replaceAll("\\", "/") } });
 
@@ -436,8 +456,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const { regression, rising } = s.task, search = pairedTask(s.task) ? null : searchOf(variation, code);
     const paired = rising ? `POST /tasks/${id}/rises for paired training falls. After an independent motion verdict, confirm on committed code with { by, confirm: true }. GET /tasks/${id}/rises for both readings.` : regression && `Take and report a fix as usual. After the motion verdict, POST /lapses for ${regression.fighter} against ${regression.against} at ${regression.starts} starts on clean main. GET /tasks/${id}/regression for the paired result before close.`;
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
-    return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, measuring: underway.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { paired, holder: holders.get(id) ?? null, measuring: underway.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+    const measuring = underway.get(id) ?? null;
+    // What it is measuring and since when, in words: read until now from `measuring.on` by whoever knew to.
+    const measuringSaid = measuring ? `the hub is measuring ${measuring.commit.slice(0, 9)}, its ${measuring.on}, since ${measuring.since}` : null;
+    return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, measuring, measuringSaid,
+      next: mine(s) ? nextOf(id, step, stages, { paired, holder: holders.get(id) ?? null, measuring, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { regression, rising, instruction: paired ?? instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: paired ? [CELL] : LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: paired ? [] : searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
@@ -453,8 +476,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const turned = (each) => Object.fromEntries(Object.entries(each).map(([name, value]) => [name, read.better === "lower" ? -value : value]));
     const cell = Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(turned(rung.each ?? {})).map(([name, value]) => [`${protocol} ${name}`, value])));
     // And where its actor's feet went in each (`feet` by its name in each rung), set beside another code's by `feetSaid`; and how many times it played each (`draws`, where more than once), by which its counts are summed (`totalsOf`).
-    const feet = Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(rung.feet ?? {}).map(([name, one]) => [`${protocol} ${name}`, one])));
-    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
+    const named = (of) => Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(rung[of] ?? {}).map(([name, one]) => [`${protocol} ${name}`, one])));
+    // And draw by draw (`byDraw` by its name in each rung): the draws of each it went down in (`downDraws`) and its counts in each draw, a mean over its draws naming none.
+    const feet = named("feet"), byDraw = named("byDraw");
+    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(Object.keys(byDraw).length ? { byDraw } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
   };
 
   /** What a look kept (`look.json`, or `actor.json`: the same trials with the skill's learned actor) counts: its trials, those passed and down, and their mean value, with what they traded and how their blows met the mark. */
@@ -655,13 +680,13 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     return !was || !now ? [] : [CELL, FIRST_RUNS].flatMap((level) => { const paired = pairedOver(was[level], mine(level)); return paired ? [{ level, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
   }
   /**
-   * What task `id` keeps under each of `keys` (a probe's sets of draws, in their order) as one drill's: its cell's trials and their
-   * feet, each named with its set, so two probes' are set side by side set by set, every trial of every set a trial. Null where it keeps none.
+   * What task `id` keeps under each of `keys` (a probe's sets of draws, in their order) as one drill's: its cell's trials, their
+   * feet and their draws, each named with its set, so two probes' are set side by side set by set, every trial of every set a trial. Null where it keeps none.
    */
   function keptOver(id, keys) {
     const each = keys.map((key) => keptEach(id, key)), first = each.find(Boolean);
     const named = (level) => Object.fromEntries(each.flatMap((one, k) => Object.entries(one?.[level] ?? {}).map(([name, value]) => [`set ${k} ${name}`, value])));
-    return first ? { [CELL]: named(CELL), feet: named("feet"), ...("acted" in first ? { acted: first.acted } : {}), ...(first.draws ? { draws: first.draws } : {}) } : null;
+    return first ? { [CELL]: named(CELL), feet: named("feet"), ...(each.some((one) => one?.byDraw) ? { byDraw: named("byDraw") } : {}), ...("acted" in first ? { acted: first.acted } : {}), ...(first.draws ? { draws: first.draws } : {}) } : null;
   }
 
   /**
@@ -707,7 +732,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * (`bySet`) and, as its own, the reading over every set, each set's trial a trial (`keptOver`):
    * one set of the run's told no falls apart, five did. Probed `beside` an earlier probe's kept
    * trials (its fact's `kept`, a `drillKey`), those stand where its baseline's would. What it kept
-   * is named by its fact (`kept`) with its own totals (`totalsOf`).
+   * is named by its fact (`kept`) with its own totals (`totalsOf`). Probed in a worktree (`tree`),
+   * it plays one standing unchanged on a commit of main's and no other (`treeRefusal`). A trace
+   * that names a draw of a trial (`trace.draws`) traces that draw of it in each set played, its first where it names none.
    */
   async function probe(id, by, { to = null, design = null, tree = null, trace = null, cell: named = null, hz = null, set = null, sets = null, beside = null } = {}) {
     const s = stateOf(id);
@@ -724,7 +751,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       // A skill below its tune's gate is looked at alone, its learned actor not played: one trained on an authored motion since changed tells nothing of the change, and played it doubled each probe of the run's (the owner, 2026-12-10: "stop wasting time on running something that can't help us").
       const lookAt = (key, k, given) => look(body, variation, cell, { ...given, into: probeDir(id, `${key}${drawKey(k)}`), tree: tree ?? root, withActor: !unreadyToTune(s), beside: s.task.with ?? [], hz, drawSet: k });
       const dirty = set ? at.uncommitted() : [], stands = s.baseline?.code === code && !trace && !apart ? lookedAt(s, code) : null, lookeds = [];
+      // A worktree changed or moved off main's commits since it was asked is not played (`treeRefusal`).
+      const off = tree ? repo.treeRefusal(tree) : null;
       for (let k = 0; k < (sets ?? 1) && !lookeds.at(-1)?.failed; k++) {
+        if (off) { lookeds.push({ failed: off }); continue; }
         if (dirty.length) { lookeds.push({ failed: `${dirty.join(", ")} changed and not committed: settings are set on committed code alone` }); continue; }
         // Settings set on its baseline's code: its baseline's own at this set, none set, is this tree's, played first where none is kept.
         if (set && beside === null && s.baseline?.code === code && !keptEach(id, `${base}${drawKey(k)}`)) {
@@ -833,7 +863,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       try { return await ended(child); }
       finally { children.delete(child); if (!children.size) clearInterval(watch); }
     };
-    underway.set(id, { on: "look", since: now() });
+    underway.set(id, { on: "look", since: now(), commit });
     const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell, { play, into: measureDir(id, code), withActor: !unreadyToTune(s), beside: s.task.with ?? [] }), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
     // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
     const moved = () => {
@@ -855,7 +885,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     // Its fights wait on its motion: while it has not yet been ready to tune (`unreadyToTune`), a measure is its look alone, minutes where its fights are an hour; they are read once a look opens its tune (`readFights`).
     const skip = looked.failed || pairedTask(s.task);
     const waits = !skip && !looked.fights && !developed(s) && unreadyToTune(s);
-    if (!skip && !waits && !looked.fights) underway.set(id, { on: "fights", since: now() });
+    if (!skip && !waits && !looked.fights) underway.set(id, { on: "fights", since: now(), commit });
     const fought = skip ? undefined : waits ? { waits } : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null, play);
     if (moved() || unclean(id, true)) return;
     // Its fights against another code's, state by state, where both were read.
@@ -1103,7 +1133,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
    * each answered where `GET /probes` shows it: its reading (its probed fact's, `probedSaid`, with what it kept, `kept`, and its totals) or its
    * refusal. One waits out the hub's own work on its task (a measure), taken for its asker as the
    * hub lets go, where one posted alone is refused "take it first". Kept in `.tmp/hub/probe-list.json`,
-   * and played on when the next hub is asked to resume. A day's tries were each posted by a script of
+   * and played on when the next hub is asked to resume; paused and played on by name (`pauseList`, `resumeList`). A day's tries were each posted by a script of
    * the worker's own, retried every 20 s and waited on by reading the hub's log: three waited silent
    * on a refusal, and two chains of them crossed on one tree.
    */
@@ -1116,26 +1146,44 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     mkdirSync(dirname(listFile), { recursive: true });
     writeFileSync(listFile, JSON.stringify(probeList, null, 1));
   };
+  /** Whether the list is paused (`keptPause`): by whom and since when. */
+  const paused = keptPause(join(root, ".tmp/hub/probe-list-paused.json"));
   let listing = false;
-  /** Play the list's probes not answered, one at a time, until none is left. */
+  /**
+   * Play the list's probes not answered, one at a time, until none is left or the list is paused: the one in play
+   * ends, and the next is not taken until it is played on (`resumeList`). One whose asking or waiting throws
+   * is answered with what was thrown, and the next is played: a git child that never started threw the list's
+   * loop away, and every probe asked after it stayed asked for good.
+   */
   async function playList() {
     if (listing) return;
     listing = true;
-    try { for (let one; (one = probeList.find((each) => !each.answer));) { one.answer = await listed(one); saveList(); } }
-    finally { listing = false; }
+    try {
+      for (let one; !paused.get() && (one = probeList.find((each) => !each.answer));) {
+        const answered = await listed(one).catch((error) => ({ failed: String(error.message ?? error) }));
+        if (answered === null) break;
+        one.answer = answered;
+        saveList();
+      }
+    } finally { listing = false; }
   }
-  /** Probe `one` of the list, once its task's hub lets go of it, and its answer once it ends. */
+  /**
+   * Probe `one` of the list, once its task's hub lets go of it, and its answer once it ends; null where the list
+   * is paused before it is asked. It is asked for its asker, so one of a worktree to its cell, which waits on nothing
+   * of the hub's, goes beside the hub's work whoever asked it (`askProbe`); a refusal the hub's work does not explain is its answer at once.
+   */
   async function listed(one) {
     const { task: id, by, asked } = one;
     while (!one.at) {
+      if (paused.get()) return null;
       const s = stateOf(id);
       if (!s) return { refused: "no such task" };
       const holder = holders.get(id), step = stepAt(s, codeKey()), hubs = holder?.by === "hub" || step === "measure";
       const taken = !hubs && !holder ? (holders.set(id, { by, since: now() }), true) : false;
-      const got = workflow.probe(id, { by, ...asked });
-      if (got.status === 200) { one.at = now(); saveList(); break; }
+      const got = askProbe(id, { by, ...asked }, { listed: true });
+      if (got.status === 200) { one.at = now(); one.key = got.body.key; saveList(); break; }
       if (taken) holders.delete(id);
-      if (!hubs) return { refused: got.body.error };
+      if (!hubs || got.status !== 409) return { refused: got.body.error };
       if (step === "measure") queue(id);
       await wait(LIST_EVERY);
     }
@@ -1143,9 +1191,52 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     while (queuedJob(`probe ${id}`) || running.get(id)?.includes("probe")) await wait(LIST_EVERY);
     const tree = asked.tree === undefined ? undefined : relative(root, resolve(root, String(asked.tree))).replaceAll("\\", "/");
     const fact = facts().findLast((f) => f.type === "probed" && f.task === id && f.by === by && f.at >= one.at && f.tree === tree);
-    const s = stateOf(id);
-    return !fact ? { failed: "it ended with no probe recorded: the hub's log says why" } : { at: fact.at, ...(fact.look ? { look: fact.look } : {}), ...(fact.kept ? { kept: fact.kept } : {}), said: probedSaid(fact, s.task), ...(fact.totals ? { totals: fact.totals } : {}) };
+    const s = stateOf(id), threw = stopped.get(one.key);
+    stopped.delete(one.key);
+    return !fact ? { failed: `it ended with no probe recorded: ${threw ?? "the hub's log says why"}` } : { at: fact.at, ...(fact.look ? { look: fact.look } : {}), ...(fact.kept ? { kept: fact.kept } : {}), said: probedSaid(fact, s.task), ...(fact.totals ? { totals: fact.totals } : {}) };
   }
+
+  /**
+   * Why the hub's own work on task `id` holds back a probe of the list not yet asked, in words, or null: its measure
+   * under way, another job of the hub's, or its step "measure" with what its measure last said (`errors`: refused,
+   * the files changed and not committed that refuse it, `unclean`). A hub started again held every listed probe for
+   * hours behind a measure refused so, and /probes said nothing of it.
+   */
+  const heldBack = (id) => {
+    const s = stateOf(id), measuring = underway.get(id), doing = doingOf(id);
+    if (!s) return null;
+    if (measuring) return `its task is being measured, its ${measuring.on} since ${measuring.since}: it is asked as the measure ends`;
+    if (holders.get(id)?.by === "hub") return `the hub is working on its task${doing ? ` (its ${doing})` : ""}: it is asked as the hub lets go`;
+    if (stepAt(s, codeKey()) !== "measure") return null;
+    const last = errors.get(id);
+    return `its task stands at "measure", the code checked out not the code it measured, and a probe of the main tree waits on that measure: `
+      + (!last ? "it is asked of the hub's queue" : waiting.has(id) ? `it is refused, ${last}` : `it last stopped, ${last}`);
+  };
+  /**
+   * Where probe `one` of the list, not answered, stands: `playing` and since when, or `waiting` and why in words: the
+   * list paused, the hub started again and not asked to go on, others of the list before it (with what the first of
+   * them waits on), the hub's work on its task (`heldBack`), or its turn among the hub's probes.
+   */
+  const standing = (one) => {
+    const since = began.get(one.key), pause = paused.get(), ahead = probeList.filter((each) => !each.answer), waits = (why) => ({ state: "waiting", why });
+    if (since) return { state: "playing", since };
+    if (one.at) return waits(jobs.has(one.key) ? "it is asked, and waits its turn among the hub's probes"
+      : listing ? "it has ended: its answer is read within seconds" : "it was asked before the hub was started again: POST /resume { \"by\" } has the hub ask it again and play the list on");
+    if (pause) return waits(`the list is paused by ${pause.by} since ${pause.since}: POST /probes/resume { "by" } plays it on`);
+    if (!listing) return waits("the hub was started again and plays nothing until asked: POST /resume { \"by\" } plays the list on");
+    if (one !== ahead[0]) {
+      const before = ahead.indexOf(one), first = standing(ahead[0]);
+      return waits(`the list plays one probe at a time, and ${before} asked before it ${before === 1 ? "is" : "are"} not answered; the first of them, ${ahead[0].task}'s, `
+        + (first.state === "playing" ? `is playing since ${first.since}` : `waits: ${first.why}`));
+    }
+    return waits(heldBack(one.task) ?? "it is being asked");
+  };
+  /** Probe `one` of the list as `GET /probes` shows it: what was asked and its answer, or where it stands (`standing`); what it waits on unread (a git child that never started), that said as why it waits. */
+  const shownListed = (one) => {
+    const { key: _, ...shown } = one;
+    if (one.answer) return shown;
+    try { return { ...shown, ...standing(one) }; } catch (error) { return { ...shown, state: "waiting", why: String(error.message ?? error) }; }
+  };
 
   /** A held-out reading belongs to the measured, committed motion alone. */
   const riseRefusal = (s, code) => {
@@ -1174,6 +1265,66 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       record({ type: "rises", at: now(), task: id, by, code, commit, confirm, seconds: seconds(), ...(result ? { result } : { failed }) });
       commitRecord(`${id}: paired ${confirm ? "held-out" : "training"} falls${result ? "" : `, ${failed}`}`);
     });
+  }
+
+  /**
+   * Ask a probe of the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of
+   * its curriculum where given (`LEVELS`), else its look and its fights. Its refusal, or 200 with its job's key (`queueJob`). Asked by the list (`listed`), it is asked for its asker.
+   */
+  function askProbe(id, { by, to, design, tree, trace, cell, hz, set, sets, beside: against }, { listed = false } = {}) {
+    // A worktree probed to its cell runs beside the hub's own work on its task (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`), and it waits on no measure, its code a commit of main's whatever main's HEAD is. The run's worker was refused each probe for the hour its measure held the task.
+    // And while its measure waits its turn or is refused, the task at "measure": the run's worker was refused "take it first" there, and a measure may not be taken; and one its asker holds there: a hub started again held each listed probe of a worktree at that step, hours behind a measure the main tree's changes refused.
+    // It is asked by one who has worked on the skill or holds it, by the owner, or by the list for its asker; never past another's hold.
+    const s = stateOf(id), holder = s ? holders.get(id) : undefined;
+    if (s && pairedTask(s.task)) {
+      to ??= CELL;
+      if (to !== CELL) return refuse(400, "A paired task probes its cell only");
+    }
+    const hubs = !!s && (holder?.by === "hub" || ((!holder || holder.by === by) && stepAt(s, codeKey()) === "measure"));
+    const beside = hubs && tree !== undefined && to === CELL && (listed || by === "owner" || holder?.by === by || workedOn(s, by));
+    const refused = beside ? (mine(s) ? null : refuse(409, `it is ${s.task.hub}'s: probed there`)) : refusedTo(s, by, "probed");
+    if (refused) return refused;
+    const step = stepAt(s, codeKey());
+    if (!beside && step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
+    if (to !== undefined && !LEVELS.includes(to)) return refuse(400, `its curriculum has no level "${to}": ${LEVELS.map((level) => `"${level}"`).join(", ")}`);
+    // Settings set (`set`), to its cell alone: each a place under its skill's research tuning, what its look is given (`probe`), none within another's. Its first runs in fights take a design's points, each moment under one of many, and keep what they read as the code's: one point played on every moment, kept apart, is not theirs to play.
+    const places = set && typeof set === "object" && !Array.isArray(set) ? Object.keys(set) : [];
+    if (set !== undefined && (to !== CELL || design !== undefined || !places.length || places.length > 63 || !places.every((place) => PLACE.test(place) && place.startsWith("skill.tuning.")
+      && (Number.isFinite(set[place]) || typeof set[place] === "boolean" || typeof set[place] === "string") && !places.some((other) => other.startsWith(`${place}.`)))))
+      return refuse(400, `set: probed to "${CELL}" and with no design, up to 63 settings, each its place in the skill's Option under its research tuning ("skill.tuning.<setting>", none within another's) with the number, true, false or word set there`);
+    if (to === FIRST_RUNS && !fightsOn(s)?.read) return refuse(409, "its baseline read no fights: the moments it would play are those fights'");
+    if (design !== undefined && (to !== FIRST_RUNS || !Array.isArray(design) || !design.length || design.length > 63 || !design.every((one) => Array.isArray(one) && one.length === 3 && typeof one[0] === "string" && PLACE.test(one[0]) && Number.isFinite(one[1]) && Number.isFinite(one[2]) && one[1] !== one[2])))
+      return refuse(400, `design: with "to": "${FIRST_RUNS}", up to 63 settings, each [its place in the skill's Option ("skill.tuning.<setting>", "aim.<setting>"), its low, its high]`);
+    if (to === FIRST_RUNS && design === undefined && repo.worktreeKey() === s.baseline.code) return refuse(409, "the working tree is its baseline's code: its moments are its baseline's own, with none to set them beside");
+    // A worktree of this repository's, standing unchanged on a commit of main's (`treeRefusal`): its cell's trials played there, set beside its baseline's, with nothing of the main tree touched.
+    const trees = repo.worktrees();
+    const inTree = tree === undefined ? null : trees.find((one) => one === resolve(root, String(tree))) ?? null;
+    if (tree !== undefined && (!inTree || to !== CELL)) return refuse(400, `tree: a worktree of this repository's (${trees.map((one) => relative(root, one).replaceAll("\\", "/")).join(", ") || "none"}), probed to "${CELL}"`);
+    const off = inTree ? repo.treeRefusal(inTree) : null;
+    if (off) return refuse(400, off);
+    // Settings are set on committed code: no file its look reads changed and not committed in the main tree, where it is played there.
+    const dirty = set === undefined || inTree ? [] : repo.uncommitted();
+    if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: settings are set on committed code alone`);
+    // A trace: up to 64 of its cell's trials by name, each step's value (every `every`th) at up to forty dotted paths of the case's state (`playTrial`'s `trace`). What a gate did tick by tick, read without playing by hand; and a reading over every trial the cell's own values do not hold.
+    const words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
+    // And which draw of a trial it traces (`trace.draws`, by the trial's name; its first where it names none): a whole number from 0, which the look holds under its cell's draws.
+    const drawn = (x) => x === undefined || (x !== null && typeof x === "object" && !Array.isArray(x) && Object.entries(x).every(([trial, draw]) => trace.trials.includes(trial) && Number.isInteger(draw) && draw >= 0));
+    if (trace !== undefined && (to !== CELL || trace === null || typeof trace !== "object" || !words(trace.trials, 64) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1)) || !drawn(trace.draws)))
+      return refuse(400, `trace: probed to "${CELL}", { trials: [up to 64 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none>, draws: { <one of those trials>: <which of its draws is traced, from 0 to under its cell's draws; its first where none> } }; its trace.json holds the names that state holds, to find a path by`);
+    // Another cell of the table's, to its cell alone (`probe`'s `named`): a cell no look knows fails as the look does.
+    if (cell !== undefined && (typeof cell !== "string" || !/^[a-z][a-z0-9-]*$/.test(cell) || cell === s.task.cell || to !== CELL))
+      return refuse(400, `cell: another cell of the table's than its own ("${s.task.cell}"), probed to "${CELL}"`);
+    // At another rate than the game's (`hz`, the look's `--hz`), to its cell alone: what a confirmation's finer rate does to it.
+    if (hz !== undefined && (!Number.isInteger(hz) || hz < 60 || hz > 960 || to !== CELL))
+      return refuse(400, `hz: the rate its cell's trials are played at, a whole number of steps a second from 60 to 960, probed to "${CELL}"`);
+    // At more sets of its trials' draws (`sets`, the look's `--draw-set`), to its cell alone: its first set is the one a probe plays, each later one further draws of the same trials.
+    if (sets !== undefined && (!Number.isInteger(sets) || sets < SETS_LEAST || sets > SETS_MOST || to !== CELL || design !== undefined))
+      return refuse(400, `sets: how many sets of its cell's trials' draws are played, a whole number from ${SETS_LEAST} to ${SETS_MOST}, probed to "${CELL}" and with no design`);
+    // Beside an earlier probe's kept trials (`beside`, that probe's `kept`), to its cell alone: a drill this task keeps, of this probe's cell and rate (`drillKey`'s every key there, with any settings).
+    if (against !== undefined && (to !== CELL || design !== undefined || typeof against !== "string" || !new RegExp(`^${drillKey("[0-9a-f]+", { cell: cell ?? null, hz: hz ?? null })}(-set-[0-9a-f]+)?$`).test(against) || !keptEach(id, against)))
+      return refuse(400, `beside: the "kept" of an earlier probe of this task to "${CELL}", on this probe's cell and at its rate (its trials, .tmp/hub/${id}/drill-<kept>.json), probed to "${CELL}" and with no design`);
+    if (!beside) holders.delete(id);
+    return answer(200, { key: probeQueued(id, by, { to: to ?? null, design: design ?? null, tree: inTree, trace: trace ?? null, cell: cell ?? null, hz: hz ?? null, set: set ?? null, sets: sets ?? null, beside: against ?? null }) });
   }
 
   const workflow = {
@@ -1456,57 +1607,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of its curriculum where given (`LEVELS`), else its look and its fights. */
-    probe(id, { by, to, design, tree, trace, cell, hz, set, sets, beside: against }) {
-      // A worker's own tree probed to its cell, by one who has worked on the skill, runs beside the hub's own work on it (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`). The run's worker was refused each probe for the hour its measure held the task.
-      // And while its measure waits its turn, held by none: the run's worker was refused "take it first" at its step "measure", and a measure may not be taken.
-      const s = stateOf(id), holder = s ? holders.get(id) : undefined;
-      if (s && pairedTask(s.task)) {
-        to ??= CELL;
-        if (to !== CELL) return refuse(400, "A paired task probes its cell only");
-      }
-      const hubs = !!s && (holder?.by === "hub" || (!holder && stepAt(s, codeKey()) === "measure"));
-      const beside = hubs && tree !== undefined && to === CELL && workedOn(s, by);
-      const refused = beside ? (mine(s) ? null : refuse(409, `it is ${s.task.hub}'s: probed there`)) : refusedTo(s, by, "probed");
-      if (refused) return refused;
-      const step = stepAt(s, codeKey());
-      if (!beside && step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
-      if (to !== undefined && !LEVELS.includes(to)) return refuse(400, `its curriculum has no level "${to}": ${LEVELS.map((level) => `"${level}"`).join(", ")}`);
-      // Settings set (`set`), to its cell alone: each a place under its skill's research tuning, what its look is given (`probe`), none within another's. Its first runs in fights take a design's points, each moment under one of many, and keep what they read as the code's: one point played on every moment, kept apart, is not theirs to play.
-      const places = set && typeof set === "object" && !Array.isArray(set) ? Object.keys(set) : [];
-      if (set !== undefined && (to !== CELL || design !== undefined || !places.length || places.length > 63 || !places.every((place) => PLACE.test(place) && place.startsWith("skill.tuning.")
-        && (Number.isFinite(set[place]) || typeof set[place] === "boolean" || typeof set[place] === "string") && !places.some((other) => other.startsWith(`${place}.`)))))
-        return refuse(400, `set: probed to "${CELL}" and with no design, up to 63 settings, each its place in the skill's Option under its research tuning ("skill.tuning.<setting>", none within another's) with the number, true, false or word set there`);
-      if (to === FIRST_RUNS && !fightsOn(s)?.read) return refuse(409, "its baseline read no fights: the moments it would play are those fights'");
-      if (design !== undefined && (to !== FIRST_RUNS || !Array.isArray(design) || !design.length || design.length > 63 || !design.every((one) => Array.isArray(one) && one.length === 3 && typeof one[0] === "string" && PLACE.test(one[0]) && Number.isFinite(one[1]) && Number.isFinite(one[2]) && one[1] !== one[2])))
-        return refuse(400, `design: with "to": "${FIRST_RUNS}", up to 63 settings, each [its place in the skill's Option ("skill.tuning.<setting>", "aim.<setting>"), its low, its high]`);
-      if (to === FIRST_RUNS && design === undefined && repo.worktreeKey() === s.baseline.code) return refuse(409, "the working tree is its baseline's code: its moments are its baseline's own, with none to set them beside");
-      // A worktree of this repository's, a worker's own: its cell's trials played there, set beside its baseline's, with nothing of the main tree touched.
-      const trees = repo.worktrees();
-      const inTree = tree === undefined ? null : trees.find((one) => one === resolve(root, String(tree))) ?? null;
-      if (tree !== undefined && (!inTree || to !== CELL)) return refuse(400, `tree: a worktree of this repository's (${trees.map((one) => relative(root, one).replaceAll("\\", "/")).join(", ") || "none"}), probed to "${CELL}"`);
-      // Settings are set on committed code: no file its look reads changed and not committed, in the tree it is played in.
-      const dirty = set === undefined ? [] : (inTree ? repository(inTree, [LOOK, ...FIGHTS]) : repo).uncommitted();
-      if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: settings are set on committed code alone`);
-      // A trace: up to 64 of its cell's trials by name, each step's value (every `every`th) at up to forty dotted paths of the case's state (`playTrial`'s `trace`). What a gate did tick by tick, read without playing by hand; and a reading over every trial the cell's own values do not hold.
-      const words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
-      if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 64) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
-        return refuse(400, `trace: probed to "${CELL}", { trials: [up to 64 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
-      // Another cell of the table's, to its cell alone (`probe`'s `named`): a cell no look knows fails as the look does.
-      if (cell !== undefined && (typeof cell !== "string" || !/^[a-z][a-z0-9-]*$/.test(cell) || cell === s.task.cell || to !== CELL))
-        return refuse(400, `cell: another cell of the table's than its own ("${s.task.cell}"), probed to "${CELL}"`);
-      // At another rate than the game's (`hz`, the look's `--hz`), to its cell alone: what a confirmation's finer rate does to it.
-      if (hz !== undefined && (!Number.isInteger(hz) || hz < 60 || hz > 960 || to !== CELL))
-        return refuse(400, `hz: the rate its cell's trials are played at, a whole number of steps a second from 60 to 960, probed to "${CELL}"`);
-      // At more sets of its trials' draws (`sets`, the look's `--draw-set`), to its cell alone: its first set is the one a probe plays, each later one further draws of the same trials.
-      if (sets !== undefined && (!Number.isInteger(sets) || sets < SETS_LEAST || sets > SETS_MOST || to !== CELL || design !== undefined))
-        return refuse(400, `sets: how many sets of its cell's trials' draws are played, a whole number from ${SETS_LEAST} to ${SETS_MOST}, probed to "${CELL}" and with no design`);
-      // Beside an earlier probe's kept trials (`beside`, that probe's `kept`), to its cell alone: a drill this task keeps, of this probe's cell and rate (`drillKey`'s every key there, with any settings).
-      if (against !== undefined && (to !== CELL || design !== undefined || typeof against !== "string" || !new RegExp(`^${drillKey("[0-9a-f]+", { cell: cell ?? null, hz: hz ?? null })}(-set-[0-9a-f]+)?$`).test(against) || !keptEach(id, against)))
-        return refuse(400, `beside: the "kept" of an earlier probe of this task to "${CELL}", on this probe's cell and at its rate (its trials, .tmp/hub/${id}/drill-<kept>.json), probed to "${CELL}" and with no design`);
-      if (!beside) holders.delete(id);
-      probeQueued(id, by, { to: to ?? null, design: design ?? null, tree: inTree, trace: trace ?? null, cell: cell ?? null, hz: hz ?? null, set: set ?? null, sets: sets ?? null, beside: against ?? null });
-      return answer(200, shown(stateOf(id)));
+    /** Probe the working tree for whoever holds the task or the owner (`askProbe`): the task as it then stands, or its refusal. */
+    probe(id, asked) {
+      const got = askProbe(id, asked);
+      return got.status === 200 ? answer(200, shown(stateOf(id))) : got;
     },
 
     /** Probes of task `id` asked as a list (`probes`: each a probe's body without its `by`), played one at a time after those asked before (`playList`). */
@@ -1519,11 +1623,28 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       probeList.push(...probes.map((asked) => ({ task: id, by, asked, since })));
       saveList();
       void playList();
-      return answer(202, { probes: probeList.filter((one) => !one.answer), then: "GET /probes" });
+      return answer(202, { probes: probeList.filter((one) => !one.answer).map(shownListed), then: "GET /probes" });
     },
 
-    /** The probes asked as lists: those not answered, in the order they are played, and the newest answered, each with its answer. */
-    probesListed: () => probeList,
+    /** The probes asked as lists (`probes`): those not answered, in the order they are played, each with where it stands (`standing`), and the newest answered, each with its answer; and whether the list is paused (`paused`: by whom and since when, or null). */
+    probesListed: () => ({ paused: paused.get(), probes: probeList.map(shownListed) }),
+
+    /** Pause the list of probes, asked by `by` (`POST /probes/pause`): the probe in play ends and is answered, and the next waits, across the hub's restarts, until the list is played on. */
+    pauseList(by) {
+      if (typeof by !== "string" || !by.trim()) return refuse(400, "say who pauses it: { by }");
+      if (paused.get()) return refuse(409, `it is paused, by ${paused.get().by} since ${paused.get().since}`);
+      paused.set({ by, since: now() });
+      return answer(200, workflow.probesListed());
+    },
+
+    /** Play the paused list of probes on, asked by `by` (`POST /probes/resume`). */
+    resumeList(by) {
+      if (typeof by !== "string" || !by.trim()) return refuse(400, "say who plays it on: { by }");
+      if (!paused.get()) return refuse(409, "it is not paused");
+      paused.set(null);
+      void playList();
+      return answer(200, workflow.probesListed());
+    },
 
     /** Stop task `id`'s search or run where it is running: it ends failed, its file kept. */
     stop(id, by) {

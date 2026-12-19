@@ -14,6 +14,8 @@ import { repository } from "./code.mjs";
 export class Checkout {
   /** `path` is where it is, and `root` the main checkout. */
   constructor(root, path) {
+    /** The main checkout, as Git has it. */
+    this.main = repository(root, []);
     /** Where it is. */
     this.path = path;
     /** What a log and an answer call it: its path from the main checkout, `.` for that one. */
@@ -28,11 +30,15 @@ export class Checkout {
   }
 
   /**
-   * Its files changed and not committed, which a run would play (`dirty`). Not only those a measure
-   * reads (`uncommitted`): a checkout reads none, as it is given no scripts, and so would find none.
+   * Why a run does not play it, or null. The main one: a file changed and not committed, which a
+   * run would play (`dirty`; not only those a measure reads, `uncommitted`: a checkout reads none,
+   * as it is given no scripts, and so would find none). A worktree: the rule every tree the hub
+   * plays is held to (`treeRefusal`).
    */
-  uncommitted() {
-    return this.repo.dirty();
+  refusal() {
+    if (this.name !== ".") return this.main.treeRefusal(this.path);
+    const dirty = this.repo.dirty();
+    return dirty.length > 0 ? `${dirty.join(", ")} changed and not committed in the main checkout` : null;
   }
 }
 

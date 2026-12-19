@@ -316,8 +316,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   Each change the hub keeps on a drill is read in bouts before the next builds on it: 1,200 of
   them (`POST /lapses { starts: 600 }`), paired bout by bout with the reading before, tell 0.02 a
   bout; the first blow and how each side closed are read beside the score.
-- **A form that may not land is read in bouts from a worktree** (`POST /lapses { tree }`): main is
-  not moved for it and back.
+- **A form that may not land is committed on main beside the form that stands**, a variation or a
+  setting with its default unmoved, and read in bouts there. A worktree (`POST /lapses { tree }`)
+  plays only a commit of main's, unchanged (`treeRefusal`, `hub/code.mjs`): an earlier commit
+  read beside main's, never a change kept off main.
 - **A balance variation's bouts are believed on its own walk envelope, run envelope and stops**
   (its task's install runs `envelope`, `run-envelope` and `stops`; the assets are read by the
   variation a body holds, `src/skills/locomotion/shared/measured.ts`). The walk clips each ask to
