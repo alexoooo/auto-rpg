@@ -11,6 +11,10 @@
  *   swing's lift (below). One that slid farther than `STUB` is a **stub**: a foot that meets the
  *   ground before it is set down and goes on along it (`hub/lapses.mjs` says how `STUB` was set).
  *   Beside them, how far from its step's aim each landing of balance's own steps met the ground;
+ * - **its landings at a run** (`FastLanding`): each landing made while a walk is asked with its
+ *   centre going `FAST` or faster over the ground: the landing knee's bend as it touches, its
+ *   sole's height as the feet that bore the body left the ground and the flight since, how fast its
+ *   sole came down and went on over the ground just before, and the centre's height and sinking;
  * - **each swing's lift**: each swing of balance's own steps, at the swing's middle (its planned
  *   time's half, or its end where it ended sooner), its sole's middle over where it last stood
  *   level, the height a step asks (`SwingGoal.lift`), and its sole's lowest corner over where that
@@ -76,6 +80,13 @@ export const STUB = 0.25;
 export const OVER = 0.5;
 export const MOVING = 0.25;
 export const CONE = PI / 3;
+/**
+ * A landing with the centre going `FAST` or faster over the ground, m/s, is a landing at a run
+ * (`FastLanding`); a knee bent less than `STRAIGHT`, deg, as it lands, lands straight
+ * (`FeetBrief.landStraight`).
+ */
+export const FAST = 2.5;
+const STRAIGHT = 30;
 /** A walk asked slower than `ASKS`, m/s, is none. */
 const ASKS = 0.05;
 /** A start has reached the pace asked within `NEAR` of it, m/s. */
@@ -114,6 +125,18 @@ export type Slid = readonly [
   swing: readonly [middle: number, lowest: number] | null, dragged: readonly [middle: number, lowest: number] | null,
   struck: boolean, pace: number,
 ];
+/**
+ * A landing at a run, a foot meeting the ground while a walk is asked and the centre goes `FAST` or
+ * faster over the ground, read the step it touches: when, which foot, its knee's bend, deg (null, a
+ * foot with no sole to read a leg from); its sole's middle over where it last stood level, m, the
+ * step after the last one another foot touched in (this step, where one touched the step before;
+ * null, it has not stood level or none has touched); how fast its sole's middle came down, m/s, and
+ * went the way the centre goes over the ground, m/s, from two steps before to the step before
+ * (null, not read so long); the centre's height, m, and how fast it sinks, m/s; and the seconds
+ * since another foot last touched, 0 where one does (null, none has).
+ */
+export type FastLanding = readonly [time: number, foot: string, knee: number | null, takeoff: number | null, down: number | null,
+  slide: number | null, centre: number, sink: number, flight: number | null];
 /**
  * A swing of balance's own steps: when it began, which foot, at its middle its sole's middle's lift and
  * its lowest corner's, the lowest corner's highest, and the lift asked, cm, whether it ended
@@ -237,6 +260,8 @@ export interface FeetRead {
   readonly landings: readonly [number, readonly Slid[]];
   /** How far from its step's aim each landing of balance's own steps met the ground, m. */
   readonly aims: readonly number[];
+  /** Each landing at a run (`FastLanding`). Absent from a play read before it was kept. */
+  readonly fast?: readonly FastLanding[];
   readonly lifts: readonly Lift[];
   readonly starts: readonly Start[];
   readonly stops: readonly Stop[];
@@ -314,6 +339,17 @@ interface Foot {
    * the floor a swing's lift is read from.
    */
   ground: readonly [number, number] | null;
+  /** Its sole's middle the step before and the step before that, each with its time: `[time, x, y, z]`; null, not read yet. */
+  before: readonly [number, number, number, number] | null;
+  earlier: readonly [number, number, number, number] | null;
+  /**
+   * Whether another foot touched the step before, when one last did, s (null, none has), and its own
+   * sole's middle over `ground` the step after one did, m (null, it has not stood level): where its
+   * sole is as the feet that bore the body leave the ground.
+   */
+  borne: boolean;
+  bearer: number | null;
+  takeoff: number | null;
 }
 
 /**
@@ -549,6 +585,24 @@ function askedOf({ goal, ordered }: Pick<FeetSeen, "goal" | "ordered">): readonl
 }
 
 /**
+ * The landing at a run of `foot` (`name`) at `now` (`FastLanding`), its knee bent `knee` and
+ * `flight` seconds since another foot touched: its sole's speed from its last two middles, along
+ * the way `balance`'s centre goes over the ground.
+ */
+function fastLanding(
+  { now, name, foot, knee, flight }: { now: number; name: string; foot: Foot; knee: number | null; flight: number | null },
+  { centre, velocity }: BalanceReading,
+): FastLanding {
+  const { before, earlier, takeoff } = foot;
+  const dt = before && earlier ? before[0] - earlier[0] : 0;
+  const speed = hypot(velocity.x, velocity.z);
+  const down = dt > 0 ? fine((earlier![2] - before![2]) / dt) : null;
+  const slide = dt > 0 ? fine(((before![1] - earlier![1]) * velocity.x + (before![3] - earlier![3]) * velocity.z) / (dt * speed)) : null;
+  return [round(now), name, knee, takeoff === null ? null : fine(takeoff), down, slide, fine(centre.y), fine(-velocity.y),
+    flight === null ? null : fine(flight)];
+}
+
+/**
  * **A reader of where one body's feet go**: `take` after each step of its world, with the world's
  * seconds and what the step shows (`FeetSeen`; null for a body with no balance), and `read` once it
  * is over.
@@ -558,6 +612,7 @@ export class FeetReader {
   private landed = 0;
   private readonly slid: Slid[] = [];
   private readonly aims: number[] = [];
+  private readonly fast: FastLanding[] = [];
   private readonly lifts: Lift[] = [];
   private readonly starts: Start[] = [];
   private readonly stops: Stop[] = [];
@@ -627,8 +682,8 @@ export class FeetReader {
 
   read(): FeetRead {
     this.fell();
-    return { landings: [this.landed, this.slid], aims: this.aims, lifts: this.lifts, starts: this.starts, stops: this.stops,
-      unheld: this.unheld,
+    return { landings: [this.landed, this.slid], aims: this.aims, fast: this.fast, lifts: this.lifts, starts: this.starts,
+      stops: this.stops, unheld: this.unheld,
       backward: round(this.backward), held: [round(this.held[0]), round(this.held[1])],
       paced: [round(this.paced[0]), round(this.paced[1]), round(this.paced[2])],
       walks: this.walks,
@@ -663,10 +718,12 @@ export class FeetReader {
     for (const [name, end] of Object.entries(ends)) {
       let foot = this.feet.get(name);
       if (!foot) {
-        foot = { touch: null, was: end.touching, ground: null };
+        foot = { touch: null, was: end.touching, ground: null, before: null, earlier: null, borne: false, bearer: null, takeoff: null };
         this.feet.set(name, foot);
       }
-      const { x, z } = end.middle;
+      const { x, y, z } = end.middle;
+      const others = Object.entries(ends).some(([one, other]) => one !== name && other.touching);
+      if (foot.borne) foot.takeoff = foot.ground ? y - foot.ground[0] : null;
       if (end.touching) {
         // A paw lands and slides too, but has no foot corners to measure a lift from.
         const sole = this.solesOf(seen.body).get(name);
@@ -694,9 +751,17 @@ export class FeetReader {
           const asked = askedOf(seen);
           const pace = asked ? round(hypot(asked[0], asked[1])) : 0;
           foot.touch = { name, from: now, on: now, x, z, slid: 0, phase, doing, aim, swing, dragged: null, struck, pace };
+          if (asked && hypot(balance.velocity.x, balance.velocity.z) >= FAST) {
+            const flight = others ? 0 : foot.bearer === null ? null : now - foot.bearer;
+            this.fast.push(fastLanding({ now, name, foot, knee: sole ? this.knee(name) : null, flight }, balance));
+          }
         }
       } else if (foot.touch && now - foot.touch.on >= GAP) this.lift(foot);
       foot.was = end.touching || !!foot.touch;
+      foot.borne = others;
+      if (others) foot.bearer = now;
+      foot.earlier = foot.before;
+      foot.before = [now, x, y, z];
     }
   }
 
@@ -1201,7 +1266,8 @@ const meanOf = (values: readonly number[]): number | null => values.length ? val
 /**
  * **One play's feet in brief**, each a number a drill trial is set beside its baseline's by
  * (`FEET`), null where the play read none: its landings and stubs, and the stubs of balance's own
- * steps (`ownStubs`: those with an aim, not a gait's cycle's), the swings that began with the capture
+ * steps (`ownStubs`: those with an aim, not a gait's cycle's), its landings at a run (`fastLandings`
+ * and what `fastOf` reads of them), the swings that began with the capture
  * point past the other sole, across, away from the swinging foot by more than `CROSSED` (`crossed`), its
  * steps of each kind of `MOMENT_KINDS` (`outside`, `toward`), the mean distance from its
  * step's aim, m, its swings' mean lift at their middle, the sole's lowest corner's (`lift`) and least
@@ -1261,7 +1327,7 @@ export function feetBrief(read: FeetRead): FeetBrief {
     stopSlow: r(meanOf(read.stops.flatMap((stop) => stop[12] === undefined || stop[12] === null ? [] : [stop[12]]))),
     stopNever: read.stops.filter((stop) => stop[12] === null).length,
     stopDown: read.stops.filter((stop) => stop[13] === true).length,
-    ...risesOf(read.rises ?? []), fellIn: read.fellIn ?? null,
+    ...risesOf(read.rises ?? []), ...fastOf(read.fast ?? []), fellIn: read.fellIn ?? null,
     unstood: read.stops.length - stood.length, twist: read.stops.length ? Math.max(...read.stops.map(([, , , , , twist]) => twist)) : null,
     backward: read.backward,
     held: read.held?.[1] ? r(read.held[0] / read.held[1]) : null,
@@ -1293,6 +1359,29 @@ function risesOf(rises: readonly Rise[]): Risen {
   };
   return { reach2: mean(2, 0), reach3: mean(2, 1), reach36: mean(2, 2), reach4: mean(2, 3),
     covered1: mean(3, 0), covered2: mean(3, 1), covered3: mean(3, 2) };
+}
+
+/**
+ * Its landings at a run (`FeetRead.fast`) in brief: how many (`fastLandings`); the landing knee's
+ * mean bend, the bend a twentieth of them land straighter than, deg, and the share that land
+ * straighter than `STRAIGHT` (`landKnee`, `landKneeLow`, `landStraight`); the landing sole's mean
+ * height as the feet that bore the body left the ground, m (`takeoffHeight`); its mean speed down and
+ * the way the centre goes over the ground just before it touches, m/s (`landDown`, `landSlide`); the
+ * centre's mean height, m, and speed down as it touches, m/s (`landCentre`, `landSink`); and the mean
+ * seconds no other foot had touched (`flight`): each over the landings that read it, null where none did.
+ */
+type Fasts = Pick<FeetBrief, "fastLandings" | "landKnee" | "landKneeLow" | "landStraight" | "takeoffHeight" | "landDown" | "landSlide"
+  | "landCentre" | "landSink" | "flight">;
+function fastOf(fast: readonly FastLanding[]): Fasts {
+  const mean = (at: 2 | 3 | 4 | 5 | 6 | 7 | 8, k = 1000) => {
+    const read = meanOf(fast.flatMap((one) => one[at] ?? []));
+    return read === null ? null : Math.round(read * k) / k;
+  };
+  const knees = fast.flatMap((one) => one[2] ?? []).sort((a, b) => a - b);
+  const straight = knees.filter((knee) => knee < STRAIGHT).length;
+  return { fastLandings: fast.length, landKnee: mean(2, 10), landKneeLow: knees[Math.floor(knees.length / 20)] ?? null,
+    landStraight: knees.length ? Math.round(straight / knees.length * 1000) / 1000 : null,
+    takeoffHeight: mean(3), landDown: mean(4), landSlide: mean(5), landCentre: mean(6), landSink: mean(7), flight: mean(8) };
 }
 
 /** The ankles' share of the legs' positive work `work` (`FeetRead.work`); null, none read. */
@@ -1363,6 +1452,17 @@ export interface FeetBrief {
   readonly covered1: number | null;
   readonly covered2: number | null;
   readonly covered3: number | null;
+  /** Its landings at a run in brief (`fastOf`). */
+  readonly fastLandings: number;
+  readonly landKnee: number | null;
+  readonly landKneeLow: number | null;
+  readonly landStraight: number | null;
+  readonly takeoffHeight: number | null;
+  readonly landDown: number | null;
+  readonly landSlide: number | null;
+  readonly landCentre: number | null;
+  readonly landSink: number | null;
+  readonly flight: number | null;
   /** What was under way as it went down (`FeetRead.fellIn`); null, it did not. */
   readonly fellIn: FeetRead["fellIn"] | null;
   readonly unstood: number;
@@ -1392,7 +1492,10 @@ export interface FeetBrief {
  * pace asked held more nearly, the landing nearer its forecast, a vault's higher rise, a straighter
  * stance knee, more of the work at the ankle, and the ground's force along the walk through a swing
  * nearer the pendulum's, less push in its first third and less brake after (the push-off plan's); a
- * stop still sooner, and a start at each speed sooner and further along by each second (a run's). A
+ * stop still sooner, and a start at each speed sooner and further along by each second (a run's);
+ * and of a run's landings, more of them, on a knee more bent and fewer on a straight one, from a
+ * sole held higher as the body left the ground and a longer flight, the sole coming down and going
+ * on over the ground slower, the centre higher and sinking slower. A
  * task may be judged on them (`SkillTask.feet`).
  */
 export const FEET = Object.freeze({
@@ -1405,6 +1508,8 @@ export const FEET = Object.freeze({
   stopSeconds: "lower", stopSpeed: "higher", stopLost: "higher", stopSlow: "lower", stopNever: "lower", stopDown: "lower",
   reach2: "lower", reach3: "lower", reach36: "lower", reach4: "lower",
   covered1: "higher", covered2: "higher", covered3: "higher",
+  fastLandings: "higher", landKnee: "higher", landKneeLow: "higher", landStraight: "lower", takeoffHeight: "lower",
+  landDown: "lower", landSlide: "lower", landCentre: "higher", landSink: "lower", flight: "higher",
 } as const);
 export type FeetMeasure = keyof typeof FEET;
 
