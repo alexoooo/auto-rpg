@@ -291,24 +291,20 @@ export function swingFoot(
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     // At the reach under the centre, under the floor or not: the ground stops it, and the leg, led on down, is loaded.
     // Landing on the body's way down (`StepTuning.sinks`), its aim comes down to there from where the sole was as it was held,
-    // at that rate, or as fast as it must to be `LANDING_LEAD` under the floor by its step's end, and no higher than its
-    // quickened way's own height (`placed`), down at its bearer's take-off. Held at the floor with no speed, the sole hovered
-    // over it, and the stance began late, low; brought down at the rate alone, a sole held high in the run's start, before any
-    // flight, landed late, and he sank; from where the sole was as it was held, it was as high at the take-off as flying's.
+    // at that rate, or as fast as it must to be `LANDING_LEAD` under the floor by its step's end. Held at the floor with no
+    // speed, the sole hovered over it, and the stance began late, low; brought down at the rate alone, a sole held high in the
+    // run's start, before any flight, landed late, and he sank.
     const hangs = c.y - Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
     const was = underway.aim ?? sole.y;
     const due = (was - (memory.ground + drop - LANDING_LEAD)) / Math.max(swing.seconds - underway.time, dt);
     const sinks = landing ? Math.max(landing, due) : 0;
-    const own = path.y + LATE_DESCENT * late;
-    const swung = own < was - sinks * dt;
-    const aim = sinks ? Math.max(swung ? own : was - sinks * dt, hangs) : hangs;
-    const sinking = aim > hangs ? (swung ? along.y + (late > 0 ? LATE_DESCENT : 0) : -sinks) : cv.y;
+    const aim = sinks ? Math.max(was - sinks * dt, hangs) : hangs;
     if (sinks) underway.aim = aim;
     // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
     const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
     const back = retracts * -cv.y / gravityOf(body);
     path.set(c.x + (ahead - back) * hx + lat * rx, aim - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
-    along.set(cv.x - retracts * hx, sinking, cv.z - retracts * hz);
+    along.set(cv.x - retracts * hx, aim > hangs ? -sinks : cv.y, cv.z - retracts * hz);
     accel.setAll(0);
   }
   memory.drop = drop;
