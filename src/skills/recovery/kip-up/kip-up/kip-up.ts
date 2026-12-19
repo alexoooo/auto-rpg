@@ -22,6 +22,9 @@ const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
+const BRIDGE_LEFT = { ...PEEL, "hip.left flexion": 1.5, "hip.left abduction": .65, "knee.left flexion": .12,
+  "hip.right flexion": .9, "knee.right flexion": 2.48, "thoracic rotation right": .48, "lumbar rotation right": .15 };
+const BRIDGE = { left: BRIDGE_LEFT, right: mirrorPosture(BRIDGE_LEFT) };
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
 /** Draw both elbows back, pointing the toes into the floor. */
@@ -96,9 +99,10 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       state.time += dt;
       switch (state.phase) {
         case "peel":
-          drive(control.muscles, state.time < .38 ? TURN[state.side] : state.time < .76 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
-          if (g.lie === "front" && state.time > .8) enter("load");
-          else if (state.time > 1.25) {
+          drive(control.muscles, state.time < .38 && g.lie === "back" ? BRIDGE[state.side] :
+            state.time < .55 ? TURN[state.side] : state.time < .92 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
+          if (g.lie === "front" && state.time > .9) enter("load");
+          else if (state.time > 1.48) {
             state.side = state.side === "left" ? "right" : "left";
             state.ended = "stalled";
           }
@@ -106,12 +110,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "load":
           drive(control.muscles, LOAD, SNAP);
           if (g.lie !== "front" && state.time > .25) beginFrom(g);
-          else if (state.time > .72) enter("whip");
+          else if (state.time > .55 && (g.spin < .4 || state.time > 1.1)) enter("whip");
           break;
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.5 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
-          else if (g.upright > .16 && g.footLoad[0]! + g.footLoad[1]! > .25 && state.time > .7) {
+          else if (g.upright > .13 && state.time > .62) {
             enter("post");
           }
           break;
