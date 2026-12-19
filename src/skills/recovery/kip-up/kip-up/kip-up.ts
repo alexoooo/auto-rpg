@@ -20,14 +20,14 @@ const CURL = { "neck flexion": .45, "thoracic flexion": .35, "lumbar flexion": .
 
 /** Bring both legs high with the head tucked and hands wide alongside the hips. */
 const LOAD = {
-  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "knee.left flexion": .3, "knee.right flexion": .3,
+  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "knee.left flexion": .2, "knee.right flexion": .2,
+  ...CURL, "hip.left flexion": 2.15, "hip.right flexion": 2.15,
 };
 
 /** Strike down with the heels, pressing the arms back to lift the shoulders. */
 const WHIP = {
-  ...CURL, "hip.left flexion": .62, "hip.right flexion": .62, "knee.left flexion": 1.2, "knee.right flexion": 1.2,
-  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "elbow.left flexion": 1.85, "elbow.right flexion": 1.85,
-  "wrist.left flexion": .8, "wrist.right flexion": .8,
+  ...CURL, "hip.left flexion": 1.5, "hip.right flexion": 1.5, "knee.left flexion": 1.85, "knee.right flexion": 1.85,
+  "shoulder.left flexion": .4, "shoulder.right flexion": .4, "shoulder.left abduction": .35, "shoulder.right abduction": .35,
 };
 
 /** Pull the heels under the seat and reach past the knees to carry the weight forward. */
@@ -39,7 +39,7 @@ const LAND = {
 
 /** With feet down, keep pushing through the hands while drawing the heels in. */
 const POST = {
-  ...WHIP, "hip.left flexion": 1.25, "hip.right flexion": 1.25, "knee.left flexion": 1.6, "knee.right flexion": 1.6,
+  ...WHIP, "hip.left flexion": 2.15, "hip.right flexion": 2.15, "knee.left flexion": 2.55, "knee.right flexion": 2.55,
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -96,7 +96,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .65) enter("post");
+          if (state.time > .45) enter("post");
           break;
         case "post":
           drive(control.muscles, POST, SNAP);
