@@ -263,7 +263,8 @@ export const RUN_HOLD = 0.575;
 /**
  * A run's stop: a flying stance asked a pace slower than its speed lengthens with less thrust (`RUN_SPRING.thrust`) by
  * `thrust`, and its held swing lands `land` m further ahead
- * (`swingFoot`), each a m/s it goes past the pace asked; its stance's damping ratio (`RUN_SPRING.damping`) is `damping` more
+ * (`swingFoot`), each a m/s it goes past the pace asked; within `within` m/s of that pace its step's landing is aimed
+ * to slow at no less than `least` m/s² (`runGoes`); its stance's damping ratio (`RUN_SPRING.damping`) is `damping` more
  * a m/s past it up to the first, all of it through a stop and none at a pace held; and its
  * stride flies on (`StepState.running`) only while the body goes `past` m/s past the walk's fastest pace, the walk's steps
  * stopping it from there. Numeric settings, paired on the dash over its draws: these two with a push aimed further ahead
@@ -278,9 +279,13 @@ export const RUN_HOLD = 0.575;
  * 4 s later); 0.02 to 0.06 a m/s past with no bound, 19 to 31. Its push had also aimed 0.02 s further ahead
  * (`RUN_SPRING.ahead`) a m/s past, 0.48 m ahead of the body from 3 m/s: it braked 0.34 m/s more in the stop's first second,
  * and 21 more of 160 dash trials went down (why that braking dropped him is not shown); aimed no further, 6 down where 27,
- * the stop 0.2 s longer; 0.02 s less a m/s, 7.
+ * the stop 0.2 s longer; 0.02 s less a m/s, 7. Its step's slowing had been its push times its speed past the pace,
+ * least as it went slowest: from 2 m/s its stances lengthened from 0.15 to 0.35 s and each still took off 0.45 m/s,
+ * 3 m/s² falling to 1.3. At no less than 6 m/s² within 2 m/s, paired on the dash: slow 0.15 s sooner, standing 0.12 s
+ * sooner, no more down within their error; 5 and 7 m/s², as soon; 8, or 6 within 2.5 m/s, or 4.5 at every step, more
+ * down, braking harder in the first second; within 1.5 m/s, no sooner.
  */
-export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1 };
+export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.1, within: 2, least: 6 };
 
 /**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis

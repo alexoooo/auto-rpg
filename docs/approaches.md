@@ -212,6 +212,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   slow, no trial more down, the stride run's stop 0.81 s sooner. The settle stays for every other
   body and skill: dropped for all, 65 fingerprint cases moved, fights and other bodies among them
   (its landing commit). *Shown.*
+- **A stop's last 2 m/s braked at 6 m/s² or more is slow 0.15 s sooner; harder or wider, it falls
+  more.** A flying step's slowing (`runGoes`) was its push times its speed past the pace asked, least
+  as he went slowest: from 2 m/s the stances lengthened from 0.15 to 0.35 s and each still took off
+  0.45 m/s, the rate falling from 3 to 1.3 m/s². The stance foot is asked next to no braking force
+  there; the landing ahead does the braking. Aimed to slow at no less than 6 m/s² within 2 m/s of
+  the pace (`RUN_BRAKE.within`, `.least`): on the dash slow 0.147 ± 0.032 s sooner, standing
+  0.115 ± 0.036 s sooner, 0.26 m shorter, falls within their error (7 of 160 down for 6), 5 and 7
+  m/s² as soon. Every row that braked harder above 2 m/s (8 m/s², 6 within 2.5 m/s, 4.5 at every
+  step, the swing in the air re-aimed for the stop) was sooner again, and every one fell more, 10 to
+  19 down: the first second of a stop from 3 m/s is where its falls are, and those traced went down
+  beside their feet, not over them (its landing commit). *Shown.*
 - **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
   crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
   own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the
