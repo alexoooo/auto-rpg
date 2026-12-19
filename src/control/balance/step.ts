@@ -730,8 +730,13 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
   const split = (right.middle.x - left.middle.x) * fx + (right.middle.z - left.middle.z) * fz;
   const ahead = walk[0] * fx + walk[1] * fz;
   if (ahead !== 0 && Math.abs(split) > sole) return split * ahead > 0 ? "left" : "right";
-  return walk[0] * cos(heading) - walk[1] * sin(heading) < 0 ? "left" : "right";
+  // Within `STRAIGHT` of its speed, the sideways part is the rounding of the pace's two parts, whose sign the heading sets.
+  const across = walk[0] * cos(heading) - walk[1] * sin(heading);
+  return across < -STRAIGHT * hypot(walk[0], walk[1]) ? "left" : "right";
 }
+
+/** The share of a walk's speed below which its part across the heading goes straight (`startingSide`). */
+const STRAIGHT = 1e-9;
 
 /**
  * A walk's next step at the velocity `walk`, world (x, z), m/s: the foot other than `last`'s steps,
