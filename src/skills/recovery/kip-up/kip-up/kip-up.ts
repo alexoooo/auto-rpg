@@ -15,6 +15,9 @@ const PEEL = {
   "hip.right flexion": 1.9, "hip.right abduction": -.23, "knee.right flexion": 1.25, "hip.left flexion": -.2,
 };
 
+const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
+  "hip.left flexion": -.24, "hip.right flexion": .4, "thoracic rotation right": -.4, "lumbar rotation right": -.08 };
+const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
 /** Draw both elbows back, pointing the toes into the floor. */
@@ -32,12 +35,12 @@ const WHIP = {
 
 /** Tuck both feet toward the hands. */
 const POST = {
-  ...WHIP, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.25, "knee.right flexion": 2.25,
-  "shoulder.left flexion": 1.9, "shoulder.right flexion": 1.9, "ankle.left dorsiflexion": .78, "ankle.right dorsiflexion": .78,
+  ...WHIP, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "lumbar flexion": .84, "thoracic flexion": .33,
+  "shoulder.left flexion": 2.3, "shoulder.right flexion": 2.3, "ankle.left dorsiflexion": .05, "ankle.right dorsiflexion": .05,
 };
 
 const LAND = {
-  ...POST, "lumbar flexion": -.12, "shoulder.left flexion": 2.4, "shoulder.right flexion": 2.4,
+  ...POST, "lumbar flexion": 0, "thoracic flexion": 0, "hip.left flexion": 1, "hip.right flexion": 1,
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -81,7 +84,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       state.time += dt;
       switch (state.phase) {
         case "peel":
-          drive(control.muscles, TURN[state.side], SNAP);
+          drive(control.muscles, state.time < .54 ? TURN[state.side] : CLEAR[state.side], SNAP);
           if (g.lie === "front") enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
@@ -98,7 +101,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           drive(control.muscles, POST, SNAP);
-          if (state.time > .5) enter("land");
+          if (state.time > .7) enter("land");
           else if (state.time > 1) state.ended = "failed";
           break;
         case "land":
