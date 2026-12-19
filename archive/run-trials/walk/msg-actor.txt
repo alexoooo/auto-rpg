@@ -1,9 +1,0 @@
-Approaches: a learned actor over the run only once the authored run works
-
-The owner's rule: a search or a learned layer goes on top of authored code that already works.
-
-Documents only.
-
-Checks: node --test tests/documents.test.mjs, git diff --check.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

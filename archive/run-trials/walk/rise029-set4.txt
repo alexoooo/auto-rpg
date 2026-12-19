@@ -1,3 +1,0 @@
-set 4 299d4135fe36
-299d4135fe36 cells 32 falls 0.013 stopDown 0.000 reach2 1.321 reach3 2.840 stopSpeed 3.034 stopSlow 1.347 stopSeconds 1.406
-its cell -0.0121 ± 0.0725 (0.2x); falls -0.0188 ± 0.0138 (1.4x); stopDown 0.0000 ± 0.0000 (-x); stopSlow -0.0015 ± 0.0157 (0.1x); stopSeconds -0.0136 ± 0.0150 (0.9x); reach2 0.0058 ± 0.0028 (2.0x); reach3 -0.0061 ± 0.0193 (0.3x)

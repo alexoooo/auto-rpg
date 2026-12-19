@@ -1,2 +1,0 @@
-{"strip":".tmp\\strips\\bd9288b52cad\\strip.png","facts":".tmp\\strips\\bd9288b52cad\\strip.json"}
-{"strip":".tmp\\strips\\a4a989234a90\\strip.png","facts":".tmp\\strips\\a4a989234a90\\strip.json"}

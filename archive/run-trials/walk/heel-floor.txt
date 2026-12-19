@@ -1,9 +1,0 @@
-10/32 passed, 5 down, value 5.264
-falls 0.156, stubs 0.344, ownStubs 0.063, stopSeconds 2.347, stopSteps 5.75, reach2 1.158, reach3 1.852, reach4 3.124, covered3 6.195
-trial by trial against its baseline, its cell -0.6849 ± 0.6334 at 32
-lift -1.4844 ± 0.2836 at 32, worse
-middle -1.8625 ± 0.3898 at 32, worse
-twist +19.1975 ± 4.3487 at 32, worse
-held -0.0054 ± 0.0001 at 32, worse
-stanceKnee +18.6375 ± 2.5028 at 32, worse
-kneeMost +16.6031 ± 1.591 at 32, worse

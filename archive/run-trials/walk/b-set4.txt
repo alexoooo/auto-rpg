@@ -1,3 +1,0 @@
-set 4 fdc280095da6
-fdc280095da6 cells 32 falls 0.019 stopDown 0.000 reach2 1.317 reach3 2.860 stopSpeed 3.081 stopSlow 1.345 stopSeconds 1.416
-its cell 0.0691 ± 0.0580 (1.2x); falls -0.0125 ± 0.0154 (0.8x); stopDown 0.0000 ± 0.0000 (-x); stopSlow -0.0035 ± 0.0120 (0.3x); stopSeconds -0.0036 ± 0.0144 (0.3x); reach2 0.0015 ± 0.0037 (0.4x); reach3 0.0143 ± 0.0214 (0.7x)

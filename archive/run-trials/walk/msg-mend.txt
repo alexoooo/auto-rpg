@@ -1,9 +1,0 @@
-driver: a body without a tendon keeps its state as it was
-
-aac6a3951 put the tendon's spring and fibres in every driver's state, so every body's state was reshaped. A save made before it no longer loaded: every bank's forks were refused, "that save's memory of left's body is built otherwise by this code" (duel.ts), and no task's fights could be read. Strides' measure at 00:08 read none.
-
-The tendon's memory is now kept only in the state of a body that has a tendon. A body without one has exactly the state shape it had before aac6a3951, so the old saves load. Nothing a body does changes.
-
-Checks: npm run check clean; npm test 162 passed, 0 failed (the tendon test among them); fingerprint against aac6a3951^: no pose moved, no state reshaped.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

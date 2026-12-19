@@ -1,9 +1,0 @@
-2.47 none	0	
-2.47 aim	0	holdsHeading: true, 
-2.47 aim+out	0	holdsHeading: true, catchOut: 0.15, 
-3 none	3	
-3 aim	3	holdsHeading: true, 
-3 aim+out	3	holdsHeading: true, catchOut: 0.15, 
-3.5 none	3.5	
-3.5 aim	3.5	holdsHeading: true, 
-3.5 aim+out	3.5	holdsHeading: true, catchOut: 0.15, 

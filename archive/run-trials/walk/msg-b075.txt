@@ -1,9 +1,0 @@
-Balance, feet: follow back at 0.75 m/s²
-
-At 1 m/s² (51f66b01d) the swerves gave back most of what 0.75 gained: 34 of 128 down against 4,
-crossed 0.625 a swing a trial against 0.063, own stubs 0.195 against 0.016, held 0.167 of the walk
-asked (44a51ed50). 0.75 again, now read with held, the price its gain is weighed against.
-
-Checks: npm run check; no case of the fingerprint plays balance/feet.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

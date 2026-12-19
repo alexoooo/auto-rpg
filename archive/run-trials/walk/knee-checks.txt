@@ -1,9 +1,0 @@
- assets/skills/locomotion/walk-run/its-way.json | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-tsc-ok
-no pose moved
-ℹ pass 160
-ℹ fail 0
-== Compared with ../inv-gate-before.json: no row differs
-
-The inventory's check holds: the rows that fail are exactly those known to fail today, each for the same standings.

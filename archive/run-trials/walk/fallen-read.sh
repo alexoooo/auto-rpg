@@ -1,4 +1,0 @@
-T=$1
-for i in 1 2 3 4 5 6; do s=$(curl -s -m 400 "localhost:5190/tasks/$T?wait=300" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).step))"); [ "$s" != "measure" ] && break; done
-L=$(curl -s -m 10 localhost:5190/tasks/$T | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).looked))")
-curl -s -m 30 "localhost:5190/${L#research/}/look.json" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let o=JSON.parse(d);if(o.type==='Buffer')o=JSON.parse(Buffer.from(o.data).toString());const r=Object.values(o.rungs)[0];console.log('$T',o.cell,'down',o.down);for(const [k,v] of Object.entries(r.feet))if(v.fallen)console.log(k,'[before,seconds,length,way,changed,capture,lowest,short,caught,aside]',JSON.stringify(v.fallen))})"

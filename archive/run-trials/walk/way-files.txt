@@ -1,4 +1,0 @@
-src/control/balance/carry.ts
-src/control/balance/goal.ts
-src/control/balance/step.ts
-src/control/balance/tuning.ts

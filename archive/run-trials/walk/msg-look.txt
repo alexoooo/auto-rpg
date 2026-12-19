@@ -1,9 +1,0 @@
-Feet: the run cell's look at 150348c2becd, kept beside the task's others
-
-The run cell's look the hub wrote for man-balance-feet-mxkcymzr's probes of it (code
-150348c2becd, 32 trials) was left out of Git; its probed facts name that code. Kept where the
-task's other looks are.
-
-Checks: none (a look's strips and verdict; no code).
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,3 +1,0 @@
-main + braking clear 0.18	{"braking":{"clear":0.18}}
-g11 + braking clear 0.12	{"run":{"ahead":2.0562,"leanGain":0.4349,"leanMost":0.3344,"cv":0.15},"braking":{"period":1.0403,"brake":4.7871,"lean":-0.0365,"clear":0.12},"walk":{"run":2.4716}}
-g11 + braking clear 0.15	{"run":{"ahead":2.0562,"leanGain":0.4349,"leanMost":0.3344,"cv":0.15},"braking":{"period":1.0403,"brake":4.7871,"lean":-0.0365,"clear":0.15},"walk":{"run":2.4716}}

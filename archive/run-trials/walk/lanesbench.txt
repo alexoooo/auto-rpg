@@ -1,2 +1,0 @@
-lane bench 11:15:34, 7f5d31b3e Hub: a drill refuses a moment whose save would load its Minds fresh
-lane bench 11:16:01, 7f5d31b3e Hub: a drill refuses a moment whose save would load its Minds fresh

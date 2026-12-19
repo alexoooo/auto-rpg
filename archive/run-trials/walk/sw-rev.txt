@@ -1,9 +1,0 @@
-reverse 0.2 fell 15.95 
-reverse 1.0 fell no 
-reverse 1.8 fell no 
-reverse 2.75 fell no 
-reverse 3.4 fell no 
-reverse 4.32 fell no 
-reverse 5.0 fell no 
-reverse 5.89 fell no 
-done

@@ -1,7 +1,0 @@
-# Trace the worktree's stop: balance's steps after the hand back, every 2 ticks, 4 trials; prints the answer's directory.
-B=body.mind.layers.motor.balance; R=$B.reading.ends; G=body.mind.skills.legs.legs.gaits.2.motion
-cd /c/Users/ostro/RustroverProjects/auto-rpg-run && npm run check >/dev/null 2>&1 || { echo "check failed"; exit 1; }
-cd /c/Users/ostro/RustroverProjects/auto-rpg
-s=$(curl -s -X POST localhost:5190/tasks/man-run-balance-mxp5uul1/probes -H 'content-type: application/json' -d "{\"by\":\"worker\",\"probes\":[{\"to\":\"its cell\",\"tree\":\"../auto-rpg-run\",\"trace\":{\"trials\":[\"56602890\",\"90444483\",\"3a2c2445\",\"7795aecf\"],\"paths\":[\"$G.runMotion.running\",\"$B.step.underway.phase\",\"$B.step.underway.swing.foot\",\"$B.step.underway.time\",\"$B.step.underway.swing.seconds\",\"$B.step.underway.swing.to\",\"$B.step.underway.swing.capture\",\"$B.step.underway.whose\",\"$B.reading.velocity\",\"$B.reading.centre\",\"$B.reading.facing\",\"$R.foot.left.middle\",\"$R.foot.left.touching\",\"$R.foot.right.middle\",\"$R.foot.right.touching\",\"$B.reading.reached\",\"$B.plan.missed\",\"$B.plan.crouch\",\"$B.plan.at\"],\"every\":2}}]}" | grep -oE '"since":"[^"]*"' | head -1 | cut -d'"' -f4)
-for i in $(seq 1 100); do n=$(curl -s localhost:5190/probes | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s).filter(p=>p.task==="man-run-balance-mxp5uul1"&&p.since>=process.argv[1]);console.log(a.length&&a.every(p=>p.answer)?a.at(-1).answer.look:"wait")})' "$s"); [ "$n" != wait ] && break; sleep 15; done
-echo $n

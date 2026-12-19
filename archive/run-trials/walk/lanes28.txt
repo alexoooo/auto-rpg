@@ -1,3 +1,0 @@
-28 lanes, keep, 11:18:39: total 96.5%  under 20%: 0 of 32  least 92.6% 92.7% 93.8% 94.1%
-28 lanes, keep, 11:30:41: total 94.4%  under 20%: 0 of 32  least 84.9% 86.0% 87.6% 89.0%
-28 lanes, keep, 11:45:42: total 93.1%  under 20%: 0 of 32  least 81.6% 82.6% 85.1% 86.6%

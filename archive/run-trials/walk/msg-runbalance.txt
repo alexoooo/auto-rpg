@@ -1,9 +1,0 @@
-Run: balance's run, as yet the run itself
-
-The run/balance task (man-run-balance-mxp5uul1) begins with its variation pickable in the game: the
-walk and run's `balance`, made as `run` is, so its first look on the dash cell is today's run read
-for how soon and how far. Its next changes make it the run on balance's own steps, with flight.
-
-Checks: npm run check; npm test. No fighter holds it, so nothing played moves.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

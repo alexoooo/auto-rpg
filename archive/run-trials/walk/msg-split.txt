@@ -1,8 +1,0 @@
-Feet: a rise's pace and its speed along, one declaration each
-
-74e57174b was committed with the plain-folder test failing on its two-name declaration (the gate
-ran beside the commit, not before it); this mends it, nothing read moves.
-
-Checks: npm run check; npm test.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
