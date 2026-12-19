@@ -27,7 +27,8 @@ import { isRefused, type Refused } from "../core/refusal.ts";
 import { scopedAsync } from "../core/construction.ts";
 import { steadinessCeiling, steadinessPercent, rulebook } from "../combat/rulebook.ts";
 import type { BodySpec, SkillChoices } from "../core/bodies/spec/body.ts";
-import { createWorld, type World } from "../core/world/world.ts";
+import { createWorld, loadWorld, type World, type WorldSave } from "../core/world/world.ts";
+import { saveState } from "../core/state.ts";
 import { labActor, type Actor } from "../game/lab/actor.ts";
 import { groundPlacement } from "../game/lab/ground-starts.ts";
 import {
@@ -159,6 +160,9 @@ interface StandBedFall extends FallPlay {
 export interface FallBedFall extends FallPlay {
   readonly kind: "fall";
   readonly combatant: Combatant;
+  /** Hand this first physical fall to fresh minds on new beds of the same condition. */
+  saveFall(): WorldSave;
+  loadFall(saved: WorldSave): void;
 }
 
 /** A fall's world, by the bed that built it. */
@@ -437,6 +441,7 @@ export const createFall = perContext((context: GameContext) => {
       const orders = () => approach && world.time < SHOVED.first
         ? { ...STAND_ORDERS, move: directMovement(approach.x, approach.z), pace: STAND_CHECK.pace }
         : check?.orders() ?? STAND_ORDERS;
+      const senses = scope.own(createSenses(world));
       const fighter = enlist(world, {
         id: "fall",
         side: "fall",
@@ -446,7 +451,7 @@ export const createFall = perContext((context: GameContext) => {
         mind: fall.mind,
         catalog: GAME,
         at: [0, 0, 0],
-        senses: scope.own(createSenses(world)),
+        senses,
         out: () => false,
         orders,
         steadiness: fall.steadiness ?? 0,
@@ -477,8 +482,21 @@ export const createFall = perContext((context: GameContext) => {
         meter: meter?.state ?? null,
         ledger: ledger.state,
       };
+      // At takeover the last shove has been delivered. No new shove can be
+      // scheduled. Keep the clock and verification, but start new attempt logs.
+      const handoff = () => ({ world: world.state, body: body.state, senses: senses.state, wind: wind.state, state });
       const result: FallBedFall = {
         kind: "fall", world, body: fighter.built, combatant: fighter, state,
+        saveFall() {
+          if (!body.down || state.check.takeover !== world.time) throw new Error("save a fall at physical takeover");
+          return { physics: world.physics.save(), state: saveState(handoff()) };
+        },
+        loadFall(saved) {
+          if (world.steps) throw new Error("load a fall into a fresh bed");
+          loadWorld(world, saved, { root: handoff(), senses,
+            kept: [body.state.mind, ledger.state, ...meter ? [meter.state] : []] });
+          if (!body.down || state.check.takeover !== world.time) throw new Error("no physical takeover in this fall");
+        },
         get ended() { return state.ended; },
         afterStep() {
           meter?.sample();

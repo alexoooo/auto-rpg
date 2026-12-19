@@ -42,6 +42,23 @@ test("paired rises charge the whole recovery from a shared pose, including time 
   assert.equal(read.met, false);
 });
 
+// A recovery on furniture changed whether the bed shoved again. A single drill's
+// score cannot tell that the two risers faced different disturbances.
+test("a shared fall keeps the time before handoff and cannot erase a physical fall", () => {
+  const rise = (seconds, change = {}) => ({ takeover: 4, stood: true, verified: seconds,
+    attempts: [{ technique: "rise", end: "done" }],
+    fall: { down: "riser", start: 2, takeover: 4, pose: "loaded", shoves: 3, neutral: true, ...change } });
+  const pair = { name: "shared", before: rise(9), after: rise(7) };
+  const options = { skill: "rise", hz: 120 };
+  const shared = compareRises([pair], options);
+  assert.deepEqual(shared.falls, [["shared", 11, 9]]);
+  assert.equal(shared.met, true);
+  const absent = { neutral: false, neutralMissing: true };
+  const missed = compareRises([pair, { name: "lost", before: rise(9, absent), after: rise(7, absent) }], options);
+  assert.deepEqual(missed.different, ["lost: the neutral setup missed a physical fall"]);
+  assert.equal(missed.met, false);
+});
+
 // The low swing became a Warrior default. Its control then had no entrant name and the hub
 // dropped the entire matchup before banking it, even though a direct Arena bout could play it.
 test("a skill task banks the control without its character's default strike", () => {

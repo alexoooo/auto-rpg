@@ -528,11 +528,17 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   attempt with the new way up, less mean time to stand, fewer rises over
   `STAND_WITHIN` (10 s) and no more failures. Failures count at the 30 s cap.
   Both runs must reach a physical fall on the same side with the same number of shoves.
-  On furniture the mind can begin to recover by height before the referee calls a fall
-  by contact. Pair and time the recovery from that fighter's first down signal from
-  either reader, requiring exactly the same tick and pose. In a trace, `fall.start` is
-  that signal and `fall.takeover` the referee's call. The drill still verifies the
-  stand and walk from physical takeover. A case where neither falls counts for neither.
+  On furniture the mind can read down by height before the referee calls a fall by
+  contact. A response then can change whether the drill shoves again. Play each solo
+  setup first without ascents or repositioning, stopping at physical takeover. Where
+  the mind read down earlier, hand that same saved fall to both fresh minds and
+  charge both from the first down signal, including the wait for physical takeover.
+  A trace marks this handoff with `fall.neutral`. If the setup never reaches a physical
+  fall, play both routes as usual and fail pairing if either falls. Where physical
+  takeover comes first, and in bouts, pair the ordinary runs on exactly the same tick
+  and pose at the first down signal. In a trace, `fall.start` is that signal and
+  `fall.takeover` the referee's call. The drill still verifies the stand and walk
+  from physical takeover. A case where neither falls counts for neither.
   Close requires the current confirmation and verdict.
 - **Repair falls in an installed strike** with the owner's approval. Before the fix, save a
   clean main `POST /lapses` on the holder and opponent at the chosen `starts`. Pin it once on

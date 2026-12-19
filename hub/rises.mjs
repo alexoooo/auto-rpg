@@ -22,6 +22,9 @@ import { traceFall } from "./rise-trace.mjs";
 const mind = risingMind(), options = optionsOf(mind, partLookup);
 const routes = declaredWaysUp(partLookup, options);
 export const ways = routes.filter(t => isWayUp(partLookup.of("technique", t))).map(t => t.kind);
+const withoutFallback = options.filter(o => partLookup.of("option", o).recovery?.purpose !== "fallback");
+const neutral = { mind: { ...mind, options: withWaysUp(partLookup, withoutFallback, []) },
+  variations: ways.map(kind => `${kind}/${NO_VARIATION}`) };
 const nameOf = ({ condition: c }) => c.start === "bout" ? `bout ${c.gap}/${c.across}` : `${c.level} ${c.degrees}`;
 
 /** Check both seats on every condition before dispatching. The cell may be new to the
@@ -36,7 +39,7 @@ export function trialsOf({ body, variation, control, confirm, isolated, trace })
   const alone = isolated || !!trace;
   if (alone && !control && (!trace || trace.paired)) throw new Error("Name a control for isolated pairs");
   // With one ascent, also remove reposition options, which can run other techniques.
-  const base = alone ? options.filter(o => partLookup.of("option", o).recovery?.purpose !== "fallback") : options;
+  const base = alone ? withoutFallback : options;
   const seat = (ordered, variations) => ({ mind: { ...mind, options: withWaysUp(partLookup, base, alone ? ordered.slice(0, 1) : ordered) },
     way: ordered[0].kind, variations });
   const before = trace && !trace.paired ? null : seat(old, [`${skill}/${NO_VARIATION}`]);
@@ -49,23 +52,47 @@ export function trialsOf({ body, variation, control, confirm, isolated, trace })
   return trials.map(trial => ({ trial, before, after }));
 }
 
-/** A mind can read down by height before the referee reads a fall by contact,
- * especially on furniture. Capture the first of the two signals for each side,
- * before physics can reflect its response. Only the drill's physical fall selects
- * a side and starts verification. Both drills start upright. */
-async function rise(trial, value, { hz, trace, file }) {
+const poseOf = bodies => {
+  const pose = traceOf(bodies);
+  pose.take();
+  return pose.digest();
+};
+
+/** The mind can read down by height before a physical fall, then its response
+ * affects whether the drill shoves again. Decide the setup before playing either
+ * route. Stop at physical takeover. Only an early recovery needs a handoff. */
+async function setupOf(trial, hz) {
+  if (trial.condition.start === "bout") return null;
+  let start = null, setup = null;
+  const stop = {};
+  const watch = built => {
+    const { body } = built.combatant;
+    if (body.down) {
+      if (start !== null) setup = { start, save: built.saveFall(), pose: poseOf([built.body]) };
+      throw stop;
+    }
+    if (body.commanded.view.down) start ??= built.world.time;
+    if (built.ended) { setup = { missing: true }; throw stop; }
+  };
+  try { await playTrial(trial, neutral, { hz, watch }); }
+  catch (error) { if (error !== stop) throw error; }
+  return setup;
+}
+
+/** Where no handoff is needed, pair on the first down signal before physics
+ * can reflect a response. A bout's physical fall identifies the side to read. */
+async function rise(trial, value, { hz, trace, file, setup }) {
   let hook, fall = null;
   const samples = trace && traceFall(trace, file);
-  const watch = built => {
-    if (hook && !samples) return;
-    const bodies = built.duel?.duelists ?? { riser: built.combatant };
-    if (samples && fall) {
-      const elapsed = built.world.time - fall.takeover;
-      samples.take(bodies[fall.down], built.duel && bodies[fall.down === "left" ? "right" : "left"], elapsed);
-      // playTrial disposes its world on exit. Only this probe's own stop is caught.
-      if (elapsed + 1e-9 >= trace.seconds) throw samples;
+  const prepare = built => {
+    if (setup?.save) {
+      built.loadFall(setup.save);
+      const pose = poseOf([built.body]);
+      if (pose !== setup.pose) throw new Error("The loaded fall differs from its saved pose");
+      fall = { down: "riser", start: setup.start, takeover: built.world.time, pose, shoves: built.state.shoves, neutral: true };
+      return;
     }
-    if (hook) return;
+    const bodies = built.duel?.duelists ?? { riser: built.combatant };
     const sides = built.duel ? SIDES : ["riser"], starts = new Map();
     hook = built.world.beforeStep(() => {
       for (const down of sides) {
@@ -73,19 +100,26 @@ async function rise(trial, value, { hz, trace, file }) {
         if (!body.down && !body.commanded.view.down) continue;
         const tick = (built.world.steps + 1) / hz;
         if (!starts.has(down)) {
-          const pose = traceOf(sides.map(side => bodies[side].built));
-          pose.take();
-          starts.set(down, { start: tick, pose: pose.digest() });
+          starts.set(down, { start: tick, pose: poseOf(sides.map(side => bodies[side].built)) });
         }
         if (!body.down) continue;
         fall = { down, ...starts.get(down), takeover: tick, shoves: built.state?.shoves ?? 0 };
+        if (setup?.missing) fall.neutralMissing = true;
         hook.dispose();
         break;
       }
     });
   };
+  const watch = built => {
+    if (!samples || !fall) return;
+    const bodies = built.duel?.duelists ?? { riser: built.combatant };
+    const elapsed = built.world.time - fall.takeover;
+    samples.take(bodies[fall.down], built.duel && bodies[fall.down === "left" ? "right" : "left"], elapsed);
+    // playTrial disposes its world on exit. Only this probe's own stop is caught.
+    if (elapsed + 1e-9 >= trace.seconds) throw samples;
+  };
   let reading;
-  try { ({ reading } = await playTrial(trial, value, { hz, watch })); }
+  try { ({ reading } = await playTrial(trial, value, { hz, prepare, watch })); }
   catch (error) {
     if (!samples || error !== samples) throw error;
     return { fall, takeover: fall.takeover, status: "truncated", ...samples.read() };
@@ -98,8 +132,10 @@ async function rise(trial, value, { hz, trace, file }) {
 /** The pose and tick at the first down signal must match exactly. A later
  * physical takeover may differ, but must not have triggered another shove. */
 function mismatch(a, b) {
+  if (a.fall?.neutralMissing || b.fall?.neutralMissing) return "the neutral setup missed a physical fall";
   if (a.takeover === null || b.takeover === null) return `takeover ${a.takeover ?? "none"} vs ${b.takeover ?? "none"}`;
   if (a.fall?.takeover !== a.takeover || b.fall?.takeover !== b.takeover) return "missing pose at takeover";
+  if (a.fall.neutral !== b.fall.neutral || a.fall.neutral && a.takeover !== b.takeover) return "different handoffs";
   if (a.fall.down !== b.fall.down) return `side ${a.fall.down} vs ${b.fall.down}`;
   if (a.fall.start !== b.fall.start) return `start ${a.fall.start} vs ${b.fall.start}`;
   if (a.fall.pose !== b.fall.pose) return `pose at ${a.fall.start} s on ${a.fall.down} (${a.fall.pose} vs ${b.fall.pose})`;
@@ -152,8 +188,9 @@ export function compareRises(plays, { skill, hz }) {
 if (!isMainThread) {
   parentPort.on("message", async ({ trial, before, after, hz, trace, index }) => {
     try {
-      const a = before && await rise(trial, before, { hz, trace, file: `${index}-before.png` });
-      const b = await rise(trial, after, { hz, trace, file: `${index}-after.png` });
+      const setup = await setupOf(trial, hz);
+      const a = before && await rise(trial, before, { hz, trace, setup, file: `${index}-before.png` });
+      const b = await rise(trial, after, { hz, trace, setup, file: `${index}-after.png` });
       const different = trace && a && (a.takeover !== null || b.takeover !== null) && mismatch(a, b);
       parentPort.postMessage({ result: { name: nameOf(trial), before: a, after: b, ...(different ? { different } : {}) } });
     } catch (e) { parentPort.postMessage({ error: String(e?.stack ?? e) }); }
