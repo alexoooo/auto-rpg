@@ -176,6 +176,11 @@ export interface StepTuning {
    */
   readonly holdsHeading?: boolean;
   /**
+   * Whether a walk ends standing on its feet as they landed; false or none, feet narrower across than the body's own
+   * stance are put back at its width by one step more (`settleStep`).
+   */
+  readonly standsAsLanded?: boolean;
+  /**
    * Through a recovery, and through a walk that pushes (`push`), the share of balance's lever (`leverOf`)
    * its solve weighs a moment the soles cannot give against a force they cannot (`shareGroundWrench`):
    * under 1, the soles hold the body's pitch before its centre's braking or its push; none, 1.
@@ -329,7 +334,9 @@ export function validStepTuning(value: unknown): value is StepTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const step = value as StepTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise", "flies"] as const;
+  const optional = [
+    "preswing", "fallsToStart", "launch", "holdsHeading", "standsAsLanded", "recoveryLever", "catch", "push", "rise", "flies",
+  ] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
@@ -343,6 +350,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
       && Number.isFinite(step.preswing.seconds) && step.preswing.seconds > 0)
     && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
     && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
+    && (step.standsAsLanded === undefined || typeof step.standsAsLanded === "boolean")
     && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
     && (step.catch === undefined || validCatch(step.catch))
     && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)

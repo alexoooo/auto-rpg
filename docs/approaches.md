@@ -203,6 +203,15 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   stops' −0.119 ± 0.028, the run to the order unchanged, the stop 0.20 ± 0.06 s and 0.32 m longer,
   0.34 ± 0.05 m/s less shed in its first second; 0.02 s less a m/s, 7 down. So the lead braked hard
   and early and dropped him; why that braking does is not shown (its landing commit). *Shown.*
+- **A run's stop ends on its feet as they landed, half a second sooner.** Its last braking steps left
+  the feet 0.31 m apart across, under the body's own 0.39, and a settle step (`settleStep`) widened
+  them as he came still: a weight shift across and back that held the centre over 0.1 m/s for half
+  a second more. Settled faster (0.2 s) or walked on until slower than 0.3 or 0.15 m/s, the stop
+  stood 0.06, 0.37 and 0.66 s later; with no settle step on balance's run
+  (`StepTuning.standsAsLanded`), on the dash 0.52 ± 0.02 s sooner to standing and 0.14 ± 0.02 s to
+  slow, no trial more down, the stride run's stop 0.81 s sooner. The settle stays for every other
+  body and skill: dropped for all, 65 fingerprint cases moved, fights and other bodies among them
+  (its landing commit). *Shown.*
 - **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
   crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
   own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the

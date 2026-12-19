@@ -1404,7 +1404,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
           : stepTuning.transfer && step.stride ? transferStep(ask) : walkStep(ask)).step };
         reading.strides += 1;
       }
-    } else if (!halted && step.stride && across(feet, heading) < rest) {
+    } else if (!halted && step.stride && !stepTuning.standsAsLanded && across(feet, heading) < rest) {
       // A walk has ended on the step tuning's width, narrower than the body's own balance: one step
       // puts the feet back at the width it was built standing at.
       step.striding = null;

@@ -184,7 +184,7 @@ export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lea
 /** Balance's run's config over `config`, its stride's own settings `stride` (`VARIATIONS`). */
 const onBalance = (config: RunConfig, stride: Partial<StepTuning> = {}): RunConfig => ({ ...config, tuning: { ...config.tuning,
   stride: {
-    ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, ...BALANCE_STRIDE, ...stride, ...config.tuning?.stride,
+    ...BALANCE_STEP, fallsToStart: true, holdsHeading: true, standsAsLanded: true, ...BALANCE_STRIDE, ...stride, ...config.tuning?.stride,
   },
   run: { ...BALANCE_CYCLE, ...config.tuning?.run },
   braking: { ...BALANCE_BRAKING, ...config.tuning?.braking }, walk: { run: BALANCE_RUN, ...config.tuning?.walk } } });
@@ -234,7 +234,11 @@ const FLYING = { ...STRIDE_PUSH, flies: true } as const;
  * that walk squared his feet a second after he stood: probed on the dash, the stop's settle short in
  * 2 of 32 where 13 had been, none down, the stop no later (0.03 +- 0.03 s); its arms hanging at its
  * sides through that stop where the guard's rest had held them up before the chest: the stop 0.07 +-
- * 0.03 s sooner, the pelvis turning 2.7 +- 1.0 deg less, none down; whose pace may go
+ * 0.03 s sooner, the pelvis turning 2.7 +- 1.0 deg less, none down; whose walk ends standing on its
+ * feet as they landed (`StepTuning.standsAsLanded`), where one step more had widened them from 0.31 m
+ * across to the body's own 0.39 as he came still, its weight shifted across and back: probed on the
+ * dash, five draws a trial, the stop standing 0.52 +- 0.02 s sooner and slow 0.14 +- 0.02 s sooner, no
+ * trial more down, the stride run's stop 0.81 s sooner and balance's run's to the hundredth; whose pace may go
  * further past his own speed and who leans harder into it (`BALANCE_CYCLE`), where the run's own held
  * his rise from 2 to 4 m/s to 0.6 m/s² however fast its pace was let come up; whose brake's swings
  * land clear of the stance sole (`BALANCE_BRAKING`); and which takes over from the walk once he has
