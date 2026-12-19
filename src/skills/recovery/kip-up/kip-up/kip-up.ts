@@ -70,14 +70,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .55);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, plant: false, stretch: false,
+    phase: "load" as Phase, side: "left" as Side, time: 0, stretch: false,
     loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
     if (phase === "load") state.stretch = view.ground!.spin > 2 * Math.PI;
-    if (phase === "whip") state.plant = view.ground!.upright < .12;
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
@@ -133,7 +132,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
-          if (state.time < .65) drive(control.muscles, state.plant && state.time < .36 ? PLANT : WHIP, SNAP);
+          if (state.time < .65) drive(control.muscles, state.time < .36 ? PLANT : WHIP, SNAP);
           else drive(control.muscles, SPRING, { within: .15, top: 4, activation: 1 });
           if (state.time > 1.25 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           // On hands and shins the chest may still be low. Press from there
