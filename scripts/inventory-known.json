@@ -38,9 +38,6 @@
  "a guess in the registry: WAYS": [
   "wherever it is read"
  ],
- "a made-up thing does not read front-sit-back, which the body it copies reads": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
  "a made-up thing does not read low-kick foot.left, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
@@ -48,15 +45,6 @@
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing does not read rock-up, which the body it copies reads": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing does not read sit-back, which the body it copies reads": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing does not read staged-down, which the body it copies reads": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing does not read staged-roll, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing does not read straight-punch/head hand.left, which the body it copies reads": [
@@ -77,22 +65,10 @@
  "a made-up thing does not read the foe's fighting, in bouts, which the body it copies reads": [
   "the man holding a made-up item, in front of man, empty-handed"
  ],
- "a made-up thing is not given front-sit-back: the sit-back is not tuned for made-up": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
  "a made-up thing is not given low-kick/swing: the low kick is not tuned for made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing is not given rock-up: the sit-back is not tuned for made-up": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing is not given sit-back: the sit-back is not tuned for made-up": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing is not given staged-down: the step up is not tuned for made-up": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing is not given staged-roll: the step up is not tuned for made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "a made-up thing is not given straight-punch: the straight punch moving is not tuned for made-up": [
@@ -143,26 +119,6 @@
   "man, empty-handed, in front of reptile, empty-handed",
   "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "by hand: reading roll (WAYS)": [
-  "man, holding sword, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "by hand: reading roll-back (WAYS)": [
-  "man, holding sword, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, holding sword",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: reading sword-thrust hand.right (PRIOR, BLOW_SPEED, CLINCH)": [
@@ -362,68 +318,6 @@
   "woman, empty-handed, in front of man, empty-handed",
   "skeleton, empty-handed, in front of man, empty-handed",
   "a made-up body, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "measured for the pairing: reading front-sit-back": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "measured for the pairing: reading roll": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "measured for the pairing: reading roll-back": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "measured for the pairing: reading sit-back": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "measured for the pairing: reading staged-down": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "measured for the pairing: reading staged-roll": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of reptile, empty-handed",

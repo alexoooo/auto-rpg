@@ -396,10 +396,11 @@ test("admission resolves guard, staged channels and timed strike and gait settin
   assert.match(COVER_GUARD.fits(spec, COVER_GUARD.defaults, partLookup), /hand.left.*open.*configuration/);
   assert.deepEqual(COVER_GUARD.faults({ kind: "cover-guard", tuning: { covering: null } }), ["invalid guard tuning"]);
   assert.match(COVER_GUARD.fits(stock, { kind: "cover-guard", tuning: { covering: null } }, partLookup), /invalid guard tuning/);
-  const tuning = structuredClone(stepUpTuning(stock));
+  const staged = { ...stock, skills: [...stock.skills, "staged-down/staged-down"] };
+  const tuning = structuredClone(stepUpTuning(staged));
   tuning.stages.fold = { ...tuning.stages.fold, scale: 1, posture: { "unknown channel": 0 } };
   assert.deepEqual(STAGED_DOWN.faults({ kind: "staged-down", tuning }), []);
-  assert.match(STAGED_DOWN.fits(stock, { kind: "staged-down", tuning }, partLookup), /unknown channel/);
+  assert.match(STAGED_DOWN.fits(staged, { kind: "staged-down", tuning }, partLookup), /unknown channel/);
   assert.match(LOW_KICK_PART.fits(stock, { kind: "low-kick", tuning: { chamberSeconds: 0 } }, partLookup), /invalid low kick/);
   const reptile = modelSpec("reptile");
   for (const [part, tuning] of [[TROT_PART, { speed: 0 }], [CRAWL_PART, { settle: 0, shift: 0, swing: 0, plant: 0 }], [BITE_PART, { prepare: 0 }], [BITE_PART, { snap: 0 }]]) {
