@@ -54,9 +54,9 @@ const TRANSFER: Recipe = {
 };
 
 const SPRING = {
-  ...WHIP, "lumbar flexion": -.08, "thoracic flexion": -.15, "shoulder.left flexion": .3, "shoulder.right flexion": .3,
-  "hip.left flexion": 1.1, "hip.right flexion": 1.1, "shoulder.left abduction": .2, "shoulder.right abduction": .2,
-  "knee.left flexion": 2.56, "knee.right flexion": 2.56,
+  ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.left flexion": .78, "shoulder.right flexion": .78,
+  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "shoulder.left abduction": .2, "shoulder.right abduction": .2,
+  "knee.left flexion": 2.26, "knee.right flexion": 2.26,
 };
 const SNAP = { within: .065, top: 10, activation: 1 };
 type Phase = "peel" | "load" | "whip" | "post" | "climb";
@@ -114,7 +114,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.8) state.ended = "failed";
-          else if (g.upright > .65 && g.footLoad[0]! + g.footLoad[1]! > .1) {
+          else if (g.upright > .49 && g.footLoad[0]! + g.footLoad[1]! > .1) {
             enter("post");
             transfer.beginRising();
           }
