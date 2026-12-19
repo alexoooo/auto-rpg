@@ -14,12 +14,12 @@
  "ends": [
   "standing"
  ],
- "endedAsItMust": 156,
+ "endedAsItMust": 158,
  "outcomes": {
   "unentered": 160
  },
  "values": {
-  "unentered": 6.623
+  "unentered": 6.568
  },
  "short": {
   "entry not reached": 160,
@@ -235,8 +235,8 @@
    "passed": 0,
    "landed": 0,
    "down": 8,
-   "endedAsItMust": 156,
-   "value": 6.623,
+   "endedAsItMust": 158,
+   "value": 6.568,
    "each": {
     "56602890": 6.4115,
     "90444483": 6.48,
@@ -256,12 +256,12 @@
     "cb09687c": 6.3775,
     "8a4da196": 6.5309,
     "b5aa3c71": 6.3394,
-    "de008cba": 6.4824,
+    "de008cba": 6.4674,
     "b2e6335e": 6.2768,
     "5bfa7d72": 6.2671,
     "1eb6fa3e": 6.4833,
-    "da88e41d": 7.5627,
-    "89b16fe1": 8.0456,
+    "da88e41d": 6.876,
+    "89b16fe1": 7.0073,
     "5fe94e43": 6.3975,
     "96300e98": 6.5874,
     "46923b88": 7.7458,
@@ -1435,7 +1435,7 @@
      "falls": 0
     },
     "de008cba": {
-     "landings": 63.8,
+     "landings": 64,
      "stubs": 0.2,
      "ownStubs": 0,
      "crossed": 4.6,
@@ -1705,7 +1705,7 @@
      "falls": 0.2
     },
     "89b16fe1": {
-     "landings": 66.4,
+     "landings": 66.8,
      "stubs": 0,
      "ownStubs": 0,
      "crossed": 7.4,
@@ -1867,7 +1867,7 @@
      "falls": 0
     },
     "46923b88": {
-     "landings": 60,
+     "landings": 60.4,
      "stubs": 0.2,
      "ownStubs": 0,
      "crossed": 5.4,
