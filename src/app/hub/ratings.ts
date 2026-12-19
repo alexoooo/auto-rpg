@@ -194,7 +194,8 @@ export function describe(c: Configuration, { body = true } = {}): string {
     ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
     ...set(c.physique),
     ...set(c.attributes),
-    ...c.skills.filter((s) => !usual.includes(s)).map((s) => `+ ${named(s)}`),
+    // A skill its holding is not offered (a weapon's, in empty hands) is never used, and says nothing.
+    ...c.skills.filter((s) => offered.has(s) && !usual.includes(s)).map((s) => `+ ${named(s)}`),
     ...usual.filter((s) => !c.skills.includes(s)).map((s) => `− ${named(s)}`),
   ].join(" · ");
 }
