@@ -20,14 +20,14 @@ const CURL = { "neck flexion": .45, "thoracic flexion": .35, "lumbar flexion": .
 
 /** Bring both legs high with the head tucked and hands wide alongside the hips. */
 const LOAD = {
-  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "knee.left flexion": .2, "knee.right flexion": .2,
-  ...CURL, "hip.left flexion": 2.15, "hip.right flexion": 2.15,
+  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "knee.left flexion": 2.4, "knee.right flexion": 2.4,
+  "hip.left flexion": .95, "hip.right flexion": .95, "elbow.left flexion": 1.8, "elbow.right flexion": 1.8,
+  "lumbar flexion": -.27, "thoracic flexion": -.22, "neck flexion": .45,
 };
 
 /** Strike down with the heels, pressing the arms back to lift the shoulders. */
 const WHIP = {
-  ...CURL, "hip.left flexion": 1.5, "hip.right flexion": 1.5, "knee.left flexion": 1.85, "knee.right flexion": 1.85,
-  "shoulder.left flexion": .4, "shoulder.right flexion": .4, "shoulder.left abduction": .35, "shoulder.right abduction": .35,
+  ...LOAD, "hip.left flexion": .38, "hip.right flexion": .38, "ankle.left dorsiflexion": -.45, "ankle.right dorsiflexion": -.45,
 };
 
 /** Pull the heels under the seat and reach past the knees to carry the weight forward. */
@@ -39,7 +39,7 @@ const LAND = {
 
 /** With feet down, keep pushing through the hands while drawing the heels in. */
 const POST = {
-  ...WHIP, "hip.left flexion": 2.15, "hip.right flexion": 2.15, "knee.left flexion": 2.55, "knee.right flexion": 2.55,
+  ...WHIP, ...CURL, "hip.left flexion": 2.15, "hip.right flexion": 2.15, "knee.left flexion": 2.55, "knee.right flexion": 2.55,
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
