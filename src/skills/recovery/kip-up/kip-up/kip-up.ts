@@ -16,7 +16,7 @@ import { derivedRecipe, RISE, ROCK_UP } from "../../shared/staged/stages.ts";
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
-    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back"; readonly fold: number }>;
+    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back"; readonly sole: number }>;
   }
 }
 
@@ -93,6 +93,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const support = uprightness(own.built);
   const drive = poseDrive(own.muscles);
   const entry = supportedEntry(own, view);
+  const release = entry?.settings.sole ?? .45;
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .55);
   const state = {
@@ -112,7 +113,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
-    state.fold = entry?.settings.fold ?? 2.1;
+    state.fold = 2.1;
   }
   function beginFrom(g: GroundReading) {
     // World height of the local right axis. Positive means the left hip is lower.
@@ -189,7 +190,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
-            state.fold = Math.max(.8, state.fold - (heel > .45 ? 2.6 : 0) * dt);
+            state.fold = Math.max(.8, state.fold - (heel > release ? 2.6 : 0) * dt);
             const fold = state.fold + Math.max(0, .44 - heel) * 4;
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
