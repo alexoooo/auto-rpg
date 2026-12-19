@@ -59,7 +59,7 @@ const SPRING = {
   "knee.left flexion": 2.26, "knee.right flexion": 2.26,
 };
 const RELEASE = {
-  ...SPRING, "shoulder.left flexion": .55, "shoulder.right flexion": .55, "elbow.left flexion": 0, "elbow.right flexion": 0,
+  ...SPRING, "shoulder.left flexion": .1, "shoulder.right flexion": .1, "elbow.left flexion": 0, "elbow.right flexion": 0,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
 };
@@ -74,13 +74,14 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, 1.15);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     transfer: transfer.state, motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
+    state.fold = 2.1;
   }
   function beginFrom(g: GroundReading) {
     if (g.lie === "left" || g.lie === "right") state.side = g.lie;
@@ -129,10 +130,11 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.time < .48) transfer.step(senses, control, dt);
           else {
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
-            const fold = Math.max(.75, 2.05 - 1.35 * (state.time - .48) + 2 * (.45 - heel));
+            state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
+            const fold = state.fold + Math.max(0, .44 - heel) * 4;
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
-            drive(control.muscles, spring, { within: .18, top: 2, activation: 1 });
+            drive(control.muscles, spring, { within: .12, top: 4, activation: 1 });
           }
           state.loaded = g.onFeet && g.footLoad[0]! + g.footLoad[1]! > .65 ? state.loaded + dt : 0;
           if (state.loaded > .04 && g.upright > .82) {
