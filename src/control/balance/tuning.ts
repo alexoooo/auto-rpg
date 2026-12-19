@@ -226,11 +226,13 @@ export interface StepTuning {
    */
   readonly retracts?: number;
   /**
-   * Where set, with `flies`, a flying swing lands on the body's way down (`swingFoot`): its lift over by its bearer's planned
-   * take-off (`WalkSwing.flight`), its held sole `clear` m over the floor until then, and from it hung `line` of the spring's
-   * reach (`PlanState.reach`) under the centre, never under the floor, so that the floor comes to it as the body falls onto
-   * a bent leg. None, its lift runs its whole time and its held sole is aimed at the reach, under the floor while the body
-   * runs lower than that: it starts its flight 0.18 m up, the flight 0.07 s long, and dives 2 m/s to the floor.
+   * Where set, with `flies`, a flying swing lands on the body's way down (`swingFoot`): its whole way, forward and up, over
+   * by its bearer's planned take-off (`WalkSwing.flight`), its held sole `clear` m over the floor until then, and from it
+   * hung `line` of the spring's reach (`PlanState.reach`) under the centre, never under the floor, so that the floor comes
+   * to it as the body falls onto a bent leg. None, its way runs its whole time and its held sole is aimed at the reach,
+   * under the floor while the body runs lower than that: it is furthest ahead 0.03 s after its bearer has left the ground,
+   * starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift alone over by the take-off, its way forward on its
+   * own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down.
    */
   readonly landing?: { readonly clear: number; readonly line: number };
 }

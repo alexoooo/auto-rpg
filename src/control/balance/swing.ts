@@ -204,24 +204,26 @@ export function swingFoot(
   underway.time += dt;
   const T = wholeSeconds(swing);
   const tau = Math.min(1, sinceLifted(swing, underway.time) / T);
-  // Landing on the body's way down (`StepTuning.landing`), a flying swing's lift is over by its bearer's planned take-off.
+  // Landing on the body's way down (`StepTuning.landing`), a flying swing's whole way, forward and up, is over by its
+  // bearer's planned take-off: it runs `quick` times as fast, its sole placed and down by then.
   const landing = fliesOn(swing) ? stepTuning.landing : undefined;
-  const rises = landing && fliesOn(swing) ? Math.max(T - (swing.flight ?? FLIGHT_SECONDS), dt) : T;
-  const lifting = landing ? Math.min(1, sinceLifted(swing, underway.time) / rises) : tau;
+  const placed = landing && fliesOn(swing) ? Math.max(T - (swing.flight ?? FLIGHT_SECONDS), dt) : T;
+  const quick = T / placed;
+  const lifting = landing ? Math.min(1, quick * tau) : tau;
   const from = memory.left;
   // Past its time, a foot that has not met the ground goes on down until it meets it.
   const late = underway.met ? 0 : Math.min(Math.max(underway.time - swing.seconds, 0), LATE_MOST * swing.seconds);
   // Along its path (`swingPathToRef`) by its progress (`swingWayToRef`: a launched swing's from where
   // its launch left it), bowed clear of the bearing sole (`swingBowToRef`).
-  swingWayToRef(swing, underway.time, progress);
+  swingWayToRef(swing, landing ? quick * sinceLifted(swing, underway.time) - sinceLifted(swing, 0) : underway.time, progress);
   const eased = progress.x;
-  const ds = progress.y;
-  const dds = progress.z;
+  const ds = landing ? quick * progress.y : progress.y;
+  const dds = landing ? quick * quick * progress.z : progress.z;
   swingBowToRef(
     from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
     clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, heading), bow,
   );
-  swingPathToRef(from, swing.to, swing.lift, bow, lifting, rises, eased, ds, dds, path, along, accel, progress);
+  swingPathToRef(from, swing.to, swing.lift, bow, lifting, placed, eased, ds, dds, path, along, accel, progress);
   path.y -= LATE_DESCENT * late;
   if (late > 0) along.y -= LATE_DESCENT;
   turnBetweenToRef(memory.leftTurn, level, eased, swingTurn);

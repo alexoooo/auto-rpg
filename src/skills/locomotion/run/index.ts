@@ -235,7 +235,8 @@ const SPRINT = { ...FLYING, heightAtPace: 0.003, retracts: 0.5 } as const;
  * The landing run's own (`StepTuning.landing`): the flying run whose swing comes down to a few centimetres over the floor by
  * its bearer's take-off and is then hung on a bent leg's line under the falling body, retracted at the sprinting run's
  * 0.5 m/s, so that the floor meets a foot moving with the body rather than one diving 2 m/s into it. Its line 0.9 of the
- * spring's reach, 0.97 m on the man, the line its bent landings had; 4 cm clear. Not yet played.
+ * spring's reach, 0.97 m on the man, the line its bent landings had; 4 cm clear. With only its lift brought forward to the
+ * take-off, all 160 of the dash's trials went down (`StepTuning.landing`); its whole swing so brought forward is not yet played.
  */
 const LANDING = { ...FLYING, retracts: 0.5, landing: { clear: 0.04, line: 0.9 } } as const;
 
