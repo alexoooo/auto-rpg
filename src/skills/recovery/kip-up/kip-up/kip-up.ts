@@ -22,8 +22,8 @@ const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.8, "hip.left abduction": 1.25, "knee.left flexion": .1,
-  "hip.right flexion": 1.85, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
+const CURL_LEFT = { ...TWIST, "hip.left flexion": 1.2, "hip.left abduction": 1.25, "knee.left flexion": .1,
+  "hip.right flexion": 1.25, "hip.right abduction": -.46, "knee.right flexion": .1, "thoracic rotation right": .52,
   "lumbar rotation right": .2, "lumbar lateral flexion right": -.35, "thoracic lateral flexion right": -.4,
   "lumbar flexion": .65, "thoracic flexion": .55 };
 const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
@@ -68,7 +68,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const support = uprightness(own.built);
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
-  const climb = balanceRegain(own, view, motor, fitted.posture, .95);
+  const climb = balanceRegain(own, view, motor, fitted.posture, .55);
   const state = {
     phase: "load" as Phase, side: "left" as Side, time: 0, plant: false, stretch: false,
     loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
@@ -112,7 +112,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .5 && Math.abs(g.upright) < .2)) {
+          if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;
