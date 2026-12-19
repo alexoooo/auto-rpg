@@ -25,17 +25,18 @@ const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
 /** Draw both elbows back, pointing the toes into the floor. */
 const LOAD = {
-  "shoulder.left flexion": .4, "shoulder.right flexion": .4, "elbow.left flexion": 2.1, "elbow.right flexion": 2.1,
-  "shoulder.left abduction": .48, "shoulder.right abduction": .48, "wrist.left flexion": -1.2, "wrist.right flexion": -1.2,
-  "ankle.left dorsiflexion": .55, "ankle.right dorsiflexion": .55, "neck flexion": -.4,
+  "shoulder.left flexion": 2.95, "shoulder.right flexion": 2.95, "shoulder.left abduction": .35, "shoulder.right abduction": .35,
+  "elbow.left flexion": .1, "elbow.right flexion": .1, "wrist.left flexion": -1.2, "wrist.right flexion": -1.2,
+  "knee.left flexion": 1.9, "knee.right flexion": 1.9, "ankle.left dorsiflexion": .48, "ankle.right dorsiflexion": .48,
+  "neck flexion": -.35,
 };
 
 /** Push into a pike on hands and toes. */
 const WHIP = {
-  ...LOAD, "shoulder.left flexion": 1.4, "shoulder.right flexion": 1.4, "elbow.left flexion": .05, "elbow.right flexion": .05,
+  ...LOAD, "shoulder.left flexion": 1.65, "shoulder.right flexion": 1.65, "elbow.left flexion": .05, "elbow.right flexion": .05,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .52, "hip.right abduction": .52,
-  "hip.left internal rotation": -.55, "hip.right internal rotation": -.55,
-  "knee.left flexion": 1.9, "knee.right flexion": 1.9, "ankle.left dorsiflexion": .79, "ankle.right dorsiflexion": .79,
+  "hip.left internal rotation": 0, "hip.right internal rotation": 0,
+  "knee.left flexion": 2.4, "knee.right flexion": 2.4, "ankle.left dorsiflexion": .79, "ankle.right dorsiflexion": .79,
   "lumbar flexion": .18,
 };
 
@@ -103,11 +104,11 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "load":
           drive(control.muscles, LOAD, SNAP);
-          if (state.time > .42) enter("whip");
+          if (state.time > .7) enter("whip");
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .75) {
+          if (state.time > .55) {
             enter("post");
             transfer.beginRising();
           }
