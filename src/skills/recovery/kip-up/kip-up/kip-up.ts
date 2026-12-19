@@ -76,7 +76,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     const bank = 2 * (q.x * q.y + q.w * q.z);
     if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
     if (g.lie === "back") enter("curl");
-    else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
+    else enter(g.lie === "front" && state.ended !== "failed" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,
@@ -113,19 +113,19 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "load":
           drive(control.muscles, LOAD, SNAP);
           // Give the Mind another choice if the turn slipped back onto a side.
-          if ((g.lie !== "front" || g.upright > .22) && state.time > .4) state.ended = "failed";
+          if (g.lie !== "front" && state.time > .4) state.ended = "failed";
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
-          if (state.time > 1.5 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
+          if (state.time > 1.25 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           // On hands and shins the chest may still be low. Press from there
           // instead of repeatedly throwing the legs back out and tucking them in again.
           else if ((g.upright > .13 && state.time > .62) || (g.raw === "fours" && state.time > .85)) enter("post");
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time < .52) drive(control.muscles, REPLANT, SNAP);
+          else if (state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
