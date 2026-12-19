@@ -142,7 +142,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.loaded > .06) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 2.5 || (g.lie !== "front" && g.upright < .2)
+          } else if (state.time > 4 || (g.lie !== "front" && g.upright < .2)
               || (state.time > 1.6 && g.upright < .1)) state.ended = "failed";
           break;
         case "climb":
