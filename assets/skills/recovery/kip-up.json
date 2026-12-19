@@ -1,10 +1,10 @@
 {
   "woman": {
     "made": "Supported entry after the straight-arm push tipped the body over its head.",
-    "settings": { "springAfter": "plant" }
+    "settings": { "from": "front", "springAfter": "sit back" }
   },
   "skeleton": {
     "made": "Supported entry after the curled turn repeatedly returned the body to its back.",
-    "settings": { "springAfter": "plant" }
+    "settings": { "from": "turn", "springAfter": "plant" }
   }
 }

@@ -16,7 +16,7 @@ import { derivedRecipe, RISE, ROCK_UP } from "../../shared/staged/stages.ts";
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
-    "kip-up": SkillRecords<{ readonly springAfter: "fours" | "plant" | "sit back" }>;
+    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back" }>;
   }
 }
 
@@ -30,7 +30,7 @@ function supportedEntry(own: OwnBody, view: BodyView) {
     if (last < 0) throw new Error(`Unknown knee spring entry stage ${springAfter}`);
     return { ...RISE, rise: ROCK_UP.rise.slice(0, last + 1) };
   });
-  return stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach));
+  return { from: record.settings.from, run: stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach)) };
 }
 
 /** Tuck both heels against the thighs before opening the upper leg to clear the other body.
@@ -97,9 +97,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const state = {
     phase: "load" as Phase, side: "left" as Side, time: 0, stretch: false,
     loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
-    motor: motor.state, climb: climb.state, entry: entry?.state ?? null,
+    motor: motor.state, climb: climb.state, entry: entry?.run.state ?? null,
   };
   function enter(phase: Phase) {
+    if (phase === "load" && entry) {
+      phase = "gather";
+      entry.run.beginRising();
+    }
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
     if (phase === "load") state.stretch = view.ground!.spin > 2 * Math.PI;
     state.phase = phase;
@@ -120,16 +124,16 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   return {
     state,
     get phase() { return state.phase; },
-    get stage() { return state.phase === "gather" ? `${entry!.state.phase} ${entry!.state.stage}` : state.phase; },
+    get stage() { return state.phase === "gather" ? `${entry!.run.state.phase} ${entry!.run.state.stage}` : state.phase; },
     get yields() { return state.ended !== null; },
     // A dip at the waist alone need not be a fall. Wait for the body to come down off its feet.
     admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5 && support.fallen(),
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
-      if (entry) {
+      if (entry?.from === "turn") {
         enter("gather");
-        entry.beginRolling();
+        entry.run.beginRolling();
       } else beginFrom(view.ground!);
       state.ended = null;
     },
@@ -139,9 +143,9 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       state.time += dt;
       switch (state.phase) {
         case "gather":
-          entry!.step(senses, control, dt);
-          if (entry!.state.phase === "idle") enter("post");
-          else if (state.time > LIMIT) state.ended = "stalled";
+          entry!.run.step(senses, control, dt);
+          if (entry!.run.state.phase === "idle") enter("post");
+          else if (state.time > LIMIT || entry!.from === "front" && entry!.run.state.phase === "settle") state.ended = "stalled";
           break;
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
