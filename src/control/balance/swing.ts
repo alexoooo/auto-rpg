@@ -33,6 +33,12 @@ const LANDS_FROM = 0.8;
 const LATE_DESCENT = 0.3;
 const LATE_MOST = 1;
 
+/**
+ * How far under the floor a flying swing brought down at its rate (`StepTuning.sinks`) is aimed by its step's end at the
+ * least, m, so that the leg is still led onto the ground as the step ends: flying's own aim lies some 12 cm under it.
+ */
+const LANDING_LEAD = 0.05;
+
 /** The way to `foot`'s own side, unit, world x and z, facing `heading`. */
 export function sideOf(foot: FootState, heading: number): readonly [number, number] {
   const sign = foot.side === "right" ? 1 : -1;
@@ -284,16 +290,21 @@ export function swingFoot(
       + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
     // At the reach under the centre, under the floor or not: the ground stops it, and the leg, led on down, is loaded.
-    // Landing on the body's way down (`StepTuning.sinks`), its aim comes down to there from where the sole was as it was
-    // held, at that rate. Held at the floor with no speed, the sole hovered over it, and the stance began late, low.
+    // Landing on the body's way down (`StepTuning.sinks`), its aim comes down to there from where the sole was as it was held,
+    // at that rate, or as fast as it must to be `LANDING_LEAD` under the floor by its step's end. Held at the floor with no
+    // speed, the sole hovered over it, and the stance began late, low; brought down at the rate alone, a sole held high in the
+    // run's start, before any flight, landed late, and he sank.
     const hangs = c.y - Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
-    const aim = landing ? Math.max((underway.aim ?? sole.y) - landing * dt, hangs) : hangs;
-    if (landing) underway.aim = aim;
+    const was = underway.aim ?? sole.y;
+    const due = (was - (memory.ground + drop - LANDING_LEAD)) / Math.max(swing.seconds - underway.time, dt);
+    const sinks = landing ? Math.max(landing, due) : 0;
+    const aim = sinks ? Math.max(was - sinks * dt, hangs) : hangs;
+    if (sinks) underway.aim = aim;
     // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
     const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
     const back = retracts * -cv.y / gravityOf(body);
     path.set(c.x + (ahead - back) * hx + lat * rx, aim - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
-    along.set(cv.x - retracts * hx, landing && aim > hangs ? -landing : cv.y, cv.z - retracts * hz);
+    along.set(cv.x - retracts * hx, aim > hangs ? -sinks : cv.y, cv.z - retracts * hz);
     accel.setAll(0);
   }
   memory.drop = drop;
