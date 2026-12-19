@@ -25,19 +25,19 @@ const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
 /** Draw both elbows back, pointing the toes into the floor. */
 const LOAD = {
-  "shoulder.left flexion": 2.95, "shoulder.right flexion": 2.95, "shoulder.left abduction": .35, "shoulder.right abduction": .35,
+  "shoulder.left flexion": 2.95, "shoulder.right flexion": 2.95, "shoulder.left abduction": .05, "shoulder.right abduction": .05,
   "elbow.left flexion": .1, "elbow.right flexion": .1, "wrist.left flexion": -1.2, "wrist.right flexion": -1.2,
-  "knee.left flexion": 1.9, "knee.right flexion": 1.9, "ankle.left dorsiflexion": .48, "ankle.right dorsiflexion": .48,
+  "knee.left flexion": 0, "knee.right flexion": 0, "ankle.left dorsiflexion": .48, "ankle.right dorsiflexion": .48,
   "neck flexion": -.35,
 };
 
 /** Push into a pike on hands and toes. */
 const WHIP = {
   ...LOAD, "shoulder.left flexion": 1.65, "shoulder.right flexion": 1.65, "elbow.left flexion": .05, "elbow.right flexion": .05,
-  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .52, "hip.right abduction": .52,
+  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .21, "hip.right abduction": .21,
   "hip.left internal rotation": 0, "hip.right internal rotation": 0,
   "knee.left flexion": 2.4, "knee.right flexion": 2.4, "ankle.left dorsiflexion": .79, "ankle.right dorsiflexion": .79,
-  "lumbar flexion": .18,
+  "lumbar flexion": .05, "shoulder.left abduction": .45, "shoulder.right abduction": .45,
 };
 
 /** Drive the hips back over the feet with the hands as outriggers. */
@@ -48,8 +48,8 @@ const TRANSFER: Recipe = {
   rise: [{
     kind: "bear", name: "pike",
     on: [{ limb: "foot.left", share: .5 }, { limb: "foot.right", share: .5 }],
-    leave: ["hand.left", "hand.right"], overProp: false, height: .52, pitch: .7,
-    posture: { ...WHIP, "hip.left abduction": .25, "hip.right abduction": .25 }, seconds: .24, limit: 3,
+    leave: ["hand.left", "hand.right"], overProp: false, height: .46, pitch: .62,
+    posture: { ...WHIP, "hip.left abduction": .25, "hip.right abduction": .25 }, seconds: .32, limit: 3,
   }],
 };
 
@@ -108,7 +108,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .55) {
+          if (state.time > 1.3) state.ended = "failed";
+          else if (g.upright > .28 && g.footLoad[0]! + g.footLoad[1]! > .1) {
             enter("post");
             transfer.beginRising();
           }
