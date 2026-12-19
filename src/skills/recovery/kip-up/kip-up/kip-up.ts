@@ -59,7 +59,7 @@ const SPRING = {
   "knee.left flexion": 2.26, "knee.right flexion": 2.26,
 };
 const RELEASE = {
-  ...SPRING, "shoulder.left flexion": .15, "shoulder.right flexion": .15, "elbow.left flexion": 0, "elbow.right flexion": 0,
+  ...SPRING, "shoulder.left flexion": .55, "shoulder.right flexion": .55, "elbow.left flexion": 0, "elbow.right flexion": 0,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
 };
@@ -129,13 +129,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.time < .48) transfer.step(senses, control, dt);
           else {
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
-            const fold = Math.max(.75, 1.72 + 2 * (.51 - heel));
+            const fold = Math.max(.75, 2.05 - 1.35 * (state.time - .48) + 2 * (.45 - heel));
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
             drive(control.muscles, spring, { within: .18, top: 2, activation: 1 });
           }
           state.loaded = g.onFeet && g.footLoad[0]! + g.footLoad[1]! > .65 ? state.loaded + dt : 0;
-          if (state.loaded > .05 && g.upright > .82) {
+          if (state.loaded > .04 && g.upright > .82) {
             enter("climb");
             climb.begin(g);
           } else if (state.time > 4 || transfer.state.phase !== "rise") state.ended = "failed";
