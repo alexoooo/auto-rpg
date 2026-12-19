@@ -295,6 +295,17 @@ export const RUN_HOLD = 0.575;
 export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.25, within: 2.5, least: 6, most: 0.7 };
 
 /**
+ * A stand a stride's step brought the body to, or a step from a stand so held, holds it where it comes to rest for
+ * `seconds`, s, its goal there within the soles, and then eases that goal onto the feet's middle at `settle`, s, the time
+ * it closes all but a third of the way in, until it is within `arrived` of it, m; any other stand holds the middle at once
+ * (`planAcross`). Numeric settings, on the dash's stop over five draws a trial, read as his whole place was held: held a
+ * second, the stop's measure of his standing is over before the hold ends (a second and a half read the same); eased over
+ * half a second he is 2.4 cm off the middle 3.5 s after the order, over a quarter 1.5, handed over at once 0.9 but moving
+ * at up to 0.31 m/s, three times the still mark. Within a millimetre of the middle the hold ends.
+ */
+export const STAND_HELD = { seconds: 1, settle: 0.5, arrived: 0.001 };
+
+/**
  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
  * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpec`) ends it;
  * asked lower, the balance sinks only as far as the ankles reach less this spare, where held to the

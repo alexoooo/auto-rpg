@@ -68,8 +68,8 @@ export interface BalanceControl {
    */
   ask(driver: MuscleReading): WholeBodyAsk | null;
   /**
-   * Forget the balance under way: nothing is driven or asked, no step is being taken, and the next
-   * command begins from the body as it is. The steps counted stay.
+   * Forget the balance under way: nothing is driven or asked, no step is being taken nor stand held
+   * (`PlanState.stood`), and the next command begins from the body as it is. The steps counted stay.
    */
   reset(): void;
   /** Each channel the last command drove, 1, or 0. */
@@ -139,6 +139,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       step.stride = null;
       step.striding = null;
       step.running = false;
+      state.plan.stood.stepped = false;
+      state.plan.stood.held = false;
       state.pace[0] = 0;
       state.pace[1] = 0;
       step.underway = { phase: "stand", whose: null, swing: null };

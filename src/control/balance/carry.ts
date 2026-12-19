@@ -8,7 +8,7 @@ import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import type { Limb } from "../bearing.ts";
 import { rotationAtToRef } from "../kinematics.ts";
-import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING } from "./tuning.ts";
+import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING, STAND_HELD } from "./tuning.ts";
 import { sideOf } from "./swing.ts";
 import { fliesOn, LEAST_HEIGHT, named, otherFoot } from "./step.ts";
 import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type PlanState, type StepUnderway } from "./state.ts";
@@ -218,6 +218,11 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
   const r = plan.at;
   const u = plan.velocity;
   const gain = damping(1 / seconds.across, s.work.dt);
+  const { stood } = plan;
+  if (underway.phase === "swing" || underway.phase === "shift") {
+    stood.stepped = stood.stepped || stood.held || step.striding !== null;
+    stood.held = false;
+  }
   if (underway.phase === "swing") {
     const { swing } = underway;
     const bearer = otherFoot(s.feet, swing.foot);
@@ -304,8 +309,34 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
     reading.place.set(bearer.middle.x, 0, bearer.middle.z);
     return [gain.error * (bearer.middle.x - r.x) - gain.rate * u.x, gain.error * (bearer.middle.z - r.z) - gain.rate * u.z];
   }
-  // A place outside what the ankles can hold is taken at the nearest point that they can.
-  const [gx, gz] = withinSupport(pressureRegions(balance), goal.centre?.[0] ?? reading.support.x, goal.centre?.[1] ?? reading.support.z, 0);
+  // A place outside what the ankles can hold is taken at the nearest point that they can. A stand a stride's step brought
+  // it to, or a step from a stand so held, holds the place it comes to rest at for a while, and then eases onto the middle
+  // (`STAND_HELD`) until it is there, or until a centre is asked; any other stand, a way-up's among them, takes the middle at
+  // once. Held, it drops only the part of the pull to the middle that would speed the body on, along its velocity: the pull
+  // across its travel, and the whole pull back while it goes away from the middle, stay. Nearly at rest that line is as its
+  // velocity's last sway sets it, and at none the pull is whole. The place held is kept within the soles by the margin a
+  // recovery steps at, so that holding it never makes it step.
+  const regions = pressureRegions(balance);
+  const [mx, mz] = withinSupport(regions, goal.centre?.[0] ?? reading.support.x, goal.centre?.[1] ?? reading.support.z, 0);
+  if (stood.stepped) {
+    stood.stepped = false;
+    stood.held = true;
+    stood.time = 0;
+  }
+  if (goal.centre || (stood.time >= STAND_HELD.seconds && hypot(mx - stood.x, mz - stood.z) < STAND_HELD.arrived)) stood.held = false;
+  const holds = stood.held;
+  if (holds && stood.time < STAND_HELD.seconds) {
+    const speed = hypot(u.x, u.z);
+    const on = speed > 0 ? Math.max((mx - r.x) * u.x + (mz - r.z) * u.z, 0) / (speed * speed) : 0;
+    stood.x = mx - on * u.x;
+    stood.z = mz - on * u.z;
+  } else if (holds) {
+    const k = Math.min(s.work.dt / STAND_HELD.settle, 1);
+    stood.x += (mx - stood.x) * k;
+    stood.z += (mz - stood.z) * k;
+  }
+  stood.time += s.work.dt;
+  const [gx, gz] = holds ? withinSupport(regions, stood.x, stood.z, s.tuning.recovery?.margin ?? 0) : [mx, mz];
   reading.place.set(gx, 0, gz);
   return [gain.error * (gx - r.x) - gain.rate * u.x, gain.error * (gz - r.z) - gain.rate * u.z];
 }

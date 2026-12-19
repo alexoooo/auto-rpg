@@ -1406,12 +1406,15 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const edge = !flies && s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
-      const caught = reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin)
+      const caught = (going || flies) && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
-        : recoveryStep(s, { recovery, holding: hold, under: null });
+        : recoveryStep(s, { recovery, holding: going || flies ? hold : feet.filter((f) => f.side === step.stride), under: null });
       if (caught) {
-        // No pace between the walk's and the body's own has a step the legs reach: no walk's step
-        // holds the body, and a recovery's catches it, which the walk goes on from.
+        // No pace between the walk's and the body's own has a step the legs reach, or the walk's pace is spent and the
+        // body still goes (a stop's last steps, a walk's landing on the capture point and needing one more): no walk's
+        // step holds the body, and a recovery's catches it, by its reach past the capture point, which the walk goes on from.
+        // A stop's is the stride's turn, the foot the stride last stepped with bearing: stepping the front foot out again,
+        // as a push sideways is caught, it landed astride and wandered.
         planned = { whose: "recovery", swing: caught };
         reading.recoveries += 1;
       } else {

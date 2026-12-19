@@ -167,6 +167,12 @@ export interface PlanState {
   /** The force a flying stance's spring asks of its bearing sole (`springOf`), N, world, and that sole's middle; off for any other. */
   readonly push: { on: boolean; readonly force: Vector3; readonly at: Vector3 };
   /**
+   * A stand a stride's step brought the body to, or a step from a stand so held (`planAcross`, `STAND_HELD`): whether such a
+   * step is under way, and once it stands, whether it holds the place it came to rest at (x, z, world), and for how long it
+   * has stood there, s.
+   */
+  readonly stood: { stepped: boolean; held: boolean; time: number; x: number; z: number };
+  /**
    * How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing.
    */
   crouch: number;
@@ -352,6 +358,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     plan: {
       on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null, rose: 0, rest: null,
       reach: 0, push: { on: false, force: new Vector3(), at: new Vector3() },
+      stood: { stepped: false, held: false, time: 0, x: 0, z: 0 },
     },
     reading: {
       centre: new Vector3(),
