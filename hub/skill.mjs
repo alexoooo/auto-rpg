@@ -95,6 +95,8 @@ import { barRefusal, strongest } from "../src/app/hub/ratings.ts";
 import { accompaniedNow, beyondOf, DEAREST, feetTold, fightsNow, FIRST_RUNS, foretold, judge, pairedTask, readNow, saidOf, skillStep, skillTasks, told } from "../src/app/hub/skill-task.ts";
 import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
+import { isBodyModel } from "../src/core/bodies/models.ts";
+import { FALL_CAP } from "../src/evaluation/fall.ts";
 import { FEET, feetOver } from "../src/evaluation/feet.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf, PLACE, pointOf } from "./design.mjs";
@@ -109,7 +111,7 @@ import { ended, errorLine, lastJson, ran } from "./runs.mjs";
 export const HUB = hostname();
 
 /** Where a look begins: what it reads is what this reads, followed file by file. */
-const LOOK = "research/look.mjs", RISES = "hub/rises.mjs";
+const LOOK = "research/look.mjs", RISES = "hub/rises.mjs", ENTANGLED = "hub/entangled.mjs";
 
 /** What a look counts where it could not play: nothing. */
 const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
@@ -262,7 +264,7 @@ function keptPause(file) {
 export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, spar = null, fights = null, moments = null,
   wait = (ms) => new Promise((done) => setTimeout(done, ms)) }) {
   const repo = repository(root, [LOOK, ...FIGHTS]), { codeKey } = repo;
-  const risingCode = repository(root, [RISES]);
+  const risingCode = repository(root, [RISES]), contactCode = repository(root, [ENTANGLED, RISES]);
   const store = { facts, boutsOf }, played = repository(root, ["hub/play.mjs"]);
   node ??= (args, cwd = root) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
   const ranNode = (args, cwd = root) => ran(args, () => node(args, cwd));
@@ -1262,16 +1264,19 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     return { met: result.met, reasons: result.rates.flatMap(r => r.reasons.map(reason => `${r.hz} Hz: ${reason}`)) };
   };
 
-  async function playRises(s, { by, code, confirm }) {
-    const { task: id, body, variation, rising: { control } } = s.task;
+  async function playRises(s, { by, code, confirm, hz, trace, source }) {
+    const { task: id, body, variation, rising: { control, isolated } } = s.task;
     await asHub(id, async () => {
       const commit = repo.head(), seconds = clock();
-      const ran = await script(id, [RISES, JSON.stringify({ body, variation, control, confirm })]);
-      const moved = risingCode.worktreeKey() !== code || confirm && risingCode.codeKey() !== code;
+      const runner = source ? ENTANGLED : RISES;
+      const ran = await script(id, [runner, JSON.stringify({ body, variation, control, isolated, confirm, hz, trace, source })]);
+      const moved = (source ? contactCode : risingCode).worktreeKey() !== code || confirm && risingCode.codeKey() !== code;
       const result = ran.failed || moved ? null : lastJson(ran.out);
       const failed = moved ? "The code changed during the reading" : ran.failed ?? "No rise reading";
-      record({ type: "rises", at: now(), task: id, by, code, commit, confirm, seconds: seconds(), ...(result ? { result } : { failed }) });
-      commitRecord(`${id}: paired ${confirm ? "held-out" : "training"} falls${result ? "" : `, ${failed}`}`);
+      record({ type: "rises", at: now(), task: id, by, code, commit, confirm, seconds: seconds(),
+        ...(trace ? { trace } : {}), ...(!result ? { failed } : trace ? {} : { result }) });
+      const what = source ? "traced entangled" : trace ? "traced training" : confirm ? "paired held-out" : "paired training";
+      commitRecord(`${id}: ${what} falls${result ? "" : `, ${failed}`}`);
     });
   }
 
@@ -1428,18 +1433,55 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       return answer(200, shown(stateOf(id)));
     },
 
+    entangled(id, request) { return workflow.rises(id, request, true); },
+
     /** First POST fixes the old ranking on a registered way up. Later POSTs play
      * the training twins or confirm once per code. A GET never starts work. */
-    rises(id, request) {
+    rises(id, request, contact = false) {
       const s = stateOf(id), { rising, variation, cell } = s.task;
       const busy = queuedJob(`rises ${id}`) || running.get(id)?.includes("rises") === true;
       if (!request) {
         if (!rising) return refuse(409, "No paired rise task");
-        const last = confirm => s.facts.findLast(e => e.type === "rises" && e.confirm === confirm);
-        return answer(200, { rising, busy, training: last(false), confirmation: last(true),
+        const trace = s.facts.findLast(e => e.type === "rises" && e.trace && e.trace.dir.includes("/entangled-") === contact);
+        if (contact) {
+          const file = trace && join(root, trace.trace.dir, "trace.json");
+          const summary = file && !trace.failed && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).summary : null;
+          return answer(200, { rising, busy, trace, summary });
+        }
+        const last = confirm => s.facts.findLast(e => e.type === "rises" && !e.trace && e.confirm === confirm);
+        return answer(200, { rising, busy, training: last(false), confirmation: last(true), trace,
           ...s.closed ? { met: s.facts.findLast(e => e.type === "closed").met } : riseGate(s) });
       }
-      const { by, confirm = false, control = null } = request;
+      const { by, confirm = false, control = null, isolated = false, hz } = request;
+      if (hz !== undefined && (!rising || confirm || contact && request.shoves === undefined || ![120, 480].includes(hz)))
+        return refuse(400, "Choose 120 or 480 Hz for training, training traces or paired shoves only");
+      let { trials } = request, source;
+      if (contact && !rising?.control) return refuse(409, "Use a paired rise task with a named control");
+      if (contact && request.shoves !== undefined) {
+        const { shoves, opponent = s.task.body } = request;
+        if (confirm || ["fighter", "against", "gap", "left", "legs", "after", "commit", "trials", "paired"].some(k => k in request)
+          || !isBodyModel(opponent) || !Array.isArray(shoves) || !shoves.length || shoves.length > 4
+          || shoves.length !== new Set(shoves).size || shoves.some(n => ![1, 2, 3, 4].includes(n)))
+          return refuse(400, "Choose distinct shoves from 1 to 4 and optionally an opponent body, without a recorded start");
+        source = { fighter: s.task.body, opponent, left: true, legs: true, after: 0, shoves };
+        trials = shoves.map(n => `shove ${n} vs ${opponent}`);
+      } else if (contact) {
+        const { fighter, against, gap, left, legs = false, after = 0, commit } = request;
+        if (confirm || trials !== undefined || request.paired !== undefined || typeof fighter !== "string" || typeof against !== "string"
+          || !Number.isFinite(gap) || typeof left !== "boolean" || typeof legs !== "boolean" || !Number.isFinite(after) || after < 0
+          || commit !== undefined && (typeof commit !== "string" || !/^[0-9a-f]{7,40}$/.test(commit)))
+          return refuse(400, "Give fighter, against, gap and left from a saved bout, optionally legs, after and commit");
+        const play = facts().findLast(e => e.type === "lapses" && e.fighter === fighter && e.opponents.includes(against)
+          && !e.tree && !e.changed?.length && !e.dither && (!commit || e.commit.startsWith(commit))
+          && e.configurations?.[fighter]?.body === s.task.body && e.configurations?.[against]
+          && boutsOf(e)?.some(b => b.opponent === against && b.gap === gap && b.left === left));
+        if (!play) return refuse(404, "No matching undithered main-game lapses bout for this body");
+        source = { fighter: play.configurations[fighter], opponent: play.configurations[against], gap, left, legs, after,
+          commit: play.commit, at: play.at };
+        trials = [`${fighter} vs ${against} ${gap} ${left ? "left" : "right"} after ${after}${legs ? " legs" : ""}`];
+      }
+      if (trials === undefined && ["every", "seconds", "strips", "paired"].some(k => k in request))
+        return refuse(400, "Give trials for a short training trace");
       if (!mine(s) || s.closed || s.tuning || s.candidate || queued.has(id) || hubWorks.has(id)
         || [...jobs.values()].some(job => job.endsWith(` ${id}`)))
         return refuse(409, "Use an open task here with no hub job running or queued");
@@ -1447,20 +1489,34 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         const refused = refusedTo(s, by, "read");
         if (refused) return refused;
       }
-      const code = risingCode.worktreeKey();
+      const reader = contact ? contactCode : risingCode, code = reader.worktreeKey();
       if (!rising) {
         const ways = exported(RISES, "ways", code);
         if (s.task.regression || s.task.bar || s.task.feet || s.task.maxUntouched !== undefined || s.task.trade !== undefined
           || s.task.with?.length || variation.split("/")[0] !== cell || !ways.includes(cell))
           return refuse(409, "Use a registered way up on its own cell without other gates");
+        if (trials !== undefined || typeof isolated !== "boolean" || isolated && !control)
+          return refuse(400, "First fix the comparison. An isolated pair needs a named control");
         if (confirm || control !== null && (control === cell || !ways.includes(control)))
           return refuse(400, "First fix the control, optionally naming another registered way up to rank first");
-        const plan = { type: "rising", task: id, at: now(), by, control };
+        const plan = { type: "rising", task: id, at: now(), by, control, ...(isolated ? { isolated } : {}) };
         record(plan);
-        commitRecord(`${id}: judge the whole rise against ${control ? control + " first" : "the previous route"}`);
+        commitRecord(`${id}: judge the whole rise against ${isolated ? control + " alone" : control ? control + " first" : "the previous route"}`);
         return answer(200, plan);
       }
-      if (typeof confirm !== "boolean" || request.control !== undefined) return refuse(400, "Give by and optionally confirm. The control is fixed");
+      if (typeof confirm !== "boolean" || request.control !== undefined || request.isolated !== undefined)
+        return refuse(400, "The comparison is fixed. Request a training run, a trace or confirmation");
+      let trace;
+      if (trials !== undefined) {
+        const { every = 0.1, seconds = 6, strips = false, paired = contact } = request;
+        if (confirm || !Array.isArray(trials) || !trials.length || trials.length > 4 || trials.length !== new Set(trials).size
+          || trials.some(t => typeof t !== "string" || !t.trim()) || ![0.05, 0.1].includes(every)
+          || !Number.isFinite(seconds) || seconds <= 0 || seconds > FALL_CAP
+          || typeof strips !== "boolean" || typeof paired !== "boolean" || paired && !rising.control)
+          return refuse(400, `Trace 1–4 training trials by name, every 0.05 or 0.1 s, up to ${FALL_CAP} seconds. Paired traces need a named control`);
+        if (code !== reader.codeKey()) return refuse(409, "Commit the code before tracing");
+        trace = { dir: `.tmp/hub/${id}/${contact ? "entangled" : "rise"}-${Date.now().toString(36)}`, trials, every, seconds, strips, paired };
+      }
       if (confirm) {
         const why = riseRefusal(s, code);
         if (why) return refuse(409, why);
@@ -1468,8 +1524,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         if (kept) return answer(200, kept);
       }
       holders.delete(id);
-      queueJob(id, "rises", () => playRises(s, { by, code, confirm }));
-      return answer(202, { code, confirm, then: `GET /tasks/${id}/rises` });
+      queueJob(id, "rises", () => playRises(s, { by, code, confirm, hz, trace, source }));
+      return answer(202, { code, confirm, hz, trace, then: `GET /tasks/${id}/${contact ? "entangled" : "rises"}` });
     },
 
     take(id, by) {

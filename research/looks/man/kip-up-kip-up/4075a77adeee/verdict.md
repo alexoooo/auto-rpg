@@ -1,0 +1,7 @@
+# man's kip-up/kip-up at 4075a77adeee
+
+Looks like the motion: yes
+
+Strips 2 and 3 show the clearest knee springs. The legs open out of the curl, the person rolls onto the front, braces at the hands, draws both knees under the hips, lifts the chest to a tall kneel and springs to the feet with arms out for balance, then raises guard. Strip 0 also gets up this way after a wide leg splay, with an uneven stance. The kneel-to-feet transition is abrupt in all three, with little visible bend to absorb the landing. Strip 1 pitches onto the upper body with the legs kicking high, folds back down and ends still on the floor without a catch.
+
+By level-reader, through the hub's task man-kip-up-kip-up-mxupvp31 (counted: 26/32 passed, 0 down, value 6.287; feet falls 0, stubs 0.438, ownStubs 0.219, crossed 0.969, outside 0.063, toward 0.125, aim 0.133, lift 5.122, least 1.778, middle 6.541, start 0.528, startSteps 0.643, unreached 0.094, firstLift 0.116, stopSteps 3, stopSettled 1, stopDistance 0.39, unstood 0.281, twist 58.933, backward 0.099, held 0.284, paceOff 0.341, miss 0.115, rise 4.897, stanceKnee 25.522, kneeMost 35.6, ankle 0.133, push 53.125, brake 53.625, stopSeconds 1.56, stopSpeed 1.164, stopLost -0.46, stopSlow 0.775, stopNever 0.25, stopDown 0.281, covered1 0.271, covered2 0.93, covered3 1.52, fastLandings 0.031, landKnee 41.2, landKneeLow 41.19, landStraight 0, takeoffHeight 0.011, landDown 0.434, landSlide 0.022, landCentre 0.977, landSink 0.082, flight 0).

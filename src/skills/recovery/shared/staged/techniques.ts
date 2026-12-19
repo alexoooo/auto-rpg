@@ -24,7 +24,7 @@ import {
   type StepUpRise,
   type StepUpTuning,
 } from "./records.ts";
-import { balanceRegain } from "./regain.ts";
+import { balanceRegain } from "../climb.ts";
 import { REACHED_SECONDS, RISE_ICON, type TechniqueEnd, type TechniquePart, type TechniqueRun } from "../technique.ts";
 import { techniquePart } from "../bilateral.ts";
 import { type Side, otherSide } from "../../../../core/bodies/bilateral.ts";

@@ -3,7 +3,7 @@ import { soleRefusal } from "../../../control/support.ts";
 import type { AsSkill, Part } from "../../../parts/parts.ts";
 import type { TechniquePart, TechniqueRun } from "./technique.ts";
 import { segmentOf, standsOn, type BodySpec } from "../../../core/bodies/spec/body.ts";
-import type { Side } from "../../../core/bodies/bilateral.ts";
+import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
 
 /** Each body's side effectors (`sideEffectors`), by its spec. */
 const SIDE_EFFECTORS = new WeakMap<BodySpec, Readonly<Record<Side, string>>>();
@@ -35,6 +35,12 @@ export function bilateralBindings(spec: BodySpec, sides: readonly Side[]): reado
 /** A channel's, a segment's or a joint's name on the body's other side: its `.left` and `.right` swapped. */
 export const opposite = (name: string): string =>
   name.replace(/\.(left|right)\b/g, (_, side: string) => side === "left" ? ".right" : ".left");
+
+/** `posture` with each channel written `name.@ motion` given to both sides. */
+export function bothSides(posture: Readonly<Record<string, number>>): Readonly<Record<string, number>> {
+  return Object.fromEntries(Object.entries(posture).flatMap(([name, angle]) =>
+    name.includes("@") ? SIDES.map((side) => [name.replace("@", side), angle]) : [[name, angle]]));
+}
 
 /** Anatomical side names swap; the body's one-sided trunk channels change sign. */
 export function mirrorPosture(posture: Readonly<Record<string, number>>): Readonly<Record<string, number>> {

@@ -6,6 +6,7 @@
 import type { BearingEndSpec, BodySpec, JointSpec } from "../../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import { segmentOf } from "../../../../core/bodies/spec/body.ts";
+import { bothSides } from "../bilateral.ts";
 import type { Lie } from "../../../../control/ground-reading.ts";
 import { takesOf, type BearingPolicy } from "./bearing-policy.ts";
 import { otherSide, SIDES, type Side } from "../../../../core/bodies/bilateral.ts";
@@ -193,12 +194,6 @@ export interface Recipe {
   readonly rise: readonly Stage[];
   /** Whether its last stage, a bearing one, holds the body there once reached, its time unlimited; absent, the rise ends there. */
   readonly holds?: boolean;
-}
-
-/** `posture` with each channel written `name.@ motion` given to both sides. */
-function bothSides(posture: Posture): Posture {
-  return Object.fromEntries(Object.entries(posture).flatMap(([name, angle]) =>
-    name.includes("@") ? SIDES.map((side) => [name.replace("@", side), angle]) : [[name, angle]]));
 }
 
 /**

@@ -170,7 +170,8 @@ const travelling = (built, shape) => {
  * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
  * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
  * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
- * values it, and where its actor ended (`ended`, a `Position`). `watch(built)`, where given, sees
+ * values it, and where its actor ended (`ended`, a `Position`). `prepare(built)`, where given,
+ * sets the starting state before the reader is made. `watch(built)`, where given, sees
  * the case after each step (`look.mjs`). With `shape` (a motion of `SHAPES`: a walk, a run), it
  * also gives its actor's shape as it travelled at that motion's paces (`shapeReader`,
  * `src/evaluation/shape.ts`), null where its body reads none. With `feet`, where its actor's feet went
@@ -182,7 +183,7 @@ const travelling = (built, shape) => {
  *
  * With `nudge`, a draw of it: its lone body's start moved that far along x, m (`LoneCase.nudge`).
  */
-export async function playTrial(trial, value, { hz, watch, shape, feet, trace, nudge } = {}) {
+export async function playTrial(trial, value, { hz, prepare, watch, shape, feet, trace, nudge } = {}) {
   let ended = null, shaped, ticks = 0;
   const footing = feet ? new FeetReader() : null;
   const traced = trace ? { paths: trace.paths, keys: null, rows: [] } : null;
@@ -201,7 +202,10 @@ export async function playTrial(trial, value, { hz, watch, shape, feet, trace, n
   if (isRefused(made)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${made.refused}`);
   if (nudge && made.kind !== "lone") throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: a draw moves a lone body's start, and its world is a ${made.kind}`);
   const world = nudge ? { ...made, lone: { ...made.lone, nudge } } : made;
-  const played = await playCase(world, cases.seconds, (built) => cases.read(built, trial.condition), { ...(hz === undefined ? {} : { hz }), watch: seen });
+  const played = await playCase(world, cases.seconds, (built) => {
+    prepare?.(built);
+    return cases.read(built, trial.condition);
+  }, { ...(hz === undefined ? {} : { hz }), watch: seen });
   if (isRefused(played)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${played.refused}`);
   const judge = JUDGES[trial.judge.judge];
   const kept = judge.keep(played.reading, trial.judge.hit), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;

@@ -1,14 +1,14 @@
-import { supportHeight } from "../../../../control/support-reference.ts";
-import { feetOf } from "../../../../control/support.ts";
-import { NO_PUSHES, type Carrying } from "../../../../control/motor.ts";
-import type { Pose } from "../../../../core/bodies/spec/pose.ts";
-import { headingOf } from "../../../../core/bodies/read-motion.ts";
-import { BALANCE_LOWER } from "../../../locomotion/shared/locomotion.ts";
-import type { BodyView } from "../../../../control/body.ts";
-import type { OwnBody } from "../../../../core/bodies/own-body.ts";
-import { standReady, type GroundReading } from "../../../../control/ground-reading.ts";
-import { REACHED_SECONDS, type TechniqueEnd } from "../technique.ts";
-import type { BodyControl } from "../../../../core/bodies/body-control.ts";
+import { supportHeight } from "../../../control/support-reference.ts";
+import { feetOf } from "../../../control/support.ts";
+import { NO_PUSHES, type Carrying } from "../../../control/motor.ts";
+import type { Pose } from "../../../core/bodies/spec/pose.ts";
+import { headingOf } from "../../../core/bodies/read-motion.ts";
+import { BALANCE_LOWER } from "../../locomotion/shared/locomotion.ts";
+import type { BodyView } from "../../../control/body.ts";
+import type { OwnBody } from "../../../core/bodies/own-body.ts";
+import { standReady, type GroundReading } from "../../../control/ground-reading.ts";
+import { REACHED_SECONDS, type TechniqueEnd } from "./technique.ts";
+import type { BodyControl } from "../../../core/bodies/body-control.ts";
 
 /** The longest the climb after a rise (`balanceRegain`) may take, s. */
 const REGAIN_LIMIT = 3;

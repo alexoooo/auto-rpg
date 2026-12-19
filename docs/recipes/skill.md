@@ -480,19 +480,67 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   own cell without other gates, the worker fixes the comparison with
   `POST /tasks/<id>/rises { by, control }`. Omit `control` for the old order or name the old
   technique to rank first. The candidate holds its variation and tries it ahead of that same
-  order. The control omits it. The task keeps the independent motion look and cell probes.
+  order. The control omits it. To compare each ascent alone, set `isolated: true` with a named
+  control on that first POST. Each side omits the other's skill and has only its own ascent,
+  with no reposition option. This choice holds through confirmation.
+  The task keeps the independent motion look and cell probes.
   The paired rises replace the decision forks, search and install runs.
 
-  Further `POST /tasks/<id>/rises { by }` plays the working tree on the
-  [way-up drill's twins](../reference/rising.md#the-way-up-drill).
+  After committing the code, trace one to four named training falls with
+  `POST /tasks/<id>/rises { by, trials: ["open 11.25", "bout 2.5/0.5"], seconds: 4, every: 0.05, strips: true }`.
+  A trace plays only the candidate ascent, or with `paired: true` also the named control
+  alone. It starts at the first fall and runs up to `seconds` after it (default 6), sampling
+  every 0.1 s by default, or 0.05 s. The response's `trace.dir` holds `trace.json` and, when
+  requested, numbered strips. Frame times are seconds from takeover. Positions and velocities
+  use world axes, `over` is the centre's x and z relative to the support, `load` shares of body
+  weight, `tilt` sole tilt cosines, `rotation` the pelvis quaternion (x, y, z, w), angles in
+  radians. Traces need no motion verdict and never count as confirmation.
+
+  For two fighters tangled on the ground, use
+  `POST /tasks/<id>/entangled { by, fighter, against, gap, left, legs: true, after: 0, strips: true }`.
+  Choose the two ids, starting gap and fighter's side (`left` is a boolean) from
+  `GET /lapses/<fighter>`. The latest matching undithered main reading supplies the two
+  configurations, optionally selected by `commit` prefix. The current code plays that start
+  to the first push between the bodies with both down at or after `after` seconds.
+  Use `legs: true` to require leg against leg, feet included. Both traces start at the same
+  save, with the opponent still fighting and the rising side starting fresh on the named
+  control or the candidate alone. The same `seconds`, `every` and `strips` apply.
+  `GET /tasks/<id>/entangled` gives the latest summary or says no such contact occurred.
+  The summary and trace rows give touches as fighter segment, opposing segment and impulse
+  in N s. These traces are diagnostic only.
+
+  For a short, repeatable setup use `POST /tasks/<id>/entangled { by, shoves: [1,2,3,4], strips: true }`.
+  Choose any subset. The two stand empty-handed 0.9 m apart, the right side offset
+  by 0, 0.1, -0.1 or 0.2 m respectively. Both use the task's body unless `opponent` names
+  another body on the right. Sweep each one's legs inward by a target shove and push
+  the upper trunk the other way by the same impulse. If both fall apart, slide them
+  together once with a doubled shove. Both have stand orders. Only leg contact with
+  both down within three seconds starts a pair. The summary lists each shove in order,
+  `trace.json` has its `plays` in that order, and the strip names begin with the shove number.
+
+  Further `POST /tasks/<id>/rises { by }` plays the committed change on the
+  [way-up drill's twins](../reference/rising.md#the-way-up-drill). Training, named training
+  traces and paired shoves take an optional `hz` of 120 (default) or 480. Confirmation
+  always plays both rates. Recorded starts keep their original 120 Hz.
   `GET /tasks/<id>/rises` gives the latest training and confirmation, with the time from down
   to verified standing for each fall (control then candidate), attempts by technique and
   failure reasons. After a positive motion verdict, post with `confirm: true` once per
   committed code on the held-out cases at 120 and 480 Hz. At each rate require a successful
   attempt with the new way up, less mean time to stand, fewer rises over
   `STAND_WITHIN` (10 s) and no more failures. Failures count at the 30 s cap.
-  Both sides must reach the same first fall at the same time and pose. A case where
-  neither falls counts for neither. Close requires the current confirmation and verdict.
+  Both runs must reach a physical fall on the same side with the same number of shoves.
+  On furniture the mind can read down by height before the referee calls a fall by
+  contact. A response then can change whether the drill shoves again. Play each solo
+  setup first without ascents or repositioning, stopping at physical takeover. Where
+  the mind read down earlier, hand that same saved fall to both fresh minds and
+  charge both from the first down signal, including the wait for physical takeover.
+  A trace marks this handoff with `fall.neutral`. If the setup never reaches a physical
+  fall, play both routes as usual and fail pairing if either falls. Where physical
+  takeover comes first, and in bouts, pair the ordinary runs on exactly the same tick
+  and pose at the first down signal. In a trace, `fall.start` is that signal and
+  `fall.takeover` the referee's call. The drill still verifies the stand and walk
+  from physical takeover. A case where neither falls counts for neither.
+  Close requires the current confirmation and verdict.
 - **Repair falls in an installed strike** with the owner's approval. Before the fix, save a
   clean main `POST /lapses` on the holder and opponent at the chosen `starts`. Pin it once on
   an open task here with `POST /tasks/<id>/regression` and `{ by: "owner", note, commit,

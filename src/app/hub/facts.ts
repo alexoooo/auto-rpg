@@ -926,6 +926,8 @@ interface Rising {
   readonly at: string;
   /** First among the old ways up, or null for their usual order. */
   readonly control: string | null;
+  /** Each arm has only its named ascent, with no alternative transitions. */
+  readonly isolated?: true;
 }
 
 interface RiseTotals {
@@ -948,6 +950,15 @@ interface Rises {
   readonly code: string;
   readonly confirm: boolean;
   readonly seconds: number;
+  /** A short trace on the training twins. Never a paired score or confirmation. */
+  readonly trace?: {
+    readonly dir: string;
+    readonly trials: readonly string[];
+    readonly seconds: number;
+    readonly every: number;
+    readonly strips: boolean;
+    readonly paired: boolean;
+  };
   readonly failed?: string;
   readonly result?: {
     readonly met: boolean;

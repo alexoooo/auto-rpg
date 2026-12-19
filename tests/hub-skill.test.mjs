@@ -8,6 +8,7 @@ import { join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
+import { compareRises } from "../hub/rises.mjs";
 import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
@@ -18,10 +19,45 @@ import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/mo
 import { pawsOf, withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
 import { FeetReader } from "../src/evaluation/feet.ts";
+import { FALL_CAP } from "../src/evaluation/fall.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
 import { CELL, COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
+
+// On a bench a recovery was already moving when the referee first read a fall.
+// Each drill alone passed the pose on to its own clock, so only pairing showed the lost time.
+test("paired rises charge the whole recovery from a shared pose, including time before physical takeover", () => {
+  const start = { down: "riser", pose: "same", start: 1, shoves: 1 };
+  const rise = (takeover, change = {}) => ({ takeover, fall: { ...start, takeover, ...change }, stood: true,
+    verified: 2, attempts: [{ technique: "rise", end: "done" }] });
+  const pair = (name, after) => ({ name, before: rise(1.5), after });
+  const read = compareRises([pair("early", rise(1.25)), pair("failed", { ...rise(1.25), stood: false, status: "failed" }),
+    pair("extra push", rise(1.5, { shoves: 2 })), pair("other pose", rise(1.5, { pose: "other" })),
+    pair("other tick", rise(1.5, { start: 1.25 })), pair("not down", { takeover: null, fall: null })], { skill: "rise", hz: 120 });
+  assert.deepEqual(read.falls, [["early", 2.5, 2.25], ["failed", 2.5, "failed"]]);
+  assert.deepEqual(read.different.map(reason => reason.split(":")[0]), ["extra push", "other pose", "other tick", "not down"]);
+  assert.equal(read.after.seconds, (2.25 + FALL_CAP) / 2);
+  assert.equal(read.delta.mean, read.after.seconds - read.before.seconds);
+  assert.equal(read.met, false);
+});
+
+// A recovery on furniture changed whether the bed shoved again. A single drill's
+// score cannot tell that the two risers faced different disturbances.
+test("a shared fall keeps the time before handoff and cannot erase a physical fall", () => {
+  const rise = (seconds, change = {}) => ({ takeover: 4, stood: true, verified: seconds,
+    attempts: [{ technique: "rise", end: "done" }],
+    fall: { down: "riser", start: 2, takeover: 4, pose: "loaded", shoves: 3, neutral: true, ...change } });
+  const pair = { name: "shared", before: rise(9), after: rise(7) };
+  const options = { skill: "rise", hz: 120 };
+  const shared = compareRises([pair], options);
+  assert.deepEqual(shared.falls, [["shared", 11, 9]]);
+  assert.equal(shared.met, true);
+  const absent = { neutral: false, neutralMissing: true };
+  const missed = compareRises([pair, { name: "lost", before: rise(9, absent), after: rise(7, absent) }], options);
+  assert.deepEqual(missed.different, ["lost: the neutral setup missed a physical fall"]);
+  assert.equal(missed.met, false);
+});
 
 // The low swing became a Warrior default. Its control then had no entrant name and the hub
 // dropped the entire matchup before banking it, even though a direct Arena bout could play it.
