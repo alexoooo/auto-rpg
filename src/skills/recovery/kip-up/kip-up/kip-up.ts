@@ -22,9 +22,10 @@ const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
-const BRIDGE_LEFT = { ...PEEL, "hip.left flexion": 1.5, "hip.left abduction": .65, "knee.left flexion": .12,
-  "hip.right flexion": .9, "knee.right flexion": 2.48, "thoracic rotation right": .48, "lumbar rotation right": .15 };
-const BRIDGE = { left: BRIDGE_LEFT, right: mirrorPosture(BRIDGE_LEFT) };
+const CURL_LEFT = { ...PEEL, "hip.left flexion": 1.8, "hip.left abduction": .7, "knee.left flexion": .35,
+  "hip.right flexion": 1.8, "knee.right flexion": .2, "thoracic rotation right": .52, "lumbar rotation right": .2,
+  "lumbar flexion": .35, "thoracic flexion": .33 };
+const CURL = { left: CURL_LEFT, right: mirrorPosture(CURL_LEFT) };
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
 /** Draw both elbows back, pointing the toes into the floor. */
@@ -55,7 +56,7 @@ const RELEASE = {
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
 };
 const SNAP = { within: .065, top: 10, activation: 1 };
-type Phase = "peel" | "load" | "whip" | "post" | "climb";
+type Phase = "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
 /** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
@@ -76,11 +77,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   function beginFrom(g: GroundReading) {
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
-    if (g.lie !== "back") state.side = bank > 0 ? "left" : "right";
+    if (Math.abs(bank) > .15) state.side = bank > 0 ? "left" : "right";
     if (g.onFeet && g.upright > .9) {
       enter("climb");
       climb.begin(g);
-    } else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
+    } else if (g.lie === "back") enter("curl");
+    else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,
@@ -98,11 +100,14 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       if (state.ended) return state.ended;
       state.time += dt;
       switch (state.phase) {
+        case "curl":
+          drive(control.muscles, CURL[state.side], SNAP);
+          if (state.time > .8 || (g.lie !== "back" && state.time > .28)) enter("peel");
+          break;
         case "peel":
-          drive(control.muscles, state.time < .38 && g.lie === "back" ? BRIDGE[state.side] :
-            state.time < .55 ? TURN[state.side] : state.time < .92 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
-          if (g.lie === "front" && state.time > .9) enter("load");
-          else if (state.time > 1.48) {
+          drive(control.muscles, state.time < .38 ? TURN[state.side] : state.time < .76 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
+          if (g.lie === "front" && state.time > .8) enter("load");
+          else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
             state.ended = "stalled";
           }
@@ -110,7 +115,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "load":
           drive(control.muscles, LOAD, SNAP);
           if (g.lie !== "front" && state.time > .25) beginFrom(g);
-          else if (state.time > .55 && (g.spin < .4 || state.time > 1.1)) enter("whip");
+          else if (state.time > .72 && (g.spin < .3 || state.time > 1.2)) enter("whip");
           break;
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
