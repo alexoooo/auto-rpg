@@ -26,8 +26,9 @@ const LOAD = {
 
 /** Strike down with the heels, pressing the arms back to lift the shoulders. */
 const WHIP = {
-  ...LOAD, "lumbar flexion": -.18, "thoracic flexion": -.1, "hip.left flexion": .2, "hip.right flexion": .2,
-  "shoulder.left flexion": 3, "shoulder.right flexion": 3,
+  ...LOAD, "lumbar flexion": -.18, "thoracic flexion": -.1, "hip.left flexion": .8, "hip.right flexion": .8,
+  "knee.left flexion": 1.8, "knee.right flexion": 1.8,
+  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "elbow.left flexion": 1.5, "elbow.right flexion": 1.5,
 };
 
 /** Pull the heels under the seat and reach past the knees to carry the weight forward. */
@@ -39,7 +40,8 @@ const LAND = {
 
 /** With feet down, keep pushing through the hands while drawing the heels in. */
 const POST = {
-  ...LAND, "shoulder.left flexion": -.68, "shoulder.right flexion": -.68,
+  ...WHIP, ...CURL, "hip.left flexion": 1.5, "hip.right flexion": 1.5,
+  "knee.left flexion": 2.45, "knee.right flexion": 2.45,
   "wrist.left flexion": -1.25, "wrist.right flexion": -1.25,
 };
 
@@ -101,7 +103,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           drive(control.muscles, POST, SNAP);
-          if (g.upright > .92 && state.time > .25) enter("land");
+          if (g.upright > .67 && state.time > .25) enter("land");
           else if (state.time > 1) state.ended = "failed";
           break;
         case "land":
