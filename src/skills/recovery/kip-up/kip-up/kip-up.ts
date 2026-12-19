@@ -48,8 +48,8 @@ const TRANSFER: Recipe = {
   rise: [{
     kind: "bear", name: "pike",
     on: [{ limb: "foot.left", share: .5 }, { limb: "foot.right", share: .5 }],
-    leave: ["hand.left", "hand.right"], overProp: false, height: .46, pitch: .62,
-    posture: { ...WHIP, "hip.left abduction": .25, "hip.right abduction": .25 }, seconds: .32, limit: 3,
+    leave: ["hand.left", "hand.right"], overProp: false, toes: ["foot.left", "foot.right"], height: .45, pitch: .68,
+    posture: { ...WHIP, "hip.left abduction": .25, "hip.right abduction": .25 }, seconds: .35, limit: 3,
   }],
 };
 
@@ -114,7 +114,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.8) state.ended = "failed";
-          else if (g.upright > .49 && g.footLoad[0]! + g.footLoad[1]! > .1) {
+          else if (g.upright > .16 && g.footLoad[0]! + g.footLoad[1]! > .25 && state.time > .7) {
             enter("post");
             transfer.beginRising();
           }
