@@ -54,8 +54,8 @@ const TRANSFER: Recipe = {
 };
 
 const SPRING = {
-  ...WHIP, "lumbar flexion": -.27, "thoracic flexion": -.21, "shoulder.left flexion": 1.15, "shoulder.right flexion": 1.15,
-  "knee.left flexion": 2.04, "knee.right flexion": 2.04,
+  ...WHIP, "lumbar flexion": -.27, "thoracic flexion": -.21, "shoulder.left flexion": 2.1, "shoulder.right flexion": 2.1,
+  "knee.left flexion": 2.47, "knee.right flexion": 2.47,
 };
 const SNAP = { within: .065, top: 10, activation: 1 };
 type Phase = "peel" | "load" | "whip" | "post" | "climb";
@@ -113,7 +113,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "whip":
           drive(control.muscles, state.time < .55 ? WHIP : SPRING, SNAP);
           if (state.time > 1.8) state.ended = "failed";
-          else if (g.upright > .62 && g.footLoad[0]! + g.footLoad[1]! > .1) {
+          else if (g.upright > .65 && g.footLoad[0]! + g.footLoad[1]! > .1) {
             enter("post");
             transfer.beginRising();
           }
