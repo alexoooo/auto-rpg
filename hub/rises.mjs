@@ -1,6 +1,8 @@
 /** A way up compared on the whole falls of its cell. Each pair differs by the variation
  * held and the option for it ahead of the same routes. The drill owns the falls,
  * verification and time charged to failures. */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { cellOf, CONFIRM_RATES, drillTrials, offered, playTrial } from "../research/drill-trials.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
@@ -15,24 +17,34 @@ import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { declaredWaysUp, withWaysUp } from "../src/minds/option/options/rise.ts";
 import { isWayUp } from "../src/skills/recovery/shared/technique.ts";
 import { pairedMean } from "./finish.mjs";
+import { traceFall } from "./rise-trace.mjs";
 
 const mind = risingMind(), options = optionsOf(mind, partLookup);
 const routes = declaredWaysUp(partLookup, options);
 export const ways = routes.filter(t => isWayUp(partLookup.of("technique", t))).map(t => t.kind);
+const nameOf = ({ condition: c }) => c.start === "bout" ? `bout ${c.gap}/${c.across}` : `${c.level} ${c.degrees}`;
 
 /** Check both seats on every condition before dispatching. The cell may be new to the
  * character. Explicitly hold the new variation on one side and omit its skill on the other. */
-export function trialsOf({ body, variation, control, confirm }) {
+export function trialsOf({ body, variation, control, confirm, isolated, trace }) {
   const skill = variation.split("/")[0], cell = cellOf({ body, skill });
   if (!ways.includes(skill) || control && (!ways.includes(control) || control === skill))
     throw new Error("Name a registered way up and optionally a different first way for the control");
   const old = routes.filter(t => t.kind !== skill);
   if (control) old.unshift(...old.splice(old.findIndex(t => t.kind === control), 1));
-  const seat = (ordered, held) => ({ mind: { ...mind, options: withWaysUp(partLookup, options, ordered) },
-    way: ordered[0].kind, variations: [held] });
-  const before = seat(old, `${skill}/${NO_VARIATION}`), after = seat([{ kind: skill }, ...old], variation);
-  const trials = drillTrials(cell, confirm ? "cell" : "twin", variation);
-  if (!trials.length || trials.some(t => t.drill !== "way-up" || !offered(t, before) || !offered(t, after)))
+  if (trace && confirm) throw new Error("A trace is only of training falls");
+  const alone = isolated || !!trace;
+  if (alone && !control && (!trace || trace.paired)) throw new Error("Name a control for isolated pairs");
+  // With one ascent, also remove reposition options, which can run other techniques.
+  const base = alone ? options.filter(o => partLookup.of("option", o).recovery?.purpose !== "fallback") : options;
+  const seat = (ordered, variations) => ({ mind: { ...mind, options: withWaysUp(partLookup, base, alone ? ordered.slice(0, 1) : ordered) },
+    way: ordered[0].kind, variations });
+  const before = trace && !trace.paired ? null : seat(old, [`${skill}/${NO_VARIATION}`]);
+  const after = seat([{ kind: skill }, ...old], alone && control ? [variation, `${control}/${NO_VARIATION}`] : [variation]);
+  const all = drillTrials(cell, confirm ? "cell" : "twin", variation);
+  const trials = trace ? trace.trials.map(name => all.find(t => nameOf(t) === name)) : all;
+  if (trials.some(t => !t)) throw new Error(`Choose training falls from ${all.map(nameOf).join(", ")}`);
+  if (!trials.length || trials.some(t => t.drill !== "way-up" || before && !offered(t, before) || !offered(t, after)))
     throw new Error("Both ways must fit the same way-up cell");
   return trials.map(trial => ({ trial, before, after }));
 }
@@ -40,25 +52,38 @@ export function trialsOf({ body, variation, control, confirm }) {
 /** SeatedBody reads down before physics. The drill reads that flag after physics,
  * when the pose can already reflect a different response. Attach once on the first
  * step (both drills start upright), after the bodies' own beforeStep hooks. */
-async function rise(trial, value, hz) {
+async function rise(trial, value, { hz, trace, file }) {
   let hook, fall = null;
+  const samples = trace && traceFall(trace, file);
   const watch = built => {
-    if (hook) return;
+    if (hook && !samples) return;
     const bodies = built.duel?.duelists ?? { riser: built.combatant };
+    if (samples && fall) {
+      const elapsed = built.world.time - fall.takeover;
+      samples.take(bodies[fall.down], built.duel && bodies[fall.down === "left" ? "right" : "left"], elapsed);
+      // playTrial disposes its world on exit. Only this probe's own stop is caught.
+      if (elapsed + 1e-9 >= trace.seconds) throw samples;
+    }
+    if (hook) return;
     const sides = built.duel ? SIDES : ["riser"];
     hook = built.world.beforeStep(() => {
       const down = sides.find(side => bodies[side].body.down);
       if (!down) return;
-      const trace = traceOf(sides.map(side => bodies[side].built));
-      trace.take();
-      fall = { down, takeover: (built.world.steps + 1) / hz, pose: trace.digest() };
+      const pose = traceOf(sides.map(side => bodies[side].built));
+      pose.take();
+      fall = { down, takeover: (built.world.steps + 1) / hz, pose: pose.digest() };
       hook.dispose();
     });
   };
-  const { reading } = await playTrial(trial, value, { hz, watch });
+  let reading;
+  try { ({ reading } = await playTrial(trial, value, { hz, watch })); }
+  catch (error) {
+    if (!samples || error !== samples) throw error;
+    return { fall, takeover: fall.takeover, status: "truncated", ...samples.read() };
+  }
   // A bout without a fall has no riser and therefore names no way.
   if (reading.takeover !== null && reading.way !== value.way) throw new Error(`Expected ${value.way} first, got ${reading.way}`);
-  return { fall, ...reading };
+  return samples ? { fall, takeover: reading.takeover, status: reading.status, ...samples.read() } : { fall, ...reading };
 }
 
 /** Both the drill's takeover and its matching first-down pose must agree exactly. */
@@ -110,20 +135,23 @@ export function compareRises(plays, { skill, hz }) {
 }
 
 if (!isMainThread) {
-  parentPort.on("message", async ({ trial, before, after, hz }) => {
+  parentPort.on("message", async ({ trial, before, after, hz, trace, index }) => {
     try {
-      const name = trial.condition.start === "bout" ? `bout ${trial.condition.gap}/${trial.condition.across}`
-        : `${trial.condition.level} ${trial.condition.degrees}`;
-      const a = await rise(trial, before, hz), b = await rise(trial, after, hz);
-      parentPort.postMessage({ result: { name, before: a, after: b } });
+      const a = before && await rise(trial, before, { hz, trace, file: `${index}-before.png` });
+      const b = await rise(trial, after, { hz, trace, file: `${index}-after.png` });
+      const different = trace && a && (a.takeover !== null || b.takeover !== null) && mismatch(a, b);
+      parentPort.postMessage({ result: { name: nameOf(trial), before: a, after: b, ...(different ? { different } : {}) } });
     } catch (e) { parentPort.postMessage({ error: String(e?.stack ?? e) }); }
   });
 } else if (import.meta.main) {
   const request = JSON.parse(process.argv[2]), trials = trialsOf(request), rates = [];
+  const { trace } = request;
+  if (trace) mkdirSync(trace.dir, { recursive: true });
   for (const hz of request.confirm ? CONFIRM_RATES : CONFIRM_RATES.slice(0, 1)) {
     const plays = await workerJobs(trials, { lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
-      message: trial => ({ ...trial, hz }) });
-    rates.push(compareRises(plays, { skill: trials[0].after.way, hz }));
+      message: (trial, index) => ({ ...trial, hz, trace, index }) });
+    if (trace) writeFileSync(join(trace.dir, "trace.json"), JSON.stringify({ ...request, hz, plays }));
+    else rates.push(compareRises(plays, { skill: trials[0].after.way, hz }));
   }
-  console.log(JSON.stringify({ rates, cap: FALL_CAP, within: STAND_WITHIN, met: rates.every(r => r.met) }));
+  console.log(JSON.stringify(trace ? { trace } : { rates, cap: FALL_CAP, within: STAND_WITHIN, met: rates.every(r => r.met) }));
 }

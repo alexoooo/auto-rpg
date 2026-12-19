@@ -479,10 +479,23 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   own cell without other gates, the worker fixes the comparison with
   `POST /tasks/<id>/rises { by, control }`. Omit `control` for the old order or name the old
   technique to rank first. The candidate holds its variation and tries it ahead of that same
-  order. The control omits it. The task keeps the independent motion look and cell probes.
+  order. The control omits it. To compare each ascent alone, set `isolated: true` with a named
+  control on that first POST. Each side omits the other's skill and has only its own ascent,
+  with no reposition option. This choice holds through confirmation.
+  The task keeps the independent motion look and cell probes.
   The paired rises replace the decision forks, search and install runs.
 
-  Further `POST /tasks/<id>/rises { by }` plays the working tree on the
+  After committing the code, trace one to four named training falls with
+  `POST /tasks/<id>/rises { by, trials: ["open 11.25", "bout 2.5/0.5"], seconds: 4, every: 0.05, strips: true }`.
+  A trace plays only the candidate ascent, or with `paired: true` also the named control
+  alone. It starts at the first fall and runs up to `seconds` after it (default 6), sampling
+  every 0.1 s by default, or 0.05 s. The response's `trace.dir` holds `trace.json` and, when
+  requested, numbered strips. Frame times are seconds from takeover. Positions and velocities
+  use world axes, `over` is the centre's x and z relative to the support, `load` shares of body
+  weight, `tilt` sole tilt cosines, `rotation` the pelvis quaternion (x, y, z, w), angles in
+  radians. Traces need no motion verdict and never count as confirmation.
+
+  Further `POST /tasks/<id>/rises { by }` plays the committed change on the
   [way-up drill's twins](../reference/rising.md#the-way-up-drill).
   `GET /tasks/<id>/rises` gives the latest training and confirmation, with the time from down
   to verified standing for each fall (control then candidate), attempts by technique and
