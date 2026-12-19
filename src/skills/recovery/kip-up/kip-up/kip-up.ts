@@ -6,6 +6,8 @@ import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
+import { stagedRise } from "../../shared/staged/staged.ts";
+import type { Recipe } from "../../shared/staged/stages.ts";
 import { poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 
 /** Reach across the body with the free arm and throw the bent leg over the straight one. */
@@ -33,27 +35,31 @@ const WHIP = {
   "hip.left flexion": 1.55, "hip.right flexion": 1.55, "hip.left abduction": .3, "hip.right abduction": .3, "lumbar flexion": .48,
 };
 
-/** Tuck both feet toward the hands. */
-const POST = {
-  ...WHIP, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "lumbar flexion": .84, "thoracic flexion": .33,
-  "shoulder.left flexion": 1.35, "shoulder.right flexion": 1.35, "ankle.left dorsiflexion": .05, "ankle.right dorsiflexion": .05,
-};
-
-const LAND = {
-  ...POST, "ankle.left dorsiflexion": -.22, "ankle.right dorsiflexion": -.22, "knee.left flexion": .8, "knee.right flexion": .8,
+/** Drive the hips back over the feet with the hands as outriggers. */
+const TRANSFER: Recipe = {
+  trunk: ["lowerTrunk", "middleTrunk", "upperTrunk", "head"],
+  roll: { back: [], left: [], right: [] },
+  holds: true,
+  rise: [{
+    kind: "bear", name: "pike",
+    on: [{ limb: "foot.left", share: .5 }, { limb: "foot.right", share: .5 }],
+    leave: ["hand.left", "hand.right"], overProp: false, height: .68, pitch: 1.25,
+    posture: { ...WHIP, "knee.left flexion": .65, "knee.right flexion": .65 }, seconds: .24, limit: 3,
+  }],
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
-type Phase = "peel" | "load" | "whip" | "post" | "land" | "climb";
+type Phase = "peel" | "load" | "whip" | "post" | "climb";
 
 /** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
+  const transfer = stagedRise(own, view, TRANSFER);
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, 1.15);
   const state = {
     phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, ended: null as TechniqueEnd | null,
-    motor: motor.state, climb: climb.state,
+    transfer: transfer.state, motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
     state.phase = phase;
@@ -79,7 +85,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       beginFrom(view.ground!);
     },
     end() { state.ended = "interrupted"; },
-    step(g, _senses, control, dt) {
+    step(g, senses, control, dt) {
       if (state.ended) return state.ended;
       state.time += dt;
       switch (state.phase) {
@@ -97,20 +103,18 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .55) enter("post");
+          if (state.time > .42) {
+            enter("post");
+            transfer.beginRising();
+          }
           break;
         case "post":
-          drive(control.muscles, POST, SNAP);
-          if (state.time > .7) enter("land");
-          else if (state.time > 1) state.ended = "failed";
-          break;
-        case "land":
-          drive(control.muscles, LAND, SNAP);
+          transfer.step(senses, control, dt);
           state.loaded = g.onFeet && g.footLoad[0]! + g.footLoad[1]! > .65 ? state.loaded + dt : 0;
           if (state.loaded > .05 && g.upright > .5) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 1) state.ended = "failed";
+          } else if (state.time > 2.8 || transfer.state.phase !== "rise") state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
