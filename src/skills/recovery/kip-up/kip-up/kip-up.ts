@@ -68,7 +68,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, plant: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, reversed: false, plant: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
@@ -98,6 +98,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
+      state.reversed = false;
       beginFrom(view.ground!);
       state.ended = null;
     },
@@ -108,7 +109,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || g.lie === "front") {
+          // Swing the raised legs over the opposite shoulder if they stop short of turning us.
+          if (!state.reversed && g.lie === "back" && state.time > .8 && g.spin < .55) {
+            state.reversed = true;
+            state.side = state.side === "left" ? "right" : "left";
+            state.time = 0;
+          } else if (state.time > 1.65 || g.lie === "front" || (g.lie === state.side && g.spin < .45 && g.upright < .4)) {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;
