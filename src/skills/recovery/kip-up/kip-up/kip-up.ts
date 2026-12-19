@@ -77,8 +77,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     // With a forearm pinned under the chest, clear the other shoulder on the next attempt.
     if (state.ended === "failed" && g.lie === "front") state.side = state.side === "left" ? "right" : "left";
     else if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
-    if (g.lie === "back" || (g.lie === "front" && state.ended === "failed")) enter("curl");
-    else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
+    if (g.lie === "back") enter("curl");
+    else enter(g.lie === "front" && state.ended !== "failed" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,
@@ -98,7 +98,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.65 || (g.lie === "front" && state.time > .5)) {
+          if (state.time > 1.65 || g.lie === "front") {
             enter("peel");
             // The curl has already raised the feet. Go straight to the reach.
             state.time = TUCK_SECONDS;
@@ -127,6 +127,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
+          else if (state.time > .48 && g.upright < 0 && state.time < 1.2) drive(control.muscles, WHIP, SNAP);
           else if (state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
