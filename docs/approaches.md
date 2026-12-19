@@ -262,6 +262,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   stop for 5; at 3 and 5, between; ramped faster only as the pace rises, the stop's falls the same to
   the trial, so they are not its pace dropping faster (its landing commit). *Shown.*
 
+- **A flying step that lands further out past the run's ordinary sway runs 0.08 m/s faster and
+  crosses less.** It landed half its width out from where the body would be at every drift (0.025
+  m further a m/s), and a second of drift toward one side grew to 0.95 m/s and put him over his
+  foot. Out by its drift past 0.3 m/s times half the stance (`RUN_SWAY`), the neutral point along
+  applied across: on the dash 0.077 ± 0.018 m/s faster at the stop's order, 3 m/s 0.11 ± 0.04 s
+  sooner, crossed −0.61 and outside −0.69 a trial, 15 of 160 down as before, 4 in the run where 7.
+  From any drift toward its side, 18 down; either way, 16 (its landing commit). *Shown.*
+
 **Does not work, and why**
 
 - **Past 2.5 m/s the flying stance gains nothing: its leg is at its strength, and asking more only

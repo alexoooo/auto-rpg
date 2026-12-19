@@ -991,6 +991,16 @@ export const FLIGHT_SECONDS = 0.1;
  */
 export const RAIBERT = { stance: 0.22, gain: 0.05, brake: 0.2 };
 
+/**
+ * The drift across, m/s, toward a flying step's side past which it lands further out to catch it, at the same neutral point
+ * as along (`RAIBERT.stance`): it had landed half its width out at every drift, 0.025 m further a m/s, and a second of drift
+ * grew to 0.95 m/s and put him over his foot. Numeric setting, paired on the dash over five draws a trial: 0.08 m/s faster
+ * at the stop's order and 3 m/s 0.11 s sooner, its feet crossing the line 0.6 fewer times a trial and landing outside it
+ * 0.7 fewer, as many down, 4 in the run where 7. Caught from any drift toward its side, 18 of 160 down where 7; either way,
+ * 16.
+ */
+export const RUN_SWAY = 0.3;
+
 /** The gain, s, a flying step lands short of its neutral point by a m/s its pace `goes` past `v`, its speed (`RAIBERT`). */
 export const raibertGain = (goes: number, v: number): number => goes < v ? RAIBERT.brake : RAIBERT.gain;
 
@@ -1082,8 +1092,10 @@ function flyingStep(ask: WalkAsk): Planned<WalkSwing> {
   // A spring-mass stance (Raibert 1986, "Legged Robots That Balance"): at its neutral point, the speed times half its stance,
   // short of it by what the speed should gain.
   const a = Math.min(Math.max(v * RAIBERT.stance / 2 - raibertGain(goes, v) * (goes - v), -0.5 * r), r);
-  let tx = lx + a * ux + sign * W / 2 * rx;
-  let tz = lz + a * uz + sign * W / 2 * rz;
+  // Across, half its width out, and further by the neutral point of its drift toward that side past the run's sway.
+  const drift = Math.max(sign * (vx * rx + vz * rz) - RUN_SWAY, 0) * sign * RAIBERT.stance / 2;
+  let tx = lx + a * ux + (sign * W / 2 + drift) * rx;
+  let tz = lz + a * uz + (sign * W / 2 + drift) * rz;
   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
   const wanted: [number, number] = [tx, tz];
   const [wx, wz, within] = reachableStep({
