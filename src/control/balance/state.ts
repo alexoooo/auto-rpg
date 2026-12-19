@@ -212,6 +212,8 @@ export interface BalanceWork {
   pose: PosedGoal["pose"] | null;
   /** The step pattern of the goal commanded (`BalanceGoal.step`), or the balance's own. */
   stepTuning: StepTuning;
+  /** The goal's height this command (`BalanceGoal.height`), m, raised at a flying stride's pace (`StepTuning.heightAtPace`); 0, none. */
+  height: number;
   /** Each channel the command drove, 1, or 0. */
   owned: Uint8Array;
   /**
@@ -337,6 +339,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     dt: NaN,
     pose: null,
     stepTuning: resolved.step,
+    height: 0,
     owned: new Uint8Array(0),
     aim: { on: false, spin: new Vector3(), centre: new Vector3(), root: new Float64Array(6) },
     tasks: feet.map((foot): LimbTask => ({ on: false, bearing: false, linear: new Vector3(), angular: new Vector3(),

@@ -232,6 +232,14 @@ const FLYING = { ...STRIDE_PUSH, flies: true, accel: 4 } as const;
 const SPRINT = { ...FLYING, heightAtPace: 0.003, retracts: 0.5 } as const;
 
 /**
+ * The landing run's own (`StepTuning.landing`): the flying run whose swing comes down to a few centimetres over the floor by
+ * its bearer's take-off and is then hung on a bent leg's line under the falling body, retracted at the sprinting run's
+ * 0.5 m/s, so that the floor meets a foot moving with the body rather than one diving 2 m/s into it. Its line 0.9 of the
+ * spring's reach, 0.97 m on the man, the line its bent landings had; 4 cm clear. Not yet played.
+ */
+const LANDING = { ...FLYING, retracts: 0.5, landing: { clear: 0.04, line: 0.9 } } as const;
+
+/**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
  * steps, read beside it on the dash (the `dash` cell). As yet it is the run whose walk is the upright
  * walk's: the balance's own stride (`BALANCE_STEP`) falling to start (`StepTuning.fallsToStart`),
@@ -262,7 +270,8 @@ const SPRINT = { ...FLYING, heightAtPace: 0.003, retracts: 0.5 } as const;
  * faced the way asked `BALANCE_SETTLED` s and come up to its walk's pace (`BALANCE_RUN`). And the
  * stride run, balance's run whose walk carries it the whole way and never hands it to the run's
  * cycle, its stance pushing (`STRIDE_PUSH`); the flying run, the stride run that flies past its walk (`FLYING`); and the
- * sprinting run, the flying run held higher at pace and its swing retracted as it lands (`SPRINT`).
+ * sprinting run, the flying run held higher at pace and its swing retracted as it lands (`SPRINT`); and the landing run,
+ * the flying run whose swing lands on the body's way down (`LANDING`).
  */
 const VARIATIONS = {
   "run": (body: Body, config: RunConfig) => made(body, config),
@@ -270,6 +279,7 @@ const VARIATIONS = {
   "stride": (body: Body, config: RunConfig) => made(body, onBalance(config, STRIDE_PUSH), BALANCE_SETTLED, true, true),
   "flying": (body: Body, config: RunConfig) => made(body, onBalance(config, FLYING), BALANCE_SETTLED, true, true),
   "sprint": (body: Body, config: RunConfig) => made(body, onBalance(config, SPRINT), BALANCE_SETTLED, true, true),
+  "landing": (body: Body, config: RunConfig) => made(body, onBalance(config, LANDING), BALANCE_SETTLED, true, true),
 };
 
 /**

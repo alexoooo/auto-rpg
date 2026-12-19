@@ -26,7 +26,7 @@ import { otherSide, type Side } from "../../core/bodies/bilateral.ts";
  */
 type StepPiece = BalanceBody & {
   readonly state: Pick<BalanceState, "step" | "pace" | "reading" | "plan">;
-  readonly work: Pick<BalanceWork, "stepTuning">;
+  readonly work: Pick<BalanceWork, "stepTuning" | "height">;
 };
 
 /** The feet of balance that hold it (`holding`): a scratch, read before the next call. */
@@ -1517,7 +1517,7 @@ export function takeStep(s: StepPiece, goal: BalanceGoal | null, dt: number): St
   for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
   // Halted, the pace is nought within the step, whatever walk is asked, as if the step tuning's acceleration had no bound.
   const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
-  paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
+  paceToward(s, ownWalk, goal?.heading ?? 0, s.work.height - s.rise, goal?.halt ? Infinity : dt);
   return chooseStep(s, goal);
 }
 
@@ -1644,7 +1644,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
     taken = { whose: underway.whose, swing: underway.swing };
   } else if (caught) taken = { whose: "catch", swing: caught };
   else if (stepsOfItself(s, goal)) {
-    taken = ownStep(s, { heading: goal.heading, hip: goal.height - s.rise, halted: goal.halt === true, walk: goal.walk });
+    taken = ownStep(s, { heading: goal.heading, hip: s.work.height - s.rise, halted: goal.halt === true, walk: goal.walk });
     stands = step.underway.whose;
   } else {
     // A requested step uses its goal's heading, independent of the last catch's facing.

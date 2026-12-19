@@ -361,7 +361,7 @@ const RUN_KNEE_BEND = 0.5;
  * front edge, or the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
  */
 function heightLimits(
-  s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number, crouch: number,
+  s: CarryPiece, balance: readonly FootState[], underway: StepUnderway, pendulum: number, crouch: number,
 ): { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s;
   const { plan, reading, step } = s.state;
@@ -369,7 +369,7 @@ function heightLimits(
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  let high = goal.height - crouch;
+  let high = s.work.height - crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x;
   let landZ = r.z;
@@ -497,7 +497,7 @@ function advancePlan(
   const r = plan.at;
   const u = plan.velocity;
   const [fx, fz] = planAcross(s, goal, balance, underway, pendulum);
-  plan.reach = RUN_SPRING.length * goal.height;
+  plan.reach = RUN_SPRING.length * s.work.height;
   const [px, pz] = pushOf(s, goal, balance);
   // The push moves the point the plan falls about by its acceleration over the pendulum's: as far as the soles bear.
   const place = reading.place;
@@ -512,7 +512,7 @@ function advancePlan(
   const past = bearing ? pastSole(s, bearing) : -Infinity;
   const flying = swung !== null && "launch" in swung && swung.launch !== undefined;
   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
-  const limits = heightLimits(s, goal, balance, underway, pendulum, flying && past >= 0 ? 0 : plan.crouch);
+  const limits = heightLimits(s, balance, underway, pendulum, flying && past >= 0 ? 0 : plan.crouch);
   rollFeet(s, balance, underway, limits.floors, limits.high);
   let low = -Infinity;
   for (const [foot, floor] of limits.floors) if (!foot.memory.rolled) low = Math.max(low, floor);
@@ -536,7 +536,7 @@ function advancePlan(
   const hz = cos(goal.heading);
   const slowing = Math.max(u.x * hx + u.z * hz - (goal.walk ? goal.walk[0] * hx + goal.walk[1] * hz : 0), 0);
   const sprungNow = flying && underway.phase === "swing" && !underway.flown && bearing !== null
-    ? springOf(r, u, bearing, plan, goal.height, slowing) : null;
+    ? springOf(r, u, bearing, plan, s.work.height, slowing) : null;
   // Its push's line steers the body's pitch toward a run's momentum (`RUN_LINE`).
   const owed = sprungNow ? momentumOwed(s, goal, underway) : 0;
   const sprung = sprungNow && bearing
@@ -856,7 +856,7 @@ export function holdPose(s: CarryPiece, goal: PosedGoal, pose: PosedGoal["pose"]
   const v = reading.velocity;
   const p = reading.support;
   const [x, z] = goal.centre ? withinSupport(pressureRegions(bearing), goal.centre[0], goal.centre[1], 0) : [p.x, p.z];
-  approachToRef(s.scratch.p.set(x, p.y + goal.height, z), c, v, n, dt, aim.centre);
+  approachToRef(s.scratch.p.set(x, p.y + work.height, z), c, v, n, dt, aim.centre);
   turnAboutToRef(Vector3.UpReadOnly, goal.heading, s.scratch.target);
   turnAboutToRef(s.scratch.wholeAxis.set(1, 0, 0), pose.pitch, s.scratch.footTurn);
   s.scratch.target.multiplyInPlace(s.scratch.footTurn).multiplyInPlace(pelvis.rest);

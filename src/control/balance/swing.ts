@@ -204,6 +204,10 @@ export function swingFoot(
   underway.time += dt;
   const T = wholeSeconds(swing);
   const tau = Math.min(1, sinceLifted(swing, underway.time) / T);
+  // Landing on the body's way down (`StepTuning.landing`), a flying swing's lift is over by its bearer's planned take-off.
+  const landing = fliesOn(swing) ? stepTuning.landing : undefined;
+  const rises = landing && fliesOn(swing) ? Math.max(T - (swing.flight ?? FLIGHT_SECONDS), dt) : T;
+  const lifting = landing ? Math.min(1, sinceLifted(swing, underway.time) / rises) : tau;
   const from = memory.left;
   // Past its time, a foot that has not met the ground goes on down until it meets it.
   const late = underway.met ? 0 : Math.min(Math.max(underway.time - swing.seconds, 0), LATE_MOST * swing.seconds);
@@ -217,7 +221,7 @@ export function swingFoot(
     from, swing.to, bearer.middle, bearer.ends.front.middle, bearer.ends.heel.middle,
     clearAlong(bearer, foot, stepTuning.clearance), clearAcross(foot, stepTuning.clearance), sideOf(foot, heading), bow,
   );
-  swingPathToRef(from, swing.to, swing.lift, bow, tau, T, eased, ds, dds, path, along, accel, progress);
+  swingPathToRef(from, swing.to, swing.lift, bow, lifting, rises, eased, ds, dds, path, along, accel, progress);
   path.y -= LATE_DESCENT * late;
   if (late > 0) along.y -= LATE_DESCENT;
   turnBetweenToRef(memory.leftTurn, level, eased, swingTurn);
@@ -273,12 +277,15 @@ export function swingFoot(
     const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - raibertGain(goes, speed) * (goes - speed), 0), 0.5 * reach)
       + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
-    const below = Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
+    // Hung on its landing's line (`StepTuning.landing`), never under the floor, nor near it before its bearer has taken off.
+    const line = landing ? landing.line * reach : reach;
+    const hangs = c.y - Math.sqrt(Math.max(line * line - ahead * ahead - lat * lat, 0));
+    const floor = landing ? memory.ground + drop + (underway.flown ? 0 : landing.clear) : -Infinity;
     // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
     const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
     const back = retracts * -cv.y / gravityOf(body);
-    path.set(c.x + (ahead - back) * hx + lat * rx, c.y - below - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
-    along.set(cv.x - retracts * hx, cv.y, cv.z - retracts * hz);
+    path.set(c.x + (ahead - back) * hx + lat * rx, Math.max(hangs, floor) - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
+    along.set(cv.x - retracts * hx, hangs > floor ? cv.y : 0, cv.z - retracts * hz);
     accel.setAll(0);
   }
   memory.drop = drop;
