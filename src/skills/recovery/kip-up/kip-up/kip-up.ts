@@ -48,8 +48,6 @@ const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
-const OPEN = bothSides({ ...WHIP, "shoulder.@ abduction": 1.1, "shoulder.@ flexion": 2.4, "elbow.@ flexion": .35,
-  "shoulder.@ internal rotation": -.7, "lumbar flexion": -.28, "thoracic flexion": -.3 });
 const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -76,7 +74,9 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     // World height of the local right axis. Positive means the left hip is lower.
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
-    if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
+    // With a forearm pinned under the chest, clear the other shoulder on the next attempt.
+    if (state.ended === "failed" && g.lie === "front") state.side = state.side === "left" ? "right" : "left";
+    else if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
     if (g.lie === "back") enter("curl");
     else enter(g.lie === "front" && state.ended !== "failed" && Math.abs(bank) < .55 ? "load" : "peel");
   }
@@ -127,10 +127,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time > .48 && state.time < .83 && g.upright < .4) {
-            // Free a forearm trapped under a low chest before reaching out to the sides.
-            drive(control.muscles, g.upright < 0 ? OPEN : REPLANT, SNAP);
-          }
+          else if (state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
@@ -144,7 +141,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.loaded > .06) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 3 || (g.lie !== "front" && g.upright < .2)) state.ended = "failed";
+          } else if (state.time > 2.5 || (g.lie !== "front" && g.upright < .2)
+              || (state.time > 1.25 && g.upright < .1)) state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
