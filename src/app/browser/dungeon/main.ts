@@ -23,9 +23,8 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { movementRoutes, type MovementRoutes } from "../render/movement-routes.ts";
 import { Plane } from "@babylonjs/core/Maths/math.plane.js";
 import "@babylonjs/core/Culling/ray.js";
-import type { BodyModel } from "../../../core/bodies/models.ts";
-import { defaultMind } from "../../catalog.ts";
-import type { MindConfig } from "../../../minds/catalog/config.ts";
+import { modelLabel } from "../../../core/bodies/models.ts";
+import { cryptPlayers, type CryptRoster } from "../../crypt-roster.ts";
 import { mindInspector, type MindInspector } from "../ui/mind-inspector.ts";
 import { MODEL_DISPLAY } from "../../../game/appearance/models.ts";
 import type { Clothing, SkinView } from "../render/skin-view.ts";
@@ -36,13 +35,11 @@ import { handsOf } from "../render/strike-hands.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
 import {
-  prepareDungeonCharacters, runMap, runModels, runParticipants, type Participant, type RunStatus,
+  prepareDungeonCharacters, runMap, runParticipants, type RunStatus,
 } from "../../../game/dungeon/run.ts";
 import { RunView, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
 import type { CryptCard } from "../../worker/crypt-stage.ts";
-import type { Loadout } from "../../../core/bodies/items/carried.ts";
-import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
 import { cellKey } from "../../../game/dungeon/map.ts";
 import { CAMERA_AZIMUTH, CAMERA_PITCH, cameraToward } from "../../../game/dungeon/bearing.ts";
 import { orbitCamera, cameraSubject, type CameraSubject, type OrbitCamera } from "../render/orbit-camera.ts";
@@ -64,7 +61,6 @@ import type { Command } from "../../../minds/command/commands.ts";
 import type { CommanderConfig } from "../../../minds/command/kind.ts";
 import { commanderOf } from "../../../minds/command/commander.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
-import { modelLoadout } from "../../../game/model-loadouts.ts";
 
 /** The pause panel's title for the run's status. */
 function pauseTitle(status: RunStatus): string {
@@ -86,8 +82,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const canvas = need<HTMLCanvasElement>("dungeon");
   const start = need<HTMLButtonElement>("start");
   const partyList = need<HTMLOListElement>("party-list");
-  const { heroChoices, seedInput, choice, attributePanel, loadoutPanel, mindPanel,
-    scenario, quality, partyCommander, enemyCommander, writeCommanders, heroLabel } = setup;
+  const { seedInput, choice, players, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -138,13 +133,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     party: Party | null;
 
     /** What the start panel chose for the run. */
-    selectedHero: BodyModel;
-    /** Each participant's mind (`runMinds`). */
-    mind: (participant: Participant) => MindConfig | null;
-    attributes: (participant: Participant) => AttributeOverrides;
-    /** What each participant holds (`runLoadouts`); its model's where none. */
-    loadout: (participant: Participant) => Loadout | null;
-    companions: BodyModel[];
+    roster: CryptRoster | null;
     clothing: Clothing;
     selectedScenario: DungeonScenario;
     selectedQuality: ReferenceQuality;
@@ -221,11 +210,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       abort,
       signal: abort.signal,
       party: null,
-      selectedHero: "man",
-      mind: () => null,
-      attributes: () => ({}),
-      loadout: () => null,
-      companions: [],
+      roster: null,
       clothing: { boots: true, armour: true },
       selectedScenario: "generated",
       selectedQuality: "high",
@@ -354,13 +339,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const seed = nextSeed >>> 0;
     const cryptPlan = page.selectedScenario === "random-crypt" ? generateCryptDungeon(seed) : undefined;
     if (cryptPlan && isRefused(cryptPlan)) return cryptPlan;
+    const roster = page.roster!;
     const fielded = {
       seed,
       layout: cryptPlan?.map ?? (reference ? referenceChamber(seed) : undefined),
-      hero: page.selectedHero,
-      companions: page.companions,
-      attributes: page.attributes,
-      loadout: page.loadout,
+      ...cryptPlayers(roster),
     };
     const layout = runMap(fielded);
     if (isRefused(layout)) return layout;
@@ -389,16 +372,22 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     pitch = page.rig.pitch;
     azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
-    // The skin of each model the run fields, loaded once a scene; a body whose skin did not load is drawn as its shapes.
-    const dressers = new Map<BodyModel, Dresser>();
-    await Promise.all(runModels(layout, fielded).map((model) =>
-      dresserFor(model, scene, { skeletonArt: () => page.skeletonArt }).then((dress) => { dressers.set(model, dress); })));
+    // Load each distinct skin once, even when two party members of one model dress differently.
+    const dressers = new Map<string, Dresser>();
+    const looks = new Map(runParticipants(layout, fielded).map(actor => {
+      const appearance = fielded.appearance(actor);
+      return [`${actor.model}:${appearance}`, { model: actor.model, appearance }];
+    }));
+    await Promise.all([...looks].map(async ([key, { model, appearance }]) => {
+      dressers.set(key, await dresserFor(model, scene, { appearance, skeletonArt: () => page.skeletonArt }));
+    }));
     stillShown();
     const dress = (actor: ViewActor) => {
       const puppet = actor.puppet!;
       const hands = handsOf(puppet.configurations.state);
       page.subjects.set(actor, cameraSubject(puppet, actor.centre));
-      const skin = dressers.get(actor.model)!(puppet, { clothing: page.clothing, closure: hands.closure });
+      const dresser = dressers.get(`${actor.model}:${fielded.appearance(actor)}`)!;
+      const skin = dresser(puppet, { clothing: page.clothing, closure: hands.closure });
       const carried = drawCarried(puppet, scene);
       const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
       bodies.push({ skin, shapes });
@@ -410,25 +399,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     await stage("Building the dungeon");
     stillShown();
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
-    const participants = runParticipants(layout, fielded);
     const lead = { keys: null, walk: false };
-    const minds = Object.fromEntries(participants.flatMap((participant) => {
-      const mind = page.mind(participant);
-      return mind ? [[participant.id, mind]] : [];
-    }));
     const link = await openWorld<CryptCard>({
       kind: "crypt",
       start: {
         seed,
         layout,
-        hero: page.selectedHero,
-        companions: page.companions,
-        minds,
-        attributes: Object.fromEntries(participants.map((participant) => [participant.id, page.attributes(participant)])),
-        loadouts: Object.fromEntries(participants.flatMap((participant) => {
-          const loadout = page.loadout(participant);
-          return loadout ? [[participant.id, loadout]] : [];
-        })),
+        roster,
         party: page.commanders.party,
         enemies: page.commanders.enemies,
         lead,
@@ -442,7 +419,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         map: layout,
         visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: reference ? false : stone.masonry },
         specs: prepared.specs,
-        mind: (card) => page.mind(card) ?? defaultMind(card.model, page.loadout(card) ?? modelLoadout(card.model)),
+        mind: fielded.mind,
         lead,
         toward,
         built: dress,
@@ -478,7 +455,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       throw new Error(`The dungeon's look added ${run.level.solids.length - solids} colliders; cosmetics carry none.`);
     }
     need("seed-label").textContent = `SEED ${seed}`;
-    need("hero-name").textContent = heroLabel(page.selectedHero);
+    need("hero-name").textContent = modelLabel(roster.hero);
     page.party!.partyRows();
     framing(page);
     run.present();
@@ -592,31 +569,24 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       seedInput.setCustomValidity("");
-      const attributes = attributePanel.read();
-      if (!attributes) {
+      const roster = players.read();
+      if (isRefused(roster)) {
         need("setup-error").hidden = false;
-        need("setup-error").textContent = "Correct the highlighted character attributes.";
+        need("setup-error").textContent = roster.refused;
         return;
       }
-      page.attributes = attributes;
-      page.selectedHero = choice(heroChoices) as BodyModel;
+      page.roster = roster;
       page.selectedScenario = scenarioOf(choice(scenario));
       page.reference = usesReferenceLook(page.selectedScenario);
       page.selectedQuality = quality.value === "reduced" ? "reduced" : "high";
-      page.loadout = loadoutPanel.read();
-      page.mind = mindPanel.mind(page.attributes, page.loadout);
       page.commanders = {
         party: commanderOf(COMMANDERS, partyCommander.value)!.defaults,
         enemies: commanderOf(COMMANDERS, enemyCommander.value)!.defaults,
       };
       // The address keeps the scenario and the party's minds, so that a reload opens the same.
       const url = new URL(location.href);
-      mindPanel.write(url);
-      attributePanel.write(url);
-      loadoutPanel.write(url);
+      players.write(url.searchParams);
       writeCommanders(url);
-      url.searchParams.set("hero", page.selectedHero);
-      url.searchParams.set("companions", setup.selectedCompanions.join(","));
       url.searchParams.set("seed", seedInput.value);
       if (page.reference) {
         url.searchParams.set("scene", page.selectedScenario);
@@ -626,7 +596,6 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         url.searchParams.delete("quality");
       }
       context.replace(url);
-      page.companions = [...setup.selectedCompanions];
       void launch(page, Number(seedInput.value));
     };
     seedInput.addEventListener("input", () => seedInput.setCustomValidity(""), { signal });

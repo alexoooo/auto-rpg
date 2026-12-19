@@ -4,7 +4,7 @@ import { createLabScenarios } from "../../game/lab/scenarios.ts";
 import { mindLinks } from "../../minds/catalog/config-link.ts";
 
 /** Browser setup and configuration links. */
-export const { mindFaults, writeMind, readMind, mindText } = mindLinks(CONTEXT.catalog);
+export const { mindFaults, writeMind, readMind } = mindLinks(CONTEXT.catalog);
 export const {
   CONTROLS, readControls, controlCharacter, controlsFor, defaultControl, linkedMind, unreadMinds, mindsSearch, controlName, controllerLabel,
   recipeOf,

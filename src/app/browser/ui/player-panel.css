@@ -1,0 +1,32 @@
+/* Where the screen has room, the pickers share a row, and the attributes stand beside the skills. The mind's tree takes the whole width. */
+.contender-choices {
+  --ink: #ecddc5; --dim: #b7a790; --hot: #e8b45a; --edge: #8b684861;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start; gap: 8px 14px; font: 12px/1.5 system-ui, sans-serif; color: var(--dim);
+}
+.contender-choices > :is(.contender-picks, .mind-notes, .settings) { grid-column: 1 / -1; }
+.contender-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; gap: 8px 14px; }
+.contender-equipment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 8px; }
+.contender-choices > details { margin: 0; min-width: 0; }
+.contender-choices > details > summary {
+  padding: 5px 0; cursor: pointer; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--dim); font: 12px/1.5 system-ui, sans-serif;
+}
+.contender-choices > details[open] > summary { color: var(--hot); }
+.contender-choices .field { display: grid; gap: 8px; margin: 0; min-width: 0; }
+.contender-choices .settings details summary { cursor: pointer; }
+.contender-choices .settings .field { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; margin-top: 6px; font-size: 12px; color: var(--dim); }
+.contender-choices .settings select, .contender-choices .settings input { padding: 6px 8px; font: 13px Georgia, serif; letter-spacing: 0; text-transform: none; }
+.contender-choices .settings input { width: 100%; box-sizing: border-box; color: #ecddc5; background: #141013df; border: 1px solid #8b684861; text-align: center; }
+.contender-choices .settings-fault { margin: 6px 0 0; color: #d0705e; font-size: 12px; }
+.contender-choices .mind-slot-name { font-size: 12px; color: var(--dim); }
+.contender-choices .mind-item-line button { padding: 2px 8px; font: 13px Georgia, serif; }
+.contender-choices .mind-slot > select { width: 100%; margin-top: 6px; }
+.contender-choices .mind-tuning { color: var(--dim); background: #141013df; }
+/* The chosen mind's notes, its most particular first. */
+.contender-choices .mind-notes { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 11px; color: var(--dim); }
+.contender-choices select {
+  width: 100%; min-width: 0; padding: 10px 8px; font: 16px Georgia, serif;
+  color: #ecddc5; text-align: center; background: #141013df;
+  border: 1px solid #8b684861; border-radius: 0; cursor: pointer;
+}

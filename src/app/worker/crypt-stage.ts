@@ -1,13 +1,10 @@
+import { cryptPlayers, type CryptRoster } from "../crypt-roster.ts";
 import type { PlayerLead } from "../../game/player-input.ts";
-import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { Command } from "../../minds/command/commands.ts";
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { loadEngine } from "../../core/physics/engines.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
-import type { Loadout } from "../../core/bodies/items/carried.ts";
-import type { MindConfig } from "../../minds/catalog/config.ts";
-import { type BodyModel } from "../../core/bodies/models.ts";
 import { physicalReading, type PhysicalReading } from "../../control/observation.ts";
 import { scopedAsync } from "../../core/construction.ts";
 import { attachment, type ReadSegment } from "../../core/bodies/read-body.ts";
@@ -21,25 +18,16 @@ import { inspectedOf, type Inspected } from "./inspection.ts";
 import { frameLayout, packFrame, type FramedBody } from "./frame.ts";
 import type { Stage, StageRuntime } from "./stage.ts";
 import { damageCues } from "./damage-cues.ts";
-import { modelLoadout } from "../../game/model-loadouts.ts";
 
 /**
- * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's options, each
- * participant's mind, attributes and loadout by its id (`Participant.id`), and the person's lead as it
- * stands.
+ * **A Crypt run as its page starts it** (`cryptStage`), plain data: the run's roster, level,
+ * commanders and the person's lead as it stands.
  */
 export interface CryptStart {
   readonly seed: number;
   /** The level, as the page drew it (`runMap`). */
   readonly layout: DungeonMap;
-  readonly hero: BodyModel;
-  readonly companions: readonly BodyModel[];
-  /** Each participant's mind by id; its model's (`defaultMind`) where none is given. */
-  readonly minds: Readonly<Record<string, MindConfig>>;
-  /** Each participant's attributes over its model's, by id; none where none is given. */
-  readonly attributes: Readonly<Record<string, AttributeOverrides>>;
-  /** Each participant's loadout by id; its model's (`modelLoadout`) where none is given. */
-  readonly loadouts: Readonly<Record<string, Loadout>>;
+  readonly roster: CryptRoster;
   readonly party: CommanderConfig;
   readonly enemies: CommanderConfig;
   readonly lead: PlayerLead;
@@ -123,23 +111,16 @@ interface CryptRuntime extends StageRuntime {
  * off where the party sees.
  */
 async function buildCryptRun(context: GameContext, start: CryptStart, { cues, minds: makeMinds }: CryptRuntime) {
-  const { defaultMind } = context;
   const { treeData, loadData } = context.catalog;
   const layout = structuredClone(start.layout);
-  const fielded = { seed: start.seed, layout, hero: start.hero, companions: start.companions,
-    attributes: (participant: Participant) => start.attributes[participant.id] ?? {},
-    loadout: (participant: Participant) => start.loadouts[participant.id] ?? null };
-  const mind = (participant: Participant) => start.minds[participant.id] ?? null;
+  const fielded = { seed: start.seed, layout, ...cryptPlayers(start.roster) };
   const prepared = prepareDungeonCharacters(layout, fielded);
   if (isRefused(prepared)) return prepared;
-  // The mind `participant` plays with: the one its page gave, or its model's with the loadout it carries.
-  const mindOf = (participant: Participant) =>
-    mind(participant) ?? defaultMind(participant.model, start.loadouts[participant.id] ?? modelLoadout(participant.model));
-  await loadData(runParticipants(fielded.layout, fielded).flatMap((participant) => treeData(mindOf(participant))));
+  await loadData(runParticipants(layout, fielded).flatMap((participant) => treeData(fielded.mind(participant))));
   return scopedAsync(async (scope) => {
     const minds = scope.own(await makeMinds?.());
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
-    const run: DungeonRun = scope.own(new DungeonRun({ ...fielded, prepared, engine: await loadEngine(), mind,
+    const run: DungeonRun = scope.own(new DungeonRun({ ...fielded, prepared, engine: await loadEngine(),
       party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
       onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow)); } }, context));
     const apply = cryptInput(run);

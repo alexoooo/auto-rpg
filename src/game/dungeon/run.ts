@@ -104,10 +104,6 @@ export function runParticipants(map: DungeonMap, options: Pick<DungeonRunOptions
   return [...party.map((model, i): Participant => ({ id: ids[i]!, side: "party", model })),
     ...map.spawns.map((_, i): Participant => ({ id: `enemy-${i}`, side: "enemy", model: enemyAt(map, options, i) }))];
 }
-/** Every model a run of `options` on `map` fields, each once: the party's, then the enemies'. */
-export function runModels(map: DungeonMap, options: Pick<DungeonRunOptions, "hero" | "companions" | "enemy">): BodyModel[] {
-  return [...new Set(runParticipants(map, options).map((participant) => participant.model))];
-}
 
 /** Who stands for each model in the party list and the target panel. */
 export const actorName = (model: BodyModel): string => modelLabel(model).toLowerCase();

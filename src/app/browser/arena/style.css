@@ -382,29 +382,13 @@
   margin: 0 0 8px; font-size: 13px; font-weight: 400; letter-spacing: .24em;
   text-transform: uppercase; color: var(--side-colour, #bca98c);
 }
-/* Where the screen has room, the pickers share a row, and the attributes stand beside the skills. The mind's tree takes the whole width. */
-:where(#screen-root[data-screen="arena"]) .contender-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; gap: 8px 14px; }
-:where(#screen-root[data-screen="arena"]) .contender-choices > :is(.contender-picks, .mind-notes, .settings) { grid-column: 1 / -1; }
-:where(#screen-root[data-screen="arena"]) .contender-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; gap: 8px 14px; }
-:where(#screen-root[data-screen="arena"]) .contender-equipment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 8px; }
-:where(#screen-root[data-screen="arena"]) #curtain .contender-choices > details > summary { padding: 5px 0; }
-:where(#screen-root[data-screen="arena"]) #curtain .settings summary { cursor: pointer; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #b7a790; }
-:where(#screen-root[data-screen="arena"]) #curtain .settings .field { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; margin-top: 6px; font-size: 12px; color: #b7a790; }
-:where(#screen-root[data-screen="arena"]) #curtain .settings select, :where(#screen-root[data-screen="arena"]) #curtain .settings input { padding: 6px 8px; font: 13px Georgia, serif; letter-spacing: 0; text-transform: none; }
-:where(#screen-root[data-screen="arena"]) #curtain .settings input { width: 100%; box-sizing: border-box; color: #ecddc5; background: #141013df; border: 1px solid #8b684861; text-align: center; }
-:where(#screen-root[data-screen="arena"]) #curtain .settings-fault { margin: 6px 0 0; color: #d0705e; font-size: 12px; }
-:where(#screen-root[data-screen="arena"]) #curtain .mind-slot-name { font-size: 12px; color: #b7a790; }
-:where(#screen-root[data-screen="arena"]) #curtain .mind-item-line button { padding: 2px 8px; font: 13px Georgia, serif; }
-:where(#screen-root[data-screen="arena"]) #curtain .mind-slot > select { width: 100%; margin-top: 6px; }
-:where(#screen-root[data-screen="arena"]) #curtain .mind-tuning { color: #b7a790; background: #141013df; }
 :where(#screen-root[data-screen="arena"]) .contender-portrait { width: 100%; height: 100%; min-height: 0; background: center / contain no-repeat; }
 :where(#screen-root[data-screen="arena"]) .contender-portrait:not(.rendered) { background-image: var(--portrait); }
 :where(#screen-root[data-screen="arena"]) .contender-portrait:not(.rendered) canvas { opacity: 0; }
 :where(#screen-root[data-screen="arena"]) .contender-preview { width: 100%; height: 100%; min-height: 0; display: block; pointer-events: none; }
 :where(#screen-root[data-screen="arena"]) #curtain .field { display: grid; gap: 8px; margin: 0; }
-:where(#screen-root[data-screen="arena"]) #curtain .contender .field-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :where(#screen-root[data-screen="arena"]) #curtain .field-name { color: #b7a790; font-size: 12px; }
-:where(#screen-root[data-screen="arena"]) #curtain select {
+:where(#screen-root[data-screen="arena"]) #curtain :where(select:not(.contender-choices *)) {
   width: 100%; min-width: 0; padding: 10px 8px; font: clamp(16px, 1.3vw, 19px) Georgia, serif;
   color: #ecddc5; text-align: center; background: #141013df;
   border: 1px solid #8b684861; border-radius: 0; cursor: pointer;
@@ -611,11 +595,5 @@
   white-space: normal;
 }
 
-/* The chosen mind's notes, its most particular first. */
-:where(#screen-root[data-screen="arena"]) #curtain .mind-notes { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 11px; color: #b7a790; }
-
-
-:where(#screen-root[data-screen="arena"]) #curtain .contender-choices { font-size: 12px; color: #b7a790; }
-:where(#screen-root[data-screen="arena"]) #curtain .contender-choices select { font-size: 16px; }
 :where(#screen-root[data-screen="arena"]) #curtain .bout-choice select { font-size: 14px; }
 :where(#screen-root[data-screen="arena"]) .hud-col small { max-width: 280px; color: var(--dim); }

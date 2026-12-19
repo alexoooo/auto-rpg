@@ -4,7 +4,7 @@ import "@babylonjs/core/Culling/ray.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { HUMAN_HASTE, hasteText } from "../../../core/bodies/human/attributes.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
-import { CHARACTERS, characterNamed, resolveCharacterChecked, type BodyModel } from "../../../core/bodies/models.ts";
+import { CHARACTERS, characterNamed, type BodyModel } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { isRefused } from "../../../core/refusal.ts";
@@ -19,9 +19,7 @@ import {
   readLoadouts, readMatchup, readYou, youSearch, type Matchup,
 } from "../../../game/arena/matchup.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
-import { writeAttributes } from "../../../game/attribute-link.ts";
 import { MENU_HREF } from "../../../game/route.ts";
-import { writeSkills } from "../../../game/skill-link.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { defaultMind } from "../../catalog.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
@@ -55,7 +53,8 @@ import { LevelView } from "./level-view.ts";
 import { arenaMeasurement } from "./measure.ts";
 import { reelTrials, type Trial } from "./reel.ts";
 import { buildArena } from "./scene.ts";
-import { SideSetup, type SideHost } from "./side-setup.ts";
+import { PlayerSetup } from "../ui/player-setup.ts";
+import { contenderPortrait } from "../render/character-preview.ts";
 import { ARENA_SIDES } from "./sides.ts";
 import { trialOverlay, type TrialOverlay } from "./trial-overlay.ts";
 import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type ArenaFocus, type ArenaView } from "./view.ts";
@@ -88,7 +87,7 @@ import { arenaViewSearch, cameraFocuses, normalizeArenaView, readArenaView, type
  *
  * Setup owns `#curtain`, pause owns `#pause-menu`, the verdict is `#bout-end`.
  *
- * The page is `ArenaPage`. Its parts are each side's setup (`SideSetup`), the level it shows
+ * The page is `ArenaPage`. Its parts are each side's setup (`PlayerSetup`), the level it shows
  * (`LevelView`), the bodies it draws (`BoutCast`) and its HUD (`BoutHud`).
  */
 
@@ -170,7 +169,7 @@ class ArenaPage {
   private readonly player;
 
   /** Each side's setup: its pickers and its panel. */
-  private readonly sides: Record<Side, SideSetup>;
+  private readonly sides: Record<Side, PlayerSetup>;
   /** Who the person leads: the Control picker and its field, which stands in the HUD. */
   private readonly youPicker: HTMLSelectElement;
   private readonly controlField: HTMLElement;
@@ -251,7 +250,7 @@ class ArenaPage {
     // choices. One panel shows at a time, under the ring: the one whose card was chosen.
     this.you = readYou(address.search);
     const contenders = entry ?? arenaContenders(context, readMatchup(address.search));
-    this.matchup = { left: contenders.left.select.value, right: contenders.right.select.value };
+    this.matchup = { left: contenders.left.player.select.value, right: contenders.right.player.select.value };
     this.view = readArenaView(address.search, this.you);
     this.rig = arenaCameraRig(camera, this.view);
     this.youPicker = this.need<HTMLSelectElement>("you");
@@ -365,7 +364,7 @@ class ArenaPage {
   // The setup.
 
   /** Builds each side's setup on its contender's card and panel, with what the address chose for it. */
-  private sideSetups(contenders: Contenders): Record<Side, SideSetup> {
+  private sideSetups(contenders: Contenders): Record<Side, PlayerSetup> {
     const { context, reel } = this;
     const search = context.address.search;
     const appearances = readAppearances(search, this.matchup);
@@ -373,23 +372,27 @@ class ArenaPage {
     const loadouts = readLoadouts(search);
     const attributes = arenaAttributes(search);
     const skills = arenaSkills(search);
-    const host: SideHost = {
-      signal: context.signal,
-      // The minds are checked by the entry rule of the bout the page opens with: a trial's own, or a fight's.
-      entry: entryRules(reel?.trials[reel.at]!.world.recipe),
-      leads: (side) => this.youPicker.value === side,
-      warm: (side, keys) => this.world.warm(side, keys),
-      previewFailed: this.previewFailed,
-      artMissed: this.artMissed,
+    const entry = entryRules(reel?.trials[reel.at]!.world.recipe);
+    const setup = (side: Side): PlayerSetup => {
+      const card = contenders[side];
+      const draw = contenderPortrait(card.portrait, context.signal, this.artMissed);
+      return new PlayerSetup(card.player, {
+        appearance: card.changed ? "default" : appearances[side],
+        attributes: attributes[side],
+        skills: card.changed ? undefined : skills[side],
+        control: controls[side],
+        loadout: loadouts[side],
+        mind: linkedMind(search, side).config,
+      }, {
+        entry,
+        leads: () => this.youPicker.value === side,
+        warm: (keys) => this.world.warm(side, keys),
+        preview: (name, character, appearance) => {
+          card.paint();
+          return draw(name, character, appearance).catch(this.previewFailed);
+        },
+      });
     };
-    const setup = (side: Side): SideSetup => new SideSetup(side, contenders[side], {
-      appearance: appearances[side],
-      attributes: attributes[side],
-      skills: skills[side],
-      control: controls[side],
-      loadout: loadouts[side],
-      mind: linkedMind(search, side).config,
-    }, host);
     return { left: setup("left"), right: setup("right") };
   }
 
@@ -422,12 +425,7 @@ class ArenaPage {
     const query = new URLSearchParams(address.search);
     query.set("control", SIDES.map((side) => this.sides[side].control).join(","));
     query.set("level", this.levelView.picker.value);
-    for (const side of SIDES) {
-      const draft = this.sides[side].draft();
-      if (draft) writeAttributes(query, side, draft);
-      writeSkills(query, side, this.sides[side].skills);
-      query.set(`${side}.loadout`, this.sides[side].loadoutParam());
-    }
+    for (const side of SIDES) this.sides[side].write(query, side);
     const search = mindsSearch(`?${query}`, this.minds());
     const shown = appearanceSearch(matchupSearch(search, models), models, this.appearances());
     return new URL(arenaViewSearch(youSearch(shown, sideOf(this.youPicker.value)), this.view), address).href;
@@ -588,16 +586,7 @@ class ArenaPage {
    * mind with a fault is not played, nor another in its place.
    */
   private playable(next: Matchup): boolean {
-    for (const side of SIDES) {
-      const setup = this.sides[side];
-      if (!setup.takeDraft()) return false;
-      const resolved = resolveCharacterChecked(setup.characterConfig(next[side], setup.control));
-      if (isRefused(resolved)) {
-        this.bootNote.textContent = resolved.refused;
-        return false;
-      }
-    }
-    const faults = SIDES.flatMap((side) => this.sides[side].faults.map((fault) => `${ARENA_SIDES[side].label}: ${fault}`));
+    const faults = SIDES.flatMap((side) => this.sides[side].problems(next[side]).map((fault) => `${ARENA_SIDES[side].label}: ${fault}`));
     if (faults.length > 0) this.bootNote.textContent = `The bout is not played: ${faults.join("; ")}`;
     return faults.length === 0;
   }
@@ -606,10 +595,7 @@ class ArenaPage {
   private boutAddress(restart: boolean): string {
     const { matchup, sides } = this;
     const query = new URLSearchParams(this.context.address.search);
-    for (const side of SIDES) {
-      writeAttributes(query, side, sides[side].attributes);
-      writeSkills(query, side, sides[side].skills);
-    }
+    for (const side of SIDES) sides[side].write(query, side);
     query.set(MATCHUP_PARAM, `${matchup.left},${matchup.right}`);
     query.set("control", SIDES.map((side) => sides[side].control).join(","));
     // The start drawn, within what the level allows, goes in the address, so the link plays this very bout again.
@@ -619,7 +605,6 @@ class ArenaPage {
       const farthest = Math.min(max, this.openingGap + REPLAY_SPREAD);
       query.set("gap", String(Number((nearest + Math.random() * (farthest - nearest)).toFixed(3))));
     }
-    for (const side of SIDES) query.set(`${side}.loadout`, sides[side].loadoutParam());
     const search = mindsSearch(`?${query}`, this.minds());
     return arenaViewSearch(youSearch(appearanceSearch(matchupSearch(search, matchup), matchup, this.appearances()), this.you), this.view);
   }

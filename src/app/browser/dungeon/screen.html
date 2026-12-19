@@ -62,28 +62,27 @@
     <div id="hero-choices"></div>
   </fieldset>
   <div class="setup-controls">
-    <fieldset id="dungeon-scene" class="setup-choice level-choice"><legend>Level</legend>
-      <label><input type="radio" name="level" value="generated" checked /><span>Generated depths</span></label>
-      <label><input type="radio" name="level" value="reference" /><span>The Rootbound Crypt</span></label>
-      <label><input type="radio" name="level" value="random-crypt" /><span>Random Crypt</span></label>
-    </fieldset>
-    <fieldset id="party-loadouts" class="loadout-choice"><legend>Loadout</legend><div id="party-loadout-list"></div></fieldset>
-    <div class="setup-bottom">
+    <div class="setup-map">
+      <fieldset id="dungeon-scene" class="setup-choice level-choice"><legend>Level</legend>
+        <label><input type="radio" name="level" value="generated" checked /><span>Generated depths</span></label>
+        <label><input type="radio" name="level" value="reference" /><span>The Rootbound Crypt</span></label>
+        <label><input type="radio" name="level" value="random-crypt" /><span>Random Crypt</span></label>
+      </fieldset>
       <fieldset id="companions" class="setup-choice"><legend>Companions</legend>
         <label><input type="radio" name="companions" value="0" checked /><span>None</span></label>
         <label><input type="radio" name="companions" value="1" /><span>1</span></label>
         <label><input type="radio" name="companions" value="2" /><span>2</span></label>
         <label><input type="radio" name="companions" value="3" /><span>3</span></label>
       </fieldset>
-      <details id="setup-advanced" class="ui-drawer"><summary>Advanced settings</summary>
-      <details id="party-minds"><summary>Minds</summary><div id="party-mind-list"></div></details>
-      <details id="setup-options"><summary>Options</summary><div class="setup-options-fields">
+    </div>
+    <section id="run-players" aria-label="Players"></section>
+    <div class="setup-bottom">
+      <details id="setup-options" class="ui-drawer"><summary>Dungeon options</summary><div class="setup-options-fields">
         <label class="field">Seed <input id="seed" type="text" inputmode="numeric" maxlength="10" /></label>
         <label class="field">Party <select id="party-commander"></select></label>
         <label class="field">Enemies <select id="enemy-commander"></select></label>
         <label class="field" hidden>Quality <select id="dungeon-quality"><option value="high">High</option><option value="reduced">Reduced</option></select></label>
       </div></details>
-      </details>
       <button id="start" data-initial-focus type="button" disabled>Loading…</button>
     </div>
     <p id="setup-error" role="alert" hidden></p>

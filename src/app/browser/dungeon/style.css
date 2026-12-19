@@ -104,27 +104,24 @@
 :where(#screen-root[data-screen="dungeon"]) .setup-choice label:hover span { border-color: #bc946a; color: #f3ddba; }
 :where(#screen-root[data-screen="dungeon"]) .level-choice label { flex: 1; }
 :where(#screen-root[data-screen="dungeon"]) .level-choice span { width: 100%; min-height: 48px; }
-:where(#screen-root[data-screen="dungeon"]) .setup-bottom { display: flex; align-items: end; gap: 28px; margin-top: 26px; flex-wrap: wrap; }
-:where(#screen-root[data-screen="dungeon"]) .loadout-choice { margin-top: 26px; }
-:where(#screen-root[data-screen="dungeon"]) .loadout-choice legend { padding: 0; margin-bottom: 8px; color: #bca584; font-size: 12px; letter-spacing: .12em; }
-:where(#screen-root[data-screen="dungeon"]) #party-loadout-list { display: flex; flex-wrap: wrap; gap: 10px 32px; }
-:where(#screen-root[data-screen="dungeon"]) .loadout-row { display: flex; align-items: end; gap: 10px; }
-:where(#screen-root[data-screen="dungeon"]) .loadout-who { padding-bottom: 6px; color: #f3ddba; font: 15px Georgia, serif; }
-:where(#screen-root[data-screen="dungeon"]) .loadout-row .field { font-size: 12px; color: #bca584; }
+:where(#screen-root[data-screen="dungeon"]) .setup-map { display: flex; align-items: end; gap: 16px 28px; flex-wrap: wrap; }
+:where(#screen-root[data-screen="dungeon"]) .level-choice { flex: 1 1 440px; }
+:where(#screen-root[data-screen="dungeon"]) #run-players { margin-top: 24px; }
+:where(#screen-root[data-screen="dungeon"]) .roster { display: flex; flex-wrap: wrap; gap: 4px; }
+:where(#screen-root[data-screen="dungeon"]) .roster button {
+  flex: auto; padding: 10px; border: 1px solid #8e705045; border-bottom: none;
+  background: #18111099; color: #b8a58e; font: 16px Georgia, serif; cursor: pointer;
+}
+:where(#screen-root[data-screen="dungeon"]) .roster button:hover { color: #ffe5b6; }
+:where(#screen-root[data-screen="dungeon"]) .roster button[aria-pressed="true"] { color: #f3ddba; background: #492721; border-color: #bc946a; }
+:where(#screen-root[data-screen="dungeon"]) #run-players .contender-choices { padding: 14px; border-top: 2px solid #bc946a; background: linear-gradient(#1b1417d9, #140f10f5); }
+:where(#screen-root[data-screen="dungeon"]) .setup-bottom { display: flex; align-items: start; gap: 20px; margin-top: 22px; flex-wrap: wrap; }
 :where(#screen-root[data-screen="dungeon"]) #companions span { min-width: 46px; }
-:where(#screen-root[data-screen="dungeon"]) #setup-options { align-self: end; padding-block: 14px; font-size: 13px; color: #bca584; }
-:where(#screen-root[data-screen="dungeon"]) #setup-options summary { cursor: pointer; }
-:where(#screen-root[data-screen="dungeon"]) #party-minds { align-self: end; padding-block: 14px; font-size: 13px; color: #bca584; }
-:where(#screen-root[data-screen="dungeon"]) #party-minds summary { cursor: pointer; }
-:where(#screen-root[data-screen="dungeon"]) #party-mind-list { display: flex; flex-wrap: wrap; gap: 18px; max-height: 50vh; overflow-y: auto; }
-:where(#screen-root[data-screen="dungeon"]) .party-mind { width: 300px; }
-:where(#screen-root[data-screen="dungeon"]) .party-mind h3 { margin: 12px 0 6px; font: 15px Georgia, serif; color: #f3ddba; }
-:where(#screen-root[data-screen="dungeon"]) .party-mind select, :where(#screen-root[data-screen="dungeon"]) .party-mind input { background: #171210; color: #e6d6bd; border: 1px solid #66513d; border-radius: 0; padding: 4px 6px; }
-:where(#screen-root[data-screen="dungeon"]) .party-mind > select { width: 100%; }
-:where(#screen-root[data-screen="dungeon"]) .setup-options-fields { display: flex; gap: 18px; }
+:where(#screen-root[data-screen="dungeon"]) #setup-options { flex: 1; font-size: 13px; color: #bca584; }
+:where(#screen-root[data-screen="dungeon"]) .setup-options-fields { display: flex; flex-wrap: wrap; gap: 0 18px; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields .field { margin-top: 12px; }
 :where(#screen-root[data-screen="dungeon"]) .setup-options-fields input { max-width: 160px; }
-:where(#screen-root[data-screen="dungeon"]) #start-panel .field input, :where(#screen-root[data-screen="dungeon"]) #start-panel .field select { background: #171210; border-color: #66513d; border-radius: 0; }
+:where(#screen-root[data-screen="dungeon"]) #setup-options .field input, :where(#screen-root[data-screen="dungeon"]) #setup-options .field select { background: #171210; border-color: #66513d; border-radius: 0; }
 :where(#screen-root[data-screen="dungeon"]) #start {
   margin-left: auto; width: 230px; min-height: 52px; border: 1px solid #bd946b; border-radius: 0;
   background: linear-gradient(110deg, #6a3028, #351b19); color: #f3dfbd; font: 22px Georgia, serif; letter-spacing: .08em;
@@ -142,25 +139,14 @@
   :where(#screen-root[data-screen="dungeon"]) #hero-choices span { width: 92%; }
   :where(#screen-root[data-screen="dungeon"]) .setup-controls { margin-top: 26px; }
   :where(#screen-root[data-screen="dungeon"]) .setup-choice span { padding: 10px 8px; font-size: 14px; }
-  :where(#screen-root[data-screen="dungeon"]) .setup-bottom { gap: 20px; margin-top: 22px; }
-  :where(#screen-root[data-screen="dungeon"]) #setup-options { margin-left: auto; }
+  :where(#screen-root[data-screen="dungeon"]) #setup-options { flex-basis: 100%; }
   :where(#screen-root[data-screen="dungeon"]) #start { width: 100%; }
 }
 
 :where(#screen-root[data-screen="dungeon"]) .help .keys { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px 16px; font-size: 12px; line-height: 1.5; }
 :where(#screen-root[data-screen="dungeon"]) .help .keys dd { margin: 0; color: #aab1ba; }
 
-:where(#screen-root[data-screen="dungeon"]) .setup-bottom { display: grid; grid-template-columns: auto minmax(0, 1fr) 230px; align-items: start; }
-:where(#screen-root[data-screen="dungeon"]) #setup-advanced { font-size: 13px; margin-top: 26px; }
-:where(#screen-root[data-screen="dungeon"]) #setup-advanced[open] { grid-column: 1 / -1; grid-row: 2; margin-top: 0; }
-:where(#screen-root[data-screen="dungeon"]) #setup-advanced #party-attributes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
-:where(#screen-root[data-screen="dungeon"]) #setup-advanced #setup-options { margin: 0; }
-:where(#screen-root[data-screen="dungeon"]) #start { grid-column: 3; grid-row: 1; margin-top: 26px; }
 @media (max-width: 700px) {
-  :where(#screen-root[data-screen="dungeon"]) .setup-bottom { grid-template-columns: 1fr; gap: 16px; }
-  :where(#screen-root[data-screen="dungeon"]) #setup-advanced,
-  :where(#screen-root[data-screen="dungeon"]) #setup-advanced[open] { grid-column: 1; grid-row: auto; margin-top: 0; }
-  :where(#screen-root[data-screen="dungeon"]) #start { grid-column: 1; grid-row: auto; margin-top: 0; }
   :where(#screen-root[data-screen="dungeon"]) .topbar { padding: 12px; gap: 10px; grid-template-columns: 1fr auto; }
   :where(#screen-root[data-screen="dungeon"]) .brand span { display: none; }
   :where(#screen-root[data-screen="dungeon"]) .topbar-end { grid-column: 2; }
