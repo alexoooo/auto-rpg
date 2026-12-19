@@ -48,6 +48,7 @@ const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
+const EXTEND = bothSides({ ...LOAD, "shoulder.@ flexion": 2.95, "shoulder.@ abduction": .35, "elbow.@ flexion": .1 });
 const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -61,7 +62,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
@@ -75,8 +76,9 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
     if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
+    state.stretch = state.ended === "failed" && g.lie === "front";
     if (g.lie === "back") enter("curl");
-    else enter(g.lie === "front" && state.ended !== "failed" && Math.abs(bank) < .55 ? "load" : "peel");
+    else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,
@@ -111,7 +113,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           }
           break;
         case "load":
-          drive(control.muscles, LOAD, SNAP);
+          drive(control.muscles, state.stretch ? EXTEND : LOAD, SNAP);
           // Give the Mind another choice if the turn slipped back onto a side.
           if (g.lie !== "front" && state.time > .4) state.ended = "failed";
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
@@ -125,10 +127,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time > .48 && state.time < .83 && g.upright < .4) {
-            // Free a forearm trapped under a low chest before reaching out to the sides.
-            drive(control.muscles, g.upright < 0 ? WHIP : REPLANT, SNAP);
-          }
+          else if (state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, state.stretch ? WHIP : REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
@@ -142,7 +141,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.loaded > .06) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 3 || (g.lie !== "front" && g.upright < .2)) state.ended = "failed";
+          } else if (state.time > 3 || (g.lie !== "front" && g.upright < .2) || (state.time > 1.2 && g.upright < 0)) state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
