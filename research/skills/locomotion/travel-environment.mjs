@@ -26,7 +26,8 @@ const tanh = value => { const t = exp(-2 * Math.abs(value)); return (value < 0 ?
 export async function travelEnvironment(configuration) {
   const o = { model: 'man', seed: 1, heading: 0, warmPaces: [1, 2, 3, 4, 4.5],
     starts: [2, 3, 4, 5, 5.25, 5.5, 5.75, 7, 7.25, 7.5, 7.75, 9],
-    restTimes: [1],
+    // The Warrior rests in his first walk's carriage, the staggered, and is still stepping into it at 1 s.
+    restTimes: [1.5],
     reserve: .3, overspeedCost: .1, uprightCredit: .15, sideCost: .1, corridorCost: .05, effortCost: .005,
     // From `reach` s after a pace order, each m/s its last second's mean falls short of the pace costs `lateCost` a second;
     // from `stopReach` s after a stop order, each m/s of speed over `still` does.
@@ -97,7 +98,7 @@ export async function travelEnvironment(configuration) {
     };
     const rests = [], times = [...new Set(o.restTimes)].sort((a, b) => a - b);
     for (const requested of times) {
-      // At rest the square gait has the legs; the run's learner asks once an order hands them to it.
+      // At rest the first walk the body holds has the legs; the run's learner asks once an order hands them to it.
       while (world.time < requested - world.dt / 2) world.step();
       const sample = physical();
       if (sample.down || !sample.standing || Math.hypot(velocity.x, velocity.z) >= .15)

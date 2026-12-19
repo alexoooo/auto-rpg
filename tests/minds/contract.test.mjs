@@ -296,10 +296,11 @@ test("a bout's save loads under other skills, the mind that runs them starting f
  * Reproduce a save refused as another bout's recipe by a bout whose striker runs a tuning, which
  * kept a search's candidate from a start a fight was saved at. Load the opening save of a Strike
  * drill's still trial into a bout of that trial built under a tuned punch, unsteered as no trainer
- * steers it here (a tuning drops the record's network): it loads with no mind
- * started fresh, and 90 steps on its bodies are a fresh tuned bout's to the bit and not the
- * untuned bout's; a bout of another trial refuses the save. A save loaded only into its own recipe
- * never meets a mind under other settings.
+ * steers it here (a tuning drops the record's network): it loads with no mind started fresh, and
+ * 150 steps on its bodies are a fresh tuned bout's to the bit and not the untuned bout's (the
+ * tuning first parts them at step 99, at 62 before the Warrior rested staggered); a bout of another
+ * trial refuses the save. A save loaded only into its own recipe never meets a mind under other
+ * settings.
  */
 test("a bout's save loads under another tuning of its striker's punch, and plays on as a bout built under it", async () => {
   const cases = EVALUATIONS.strike.protocols.still, [subject] = EVALUATIONS.strike.subjects(["option-standard/straight-punch"]);
@@ -316,7 +317,7 @@ test("a bout's save loads under another tuning of its striker's punch, and plays
     const saved = original.duel.save();
     assert.deepEqual(under.duel.load(saved), []);
     assert.throws(() => elsewhere.duel.load(saved), /different physical conditions or a different recipe/);
-    for (const bout of [original, under, fresh]) bout.world.step(90);
+    for (const bout of [original, under, fresh]) bout.world.step(150);
     assert.deepEqual(under.duel.save().physics, fresh.duel.save().physics);
     assert.notDeepEqual(original.duel.save().physics, fresh.duel.save().physics, "the fixture's tuning must move the bodies");
   } finally { original.dispose(); under.dispose(); fresh.dispose(); elsewhere.dispose(); }

@@ -5,7 +5,7 @@
  * of them, and how many fell, braked after the lag its stop states. Each gait is the legs a
  * trial names (`skillOf`), braked at each rate at every speed.
  *
- *   node research/skills/locomotion/walk/walk-stops.mjs [--models man] [--holds empty] [--gaits upright,...] [--balance push] [--workers 30] [--write] [--out file]
+ *   node research/skills/locomotion/walk/walk-stops.mjs [--models man] [--holds empty] [--gaits staggered,...] [--balance push] [--workers 30] [--write] [--out file]
  *
  * `--write` writes the asset with the bodies and gaits measured over the ones it holds; `--out`
  * a file in place of it. `--balance` names the balance variation each body walks on

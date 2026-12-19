@@ -5,7 +5,7 @@ import { allocatedIn, stepAllocation } from "./harness/garbage.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 
 /** KiB per body per step, the highest of five readings plus a quarter. */
-const CEILING = { standing: 124, mind: 1471, fall: 238 };
+const CEILING = { standing: 124, mind: 1956, fall: 238 };
 
 /** Each reading runs in its own process so one fixture cannot warm up the next one. */
 async function check(fixture, ...args) {

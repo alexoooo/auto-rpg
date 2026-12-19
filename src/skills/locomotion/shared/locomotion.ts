@@ -51,17 +51,13 @@ export interface Carriage {
 }
 
 /**
- * **The carriages**, by name (`CarriageName`): the square balance the body is built in; the
- * upright carriage, that balance stood 0.007 m under the reference height and not 0.03, the stance
- * knee a person walks on, 15 degrees and not 30 (the man's legs, nearly straight in the reference
- * pose, bend 24 degrees for its first 3 cm); and the staggered carriage, the left foot 0.4 m ahead
- * of the right, the soles 0.25 m apart across the heading, the centre 0.1 m lower, what the walk's
- * `staggered` record holds, the back step sways in, and a strike's profile is measured in beside
- * square. Another is one entry here.
+ * **The carriages**, by name (`CarriageName`): the square balance the body is built in; and the
+ * staggered carriage, the left foot 0.4 m ahead of the right, the soles 0.25 m apart across the
+ * heading, the centre 0.1 m lower, what the walk's `staggered` record holds, the back step sways
+ * in, and a strike's profile is measured in beside square. Another is one entry here.
  */
 export const CARRIAGES = deepFreeze({
   square: { width: null, stagger: 0, lead: "left", lower: BALANCE_LOWER },
-  upright: { width: null, stagger: 0, lead: "left", lower: .007 },
   staggered: { width: .25, stagger: .4, lead: "left", lower: .1 },
 } satisfies Readonly<Record<string, Carriage>>);
 
