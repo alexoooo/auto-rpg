@@ -53,7 +53,7 @@ const SPRING = {
   "knee.left flexion": 2.26, "knee.right flexion": 2.26,
 };
 const RELEASE = {
-  ...SPRING, "shoulder.left flexion": -.45, "shoulder.right flexion": -.45, "elbow.left flexion": 0, "elbow.right flexion": 0,
+  ...SPRING, "shoulder.left flexion": .1, "shoulder.right flexion": .1, "elbow.left flexion": 0, "elbow.right flexion": 0,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
 };
@@ -128,13 +128,14 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
+          else if (state.time > .9 && state.time < 1.28 && g.upright < .4) drive(control.muscles, WHIP, SNAP);
           else {
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
-            state.fold = Math.max(.8, state.fold - (heel > .42 ? 1.8 : 0) * dt);
-            const fold = state.fold + Math.max(0, .42 - heel) * 4;
+            state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
+            const fold = state.fold + Math.max(0, .44 - heel) * 4;
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
-            drive(control.muscles, spring, { within: .08, top: 7, activation: 1 });
+            drive(control.muscles, spring, { within: .12, top: 4, activation: 1 });
           }
           state.loaded = g.upright > .95 && g.footLoad[0]! + g.footLoad[1]! > .4 ? state.loaded + dt : 0;
           if (state.loaded > .06) {
