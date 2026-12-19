@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
@@ -19,7 +19,7 @@ import { pawsOf, withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
 import { FeetReader } from "../src/evaluation/feet.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { CELL, COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
 
@@ -95,6 +95,65 @@ test("the hub sees unstaged dependencies and stops a running measure only on a c
     await running;
     assert.equal(jobs.length, 1, "the new code is queued once");
     assert.equal(facts.length, 1, "the stopped measure wrote no result");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * The run's sprint settings could be read on its cell only from a patched tree, so a candidate
+ * could not be committed with its default unchanged and then measured (2026-12-19). A probe that
+ * sets them plays the look with them, on committed code alone, keeps its trials apart from the
+ * code's own, names them wherever it is kept, and is asked again with them by a hub that resumes.
+ */
+test("a probe with settings plays the committed code's look with them and is never kept as the code's own", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-set-"));
+  const git = (...args) => execFileSync("git", args, { cwd: root });
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "research"));
+    writeFileSync(join(root, "research/look.mjs"), 'import "../skill.mjs";\n');
+    writeFileSync(join(root, "skill.mjs"), "export default 1;\n");
+    writeFileSync(join(root, ".gitignore"), ".tmp/\n");
+    git("add", "-A");
+    git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "start");
+    const code = repository(root, ["research/look.mjs"]).codeKey(), at = () => new Date().toISOString();
+    const facts = [{ type: "skill-task", at: at(), task: "t", body: "man", variation: "walk/upright", cell: "walk", panel: [], hub: HUB },
+      { type: "measured", at: at(), task: "t", of: "baseline", commit: "start", code, look: null, trials: 12, passed: 0, down: 0, value: 1 }];
+    // Its baseline's trials as its measure kept them, and a look that plays nothing: each trial worth one more than the baseline's.
+    const trials = (value) => Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`twin ${k}`, value])), own = join(root, `.tmp/hub/t/drill-${code}.json`);
+    mkdirSync(join(root, ".tmp/hub/t"), { recursive: true });
+    writeFileSync(own, JSON.stringify({ [CELL]: trials(1), acted: false }));
+    const looks = [], said = [];
+    const look = async (body, variation, cell, given) => { looks.push({ cell, ...given }); return { look: given.into, home: given.into, code: "look", count: { trials: 12, passed: 0, down: 0, value: 2 }, each: { [CELL]: trials(2) } }; };
+    const started = () => { const jobs = []; return { jobs, hub: skillWorkflow({ root, facts: () => facts, record: (e) => facts.push(e), commitRecord: (message) => said.push(message), run: (job) => jobs.push(job), now: at, exported: () => ({}), look,
+      wait: async () => { await jobs.shift()?.(); } }) }; };
+    const first = started(), set = { "skill.tuning.stride.retracts": 0.5, "skill.tuning.accel": 4 }, asked = { by: "owner", to: CELL, set };
+    for (const wrong of [{ ...asked, set: [] }, { ...asked, set: {} }, { ...asked, set: { "aim.height": 1 } }, { ...asked, set: { "skill.tuning.accel": null } }, { ...asked, set: { "skill.tuning.stride": 1, "skill.tuning.stride.retracts": 0.5 } },
+      { ...asked, design: [["skill.tuning.accel", 2, 4]] }, { by: "owner", set }])
+      assert.equal(first.hub.probe("t", wrong).status, 400, `refused: ${JSON.stringify(wrong)}`);
+    writeFileSync(join(root, "skill.mjs"), "export default 2;\n");
+    assert.match(first.hub.probe("t", asked).body.error, /^skill[.]mjs changed and not committed/, "settings are set on committed code alone");
+    writeFileSync(join(root, "skill.mjs"), "export default 1;\n");
+    assert.equal(first.hub.probe("t", asked).status, 200);
+    assert.deepEqual(Object.values(JSON.parse(readFileSync(join(root, ".tmp/hub/probes.json"), "utf8"))).map((one) => one.set), [set], "the probe asked is kept with its settings");
+    // The first hub stops with its probe not played; the next, asked to resume, plays it.
+    const next = started();
+    next.hub.resume();
+    assert.equal(next.jobs.length, 1, "the fixture reached its case: the probe is asked again");
+    await next.jobs.shift()();
+    assert.deepEqual(looks.map((one) => [one.cell, one.tuning]), [["walk", { stride: { retracts: 0.5 }, accel: 4 }]], "its look is played with the settings in its skill's research tuning");
+    const probed = facts.at(-1), kept = readdirSync(join(root, ".tmp/hub/t")).filter((name) => name.startsWith(`drill-${code}-set-`));
+    assert.deepEqual({ type: probed.type, to: probed.to, code: probed.code, set: probed.set, drill: probed.drill }, { type: "probed", to: CELL, code, set, drill: [{ level: CELL, moved: 1, se: 0, trials: 12 }] });
+    assert.equal(kept.length, 1, "its trials are kept as its settings'");
+    assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp/hub/t", kept[0]), "utf8")), { [CELL]: trials(2), acted: false, set });
+    assert.deepEqual(JSON.parse(readFileSync(own, "utf8")), { [CELL]: trials(1), acted: false }, "and the code's own are left as they were");
+    assert.match(said.at(-1), /with skill[.]tuning[.]stride[.]retracts 0[.]5, skill[.]tuning[.]accel 4 set, 0\/12 passed/);
+    // Asked in a list, it is played and answered the same.
+    assert.equal(next.hub.probes("t", { by: "owner", probes: [{ to: CELL, set }] }).status, 202);
+    for (let turn = 0; turn < 100 && !next.hub.probesListed()[0].answer; turn++) await new Promise((done) => setImmediate(done));
+    const [listed] = next.hub.probesListed();
+    assert.deepEqual([listed.asked.set, looks.length, listed.answer?.said.startsWith("with skill.tuning.stride.retracts 0.5, skill.tuning.accel 4 set, ")], [set, 2, true]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -12,12 +12,18 @@
  * every setting at the error of one probed alone.
  */
 
+/** A place in a skill's Option's config: its part, then its keys, dotted ("skill.tuning.<setting>", "aim.<setting>"). */
+export const PLACE = /^[a-z]+([.][A-Za-z]+)+$/;
+
 /** `value` set at `path` (its keys, dotted) in `into`, the objects on the way made. */
 function setAt(into, path, value) {
   const keys = path.split(".");
   keys.slice(0, -1).reduce((at, key) => at[key] ??= {}, into)[keys.at(-1)] = value;
   return into;
 }
+
+/** What `settings` set on an Option's config (each `[place, value]`, `PLACE`), part by part: a design's point, a probe's settings (`set`). */
+export const pointOf = (settings) => settings.reduce((point, [path, value]) => setAt(point, path, value), {});
 
 /**
  * **A design over `dims`** (`[path, low, high]`: a place in the Option's config, dotted, and
@@ -35,7 +41,7 @@ export function designOf(dims, draw = 0) {
   while (order <= dims.length) order *= 2;
   const ones = (x) => { let n = 0; for (; x; x &= x - 1) n++; return n; }, rows = Array.from({ length: order }, (_, i) => dims.map((_, j) => ones(i & j + 1) % 2 ? -0.5 : 0.5));
   const made = rows.flatMap((one) => [one, one.map((s) => -s)]), sides = draw ? shuffled(made, draw) : made;
-  return { points: sides.map((one) => dims.reduce((point, [path, low, high], j) => setAt(point, path, one[j] < 0 ? low : high), {})), sides };
+  return { points: sides.map((one) => pointOf(dims.map(([path, low, high], j) => [path, one[j] < 0 ? low : high]))), sides };
 }
 
 /** `list` in an order drawn by `seed` (mulberry32, Fisher and Yates). */
