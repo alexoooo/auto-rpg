@@ -68,7 +68,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, plant: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, plant: false, stretch: false,
+    loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
