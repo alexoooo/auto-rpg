@@ -23,7 +23,7 @@ import { defaultMind, skillsFor } from "../src/app/catalog.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { fighterId } from "./fighter.mjs";
 
 /**
@@ -174,9 +174,11 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
     // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter.
     const bases = front.length ? front : [{ fighter: id, configuration: seed }];
-    const start = Math.floor(draw(0) * bases.length);
+    const start = Math.floor(draw(0) * bases.length), unfinished = developing(all);
     for (let k = 0; k < bases.length; k++) {
-      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration)));
+      // A fighter holding a variation being developed is not rated (`developing`): its bouts would be played for nothing.
+      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration))
+        && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)));
       if (!moves.length) continue;
       const move = moves[Math.floor(draw(1) * moves.length)];
       return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };
