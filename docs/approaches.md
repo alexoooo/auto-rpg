@@ -254,6 +254,14 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   owed as well, or its braking stance cut as the centre comes over the foot, every trial fell.
   *Shown.*
 
+- **The flying run's walk pace ramped at 4 m/s² starts it 0.26 m further by 2 s.** The stride's 2 m/s²
+  (`StepTuning.accel`) set how fast the walk's pace came up from the stand through the first second,
+  before the flying steps; at 4 on the flying run, on the dash 0.161 ± 0.003 m more by 1 s, 0.259 ±
+  0.011 m by 2 s and 0.272 ± 0.014 m by 3 s, 2 m/s 0.069 ± 0.009 s sooner (1.31 s), 15 of 160 down
+  where 10, within their error. At 6, 0.383 m by 2 s and 2 m/s 0.126 s sooner, 15 down, 12 in the
+  stop for 5; at 3 and 5, between; ramped faster only as the pace rises, the stop's falls the same to
+  the trial, so they are not its pace dropping faster (its landing commit). *Shown.*
+
 **Does not work, and why**
 
 - **Past 2.5 m/s the flying stance gains nothing: its leg is at its strength, and asking more only

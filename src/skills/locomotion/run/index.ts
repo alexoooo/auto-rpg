@@ -208,11 +208,14 @@ const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
 
 /**
  * The flying run's own (`StepTuning.flies`): the stride run, which past its walk's fastest steady pace runs in flying steps
- * (`flyingStep`), its stance a spring-mass runner's (`springOf`). Authored, and not yet what it is for: probed on the dash it
- * flies at about 3.3 m/s where 4 is asked, 2 m/s reached in 1.7 s and 3 in 4.1, 8 of 32 down, its stop settled short in every
- * trial, and its feet crossing, landing 16 times a trial outside the line its run goes along.
+ * (`flyingStep`), its stance a spring-mass runner's (`springOf`), its walk's pace coming up and down at 4 m/s² (`accel`), twice
+ * the stride's. Not yet what it is for: probed on the dash, five draws a trial, it reaches 2 m/s in 1.31 s and 3 in 2.87, 3.6
+ * in 12 of 32 trials and 4 in 1, where 4 is asked; its stop slow 1.64 s after the order; 15 of 160 down; its feet landing 9
+ * times a trial outside the line its run goes along. At the stride's 2 m/s², 0.16 m less by 1 s and 0.26 m less by 2 s, 2 m/s
+ * 0.07 s later, 10 down; at 6, 0.38 m more by 2 s and 2 m/s 0.13 s sooner than at 2, and 15 down, 12 of them in its stop where
+ * 5; its pace coming down at the stride's own, its stops' falls the same to the trial.
  */
-const FLYING = { ...STRIDE_PUSH, flies: true } as const;
+const FLYING = { ...STRIDE_PUSH, flies: true, accel: 4 } as const;
 
 /**
  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
