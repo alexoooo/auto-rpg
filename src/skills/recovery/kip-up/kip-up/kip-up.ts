@@ -125,7 +125,10 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
+          else if (state.time > .48 && state.time < .83 && g.upright < .4) {
+            // Free a forearm trapped under a low chest before reaching out to the sides.
+            drive(control.muscles, g.upright < 0 ? WHIP : REPLANT, SNAP);
+          }
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
@@ -139,7 +142,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.loaded > .06) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 4) state.ended = "failed";
+          } else if (state.time > 3 || (g.lie !== "front" && g.upright < .2)) state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
