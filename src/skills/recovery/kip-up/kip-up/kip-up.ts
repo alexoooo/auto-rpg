@@ -82,7 +82,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state,
     get phase() { return state.phase; },
     get yields() { return state.ended !== null; },
-    admits: g => g.raw !== "standing" && g.spin < 3 && g.velocity.lengthSquared() < 1.5,
+    admits: g => view.down && g.raw !== "standing" && g.spin < 3 && g.velocity.lengthSquared() < 1.5,
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
@@ -118,7 +118,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.5 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
-          else if (g.upright > .13 && state.time > .62) enter("post");
+          else if (g.upright > .13 && state.time > .62 || g.raw === "fours" && state.time > .85) enter("post");
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
