@@ -1,0 +1,14 @@
+select.playback-speed {
+  pointer-events: auto;
+  cursor: pointer;
+  color-scheme: dark;
+  font: 13px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #e7dfd0;
+  background: #13171b;
+  border: 1px solid #8e713f70;
+  border-radius: 3px;
+  padding: 8px;
+}
+
+#screen-root select.playback-speed { min-height: 40px; }

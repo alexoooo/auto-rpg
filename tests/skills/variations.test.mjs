@@ -26,7 +26,8 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  * default repertoire hides these failures. A Move holding none of its gaits stands on idle legs.
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
-  const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
+  const stock = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
+  const base = { ...stock, skills: [...stock.skills, "staged-roll/staged-roll"] };
   for (const dropped of ["staged-roll/staged-roll", "run/run"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.ok(spec.skills.length < base.skills.length, `the fixture must actually remove ${dropped}`);

@@ -8,9 +8,10 @@ through shared generated geometry and textures. The animated descriptor adds aut
 motion; gameplay moves the same rig through physics. The [asset pipeline](assets.md) owns web
 delivery. The reptile and the rat are drawn from their own sources: [the reptile](reptile.md), [the rat](rat.md).
 
-The shared Blender export (`scripts/art/blender.py`) fits each boot's toe box to the bare foot's
+The shared Blender fitting step (`scripts/art/boots.py`) fits each boot's toe box to the bare foot's
 toe, stretching only vertices ahead of the ball. The heel, ankle, cuff and skin weights keep their
-authored fit. World views and the Character Lab use that same exported geometry.
+authored fit. The Warrior's welt is cut around that fitted toe. World views and the Character Lab
+use the same exported geometry.
 
 ## Where each file comes from
 
@@ -61,6 +62,13 @@ The build's helpers, beside it:
   so it leaves the hand in world space.
 - `refresh_motion.py` and `refresh_deformation.py`: re-author the motion, or rebake the
   deformation helpers, on a saved body without rebuilding MPFB.
+- `warrior.py` cuts the Warrior's clothes and plate in the rest frame, after the rig has its twist
+  helpers. The breast and waist follow the spine, each shoulder cap blends from clavicle to arm,
+  and each half of the split coat and its suspended plates follows its thigh. The script groups
+  parts by material and clothing switch. It generates the steel's roughness and metallic map
+  under `assets/art/textures/`. To refit just this outfit on the saved master, run
+  `blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/character-lab/realistic/warrior.py`,
+  then `npm run assets`. The decorative layers are outside the measured body envelope.
 
 ## Exporting the game's derivatives
 

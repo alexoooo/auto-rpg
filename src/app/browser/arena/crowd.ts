@@ -1,3 +1,4 @@
+import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import "@babylonjs/core/Culling/ray.js";
 import { unhookConsole } from "../console-hook.ts";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -51,7 +52,9 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     engine.dispose();
   });
   // The worker builds the world while the page builds the scene.
-  const playback = readPlayback(location.search);
+  const speed = new PlaybackSpeed();
+  need("crowd-menu").after(speed.element);
+  const playback = readPlayback(location.search, speed);
   const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, playback);
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
   const arena = buildArena(engine, context.signal, "adaptive");

@@ -1,8 +1,5 @@
 import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
-import { runAttributes, type RunAttributes } from "./run-attributes.ts";
-import { runLoadouts, type RunLoadouts } from "./run-loadouts.ts";
-import { runMinds, type RunMinds } from "./run-minds.ts";
-import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
+import { HEROES, RunPlayers } from "./run-players.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/kind.ts";
 import { need as find } from "../dom.ts";
@@ -38,23 +35,16 @@ export function usesReferenceLook(scenario: DungeonScenario): boolean {
 
 /** The Dungeon's start panel: what a person chose before the run (`dungeonSetup`). */
 export interface DungeonSetup {
-  readonly heroChoices: HTMLElement;
   readonly seedInput: HTMLInputElement;
   /** The value of the input checked in `group`. */
   choice(group: HTMLElement): string;
-  readonly attributePanel: RunAttributes;
-  readonly loadoutPanel: RunLoadouts;
-  readonly mindPanel: RunMinds;
+  readonly players: RunPlayers;
   readonly scenario: HTMLFieldSetElement;
   readonly quality: HTMLSelectElement;
   readonly partyCommander: HTMLSelectElement;
   readonly enemyCommander: HTMLSelectElement;
   /** `url` with each side's Commander, and none where it is the default (the picker's first). */
   writeCommanders(url: URL): void;
-  /** The name a hero of `model` goes by. */
-  heroLabel(model: BodyModel): string;
-  /** The companions the hero takes, by model. */
-  readonly selectedCompanions: BodyModel[];
 }
 
 /** The Dungeon's setup owns its choices without constructing a renderer or world. */
@@ -68,30 +58,17 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   const setupQuery = new URLSearchParams(location.search);
   const linkedSeed = setupQuery.get("seed");
   seedInput.value = linkedSeed !== null && isSeedText(linkedSeed) ? linkedSeed : String(randomSeed());
-  /**
-   * The heroes a person can lead, in the order companions are drawn from: each is a body, and each
-   * carries what its model holds (`modelInfo`'s `carried`).
-   */
-  const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [
-    { model: "man", label: modelLabel("man") },
-    { model: "woman", label: modelLabel("woman") },
-  ];
-  /** The companions for a hero: the next heroes on the list after the hero's own, in turn. */
-  const companionModels = (hero: BodyModel, count: number): BodyModel[] => {
-    const at = Math.max(0, HEROES.findIndex(h => h.model === hero));
-    return Array.from({ length: count }, (_, i) => HEROES[(at + 1 + i) % HEROES.length].model);
-  };
   for (const hero of HEROES) {
     const label = document.createElement("label");
     const input = document.createElement("input");
     const name = document.createElement("span");
     input.type = "radio";
     input.name = "hero";
-    input.value = hero.model;
-    input.checked = hero.model === (setupQuery.get("hero") ?? "man");
-    name.textContent = hero.label;
+    input.value = hero;
+    input.checked = hero === (setupQuery.get("hero") ?? "man");
+    name.textContent = modelLabel(hero);
     label.append(input, name);
-    const art = characterNamed(modelCharacter(hero.model)).portrait;
+    const art = characterNamed(modelCharacter(hero)).portrait;
     if (art) {
       const portrait = document.createElement("img");
       portrait.src = publicAssetUrl(art);
@@ -103,34 +80,25 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     }
     heroChoices.append(label);
   }
-  const heroLabel = (model: BodyModel) => HEROES.find(h => h.model === model)?.label ?? model;
   if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) {
     heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;
   }
   const linkedCompanions = (setupQuery.get("companions") ?? "")
     .split(",")
-    .filter((value): value is BodyModel => HEROES.some(h => h.model === value))
+    .filter((value): value is BodyModel => HEROES.some(hero => hero === value))
     .slice(0, MOST_COMPANIONS);
   companionCount.querySelector<HTMLInputElement>(`input[value="${linkedCompanions.length}"]`)!.checked = true;
-  let selectedCompanions = linkedCompanions;
-  const attributeHolder = document.createElement("div");
-  attributeHolder.id = "party-attributes";
-  need("party-minds").before(attributeHolder);
-  const attributePanel = runAttributes(attributeHolder, location.search);
-  const loadoutPanel = runLoadouts(need("party-loadout-list"), location.search);
-  /** The party's rows made again: its companions drawn anew for the hero and their count, or the roster kept. */
-  const updateAttributeParty = (roster: "drawn" | "kept") => {
-    const hero = choice(heroChoices) as BodyModel;
-    if (roster === "drawn") selectedCompanions = companionModels(hero, Number(choice(companionCount)));
-    attributePanel.update(hero, selectedCompanions);
-    loadoutPanel.update(hero, selectedCompanions);
+  const players = new RunPlayers(need("run-players"), setupQuery);
+  const selectedHero = () => HEROES.find(model => model === choice(heroChoices))!;
+  players.show(selectedHero(), linkedCompanions);
+  const updateParty = () => {
+    const hero = selectedHero();
+    const at = HEROES.indexOf(hero);
+    const count = Number(choice(companionCount));
+    players.show(hero, Array.from({ length: count }, (_, i) => HEROES[(at + 1 + i) % HEROES.length]!));
   };
-  updateAttributeParty("kept");
-  heroChoices.addEventListener("change", () => updateAttributeParty("drawn"));
-  companionCount.addEventListener("change", () => updateAttributeParty("drawn"));
-  /** Each hero's mind as a party member, and each enemy model's: chosen on the start panel and carried by the address. */
-  const mindPanel = runMinds(need("party-mind-list"), [...HEROES.map(h => ({ side: "party" as const, model: h.model })),
-    ...ENCOUNTER_MODELS.map((model) => ({ side: "enemy" as const, model }))], location.search);
+  heroChoices.addEventListener("change", updateParty);
+  companionCount.addEventListener("change", updateParty);
 
   const scenario = need<HTMLFieldSetElement>("dungeon-scene");
   const quality = need<HTMLSelectElement>("dungeon-quality");
@@ -172,20 +140,14 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
 
   context.own(() => {
     const url = new URL(location.href);
-    mindPanel.write(url);
-    attributePanel.write(url);
-    loadoutPanel.write(url);
+    players.write(url.searchParams);
     writeCommanders(url);
-    url.searchParams.set("hero", choice(heroChoices));
-    url.searchParams.set("companions", selectedCompanions.join(","));
     url.searchParams.set("seed", seedInput.value);
     url.searchParams.set("scene", choice(scenario));
     url.searchParams.set("quality", quality.value);
     context.remember(url.href);
   });
-  return { heroChoices, seedInput, choice, attributePanel, loadoutPanel, mindPanel,
-    scenario, quality, partyCommander, enemyCommander, writeCommanders, heroLabel,
-    get selectedCompanions() { return selectedCompanions; } };
+  return { seedInput, choice, players, scenario, quality, partyCommander, enemyCommander, writeCommanders };
 }
 
 /** The 3D runtime is acquired on Start and kept for this screen's retries. */

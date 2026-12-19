@@ -909,8 +909,9 @@ The long form of every reading is the feet plan at `225b2b4da`
 
 **Where it stands.** Fighters rise from hands and knees on toes that bend and a sit-back: the
 Warrior stood 32 of 32, median 3.3 s, and none without toes (`13684ff1`). The Warrior, Rogue
-and Skeleton start with Rock up alongside the earlier stand-up skills. Land and Regain are
-optional. The Option Mind uses fitted predictions where available and its general estimate
+and Skeleton start with Rock up as their only stand-up skill. The six earlier stand-up skills
+remain selectable. Brace and Flatten start enabled, Land and Regain disabled.
+The Option Mind uses fitted predictions where available and its general estimate
 for Rock up (`WAYS`). The paired results below are for the Warrior. A reliable rise for
 the Rogue and a way off the side when pinned remain open.
 
@@ -924,8 +925,8 @@ the Rogue and a way off the side when pinned remain open.
   falls, giving Rock up first choice in place of Sit back from the front cut mean seconds down
   from 9.57 to 8.92 at 120 Hz (88 falls, 25 to 17 over 10 s, one failure each) and 9.97 to
   9.16 at 480 Hz (86 falls, 26 to 22 over 10 s, one failure to none). *Shown.*
-  Across 22 Warrior vs Skeleton fights with Land and Regain enabled (3 to 5 m in 0.2 m
-  steps, both sides), adding Rock up
+  Across 22 Warrior vs Skeleton fights with the earlier stand-up skills, Land and Regain
+  enabled (3 to 5 m in 0.2 m steps, both sides), adding Rock up
   to the Warrior cut its mean seconds down per fight from 24.2 to 12.4. With both equipped,
   the Warrior spent 10.1 s down and both were down together for 7.2 s against the original
   14.4 s. Time ends at the bell even if still down. These fights can diverge after the first

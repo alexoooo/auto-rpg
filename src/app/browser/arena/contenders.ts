@@ -9,6 +9,7 @@ import { ARENA_SEATS, bySeat, type ArenaSeat } from "../../../game/arena/seat.ts
 import { publicAssetUrl } from "../asset-url.ts";
 import { need } from "../dom.ts";
 import type { ScreenContext } from "../ui/screen.ts";
+import { playerPanel, type PlayerPanel } from "../ui/player-panel.ts";
 import { ARENA_SIDES } from "./sides.ts";
 
 /** Direct bouts and reels open on their fight. Other entries open on the character pickers. */
@@ -17,17 +18,12 @@ export const opensArenaSetup = (context: ScreenContext) =>
 
 /** One side's card over the ring and its panel under it (`arenaContenders`). */
 export interface Contender {
-  /** The character picker. */
-  readonly select: HTMLSelectElement;
+  readonly player: PlayerPanel;
+  paint(): void;
   /** Where the card shows the character: its painted portrait, then its preview drawn over it. */
   readonly portrait: HTMLElement;
-  /** The panel's part for the side's choices, and the row of its pickers in it. */
-  readonly choices: HTMLElement;
-  readonly picks: HTMLElement;
   readonly card: HTMLButtonElement;
   readonly panel: HTMLElement;
-  /** Shows the picked character's name and painted portrait on the card. */
-  paint(): void;
   /** Whether a person has picked another character since the card was built. */
   readonly changed: boolean;
 }
@@ -63,15 +59,8 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
     const portrait = document.createElement("div");
     portrait.className = "contender-portrait";
     portrait.setAttribute("aria-hidden", "true");
-    const field = document.createElement("label");
-    const name = document.createElement("span");
-    const select = document.createElement("select");
-    field.className = "field";
-    name.className = "field-name";
-    name.textContent = "Character";
-    select.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} character`);
-    for (const character of CHARACTERS) select.append(new Option(characterNamed(character).label, character));
-    select.value = matchup[side];
+    const player = playerPanel(side === "left" ? "Left" : "Right", CHARACTERS, matchup[side]);
+    const { select } = player;
     const paint = () => {
       const character = characterNamed(select.value);
       cardName.textContent = character.label;
@@ -83,18 +72,11 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
       changed = true;
       paint();
     }, { signal: context.signal });
-    const choices = document.createElement("div");
-    const picks = document.createElement("div");
-    choices.className = "contender-choices";
-    picks.className = "contender-picks";
-    field.append(name, select);
-    picks.append(field);
-    choices.append(picks);
-    panel.append(head, choices);
+    panel.append(head, player.choices);
     card.append(cardSide, portrait, cardName);
     need("contenders", context.root).append(card);
     need("matchup", context.root).append(panel);
-    return { select, portrait, choices, picks, card, panel, paint, get changed() { return changed; } };
+    return { player, portrait, card, panel, paint, get changed() { return changed; } };
   });
   const choose = (chosen: ArenaSeat) => {
     for (const side of ARENA_SEATS) {
@@ -107,7 +89,7 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
   // A player can leave with a selection before the full setup is ready to remember its editors.
   context.signal.addEventListener("abort", () => {
     if (!ARENA_SEATS.some(side => contenders[side].changed)) return;
-    const selected = bySeat(side => contenders[side].select.value);
+    const selected = bySeat(side => contenders[side].player.select.value);
     const query = new URLSearchParams(context.address.search);
     const loadouts = readLoadouts(context.address.search);
     const appearances = { ...readAppearances(context.address.search, selected) };

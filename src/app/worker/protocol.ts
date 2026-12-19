@@ -29,8 +29,10 @@ export type ToWorker =
   | { readonly kind: "input"; readonly input: WorldInput }
   /** Send the stage's tape. */
   | { readonly kind: "tape"; readonly request: number }
-  /** Run the world in real time, or hold it; on running, first take `ahead` s of steps at once, the page's lead (`Playback`). */
+  /** Run the world or hold it. The worker stays `ahead` real seconds ahead of the page. */
   | { readonly kind: "run"; readonly running: boolean; readonly ahead: number }
+  /** Change pace at the time shown, in world seconds per real second. A held world stays held. */
+  | { readonly kind: "speed"; readonly scale: number; readonly shown: number }
   /** Take `steps` steps now, running or held: a console's step. */
   | { readonly kind: "step"; readonly steps: number; readonly request: number }
   /** Make each step take at least `ms` more, a wait in the worker: what a page's frame rate is checked under. */

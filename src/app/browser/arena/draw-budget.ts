@@ -19,8 +19,8 @@ export type ArenaDrawing = "full" | "adaptive";
 export interface DrawBudget {
   /** Begins a new measurement on resume. Pauses, menus and verdicts draw at full quality. */
   reset(): void;
-  /** Takes the world's newest `step` at `hz`, the `workerMs` it cost since the last sample, and the time `now`, ms. */
-  sample(step: number, hz: number, workerMs: number, now: number): void;
+  /** Takes the world time drawn at the chosen speed, the `workerMs` it cost since the last sample, and the time `now`, ms. */
+  sample(time: number, speed: number, workerMs: number, now: number): void;
 }
 
 /** What `arenaDrawBudget` is given. */
@@ -36,7 +36,8 @@ export function arenaDrawBudget({ engine, signal, mode, effects }: DrawBudgetOpt
   const canvas = engine.getRenderingCanvas()!;
   let level = 0;
   let since = 0;
-  let firstStep = -1;
+  let firstTime = -1;
+  let targetSpeed = 0;
   let healthy = 0;
   let workMs = 0;
   const resize = () => {
@@ -61,14 +62,15 @@ export function arenaDrawBudget({ engine, signal, mode, effects }: DrawBudgetOpt
   };
   return {
     reset() {
-      firstStep = -1;
+      firstTime = -1;
       healthy = 0;
       workMs = 0;
       apply(0);
     },
-    sample(step: number, hz: number, workerMs: number, now: number) {
-      if (firstStep < 0 || step < firstStep) {
-        firstStep = step;
+    sample(time: number, speed: number, workerMs: number, now: number) {
+      if (firstTime < 0 || time < firstTime || targetSpeed !== speed) {
+        targetSpeed = speed;
+        firstTime = time;
         since = now;
         healthy = 0;
         workMs = 0;
@@ -77,18 +79,18 @@ export function arenaDrawBudget({ engine, signal, mode, effects }: DrawBudgetOpt
       workMs += workerMs;
       const elapsed = now - since;
       if (elapsed < SAMPLE_MS) return;
-      const simulatedMs = (step - firstStep) * 1000 / hz;
-      const speed = simulatedMs / elapsed;
+      const budgetMs = (time - firstTime) * 1000 / speed;
+      const pace = budgetMs / elapsed;
       // Near the step deadline, leave room for the next decision before the clock falls behind.
-      const cost = simulatedMs > 0 ? workMs / simulatedMs : 0;
-      firstStep = step;
+      const cost = budgetMs > 0 ? workMs / budgetMs : 0;
+      firstTime = time;
       since = now;
       workMs = 0;
-      if (speed < .97 || cost > .90) {
+      if (pace < .97 || cost > .90) {
         healthy = 0;
         apply(Math.min(level + 1, LEVELS.length - 1));
       }
-      else if (speed >= .99 && cost < .75) {
+      else if (pace >= .99 && cost < .75) {
         healthy += elapsed;
         if (healthy >= RECOVER_MS) {
           healthy = 0;

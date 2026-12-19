@@ -175,30 +175,35 @@ def build(kind):
  feet.modifiers.remove(feet.modifiers.get('Seam thickness'))
  # Keep the source in the editable file but omit it from runtime export.
  body.hide_render=True;body.hide_set(True);body['authoringOnly']=True
- # Torso shell fitted to the underlying surface, with softened contours.
- chestLimit=b['upperarm_l'].head_local.x*.92
- cuirass=patch(body,'armour__cuirass',lambda p:hip+.065<p.z<neck-.024 and abs(p.x)<chestLimit,.047,leather if female else steel,rig,'spine_03',4)
- finish_edges(cuirass,trim)
- for s,sign in [('l',1),('r',-1)]:
-  sh=b['upperarm_'+s].head_local;el=b['lowerarm_'+s].head_local;wr=b['hand_'+s].head_local
-  # Layered overlapping shoulder plates, sized from the anatomical shoulder.
-  for j in range(3):
-   centre=sh.lerp(el,.10+j*.15);axis=(el-sh).normalized();up=Vector((0,-1,0));side=axis.cross(up).normalized()
-   if side.dot(Vector((sign,0,1)))<0:side=-side
-   verts=[];faces=[];radius=(.098 if female else .118)-j*.007
-   for k in range(3):
-    for q in range(17):
-     a=math.pi*q/16;verts.append(centre+axis*((k-1)*.027)+radius*(up*math.cos(a)+side*math.sin(a)))
-   for k in range(2):
-    for q in range(16):i=k*17+q;faces.append((i,i+1,i+18,i+17))
-   o=mesh('armour__shoulder_'+s+str(j),verts,faces,leather if female else steel,rig,'upperarm_'+s)
-   solid=o.modifiers.new('Plate thickness','SOLIDIFY');solid.thickness=.005
-   tube('armour__shoulder_edge_'+s+str(j),verts[34:51],.0028,trim,rig,'upperarm_'+s)
-  # Fitted forearm cuff built from skin topology, avoiding primitive cuffs cutting the wrist.
-  axis=(wr-el).normalized()
-  bracer=patch(body,'armour__bracer_'+s,lambda p,el=el,wr=wr,axis=axis,sign=sign:sign*p.x>0 and .25<(p-el).dot(axis)/(wr-el).length<.94 and (p-(el+axis*(p-el).dot(axis))).length<.095,.033,leather if female else steel,rig,'lowerarm_'+s)
-  finish_edges(bracer,trim)
-  ankle=b['foot_'+s].head_local;calf=b['calf_'+s].head_local
+ if female:
+  # Torso shell fitted to the underlying surface, with softened contours.
+  chestLimit=b['upperarm_l'].head_local.x*.92
+  cuirass=patch(body,'armour__cuirass',lambda p:hip+.065<p.z<neck-.024 and abs(p.x)<chestLimit,.047,leather,rig,'spine_03',4)
+  finish_edges(cuirass,trim)
+  for s,sign in [('l',1),('r',-1)]:
+   sh=b['upperarm_'+s].head_local;el=b['lowerarm_'+s].head_local;wr=b['hand_'+s].head_local
+   # Layered overlapping shoulder plates, sized from the anatomical shoulder.
+   for j in range(3):
+    centre=sh.lerp(el,.10+j*.15);axis=(el-sh).normalized();up=Vector((0,-1,0));side=axis.cross(up).normalized()
+    if side.dot(Vector((sign,0,1)))<0:side=-side
+    verts=[];faces=[];radius=.098-j*.007
+    for k in range(3):
+     for q in range(17):
+      a=math.pi*q/16;verts.append(centre+axis*((k-1)*.027)+radius*(up*math.cos(a)+side*math.sin(a)))
+    for k in range(2):
+     for q in range(16):i=k*17+q;faces.append((i,i+1,i+18,i+17))
+    o=mesh('armour__shoulder_'+s+str(j),verts,faces,leather,rig,'upperarm_'+s)
+    solid=o.modifiers.new('Plate thickness','SOLIDIFY');solid.thickness=.005
+    tube('armour__shoulder_edge_'+s+str(j),verts[34:51],.0028,trim,rig,'upperarm_'+s)
+   # Fitted forearm cuff built from skin topology, avoiding primitive cuffs cutting the wrist.
+   axis=(wr-el).normalized()
+   bracer=patch(body,'armour__bracer_'+s,lambda p,el=el,wr=wr,axis=axis,sign=sign:sign*p.x>0 and .25<(p-el).dot(axis)/(wr-el).length<.94 and (p-(el+axis*(p-el).dot(axis))).length<.095,.033,leather,rig,'lowerarm_'+s)
+   finish_edges(bracer,trim)
+   calf=b['calf_'+s].head_local
+   knee=patch(body,'armour__knee_'+s,lambda p,sign=sign,calf=calf:sign*p.x>0 and abs(p.z-calf.z)<.068 and p.y<calf.y-.015,.027,steel,rig,'calf_'+s)
+   finish_edges(knee,trim)
+ for s in ('l','r'):
+  ankle=b['foot_'+s].head_local
   verts=[];faces=[];weights=[];cx=ankle.x
   for z,cy,rx,ry in [(.016,-.070,.073,.142),(.045,-.070,.075,.145),(.09,-.065,.071,.135),(.15,-.015,.064,.075),(.22,.002,.065,.065),(.36,.002,.081,.076)]:
    for j in range(32):
@@ -208,9 +213,6 @@ def build(kind):
   faces.append(tuple(reversed(range(32))))
   mesh('boots__'+s,verts,faces,leather,rig,weights=weights)
   tube('boots__cuff_'+s,verts[-32:]+[verts[-32]],.008,leather,rig,'calf_'+s)
-  # Leather cuff edge and knee reinforcement follow the actual leg axis.
-  knee=patch(body,'armour__knee_'+s,lambda p,sign=sign,calf=calf:sign*p.x>0 and abs(p.z-calf.z)<.068 and p.y<calf.y-.015,.027,steel,rig,'calf_'+s)
-  finish_edges(knee,trim)
  # A proper waist belt, sampled as an ellipse outside the fitted jacket.
  waist=hip+.09
  section=[v.co for v in body.data.vertices if abs(v.co.z-waist)<.018 and abs(v.co.x)<.3]
@@ -223,6 +225,9 @@ def build(kind):
  tube('base__collar',collar,.014,cloth,rig,'neck_01',12)
  from motion import author_motion
  author_motion(rig,kind,(leather,steel,trim,blade,wood,string),mesh,tube)
+ if not female:
+  from warrior import dress
+  dress(rig)
  # Curves and modifiers are authored in Blender; glTF is the portable runtime format.
  for im in bpy.data.images:
   if im.source=='FILE' and im.size[0]>0:im.pack()

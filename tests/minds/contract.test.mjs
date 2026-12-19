@@ -403,7 +403,8 @@ test("a fallback recovery Option does not count its own transition as an ordinar
   const { optionRecord } = await import("../../src/minds/option/situation/record.ts");
   const { BY_HAND } = await import("../../src/minds/option/predictions/by-hand.ts");
   const { predicted } = await import("../../src/skills/framework/outcomes.ts");
-  const spec = modelSpec("man"), [fallback] = REPOSITION_OPTION.each(REPOSITION_OPTION.defaults, GAME.partLookup);
+  const stock = modelSpec("man"), [fallback] = REPOSITION_OPTION.each(REPOSITION_OPTION.defaults, GAME.partLookup);
+  const spec = { ...stock, skills: [...stock.skills, "roll/roll"] };
   const technique = GAME.partLookup.of("technique", fallback.skill), from = technique.edges[0]?.from;
   assert.equal(technique.fits(spec, fallback.skill, GAME.partLookup), null, "the real fallback technique must fit the fixture body");
   assert.ok(from && technique.starts.length, "the fallback must expose a transition and a declared beginning");

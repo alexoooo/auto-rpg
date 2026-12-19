@@ -42,7 +42,7 @@ export interface Port {
 
 /**
  * **A world's worker**: builds the stage its page asks for (`ToWorker`), and while it runs takes the
- * steps real time owes, a pass at a time, with catch-up bounded by `MAX_BACKLOG_MS`, writing
+ * steps due at the chosen speed, a pass at a time, with catch-up bounded by `MAX_BACKLOG_MS`, writing
  * each step's frame into the page's ring as it is taken (`FrameRing`), or posting it where the
  * page shares none, then the step's news; each time the world runs, the page's lead (`Playback`) is
  * taken at once. A world that cannot keep real time falls behind it and plays in
@@ -53,6 +53,7 @@ export function serve(port: Port, close: () => void): void {
   let stage: Stage<unknown, WorldInput> | null = null;
   let running = false;
   let ahead = 0;
+  let scale = 1;
   let burden = 0;
   let lastStepDue = 0;
   /** The page's ring of frames, where it shares one; the time of the newest frame, s, which news between steps is told at. */
@@ -93,7 +94,7 @@ export function serve(port: Port, close: () => void): void {
   const pass = () => {
     timer = undefined;
     if (!stage || !running || stage.over()) return;
-    const interval = 1000 / stage.hz;
+    const interval = 1000 / (stage.hz * scale);
     const started = performance.now();
     lastStepDue = Math.max(lastStepDue, started - Math.max(MAX_BACKLOG_MS, interval));
     let now = started;
@@ -121,14 +122,14 @@ export function serve(port: Port, close: () => void): void {
       immediate.port2.postMessage(generation);
     }
   };
-  const resume = () => {
+  const schedule = (due: number) => {
     generation++;
     clearTimeout(timer);
-    // The page's lead is owed at once: the steps it asks to run ahead are due already.
-    lastStepDue = performance.now() - ahead * 1000;
+    lastStepDue = due;
     marks.length = 0;
     timer = setTimeout(pass, 0);
   };
+  const resume = () => schedule(performance.now() - ahead * 1000);
   const build = (building: Promise<Stage<unknown, WorldInput> | Refused>) => building.then((built) => {
     if (stopped) {
       if (!isRefused(built)) built.dispose();
@@ -187,6 +188,14 @@ export function serve(port: Port, close: () => void): void {
       case "tape":
         port.postMessage({ kind: "tape", tape: stage?.tape() ?? [], request: data.request }, []);
         return;
+      case "speed": {
+        // Start the new pace at the picture on screen, leaving any old time debt behind.
+        // The page catches up on anything beyond a full-speed buffer itself.
+        scale = data.scale;
+        const buffered = Math.min(ahead, latest - data.shown);
+        if (running) schedule(performance.now() + (buffered / scale - ahead) * 1000);
+        return;
+      }
       case "run":
         running = data.running;
         ahead = data.ahead;

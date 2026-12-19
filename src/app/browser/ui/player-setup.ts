@@ -1,11 +1,5 @@
-/**
- * **One side's setup in the Arena** (`SideSetup`): the pickers on its card (character, appearance,
- * what each hand holds, controller) and its panel under the ring (attributes, skills, the mind's
- * notes and its tree), with what they have chosen. The page reads a side's choices as a bout
- * begins, and shows them again when it comes back to the setup.
- */
 import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
-import { CARRIED, carriedName, withLoadout, type Loadout } from "../../../core/bodies/items/carried.ts";
+import { CARRIED, carriedName, loadoutKey, withLoadout, type Loadout } from "../../../core/bodies/items/carried.ts";
 import {
   characterNamed, modelHolding, modelHolds, modelLabel, resolveCharacterChecked, type BodyModel, type CharacterConfig,
 } from "../../../core/bodies/models.ts";
@@ -13,19 +7,19 @@ import type { BodySpec, SkillChoices } from "../../../core/bodies/spec/body.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { SIDES } from "../../../game/arena/duel.ts";
-import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
+import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
+import { writeAttributes } from "../../../game/attribute-link.ts";
+import { writeSkills } from "../../../game/skill-link.ts";
 import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { GAME_MINDS, MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
 import { frontierFor } from "../../frontier.ts";
-import { contenderPortrait } from "../render/character-preview.ts";
+import type { PlayerPanel } from "./player-panel.ts";
 import { CONTROLS, controlCharacter, controlName, controlsFor, defaultControl } from "../setup.ts";
-import { attributeEditor } from "../ui/attribute-editor.ts";
-import { mindEditor } from "../ui/mind-editor.ts";
-import { notesOf, type NoteLevel } from "../ui/mind-notes.ts";
-import { skillEditor } from "../ui/skill-editor.ts";
-import type { Contender } from "./contenders.ts";
+import { attributeEditor } from "./attribute-editor.ts";
+import { mindEditor } from "./mind-editor.ts";
+import { notesOf, type NoteLevel } from "./mind-notes.ts";
+import { skillEditor } from "./skill-editor.ts";
 
 /** What a hand may hold, by name, as the pickers show it. */
 const loadoutName = (loadout: Loadout): string => `Left: ${carriedName(loadout.left)}, right: ${carriedName(loadout.right)}`;
@@ -58,7 +52,7 @@ function option(value: string, textContent: string): HTMLOptionElement {
 }
 
 /** What a side's setup opens with: what the link chose for it. */
-interface SideChoices {
+interface PlayerChoices {
   readonly appearance: Appearance;
   readonly attributes: AttributeOverrides;
   /** Its skills. Undefined is its character's own (`Character.skills`). */
@@ -70,32 +64,23 @@ interface SideChoices {
   readonly mind: MindConfig;
 }
 
-/** What a side's setup asks of the page. */
-export interface SideHost {
-  /** Ends the listeners of the page. */
-  readonly signal: AbortSignal;
-  /** The entry rule the minds are checked by: a trial's own, or a fight's. */
+/** The screen supplies its rules and, in the Arena, a live portrait and a worker to preload the mind. */
+interface PlayerHost {
   readonly entry: readonly EntryRule[];
-  /** Whether the person leads `side`, as the page's Control picker stands. */
-  leads(side: Side): boolean;
-  /** Asks the world's worker for a mind's data ahead of the bout. */
-  warm(side: Side, keys: readonly DataKey[]): void;
-  /** Says that a portrait could not be drawn. */
-  previewFailed(error: unknown): void;
-  /** Says that a skin did not load, so its body is drawn as its plain shapes. */
-  artMissed(): void;
+  readonly warm: ((keys: readonly DataKey[]) => void) | null;
+  readonly preview: ((name: string, character: CharacterConfig, appearance: Appearance) => Promise<void>) | null;
+  leads(): boolean;
 }
 
-export class SideSetup {
-  readonly side: Side;
-  /** The side's appearance, its attributes as last read from their panel, and its skills where its panel chose them. */
+/** One player on either setup screen, from the pickers through the body and mind checks before play. */
+export class PlayerSetup {
+  /** The player's appearance, its attributes as last read from their panel, and its skills where its panel chose them. */
   appearance: Appearance;
   attributes: AttributeOverrides;
-  skills: SkillChoices | undefined;
+  private skills: SkillChoices | undefined;
 
-  private readonly host: SideHost;
-  private readonly contender: Contender;
-  private readonly showPortrait;
+  private readonly host: PlayerHost;
+  private readonly panel: PlayerPanel;
   private readonly appearanceField = field("");
   private readonly appearancePicker = document.createElement("select");
   private readonly attributePanel;
@@ -120,21 +105,18 @@ export class SideSetup {
   /** Whether the setup is built. Until then no portrait is drawn: the page draws each side's once it has opened. */
   private opened = false;
 
-  constructor(side: Side, contender: Contender, chosen: SideChoices, host: SideHost) {
-    this.side = side;
+  constructor(panel: PlayerPanel, chosen: PlayerChoices, host: PlayerHost) {
     this.host = host;
-    this.contender = contender;
-    // A character picked on the card before the setup was built starts from its own looks and skills.
-    this.appearance = contender.changed ? "default" : chosen.appearance;
-    this.skills = contender.changed ? undefined : chosen.skills;
+    this.panel = panel;
+    this.appearance = chosen.appearance;
+    this.skills = chosen.skills;
     this.attributes = chosen.attributes;
-    const { select, choices, picks } = contender;
-    this.showPortrait = contenderPortrait(contender.portrait, host.signal, host.artMissed);
+    const { select, choices, picks, label } = panel;
 
     const appearanceName = document.createElement("span");
     appearanceName.className = "field-name";
     appearanceName.textContent = "Appearance";
-    this.appearancePicker.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} appearance`);
+    this.appearancePicker.setAttribute("aria-label", `${label} appearance`);
     this.refreshAppearance();
     this.appearanceField.append(appearanceName, this.appearancePicker);
     picks.append(this.appearanceField);
@@ -149,7 +131,7 @@ export class SideSetup {
       },
     });
 
-    this.controlPicker.setAttribute("aria-label", `${side} controller`);
+    this.controlPicker.setAttribute("aria-label", `${label.toLowerCase()} controller`);
     for (const [value, name] of Object.entries(CONTROLS)) this.controlPicker.append(option(value, name));
     this.controlPicker.value = chosen.control;
     this.controller.append(this.controlPicker);
@@ -172,12 +154,11 @@ export class SideSetup {
     this.editor = mindEditor(chosen.mind, {
       spec: this.editorSpec(),
       entry: host.entry,
-      onFault: "the bout is not played until it is fixed",
+      onFault: "correct it before starting",
       onChange: () => this.nameControl(),
     });
     this.settings.append(summary, this.notes, this.editor.element);
     choices.append(this.attributePanel.element, this.skillPanel.element, this.warning, this.settings);
-    this.showSettings(this.editor.config);
 
     this.controlPicker.addEventListener("change", () => this.controlPicked());
     for (const hand of SIDES) {
@@ -187,14 +168,14 @@ export class SideSetup {
       });
     }
     this.refresh();
-    select.addEventListener("change", () => this.characterPicked(), { signal: host.signal });
-    this.appearancePicker.addEventListener("change", () => this.appearancePicked(), { signal: host.signal });
+    select.addEventListener("change", () => this.pickCharacter(select.value));
+    this.appearancePicker.addEventListener("change", () => this.appearancePicked());
     this.opened = true;
   }
 
   /** The character picked. */
   get character(): string {
-    return this.contender.select.value;
+    return this.panel.select.value;
   }
 
   /** The controller picked: a mind preset's id. */
@@ -202,13 +183,9 @@ export class SideSetup {
     return this.controlPicker.value;
   }
 
-  /** The side's mind as its panel shows it, and why it cannot be played, if it cannot. */
+  /** The mind as its panel shows it. */
   get mind(): MindConfig {
     return this.editor.config;
-  }
-
-  get faults(): readonly string[] {
-    return this.editor.faults;
   }
 
   /** The body the picked character is built on. */
@@ -221,40 +198,38 @@ export class SideSetup {
     return { left: this.hands.left.value as typeof CARRIED[number], right: this.hands.right.value as typeof CARRIED[number] };
   }
 
-  /** What the hands hold as a link writes it: the left hand's, then the right's. */
-  loadoutParam(): string {
-    return SIDES.map((hand) => this.hands[hand].value).join(",");
+  /** Save the explicit choices. Preset attributes are inherited again when the link opens. */
+  write(query: URLSearchParams, scope: string): void {
+    const draft = this.attributePanel.read();
+    if (draft) writeAttributes(query, scope, draft);
+    writeSkills(query, scope, this.skills);
+    query.set(`${scope}.loadout`, loadoutKey(this.loadout()));
   }
 
-  /**
-   * The side's character config: `character`, its attributes over those of `control`'s
-   * character, and its skills where its panel chose them.
-   */
-  characterConfig(character: string, control: string): CharacterConfig {
+  /** The character the game fields, including the chosen preset's base attributes. */
+  characterConfig(character: string) {
     return {
       model: characterNamed(character).model,
       character,
-      attributes: controlCharacter(control, this.attributes),
+      attributes: controlCharacter(this.control, this.attributes),
       ...(this.skills ? { skills: this.skills } : {}),
     };
   }
 
-  /** Reads the attributes' panel into `attributes`. False where the panel's draft is not valid, which the panel says. */
-  takeDraft(): boolean {
+  /** Validate the draft for the character about to play, which can be redrawn in the Arena. */
+  problems(character: string): readonly string[] {
     const draft = this.attributePanel.read();
-    if (!draft) return false;
+    if (!draft) return ["Correct the highlighted character attributes."];
     this.attributes = draft;
-    return true;
-  }
-
-  /** The attributes as their panel stands, or null where its draft is not valid. */
-  draft(): AttributeOverrides | null {
-    return this.attributePanel.read();
+    const resolved = resolveCharacterChecked(this.characterConfig(character));
+    if (isRefused(resolved)) return [resolved.refused];
+    if (this.editor.faults.length) this.settings.open = true;
+    return this.editor.faults;
   }
 
   /** Shows `character` with the side's choices as they stand: the setup after a bout. */
   show(character: string): void {
-    this.contender.select.value = character;
+    this.panel.select.value = character;
     this.refresh();
     this.attributePanel.set({ model: characterNamed(character).model, attributes: this.attributes });
     this.skillPanel.set(character, this.skills);
@@ -263,9 +238,9 @@ export class SideSetup {
 
   /** Draws the side's portrait: its character with its attributes, in its appearance. */
   drawPreview(): Promise<void> {
-    if (!this.opened) return Promise.resolve();
-    const character = { model: this.model(), attributes: controlCharacter(this.control, this.attributes) };
-    return this.showPortrait(this.character, character, this.appearance).catch(this.host.previewFailed);
+    if (!this.opened || !this.host.preview) return Promise.resolve();
+    const character = this.characterConfig(this.character);
+    return this.host.preview(this.character, character, this.appearance);
   }
 
   /**
@@ -276,12 +251,12 @@ export class SideSetup {
   nameControl(): void {
     const model = this.model();
     const holds = this.loadout();
-    this.host.warm(this.side, this.editor.faults.length ? [] : treeData(this.editor.config));
+    this.host.warm?.(this.editor.faults.length ? [] : treeData(this.editor.config));
     for (const one of this.controlPicker.options) {
       const named = one.selected ? controlName(one.value, this.editor.config) : CONTROLS[one.value]!;
       one.textContent = named === CONTROLS[one.value] ? one.dataset.label ?? named : named;
     }
-    const takesNone = this.host.leads(this.side) && !treeObeys(this.editor.config);
+    const takesNone = this.host.leads() && !treeObeys(this.editor.config);
     this.warning.textContent = takesNone ? "Takes no orders: it fights on its own while you lead its side" : "";
     this.warning.hidden = this.warning.textContent === "";
     const all = notesOf(this.control, model, holds).map(({ level, note }) => `${levelName(level, model, holds)}: ${note}`);
@@ -294,9 +269,8 @@ export class SideSetup {
    * hands, the minds it can carry out (`controlsFor`), the frontier's fighters where the hub has
    * them, and its mind's tree.
    */
-  refresh(): void {
+  private refresh(): void {
     this.refreshAppearance();
-    this.contender.paint();
     const model = this.model();
     const holds = modelHolds(model);
     this.equipment.hidden = !holds;
@@ -331,7 +305,7 @@ export class SideSetup {
   private handPicker(hand: Side, loadout: Loadout): HTMLSelectElement {
     const label = field(`${hand === "left" ? "Left" : "Right"} hand`);
     const picker = document.createElement("select");
-    picker.setAttribute("aria-label", `${this.side} fighter's ${hand} hand`);
+    picker.setAttribute("aria-label", `${this.panel.label.toLowerCase()} fighter's ${hand} hand`);
     for (const value of CARRIED) picker.append(option(value, carriedName(value)));
     picker.value = loadout[hand];
     label.append(picker);
@@ -350,7 +324,7 @@ export class SideSetup {
 
   /** The body the mind's tree and the skills' offers are shown for: the side's character holding what its hands hold. */
   private editorSpec(): BodySpec {
-    const resolved = resolveCharacterChecked(this.characterConfig(this.character, this.control));
+    const resolved = resolveCharacterChecked(this.characterConfig(this.character));
     return isRefused(resolved) ? modelHolding(this.model(), this.loadout()) : withLoadout(resolved.spec, this.loadout());
   }
 
@@ -421,16 +395,18 @@ export class SideSetup {
       this.offerFrontier();
     }
     this.showSettings(MINDS[this.control]!.config);
+    if (fighter) void this.drawPreview();
   }
 
   /** Another character is picked: it starts from its own looks and skills, with the side's attributes. */
-  private characterPicked(): void {
+  pickCharacter(character: string): void {
+    this.panel.select.value = character;
     this.appearance = "default";
     this.attributePanel.set({ model: this.model(), attributes: this.attributes });
     this.skills = undefined;
     this.refresh();
     this.skillPanel.set(this.character, undefined);
-    this.contender.select.blur();
+    this.panel.select.blur();
     if (this.attributePanel.read() !== null) void this.drawPreview();
   }
 

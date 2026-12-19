@@ -1,6 +1,7 @@
 import type { ScenarioRun } from "../lab-scenario.ts";
 import { isPaused, type Playhead } from "../../../../game/lab/player.ts";
-import { actions, menu, toggle, type Entry } from "../../ui/controls.ts";
+import { PlaybackSpeed } from "../../ui/playback-speed.ts";
+import { actions, toggle, type Entry } from "../../ui/controls.ts";
 import { hasteText } from "../../../../core/bodies/human/attributes.ts";
 
 /**
@@ -8,11 +9,6 @@ import { hasteText } from "../../../../core/bodies/human/attributes.ts";
  * its recording and slows page time. It acts on whichever run is under way.
  */
 
-/** How fast page time passes for the player; the first is real time. */
-const SPEEDS: readonly Entry<number>[] = [
-  { value: 1, name: "1×", title: "Real time" }, { value: 0.25, name: "¼×", title: "A quarter speed" },
-  { value: 0.1, name: "1/10×", title: "A tenth speed" },
-];
 /** Physics steps a nudge moves the shown frame by. */
 const NUDGES: readonly Entry<number>[] = [
   { value: -1, name: "◀", title: "Back one physics step" }, { value: 1, name: "▶", title: "Forward one physics step" },
@@ -20,7 +16,7 @@ const NUDGES: readonly Entry<number>[] = [
 
 interface Transport {
   /** The scale of page time the player is given: slow motion slows the world and a replay alike. */
-  speed(): number;
+  readonly speed: PlaybackSpeed;
   togglePause(): void;
   /** Show whether a run at `playhead` is paused. */
   showPlayhead(playhead: Playhead): void;
@@ -33,7 +29,7 @@ interface Transport {
 
 /** Fill `bar`; `label` says what the slider steps through. */
 export function labTransport(bar: HTMLElement, label: string, run: () => ScenarioRun | null): Transport {
-  let speed = SPEEDS[0]!.value;
+  const speed = new PlaybackSpeed();
   let paused = false;
   const togglePause = (): void => {
     const player = run()?.player;
@@ -59,11 +55,11 @@ export function labTransport(bar: HTMLElement, label: string, run: () => Scenari
       if (under) under.player.seek(Math.max(0, (under.player.shownFrame() ?? under.recording().live) + steps));
     }).element,
     timeline,
-    menu("Speed", SPEEDS, () => speed, (value) => { speed = value; }).element,
+    speed.element,
     clock,
   );
   return {
-    speed: () => speed,
+    speed,
     togglePause,
     showPlayhead(playhead) {
       paused = isPaused(playhead);

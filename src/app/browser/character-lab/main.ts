@@ -1,3 +1,4 @@
+import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import "./style.css";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -148,7 +149,8 @@ const loadouts = Object.fromEntries(IDS.map((id) => [id, { ...CHARACTERS[id].def
 const assets = new Map<CharacterId, AssetContainer>();
 let seconds = 0;
 let playing = true;
-let speed = 1;
+const speed = new PlaybackSpeed();
+need("time-label").after(speed.element);
 /** The clips of the pose on show: the body's, and with a bow its stave's and string's. */
 let clips: AnimationGroup[] = [];
 
@@ -349,13 +351,10 @@ need<HTMLInputElement>("timeline").addEventListener("input", (event) => {
   showPlaying();
   sample(Number((event.target as HTMLInputElement).value));
 });
-need<HTMLSelectElement>("speed").addEventListener("change", (event) => {
-  speed = Number((event.target as HTMLSelectElement).value);
-});
 
 engine.runRenderLoop(() => {
   if (ready && playing && pose === "loop" && !document.hidden) {
-    const step = Math.min(engine.getDeltaTime(), MOTION.longestStep) / 1000 * speed;
+    const step = Math.min(engine.getDeltaTime(), MOTION.longestStep) / 1000 * speed.scale;
     sample((seconds + step) % MOTION.seconds);
   }
   scene.render();
