@@ -227,12 +227,16 @@ export interface StepTuning {
   readonly retracts?: number;
   /**
    * Where set, with `flies`, a flying swing lands on the body's way down (`swingFoot`): its whole way, forward and up, over
-   * by its bearer's planned take-off (`WalkSwing.flight`), its held sole `clear` m over the floor until then, and from it
-   * hung `line` of the spring's reach (`PlanState.reach`) under the centre, never under the floor, so that the floor comes
-   * to it as the body falls onto a bent leg. None, its way runs its whole time and its held sole is aimed at the reach,
+   * by its bearer's take-off (`Swinging.flew`), its held sole `clear` m over the floor until then, and from it hung `line`
+   * of the spring's reach (`PlanState.reach`) under the centre, moving with the body, so that the floor comes to it as the
+   * body falls onto a bent leg. None, its way runs its whole time and its held sole is aimed at the reach,
    * under the floor while the body runs lower than that: it is furthest ahead 0.03 s after its bearer has left the ground,
    * starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift alone over by the take-off, its way forward on its
-   * own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down.
+   * own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down. Its whole
+   * way quickened by the planned flight from the first step, it caught his bearing leg before he had flown: 160 down. By
+   * the flight he last had, and flown held at the floor with no speed, it hovered there and each stance began late on a
+   * body lower than the last (0.77 m at the touch where 0.95): 160 down, with its line at the spring's reach and no
+   * clearance as with 0.9 and 4 cm.
    */
   readonly landing?: { readonly clear: number; readonly line: number };
 }

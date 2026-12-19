@@ -283,10 +283,12 @@ export function swingFoot(
     const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - raibertGain(goes, speed) * (goes - speed), 0), 0.5 * reach)
       + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
-    // Hung on its landing's line (`StepTuning.landing`), never under the floor, nor near it before its bearer has taken off.
+    // Hung on its landing's line (`StepTuning.landing`), held `clear` over the floor until its bearer has taken off. Flown, the
+    // line's point may lie under the floor and the sole is aimed at it with the body's motion, so that it presses onto the
+    // floor as the body comes down: held at the floor with no speed, it hovered over it, and the stance began late, low.
     const line = landing ? landing.line * reach : reach;
     const hangs = c.y - Math.sqrt(Math.max(line * line - ahead * ahead - lat * lat, 0));
-    const floor = landing ? memory.ground + drop + (underway.flown ? 0 : landing.clear) : -Infinity;
+    const floor = landing && !underway.flown ? memory.ground + drop + landing.clear : -Infinity;
     // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
     const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
     const back = retracts * -cv.y / gravityOf(body);
