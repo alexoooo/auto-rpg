@@ -241,8 +241,8 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   to 6, and the sole slid 0.53 m forward along the ground before the other foot came down. The rows
   that changed those strides cost: the stance's rise held at its rest while slowing, 24 down and 18
   in the stop for 7 and 3 on one draw; a held swing late for its flight kept on its place on the
-  ground, 23 down; the held swing kept within 0.45 of its reach ahead, 21 stop falls over five draws
-  for 16 and slow 0.02 to 0.03 s later on each. *Shown.*
+  ground, 23 down; the held swing kept within 0.45 of its reach ahead, 7 stop falls of 288 distinct
+  plays for 5 and slow 0.02 to 0.03 s later. *Shown.*
 - **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
   crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
   own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the
@@ -311,8 +311,9 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   let go past its sole taking off falling, the swing's tracking 0.03 or 0.06 s (132 and 122), the
   drift's catch a gain more, the stride narrower (the foot's own width binds). The dash asks
   4 m/s (`TRAVEL.forward`) and he holds 3.07; asked 3 he holds 2.63, asked 2.5, 2.42, and the
-  run's falls go (18 and 16 of 800 down for 49, nearly all in the stop, whose falls stay); 3 m/s
-  is then reached in 6.7 s by 19 of 32 cells, so the gate's speed is not kept. His speed is where
+  run's falls go (18 and 16 down for 49, over five draw sets that shared their starts, nine distinct
+  a trial; nearly all in the stop, whose falls stay); 3 m/s is then reached in 6.7 s by 19 of 32
+  cells, so the gate's speed is not kept. His speed is where
   the stance's second half, past the sole, stops giving: on all five draws its speed change is
   +0.19 m/s at 1.5 m/s, nothing at 2.5 and −0.10 at 3.05, while 33 N s forward is asked of it, the
   half before the sole +0.05 to +0.12. The push's gain twice or thrice (`StepTuning.push`) holds no
