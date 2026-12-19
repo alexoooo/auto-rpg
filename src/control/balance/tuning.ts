@@ -227,18 +227,18 @@ export interface StepTuning {
   readonly retracts?: number;
   /**
    * Where set, with `flies`, a flying swing lands on the body's way down (`swingFoot`): its whole way, forward and up, over
-   * by its bearer's take-off (`Swinging.flew`), its held sole `clear` m over the floor until then, and from it hung `line`
-   * of the spring's reach (`PlanState.reach`) under the centre, moving with the body, so that the floor comes to it as the
-   * body falls onto a bent leg. None, its way runs its whole time and its held sole is aimed at the reach,
-   * under the floor while the body runs lower than that: it is furthest ahead 0.03 s after its bearer has left the ground,
-   * starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift alone over by the take-off, its way forward on its
-   * own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down. Its whole
-   * way quickened by the planned flight from the first step, it caught his bearing leg before he had flown: 160 down. By
-   * the flight he last had, and flown held at the floor with no speed, it hovered there and each stance began late on a
-   * body lower than the last (0.77 m at the touch where 0.95): 160 down, with its line at the spring's reach and no
-   * clearance as with 0.9 and 4 cm.
+   * by its bearer's take-off (`Swinging.flew`), and its held sole's aim brought down from where the sole was as it was held
+   * at this many m/s (`Swinging.aim`), on through the floor to the spring's reach under the centre, so that it meets the
+   * floor at about that rate, led on down as it comes. None, its way runs its whole time and its held sole is aimed at the
+   * reach, under the floor while the body runs lower than that: it is furthest ahead 0.03 s after its bearer has left the
+   * ground, starts the flight 0.18 m up, and dives 2 m/s to the floor. Its lift alone over by the take-off, its way forward
+   * on its own time, the sole swept forward low and met the floor going 4.6 m/s over it: 160 of 160 dash trials down. Its
+   * whole way quickened by the planned flight from the first step, it caught his bearing leg before he had flown: 160 down.
+   * By the flight he last had, the aim held at the floor with no speed, the sole hovered 8 cm over it and each stance began
+   * late on a body lower than the last (0.77 m at the touch where 0.95): 160 down. Aimed, flown, at the reach with the
+   * body's motion, 6 down, 3 m/s in 2.98 s, touching at 2.24 m/s as flying's; at 0.9 of the reach, 160 down, hovering.
    */
-  readonly landing?: { readonly clear: number; readonly line: number };
+  readonly sinks?: number;
 }
 
 /** The settings of a step taken to catch a push. */
@@ -385,7 +385,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
   const optional = [
     "preswing", "fallsToStart", "launch", "holdsHeading", "standsAsLanded", "recoveryLever", "catch", "push", "rise", "flies",
-    "heightAtPace", "retracts", "landing",
+    "heightAtPace", "retracts", "sinks",
   ] as const;
   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(step[key]))) return false;
@@ -408,15 +408,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
     && (step.flies === undefined || step.flies === true)
     && (step.heightAtPace === undefined || Number.isFinite(step.heightAtPace))
     && (step.retracts === undefined || Number.isFinite(step.retracts) && step.retracts >= 0)
-    && (step.landing === undefined || validLanding(step.landing));
-}
-
-/** A flying swing's landing (`StepTuning.landing`): its two keys only, its clearance not negative, its line's share positive. */
-function validLanding(value: unknown): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const own = value as NonNullable<StepTuning["landing"]>;
-  return Object.keys(own).every(key => key === "clear" || key === "line")
-    && Number.isFinite(own.clear) && own.clear >= 0 && Number.isFinite(own.line) && own.line > 0;
+    && (step.sinks === undefined || Number.isFinite(step.sinks) && step.sinks > 0);
 }
 
 /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */

@@ -205,11 +205,11 @@ export function swingFoot(
   underway.time += dt;
   const T = wholeSeconds(swing);
   const tau = Math.min(1, sinceLifted(swing, underway.time) / T);
-  // Landing on the body's way down (`StepTuning.landing`), a flying swing's whole way, forward and up, is over by its
+  // Landing on the body's way down (`StepTuning.sinks`), a flying swing's whole way, forward and up, is over by its
   // bearer's take-off, as long before its own end as the body's last flight lasted as it lifted (`Swinging.flew`), no
   // longer than its step plans: it runs `quick` times as fast, its sole placed and down by then. Before he has flown, as fast
   // as it was; a flight ending under way changes the next swing, never this one.
-  const landing = fliesOn(swing) ? stepTuning.landing : undefined;
+  const landing = fliesOn(swing) ? stepTuning.sinks : undefined;
   const flight = landing && fliesOn(swing) ? Math.min(underway.flew, swing.flight ?? FLIGHT_SECONDS) : 0;
   const placed = Math.max(T - flight, dt);
   const quick = T / placed;
@@ -283,17 +283,17 @@ export function swingFoot(
     const ahead = Math.min(Math.max(speed * RUN_SPRING.seconds / 2 - raibertGain(goes, speed) * (goes - speed), 0), 0.5 * reach)
       + RUN_BRAKE.land * Math.max(speed - asked, 0);
     const lat = (path.x - c.x) * rx + (path.z - c.z) * rz + (cv.x * rx + cv.z * rz) * RUN_SPRING.seconds / 2;
-    // Hung on its landing's line (`StepTuning.landing`), held `clear` over the floor until its bearer has taken off. Flown, the
-    // line's point may lie under the floor and the sole is aimed at it with the body's motion, so that it presses onto the
-    // floor as the body comes down: held at the floor with no speed, it hovered over it, and the stance began late, low.
-    const line = landing ? landing.line * reach : reach;
-    const hangs = c.y - Math.sqrt(Math.max(line * line - ahead * ahead - lat * lat, 0));
-    const floor = landing && !underway.flown ? memory.ground + drop + landing.clear : -Infinity;
+    // At the reach under the centre, under the floor or not: the ground stops it, and the leg, led on down, is loaded.
+    // Landing on the body's way down (`StepTuning.sinks`), its aim comes down to there from where the sole was as it was
+    // held, at that rate. Held at the floor with no speed, the sole hovered over it, and the stance began late, low.
+    const hangs = c.y - Math.sqrt(Math.max(reach * reach - ahead * ahead - lat * lat, 0));
+    const aim = landing ? Math.max((underway.aim ?? sole.y) - landing * dt, hangs) : hangs;
+    if (landing) underway.aim = aim;
     // Retracted (`StepTuning.retracts`): from the top of the flight, as long as the body has been coming down.
     const retracts = !slowing && underway.flown && cv.y < 0 ? stepTuning.retracts ?? 0 : 0;
     const back = retracts * -cv.y / gravityOf(body);
-    path.set(c.x + (ahead - back) * hx + lat * rx, Math.max(hangs, floor) - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
-    along.set(cv.x - retracts * hx, hangs > floor ? cv.y : 0, cv.z - retracts * hz);
+    path.set(c.x + (ahead - back) * hx + lat * rx, aim - LATE_DESCENT * late, c.z + (ahead - back) * hz + lat * rz);
+    along.set(cv.x - retracts * hx, landing && aim > hangs ? -landing : cv.y, cv.z - retracts * hz);
     accel.setAll(0);
   }
   memory.drop = drop;

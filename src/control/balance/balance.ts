@@ -227,7 +227,7 @@ function trailingSwing(s: Balance, under: Swinging): Swinging {
   const to: [number, number] = [sole.x + under.swing.to[0] - from.x, sole.z + under.swing.to[1] - from.z];
   const swing = { ...under.swing, foot: foot.name, to, seconds: wholeSeconds(under.swing), aloft: undefined };
   return { phase: "swing", whose: under.whose, swing, pivoted: false, lifted: false, time: 0, met: false, flown: true, bore: true,
-    launched: true, flew: 0 };
+    launched: true, flew: 0, aim: null };
 }
 
 /** One command of balance (`BalanceControl.command`), its step under way left to be published. */

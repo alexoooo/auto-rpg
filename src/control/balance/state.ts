@@ -83,8 +83,10 @@ export interface Swinging {
    * bearing leg reaches (`advancePlan`), the leg as long as it lifts the body, and the body flies on.
    */
   launched: boolean;
-  /** How long the body's last flight lasted as the foot lifted, s (`PlanState.flew`): kept to its landing (`StepTuning.landing`). */
+  /** How long the body's last flight lasted as the foot lifted, s (`PlanState.flew`): kept to its landing (`StepTuning.sinks`). */
   flew: number;
+  /** The held sole's middle's aimed height, m, brought down from where it was as it was held (`StepTuning.sinks`); none, before. */
+  aim: number | null;
 }
 
 /** **A step to take**, and whose it is. */

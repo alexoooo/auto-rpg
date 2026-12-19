@@ -1589,7 +1589,7 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
   // The foot lifts at its swing's first command (`swingFoot`).
   const lift = (): void => {
     step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false,
-      flown: false, bore: false, launched: false, flew: 0 };
+      flown: false, bore: false, launched: false, flew: 0, aim: null };
   };
   if (swing.transfer) {
     underway.held += dt;
@@ -1663,7 +1663,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
     const swing = on ? { ...taken.swing, aloft: aloft.time } : taken.swing;
     step.underway = taken.swing.shift === false
       ? { phase: "swing", whose: taken.whose, swing, pivoted: false, lifted: on, time: 0, met: false, flown: false,
-        bore: false, launched: false, flew: 0 }
+        bore: false, launched: false, flew: 0, aim: null }
       : { phase: "shift", whose: taken.whose, swing: taken.swing, pivoted: false, held: 0, off: Infinity };
   } else now.whose = taken.whose;
   return step.underway;
