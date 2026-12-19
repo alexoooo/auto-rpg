@@ -244,7 +244,7 @@ test("recorded orders accept configured gait names across JSON transport", () =>
  * fork on its own build never meets another build's save.
  */
 test("a bout's save made on another build loads its bodies, and starts fresh a mind whose memory is built otherwise", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
     commanders: { left: { kind: "drill", after: 0 } } };
   const original = await buildBout(recipe), fork = await buildBout(recipe), woken = await buildBout(recipe);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
@@ -277,7 +277,7 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
  * the save's. A fork under its own skills never meets a save of others.
  */
 test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const own = modelSpec("man").skills, without = own.filter(skill => skill !== "straight-punch/head");
   assert.ok(without.length < own.length, "the fixture must add a skill on load");
   const original = await buildBout({ ...recipe, skills: { left: without } }), other = await buildBout(recipe);
@@ -302,7 +302,7 @@ test("a bout's save loads under other skills, the mind that runs them starting f
  * never meets a mind under other settings.
  */
 test("a bout's save loads under another tuning of its striker's punch, and plays on as a bout built under it", async () => {
-  const cases = EVALUATIONS.strike.protocols.still, [subject] = EVALUATIONS.strike.subjects(["option-base/straight-punch"]);
+  const cases = EVALUATIONS.strike.protocols.still, [subject] = EVALUATIONS.strike.subjects(["option-standard/straight-punch"]);
   const [condition, further] = cases.conditions.filter((one) => one.model === "man" && one.mark === "middle" && one.across === 0 && one.gap >= .9);
   const tuned = { ...subject.value, mind: { ...subject.value.mind, options: optionsOf(subject.value.mind, partLookup).map((option) =>
     option.skill?.kind !== "straight-punch" ? option : { ...option, skill: { ...option.skill, tuning: { hips: .2, steered: false } } }) } };
@@ -330,7 +330,7 @@ test("a bout's save loads under another tuning of its striker's punch, and plays
  * steps on the first time. A load into a fresh bout never meets a time twice.
  */
 test("a bout put back to its own save plays on as it did from there before", async () => {
-  const cases = EVALUATIONS.strike.protocols.fights, [subject] = EVALUATIONS.strike.subjects(["option-base/straight-punch"]);
+  const cases = EVALUATIONS.strike.protocols.fights, [subject] = EVALUATIONS.strike.subjects(["option-standard/straight-punch"]);
   const condition = cases.conditions.find((one) => one.model === "man" && one.mark === "middle" && one.hand === "left" && one.moment === 1 && one.gap === 3);
   const world = cases.world([subject.value], condition, cases.engine ?? DEFAULT_ENGINE, [subject]), bout = await BOUT_WORLD.build(world, {});
   try {
@@ -352,7 +352,7 @@ test("a bout put back to its own save plays on as it did from there before", asy
  * before the following step can overwrite its effect.
  */
 test("reading an offered strike does not change either Mind's memory", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,sword&right.loadout=empty,sword",
+  const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,sword&right.loadout=empty,sword",
     { left: {}, right: {} }, "open");
   const bout = await buildBout(recipe);
   try {

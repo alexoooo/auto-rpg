@@ -193,7 +193,7 @@ export const createLocomotionIndex = perContext((context: GameContext) => {
     protocols: LOCOMOTION_CASES,
     defaultProtocol: "screen",
     analysis: {},
-    subjects: (choice) => mindSubjects(choice, ["option-base"]),
+    subjects: (choice) => mindSubjects(choice, ["option-standard"]),
     figures: LOCOMOTION_FIGURES,
     /**
      * A learning environment's percepts, each a second: `progress`, its root's speed along the ordered

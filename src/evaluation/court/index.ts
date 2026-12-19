@@ -30,7 +30,7 @@ export const createCourtIndex = perContext((context: GameContext) => {
         if (Object.hasOwn(CONTROLLERS, one)) return mindSubject(one, CONTROLLERS[one].label, CONTROLLERS[one].defaults);
         throw new Error(`${one} is no mind: name a mind (${Object.keys(MINDS).join(", ")}), a kind, or a config`);
       };
-      return (choice.length > 0 ? choice : ["option-base"]).map(subjectOf);
+      return (choice.length > 0 ? choice : ["option-standard"]).map(subjectOf);
     },
     figures: [
       { name: "arrived", unit: "share of cases", kind: "rate", better: "higher", of: (r) => r.arrived !== null },

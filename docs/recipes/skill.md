@@ -727,7 +727,7 @@ The curriculum and plateaus:
 ### Measuring what an opponent costs
 
 Freeze the opponent estimate across a comparison of skills. Measured predictions default to
-`observed`, so `option-tuned` and `option-observed` use the same estimate. Both `observed` and
+`observed`, the estimate `option-tuned` uses. Both `observed` and
 `independent` leave a fighter's own predictors in place and read no catalogue for the opponent.
 Set `pressure` to `catalogue` to reproduce the hub's previous baseline. Keep both seats' other
 settings fixed. Changing the estimate itself is a Mind experiment. The hub describes it at

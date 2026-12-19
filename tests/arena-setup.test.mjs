@@ -17,15 +17,15 @@ test("Arena setup loads compatibility data before offering Option Mind", async (
   const { readControls, linkedMind } = createMatchup(context), { mindFaults } = mindLinks(catalog);
   assert.throws(() => dataOf("straight-punch/moving"), /mind data "straight-punch\/moving" is not loaded/);
   await catalog.loadFitData();
-  const search = "?control=option-base&matchup=man,woman";
-  assert.deepEqual(readControls(search), { left: "option-base", right: "option-base" });
+  const search = "?control=option-standard&matchup=man,woman";
+  assert.deepEqual(readControls(search), { left: "option-standard", right: "option-standard" });
   for (const [side, model] of [["left", "man"], ["right", "woman"]]) {
     const mind = linkedMind(search, side), spec = modelSpec(model);
-    assert.deepEqual(mind, { config: catalog.minds["option-base"].config, faults: [] });
+    assert.deepEqual(mind, { config: catalog.minds["option-standard"].config, faults: [] });
     assert.deepEqual(mindFaults(mind.config, spec), []);
     assert.equal(catalog.kindsFor("executor", spec, mind.config).find(part => part.kind === "straight-punch").reason, null);
   }
-  const reptile = modelSpec("reptile"), config = catalog.minds["option-base"].config;
+  const reptile = modelSpec("reptile"), config = catalog.minds["option-standard"].config;
   assert.equal(catalog.kindsFor("aim", reptile, config).find(part => part.kind === "first-exposed").reason, null);
   assert.equal(catalog.kindsFor("executor", reptile, config).find(part => part.kind === "bite").reason, null);
   assert.throws(() => dataOf("straight-punch/moving"), /mind data "straight-punch\/moving" is not loaded/);

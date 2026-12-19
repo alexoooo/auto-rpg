@@ -19,7 +19,7 @@ describe("step allocations", { concurrency: defaultLanes() }, () => {
    * The Option Mind's report copied the whole kit and gaits every step on 9acd8a3e.
    * Its presets share that publisher. Measure it once in the Warrior mirror.
    */
-  test("Option Mind reporting", () => check("mind", "option-base", "man", "sword"));
+  test("Option Mind reporting", () => check("mind", "option-standard", "man", "sword"));
 
   /**
    * The standing skeletons went from 106 to 126 KiB per body per step, mostly the

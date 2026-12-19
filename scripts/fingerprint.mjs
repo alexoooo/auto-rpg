@@ -384,7 +384,7 @@ async function taped() {
  */
 async function stand(model) {
   const stand = await coreStand(modelSpec(model));
-  const minded = model === "reptile" ? createMind(GAME, stand.built, stand.world, MINDS["option-base"].config, { rules: rulebook("arena"), name: "stand", orders: () => null }) : null;
+  const minded = model === "reptile" ? createMind(GAME, stand.built, stand.world, MINDS["option-standard"].config, { rules: rulebook("arena"), name: "stand", orders: () => null }) : null;
   const body = minded?.body ?? stockBody(stand.built, stand.world, { servoSeconds: SERVO_SECONDS });
   try {
     if (!minded) { const skills = standingSkills(body.commanded); body.mind.drive(standingDriver(skills), skills.release); }
@@ -698,7 +698,7 @@ const RUNG_CASES = [
 });
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {
-    const option = MINDS["option-base"].config, mind = { ...option,
+    const option = MINDS["option-standard"].config, mind = { ...option,
       options: optionsOf(option, GAME.partLookup).filter((one) => !one.kind.startsWith("strike-") || one.kind === "strike-straight-punch") };
     return arena({ left: "man", right: "man", loadouts: both("empty"), minds: { left: mind, right: mind } });
   } },
@@ -726,9 +726,9 @@ const CASES = [
   // The sample plays each mind with one of its loadouts, the minds taking them in turn.
   ...WARRIOR_MINDS.flatMap(([control, helds], i) =>
     helds.map((held, j) => ({ ...controlled("man", "woman", `${control},${rogueControl(control, held)}`, both(held)), full: j !== i % helds.length }))),
-  controlled("skeleton", "woman", "option-base,option-base", both("sword")),
-  controlled("reptile", "reptile", "option-base,option-base", both("empty")),
-  controlled("reptile", "man", "option-base,option-base", { left: rightHand("empty"), right: rightHand("sword") }),
+  controlled("skeleton", "woman", "option-standard,option-standard", both("sword")),
+  controlled("reptile", "reptile", "option-standard,option-standard", both("empty")),
+  controlled("reptile", "man", "option-standard,option-standard", { left: rightHand("empty"), right: rightHand("sword") }),
   ...elsewhere(),
   ...MIRROR_CASES,
   ...DATA_CASES,

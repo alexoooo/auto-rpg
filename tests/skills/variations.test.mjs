@@ -146,7 +146,7 @@ test("a character without cover can start with its enabled lowered arms", () => 
   }
 });
 
-const config = MINDS["option-base"].config, parts = treeLookup(config);
+const config = MINDS["option-standard"].config, parts = treeLookup(config);
 
 /**
  * A Warrior with several gait variations stopped at startup when the picker could not

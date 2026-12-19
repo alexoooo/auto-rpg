@@ -192,7 +192,7 @@ export const createScorecardIndex = perContext((context: GameContext) => {
     protocols: SCORECARD_CASES,
     defaultProtocol: "warrior",
     analysis: {},
-    subjects: (choice) => mindSubjects(choice, ["option-base"]),
+    subjects: (choice) => mindSubjects(choice, ["option-standard"]),
     figures: [
       {
         name: "silent",

@@ -17,7 +17,7 @@ import { type ArenaSeat as Side, otherSeat as otherSide } from "../../game/arena
 
 /** The opponent: Option Mind with sword and buckler, the sword-and-buckler reference. */
 const OPPONENT = Object.freeze({
-  mind: "option-base",
+  mind: "option-standard",
   loadout: TOURNAMENT.loadouts.find((loadout) => loadoutKey(loadout) === "buckler,sword")!,
 });
 

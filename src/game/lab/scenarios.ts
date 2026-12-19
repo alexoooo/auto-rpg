@@ -178,10 +178,10 @@ export function createLabScenarios(context: GameContext) {
 
 
   /**
-   * **Base** (`option-base`), what every scenario but Reach plays unless the address names another
+   * **Standard** (`option-standard`), what every scenario but Reach plays unless the address names another
    * mind; it carries out the scenario's orders, or its script made orders (`Actor.drive`).
    */
-  const LAB_MIND = MINDS["option-base"]!.config;
+  const LAB_MIND = MINDS["option-standard"]!.config;
 
   /** **The Walker** (`walker`), what Reach plays unless the address names another mind that decides for itself; on no other menu. */
   const LAB_WALKER = MINDS.walker!.config;
@@ -190,7 +190,7 @@ export function createLabScenarios(context: GameContext) {
    * The mind `scenario` plays unless the address names another: the Walker where it asks its body
    * nothing (`byItself`), Option Mind elsewhere.
    */
-  const scenarioMind = (scenario: ScenarioId | null): MindPreset => byItself(scenario) ? MINDS.walker! : MINDS["option-base"]!;
+  const scenarioMind = (scenario: ScenarioId | null): MindPreset => byItself(scenario) ? MINDS.walker! : MINDS["option-standard"]!;
 
   /**
    * Whether the Lab can drive `config` in `scenario`: by itself, where the scenario asks nothing of

@@ -33,7 +33,7 @@ npm run evaluate -- rising-target [riser ...] [--protocol fresh]
 
 - **The falls**: the Warrior, the Rogue and the Skeleton in each of the five rated loadouts, each
   shoved sixteen ways: 240, Steadiness 0 and Grit 0, a 30 s cap.
-- **A riser** is a mind by its preset's or kind's name (`option-ranked`, the table's; `option-base`,
+- **A riser** is a mind by its preset's or kind's name (`option-ranked`, the table's; `option-standard`,
   the game's), the game's Stand up (`game`, where none is named), `stand-up` with every
   technique, or a technique's name.
 - **The value** (`timeToStand`): the mean time from the body first down to a verified stand
