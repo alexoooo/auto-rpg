@@ -106,7 +106,10 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.75 || (g.lie !== "back" && state.time > .8)) enter("peel");
+          if (state.time > 1.7 || (g.lie !== "back" && state.time > .4)) {
+            enter("peel");
+            state.time = .64;
+          }
           break;
         case "peel":
           drive(control.muscles, state.time < .34 ? UNHOOK[state.side] : state.time < .64 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
