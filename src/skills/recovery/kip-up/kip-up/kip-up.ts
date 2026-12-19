@@ -30,7 +30,7 @@ function supportedEntry(own: OwnBody, view: BodyView) {
     if (last < 0) throw new Error(`Unknown knee spring entry stage ${springAfter}`);
     return { ...RISE, rise: ROCK_UP.rise.slice(0, last + 1) };
   });
-  return { from: record.settings.from, run: stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach)) };
+  return { ...record.settings, run: stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach)) };
 }
 
 /** Tuck both heels against the thighs before opening the upper leg to clear the other body.
@@ -100,16 +100,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     motor: motor.state, climb: climb.state, entry: entry?.run.state ?? null,
   };
   function enter(phase: Phase) {
-    if (phase === "load" && entry) {
-      phase = "gather";
-      entry.run.beginRising();
-    }
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
     if (phase === "load") state.stretch = view.ground!.spin > 2 * Math.PI;
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
-    state.fold = 2.1;
+    // Sitting back has already opened the hips. Keep that angle instead of pitching forward again.
+    state.fold = entry?.springAfter === "sit back" ? 1.9 : 2.1;
   }
   function beginFrom(g: GroundReading) {
     // World height of the local right axis. Positive means the left hip is lower.
@@ -167,7 +164,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           drive(control.muscles, state.stretch ? LOAD : SHORT, SNAP);
           // Give the Mind another choice if the turn slipped back onto a side.
           if (g.lie !== "front" && state.time > .4) state.ended = "failed";
-          else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
+          else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) {
+            if (entry) {
+              enter("gather");
+              entry.run.beginRising();
+            } else enter("whip");
+          }
           break;
         case "whip":
           if (state.time < .65) drive(control.muscles, state.time < .36 ? PLANT : WHIP, SNAP);
