@@ -495,6 +495,19 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   weight, `tilt` sole tilt cosines, `rotation` the pelvis quaternion (x, y, z, w), angles in
   radians. Traces need no motion verdict and never count as confirmation.
 
+  For two fighters tangled on the ground, use
+  `POST /tasks/<id>/entangled { by, fighter, against, gap, left, legs: true, after: 0, strips: true }`.
+  Choose the two ids, starting gap and fighter's side (`left` is a boolean) from
+  `GET /lapses/<fighter>`. The latest matching undithered main reading supplies the two
+  configurations, optionally selected by `commit` prefix. The current code plays that start
+  to the first push between the bodies with both down at or after `after` seconds.
+  Use `legs: true` to require leg against leg, feet included. Both traces start at the same
+  save, with the opponent still fighting and the rising side starting fresh on the named
+  control or the candidate alone. The same `seconds`, `every` and `strips` apply.
+  `GET /tasks/<id>/entangled` gives the latest summary or says no such contact occurred.
+  The summary and trace rows give touches as fighter segment, opposing segment and impulse
+  in N s. These traces are diagnostic only.
+
   Further `POST /tasks/<id>/rises { by }` plays the committed change on the
   [way-up drill's twins](../reference/rising.md#the-way-up-drill).
   `GET /tasks/<id>/rises` gives the latest training and confirmation, with the time from down
