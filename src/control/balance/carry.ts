@@ -57,6 +57,17 @@ export interface Carried {
 export const PELVIS_LEAN = 1 / 3;
 
 /**
+ * A run's root turn (`turnRoot`): asked over the time the run takes to cover `travel` m, no shorter than `least` s, and no
+ * longer than the balance's own (`BALANCE_SECONDS.turn`), which held its trunk 9 deg behind the upright it asked through a
+ * stance of 0.16 s. Numeric settings, paired on the dash over five draws a trial against the balance's own: 2 m/s on time,
+ * 0.23 m/s faster at the stop's order, 14 of 32 cells to 3.6 m/s where 9, its feet crossing the line 7 times a trial
+ * where 11 and landing outside their side 9 where 13, 0.07 of its trials more down (within their error), the most of them
+ * stopping from past 3 m/s. Asked at 0.1 s from the first flying step, 2 m/s 0.09 s later; at 0.08 s, 45 of 160 down where
+ * 16, at 0.05 s, all.
+ */
+export const RUN_TURN_TIME = { travel: 0.3, least: 0.1 };
+
+/**
  * **The plan, this command**: the feet `bearing` bear the body; a plan of other feet, or gone from the
  * body by more than a leg's whole length, which no balance reaches, is begun again from the body;
  * and it goes on a step (`advancePlan`). Null where there is no goal or no foot bears.
@@ -550,14 +561,20 @@ function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[])
   return [push * error * ux, push * error * uz, ahead];
 }
 
-/** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
+/**
+ * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`), or
+ * running, its run's (`RUN_TURN_TIME`).
+ */
 function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
   const { pelvis } = s;
   const { target, pelvisSpin } = s.scratch;
+  const { velocity } = s.state.reading;
+  const run = Math.max(RUN_TURN_TIME.least, RUN_TURN_TIME.travel / hypot(velocity.x, velocity.z));
+  const seconds = s.state.step.running ? Math.min(s.tuning.seconds.turn, run) : s.tuning.seconds.turn;
   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
   // Leaning into the push: tipped forward about the heading's right (a turn about it by a positive angle tips the top forward).
   if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), lean, LEANED).multiplyInPlace(target));
-  turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+  turnToRef(pelvis.pose.rotation, target, seconds, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
 }
 
 /**
