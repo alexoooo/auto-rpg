@@ -16,7 +16,7 @@ import { derivedRecipe, RISE, ROCK_UP } from "../../shared/staged/stages.ts";
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
-    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back"; readonly sole: number }>;
+    "kip-up": SkillRecords<{ readonly from: "turn" | "front"; readonly springAfter: "plant" | "sit back" }>;
   }
 }
 
@@ -93,7 +93,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const support = uprightness(own.built);
   const drive = poseDrive(own.muscles);
   const entry = supportedEntry(own, view);
-  const release = entry?.settings.sole ?? .45;
+  const seated = entry?.settings.springAfter === "sit back";
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .55);
   const state = {
@@ -184,13 +184,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else if ((g.upright > .13 && state.time > .62) || (g.raw === "fours" && state.time > .85)) enter("post");
           break;
         case "post":
-          if (state.time < .17) drive(control.muscles, SPRING, SNAP);
+          if (!seated && state.time < .17) drive(control.muscles, SPRING, SNAP);
           else if (g.upright < 0 && state.time > .9 && state.time < 1.28) drive(control.muscles, WHIP, SNAP);
           else if (g.upright >= 0 && state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
-            state.fold = Math.max(.8, state.fold - (heel > release ? 2.6 : 0) * dt);
+            state.fold = Math.max(.8, state.fold - (heel > .45 ? 2.6 : 0) * dt);
             const fold = state.fold + Math.max(0, .44 - heel) * 4;
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
