@@ -6,8 +6,6 @@ import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
-import { stagedRise } from "../../shared/staged/staged.ts";
-import type { Recipe } from "../../shared/staged/stages.ts";
 import { poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 
 /** Reach across the body with the free arm and throw the bent leg over the straight one. */
@@ -32,29 +30,12 @@ const LOAD = {
 };
 
 /** Push into a pike on hands and toes. */
-const SPREAD = {
-  ...LOAD, "shoulder.left flexion": 0, "shoulder.right flexion": 0, "shoulder.left abduction": 1.7, "shoulder.right abduction": 1.7,
-  "hip.left abduction": .25, "hip.right abduction": .25,
-};
 const WHIP = {
   ...LOAD, "shoulder.left flexion": 1.65, "shoulder.right flexion": 1.65, "elbow.left flexion": .05, "elbow.right flexion": .05,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .21, "hip.right abduction": .21,
   "hip.left internal rotation": 0, "hip.right internal rotation": 0,
   "knee.left flexion": 2.4, "knee.right flexion": 2.4, "ankle.left dorsiflexion": .79, "ankle.right dorsiflexion": .79,
   "lumbar flexion": .05, "shoulder.left abduction": .45, "shoulder.right abduction": .45,
-};
-
-/** Drive the hips back over the feet with the hands as outriggers. */
-const TRANSFER: Recipe = {
-  trunk: ["lowerTrunk", "middleTrunk", "upperTrunk", "head"],
-  roll: { back: [], left: [], right: [] },
-  holds: true,
-  rise: [{
-    kind: "bear", name: "pike",
-    on: [{ limb: "foot.left", share: .5 }, { limb: "foot.right", share: .5 }],
-    leave: ["hand.left", "hand.right"], overProp: false, toes: ["foot.left", "foot.right"], height: .45, pitch: .68,
-    posture: { ...WHIP, "hip.left abduction": .25, "hip.right abduction": .25 }, seconds: .35, limit: 3,
-  }],
 };
 
 const SPRING = {
@@ -72,15 +53,13 @@ type Phase = "peel" | "load" | "whip" | "post" | "climb";
 
 /** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
-  const transfer = stagedRise(own, view, TRANSFER);
-  const tuck = { ...WHIP };
   const spring = { ...RELEASE };
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
     phase: "load" as Phase, side: "left" as Side, time: 0, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
-    transfer: transfer.state, motor: motor.state, climb: climb.state,
+    motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
     state.phase = phase;
@@ -107,7 +86,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       beginFrom(view.ground!);
     },
     end() { state.ended = "interrupted"; },
-    step(g, senses, control, dt) {
+    step(g, _senses, control, dt) {
       if (state.ended) return state.ended;
       state.time += dt;
       switch (state.phase) {
@@ -120,26 +99,18 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           }
           break;
         case "load":
-          drive(control.muscles, state.time < .32 ? SPREAD : LOAD, SNAP);
-          if (state.time > .85) enter("whip");
+          drive(control.muscles, LOAD, SNAP);
+          if (state.time > .7) enter("whip");
           break;
-        case "whip": {
-          const q = view.root.rotation;
-          const bank = 2 * (q.x * q.y + q.w * q.z);
-          tuck["hip.left abduction"] = .21 + 1.8 * bank;
-          tuck["hip.right abduction"] = .21 - 1.8 * bank;
-          tuck["shoulder.left abduction"] = .45 + bank;
-          tuck["shoulder.right abduction"] = .45 - bank;
-          drive(control.muscles, state.time < .65 ? tuck : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
+        case "whip":
+          drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
           if (state.time > 1.8) state.ended = "failed";
           else if (g.upright > .16 && g.footLoad[0]! + g.footLoad[1]! > .25 && state.time > .7) {
             enter("post");
-            transfer.beginRising();
           }
           break;
-        }
         case "post":
-          if (state.time < .48) transfer.step(senses, control, dt);
+          if (state.time < .32) drive(control.muscles, SPRING, SNAP);
           else {
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
             state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
@@ -152,7 +123,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.loaded > .06) {
             enter("climb");
             climb.begin(g);
-          } else if (state.time > 4 || transfer.state.phase !== "rise") state.ended = "failed";
+          } else if (state.time > 4) state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
