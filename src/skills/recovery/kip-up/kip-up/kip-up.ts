@@ -15,10 +15,12 @@ const PEEL = {
   "hip.right flexion": 1.9, "hip.right abduction": -.23, "knee.right flexion": 1.25, "hip.left flexion": -.2,
 };
 
+const UNHOOK_LEFT = { ...PEEL, "hip.left flexion": 1.65, "hip.left abduction": .48, "knee.left flexion": 2.52,
+  "knee.right flexion": 2.52, "hip.right flexion": 2.2, "thoracic rotation right": .51, "lumbar rotation right": .18 };
+const UNHOOK = { left: UNHOOK_LEFT, right: mirrorPosture(UNHOOK_LEFT) };
 const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
   "hip.left flexion": -.2, "hip.right flexion": 1.25, "hip.right abduction": .5, "knee.right flexion": .2,
   "lumbar flexion": -.25, "thoracic flexion": -.2 };
-const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const SWEEP_LEFT = { ...REACH, "hip.right flexion": -.42, "hip.right abduction": .8, "hip.left abduction": .25,
   "lumbar rotation right": .18, "thoracic rotation right": .55, "shoulder.right flexion": 2 };
 const SWEEP = { left: SWEEP_LEFT, right: mirrorPosture(SWEEP_LEFT) };
@@ -79,7 +81,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   function beginFrom(g: GroundReading) {
     const q = view.root.rotation;
     const bank = 2 * (q.x * q.y + q.w * q.z);
-    if (Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
+    if (state.ended !== "stalled" && Math.abs(bank) > .36) state.side = bank > 0 ? "left" : "right";
     if (g.onFeet && g.upright > .9) {
       enter("climb");
       climb.begin(g);
@@ -93,9 +95,9 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     admits: g => g.raw !== "standing" && g.spin < 3 && g.velocity.lengthSquared() < 1.5,
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
-      state.ended = null;
       motor.reset();
       beginFrom(view.ground!);
+      state.ended = null;
     },
     end() { state.ended = "interrupted"; },
     step(g, _senses, control, dt) {
@@ -107,8 +109,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           if (state.time > 1.75 || (g.lie !== "back" && state.time > .42)) enter("peel");
           break;
         case "peel":
-          drive(control.muscles, state.time < .38 ? TURN[state.side] : state.time < .76 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
-          if (g.lie === "front" && state.time > .8) enter("load");
+          drive(control.muscles, state.time < .4 ? UNHOOK[state.side] : state.time < .78 ? TURN[state.side] : SWEEP[state.side], SNAP);
+          if (g.lie === "front" && state.time > .65) enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
             state.ended = "stalled";
