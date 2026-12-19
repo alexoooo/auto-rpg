@@ -10,9 +10,10 @@ measured or collected is removed without the owner's word. A setting or variatio
 test something is not covered: remove it once the test is read.
 
 [README](README.md) says what the game is, the documents below the rest. Work toward the owner's
-goal runs unattended, overnight included. A second session that reviews it reads read-only and
-sends a note only with its evidence, never asking the work to wait for the owner or adding to the
-owner's bar; the worker answers a note with a reading and keeps going.
+goal runs unattended, overnight included. A second session that reviews it reads the worker's task
+read-only and sends a note only with its evidence, never asking the work to wait for the owner or
+adding to the owner's bar; it builds the hub's fixes and improvements itself. The worker answers a
+note with a reading and keeps going.
 
 ## Commands
 
@@ -46,7 +47,8 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
   inventory, each row it moves named; a change to what a Mind or a skill remembers, the
   fingerprint with `--relay 127`; prose only, `node --test tests/documents.test.mjs` (the links)
   and `git diff --check`, nothing more.
-- **Landing**: commit each landable change on main, naming the checks run and any failure left.
+- **Landing**: commit every change on main before it is played or measured, an unproven one as a
+  setting with its default unmoved, naming the checks run and any failure left.
   No push and no branch unless the owner asks: a push to main publishes the README's Play link.
 - **Pull and merge** with `npm run pull:merge`; resolve conflicts by meaning, stage only those
   files and `-- --continue`. Never stash or commit unrelated work.
@@ -60,7 +62,7 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
   search and install runs (`INSTALL`, `hub/recipe.mjs`). `.claude/settings.json` refuses an
   agent's shell every `research/` script, `evaluate`, `match`, `measure` and `look`, and edits
   to itself; the hub runs each within a budget and ends it on its readings (`STALL`).
-- **Temporary files** in `.tmp/<task>/`, deleted when the task lands; something kept outside Git
+- **Temporary files**, never code, in `.tmp/<task>/`, deleted when the task lands; something kept outside Git
   gets its own `.gitignore` line (`npm run clean` lists what has none).
 
 ## Documents
