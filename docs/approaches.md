@@ -232,6 +232,17 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   moved. The rows that braked harder in the first second (4.5 m/s² at every step, the swing in the
   air re-aimed for the stop) were sooner and fell more, 10 to 13; their falls have not been traced
   (its landing commit). On older code 5 of 7 traced stop falls went down beside their feet. *Shown.*
+- **The stop's braking strides run the stance knee at and past its strength, and its last falls are
+  that edge.** Over 380 flying landings in the dash's stops (three draws a cell, traced), the stance
+  knee was asked past its strength within 0.12 s of touchdown in 211, the lower the landing the more
+  (0.926 m on the mean where under 0.8 of it, 0.882 over 1.6), and 30 asked over 1.6 stood. The
+  stop's fall traced to its end landed lowest and sank fastest of the 380 (0.852 m, −1.04 m/s,
+  0.51 m ahead): the knee asked 1.3 to 1.8 of its strength for 0.04 s, the sole's load fell from 19
+  to 6, and the sole slid 0.53 m forward along the ground before the other foot came down. The rows
+  that changed those strides cost: the stance's rise held at its rest while slowing, 24 down and 18
+  in the stop for 7 and 3 on one draw; a held swing late for its flight kept on its place on the
+  ground, 23 down; the held swing kept within 0.45 of its reach ahead, 21 stop falls over five draws
+  for 16 and slow 0.02 to 0.03 s later on each. *Shown.*
 - **The run's trunk turned within a third of a metre of travel holds its pace 0.23 m/s faster and
   crosses its feet a third less, and its stop, coming from faster, falls more.** At the balance's
   own turn time (0.15 s) the upper trunk rode 9° behind the upright it asked at mid-stance; the
