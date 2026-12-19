@@ -31,9 +31,10 @@ const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
 /** Draw both elbows back, pointing the toes into the floor. */
 const LOAD = {
-  "shoulder.left flexion": 2.95, "shoulder.right flexion": 2.95, "shoulder.left abduction": .05, "shoulder.right abduction": .05,
+  "shoulder.left flexion": 2.95, "shoulder.right flexion": 2.95, "shoulder.left abduction": .35, "shoulder.right abduction": .35,
   "elbow.left flexion": .1, "elbow.right flexion": .1, "wrist.left flexion": -1.2, "wrist.right flexion": -1.2,
-  "knee.left flexion": 0, "knee.right flexion": 0, "ankle.left dorsiflexion": .48, "ankle.right dorsiflexion": .48,
+  "hip.left abduction": .42, "hip.right abduction": .42,
+  "knee.left flexion": .9, "knee.right flexion": .9, "ankle.left dorsiflexion": .48, "ankle.right dorsiflexion": .48,
   "neck flexion": -.35,
 };
 
@@ -103,7 +104,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
-          if (state.time > 1.2 || (g.lie !== "back" && state.time > .28)) enter("peel");
+          if (state.time > 1.75 || (g.lie !== "back" && state.time > .42)) enter("peel");
           break;
         case "peel":
           drive(control.muscles, state.time < .38 ? TURN[state.side] : state.time < .76 ? CLEAR[state.side] : SWEEP[state.side], SNAP);
@@ -116,7 +117,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "load":
           drive(control.muscles, LOAD, SNAP);
           if (g.lie !== "front" && state.time > .25) beginFrom(g);
-          else if (state.time > .72 && (g.spin < .3 || state.time > 1.2)) enter("whip");
+          else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
           drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
