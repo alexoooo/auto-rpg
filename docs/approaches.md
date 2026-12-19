@@ -317,7 +317,10 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
   +0.19 m/s at 1.5 m/s, nothing at 2.5 and −0.10 at 3.05, while 33 N s forward is asked of it, the
   half before the sole +0.05 to +0.12. The push's gain twice or thrice (`StepTuning.push`) holds no
   faster (2.67 m/s asked 3) and on the dash puts 25 and 60 down, the stop slow 0.07 and 0.13 s
-  sooner. *Shown.*
+  sooner. Over 7,961 flying landings of the run on five draws, the stance knee is asked past its
+  strength within 0.12 s in 90% and past 1.6 of it in 26%, the lower and faster-sinking the
+  landing the more; the falls' last landings ask from 0.1 to 6.4 of it, so at 3 m/s the knee's
+  ceiling is the run's ordinary stance, not what marks its falls. *Shown.*
 - **The flying stance cannot take its pressure forward of its heel, and its stop pitches it over.**
   Through the stance the ankle dorsiflexes to 36 degrees, no heel rise, the pressure point 9 to 10
   cm behind the sole's middle and the dorsiflexors asked twice their strength: the push asked
