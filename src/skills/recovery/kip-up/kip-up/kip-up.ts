@@ -68,11 +68,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     state.fold = 2.1;
   }
   function beginFrom(g: GroundReading) {
-    if (g.lie === "left" || g.lie === "right") state.side = g.lie;
-    if (g.onFeet && g.upright > .55) {
+    const q = view.root.rotation;
+    const bank = 2 * (q.x * q.y + q.w * q.z);
+    if (Math.abs(bank) > .1) state.side = bank > 0 ? "left" : "right";
+    if (g.onFeet && g.upright > .9) {
       enter("climb");
       climb.begin(g);
-    } else enter(g.lie === "front" ? "load" : "peel");
+    } else enter(g.lie === "front" && Math.abs(bank) < .55 ? "load" : "peel");
   }
   return {
     state,
@@ -92,7 +94,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "peel":
           drive(control.muscles, state.time < .38 ? TURN[state.side] : CLEAR[state.side], SNAP);
-          if (g.lie === "front") enter("load");
+          if (g.lie === "front" && state.time > .4) enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
             state.ended = "stalled";
@@ -100,17 +102,18 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "load":
           drive(control.muscles, LOAD, SNAP);
-          if (state.time > .7) enter("whip");
+          if (g.lie !== "front" && state.time > .25) beginFrom(g);
+          else if (state.time > .85) enter("whip");
           break;
         case "whip":
-          drive(control.muscles, state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
-          if (state.time > 1.8) state.ended = "failed";
+          drive(control.muscles, state.time < .18 ? { ...WHIP, "hip.left flexion": .5, "hip.right flexion": .5 } : state.time < .65 ? WHIP : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
+          if (state.time > 1.5 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           else if (g.upright > .16 && g.footLoad[0]! + g.footLoad[1]! > .25 && state.time > .7) {
             enter("post");
           }
           break;
         case "post":
-          if (state.time < .32) drive(control.muscles, SPRING, SNAP);
+          if (state.time < .17) drive(control.muscles, SPRING, SNAP);
           else {
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
             state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
