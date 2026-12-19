@@ -4,10 +4,34 @@ import { uprightness } from "../../../../control/ground.ts";
 import { carrying } from "../../../../control/motor.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
+import { dataOf } from "../../../../core/data/store.ts";
+import type { SkillRecords } from "../../../framework/records.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { bothSides, mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
 import { poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
+import { LIMIT, stepUpRecipe, stepUpTuning } from "../../shared/staged/records.ts";
+import { stagedRise } from "../../shared/staged/staged.ts";
+import { derivedRecipe, RISE, ROCK_UP } from "../../shared/staged/stages.ts";
+
+declare module "../../../../core/data/store.ts" {
+  interface DataOf {
+    "kip-up": SkillRecords<{ readonly springAfter: "fours" | "plant" | "sit back" }>;
+  }
+}
+
+/** Where the body needs support before springing, use its calibrated roll and tuck up to the named stage. */
+function supportedEntry(own: OwnBody, view: BodyView) {
+  const record = dataOf("kip-up")[own.spec.model];
+  if (!record) return null;
+  const { springAfter } = record.settings;
+  const approach = derivedRecipe(ROCK_UP, springAfter, () => {
+    const last = ROCK_UP.rise.findIndex(stage => stage.name === springAfter);
+    if (last < 0) throw new Error(`Unknown knee spring entry stage ${springAfter}`);
+    return { ...RISE, rise: ROCK_UP.rise.slice(0, last + 1) };
+  });
+  return stagedRise(own, view, stepUpRecipe(stepUpTuning(own.spec), approach));
+}
 
 /** Tuck both heels against the thighs before opening the upper leg to clear the other body.
  * From the back, lift the legs together and carry them to one side instead. */
@@ -60,19 +84,20 @@ const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abductio
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
 const TUCK_SECONDS = .34;
-type Phase = "curl" | "peel" | "load" | "whip" | "post" | "climb";
+type Phase = "gather" | "curl" | "peel" | "load" | "whip" | "post" | "climb";
 
 /** Spring from the knees. Hand over to balance once the feet take weight under an upright trunk. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const spring: Record<string, number> = { ...RELEASE };
   const support = uprightness(own.built);
   const drive = poseDrive(own.muscles);
+  const entry = supportedEntry(own, view);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .55);
   const state = {
     phase: "load" as Phase, side: "left" as Side, time: 0, stretch: false,
     loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
-    motor: motor.state, climb: climb.state,
+    motor: motor.state, climb: climb.state, entry: entry?.state ?? null,
   };
   function enter(phase: Phase) {
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
@@ -95,20 +120,29 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   return {
     state,
     get phase() { return state.phase; },
+    get stage() { return state.phase === "gather" ? `${entry!.state.phase} ${entry!.state.stage}` : state.phase; },
     get yields() { return state.ended !== null; },
     // A dip at the waist alone need not be a fall. Wait for the body to come down off its feet.
     admits: g => view.down && !g.onFeet && g.spin < 2 && g.velocity.lengthSquared() < .5 * .5 && support.fallen(),
     reached: (g, to) => to === "standing" && standReady({ down: view.down, ground: g }),
     begin() {
       motor.reset();
-      beginFrom(view.ground!);
+      if (entry) {
+        enter("gather");
+        entry.beginRolling();
+      } else beginFrom(view.ground!);
       state.ended = null;
     },
     end() { state.ended = "interrupted"; },
-    step(g, _senses, control, dt) {
+    step(g, senses, control, dt) {
       if (state.ended) return state.ended;
       state.time += dt;
       switch (state.phase) {
+        case "gather":
+          entry!.step(senses, control, dt);
+          if (entry!.state.phase === "idle") enter("post");
+          else if (state.time > LIMIT) state.ended = "stalled";
+          break;
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
           if (state.time > 1.65 || g.lie === "front") {
