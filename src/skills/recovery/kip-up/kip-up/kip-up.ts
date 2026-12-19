@@ -40,7 +40,7 @@ const WHIP = bothSides({
   "hip.@ flexion": 2.2, "hip.@ abduction": .21, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
   "lumbar flexion": .05,
 });
-const WIDE = bothSides({ ...WHIP, "hip.@ abduction": 0.56 });
+const WIDE = bothSides({ ...WHIP, "hip.@ abduction": .85, "shoulder.@ flexion": 1.35 });
 const SPRING = bothSides({
   ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .78,
   "shoulder.@ abduction": .2, "knee.@ flexion": 2.26,
