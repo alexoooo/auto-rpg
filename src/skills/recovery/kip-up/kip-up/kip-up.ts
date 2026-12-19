@@ -30,7 +30,7 @@ const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 
 /** Spread the thighs and lift the shins clear before the hands catch the floor. */
 const LOAD = bothSides({
-  "shoulder.@ flexion": 2.52, "shoulder.@ abduction": .26, "elbow.@ flexion": .35, "wrist.@ flexion": -1.2,
+  "shoulder.@ flexion": 2.95, "shoulder.@ abduction": .35, "elbow.@ flexion": .1, "wrist.@ flexion": -1.2,
   "hip.@ abduction": .42, "knee.@ flexion": .9, "ankle.@ dorsiflexion": .48, "neck flexion": -.35,
 });
 
@@ -48,9 +48,6 @@ const RELEASE = bothSides({
   ...SPRING, "shoulder.@ flexion": .1, "elbow.@ flexion": 0, "knee.@ flexion": 2.56,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.@ dorsiflexion": .8,
 });
-const SHIFT_LEFT = { ...WHIP, "hip.left flexion": .2, "knee.left flexion": .3, "hip.left abduction": .6,
-  "shoulder.right flexion": 2.95, "shoulder.left flexion": .7, "thoracic rotation right": .5 };
-const SHIFT = { left: SHIFT_LEFT, right: mirrorPosture(SHIFT_LEFT) };
 const REPLANT = bothSides({ ...WHIP, "wrist.@ flexion": .6, "shoulder.@ abduction": .85,
   "lumbar flexion": -.2, "thoracic flexion": -.14, "knee.@ flexion": 2 });
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -130,9 +127,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .17) drive(control.muscles, SPRING, SNAP);
-          else if (state.time > .48 && state.time < .83 && g.upright < .4) {
-            drive(control.muscles, g.upright < 0 ? SHIFT[state.side] : REPLANT, SNAP);
-          }
+          else if (g.upright < 0 && state.time > .9 && state.time < 1.28) drive(control.muscles, WHIP, SNAP);
+          else if (g.upright >= 0 && state.time > .48 && state.time < .83 && g.upright < .4) drive(control.muscles, REPLANT, SNAP);
           else {
             // Keep the hips folded until both soles turn toward the ground.
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
@@ -147,7 +143,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
             enter("climb");
             climb.begin(g);
           } else if (state.time > 2.5 || (g.lie !== "front" && g.upright < .2)
-              || (state.time > 1.25 && g.upright < .1)) state.ended = "failed";
+              || (state.time > 1.6 && g.upright < .1)) state.ended = "failed";
           break;
         case "climb":
           state.ended = climb.step(g, control, dt);
