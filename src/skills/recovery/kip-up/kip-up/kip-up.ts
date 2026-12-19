@@ -8,44 +8,42 @@ import { mirrorPosture } from "../../shared/bilateral.ts";
 import { balanceRegain } from "../../shared/climb.ts";
 import { poseDrive, type TechniqueEnd, type TechniqueRun } from "../../shared/technique.ts";
 
-/** Turn face up by drawing one knee outside the ribs and pushing with that arm, the other arm clear overhead. */
+/** Reach across the body with the free arm and throw the bent leg over the straight one. */
 const PEEL = {
-  "shoulder.left flexion": 2.9, "shoulder.right flexion": 1.2, "shoulder.right abduction": .45,
-  "elbow.right flexion": .35, "wrist.right flexion": -.9, "lumbar rotation right": .38, "thoracic rotation right": .4,
-  "hip.right flexion": 1.85, "hip.right abduction": .52, "knee.right flexion": 2.35, "knee.left flexion": .35,
+  "shoulder.left flexion": 2.95, "shoulder.right flexion": 1.6, "shoulder.right internal rotation": .95,
+  "lumbar rotation right": -.08, "thoracic rotation right": -.4, "lumbar flexion": .5,
+  "hip.right flexion": 1.9, "hip.right abduction": -.23, "knee.right flexion": 1.25, "hip.left flexion": -.2,
 };
 
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
-const CURL = { "neck flexion": .45, "thoracic flexion": .35, "lumbar flexion": .82 };
 
-/** Bring both legs high with the head tucked and hands wide alongside the hips. */
+/** Draw both elbows back, pointing the toes into the floor. */
 const LOAD = {
-  "shoulder.left flexion": 3, "shoulder.right flexion": 3, "knee.left flexion": 2.4, "knee.right flexion": 2.4,
-  "hip.left flexion": .95, "hip.right flexion": .95, "elbow.left flexion": 1.8, "elbow.right flexion": 1.8,
-  "lumbar flexion": -.27, "thoracic flexion": -.22, "neck flexion": .45,
+  "shoulder.left flexion": .4, "shoulder.right flexion": .4, "elbow.left flexion": 2.1, "elbow.right flexion": 2.1,
+  "shoulder.left abduction": .48, "shoulder.right abduction": .48, "wrist.left flexion": -1.2, "wrist.right flexion": -1.2,
+  "ankle.left dorsiflexion": .55, "ankle.right dorsiflexion": .55, "neck flexion": -.4,
 };
 
-/** Strike down with the heels, pressing the arms back to lift the shoulders. */
+/** Push into a pike on hands and toes. */
 const WHIP = {
-  ...LOAD, "hip.left flexion": .38, "hip.right flexion": .38, "ankle.left dorsiflexion": -.45, "ankle.right dorsiflexion": -.45,
+  ...LOAD, "shoulder.left flexion": 1.4, "shoulder.right flexion": 1.4, "elbow.left flexion": .05, "elbow.right flexion": .05,
+  "hip.left flexion": 1.55, "hip.right flexion": 1.55, "hip.left abduction": .3, "hip.right abduction": .3, "lumbar flexion": .48,
 };
 
-/** Pull the heels under the seat and reach past the knees to carry the weight forward. */
-const LAND = {
-  ...CURL, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .2, "hip.right abduction": .2,
-  "knee.left flexion": 2.56, "knee.right flexion": 2.56, "ankle.left dorsiflexion": .62, "ankle.right dorsiflexion": .62,
-  "shoulder.left flexion": 1.75, "shoulder.right flexion": 1.75, "shoulder.left abduction": .3, "shoulder.right abduction": .3,
-};
-
-/** With feet down, keep pushing through the hands while drawing the heels in. */
+/** Tuck both feet toward the hands. */
 const POST = {
-  ...WHIP, ...CURL, "hip.left flexion": 2.15, "hip.right flexion": 2.15, "knee.left flexion": 2.55, "knee.right flexion": 2.55,
+  ...WHIP, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.25, "knee.right flexion": 2.25,
+  "shoulder.left flexion": 1.9, "shoulder.right flexion": 1.9, "ankle.left dorsiflexion": .78, "ankle.right dorsiflexion": .78,
+};
+
+const LAND = {
+  ...POST, "lumbar flexion": -.12, "shoulder.left flexion": 2.4, "shoulder.right flexion": 2.4,
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
 type Phase = "peel" | "load" | "whip" | "post" | "land" | "climb";
 
-/** A kip from the back. The balance motor takes the squat only once the feet are carrying the body. */
+/** A kip from the front. The balance motor takes the squat only once the feet are carrying the body. */
 export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): TechniqueRun<Side> {
   const drive = poseDrive(own.muscles);
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
@@ -64,7 +62,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     if (g.onFeet && g.upright > .55) {
       enter("climb");
       climb.begin(g);
-    } else enter(g.lie === "back" ? "load" : "peel");
+    } else enter(g.lie === "front" ? "load" : "peel");
   }
   return {
     state,
@@ -84,7 +82,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       switch (state.phase) {
         case "peel":
           drive(control.muscles, TURN[state.side], SNAP);
-          if (g.lie === "back") enter("load");
+          if (g.lie === "front") enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
             state.ended = "stalled";
@@ -92,15 +90,15 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "load":
           drive(control.muscles, LOAD, SNAP);
-          if (state.time > .6) enter("whip");
+          if (state.time > .42) enter("whip");
           break;
         case "whip":
           drive(control.muscles, WHIP, SNAP);
-          if (state.time > .45) enter("post");
+          if (state.time > .55) enter("post");
           break;
         case "post":
           drive(control.muscles, POST, SNAP);
-          if (g.upright > .67 && state.time > .25) enter("land");
+          if (state.time > .5) enter("land");
           else if (state.time > 1) state.ended = "failed";
           break;
         case "land":
