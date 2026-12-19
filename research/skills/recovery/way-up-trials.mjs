@@ -17,8 +17,8 @@ import { loadoutKey } from "../../../src/core/bodies/items/carried.ts";
 import { modelHolding } from "../../../src/core/bodies/models.ts";
 import { stepUpTuningWith } from "../../../src/skills/recovery/shared/staged/records.ts";
 
-/** The ways up each staged record drives: the step-up record the roll and the way down to hands and knees, the sit-back record both sit-backs. */
-export const RECORD_WAYS = Object.freeze({ "step-up": ["staged-roll", "staged-down"], "sit-back": ["sit-back", "front-sit-back"] });
+/** The ways up each staged record drives: the step-up record Rock up's roll and the way down to hands and knees, the sit-back record the sit-back. */
+export const RECORD_WAYS = Object.freeze({ "step-up": ["rock-up", "staged-down"], "sit-back": ["sit-back"] });
 
 /** The staged ways up, whose technique takes a whole step-up tuning (`StagedConfig.tuning`) in place of the body's records. */
 const STAGED = new Set([...RECORD_WAYS["step-up"], ...RECORD_WAYS["sit-back"]]);

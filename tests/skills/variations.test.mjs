@@ -27,14 +27,14 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const stock = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const base = { ...stock, skills: [...stock.skills, "staged-roll/staged-roll"] };
-  for (const dropped of ["staged-roll/staged-roll", "run/run"]) {
+  const base = { ...stock, skills: [...stock.skills, "staged-down/staged-down"] };
+  for (const dropped of ["staged-down/staged-down", "run/run"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.ok(spec.skills.length < base.skills.length, `the fixture must actually remove ${dropped}`);
     assert.equal(GAME.stageRefusal(spec, config, []), null, `${dropped}: remaining selected skills can start`);
     const made = skillsOf(parts, spec, optionsOf(config, parts));
     assert.ok(made.executors.some(one => one.kind === "straight-punch"), "an optional skill is not a requirement for the punch");
-    if (dropped.startsWith("staged-roll/")) assert.equal(made.techniques.some(one => one.kind === "staged-roll"), false);
+    if (dropped.startsWith("staged-down/")) assert.equal(made.techniques.some(one => one.kind === "staged-down"), false);
   }
   for (const model of ["man", "rat", "reptile"]) {
     const base = resolveCharacter({ model }).spec, role = model === "man" ? "gait" : "paw-gait";

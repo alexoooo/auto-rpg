@@ -22,8 +22,8 @@ npm run evaluate -- way-up [option-ranked/<way up> ...] [--protocol fresh | bout
   the drills' Mind with the way up read ranked first, seconds an attempt.
 - **`fresh` and `bouts-fresh`** are the training twins
   ([the skill recipe](../recipes/skill.md#research-scores-on-its-drill)).
-- **One record, two ways up**: the step-up record drives staged-roll and staged-down, the
-  sit-back record sit-back and front-sit-back, so a search of one record reads the cells of both.
+- **One record, two ways up**: the step-up record drives Rock up's roll and staged-down, so a
+  search of it reads the cells of both; the sit-back record drives the sit-back.
 
 ## The owner's target
 

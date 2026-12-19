@@ -37,10 +37,8 @@ import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 /** Seconds of the run the page keeps to scrub back through. */
 const HISTORY_SECONDS = 35;
 
-/** The Lab's stock stand-up route, in the order offered to the mind. */
-const STAND_UP: readonly ConfigFor<"technique">[] = deepFreeze([
-  { kind: "staged-roll" }, { kind: "staged-down" }, { kind: "sit-back" }, { kind: "front-sit-back" },
-]);
+/** The Lab's stock stand-up route, in the order offered to the mind: Rock up from lying, the sit-back from hands and knees. */
+const STAND_UP: readonly ConfigFor<"technique">[] = deepFreeze([{ kind: "rock-up" }, { kind: "sit-back" }]);
 
 /** What each way of getting up is called in the menu. */
 const RISES: Readonly<Record<GroundRise, string>> = { mind: "As its mind says", "stand-up": "Stand up, as the game" };

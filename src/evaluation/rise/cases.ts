@@ -2,9 +2,9 @@
  * **The Rise drill's cases**: an edge of the game's Stand up played
  * alone on a body (`technique.ts`), begun once its entry admits the body. Rung `placed`: from each
  * position the edge is begun from, placed there at rest (`groundPlacement`, a seed moving its joints).
- * Rung `moving`: after the edges before it on the route, from the nearest begun lying, placed there
- * at rest, the first edge after a shove from standing: entered as the route hands the body over, at
- * the speeds the edge before leaves it. Six seeds. A rung's own protocol plays the Warrior
+ * Rung `moving`: after the edges before it on the route, from the nearest begun lying (itself, where
+ * it is), placed there at rest: entered as the route hands the body over, at the speeds the edge
+ * before leaves it. Six seeds. A rung's own protocol plays the Warrior
  * empty-handed and holding the buckler and the club (`OWN`); its `-bodies` protocol plays every
  * other body and loadout a stand-up is read on (`OTHERS`), its trials otherwise the same. An edge's
  * cases are those on a body it fits.
@@ -23,10 +23,8 @@ import { type GameContext, perContext } from "../../game/context.ts";
 
 /** An edge drilled, by its technique; the edge before it on the route, none for the first. */
 export const EDGES: Readonly<Record<string, TechniqueName | null>> = Object.freeze({
-  "staged-roll": null,
-  "staged-down": "staged-roll",
+  "staged-down": null,
   "sit-back": "staged-down",
-  "front-sit-back": "staged-roll",
 });
 
 /** The edges drilled, in route order. */
@@ -104,8 +102,9 @@ export const createRiseCases = perContext((context: GameContext) => {
 
   /**
    * The case an edge plays: placed, from the condition's posture; moving, the route's edges up to it
-   * from the edge before it back to the nearest begun lying, placed in a position that one is begun
-   * from (by the seed); for the first edge, standing and shoved toward one of six directions by the seed.
+   * from the nearest begun lying (itself, where it is) on, placed in a position that one is begun
+   * from (by the seed); where none before it is begun lying, standing and shoved toward one of six
+   * directions by the seed.
    */
   function riseCase(edge: TechniqueName, condition: RiseCondition): TechniqueCase {
     const body = {
@@ -115,12 +114,10 @@ export const createRiseCases = perContext((context: GameContext) => {
       seed: condition.seed,
     };
     if ("posture" in condition) return { ...body, start: { kind: "placed", posture: condition.posture }, chain: [edge] };
-    if (EDGES[edge] === null) return { ...body, start: { kind: "shoved", degrees: (condition.seed - 1) * 60 }, chain: [edge] };
     const chain: TechniqueName[] = [edge];
-    for (let before: TechniqueName | null | undefined = EDGES[edge]; before !== null && before !== undefined; before = EDGES[before]) {
-      chain.unshift(before);
-      if (fromOf(before).some((from) => LYING.includes(from))) break;
-    }
+    const lies = (one: TechniqueName) => fromOf(one).some((from) => LYING.includes(from));
+    for (let before = EDGES[edge]; !lies(chain[0]!) && before; before = EDGES[before]) chain.unshift(before);
+    if (!lies(chain[0]!)) return { ...body, start: { kind: "shoved", degrees: (condition.seed - 1) * 60 }, chain };
     const from = fromOf(chain[0]!);
     return { ...body, start: { kind: "placed", posture: from[(condition.seed - 1) % from.length] as Posture }, chain };
   }
