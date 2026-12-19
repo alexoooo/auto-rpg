@@ -171,10 +171,11 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const tried = new Set([...ofEra(all).filter((e) => e.type === "tried").map((e) => e.fighter), ...state.tried.map((one) => one.fighter)]);
     const seed = fielded(state.body, state.loadout), id = fighterId(seed);
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
-    if (!front.length) return { end: `no fighter of ${state.body} on the frontier to propose from` };
-    const start = Math.floor(draw(0) * front.length);
-    for (let k = 0; k < front.length; k++) {
-      const from = front[(start + k) % front.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration)));
+    // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter.
+    const bases = front.length ? front : [{ fighter: id, configuration: seed }];
+    const start = Math.floor(draw(0) * bases.length);
+    for (let k = 0; k < bases.length; k++) {
+      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration)));
       if (!moves.length) continue;
       const move = moves[Math.floor(draw(1) * moves.length)];
       return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };

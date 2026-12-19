@@ -342,7 +342,7 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
     const skipped = Object.keys(answer.skipped ?? {});
     record({ ...tried, games: answer.games, bouts: answer.bouts, ...skipped.length ? { skipped: answer.skipped } : {} });
     const rating = ratingsOf(facts()).get(id);
-    commit(`${id} played ${opponents.length - skipped.length} fighters, ${rating === undefined ? "not rated, holding a skill being developed" : `rated ${rating}`}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
+    commit(`${id} played ${opponents.length - skipped.length} fighters, ${rating === undefined ? opponents.length ? "not rated, holding a skill being developed" : "not rated: no fighter of the era to play yet" : `rated ${rating}`}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
     if (answer.compute !== undefined) recordCompute(id, configuration, answer);
   } else if (answer.refused) {
     record({ ...tried, refused: answer.refused });

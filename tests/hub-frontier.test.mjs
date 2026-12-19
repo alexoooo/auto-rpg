@@ -8,7 +8,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { fielded, frontierSearch, movesOf } from "../hub/search.mjs";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, describe, ERA, frontierOf, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, describe, developing, ERA, frontierOf, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
 
@@ -50,6 +50,14 @@ test("ratings, compute and the frontier are fitted over the era's plays, the fig
   assert.deepEqual(Object.fromEntries(computeOf(facts)), { new: 2, next: 3 });
   assert.deepEqual(frontierOf(facts).map((e) => e.fighter), ["new"]);
   assert.deepEqual([...pool(facts).fighters.keys()].sort(), ["new", "next", "old"]);
+});
+
+// B: a skill task left open at a measure on a variation the game's own character holds kept the Warrior as the game fields him, and every fighter one change from him, off the frontier: the search ended after one fighter.
+test("a variation the body's own character holds is not being developed, one it does not hold is", () => {
+  const opened = (task, variation) => ({ type: "skill-task", task, body: "man", variation });
+  const events = [opened("upright", "walk/upright"), opened("sprint", "run/sprint")];
+  assert.ok(WARRIOR.skills.includes("walk/upright") && !WARRIOR.skills.includes("run/sprint"));
+  assert.deepEqual([...developing(events)], ["man run/sprint"]);
 });
 
 /**

@@ -49,7 +49,9 @@ export function pool(events: readonly HubEvent[]) {
  * (`fielded`), so it is on no frontier and on no task's panel, and a skill is developed against
  * the configurations there were before it. Once its task closes done, its holders are rated like
  * any other. The head punch's first task rated its holders as it went: ten fighters holding a
- * punch its bouts did not show to help, four of them the highest-rated.
+ * punch its bouts did not show to help, four of them the highest-rated. A variation the body's own
+ * character holds (`stockHolds`) is not one: the game fields it as it stands, and the era rates the
+ * game as it stands; its holders were read on no frontier while its task stood open at a measure.
  */
 export function developing(events: readonly HubEvent[]): Set<string> {
   const of = new Map<string, string>();
@@ -61,7 +63,20 @@ export function developing(events: readonly HubEvent[]): Set<string> {
       open[closedDone ? "delete" : "add"](of.get(e.task)!);
     }
   }
+  for (const held of open) {
+    const [body, variation] = held.split(" ");
+    if (stockHolds(body!, variation!)) open.delete(held);
+  }
   return open;
+}
+
+/** Whether the game's own character for the body model `body` holds `variation` (`characters.json`); none for a body with no character. */
+function stockHolds(body: string, variation: string): boolean {
+  try {
+    return characterNamed(modelCharacter(body as BodyModel)).skills.includes(variation);
+  } catch {
+    return false;
+  }
 }
 
 /**

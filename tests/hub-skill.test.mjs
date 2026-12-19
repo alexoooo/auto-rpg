@@ -506,10 +506,11 @@ test("a holder is rated once its task closes done and a panel draws only playabl
   const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
   const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
   const read = (fighter, compute) => ({ type: "compute", at, fighter, compute, noop: 1, method: COMPUTE_METHOD });
-  const skills = characterNamed(modelCharacter("man")).skills, base = skills.filter(name => name !== "straight-punch/head");
+  // A variation the man's own character does not hold: one it holds is what the game fields, rated as it stands (`developing`).
+  const base = characterNamed(modelCharacter("man")).skills, skills = [...base, "run/sprint"];
   const plays = [tried("foe", base, {}), tried("plain", base, { foe: [8, 0, 2] }),
     tried("holder", skills, { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
-  const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "straight-punch/head", cell: "punch", panel: ["plain", "foe"] };
+  const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "run/sprint", cell: "run", panel: ["plain", "foe"] };
   const closed = (met) => ({ type: "closed", at, by: "agent", task: "t", met });
   assert.deepEqual(strongest(plays, "man"), ["holder", "plain", "foe"], "no task on its skill: a fighter like any other");
   assert.deepEqual(strongest([...plays, opened], "man"), ["plain", "foe"], "its skill's task open: it is the task's reading, on no panel");
