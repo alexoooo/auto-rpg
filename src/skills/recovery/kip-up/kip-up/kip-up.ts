@@ -34,13 +34,18 @@ const LOAD = bothSides({
   "hip.@ abduction": .42, "knee.@ flexion": .9, "ankle.@ dorsiflexion": .48, "neck flexion": -.35,
 });
 
+/** Push a low chest up on straight arms with the legs still behind, to level the hips. */
+const PLANT = bothSides({
+  ...LOAD, "shoulder.@ flexion": 2.25, "shoulder.@ abduction": .45, "elbow.@ flexion": .05,
+  "hip.@ abduction": .48, "knee.@ flexion": 1, "ankle.@ dorsiflexion": .79, "lumbar flexion": .05,
+});
+
 /** Pull the knees toward the elbows as the straight arms sweep down. */
 const WHIP = bothSides({
   ...LOAD, "shoulder.@ flexion": 1.65, "shoulder.@ abduction": .45, "elbow.@ flexion": .05,
   "hip.@ flexion": 2.2, "hip.@ abduction": .21, "knee.@ flexion": 2.4, "ankle.@ dorsiflexion": .79,
   "lumbar flexion": .05,
 });
-const WIDE = bothSides({ ...WHIP, "hip.@ flexion": 0, "knee.@ flexion": 1, "hip.@ abduction": .48, "shoulder.@ flexion": 2.25 });
 const SPRING = bothSides({
   ...WHIP, "lumbar flexion": .25, "thoracic flexion": .12, "shoulder.@ flexion": .78,
   "shoulder.@ abduction": .2, "knee.@ flexion": 2.26,
@@ -63,13 +68,13 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
   const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["balance"], "kip up");
   const climb = balanceRegain(own, view, motor, fitted.posture, .95);
   const state = {
-    phase: "load" as Phase, side: "left" as Side, time: 0, wide: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
+    phase: "load" as Phase, side: "left" as Side, time: 0, plant: false, stretch: false, loaded: 0, fold: 0, ended: null as TechniqueEnd | null,
     motor: motor.state, climb: climb.state,
   };
   function enter(phase: Phase) {
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
     if (phase === "load") state.stretch = view.ground!.spin > 2 * Math.PI;
-    if (phase === "whip") state.wide = view.ground!.upright < .12;
+    if (phase === "whip") state.plant = view.ground!.upright < .12;
     state.phase = phase;
     state.time = 0;
     state.loaded = 0;
@@ -124,7 +129,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
-          drive(control.muscles, state.time < .65 ? (state.wide && state.time < .36 ? WIDE : WHIP) : SPRING, state.time < .65 ? SNAP : { within: .15, top: 4, activation: 1 });
+          if (state.time < .65) drive(control.muscles, state.plant && state.time < .36 ? PLANT : WHIP, SNAP);
+          else drive(control.muscles, SPRING, { within: .15, top: 4, activation: 1 });
           if (state.time > 1.25 || (state.time > .3 && g.lie !== "front" && g.upright < .1)) state.ended = "failed";
           // On hands and shins the chest may still be low. Press from there
           // instead of repeatedly throwing the legs back out and tucking them in again.
