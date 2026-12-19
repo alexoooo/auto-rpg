@@ -1,0 +1,10 @@
+Feet: a start's rise is read on through a change of the pace asked
+
+The run's starts on the dash read no speed and no ground covered: today's run starts on balance's
+walk, asked at the walk's most, and is handed to the run, asked at 4 m/s, and a rise ended where the
+pace asked changed. It now reads on while any walk is asked, keeping the most pace asked; a speed
+past what is asked is simply not reached.
+
+Checks: npm run check; npm test.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

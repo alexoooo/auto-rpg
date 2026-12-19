@@ -1,0 +1,40 @@
+Push: a step under way lands where the walk's last 3 landings say the capture point will be
+
+At 1.2 m/s asked, push's quick steps landed with the capture point 2.5 to 2.7 cm past where their
+plan forecast it, a steady bias each step, and the walk ran on to 1.27. Split by its parts, no one
+term of the forecast was clean: the ground's pressure ahead of the plan's pivot +2.5 to 2.8, the
+spin -1.9 in three parts that partly cancel (the swing leg's own braking within 0.7 cm of its
+model), the closure about 1. So the plan of a step under way takes the bias its landings measured
+(`BalanceTuning.landings`, push 3): `StepState.landed` holds a running mean over the last 3 of how
+far the capture point landed past the plan's forecast, along the walk, kept apart for a step on a
+quicker beat and on the walk's, at most 5 cm either way, let go by a step not a walk's or one with
+no walk; the re-plan under way (`walkStep`'s `shift`) is moved by it. Nothing else changes.
+
+It builds on 747bae7cc, which the hub called worse than flat on rise, stanceKnee and ankle,
+because that form is the one with none down at 1.6 and 1.7 (flat fell in 11 of 128 on the ahead
+cell), and the overshoot this mends is the fault it carried.
+
+On push's ahead cell, 128 trials each, this form against 747bae7cc's (the hub's probe, trial by
+trial; 32/128 passed against 31, none down):
+- at 1.2: pace off 0.070 against 0.129; the gap at the landing -0.7/-0.3 cm on quick steps
+  against 2.5/2.7, -0.5/-0.1 on walk-beat steps against 0.6/0.1; held 1.010 against 1.056; own
+  stubs 8.06 +- 0.46 against 6.75 +- 0.35. The stubs are the mix: walk-beat steps went from 16-18
+  to 26 of about 50 a trial, nearly every one landed sooner on both forms, and own stubs per
+  walk-beat step read the same (0.19-0.27 against 0.25-0.28; two traced trials each).
+- at 1.6 and 1.7: none down; pace off 0.036 and 0.084 against 0.043 and 0.121.
+- at 0.5: pace off 0.012 against 0.006, held 0.953 against 0.986. The mean settles at -0.9 cm
+  there, the capture point landing short of the forecast, and the walk then holds 0.47 for 0.5
+  asked: the forecast's bias at 0.5 had been hiding another in the step's pace.
+- the hub: its cell -0.097 +- 0.039, worse; past its error, paceOff -0.024 and stanceKnee -0.54
+  better, held -0.013 (the overshoot gone counts as less held), rise -0.05, lift -0.20, middle
+  -0.09 and stopDistance +0.09 worse.
+Taken across the walk as well, the mean wound to its bound inward within ten quick steps, the
+feet crossed (+0.93 a trial) and he fell in 0.75 of the trials at 1.6: it is along the walk alone.
+
+Checks: npx tsc --noEmit -p ., node scripts/plain-source.mjs src hub scripts, git diff --check,
+npm test (173 pass), npm run build, the Arena headless with the mind editor open (no error but the
+favicon's 404; "Balance: balance [ ], feet [x], push [ ]"); the fingerprint with --relay 127: no
+pose moved, 54 cases' state reshaped by the step state's two new fields, each of 57 fights ends on
+straight play's save. No body holds push, so the inventory reads nothing it moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

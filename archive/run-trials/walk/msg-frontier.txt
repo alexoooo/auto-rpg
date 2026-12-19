@@ -1,0 +1,24 @@
+Hub: the game reads the frontier's own file, and the record leaves Git
+
+The hub-record plan's step 3 (docs/plans/2026-12-12-hub-record.md). The hub keeps the frontier
+the game lists in hub/frontier.json (hub/frontier.mjs): its frontier as its record stands, a
+fighter a line, the cheapest first as the Arena lists them (kept in that order, not by id, so the
+game reads it as it is and sorts nothing). A fact that moves it (a fighter played, a compute
+reading) writes it again where it differs, and commits it; hub/code.mjs's notCode names it in the
+record's place. src/app/frontier.ts imports it and fits nothing.
+
+Written from the store, it holds the frontier the game fitted from hub/log.jsonl, the same 10
+fighters, deep-equal. The build's main chunk carried the whole record, 11.84 MB on 2026-12-11;
+its largest main chunk is now 150 KB and holds none of the record's facts. The Arena, built and
+opened headless (vite preview, Edge), offers on each side the 9 empty-handed man fighters of the
+frontier, label, rating and compute each as before, in the same order.
+
+Gone, each moved first (e9c816b38): hub/log.jsonl, the record before it left Git, its last form
+at e4a5718d0; its merge=union line; .cache/lapses (313 MB, every bout in the store) and its
+.gitignore line; readRecord, which nothing reads now. The five links to the record name it at
+e4a5718d0, and the comments of hub/server.mjs and src/app/hub/facts.ts say where it is.
+
+Checks: npm run check; plain-source (src, hub); npm test (172 pass); node --test
+tests/documents.test.mjs (6 pass); git diff --check; npm run build; the Arena headless.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

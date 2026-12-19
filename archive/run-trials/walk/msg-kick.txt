@@ -1,0 +1,51 @@
+The Warrior holds no kick: the owner's word
+
+The owner, of the kick in the game: "it should not be turned on in the configurations -- i
+haven't ever seen it work, it's fine to leave it in the game for now (as the basis for future
+work), but i don't want ot waste time on this now". Told what it costs him against low bodies:
+"it never worked i don't want fighters to use it". kick/front comes out of the Warrior's config,
+the only character that held it. The skill, its source and its assets stay, pickable in the
+Arena's editor.
+
+What he loses. The kick was his only strike that reaches a body that low. Empty-handed in front
+of a rat, a reptile or a made-up body, he is now offered a hold and a guard and no walk, in the
+Crypt and in the arena's reptile v man, until a strike that reaches a low body is his. In front
+of everyone else he keeps his walks, half as many (24 on offer to 12; with a made-up item 18 to 6).
+
+The 0.599 ± 0.009 the switch landed on (19c64b2df) was read with the kick held on both sides. No
+bouts have read him without it. His three plays without it are the housekeeping plan's first
+reading.
+
+The table's kick cell (the man's, strike/middle and base) is no longer read. The table builds a
+cell only where a character's config holds the skill, and none now holds the kick.
+
+Tests:
+- tests/skills/boundaries.test.mjs gives its invalid kick setting to a man holding kick/front,
+  so it still tests the setting and not the kick's absence (it read "the character has no kick").
+- scripts/inventory-known.json: the made-up thing's three kick rows come off (kick foot.left,
+  foot.right, not given the kick), and the walk rows against reptile, rat and made-up body come
+  off. One row joins: "a body in front of a made-up thing is not offered a walk, which it in front
+  of the body copied is offered", for him against a made-up body.
+
+Checks: npm run check; npm test, 175 pass; npm run build.
+
+The fingerprint against 19c64b2df: 43 of 112 cases move, each with a man that held the kick:
+- arena: man v woman under an option Mind, 26 (every empty-handed and club one; the eight with
+  a sword and the imitator are unmoved), skeleton v man, reptile v man;
+- the empty mirror at all nine gaps, both crowd cases, the ordered man-v-man tape, entrant option,
+  both crypt fights.
+One case is gone: "table man kick empty,empty, strike/middle", the cell above. Every other table
+cell, the man's bare and noop cases and the stands are unmoved.
+
+The inventory: 336 rows differ.
+- The man's own reads of kick foot.left and foot.right are gone in front of each body.
+- His offers of a walk halve, or go in front of a rat, a reptile and a made-up body.
+- 238 borrowed rows renumber.
+- The made-up body no longer reads the foe's kick.
+- The known-fail list moves as above.
+
+A headless look at the Arena (vite preview, Edge, every editor open): on both sides Kick is
+listed and unticked, Low kick front and swing are unticked, and Balance push and Walk upright
+and staggered are ticked. The only page error is a favicon's 404.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

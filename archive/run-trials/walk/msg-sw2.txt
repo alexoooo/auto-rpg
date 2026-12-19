@@ -1,0 +1,12 @@
+Travel, swerves: at 0.8 m/s over 32 seeds, 128 trials
+
+The swerve cell's 32 trials, half at 0.4 m/s, could not tell a mend that halved the falls: the old
+balance's 7 down, the floor's 5 and a lead rule's 3 differed by less than their error, about 0.07 a
+trial each. 6 of the old balance's 7 came at 0.8 m/s, near 0.37 a trial; at that pace alone, each
+side first, calm and in gusts, on seeds 1 to 32 (headings an eighth of a turn apart over them, the
+twin's on the next 32, a sixty-fourth of a turn on), 128 trials tell a halving at about three times
+its error.
+
+Checks: npm run check; npm test (172 pass); the fingerprint: no pose moved; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,18 @@
+Approaches: two stop-fall counts were over draw sets that shared their starts
+
+The worker's five draw sets stepped a set's starts by one nudge (1e-6 m) where a trial's own five
+draws are a nudge apart, so the five sets played nine distinct starts a trial, the middle one in
+every set, and a fall at one start was counted up to five times. Main's 19 stop falls are 6
+distinct plays of 288, one in each of six trials (each trial's falling sets fit exactly one start);
+turned 180°, main's dash falls in other trials altogether, so a stop's fall is a knife-edge on the
+start, not a property of its trial.
+
+- The held swing kept within 0.45 of its reach: 21 stop falls for 16 recounted as distinct plays,
+  7 of 288 for 5.
+- The dash asked less: the 18 and 16 for 49 stay as counted, with the sets' overlap said; their
+  drills are not at hand to recount.
+
+The sets now step by five nudges (25 distinct starts); main and the build are replaying on them.
+Stop falls since d75ecfadb: 4. Checks: tests/documents.test.mjs, git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

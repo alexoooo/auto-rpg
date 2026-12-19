@@ -1,0 +1,40 @@
+diff --git a/src/control/balance/step.ts b/src/control/balance/step.ts
+index 92b136e91..1d7981b64 100644
+--- a/src/control/balance/step.ts
++++ b/src/control/balance/step.ts
+@@ -1349,8 +1349,9 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
+       const fromStand = walk !== null && walk !== undefined && !step.stride;
+       const lead = fromStand ? towardWalk(s, pace, walk, heading, stepTuning.seconds) : pace;
+       const reach = reachablePace({ ...asked, last: step.stride }, lead);
+-      // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), while the body
+-      // goes faster than the walk's steps can take it, whatever pace is asked: slowing, its flying steps brake it to that pace.
++      // A stride that flies (`StepTuning.flies`) runs (`StepState.running`), each step a flying one (`flyingStep`), from its
++      // second step while a pace past what the walk's steps can take is asked, as a runner drives from the start, and while the
++      // body goes past it, whatever pace is asked: slowing, its flying steps brake it to that pace.
+       const v = reading.velocity;
+       const wanted = walk ? hypot(walk[0], walk[1]) : 0;
+       const speed = hypot(v.x, v.z);
+@@ -1358,7 +1359,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
+       const along = v.x * wx + v.z * wz;
+       const top = wx === 0 && wz === 0 ? Infinity : fastestPace(feet, wx, wz, heading, stepTuning, hips, bend);
+       step.running = stepTuning.flies === true && stepTuning.push !== undefined && !fromStand && step.stride !== null
+-        && along > top;
++        && (along > top || wanted > top);
+       const flies = step.running;
+       if (reach && !fromStand && !flies) {
+         pace[0] = reach[0];
+diff --git a/src/skills/locomotion/run/index.ts b/src/skills/locomotion/run/index.ts
+index b7719be36..3efc33893 100644
+--- a/src/skills/locomotion/run/index.ts
++++ b/src/skills/locomotion/run/index.ts
+@@ -209,8 +209,8 @@ const STRIDE_PUSH = { push: 1.5, rise: 0.025 };
+ /**
+  * The flying run's own (`StepTuning.flies`): the stride run, which past its walk's fastest steady pace runs in flying steps
+  * (`flyingStep`), its stance a spring-mass runner's (`springOf`). Authored, and not yet what it is for: probed on the dash it
+- * flies at about 3.4 m/s where 4 is asked, 3 m/s reached in 5.5 s, 6 of 32 down, its stop settled short in every trial, and
+- * its feet crossing, landing 15 times a trial outside the line its run goes along.
++ * flies at about 3.3 m/s where 4 is asked, 2 m/s reached in 1.7 s and 3 in 4.1, 8 of 32 down, its stop settled short in every
++ * trial, and its feet crossing, landing 16 times a trial outside the line its run goes along.
+  */
+ const FLYING = { ...STRIDE_PUSH, flies: true } as const;
+ 

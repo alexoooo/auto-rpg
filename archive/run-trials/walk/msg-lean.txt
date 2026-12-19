@@ -1,0 +1,27 @@
+Run: balance's run leans into the pace it is short of, its lead 1.4
+
+Balance's run's cycle sets over its record's: ahead 1.4 (was 0.9), leanGain 0.3 up to leanMost 0.35
+(the record's 0.08 and 0.21), as one set (BALANCE_CYCLE). The record's lean stays under its cap at
+any lead, so it was the lean that bounded the rise from 2 to 4 m/s, not the lead: the lead alone at
+2 was no sooner than at 1.4, and leanMost alone moved nothing.
+
+Probed on the dash (32 trials), trial by trial against b500a254f:
+- to 4 m/s in 3.12 s (-0.72), to 3 in 1.85 (-0.45), to 2 in 1.16 (-0.26);
+- 0.49 m more by 3 s;
+- 1 of 32 down where none had been, stubs 0.28 against 0.19, neither past its error;
+- the stop as it was (2.31 s).
+Read beside it:
+- ahead 1.4 alone: -0.32 to 4 m/s;
+- lean 0.2: -0.48;
+- lean 0.5: -1.09, but 4 down, 3 in the stop;
+- lean 0.3 at 0.9 ahead: -0.60, 3 down.
+
+The stop's settings read on the same cell moved it no further.
+- The hand back at 2.5: 2.25 s, not past its error. At 3: 4 down.
+- The braking lean -0.15: no change.
+- Braking cv 0.4: 9 down.
+- stepBrake 0.5: 4.09 s.
+
+Checks: npm run check; npm test (177 pass); fingerprint --compare: no case moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

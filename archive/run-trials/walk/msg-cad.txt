@@ -1,0 +1,48 @@
+walk-run/its-way: its run steps at its clip's rate once it runs, and its stop brakes from a step swung for it
+
+Its run stepped 2.33 to 2.5 times a second at 2.9 to 3.2 m/s (a person
+2.6 to 2.9 at 3 m/s), so its steps were long and landed 0.37 m ahead.
+travels phased each bearing sole by the body's speed over the cycle's
+own, and the cycle's own was its blend's, set at the pace that `ahead`
+leads a metre a second past the body: at a steady 3 m/s it slowed every
+stance by a quarter. It was for a run begun at a walking speed.
+
+- travels: the body's speed over the cycle's own, at most the slowest
+  clip's; a body slower than any clip runs as before (the handover's
+  lift-offs the same to the run's first, 0.46 and 0.47 m/s up), one at
+  a clip's speed steps at its clip's rate.
+- stepBrake: the steps the order to stand finds, its stance and the
+  swing coming down, keep their pace; the step brake from the second
+  landing after it (stopLandings). A swing already in the air lands as a
+  run's step; braked at 3.4 m/s it sank under the body (lifting at
+  0.95 m, then 0.83) and fell, whatever stepBrake (0.8, 1.6), braking
+  place (0.3, 0.5) or braking knee (kneeAdd -0.2, -0.1).
+
+Traced alone, actor off, pace 4: steps a second over 8 to 14 s at its
+mean speed; speed at 5 and 8 s; the speed at 15 s (the order to stand)
+to 19 s; and its run's shape:
+- 1.18: 2.83 at 3.51; 3.07, 3.52; 3.32, 1.94, 0.77, 0.06, 0.01; flight
+  0.32, lean 12.2, landing ahead 0.35, stance knee 36, counter-swing 0.88
+  (before 2.33 at 2.90; 2.33, 2.95; landing 0.37);
+- 2.75: 2.67 at 3.62; 2.65, 3.53; 3.40, 1.74, 0.87, 1.17, 0.09; flight
+  0.34, lean 13.2, landing 0.35, knee 37, counter-swing 0.88 (before
+  2.50 at 3.21; 2.80, 3.49; landing 0.37);
+- 4.32: 2.83 at 3.49; 2.60, 3.51; 3.47, 2.50, 0.90, 0.12, 0.02; flight
+  0.32, lean 11.2, landing 0.33, knee 37, counter-swing 0.87 (before
+  2.33 at 2.87; 2.18, 2.71; landing 0.38);
+- 5.89: 3.00 at 3.54; 2.65, 3.48; 3.39, 2.38, 0.90, 0.10, 0.01; flight
+  0.34, lean 12.6, landing 0.33, knee 37, counter-swing 0.90 (before
+  2.33 at 2.92; 2.53, 2.97; landing 0.37);
+none falls in its trial. Its landing is still past the run's band (0.3);
+its stop from 3.5 m/s takes 3 to 4 s (before 3 s from 2.7 to 3.2). At
+1.18 in its other modes: heading, reverse and walking none falls
+(lean 11.9 to 12.7, landing 0.34 to 0.35); the turning ones fall in
+their run as before (corner 15.7, before 17.0; circle 6.5, before 10.2;
+route 9.0, before 8.0; moved 8.9, before 8.6).
+
+Checks: npm run check; npm test, 161 pass; the fingerprint moves no pose
+(state reshaped only: mirror man, empty, 2.7 to 3 m; straight-punch data;
+the option and walker entrants); its relay every 127 steps holds, each of
+139 fights ending on straight play's save; the inventory, no row differs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

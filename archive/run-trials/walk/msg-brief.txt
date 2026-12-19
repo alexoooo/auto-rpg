@@ -1,0 +1,8 @@
+hub: a task's brief says the measure under way
+
+`GET /tasks/<id>` answers a task's brief, which named no `measuring`: a task under measure said so
+in its full answer alone. Now in both.
+
+Checks: tsc, plain-source, diff --check, npm test (173 pass).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

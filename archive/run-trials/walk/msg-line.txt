@@ -1,0 +1,25 @@
+Run: a flying stance's push line steers the pelvis to its lean, 3 m/s 1.6 s sooner
+
+A flying stance has no actuator for the whole body's pitch but the line its push passes the
+centre by; every lean target asked of the root's spin or by the pressure point had cost falls.
+Its spring's line, aimed at where the plan will be RUN_SPRING.ahead s on, is now moved behind
+that place along the heading by the lever whose moment, the push's force about the plan,
+brings the pitch momentum owed over RUN_MOMENTUM.seconds: momentumOwed, and 20 kg m^2/s a
+radian the pelvis leans short of atan(a/g) of its push (Carried.lean), no farther than 0.04 m
+(RUN_LINE). The lead and the back term stay as tuned.
+
+Probed on the dash: the cap at 0.02 and 0.04 m on the pitch owed alone, 7 and 8 down; with the
+lean at 20 and 60 a radian, 6 and 9 down. Taking the lead away and moving the line up to 0.1 or
+0.3 m instead, every trial went over forward at 54 degrees.
+
+On the dash (32 trials), the hub's pairing against ea61d82de: its cell -0.5073 +- 0.7019, a tie;
+falls +0 +- 0.1004; reach3 -1.6117 +- 0.4232, better; stanceKnee -2.0844 +- 0.5962, better;
+kneeMost -1.4031 +- 0.4884, better; toward +1.7188 +- 0.5005, worse; covered2 -0.0303 +- 0.01,
+worse. Top 3.40 m/s where 3.22, 6 down as before, the pelvis's median tilt -0.4 degrees where
+-2.5; its stop settles short in all 32 where 29. The pelvis's rocking within a stance, 7.6
+degrees in 0.1 s at the median, is unmoved.
+
+Checks: npm run check, npm test (161 pass), npm run build, the documents test and
+git diff --check; the fingerprint against the fold's base: no pose moved, 60 reshaped (state).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

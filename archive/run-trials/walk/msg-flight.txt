@@ -1,0 +1,18 @@
+WIP (no branch): flight in balance's own steps, kept for the run past 2 m/s
+
+A stride that flies (StepTuning.flight { rise }): a step whose leg does not reach with a foot down,
+at a pace whose steady steps do not, flies the stride's whole flight (2 rise / g) on the stride's own
+swing time, the flight in place of the double support.
+- The stance pushes it off in its second half, asked from the body's own rise (pushOf).
+- The old stance foot is launched as the next swing in flight (liftOff).
+- The swing reckons only the stance's ground (swingSeconds).
+- The flight's ground is counted at the body's velocity.
+- The walk crouches past the foot-down top.
+- The pace starts from the body's at a landing while the walk speeds up.
+run/balance flies at rise 0.5.
+
+Read on the dash in the worktree: flights chain on alternating feet with landings within 1 to 5 cm.
+Without the handover, past about 2.0 m/s, the plan's believed top (2.2) is over the real one and he
+falls. Under the handover at 2 (b500a254f) it reads identically to that commit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

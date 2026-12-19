@@ -1,0 +1,12 @@
+Feet: where a play went down, the swing last begun before it
+
+On the swerves the old balance goes down in 7 of 32 trials with nothing touching him (1dae6a290).
+Each play's feet in brief now keep where it went down: the swing last begun before it, the seconds
+from its start, its time, length and way, how much the walk asked had changed and where the capture
+point lay as it began, and how high its lowest corner got and how short of its path. A look keeps
+them by trial.
+
+Checks: npm run check; npm test (172 pass); tests/hub-skill (9 pass); git diff --check. A reading
+only; nothing a fighter does moves.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

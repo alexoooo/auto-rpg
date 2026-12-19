@@ -1,0 +1,229 @@
+diff --git a/src/control/balance/carry.ts b/src/control/balance/carry.ts
+index 523b4e596..88644494e 100644
+--- a/src/control/balance/carry.ts
++++ b/src/control/balance/carry.ts
+@@ -356,11 +356,27 @@ function advancePlan(
+   return [ax, ay, az];
+ }
+ 
+-/** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
+-function turnRoot(s: CarryPiece, heading: number): void {
++/**
++ * The most the pelvis leans into the plan's acceleration (`StepTuning.lean`), rad: a person's lean
++ * into a sprint's first steps, about 20 degrees.
++ */
++const ROOT_LEAN_MOST = 0.35;
++
++/**
++ * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's
++ * constant (`turnToRef`), leaning into `planned`, the plan's acceleration, by the step's `lean`.
++ */
++function turnRoot(s: CarryPiece, heading: number, planned?: readonly [number, number, number]): void {
+   const { pelvis } = s;
+-  const { target, pelvisSpin } = s.scratch;
++  const { target, pelvisSpin, tilt, tiltAxis } = s.scratch;
+   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
++  const lean = s.work.stepTuning.lean ?? 0;
++  const across = planned ? hypot(planned[0], planned[2]) : 0;
++  if (planned && lean > 0 && across > 0) {
++    // Up tipped toward the acceleration: about up crossed with it.
++    tiltAxis.set(planned[2], 0, -planned[0]);
++    turnAboutToRef(tiltAxis, Math.min(ROOT_LEAN_MOST, lean * atan2(across, gravityOf(s))), tilt).multiplyToRef(target, target);
++  }
+   turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+ }
+ 
+@@ -388,7 +404,7 @@ function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, numb
+   const vel = reading.velocity;
+   const [ax, ay, az] = planned;
+   const gain = damping(e, s.work.dt);
+-  turnRoot(s, heading);
++  turnRoot(s, heading, planned);
+   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
+     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
+   aim.on = true;
+diff --git a/src/control/balance/state.ts b/src/control/balance/state.ts
+index a78b5ff0a..61ab781e1 100644
+--- a/src/control/balance/state.ts
++++ b/src/control/balance/state.ts
+@@ -243,6 +243,8 @@ interface BalanceScratch {
+   /** The swing's path's bow clear of the bearing sole (`swingBowToRef`), and the path's acceleration (`swingPathToRef`). */
+   readonly bow: SwingBow;
+   readonly accel: Vector3;
++  readonly tilt: Quaternion;
++  readonly tiltAxis: Vector3;
+ }
+ 
+ /**
+@@ -392,6 +394,8 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
+       shiftWork: makeSwingShiftWork(),
+       bow: { aside: [0, 0], at: 0.5 },
+       accel: new Vector3(),
++      tilt: new Quaternion(),
++      tiltAxis: new Vector3(),
+     },
+   };
+ }
+diff --git a/src/control/balance/tuning.ts b/src/control/balance/tuning.ts
+index d4d0f8d97..4280307c6 100644
+--- a/src/control/balance/tuning.ts
++++ b/src/control/balance/tuning.ts
+@@ -170,6 +170,12 @@ export interface StepTuning {
+    * onto the bearing sole, and the first step is planned at the walk's pace as it sets off.
+    */
+   readonly fallsToStart?: boolean;
++  /**
++   * The share of the plan's lean the pelvis takes: tipped toward the plan's acceleration across the
++   * ground by this share of the angle it makes with gravity, up to `ROOT_LEAN_MOST`, as a person
++   * leans into a start and back into a stop; none, upright.
++   */
++  readonly lean?: number;
+ }
+ 
+ /** The settings of a step taken to catch a push. */
+@@ -252,13 +258,13 @@ export function validStepTuning(value: unknown): value is StepTuning {
+   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+   const step = value as StepTuning;
+   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
+-  const optional = ["preswing", "fallsToStart", "launch"] as const;
++  const optional = ["preswing", "fallsToStart", "launch", "lean"] as const;
+   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
+   if (!keys.every(key => Number.isFinite(step[key]))) return false;
+   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
+     && step.lift >= 0 && step.width >= 0 && step.clearance >= 0 && step.crouch >= 0
+     && step.reserve > 0 && step.reserve <= 1 && step.effort > 0 && step.effort <= 1
+-    && step.transfer >= 0 && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
++    && step.transfer >= 0 && (step.lean === undefined || Number.isFinite(step.lean) && step.lean >= 0) && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
+       && step.launch.peak > 0 && step.launch.peak < 1)
+     && (step.preswing !== null && typeof step.preswing === "object" && !Array.isArray(step.preswing)
+       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
+diff --git a/src/skills/locomotion/run/index.ts b/src/skills/locomotion/run/index.ts
+index 1dc0ab6cd..f3338e389 100644
+--- a/src/skills/locomotion/run/index.ts
++++ b/src/skills/locomotion/run/index.ts
+@@ -127,8 +127,14 @@ function made(body: Body, config: RunConfig, settled?: number) {
+  *   1 of 32 down where none had been, stubs as many;
+  * - a lean of 0.5: 1.09 s sooner, but 4 of 32 down, 3 in the stop;
+  * - a lean of 0.3 at 0.9 ahead: 0.60 s sooner, 3 down.
++ * Its arms swing with the legs' cycle (`armsWithHip`), elbows bent near a right angle: swung against
++ * the soles, they swung a third of a person's, a quarter of a cycle behind the legs, and a look read
++ * them held out level ahead. Probed on the dash against them: with the hip at the soles' size, 0.23 s
++ * sooner to 4 m/s; at 1.2 with the elbows at 1.5, 0.33 s sooner, the stop 0.06 s later, 3 down where
++ * 1 had been, not told apart. Braking's arms swing against the soles still: swung with the hip, at 1.2
++ * or 0.55, the stop came 0.2 to 0.3 s later.
+  */
+-export const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35 };
++export const BALANCE_CYCLE = { ahead: 1.4, leanGain: 0.3, leanMost: 0.35, armsWithHip: 1.2, elbow: 1.5 };
+ 
+ /**
+  * How long balance's run's walk faces the way asked before the run takes over, s (`RUN_SWITCH.settled`
+@@ -158,7 +164,7 @@ export const BALANCE_RUN = 2;
+ const VARIATIONS = {
+   "run": (body: Body, config: RunConfig) => made(body, config),
+   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
+-    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
++    stride: { ...BALANCE_STEP, fallsToStart: true, lean: 1, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
+     walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
+ };
+ 
+diff --git a/src/skills/locomotion/run/run/cycle-run.ts b/src/skills/locomotion/run/run/cycle-run.ts
+index 5e8831198..a17edba72 100644
+--- a/src/skills/locomotion/run/run/cycle-run.ts
++++ b/src/skills/locomotion/run/run/cycle-run.ts
+@@ -7,7 +7,7 @@ import type { Pose } from "../../../../core/bodies/spec/pose.ts";
+ import { atan2, cos, sin } from "../../../../core/math/real.ts";
+ import { STANDARD_GRAVITY } from "../../../../core/constants.ts";
+ import { spinBetweenToRef, turnAboutToRef } from "../../../../core/math/turn.ts";
+-import { armSwing } from "../../shared/arm-swing.ts";
++import { ARM_REACH, armSwing } from "../../shared/arm-swing.ts";
+ import { footOn } from "../../../../control/support.ts";
+ import { type Side, otherSide, SIDES } from "../../../../core/bodies/bilateral.ts";
+ import { channelSpeed } from "../../../../core/bodies/muscle/driver.ts";
+@@ -104,6 +104,12 @@ export interface RunCycleSettings {
+   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
+   readonly arms: number;
+   readonly elbow: number;
++  /**
++   * Where set, the arms swing with the legs' cycle in place of against the soles (`arms`): each
++   * shoulder's flexion this many rad a rad of its own hip's reference from the hip's mean, the other
++   * way, where the hip will be `ARM_LAG` s on (a person's arm swings with the other leg).
++   */
++  readonly armsWithHip?: number;
+ }
+ 
+ /**
+@@ -124,6 +130,13 @@ export const RUN_CYCLE: RunCycleSettings = Object.freeze({
+   kneeAdd: -0.1387, ankleAdd: -0.0395, hipAdd: 0.0364, early: 0.2654, wait: 0.0184, arms: 0.6842, elbow: 1.5504,
+ });
+ 
++/**
++ * How late a shoulder reaches the flexion it is asked at a run's cadence, s: the servo's lag, read
++ * on the dash. An arm swung with the hip's cycle is asked where the hip will be this much later, or
++ * it swings a quarter of a cycle behind the legs and adds to their yaw rather than taking it off.
++ */
++const ARM_LAG = 0.13;
++
+ /**
+  * Where a run holds the arms that it does not swing, rad: at the sides. The guard's, drawn in across
+  * the trunk, held through a run and the walk it gives way to, throw the body sideways at every step,
+@@ -137,7 +150,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
+ }
+ 
+ /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
+-const OPTIONAL_RUN = ["stepBrake"] as const;
++const OPTIONAL_RUN = ["stepBrake", "armsWithHip"] as const;
+ 
+ /**
+  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
+@@ -408,6 +421,15 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+     const x = side === "left" ? memory.phase : memory.phase - 0.5;
+     return x - Math.floor(x);
+   };
++  /** The shoulders' flexions swung with the legs' cycle (`RunCycleSettings.armsWithHip`), `gain` rad a rad of the hip's. */
++  const withHip = (gain: number): Pose => {
++    const ahead = ARM_LAG * (1 + memory.steer.cadence) / blended.period;
++    const flexion = (side: Side): number => {
++      at(own(side) + ahead);
++      return Math.max(-ARM_REACH, Math.min(ARM_REACH, -gain * (angle("hip") - series.hip[0]!)));
++    };
++    return { "shoulder.left flexion": flexion("left"), "shoulder.right flexion": flexion("right") };
++  };
+ 
+   /**
+    * The speeds of a hip's three freedoms that give it the relative spin `spin` (world), by Cramer's
+@@ -629,7 +651,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+         pushes[at]!.sense = speed >= 0 ? 1 : -1;
+       }
+       // The arms swing at the sides, neither drawn in nor out (`RUN_ARMS`), whatever the guard holds.
+-      const swung = (p === braking ? brakeRunner : runner)(view, heading);
++      const swung = p.armsWithHip === undefined ? (p === braking ? brakeRunner : runner)(view, heading) : withHip(p.armsWithHip);
+       const posture: Pose = {
+         "shoulder.left flexion": swung["shoulder.left flexion"]!,
+         "shoulder.right flexion": swung["shoulder.right flexion"]!,
+diff --git a/src/skills/locomotion/run/run/gait-scale.ts b/src/skills/locomotion/run/run/gait-scale.ts
+index 7665f0958..39bdc4a80 100644
+--- a/src/skills/locomotion/run/run/gait-scale.ts
++++ b/src/skills/locomotion/run/run/gait-scale.ts
+@@ -17,7 +17,8 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
+   cadenceGain: "per-speed",
+   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
+   cvAnkleSide: "per-speed", leanGain: "per-speed",
+-  lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same", swerve: "same", hasted: "same", blend: "same",
++  lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
++  armsWithHip: "same", swerve: "same", hasted: "same", blend: "same",
+   short: "same", leanMost: "same",
+   bank: "same", period: "same", stepBrake: "speed",
+   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
+diff --git a/src/skills/locomotion/shared/arm-swing.ts b/src/skills/locomotion/shared/arm-swing.ts
+index 6e3799a29..b09d75d04 100644
+--- a/src/skills/locomotion/shared/arm-swing.ts
++++ b/src/skills/locomotion/shared/arm-swing.ts
+@@ -15,7 +15,7 @@ import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
+  * lag), so each arm is asked where the other side's sole is from where the centre of mass will be
+  * then.
+  */
+-const ARM_REACH = 0.8;
++export const ARM_REACH = 0.8;
+ const ARM_LEAD = 0.15;
+ 
+ /** An arm swing as `armSwing` makes it: the shoulders' flexions for the body seen and its heading. */

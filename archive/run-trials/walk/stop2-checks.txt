@@ -1,0 +1,25 @@
+-rw-r--r-- 1 ostro 197609  78824 Dec 10 08:45 ../fp-stop2-before.json
+-rw-r--r-- 1 ostro 197609 198205 Dec 10 08:45 ../inv-stop2-before.json
+ .../locomotion/walk-run/walk-run/cycle-run.ts      | 30 +++++++++++++---------
+ .../locomotion/walk-run/walk-run/walk-run.ts       |  8 +++---
+ 2 files changed, 23 insertions(+), 15 deletions(-)
+tsc-ok
+reshaped: mirror man, empty, 2.3 m (state)
+reshaped: mirror man, empty, 2.4 m (state)
+reshaped: mirror man, empty, 2.5 m (state)
+reshaped: mirror man, empty, 2.6 m (state)
+reshaped: mirror man, empty, 2.7 m (state)
+reshaped: mirror man, empty, 2.8 m (state)
+reshaped: mirror man, empty, 2.9 m (state)
+reshaped: mirror man, empty, 3 m (state)
+reshaped: data: straight-punch (state)
+reshaped: entrant option (state)
+reshaped: entrant walker (state)
+no pose moved
+ℹ pass 161
+ℹ fail 0
+== Compared with ../inv-stop2-before.json: no row differs
+
+The inventory's check holds: the rows that fail are exactly those known to fail today, each for the same standings.
+a relay every 127 steps: each of 139 fights ends on straight play's save
+finished

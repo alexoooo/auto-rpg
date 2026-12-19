@@ -1,0 +1,35 @@
+Run, balance: through a stop it holds, the run rests the arms at its sides
+
+Legs that ask the balance may now lay a posture of their own beside its goal (`LegsDrive`'s
+`balance` kind, `posture`), laid as a drive's is (`layPosture`, shared with `layOwnDrive`). The
+learned run's wrapping keeps it.
+
+A run that holds its stop (`Locomotion.holdsStop`) uses it once it gives the stop to its walk, and
+until a walk is asked or the walk resumes (`RunMemory.stopping`). It holds the arms hanging at its
+sides, elbows eased (`RUN_REST`), through the catches and the stand, where the guard's rest had held
+them up before the chest (shoulders 29 deg, elbows 74 deg). RUN_ARMS' reason holds here too: the
+guard's arms drawn in throw the body sideways. Once the stop is given to the stock walk, at still,
+the guard has them again. Only balance's run holds its stop, so no other gait's stop changes.
+
+Probed on the dash at the game's rate, handed back at 2.47 m/s, 32 trials, trial by trial against
+26f4be204:
+
+| | 26f4be204 | this |
+| --- | --- | --- |
+| down | 0 | 0 |
+| passed | 30 | 30 |
+| value | 3.779 | 3.807 |
+| stopSeconds | 2.293 | -0.067 +- 0.030 s |
+| twist | | -2.7 +- 1.0 deg |
+| stopSteps | | -0.03 +- 0.08 |
+| lift | | +0.13 +- 0.11 |
+| reach4 | | unchanged |
+
+Traced: shoulders 0 to 4 deg and elbows 17 to 26 deg through the catches and the stand, then the
+guard's 29 and 74 deg from the change to the walk.
+
+Checks: npm run check, npm test (177 pass), git diff --check. Fingerprint with --relay 127 against
+26f4be204: no pose moved, and each of 57 fights ends on straight play's save. The dash was probed on
+the change as committed, its trials as probed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

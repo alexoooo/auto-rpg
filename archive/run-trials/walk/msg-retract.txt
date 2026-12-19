@@ -1,0 +1,21 @@
+Run: a flying swing retracts before it lands, 3 m/s 0.6 s sooner
+
+From its bearer's take-off a flying swing held its foot at the neutral point moving with the
+body, and the leg it had swung forward was braked in the next stance against the ground. In a
+stopping stance the swing leg's slowing was 8 of the whole body's 13 kg m^2/s gained forward. Held
+going back against the body by 0.1 of its speed (RUN_RETRACT, swing-leg retraction, Seyfarth,
+Geyer and Herr 2003).
+
+Paired against 90d0f5674 on the dash, 32 trials (probe-d7ff91898796): its cell +0.5372 ± 0.9032,
+a tie; reach3 -0.6028 ± 0.1357, better; covered3 +0.1059 ± 0.0331, better; falls +0.1563 ±
+0.1197, 13 down where 8, within its error; reach2 -0.0708 ± 0.0289. Top 3.45 m/s where 3.30.
+At 0.2: 17 down; at 0.4: 32. It builds on 90d0f5674's hold from the take-off, so it does not go
+back to 574e28576.
+
+The approaches also record what the day's other rows found: the flying stance's pressure point
+pinned at its heel and why, and the stop's stances pitching the body over.
+
+Checks: npm run check, npm test (161 pass), npm run build, tests/documents.test.mjs, git diff
+--check, fingerprint against the base: no pose moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

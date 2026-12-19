@@ -1,0 +1,47 @@
+walk-run/its-way: its own record, a leg placing for its run, and its search
+
+Its-way's run is to be searched: its lean buys the 4 m/s the run cell
+asks (3.3 m/s 4 s after the order upright, 4.2 to 4.5 leant), but leant
+so its brake from 4.3 to 4.5 m/s falls (traced on the heading run at 1.18:
+the trunk 12 to 19 degrees forward running, 20 degrees back 1 s after the
+order to stop, down at 1.5 s), and the lookers name the lean and the
+overstride. A hand sweep finds no pair: a lean coming with speeding up
+(0.25 to 0.5, leanGain 0.5 to 0.8) stands but misses the entry, 0.55
+falls in two of four; a quicker cadence lands the foot 0.17 m ahead at one
+heading and falls at the other (period 0.82; 0.9 and 0.75 fall).
+
+- Its own record (assets/skills/locomotion/walk-run/its-way.json,
+  "walk-run/its-way"), as the authored run has: the man's walk and run row
+  with its run's arms (edce06eee, d836d58d9), lean (d1bd7776d) and
+  braking (af57ce003) in it, in place of the overlay that laid them over
+  every body's (`armed`). A body with no row of its own reads the walk and
+  run's, then the defaults (RECORDS, now each variation's records in
+  order), so the walk and run, and every other body, read what they read.
+  Its-way's stops are still the walk and run's.
+- A leg placing (RunCycleSettings.place, placeAhead; optional, none in
+  any other record, gait-scale's "same" and "time"): late in the swing,
+  the hip and knee that land the ankle placeAhead s of the speed ahead of
+  the centre of mass, the leg as two links, blended by place. Traced
+  (where the sole lands ahead of the centre of mass, 0.38 m as it stands):
+  the thigh's feedback alone moves it 0.36 to 0.39 (cd +-0.3, cv 0.6 and
+  -0.1), the thigh set late to Raibert's point 0.37 to 0.38, the knee bent
+  0.4 rad more late 0.32 (0.2 fell): the clip's knee reaching out sets the
+  landing. place 0.5 at 0.04 s lands it 0.31 to 0.35 m, and moves which
+  trials fall at the stop (the forward run at 1.18 falls, the heading run
+  stands), so the record starts at place 0, its-way as af57ce003 has it,
+  for its search to move.
+- Its search (SEARCHES["walk-run/its-way"], research/skills/skill-search.mjs):
+  the run's period, lean, leanGain, leanMost, place and placeAhead and the
+  braking's lean and leanGain, on the run cell's training twin, confirmed
+  on its own trials at 120 and 480 Hz, each trial played as its look plays
+  it (look.mjs's valueOf and heldBy, now exported), scored as the cell
+  values it, so a fall at the stop loses the fall's price; its best is
+  written to its-way's record (skill-records' SKILLS and path).
+
+Checks: npm run check; npm test (160 pass); the fingerprint against
+a2bb7a600's: no pose moved; the inventory against main's: no row
+differs; traced, its-way from its record runs and falls as af57ce003's
+(forward at 1.18 stands, heading at 1.18 down at 18.5 s); the search's
+trials and one trial played (352 trials on the twin and on the cell).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

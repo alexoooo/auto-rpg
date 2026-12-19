@@ -1,0 +1,30 @@
+Inventory: how each body moves as its Mind prices it, by what it holds
+
+The inventory listed what a Mind's first decision reads (strikes, a back step, the ways up) and
+not the walk and run envelopes and the stops, which a Mind reads by the balance variation the
+character holds (`balanceOf`). So 272fe9739, which gave the Warrior balance/feet, moved 69
+fingerprint cases and the inventory said "no row differs". That commit's message reads that as
+"none of its rows reads the character's balance variation", which was so of the rows, and leaves
+out that the Mind reads the variation through the envelopes and stops it did not list. This
+corrects it.
+
+Each body is now listed holding each thing its right hand can, with its balance variation, that
+variation's walk and run envelopes each way and its stops by each gait at each braking rate,
+each with where in its asset it was read, or "none measured" on that variation.
+
+Across 272fe9739 (its parent's tree against main's), 24 rows differ, all the man's:
+- balance: "balance" before, "feet" now, empty-handed and holding the club, the buckler and
+  the sword.
+- walk envelope, forward/right/back/left m/s: empty-handed 2/0.7/1.2/0.7 before, 1.7/0.7/0.7/0.7
+  now; the club 2/0.7/1.5/0.5 before, 1.4/0.7/1.5/0.7 now; the buckler and the sword each
+  2/0.7/1.2/0.7 before, 1.7/0.7/0.7/0.7 now.
+- run envelope: the club 3.5/1/0.7/0.7 before, 4/0.7/1/1 now; empty-handed, the buckler and the
+  sword the same numbers (4/1/0.7/1), read on feet now.
+- stops, empty-handed, each of walk/quick-start, walk/square and walk/staggered: feet's curves now
+  (walk/square: a trial fell braked at 1.2 m/s2, which none did on balance). Holding anything, no
+  stops are measured on either variation: the row says so on each.
+
+Checks: node scripts/plain-source.mjs scripts, git diff --check, npx tsc --noEmit -p ., npm test
+(173 pass); the whole inventory: its check holds, the failing rows as known.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,22 @@
+Envelope: each way's fastest is the pace the body went there, no faster than asked
+
+A walk holds the envelope's rule where it does not fall and goes at least 0.7 of the pace asked
+along its way (`wentAsAsked`). So the asset read the speed asked, not the pace reached. Push's
+envelope read 2 m/s forward where he went about 1.5-1.65, and anything asking or pricing the
+envelope's fastest asked a pace he does not reach: the `ahead` cell's top pace, a Mind's pricing
+of a walk, every cap on a walk asked.
+
+The battery now keeps, at each speed each way, the least pace a calm walk that held went along its
+way (`wayWent`; a walk in the gusts is held to standing, not to the pace). `WalkEnvelope.ways` is
+the pace went, no faster than asked, at the fastest speed at which every walk that way held, and
+`tried.went` is that pace at each speed, which a caller risking a share of falls reads
+(`envelopePace`'s share). Every reader takes it through `ways` and `envelopePace`: one asset shape.
+
+A reading measured before the asset kept the pace went is read as having gone as asked, its rule
+saying so in the inventory; each body's envelope run writes it afresh.
+
+Checks: tsc, plain-source, diff --check, npm test (173 pass); inventory --compare: no row differs
+(no asset reading keeps the pace went yet); fingerprint --compare: no pose moved, 54 states reshaped (the envelope a body carries
+holds the pace went); --relay 127: each of 57 fights ends on straight play's save.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

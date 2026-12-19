@@ -1,0 +1,24 @@
+Hub: its record in a SQLite file Git does not see, read once and held
+
+The hub-record plan's steps 1 and 2 (docs/plans/2026-12-12-hub-record.md). hub/record.mjs is the
+one way in and out: the facts in the order written, read once when it opens and held frozen, the
+same array until one is appended; a fact's bouts (a tried's, a lapses') kept apart in a second
+table and read when asked for (boutsOf). The hub (hub/server.mjs) keeps its record at
+.cache/hub/record.sqlite (.gitignore) and commits none of it: commit says what it did on the hub's
+console and commits only the files a fact names (a look's verdict and counts). pool, computeOf,
+the ratings, their history and the frontier are worked out once for the facts as they stand.
+
+Moved, nothing deleted: every line of hub/log.jsonl as at e4a5718d0 (1,732 facts; by type tried
+72, compute 70, skill-task 22, measured 289, changed 276, judged 244, probed 473, lapses 86, ...)
+and each lapses reading's bouts from its .cache/lapses file (14,286 bouts kept apart in all), each
+read back from the store equal to what was moved, its counts by type the same. hub/log.jsonl stays
+in Git, no longer written, until the game reads the frontier's own file (step 3).
+
+Against the hub on the file, with the record the same, each answer byte for byte the same:
+/tasks, /tasks/man-balance-feet-mxkcymzr?full, /ratings, /frontier, /frontier/below, /compute,
+/fighters, /bouts/bare-9e654d, /lapses/option-tuned-bd1cd9, -d0fae2 and -4c8515. The hub starts
+in 51 ms and answers /tasks in 0.09 s (its first in 3.2 s), /ratings in 1 ms.
+
+Checks: npm run check; plain-source (src, hub); npm test (172 pass); git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,118 @@
+diff --git a/src/skills/locomotion/run/index.ts b/src/skills/locomotion/run/index.ts
+index e36ea585b..e1662f6be 100644
+--- a/src/skills/locomotion/run/index.ts
++++ b/src/skills/locomotion/run/index.ts
+@@ -168,7 +168,7 @@ export const BALANCE_RUN = 2.4716;
+  * cycle (`BALANCE_CYCLE`). By hand, a period of 0.9 or 0.95 put 6 to 17 of 32 down at every lean
+  * from -0.05 to -0.2 and brake from 5 to 6.5; 1.0, 1 to 6 down and no sooner stop.
+  */
+-export const BALANCE_BRAKING = { clear: 0.15, period: 1.0403, brake: 4.7871, lean: -0.0365 };
++export const BALANCE_BRAKING = { clear: 0.15, overlap: 0.05, period: 0.85, brake: 4.7871, lean: -0.0365 };
+ 
+ /**
+  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
+diff --git a/src/skills/locomotion/run/run/cycle-run.ts b/src/skills/locomotion/run/run/cycle-run.ts
+index 5c3a0e282..c81b70bb9 100644
+--- a/src/skills/locomotion/run/run/cycle-run.ts
++++ b/src/skills/locomotion/run/run/cycle-run.ts
+@@ -112,6 +112,12 @@ export interface RunCycleSettings {
+   readonly armsWithHip?: number;
+   /** The least a swing lands out of the stance sole's line, m (`landOut`): none, as far in as the sway asks. */
+   readonly clear?: number;
++  /**
++   * Where set, each leg's clip is timed so its sole bears until this share of a cycle after the other
++   * lands (`clipPhase`): its stance spans half a cycle and this, its swing the clip's whole swing in the
++   * rest, and no step has a flight. None, the clip's own timing, its sole leaving before the other lands.
++   */
++  readonly overlap?: number;
+ }
+ 
+ /**
+@@ -152,7 +158,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
+ }
+ 
+ /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
+-const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
++const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear", "overlap"] as const;
+ 
+ /**
+  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
+@@ -167,7 +173,7 @@ export function validRunCycle(run: RunCycleSettings): boolean {
+     && (Object.values(run) as number[]).every(Number.isFinite)
+     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0)
+     && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
+-    && (run.stepBrake === undefined || run.stepBrake > 0)
++    && (run.stepBrake === undefined || run.stepBrake > 0) && (run.overlap === undefined || run.overlap >= 0 && run.overlap < 0.5)
+     && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
+ }
+ 
+@@ -350,6 +356,19 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       c = nc;
+     }
+   };
++  /** How fast the clip's phase goes for a leg's own (`clipPhase`): 1, the clip's own timing. */
++  let slope = 1;
++  /** The clip's phase for a leg's own phase `o` under `p` (`RunCycleSettings.overlap`), and its slope. */
++  const clipPhase = (o: number, p: RunCycleSettings): number => {
++    if (p.overlap === undefined) {
++      slope = 1;
++      return o;
++    }
++    const leaves = blended.leaves;
++    const bears = 0.5 + p.overlap;
++    slope = o < bears ? leaves / bears : (1 - leaves) / (1 - bears);
++    return o < bears ? o * slope : leaves + (o - bears) * slope;
++  };
+   /** A channel's angle at the phase `at` was last given, and its rate, rad/s. */
+   const angle = (channel: Channel): number => {
+     const x = series[channel];
+@@ -361,7 +380,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+     const x = series[channel];
+     let y = 0;
+     for (let k = 1; 2 * k < terms; k++) y += 2 * Math.PI * k * (x[2 * k]! * harmonics.cos[k]! - x[2 * k - 1]! * harmonics.sin[k]!);
+-    return y * (1 + memory.steer.cadence) / blended.period;
++    return y * slope * (1 + memory.steer.cadence) / blended.period;
+   };
+   const bindOf = (joint: string, dof = 0): number => {
+     const found = spec.joints.find((j) => j.name === joint);
+@@ -545,7 +564,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       const out = stanceSide === "left" ? 1 : -1;
+       const os = own(stanceSide);
+       const ow = own(swingSide);
+-      const bearing = touching(view, stanceSide) && os < blended.leaves + 0.05;
++      const bearing = touching(view, stanceSide) && clipPhase(os, p) < blended.leaves + 0.05;
+       // The pelvis in the world: its lean forward and to the right of the heading, and its spin.
+       const turn = view.root.rotation;
+       const up = scratch.up.set(0, 1, 0).applyRotationQuaternionToRef(turn, scratch.up);
+@@ -584,7 +603,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       }
+       if (accumulate) memory.trim = Math.max(-p.paceMost, Math.min(p.paceMost, memory.trim + p.paceGain * error * dt));
+       // The swinging leg: its thigh in the world, the clip's lean taken off, with the feedback late in its swing.
+-      at(ow);
++      at(clipPhase(ow, p));
+       const behind = (c.x - a[0]!) * fx + (c.z - a[2]!) * fz;
+       const feedback = ow >= p.late || ow < 0.5 ? p.cv * (along - memory.pace) + p.cd * behind + memory.trim : 0;
+       const hp = dynamics.pivot(sw.hip[0]);
+@@ -601,7 +620,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       drive(sw.names.ankle[0], sw.ankle[0], angle("ankle") - sw.bind.ankle + p.ankleAdd + steer.swingAnkle, p.swing, rate("ankle"));
+       drive(sw.names.ankle[1], sw.ankle[1], 0, p.swing);
+       // The leg on the stance side: knee and ankle on the cycle; its hip holds the pelvis while its sole bears.
+-      at(os);
++      at(p.overlap === undefined ? os : Math.min(clipPhase(os, p), blended.leaves / 2));
++      if (p.overlap !== undefined && clipPhase(os, p) > blended.leaves / 2) slope = 0;
+       drive(st.names.knee, st.knee, angle("knee") - st.bind.knee + (bearing ? p.kneeAdd : 0) + steer.stanceKnee, p.stance, rate("knee"));
+       drive(
+         st.names.ankle[0],
+diff --git a/src/skills/locomotion/run/run/gait-scale.ts b/src/skills/locomotion/run/run/gait-scale.ts
+index d16de2aa7..261cd0f25 100644
+--- a/src/skills/locomotion/run/run/gait-scale.ts
++++ b/src/skills/locomotion/run/run/gait-scale.ts
+@@ -18,7 +18,7 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
+   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
+   cvAnkleSide: "per-speed", leanGain: "per-speed",
+   lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
+-  armsWithHip: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
++  armsWithHip: "same", overlap: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
+   short: "same", leanMost: "same",
+   bank: "same", period: "same", stepBrake: "speed",
+   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",

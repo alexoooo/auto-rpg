@@ -1,0 +1,13 @@
+Traps: a muscle's velocity motor is a servo whose gain the step sets
+
+The run task's search was confirmed at 480 Hz, where the man's run lost its pace and balance's run
+fell 24 of 32. Read through the hub's probes at each rate (`hz`), the stock run degrades steadily as
+the step gets finer, with no convergence (reach to 3 m/s: 3.30 s at 120 Hz, 4.54 at 240, 8.32 at 480,
+never at 960). Nothing in the run reads ticks: its pace leads its speed by the same margin at both
+rates, and its strides at a speed match. The same activations deliver another torque: the bearing
+hip half as much at 480. Neither the motor's reach cap nor the tendons explain it (each lifted on a
+worktree: no change at 480; the man's channels have no tendons).
+
+Checks: node --test tests/documents.test.mjs, git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

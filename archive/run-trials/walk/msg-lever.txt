@@ -1,0 +1,40 @@
+Run, balance: the catches the run hands back hold the body's pitch before its braking
+
+Balance's catches as the run hands it back fell, at 3 m/s, by the body pitching forward over the
+planted foot. That was a choice of the solve, not a limit of the body. Each catch's sole could not
+give the wrench the root's aims asked, and the solve weighs a missed moment against a missed force
+at balance's lever, about a metre (`leverOf`). So it kept the braking force and gave up the moment
+that holds the body's pitch, and the pelvis's upright aim fell beneath every task.
+
+Through a catch the stance hip extended at 95 to 205 N m on average, against 400 to 590 it can
+give. Its mean activation was 0.31 to 0.61, and it pulled toward flexion in 16 to 58% of the rows.
+
+A step tuning's `recoveryLever` scales that lever through a recovery. Under 1, the soles hold the
+pitch first and the centre's plan takes what braking they give. Only balance's run's stride sets
+it, at 0.6.
+
+Probed on the dash at the game's rate, trial by trial against main (32 trials):
+
+| handed back at | recoveryLever | down | stood | stopSeconds | twist |
+| --- | --- | --- | --- | --- | --- |
+| 2.47 m/s (as it is) | main | 0 | 32 | 2.324 | |
+| 2.47 m/s | 0.8 | 0 | 32 | 2.292 (-0.032 +- 0.024) | -2.4 +- 1.0 |
+| 2.47 m/s | 0.7 | 0 | 32 | 2.272 (-0.052 +- 0.041) | -5.0 +- 1.1 |
+| 2.47 m/s | 0.6 | 0 | 32 | 2.267 (-0.057 +- 0.041) | -6.8 +- 1.6 |
+| 3 m/s | main | 6 | 24 | 2.520 | |
+| 3 m/s | 0.5 | 4 | 28 | 2.711 | |
+| 3 m/s | 0.25 | 4 | 25 | 2.510 | |
+| 3 m/s | 0.1 | 10 | 20 | 2.807 | |
+| 3 m/s | 2 | 14 | 18 | 2.663 | |
+
+reach4 is unchanged. lift is +0.22 +- 0.09, worse but within the hub's bar. At 3 m/s the falls left
+no longer pitch over in one catch: speed rises through four to eight catches as the soles give up
+the braking instead.
+
+At 480 Hz main falls 28 of 32 and the lever 22, neither reaching the run's speed: that is main's
+own, the owner's item.
+
+Checks: npm run check, npm test (177 pass), git diff --check; fingerprint against main before it,
+no pose moved; the dash probed on the change as committed, its trials as probed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

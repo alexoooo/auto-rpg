@@ -1,0 +1,24 @@
+Run, balance: the cycle and brake at a search's eleventh-generation point
+
+Balance's run takes the best point of the overnight search of its cycle and brake (generation 11 of
+search-mxpn1iwh, kept in its checkpoint), probed on its own at the game's rate like the other rows:
+its lead 2.06 m/s (was 1.4), lean 0.43 a m/s up to 0.33 (0.3 up to 0.35), the swinging thigh's speed
+feedback 0.15 (the record's 0.32); its brake's period 1.04 (record 1.02), brake 4.79 m/s² (5) and
+lean -0.036 (-0.05), over the clearance; and the walk's pace it runs past 2.47 m/s (2).
+
+On the dash, trial by trial at 32 against main (474155bfc):
+- to 4 m/s 2.611 s, 0.19 ± 0.07 s sooner;
+- standing again after the stop 2.307 s, 0.12 ± 0.06 s sooner (at 30), as many standing (31 of 32);
+- as many down, 1 of 32 (falls +0 ± 0.045).
+
+Short of stopping and settling: 14 of 32, where main is 5. Each is the legs' squaring step: a second
+after he goes still they step a foot to the carriage's footing, and its shift breaks the cell's 2 s
+of quiet 1.72 to 1.99 s after it began (traced in 4 of the 14), as main's shortfalls are broken
+1.68 to 1.96 s in (those that pass held 2.01 to 2.09 s). His single catch leaves the feet staggered
+0.38 to 0.51 m along the way he faces in 3 of the 4, where main's left 0.03 to 0.19, so the squaring
+is needed more often. The count is read beside the stop's seconds, not as a gate. None of 31 stands
+within the owner's 1.5 s, here or on main.
+
+Checks: npm run check, npm test (177 pass), git diff --check; the fingerprint, no case moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

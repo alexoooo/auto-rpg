@@ -1,0 +1,26 @@
+-   * as `short` shortens it, over the cycle's time), not the clock's: its push comes as the hip has
++   * as `short` shortens it, over the cycle's time), at most the slowest clip's, not the clock's: a
++   * body slower than any clip runs pushes as its hip has passed its sole, and one at a clip's speed
++   * steps at its clip's rate, its pace led on by `ahead` though it is. Its push comes as the hip has
+-   * On the order to stand, the pace of each step, set as its sole lands, is the body's speed less
+-   * `stepBrake` m/s, held to the next landing: each swing is timed for the body its stance will
++   * On the order to stand, the pace of each step whose swing began after it, set as its sole lands,
++   * is the body's speed less `stepBrake` m/s, held to the next landing; the steps the order finds,
++   * its stance and the swing coming down, keep their pace: a sole already swung for the run, braked
++   * so, sinks under a running body. Each swing is timed for the body its stance will
++  /** The soles landed since the order to stand (`stepBrake`). */
++  stopLandings: number;
+-  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
++  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, stopLandings: 0, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
++      memory.stopLandings = 0;
+-      // (`stepBrake`); the stance the order finds keeps the pace it had, at most the body's.
++      // (`stepBrake`), from the second landing after the order: the steps it finds keep the pace they had, at most the body's.
+-      if (!stopping || p.stepBrake === undefined) memory.stepPace = NaN;
++      if (!stopping || p.stepBrake === undefined) { memory.stepPace = NaN; memory.stopLandings = 0; }
+-        if (lands) memory.stepPace = Math.max(0, along - p.stepBrake);
+-        else if (!Number.isFinite(memory.stepPace)) memory.stepPace = Math.min(memory.pace, along);
++        if (!Number.isFinite(memory.stepPace)) memory.stepPace = Math.min(memory.pace, along);
++        else if (lands && ++memory.stopLandings < 2) memory.stepPace = Math.min(memory.stepPace, along);
++        else if (lands) memory.stepPace = Math.max(0, along - p.stepBrake);
+-        ? Math.max(p.travels, Math.min(1, along / blended.speed)) : 1;
++        ? Math.max(p.travels, Math.min(1, along / Math.min(blended.speed, slowSpeed))) : 1;

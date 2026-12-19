@@ -1,0 +1,14 @@
+hub: a probe at another rate than the game's (`hz`)
+
+The run task's dash search was judged at its confirmation's 480 Hz, where the dash's start and every
+candidate fell 24 of 32 that fell none on the twin at the game's 120. It ranked where nothing falls
+and was judged where most do, so it kept nothing past its first generation, and was stopped. No probe
+could play the cell at 480 Hz to read where it falls there.
+
+A probe to its cell may name a rate (`hz`, 60 to 960 steps a second), passed to its look as `--hz`.
+Its trials are kept as that rate's and set beside its baseline's code's at it where one was probed,
+as a probe on another cell is. The queue and a resumed hub carry it; the hub's instruction says it.
+
+Checks: npm run check, npm test (177 pass; tests/hub-skill.test.mjs pins it), git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

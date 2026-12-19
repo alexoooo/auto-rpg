@@ -1,0 +1,124 @@
+Solve: a bearing limb's force past its strength is reported short for every body and step
+
+The solve reported what a bearing limb's freedoms past their strength cannot hold of its patch's
+force only where its asker set `within` (a flying run's stance); elsewhere it gave the torque at
+its strength and counted the patch's force given, so the plan went on as if the ground had given
+it. Now it is reported for every body and step and the flag is gone: the asker plans from the
+force the legs give (`plan.missed`). The owner's word, through the guide: a bug fix.
+
+What it moves, paired on the hub's probes against the code before (man walk/upright's baseline,
+which pairs the code before at exactly +0):
+- ahead (man walk/upright's cell): 22 of 128 down where 0, its cell -0.7951 +- 0.2188 at 128,
+  worse; falls +0.1719 +- 0.0335, worse; stubs +1.9922 +- 0.202, worse; ownStubs +1.6563 +- 0.1741,
+  worse; twist +9.6039 +- 1.7513, worse; held +0.0272 +- 0.0055, better.
+- balance (travel/swerve): 40 of 128 down where 19 (82 passed where 101).
+- walk: 1 of 32 down either way, value 2.472 where 2.393.
+- skeleton walk/square: its cell -0.2045 +- 0.1366 against its baseline where the code before
+  reads -0.2632 +- 0.1722: a tie.
+The man's walk, tuned while its ankle's excess went uncounted, falls more with it counted: that
+tuning is to be mended as its own task.
+
+The Option Mind's step allocation in the Warrior mirror (tests/core-step-cost.test.mjs) rose from
+about 750 to 1678 KiB a body a step: the bout reaches a closer exchange inside its window, 44
+appraisals where 35 and observedFeatures 275 KiB where 75, nothing more in the control. Its
+ceiling raised by the step-cost rule to 1678 x 1.25: 2098.
+
+The inventory: no row differs. The fingerprint (--relay 127): 92 cases moved, every body's:
+- arena man v woman (pose, state, physics, verdict, blows)
+- arena skeleton v man (pose, state, physics, verdict, blows)
+- arena woman v skeleton (pose, state, physics, verdict, blows)
+- arena man v woman, option-base,option-base, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-ranked,option-ranked, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-standard,option-standard, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-aggressive,option-aggressive, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-original,option-original, club (pose, state, physics)
+- arena man v woman, option-tuned,option-tuned, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-independent,option-independent, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-observed,option-observed, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-aggression-3,option-tuned-aggression-3, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-aggression-5,option-tuned-aggression-5, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-initiative-0.15,option-tuned-initiative-0.15, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-initiative-0.5,option-tuned-initiative-0.5, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-initiative-0.6,option-tuned-initiative-0.6, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-best-0.5,option-tuned-best-0.5, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-best-1,option-tuned-best-1, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-runs-5,option-tuned-runs-5, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-runs-20,option-tuned-runs-20, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-carry-0.25,option-tuned-carry-0.25, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-carry-0.75,option-tuned-carry-0.75, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-keeps-0.25,option-tuned-keeps-0.25, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-keeps-0.75,option-tuned-keeps-0.75, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-rethink-0.05,option-tuned-rethink-0.05, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-rethink-0.2,option-tuned-rethink-0.2, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-rate-10,option-tuned-rate-10, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-rate-40,option-tuned-rate-40, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-without-brings,option-tuned-without-brings, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-without-goes,option-tuned-without-goes, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-without-falls,option-tuned-without-falls, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-without-ground,option-tuned-without-ground, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-without-walks,option-tuned-without-walks, empty (pose, state, physics)
+- arena man v woman, option-tuned-without-prior,option-tuned-without-prior, sword (pose, state, physics, verdict, blows)
+- arena man v woman, option-tuned-with-switches,option-tuned-with-switches, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-premeasured,option-premeasured, empty (pose, state, physics, verdict, blows)
+- arena man v woman, reflex-wait,option-standard, sword (pose, state, physics)
+- arena man v woman, reflex-switch,option-standard, club (pose, state, physics, verdict, blows)
+- arena man v woman, option-imitator,option-standard, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-relabelled,option-standard, empty (pose, state, physics, verdict, blows)
+- arena man v woman, option-outcomes,option-standard, empty (pose, state, physics, verdict, blows)
+- arena skeleton v woman, option-base,option-base, sword (pose, state, physics, verdict, blows)
+- arena reptile v man, option-base,option-base, empty v sword (pose, state, physics, verdict, blows)
+- mirror man, empty, 0.6 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 0.9 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 1.2 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 1.5 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 1.8 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 2.1 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 2.4 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 2.7 m (pose, state, physics, verdict, blows)
+- mirror man, empty, 3 m (pose, state, physics, verdict, blows)
+- data: straight-punch (pose, state, physics, verdict, blows)
+- crowd man 2 v 2, sword v club, drained (pose, state, physics)
+- crowd man 2 v 1, sword v club, to the cap (pose, state, physics)
+- tape: man v man, empty, ordered (pose, state, physics)
+- table man staged-roll empty,empty, way-up/standard (pose)
+- table man staged-down empty,empty, way-up/standard (pose, value)
+- table man sit-back empty,empty, way-up/standard (pose, value)
+- table man front-sit-back empty,empty, way-up/standard (pose, value)
+- table man walk empty,empty, locomotion/every (pose, value)
+- table man run empty,empty, travel/eased-confirmation (pose, value)
+- table man balance empty,empty, travel/swerve (pose, value)
+- table man ahead empty,empty, travel/ahead (pose, value)
+- table man dash empty,empty, travel/dash (pose, value)
+- table man paces empty,empty, travel/paces (pose, value)
+- table man fight empty,empty, travel/fight (pose, value)
+- table man low-swing empty,empty, strike/low (pose, value)
+- table man bonk empty,club, strike/bonk (pose, value)
+- table man buckler-cover buckler,club, cover/club (pose)
+- table man thrust empty,sword, strike/still (pose, value)
+- table woman staged-roll empty,empty, way-up/standard (pose, value)
+- table woman staged-down empty,empty, way-up/standard (pose)
+- table woman sit-back empty,empty, way-up/standard (pose, value)
+- table woman front-sit-back empty,empty, way-up/standard (pose, value)
+- table woman walk empty,empty, locomotion/every (pose, value)
+- table woman run empty,empty, locomotion/run (pose, value)
+- table woman punch empty,empty, strike/still (pose, value)
+- table woman buckler-cover buckler,club, cover/club (pose, value)
+- table skeleton staged-roll empty,empty, way-up/standard (pose, value)
+- table skeleton staged-down empty,empty, way-up/standard (pose, value)
+- table skeleton sit-back empty,empty, way-up/standard (pose, value)
+- table skeleton front-sit-back empty,empty, way-up/standard (pose, value)
+- table skeleton walk empty,empty, locomotion/every (pose, value)
+- table skeleton punch empty,empty, strike/still-bodies (pose, value)
+- table skeleton buckler-cover buckler,club, cover/club (pose, value)
+- entrant option (pose, state, physics, verdict, blows)
+- entrant walker (pose, state, physics, verdict, blows)
+- crypt fight, seed 1 (pose, blows)
+- crypt fight, seed 2 (pose, blows)
+- lab run, circle, man (pose)
+- lab run, circle, woman (pose)
+
+Checks: npm run check; npm test (161 pass); npm run build; node --test tests/documents.test.mjs;
+git diff --check; node scripts/fingerprint.mjs --relay 127 --compare (92 moved, above);
+node scripts/inventory.mjs --compare (no row differs).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

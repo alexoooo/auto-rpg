@@ -1,0 +1,13 @@
+Feet: how many swings began with the capture point past the other sole, across
+
+In the Warrior's bouts (97d10507b, the floor), the 45 of his 13,934 own swings that began with the
+capture point past the bearing sole, across his facing away from the swinging foot, by more than
+0.1 m were followed by a fall within 1.5 s 26 times, and carried 12 of the 43 falls with nothing
+touching; the 110 begun 0.03 to 0.1 m past, 12 times; the 13,327 begun between his feet, 93. A
+drill trial now reads how many of its swings began so (crossed, a FEET reading, lower better,
+past CROSSED), so a cell's trials tell how often a body crosses where a bout's lapses do.
+
+Checks: npm run check; npm test (172 pass); git diff --check. A reading only: plays nothing a
+fingerprint reads.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

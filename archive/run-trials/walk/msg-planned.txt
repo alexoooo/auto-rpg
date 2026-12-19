@@ -1,0 +1,14 @@
+Feet: where each own step's plan last put the capture point at its landing
+
+Of the steps that left the capture point outside the sole they set down in following's bouts
+(106 in 666), the pendulum from the lift foresaw where it went (actual past foreseen, median
+-0.02 m), the sole reached its aim (-0.02), and the aim fell short of the foreseen point by 0.09:
+whether the leg's reach cut the step (reachableStep) or the plan itself put the capture point
+short, nothing kept said. Each lift now ends with the capture point at its landing as the
+step's own plan last put it (WalkSwing.capture, across as its aim; null where the step plans
+none, a catch's): a walk's step aims past it, so an aim short of it was cut.
+
+Checks: npm run check; plain-source; npm test (172 pass); git diff --check. A measure, no Mind or
+skill touched: no fingerprint.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

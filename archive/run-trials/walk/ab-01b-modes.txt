@@ -1,0 +1,13 @@
+forward 1.18 fell no | flight 0.379, double support 0.000, lean 11.524, landing ahead 0.302, landing lead 0.090, stance knee 38.372, counter-swing 0.544
+forward 2.75 fell 15.92 | flight 0.395, double support 0.000, lean 13.829, landing ahead 0.300, landing lead 0.087, stance knee 38.842, counter-swing 0.505
+forward 4.32 fell 15.69 | flight 0.387, double support 0.000, lean 13.040, landing ahead 0.284, landing lead 0.085, stance knee 37.035, counter-swing 0.558
+forward 5.89 fell 16.13 | flight 0.392, double support 0.000, lean 14.169, landing ahead 0.307, landing lead 0.089, stance knee 37.148, counter-swing 0.542
+facing 1.18 fell no | flight 0.379, double support 0.000, lean 11.524, landing ahead 0.302, landing lead 0.090, stance knee 38.372, counter-swing 0.544
+heading 1.18 fell 18.76 | flight 0.356, double support 0.001, lean 12.371, landing ahead 0.275, landing lead 0.081, stance knee 38.842, counter-swing 0.593
+reverse 1.18 fell no | flight 0.389, double support 0.000, lean 12.085, landing ahead 0.300, landing lead 0.090, stance knee 38.722, counter-swing 0.557
+walking 1.18 fell no | flight 0.390, double support 0.000, lean 10.746, landing ahead 0.295, landing lead 0.089, stance knee 38.462, counter-swing 0.510
+circle 1.18 fell 10.64 | flight -, double support -, lean -, landing ahead -, landing lead -, stance knee -, counter-swing -
+corner 1.18 fell 31.19 | flight 0.375, double support 0.001, lean 13.001, landing ahead 0.286, landing lead 0.086, stance knee 38.189, counter-swing 0.356
+route 1.18 fell 17.11 | flight -, double support -, lean -, landing ahead -, landing lead -, stance knee -, counter-swing -
+moved 1.18 fell 7.50 | flight 0.514, double support 0.000, lean 9.205, landing ahead 0.252, landing lead 0.099, stance knee 44.611, counter-swing 0.759
+done

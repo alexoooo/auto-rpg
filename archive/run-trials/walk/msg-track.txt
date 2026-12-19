@@ -1,0 +1,12 @@
+Balance, feet: the centre's errors taken up at 0.3 s
+
+The Warrior's 0.2 s swings that stay on the ground come as the walk asked jumps: it changed 0.82 m/s
+over the half second before (median), against 0.34 for those that rise, 63 degrees off his facing
+against 40 (fb47ad7cc's bouts). Their hip and knee pull less than a rising swing's, the swing's 4 g
+ask traded in the solve for the root's aims. Taken up more slowly, the centre's errors after a
+jump ask the root less, and the swing is traded less: balance/feet's track, 0.3 s in place of 0.2.
+
+Checks: npm run check; git diff --check. The old balance is untouched (a setting balance/feet alone
+holds).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

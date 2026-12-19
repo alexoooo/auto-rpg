@@ -1,0 +1,15 @@
+set 0 16d82cc803d1
+16d82cc803d1 cells 32 falls 0.006 stopDown 0.006 reach2 1.316 reach3 2.832 stopSpeed 3.077 stopSlow 1.348 stopSeconds 1.419
+its cell 0.3232 ± 0.1278 (2.5x); falls -0.0437 ± 0.0174 (2.5x); stopDown -0.0188 ± 0.0138 (1.4x); stopSlow -0.2676 ± 0.0210 (12.8x); stopSeconds -0.3509 ± 0.0229 (15.3x); reach2 0.0096 ± 0.0049 (1.9x); reach3 0.0676 ± 0.0775 (0.9x)
+set 1 168934f9b92d
+168934f9b92d cells 32 falls 0.025 stopDown 0.006 reach2 1.318 reach3 2.876 stopSpeed 3.076 stopSlow 1.344 stopSeconds 1.406
+its cell 0.2618 ± 0.1209 (2.2x); falls -0.0375 ± 0.0189 (2.0x); stopDown -0.0250 ± 0.0149 (1.7x); stopSlow -0.3502 ± 0.0263 (13.3x); stopSeconds -0.4361 ± 0.0256 (17.0x); reach2 0.0142 ± 0.0068 (2.1x); reach3 0.0828 ± 0.0743 (1.1x)
+set 2 5cd75fe5e33e
+5cd75fe5e33e cells 32 falls 0.019 stopDown 0.000 reach2 1.313 reach3 2.844 stopSpeed 3.072 stopSlow 1.349 stopSeconds 1.408
+its cell 0.5661 ± 0.1567 (3.6x); falls -0.0813 ± 0.0267 (3.0x); stopDown -0.0375 ± 0.0140 (2.7x); stopSlow -0.3322 ± 0.0206 (16.1x); stopSeconds -0.4337 ± 0.0246 (17.6x); reach2 0.0048 ± 0.0054 (0.9x); reach3 0.0796 ± 0.0713 (1.1x)
+set 3 fc630e982648
+fc630e982648 cells 32 falls 0.000 stopDown 0.000 reach2 1.316 reach3 2.880 stopSpeed 3.075 stopSlow 1.356 stopSeconds 1.427
+its cell 0.4724 ± 0.1245 (3.8x); falls -0.0625 ± 0.0189 (3.3x); stopDown -0.0437 ± 0.0174 (2.5x); stopSlow -0.2752 ± 0.0324 (8.5x); stopSeconds -0.3700 ± 0.0357 (10.4x); reach2 0.0137 ± 0.0056 (2.5x); reach3 0.0550 ± 0.0766 (0.7x)
+set 4 c4d4b6bb91ec
+c4d4b6bb91ec cells 32 falls 0.031 stopDown 0.000 reach2 1.315 reach3 2.846 stopSpeed 3.050 stopSlow 1.349 stopSeconds 1.419
+its cell 0.2438 ± 0.1082 (2.3x); falls -0.0125 ± 0.0200 (0.6x); stopDown -0.0188 ± 0.0105 (1.8x); stopSlow -0.2890 ± 0.0200 (14.4x); stopSeconds -0.3995 ± 0.0222 (18.0x); reach2 0.0105 ± 0.0060 (1.8x); reach3 0.1046 ± 0.0636 (1.6x)

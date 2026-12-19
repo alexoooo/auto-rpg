@@ -1,0 +1,48 @@
+Run: the flying run, a third selectable run beside balance's and the stride, unfinished
+
+On the owner's word ("Go ahead", on landing it unfinished to see it), balance's run gets a
+third variation beside `balance` and `stride`: `run/flying`, the stride run whose steps fly
+past its walk's fastest pace. Warrior's run and both other variations are as they were.
+
+One setting gates it, `StepTuning.flies`, set only by `FLYING`. With it, a stride that
+pushes runs (`StepState.running`) and each of its steps is a flying one (`flyingStep`):
+- The stance is a spring-mass runner's (`springOf`, Blickhan 1989). It pushes along the
+  line from the sole to where the centre will be 0.1 s on, and takes off as the spring
+  unloads.
+- The pitch is asked as the moment the plan's force makes at the sole (`WholeBodyAsk.pitch`).
+- The trunk is held at its lean by the bearing hip (`WholeBodyAsk.turn`).
+- A bearing limb's torque past its strength is reported short (`WholeBodyAsk.within`), so
+  the plan goes on from what the legs give.
+- The trailing foot folds in the flight (`foldFoot`). The swing comes down late, by the
+  square of its way. Late in its way it is held at the spring's neutral point, half its
+  bounce of the body's velocity ahead and across (Raibert 1986).
+
+Every flying rule is keyed on the flying step (`fliesOn`). The other strides keep main's
+flown rule, their swing's end, their crouch and their walk's cap. The trial forms' casts
+became real fields (`PlanState.rest`, `reach`, `push`; `WholeBodyAsk.within`). The swing's
+lift memory moved to each foot's (`FootMemory.left`, `leftTurn`, `drop`), so that a folding
+foot keeps its own. The feet read the ground's impulse on each sole (`FootReading.load`,
+paws 0).
+
+What it is now, on the dash (32 trials, hub-probed on this code through the balance
+task's tree):
+- It flies, 31 flying steps a trial, 11.7 s run, top 2.06 m/s where 4 are asked.
+- 6 of 32 down, value 11.795.
+- The stop is slow: settled short in 27 of 32.
+- The feet cross, landing outside the run's line 13 times a trial.
+- The body gets about half the ground's force its solve chooses in a running stance. The
+  approaches say what that reading found.
+
+Checks:
+- `npm run check`; `npm test` 161 of 161; `npm run build`.
+- `node scripts/fingerprint.mjs --relay 127 --compare` against main's code: none of 118
+  cases moved. 60 are reshaped in state only, by the new fields; no pose moved.
+- `node scripts/inventory.mjs --compare` against main: no row differs.
+- `run/stride` and `run/balance` read identically on the dash, main's code against this
+  code (hub probes of their tasks' cell):
+  - stride: 0/32 passed, 0 down, value 11.61, the same in every count;
+  - balance: 30/32 passed, 0 down, value 3.773, the same in every count.
+- A headless Arena (`vite preview`): the mind editor's Run group offers run, balance,
+  stride and flying. `flying` picked, a bout steps with no page error.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

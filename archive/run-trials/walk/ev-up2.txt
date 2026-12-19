@@ -1,0 +1,88 @@
+fall  bout 1 option-tuned- gap 4.8 left t 2.59 apart 4.65 quick start to kick foot.left's window
+stub  bout 1 option-tuned- gap 4.8 left t 1.1 foot.left slid 0.264 on 0.74s stand run to straight-punch hand.right's windo
+stub  bout 2 option-tuned- gap 4.2 right t 1.81 foot.left slid 0.441 on 0.6s shift run to straight-punch hand.right's windo
+stub  bout 2 option-tuned- gap 4.2 right t 6.1 foot.left slid 0.278 on 0.98s swing straight-punch hand.left
+stub  bout 2 option-tuned- gap 4.2 right t 17.2 foot.right slid 0.253 on 0.55s swing staggered to straight-punch hand.left's 
+stub  bout 4 option-standa gap 3.4 right t 2.68 foot.left slid 0.381 on 0.11s swing hold
+stub  bout 5 option-tuned- gap 3.6 left t 3.48 foot.right slid 0.44 on 0.76s swing hold
+stub  bout 6 option-tuned- gap 4.4 left t 2.2 foot.right slid 0.328 on 0.43s swing run to kick foot.right's window
+stub  bout 6 option-tuned- gap 4.4 left t 6.02 foot.left slid 0.375 on 1.36s swing quick start to straight-punch hand.left'
+stub  bout 6 option-tuned- gap 4.4 left t 18.09 foot.left slid 0.489 on 1.32s swing straight-punch hand.right
+stub  bout 7 option-tuned- gap 3.2 right t 9.44 foot.left slid 0.349 on 0.49s swing hold
+stub  bout 9 option-tuned- gap 5 right t 3.21 foot.left slid 0.539 on 0.65s swing staggered to straight-punch hand.left's 
+stub  bout 10 option-tuned- gap 4 left t 1.52 foot.left slid 0.669 on 0.9s swing run to straight-punch hand.left's window
+stub  bout 12 option-tuned- gap 4.2 left t 21.09 foot.left slid 0.348 on 2.89s swing back step
+stub  bout 12 option-tuned- gap 4.2 left t 24.59 foot.right slid 0.37 on 0.42s swing kick foot.right
+fall  bout 14 option-tuned- gap 4 right t 19.4 apart 2.23 back step
+stub  bout 14 option-tuned- gap 4 right t 9.37 foot.right slid 0.351 on 1.62s swing quick start to straight-punch hand.right
+stub  bout 14 option-tuned- gap 4 right t 14.79 foot.left slid 0.523 on 1.48s swing quick start to straight-punch hand.left'
+stub  bout 14 option-tuned- gap 4 right t 18.76 foot.right slid 0.295 on 0.38s swing back step
+stub  bout 15 option-tuned- gap 4.6 left t 4.77 foot.left slid 0.394 on 0.51s swing hold
+fall  bout 16 option-tuned- gap 3.2 left t 14.94 apart 0.96 hold
+stub  bout 16 option-tuned- gap 3.2 left t 2.21 foot.left slid 0.599 on 0.58s swing staggered to straight-punch hand.left's 
+stub  bout 17 option-standa gap 4.4 right t 5.03 foot.right slid 0.562 on 0.4s swing run to straight-punch hand.right's windo
+fall  bout 22 option-tuned- gap 5 left t 2.24 apart 5.62 quick start to straight-punch hand.right
+stub  bout 22 option-tuned- gap 5 left t 1.53 foot.right slid 0.444 on 0.5s stand run to kick foot.right's window
+stub  bout 22 option-tuned- gap 5 left t 27.92 foot.right slid 0.338 on 1.72s stand quick start to kick foot.right's window
+stub  bout 22 option-tuned- gap 5 left t 47.23 foot.right slid 0.283 on 0.24s swing quick start to straight-punch hand.left'
+stub  bout 23 option-tuned- gap 4.4 right t 8.49 foot.right slid 0.316 on 1.3s swing staggered to kick foot.left's window
+stub  bout 23 option-tuned- gap 4.4 right t 27.03 foot.left slid 0.605 on 0.77s swing run to kick foot.right's window
+stub  bout 23 option-tuned- gap 4.4 right t 36.54 foot.left slid 0.253 on 1.05s swing hold
+stub  bout 24 option-standa gap 3.2 left t 60.82 foot.right slid 0.292 on 0.66s swing straight-punch hand.right
+stub  bout 25 option-tuned- gap 3.8 right t 45.25 foot.left slid 0.269 on 1.36s shift staggered to straight-punch hand.right's
+stub  bout 26 option-standa gap 3.4 left t 17.15 foot.right slid 0.594 on 1.04s stand hold
+stub  bout 26 option-standa gap 3.4 left t 37.66 foot.left slid 0.412 on 0.29s swing straight-punch hand.right
+stub  bout 27 option-standa gap 4.2 right t 1.56 foot.right slid 0.658 on 0.68s swing run to straight-punch hand.right's windo
+stub  bout 28 option-tuned- gap 3 right t 1.74 foot.right slid 0.398 on 1.22s swing run to straight-punch hand.left's window
+stub  bout 28 option-tuned- gap 3 right t 16.08 foot.right slid 0.348 on 0.16s stand straight-punch hand.right
+fall  bout 29 option-standa gap 3 right t 13.39 apart 2.78 hold
+stub  bout 30 option-standa gap 3.2 right t 22.75 foot.right slid 0.251 on 2.53s swing quick start to kick foot.left's window
+stub  bout 30 option-standa gap 3.2 right t 25.27 foot.left slid 0.331 on 1.03s stand kick foot.left
+stub  bout 30 option-standa gap 3.2 right t 27.32 foot.left slid 0.311 on 0.16s swing kick foot.left
+stub  bout 30 option-standa gap 3.2 right t 31.73 foot.right slid 0.358 on 0.32s stand front-sit-back
+stub  bout 30 option-standa gap 3.2 right t 32.29 foot.right slid 0.266 on 2.71s stand front-sit-back
+stub  bout 30 option-standa gap 3.2 right t 46.22 foot.left slid 0.262 on 1.68s swing back step
+fall  bout 31 option-standa gap 3.8 right t 3.4 apart 3.01 run to kick foot.right's window
+stub  bout 31 option-standa gap 3.8 right t 2.62 foot.right slid 0.361 on 0.58s stand run to straight-punch hand.right's windo
+stub  bout 32 option-standa gap 4.8 right t 1.5 foot.left slid 0.359 on 0.06s swing staggered to kick foot.right's window
+stub  bout 32 option-standa gap 4.8 right t 1.71 foot.right slid 0.7 on 0.43s swing run to kick foot.right's window
+stub  bout 32 option-standa gap 4.8 right t 2.82 foot.right slid 0.673 on 0.43s swing run to straight-punch hand.left's window
+stub  bout 32 option-standa gap 4.8 right t 21.03 foot.right slid 0.257 on 1.08s swing straight-punch hand.right
+stub  bout 33 option-standa gap 3.6 right t 0.97 foot.right slid 0.806 on 2.2s stand run to kick foot.right's window
+stub  bout 33 option-standa gap 3.6 right t 67.83 foot.left slid 0.301 on 1.32s swing kick foot.right
+stub  bout 34 option-tuned- gap 4.6 right t 9.18 foot.left slid 0.311 on 0.32s swing run to straight-punch hand.right's windo
+stub  bout 34 option-tuned- gap 4.6 right t 38.33 foot.left slid 0.304 on 0.77s swing run to kick foot.left's window, the othe
+stub  bout 34 option-tuned- gap 4.6 right t 39.94 foot.left slid 0.318 on 3.47s stand hold
+stub  bout 35 option-tuned- gap 4.8 right t 2.54 foot.left slid 0.662 on 1.6s swing run to straight-punch hand.left's window
+stub  bout 35 option-tuned- gap 4.8 right t 40 foot.right slid 0.72 on 17.71s swing hold
+stub  bout 35 option-tuned- gap 4.8 right t 63.24 foot.left slid 0.321 on 1.27s swing straight-punch hand.right
+stub  bout 36 option-standa gap 4.8 left t 3.18 foot.left slid 0.389 on 0.88s swing staggered to the edge of the foe's reach
+stub  bout 36 option-standa gap 4.8 left t 56.53 foot.left slid 0.381 on 0.25s stand kick foot.left
+stub  bout 37 option-standa gap 4 right t 9.23 foot.left slid 0.584 on 1.51s swing back step
+stub  bout 37 option-standa gap 4 right t 10.98 foot.right slid 0.289 on 0.83s swing run to kick foot.right's window
+stub  bout 37 option-standa gap 4 right t 11.26 foot.left slid 0.368 on 0.78s swing run to kick foot.right's window
+stub  bout 37 option-standa gap 4 right t 30.17 foot.left slid 0.332 on 1.54s swing back step
+stub  bout 37 option-standa gap 4 right t 77.26 foot.right slid 0.625 on 0.34s stand kick foot.right
+stub  bout 37 option-standa gap 4 right t 75.87 foot.left slid 0.432 on 1.93s swing hold
+stub  bout 37 option-standa gap 4 right t 77.89 foot.left slid 0.494 on 0.42s swing kick foot.right
+stub  bout 37 option-standa gap 4 right t 78.2 foot.right slid 0.292 on 0.71s swing kick foot.right
+stub  bout 37 option-standa gap 4 right t 78.56 foot.left slid 0.325 on 1.67s stand kick foot.right
+stub  bout 38 option-standa gap 3.8 left t 7.8 foot.right slid 0.531 on 1.08s swing run to kick foot.left's window
+stub  bout 38 option-standa gap 3.8 left t 8.71 foot.left slid 0.332 on 0.86s stand quick start to kick foot.right's window
+stub  bout 39 option-standa gap 5 right t 2.75 foot.left slid 0.414 on 0.48s swing hold
+stub  bout 39 option-standa gap 5 right t 32.78 foot.right slid 0.486 on 2.4s swing back step
+stub  bout 39 option-standa gap 5 right t 68.62 foot.left slid 0.288 on 2.13s swing hold
+stub  bout 40 option-standa gap 4.2 left t 58.54 foot.right slid 0.33 on 1.48s swing quick start to straight-punch hand.right
+stub  bout 40 option-standa gap 4.2 left t 77.13 foot.left slid 0.285 on 1s swing quick start to kick foot.left's window
+stub  bout 40 option-standa gap 4.2 left t 87.73 foot.right slid 0.282 on 0.58s stand kick foot.right
+stub  bout 40 option-standa gap 4.2 left t 101.73 foot.right slid 0.634 on 0.76s swing back step
+stub  bout 41 option-standa gap 5 left t 73.83 foot.left slid 0.498 on 1.51s shift run to kick foot.right's window
+stub  bout 42 option-standa gap 4.6 right t 55.73 foot.right slid 0.377 on 0.48s swing back step
+stub  bout 42 option-standa gap 4.6 right t 56.69 foot.left slid 0.397 on 1.15s stand back step
+stub  bout 42 option-standa gap 4.6 right t 63.88 foot.left slid 0.511 on 2.41s swing quick start to kick foot.right's window,
+stub  bout 42 option-standa gap 4.6 right t 72.68 foot.left slid 0.454 on 2.15s swing cover
+stub  bout 42 option-standa gap 4.6 right t 94.58 foot.left slid 0.504 on 1.43s stand sit-back
+stub  bout 42 option-standa gap 4.6 right t 97.78 foot.left slid 0.316 on 1.13s swing run to kick foot.left's window, the othe
+stub  bout 43 option-standa gap 4.6 left t 1.91 foot.right slid 0.597 on 0.42s swing run to kick foot.right's window
+stub  bout 43 option-standa gap 4.6 left t 70.74 foot.left slid 0.371 on 0.91s stand staggered to straight-punch hand.left's 
+stub  bout 43 option-standa gap 4.6 left t 95.53 foot.left slid 0.374 on 5.13s swing staggered to kick foot.left's window

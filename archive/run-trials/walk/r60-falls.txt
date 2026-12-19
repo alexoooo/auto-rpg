@@ -1,0 +1,154 @@
+== 9044 falls at 3.97
+  3.267 walk swing left -- .r    y 0.90 vy 0.10 v 1.38 soles 0.22 -0.11
+  3.308 walk swing left -- lr    y 0.90 vy 0.08 v 1.32 soles 0.24 -0.17
+  3.342 walk swing left -- .r    y 0.90 vy 0.12 v 1.32 soles 0.20 -0.22
+  3.350 walk stand  -- .r        y 0.91 vy 0.11 v 1.34 soles 0.19 -0.24
+  3.358 run swing right -- .r    y 0.91 vy 0.09 v 1.35 soles 0.17 -0.25
+  3.367 run swing right -- lr    y 0.91 vy 0.01 v 1.36 soles 0.16 -0.26
+  3.375 run swing right -- l.    y 0.91 vy -0.05 v 1.37 soles 0.15 -0.27
+  3.817 run swing right -- lr    y 0.75 vy -1.51 v 1.77 soles -0.63 0.35
+  3.842 run swing right -- l.    y 0.71 vy -1.64 v 1.77 soles -0.68 0.30
+  3.850 walk stand  -- l.        y 0.70 vy -1.70 v 1.76 soles -0.69 0.29
+  3.858 walk stand  -- lr        y 0.69 vy -1.64 v 1.69 soles -0.72 0.27
+  3.883 walk stand  -- .r        y 0.65 vy -1.27 v 1.59 soles -0.72 0.23
+== 7795 falls at 16.51
+  15.808 run swing right -- lr    y 0.82 vy -0.08 v 1.57 soles -0.32 0.09
+  15.817 run swing right -- l.    y 0.82 vy -0.12 v 1.58 soles -0.33 0.09
+  15.825 run swing right -- lr    y 0.81 vy -0.15 v 1.58 soles -0.35 0.08
+  15.858 run stand  -- lr         y 0.81 vy -0.36 v 1.62 soles -0.40 0.04
+  15.867 run swing left -- lr     y 0.80 vy -0.42 v 1.63 soles -0.42 0.03
+  15.883 run swing left -- .r     y 0.80 vy -0.43 v 1.68 soles -0.44 0.00
+  16.042 run swing left -- lr     y 0.79 vy 0.08 v 1.93 soles -0.02 -0.32
+  16.075 run swing left -- .r     y 0.79 vy -0.20 v 1.90 soles -0.04 -0.38
+  16.092 run stand  -- .r         y 0.79 vy -0.36 v 1.90 soles -0.07 -0.41
+  16.100 run swing right -- .r    y 0.78 vy -0.43 v 1.90 soles -0.08 -0.42
+  16.108 run swing right -- lr    y 0.78 vy -0.47 v 1.90 soles -0.10 -0.44
+  16.117 run swing right -- l.    y 0.77 vy -0.45 v 1.96 soles -0.11 -0.45
+  16.208 run swing right -- lr    y 0.75 vy -0.13 v 2.30 soles -0.32 -0.21
+  16.250 run swing right -- l.    y 0.74 vy -0.41 v 2.25 soles -0.41 -0.06
+  16.258 run swing right -- lr    y 0.74 vy -0.48 v 2.24 soles -0.43 -0.06
+  16.267 run swing right -- .r    y 0.74 vy -0.55 v 2.23 soles -0.44 -0.07
+  16.283 walk stand  -- l.        y 0.73 vy -0.70 v 2.22 soles -0.48 -0.09
+  16.350 walk stand  -- lr        y 0.69 vy -0.37 v 2.49 soles -0.64 -0.14
+  16.400 walk stand  -- .r        y 0.68 vy -0.32 v 2.59 soles -0.78 -0.17
+  16.458 walk stand  -- ..        y 0.64 vy -0.77 v 2.67 soles -0.93 -0.34
+  16.467 walk stand  -- .r        y 0.64 vy -0.85 v 2.68 soles -0.94 -0.36
+  16.475 walk stand  -- ..        y 0.63 vy -0.93 v 2.68 soles -0.95 -0.39
+== 97b1 falls at 16.69
+  16.000 run swing right -- l.    y 0.84 vy -0.35 v 2.03 soles -0.26 0.08
+  16.133 run stand  -- lr         y 0.81 vy -0.57 v 2.41 soles -0.58 0.10
+  16.142 run swing left -- ..     y 0.81 vy -0.65 v 2.41 soles -0.60 0.09
+  16.150 run swing left -- lr     y 0.80 vy -0.65 v 2.39 soles -0.61 0.07
+  16.158 run swing left -- .r     y 0.79 vy -0.69 v 2.38 soles -0.62 0.05
+  16.217 run swing left -- lr     y 0.77 vy -0.03 v 2.72 soles -0.60 -0.10
+  16.300 run swing left L- lr     y 0.80 vy 0.31 v 2.88 soles -0.30 -0.34
+  16.308 run swing left LF lr     y 0.80 vy 0.29 v 2.87 soles -0.25 -0.36
+  16.325 run swing left LF l.     y 0.81 vy 0.12 v 2.87 soles -0.17 -0.41
+  16.383 run swing left LF ..     y 0.80 vy -0.44 v 2.87 soles -0.07 -0.59
+  16.408 run stand  -- ..         y 0.78 vy -0.68 v 2.87 soles -0.10 -0.66
+  16.417 run swing right -- ..    y 0.78 vy -0.77 v 2.87 soles -0.11 -0.68
+  16.425 run swing right -- l.    y 0.77 vy -0.81 v 2.84 soles -0.13 -0.69
+  16.500 walk stand  -- l.        y 0.73 vy -0.54 v 2.88 soles -0.34 -0.47
+  16.642 walk stand  -- ..        y 0.65 vy -0.77 v 2.91 soles -0.76 -0.51
+== 3a2c falls at 12.58
+  11.883 run swing left LF l.     y 0.85 vy -0.27 v 2.06 soles 0.13 -0.43
+  11.917 run swing left LF ..     y 0.84 vy -0.52 v 2.06 soles 0.08 -0.53
+  11.933 run swing left LF l.     y 0.83 vy -0.68 v 2.06 soles 0.06 -0.56
+  11.942 run stand  -- l.         y 0.83 vy -0.75 v 2.06 soles 0.05 -0.58
+  11.950 run swing right -- l.    y 0.82 vy -0.83 v 2.06 soles 0.04 -0.59
+  12.108 run swing right -- lr    y 0.80 vy 0.52 v 2.08 soles -0.30 -0.05
+  12.117 run swing right L- lr    y 0.81 vy 0.49 v 2.09 soles -0.32 -0.05
+  12.125 run swing right LF lr    y 0.81 vy 0.43 v 2.09 soles -0.34 -0.05
+  12.142 run swing right LF .r    y 0.82 vy 0.33 v 2.12 soles -0.37 -0.08
+  12.150 run stand  -- .r         y 0.82 vy 0.25 v 2.12 soles -0.39 -0.09
+  12.158 run swing left -- .r     y 0.82 vy 0.17 v 2.11 soles -0.41 -0.10
+  12.208 run swing left L- .r     y 0.84 vy 0.38 v 2.28 soles -0.45 -0.21
+  12.217 run swing left LF .r     y 0.84 vy 0.36 v 2.31 soles -0.41 -0.22
+  12.233 run swing left LF ..     y 0.85 vy 0.20 v 2.31 soles -0.37 -0.27
+  12.300 run swing left LF l.     y 0.84 vy -0.37 v 2.25 soles -0.13 -0.44
+  12.317 run swing left LF ..     y 0.83 vy -0.50 v 2.26 soles -0.17 -0.50
+  12.325 run stand  -- ..         y 0.83 vy -0.58 v 2.26 soles -0.18 -0.52
+  12.333 run swing right -- ..    y 0.82 vy -0.66 v 2.26 soles -0.19 -0.54
+  12.342 run swing right -- l.    y 0.81 vy -0.74 v 2.27 soles -0.21 -0.55
+  12.467 walk stand  -- l.        y 0.72 vy -0.88 v 2.73 soles -0.53 -0.32
+  12.483 walk stand  -- lr        y 0.71 vy -0.91 v 2.70 soles -0.58 -0.32
+  12.500 walk stand  -- .r        y 0.69 vy -0.95 v 2.66 soles -0.62 -0.37
+  12.533 walk stand  -- ..        y 0.66 vy -1.13 v 2.69 soles -0.70 -0.45
+  12.558 walk stand  -- .r        y 0.63 vy -1.37 v 2.68 soles -0.77 -0.52
+== f7e9 falls at 16.19
+  15.500 run swing right -- l.    y 0.84 vy -0.57 v 1.47 soles -0.33 0.22
+  15.642 run stand  -- lr         y 0.79 vy -0.70 v 1.94 soles -0.59 0.09
+  15.650 run swing left -- lr     y 0.78 vy -0.77 v 1.94 soles -0.61 0.08
+  15.667 run swing left -- .r     y 0.77 vy -0.79 v 1.91 soles -0.63 0.05
+  15.825 run swing left L- .r     y 0.79 vy 0.40 v 2.18 soles -0.18 -0.29
+  15.833 run swing left LF .r     y 0.79 vy 0.33 v 2.18 soles -0.14 -0.30
+  15.850 run swing left LF ..     y 0.79 vy 0.17 v 2.18 soles -0.10 -0.34
+  15.875 run swing left LF l.     y 0.80 vy -0.07 v 2.17 soles -0.08 -0.39
+  15.900 run swing left LF ..     y 0.79 vy -0.31 v 2.17 soles -0.12 -0.44
+  15.908 run swing left LF l.     y 0.79 vy -0.38 v 2.16 soles -0.14 -0.48
+  15.933 run stand  -- ..         y 0.78 vy -0.61 v 2.18 soles -0.20 -0.53
+  15.942 run swing right -- ..    y 0.77 vy -0.69 v 2.18 soles -0.22 -0.55
+  15.950 run swing right -- l.    y 0.76 vy -0.68 v 2.22 soles -0.24 -0.55
+  16.017 walk stand  -- l.        y 0.72 vy -0.63 v 2.32 soles -0.41 -0.43
+  16.142 walk stand  -- ..        y 0.65 vy -0.78 v 2.45 soles -0.76 -0.41
+== 4a02 falls at 10.23
+  9.533 run stand  -- l.         y 0.79 vy -0.65 v 2.06 soles -0.38 -0.04
+  9.542 run swing left -- l.     y 0.79 vy -0.71 v 2.06 soles -0.40 -0.06
+  9.550 run swing left -- lr     y 0.78 vy -0.73 v 2.09 soles -0.42 -0.08
+  9.558 run swing left -- .r     y 0.78 vy -0.70 v 2.12 soles -0.43 -0.10
+  9.683 walk stand  -- .r        y 0.72 vy -0.45 v 2.56 soles 0.08 -0.39
+  9.692 walk stand  -- lr        y 0.72 vy -0.39 v 2.46 soles 0.10 -0.40
+  9.708 walk stand  -- l.        y 0.71 vy -0.41 v 2.35 soles 0.08 -0.43
+  9.750 walk stand  -- lr        y 0.71 vy -0.01 v 2.34 soles -0.08 -0.43
+  9.767 walk stand  -- l.        y 0.71 vy 0.07 v 2.37 soles -0.14 -0.40
+  9.858 walk stand  -- lr        y 0.72 vy 0.26 v 2.51 soles -0.42 -0.07
+  9.908 walk stand  -- .r        y 0.74 vy 0.26 v 2.62 soles -0.58 0.09
+  10.100 walk stand  -- ..        y 0.74 vy -0.50 v 2.56 soles -0.92 -0.38
+== 0c4e falls at 7.54
+  6.842 run swing right -- l.    y 0.82 vy -0.16 v 2.67 soles -0.09 -0.49
+  6.975 run swing right -- ..    y 0.83 vy -0.27 v 2.61 soles -0.35 0.02
+  6.983 run swing right -- l.    y 0.83 vy -0.35 v 2.61 soles -0.35 0.03
+  7.017 run stand  -- lr         y 0.82 vy -0.43 v 2.43 soles -0.36 -0.00
+  7.025 run swing left -- l.     y 0.81 vy -0.47 v 2.41 soles -0.39 -0.01
+  7.033 run swing left -- lr     y 0.81 vy -0.49 v 2.37 soles -0.41 -0.02
+  7.042 run swing left -- .r     y 0.80 vy -0.51 v 2.36 soles -0.42 -0.04
+  7.200 run swing left -- lr     y 0.80 vy -0.21 v 2.58 soles -0.01 -0.43
+  7.233 run stand  -- .r         y 0.79 vy -0.43 v 2.53 soles -0.09 -0.50
+  7.242 run swing right -- .r    y 0.79 vy -0.48 v 2.52 soles -0.11 -0.52
+  7.250 run swing right -- l.    y 0.78 vy -0.53 v 2.53 soles -0.13 -0.54
+  7.325 run swing right L- l.    y 0.77 vy 0.06 v 2.92 soles -0.35 -0.47
+  7.333 run swing right LF l.    y 0.77 vy 0.05 v 2.93 soles -0.38 -0.43
+  7.350 run swing right LF ..    y 0.77 vy -0.11 v 2.93 soles -0.43 -0.35
+  7.367 walk stand  -- ..        y 0.77 vy -0.27 v 2.93 soles -0.48 -0.26
+  7.475 walk stand  -- .r        y 0.68 vy -1.27 v 2.89 soles -0.59 -0.21
+  7.492 walk stand  -- ..        y 0.66 vy -1.35 v 2.84 soles -0.61 -0.25
+  7.500 walk stand  -- l.        y 0.65 vy -1.31 v 2.78 soles -0.64 -0.27
+  7.508 walk stand  -- lr        y 0.63 vy -1.31 v 2.79 soles -0.67 -0.29
+  7.525 walk stand  -- l.        y 0.61 vy -1.36 v 2.81 soles -0.72 -0.33
+== eafe falls at 9.63
+  8.925 walk stand  -- lr        y 0.71 vy 0.61 v 2.40 soles -0.59 0.10
+  8.983 walk stand  -- .r        y 0.75 vy 0.57 v 2.44 soles -0.75 0.11
+  9.050 walk swing left -- .r    y 0.78 vy 0.43 v 2.61 soles -0.75 -0.06
+  9.200 walk swing left -- ..    y 0.81 vy -0.19 v 2.87 soles -0.42 -0.49
+  9.208 walk swing left -- .r    y 0.80 vy -0.26 v 2.88 soles -0.37 -0.52
+  9.217 walk swing left -- ..    y 0.80 vy -0.34 v 2.88 soles -0.33 -0.55
+  9.242 walk swing left -F ..    y 0.79 vy -0.59 v 2.88 soles -0.21 -0.64
+  9.250 walk swing left -F l.    y 0.78 vy -0.65 v 2.86 soles -0.15 -0.69
+  9.317 walk stand  -- l.        y 0.73 vy -1.13 v 2.72 soles -0.08 -0.99
+  9.325 walk shift  -- l.        y 0.72 vy -1.18 v 2.70 soles -0.08 -1.01
+  9.342 walk swing right -- l.   y 0.70 vy -1.01 v 2.60 soles -0.13 -1.02
+  9.492 walk swing right -F ..   y 0.68 vy 0.04 v 3.31 soles -0.66 -0.75
+  9.517 walk stand  -- ..        y 0.67 vy -0.20 v 3.31 soles -0.79 -0.63
+== dfa1 falls at 13.95
+  13.250 walk stand  -- l.        y 0.69 vy -0.26 v 1.58 soles -0.03 -0.72
+  13.442 walk stand  -- lr        y 0.72 vy 0.32 v 1.97 soles -0.39 0.04
+  13.467 walk stand  -- l.        y 0.73 vy 0.41 v 2.03 soles -0.44 0.06
+  13.475 walk stand  -- lr        y 0.73 vy 0.52 v 2.03 soles -0.46 0.06
+  13.542 walk stand  -- .r        y 0.77 vy 0.48 v 2.14 soles -0.61 0.05
+  13.617 walk swing left -- .r    y 0.79 vy 0.28 v 2.31 soles -0.61 -0.11
+  13.767 walk swing left -- l.    y 0.78 vy -0.37 v 2.51 soles -0.54 -0.52
+  13.775 walk swing left -- .r    y 0.78 vy -0.43 v 2.52 soles -0.54 -0.55
+  13.783 walk swing left -- l.    y 0.78 vy -0.50 v 2.51 soles -0.54 -0.57
+  13.800 walk swing left -- lr    y 0.77 vy -0.61 v 2.49 soles -0.54 -0.64
+  13.808 walk swing left -- l.    y 0.76 vy -0.67 v 2.47 soles -0.53 -0.66
+  13.867 walk swing left -- ..    y 0.71 vy -1.06 v 2.35 soles -0.55 -0.91

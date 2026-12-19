@@ -1,0 +1,2 @@
+affinity, 30 lanes, lapses 1,200, 12:27:58: total 94.8%  30:20% 31:16%  0-29 least 100%
+affinity, 30 lanes, lapses 1,200, 12:38:59: total 94.9%  30:19% 31:19%  0-29 least 100%

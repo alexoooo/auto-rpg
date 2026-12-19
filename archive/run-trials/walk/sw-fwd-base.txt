@@ -1,0 +1,14 @@
+forward 0.2 fell 15.95 
+forward 0.6 fell no 
+forward 1.0 fell no 
+forward 1.4 fell 18.36 
+forward 1.8 fell no 
+forward 2.2 fell no 
+forward 3.0 fell no 
+forward 3.4 fell no 
+forward 3.8 fell no 
+forward 4.6 fell no 
+forward 5.0 fell 18.88 
+forward 5.4 fell no 
+forward 6.0 fell no 
+done

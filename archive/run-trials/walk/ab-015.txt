@@ -1,0 +1,16 @@
+== ankleBear [-0.15]
+fell no | 20 stances at >= 3 m/s, ankle at lift -14.9 deg dorsiflexion; plantar isometric 418 N m, w0 40.1 rad/s
+  stance 0-0.2: plantar torque -13 N m, ankle plantarflexing -3.15 rad/s, curve allows 481, delivered/allowed -0.04, ticks at 95%+ 0%
+  stance 0.2-0.33: plantar torque 24 N m, ankle plantarflexing -5.27 rad/s, curve allows 545, delivered/allowed 0.05, ticks at 95%+ 0%
+  stance 0.33-0.6: plantar torque 187 N m, ankle plantarflexing -1.31 rad/s, curve allows 462, delivered/allowed 0.44, ticks at 95%+ 0%
+  stance 0.6-1: plantar torque 161 N m, ankle plantarflexing 7.46 rad/s, curve allows 207, delivered/allowed 0.75, ticks at 95%+ 16%
+fell no | 21 landings: pitch at contact 4.8 deg, flat in 0.015 s, fastest pitch down 504 deg/s, dorsiflexors' most 85.3 N m (1.98 of 43.0), shank roll 252 deg/s, most the other way -196.1 N m
+Farley: contact 0.218 s, centre drop 3.0 cm, leg compression 11.4 cm, k_leg 16.8 kN/m (v taken 3.44, L0 0.88)
+the contact's centre of pressure ahead of the sole's middle by thirds -0.01 / 0.06 / 0.11 m
+low-passed at 8 Hz, 19 stances: vertical peak 2.39 BW, braking peak -0.34 BW; the force's moment about the stance hip (r x F, N m/kg, + would turn the trunk back) by thirds 0.95 / 0.64 / 0.31
+19 stances: vertical peak 3.35 BW, mean 1.67, braking peak -0.83 BW, stance 0.22 s; hip moment, first third -1.14 N m/kg, peak 4.96
+sole middle height at contact 2.54 cm, at the lowest -0.74; the ankle joint's two sides apart at contact 0.01 cm, at the lowest 0.00
+foot toe-up at contact 4.8 deg, at the lowest 3.3; shank back of plumb at contact 1.8, at the lowest 23.5
+19 stances: centre drop 3.0 cm = ankle over ground 1.7 + shank 3.2 + thigh -3.0 + centre over hip 1.0
+h 1.18 fell 16.99 | flight 0.408, double support 0.004, lean 14.678, landing ahead 0.244, landing lead 0.071, stance knee 38.931, counter-swing 0.524
+h 4.32 fell no | flight 0.423, double support 0.000, lean 11.938, landing ahead 0.257, landing lead 0.076, stance knee 39.190, counter-swing 0.577

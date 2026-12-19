@@ -1,0 +1,9 @@
+back 3, lever 0.5 | down 4 stood 28 within1.5 0 within2 2 stop 2.711 reach4 2.611 twist max 130.78 | probe-b695dba738df
+back 3, lever 0.25 | down 4 stood 25 within1.5 0 within2 3 stop 2.510 reach4 2.611 twist max 138.81 | probe-4869873ac543
+back 3, lever 0.1 | down 10 stood 20 within1.5 0 within2 3 stop 2.807 reach4 2.611 twist max 179.92 | probe-7ba9b383f038
+back 3, lever 2 | down 14 stood 18 within1.5 0 within2 1 stop 2.663 reach4 2.611 twist max 177.05 | probe-a1a0ead01bcb
+2.47, lever 0.5 | down 0 stood 32 within1.5 0 within2 3 stop 2.318 reach4 2.611 twist max 50.26 | probe-d6ea7be88998
+2.47, lever 0.25 | down 1 stood 32 within1.5 0 within2 4 stop 2.304 reach4 2.611 twist max 56.99 | probe-ef507dee6108
+2.47, lever 0.7 | down 0 stood 32 within1.5 0 within2 5 stop 2.272 reach4 2.611 twist max 33.81 | probe-f370cde972bd
+2.47, lever 0.8 | down 0 stood 32 within1.5 0 within2 3 stop 2.292 reach4 2.611 twist max 49.44 | probe-732b91a73633
+2.47, lever 0.6 | down 0 stood 32 within1.5 0 within2 4 stop 2.267 reach4 2.611 twist max 32.72 | probe-a0891dcb3c50

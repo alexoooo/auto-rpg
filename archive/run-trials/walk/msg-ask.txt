@@ -1,0 +1,13 @@
+Balance publishes what its swing asks of the sole; the feet read it beside the knee's ceiling
+
+The Warrior's swings that stay on the ground are neither borne nor held as a contact (balance asks
+no up force of the foot), and their knee pulls under a tenth of its strength (e4b91ce43, d686ec393):
+the leg is not asked to lift, or what it is asked is traded in the solve. BalanceReading now carries
+the acceleration the swing under way asks of its sole (swingAsk, its task's), as it carries where
+its path is; each lift keeps the most it asked upward until its middle, and the most share of the
+knee's strength its motor's ceiling allowed.
+
+Checks: npm run check; npm test (172 pass); the fingerprint: no pose moved (107 cases);
+git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

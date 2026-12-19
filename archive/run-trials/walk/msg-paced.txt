@@ -1,0 +1,33 @@
+Balance: a launched walk's swing by its pace, its step within 0.30 of the leg
+
+Push walked every pace on the stride's own 0.225 s swing, so a slow walk shuffled: at 0.4 m/s
+steps of 0.10 m at 3.8 a second. A launched step's swing is now its pace's (`pacedSwing`): the
+step as long in time as a person's walk ratio gives (WALK_RATIO 0.39 m per step a second, 0.0065
+per step a minute), its swing no longer than PACED_MOST 0.4 s, nor than keeps the step within
+PACED_STEP 0.30 of the leg, nor than the legs take its steady steps (`stepsWithin`). Where none is
+longer than the stride's own, or the walk is not launched, the stride's own. It is timed for the
+faster of the walk asked and the body's speed along it (an overrun timed for the ask outran the
+leg behind), for the ask while braking (a slowing pace lengthened the stops), and a swing under
+way keeps the time it lifted with (`StepState.paced`: re-chosen each frame near the bound, it
+flipped between 0.225 and 0.40 s mid-swing and stubbed).
+
+Measured by walk/upright's probes, which hold push (the candidate), paired with main:
+- `paces` ahead, three plays (upright's lower .007 and ±10 µm), own stubs a trial:
+  - 0.4, 0.6 and 0.8 m/s: 0 on every play, as main.
+  - Landings 37, 38 and 48 for 56, 56 and 58.
+  - 1.0: 0.63, 1.00 and 0.25 (mean 0.63) against main's 0.25, 0.25 and 0.13 (mean 0.21).
+  - Falls at 1.0: 1, 0, 0 against 0, 0, 0.
+  - Back and aside untouched.
+- `ahead`: 1.2 to 2.0 identical trial by trial; 0.5 +0.046 ± 0.072.
+- `fight`, three plays: held 0.527, 0.534, 0.536 against main's 0.536, 0.524, 0.525. Falls 0.031,
+  0.008, 0.023 against 0.039, 0.031, 0.023. Stance knee 23.2 to 23.4° against 20.9.
+- PACED_STEP's evidence: steps clean at 0.30 of the leg (0.265 m at 1.0 m/s on the stride's own
+  swing); paced steps stubbed from 0.32 (1.0 m/s, +1.00 ± 0.42 a trial) and 0.40 (0.35 m at 0.8).
+- At 0.4 m/s the paced walk holds 0.39 to 0.41 m/s for 14 s on steps of 0.16 to 0.19 m.
+
+Checks: npm run check; npm test (173); git diff --check. The fingerprint, --relay 127 against
+main's: no pose moved, every case reshaped by the state's new field alone, each of 57 fights'
+relay ends on straight play's save; no case holds push, so no Warrior on feet moves. The
+inventory: no row differs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

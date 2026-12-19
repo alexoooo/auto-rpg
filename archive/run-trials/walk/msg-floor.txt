@@ -1,0 +1,9 @@
+Balance, feet: the floor alone, to read held beside it
+
+On all 128 swerves the pace following at 0.75 m/s² held 0.144 of the walk asked, 4 down
+(c68fb5ed8); at 1 m/s² 0.167, 34 down. The floor alone, follow off, read once with held, the
+pace it is weighed against; follow goes back on after.
+
+Checks: npm run check; no case of the fingerprint plays balance/feet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

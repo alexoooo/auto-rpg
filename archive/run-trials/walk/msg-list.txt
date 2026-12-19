@@ -1,0 +1,17 @@
+Hub: probes asked as a list, each answered where GET /probes shows it
+
+POST /tasks/<id>/probes { by, probes: [<a probe's body without its by>, ...] } queues up to 32
+probes, played one at a time in the order asked. Each one waits out the hub's own work on its task
+(a measure, queued as a take would queue it), is taken for its asker as the hub lets go, and is
+answered from its probed fact (its line in words, `probedSaid`, the same as its commit's, and its
+look) or with its refusal. GET /probes lists those not answered and the newest 64 answered; the
+list is kept in .tmp/hub/probe-list.json and played on at POST /resume.
+
+Why: on 2026-12-14 every try at the push was posted by a script of the worker's own that retried
+every 20 s on "take it first" and waited by grepping the hub's log. Three of them waited silently
+on a refusal, and two chains crossed on one tree.
+
+Checks: npm run check; npm test (173 pass); the hub test plays a list asked during a measure,
+which waits it out: a bad level is refused, the next is played and answered.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

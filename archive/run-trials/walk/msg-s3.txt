@@ -1,0 +1,38 @@
+Balance: push launches its steady steps in their double support
+
+The push-off plan's step 3, on 4efa241ca's form. A walk's steady step swung from rest throws the
+body back with the swinging leg's reaction in its first third: sized on the man's leg, the ground
+asked 190 to 370 N on in the swing's first third and 140 to 290 N back after, where a person's single
+support is brake then push. A launched step (`BalanceTuning.launch`) begins its foot's progress as its
+double support does: the trailing foot, rolled onto its front edge, is turned up about it so that its
+ankle goes on toward the landing by the launch's share of the way (`launchFoot`), its heel rising no
+more than `rise`, and the swing takes the rest from where the foot leaves, the way's rate peaking at
+`peak` of the double support and the swing together (`launchedProgressToRef`, `swingWayToRef`), the
+forecast (`swingShiftToRef`) reading the same profile. Balance folds the launch into its stride
+(`strideWithin`): the double support no shorter than the launch, so the gait's own step settings
+carry it. A step that is not launched swings as before. Push sets 0.1 s, peaking at 0.4, the heel
+rising no more than 1 rad. A step on a quicker beat (`quicker`) is not launched: it has no double
+support; with one on every step (probed), 12 of 128 went down and 1.2 m/s asked held 0.875.
+
+The hub's probe of push's cell against its baseline (e8261bb73), 128 trials:
+- 0 down (0); cell +0.131 +/- 0.040, better.
+- Better: stubs -2.84, own stubs 3.18 -> 0.41, aim, miss -0.009, stop steps -0.92, stop distance
+  -0.41, twist -12.0 deg, the ankles' share of the legs' work +0.035.
+- Worse: start +0.31 s and start steps +0.75, stop settled +0.38, held -0.017, rise -0.10 cm, the
+  knee's most +1.2 deg. At the start the third step's double support accelerates the walk 0.98 ->
+  1.16 m/s in its 0.1 s, its pivot chasing the pace asked, and he overshoots 1.2 by 0.1 for 0.6 s.
+- `lift`, `least`, `middle` read worse by 0.3, 1.8 and 1.5 cm from the last touch; from where the
+  sole last stood level (the reader as now), better by 0.33, 0.24 and 0.64.
+- By pace asked, against main: at 0.5, the ankles' share 0.214 (0.079), pace off 0.004 (0.012); at
+  1.2, own stubs 1.19 (7.84), pace off 0.049 (0.071), miss 0.033 (0.048), held 0.987 (1.011); at 1.6,
+  own stubs 0.31 (2.47), pace off 0.053 (0.031), held 0.898 (0.930).
+- `push` 88 N and `brake` -50 N, from 128 and -67. A launched step's force along the walk by sixth
+  of its swing at 1.2, brake then push: 135 -156 -157 -65 50 178, where a steady one swung from rest
+  read 122 242 53 -188 -179 15. At 1.2 the walk is mostly quick steps (26 of 26 in both traced
+  trials), not launched, which keep the old push: 80 147 -10 -142 -119 14.
+
+Checks: tsc, plain-source, diff --check, npm test (173 pass), build, the Arena headless with the mind
+editor open (its balance boxes: balance, feet, push); fingerprint --compare: no pose moved; --relay
+127: each of 57 fights ends on straight play's save.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

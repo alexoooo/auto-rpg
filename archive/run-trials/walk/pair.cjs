@@ -1,0 +1,3 @@
+const [a,b]=process.argv.slice(2,4).map(p=>Object.values(require("C:/Users/ostro/RustroverProjects/auto-rpg/.tmp/hub/man-run-balance-mxp5uul1/"+p+"/look.json").rungs)[0].feet);
+for (const k of (process.argv[4]||"stopSeconds,falls,stopSteps,twist,reach4,lift").split(",")) { const d=[]; for (const n of Object.keys(a)) { const x=a[n][k], y=b[n]?.[k]; if (x!=null&&y!=null) d.push(y-x); }
+ const m=d.reduce((s,v)=>s+v,0)/d.length, sd=Math.sqrt(d.reduce((s,v)=>s+(v-m)**2,0)/(d.length-1)); console.log(k.padEnd(12), (m>=0?"+":"")+m.toFixed(4), "±", (sd/Math.sqrt(d.length)).toFixed(4), "at", d.length); }

@@ -1,0 +1,9 @@
+reach 1.4 | down 6 stood 26 within1.5 0 within2 4 stop 2.682 twist max 179.79 | probe-d285565802e5
+effort 0.8 | down 6 stood 27 within1.5 0 within2 3 stop 2.503 twist max 178.09 | probe-b086c77a8f37
+reach 1.4 effort 0.8 | down 3 stood 29 within1.5 0 within2 4 stop 2.580 twist max 165.07 | probe-48abaed08d7c
+effort 1 | down 5 stood 28 within1.5 0 within2 6 stop 2.453 twist max 159.69 | probe-d0eeb5992860
+reach 1.4 effort 1 | down 5 stood 27 within1.5 0 within2 7 stop 2.411 twist max 155.84 | probe-6ec96590040c
+reach 1.6 effort 1 | down 5 stood 28 within1.5 0 within2 6 stop 2.466 twist max 155.84 | probe-174cf32b74a8
+reach 1.6 effort 0.8 | down 3 stood 29 within1.5 0 within2 4 stop 2.597 twist max 165.86 | probe-0255c1f721bb
+reach 1.4 effort 0.8 lift 0.1 | down 2 stood 29 within1.5 0 within2 3 stop 2.682 twist max 178.86 stubs 0.81 | probe-f2826e851ffd
+reach 1.4 effort 0.8 lift 0.15 | down 5 stood 26 within1.5 0 within2 2 stop 2.532 twist max 179.44 stubs 0.69 | probe-fbce5a88313e

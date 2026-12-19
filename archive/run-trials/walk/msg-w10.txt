@@ -1,0 +1,10 @@
+Balance, feet: the swinging foot weighed ten times a limb's point
+
+Weighed a hundred times (19282f36b), the swing took from the stance on the man's run drill: 10 of
+32 trials down, falls +0.28 ± 0.09 a trial, balance's own stubs +0.28 ± 0.13. A tenth of that says
+whether any weight above the root's aims' trade lifts the foot without the falls.
+
+Checks: npm run check; git diff --check. The old balance is untouched (a setting balance/feet alone
+holds).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

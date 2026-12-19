@@ -1,0 +1,113 @@
+engine rapier-coordinate, 110 cases, 0 read back
+arena man v woman: left by time at step 720, bars 0.9684168644777583 0.7320225317134574, blows 5, pose f0114a945d3baada, 2 s on f66bc096873e8536
+arena skeleton v man: right by time at step 720, bars 0.9647601686170453 0.9981278076810356, blows 7, pose 5481deba51e54bd8, 2 s on 8ee02a29f4c55388
+arena woman v skeleton: right by time at step 720, bars 0.9987232014339141 0.9993351211906368, blows 7, pose 4bfcfde91ce10915, 2 s on 508a55f3954c315a
+arena man v woman, option-base,option-base, sword: left by time at step 720, bars 0.9697847882252505 0.9084619548211363, blows 8, pose 95e98378eae7adda, 2 s on d1826e2eef1ef58d
+arena man v woman, option-ranked,option-ranked, club: right by time at step 720, bars 0.989626536562294 1, blows 5, pose 039d3ba7412ab7ae, 2 s on f82c407a0424966a
+arena man v woman, option-standard,option-standard, empty: left by time at step 720, bars 0.9528822699521746 0.8472920596707448, blows 19, pose cfb2a84109546f3c, 2 s on 604b7ada14dfea5d
+arena man v woman, option-aggressive,option-aggressive, sword: left by time at step 720, bars 1 0.9770276928814504, blows 18, pose 9dd926384c92cf0c, 2 s on aae9daf71818f01f
+arena man v woman, option-original,option-original, club: right by time at step 720, bars 0.9723287039484129 0.9903957421876063, blows 16, pose d0e34e248c252387, 2 s on 0f641a74863fb316
+arena man v woman, option-tuned,option-tuned, empty: left by time at step 720, bars 1 0.9917182451095234, blows 1, pose adeccc04edc098ea, 2 s on 377e3014d8d44d37
+arena man v woman, option-tuned-aggression-3,option-tuned-aggression-3, sword: draw by time at step 720, bars 1 1, blows 0, pose acda1510e6bb3382, 2 s on 39b75c190cb09792
+arena man v woman, option-tuned-aggression-5,option-tuned-aggression-5, club: draw by time at step 720, bars 1 1, blows 0, pose 15eb7283016a19e5, 2 s on fe512822217055cb
+arena man v woman, option-tuned-initiative-0.15,option-tuned-initiative-0.15, empty: left by time at step 720, bars 0.9064648004623566 0.8572927226772339, blows 15, pose a2764dd892a982a5, 2 s on 8889caa95209063d
+arena man v woman, option-tuned-initiative-0.5,option-tuned-initiative-0.5, sword: draw by time at step 720, bars 1 1, blows 0, pose 6b2d4dd159ecabb3, 2 s on 9df0b010a7330f49
+arena man v woman, option-tuned-initiative-0.6,option-tuned-initiative-0.6, club: draw by time at step 720, bars 1 1, blows 0, pose fc7d8635eac008d7, 2 s on ebbf88400319112c
+arena man v woman, option-tuned-best-0.5,option-tuned-best-0.5, empty: left by time at step 720, bars 1 0.9917182451095234, blows 1, pose adeccc04edc098ea, 2 s on 377e3014d8d44d37
+arena man v woman, option-tuned-best-1,option-tuned-best-1, sword: draw by time at step 720, bars 1 1, blows 0, pose 9f888e8a81df7b2f, 2 s on c87b712915a20977
+arena man v woman, option-tuned-runs-5,option-tuned-runs-5, club: draw by time at step 720, bars 1 1, blows 0, pose 15eb7283016a19e5, 2 s on fe512822217055cb
+arena man v woman, option-tuned-runs-20,option-tuned-runs-20, empty: left by time at step 720, bars 0.9792906096295195 0.48269367193819473, blows 13, pose 46d86b999382d576, 2 s on 58cdef50f5caa7d1
+arena man v woman, option-tuned-carry-0.25,option-tuned-carry-0.25, sword: draw by time at step 720, bars 1 1, blows 0, pose 9f888e8a81df7b2f, 2 s on c87b712915a20977
+arena man v woman, option-tuned-carry-0.75,option-tuned-carry-0.75, club: left by time at step 720, bars 0.9857643102972125 0.9763789433495872, blows 8, pose 155d74a1236adb08, 2 s on f5f4715544f3645d
+arena man v woman, option-tuned-keeps-0.25,option-tuned-keeps-0.25, empty: left by time at step 720, bars 1 0.9917182451095234, blows 1, pose adeccc04edc098ea, 2 s on 377e3014d8d44d37
+arena man v woman, option-tuned-keeps-0.75,option-tuned-keeps-0.75, sword: draw by time at step 720, bars 1 1, blows 0, pose 9f888e8a81df7b2f, 2 s on c87b712915a20977
+arena man v woman, option-tuned-rethink-0.05,option-tuned-rethink-0.05, club: right by time at step 720, bars 0.9879294709260596 1, blows 1, pose dbdb85f2cff82dfb, 2 s on 0da53e0e1ad27cbf
+arena man v woman, option-tuned-rethink-0.2,option-tuned-rethink-0.2, empty: right by time at step 720, bars 0.9818857046163596 1, blows 5, pose d480578379e175f2, 2 s on 63567fa0f8606b41
+arena man v woman, option-tuned-rate-10,option-tuned-rate-10, sword: draw by time at step 720, bars 1 1, blows 0, pose 067f1d80c4d05d0f, 2 s on 8e718103cc9ffc75
+arena man v woman, option-tuned-rate-40,option-tuned-rate-40, club: draw by time at step 720, bars 1 1, blows 0, pose ffdaff58589b2903, 2 s on d77ff3f599b4af4a
+arena man v woman, option-tuned-without-brings,option-tuned-without-brings, empty: left by time at step 720, bars 0.9864189244355471 0.8444628353300805, blows 8, pose a8a55928c76a6133, 2 s on 480fc090a31a261d
+arena man v woman, option-tuned-without-goes,option-tuned-without-goes, sword: draw by time at step 720, bars 1 1, blows 0, pose 9f888e8a81df7b2f, 2 s on c87b712915a20977
+arena man v woman, option-tuned-without-falls,option-tuned-without-falls, club: draw by time at step 720, bars 1 1, blows 0, pose 15eb7283016a19e5, 2 s on fe512822217055cb
+arena man v woman, option-tuned-without-ground,option-tuned-without-ground, empty: left by time at step 720, bars 1 0.9917182451095234, blows 1, pose adeccc04edc098ea, 2 s on 377e3014d8d44d37
+arena man v woman, option-tuned-without-walks,option-tuned-without-walks, sword: draw by time at step 720, bars 1 1, blows 0, pose 9f888e8a81df7b2f, 2 s on c87b712915a20977
+arena man v woman, option-tuned-without-prior,option-tuned-without-prior, club: draw by time at step 720, bars 1 1, blows 0, pose 15eb7283016a19e5, 2 s on fe512822217055cb
+arena man v woman, option-tuned-with-switches,option-tuned-with-switches, empty: left by time at step 720, bars 0.9936541593538668 0.7398978726696702, blows 8, pose a6fbdad4247552a2, 2 s on eef688e6122fda9a
+arena man v woman, option-premeasured,option-premeasured, sword: left by time at step 720, bars 1 0.9958385199252259, blows 1, pose 5ae7c758a9d3e3fe, 2 s on 7cc0901112973587
+arena man v woman, bare,bare, club: draw by time at step 720, bars 1 1, blows 0, pose d29cd16b58e7b217, 2 s on 9d6e69270331743c
+arena man v woman, noop,noop, empty: draw by time at step 720, bars 1 1, blows 0, pose 3ecfd8d3b4ca7114, 2 s on 27986587a61ebbc2
+arena man v woman, option-imitator,option-standard, empty: draw by time at step 720, bars 1 1, blows 0, pose e9b22600ebc1e325, 2 s on 61189753f52f7572
+arena man v woman, option-relabelled,option-standard, empty: draw by time at step 720, bars 1 1, blows 0, pose 4d02a99676a41611, 2 s on 057b406bb3a27a9e
+arena man v woman, option-outcomes,option-standard, empty: draw by time at step 720, bars 1 1, blows 0, pose cb5270e89e8778a4, 2 s on f055744c1b3194bc
+arena skeleton v woman, option-base,option-base, sword: draw by time at step 720, bars 1 1, blows 0, pose 86f7a967d7affb4c, 2 s on 9f90ddf10df63456
+arena reptile v reptile, option-base,option-base, empty: draw by time at step 720, bars 1 1, blows 0, pose 6a2b590f4992230a, 2 s on 68cf5317f8171b89
+arena reptile v man, option-base,option-base, empty v sword: right by time at step 720, bars 0.9279592726087715 0.9999824057643133, blows 19, pose 0b8583e3602fcc9f, 2 s on 1d5e5ea2fdd93e51
+mirror man, empty, 0.6 m: right by time at step 720, bars 0.7907613813542533 0.8434088967691159, blows 52, pose 76d200ee28ab90c6, 2 s on aaf62c4623bfb14e
+mirror man, empty, 0.9 m: right by time at step 720, bars 0.6224436379773715 0.7163384637823479, blows 63, pose e4c1bf40d4e4bfd7, 2 s on 554afd8d6faedf27
+mirror man, empty, 1.2 m: left by time at step 720, bars 0.9602283753252007 0.9314010082882956, blows 56, pose 88ffd5baac032c21, 2 s on a5dbc506a7c81e94
+mirror man, empty, 1.5 m: left by time at step 720, bars 0.7871662806781065 0.777023386705701, blows 66, pose 087dfa6f46ef8663, 2 s on e2efe5d8a2d3a02d
+mirror man, empty, 1.8 m: right by time at step 720, bars 0.7049261197110649 0.7764476767810012, blows 20, pose d4974141b744a248, 2 s on d96308f25b84ccff
+mirror man, empty, 2.1 m: right by time at step 720, bars 0.7707093806869852 0.959097920008444, blows 72, pose c5c784636955370f, 2 s on 002721aab07ad1c7
+mirror man, empty, 2.4 m: right by time at step 720, bars 0.554627376081373 0.7614179932254471, blows 45, pose c887f84c6cd923c1, 2 s on dd28aadfc74fdfe9
+mirror man, empty, 2.7 m: left by time at step 720, bars 0.91732644381743 0.7198516472941355, blows 25, pose 84d71485782c5262, 2 s on 904b84c3050a49f8
+mirror man, empty, 3 m: left by time at step 720, bars 0.7296427561451728 0.32449296884894946, blows 32, pose 63184fe6fb779e79, 2 s on 583769facba512e2
+data: straight-punch: left by time at step 720, bars 0.865061673012109 0.7898655398722602, blows 19, pose 708bdd7fdc2090ba, 2 s on e39f74528f3be40b
+crowd man 2 v 2, sword v club, drained: draw by drained at step 240, lives left-0 0.000 out, left-1 0.000 out, right-0 0.000 out, right-1 0.000 out, blows 0, pose 2304e452d6de123b, 1 s on 3778f13ae238e777
+crowd man 2 v 1, sword v club, to the cap: left by time at step 240, lives left-0 0.500, left-1 0.500, right-0 0.500, blows 0, pose b0a3b4daf9bf855f, 1 s on 206c57b6e64875c9
+tape: man v man, empty, ordered: draw by drained at step 240, orders 3, pose 5093182a0bb069a6, from its tape the same, from its sheets the same
+table man staged-roll empty,empty, way-up/standard: trial b02cb979, not exercised 1, value null, read 8a8b8de09a196763
+table man staged-down empty,empty, way-up/standard: trial b02cb979, reached 1, value 1.1, read 6046957fe15e1f5a
+table man sit-back empty,empty, way-up/standard: trial b02cb979, reached 1, value 3.0833, read ef84a55305042350
+table man front-sit-back empty,empty, way-up/standard: trial b02cb979, reached 1, value 4.2667, read 397a7283717bb966
+table man walk empty,empty, locomotion/every: trial b8bda56f, stood 1, value 0.875, read 0aa4929aad2db11c
+table man run empty,empty, travel/eased-confirmation: trial 76bdd773, unentered 1, value 5.0197, read a1d5afe2b337d65a
+table man balance empty,empty, travel/swerve: trial 086ba3c8, met 1, value 12.2398, read 71282c7162e9db2a
+table man ahead empty,empty, travel/ahead: trial efebbfff, met 1, value 1.6336, read 0c3693d841c2a748
+table man paces empty,empty, travel/paces: trial 9f16f391, met 1, value 2.2318, read 9e56595c7144f99b
+table man punch empty,empty, strike/still: trial 5d8da81a, landed 1, value 1.0832424267852647, read e31d227837766f0d
+table man kick empty,empty, strike/middle: trial 4ffaeff1, elsewhere 1, value 0.02476110343169662, read 45ec8216ca32be24
+table man bonk empty,club, strike/bonk: trial 01b26695, landed 1, value 0.46907733675803676, read 5196cf1052b2693a
+table man buckler-cover buckler,club, cover/club: trial 9f76209d, covered 1, value 0, read 8d58f316088eed5d
+table man thrust empty,sword, strike/still: trial ace85629, weak 1, value 0.09525423728813559, read 99aeffee6a662069
+table woman staged-roll empty,empty, way-up/standard: trial a9fb751a, reached 1, value 4.4167, read 8ea416c7329fa76f
+table woman staged-down empty,empty, way-up/standard: trial a9fb751a, reached 1, value 2.3833, read 6913fd19da5b95f1
+table woman sit-back empty,empty, way-up/standard: trial a9fb751a, reached 1, value 2.6667, read 0f64fededee850ed
+table woman front-sit-back empty,empty, way-up/standard: trial a9fb751a, reached 1, value 4.9333, read b2746e5b9374966d
+table woman walk empty,empty, locomotion/every: trial 271680e9, stood 1, value 1.4021, read 1ea91865fb7becb6
+table woman run empty,empty, locomotion/run: trial 0a54a908, moving 1, value 10.3869, read 6e81d71b289e5586
+table woman punch empty,empty, strike/still: trial a9b7bacc, elsewhere 1, value 0.1252802320981142, read 90a1ae430ac7c831
+table woman buckler-cover buckler,club, cover/club: trial 52c0c0a5, covered 1, value 0, read 94d31db49e6e452f
+table skeleton staged-roll empty,empty, way-up/standard: trial bd27512c, not exercised 1, value null, read a417141e8c6b2f08
+table skeleton staged-down empty,empty, way-up/standard: trial bd27512c, reached 1, value 3, read d11f0925390c1f6e
+table skeleton sit-back empty,empty, way-up/standard: trial bd27512c, reached 1, value 2.8333, read 6f1e69bb00eae6f8
+table skeleton front-sit-back empty,empty, way-up/standard: trial bd27512c, reached 1, value 5.05, read e1e4f5f877488ca8
+table skeleton walk empty,empty, locomotion/every: trial 27dc47be, stood 1, value 1.3803, read 7ff71e3b3c945c6a
+table skeleton punch empty,empty, strike/still-bodies: trial 74a46d96, landed 1, value 0.15627586206896552, read 26b03359f08a6fc2
+table skeleton buckler-cover buckler,club, cover/club: trial d1155211, fell 1, value 0, read 642c68820f065db6
+table rat bite empty,empty, strike/biting: trial c237e9ca, landed 1, value 1.1662835547590291, read e7607209b7f8feab
+bare: seeded nonzero network: draw by time at step 720, bars 1 1, blows 0, pose f2f10f0ad1b7d5d3, 2 s on d9132741ed27d28b
+entrant option: left by time at step 720, bars 0.9887826050657003 0.8745331173184928, blows 11, pose c0ab4d45f7e16c26, 2 s on fcc66d49af162810
+entrant walker: left by time at step 720, bars 0.9988139629853059 0.9987181032120708, blows 8, pose 87068b593dac2e28, 2 s on 2bb77263702ca2f4
+entrant bare: draw by time at step 720, bars 1 1, blows 0, pose e493d83f6cc9df05, 2 s on 014e62ea1b50360c
+entrant noop: draw by time at step 720, bars 1 1, blows 0, pose e493d83f6cc9df05, 2 s on 014e62ea1b50360c
+stand man: pose 40b77d49f41d7859
+stand woman: pose 7d83d44ad61a65bb
+stand skeleton: pose e788a9c062bc512f
+stand reptile: pose 19d5915b56fac745
+crypt fight, seed 1: playing at step 1440, bodies 4, blows 18, pose 406213d7b3d55466
+crypt fight, seed 2: playing at step 1440, bodies 3, blows 3, pose af253892b3efbdec
+lab run, circle, man: pose 5bf570e409f0e8a1
+lab run, circle, woman: pose 8f380588aa822506
+crypts, seeds 0-99 and 2124530852: b2849f3f1206246b
+levels, seeds 0-19: ee400062421e28b2
+sight, crypt 1: read 101 times, remembered 625, fa1398f5569514f5
+sight, crypt 2: read 99 times, remembered 610, 86082076994cd96f
+sight, crypt 3: read 97 times, remembered 653, b5609bd54d049eee
+sight, crypt 4: read 96 times, remembered 720, 3314da48fa98e2e9
+sight, crypt 5: read 143 times, remembered 890, d3f7235ef4533ee3
+sight, crypt 6: read 99 times, remembered 629, fec1a51c017f78f0
+sight, crypt 7: read 98 times, remembered 573, 81f9db08c7ed71dd
+sight, crypt 8: read 99 times, remembered 576, 53f319afb9113beb
+weathering, crypts 1-3: 0466f8e1647bd27b
+cut-away, the chamber and crypts 1-3: 5d7a532ff81e553e
+played 110 cases in 101 s
+no pose moved

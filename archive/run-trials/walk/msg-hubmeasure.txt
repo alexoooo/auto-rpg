@@ -1,0 +1,19 @@
+hub: a measure plays its look apart, and a task under measure says so
+
+A measure played its look into the skill's own look folder, named by the skill's code, so a
+measure of a change outside the skill played over the look committed before it. One ended before
+its fact (the code moved by a commit before its fights) left that look rewritten and not
+committed: the skeleton walk's held the ground rule's play, 31 of 32 passed, over the 30 its
+fact says. A measure now plays its look under `.tmp/hub/<task>/measure-<code>` and moves it into
+its folder (`home`, which a look now says) only as its fact is recorded, the folder's verdict
+kept (`keptLook`). A probe already played apart.
+
+And a task under measure says what of it plays and since when (`measuring`: its look, its fights),
+its next move that a commit now ends it; one asked and not begun says it waits its turn. A
+reviewer read a task the hub was measuring as one waiting on its agent, and its agent read one
+waiting as measured and committed into it.
+
+Checks: tsc, plain-source, diff --check, npm test (173 pass); the test of a measure ended before
+its fact fails without the mend (research/ left holding the look played).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,20 @@
+walk-run/its-way: its stance ankle back on the cycle's angle alone, in its run and its stop: ankleBear -0.05 felled 8 more of its cell's stops
+
+3019d7778 held its-way's stance ankle 0.05 rad plantarflexed while its sole bears, run and stop
+(ankleBear -0.05). Its table, one seed without gusts at five headings, fell less; the hub's own
+32 trials of its cell, seeds and gusts among them, fell more: 10 down with its actor off, against 2
+before (look 3c19fffd8b7e against 3e8078dad464), each new one a run at 4 m/s that fell in its stop.
+With its actor, 4 down as before.
+
+Under the run at -0.1, the stop's first step landed at the order to stand and its stance pushed the
+body back into the air, the centre to 1.06 m, pitching forward 25 to 32 deg, with the stop's
+ankleBear at -0.1, -0.05 or 0; at +0.05 the three forward stops that fell held. Probed on the
+hub's trials (the stop's ankleBear +0.05, the run's -0.05, code c7ccbf1495c7): 3 down with its
+actor off, 6 with it (2 and 4 before), so not kept.
+
+The record goes back to what it was before 3019d7778, which the hub measured; the run's
+`ankleBear` stays, none, pickable for the work after.
+
+Checks: npm test, 161 pass. The record is the one measured at 3e8078dad464.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,112 @@
+diff --git a/src/control/balance/carry.ts b/src/control/balance/carry.ts
+index 523b4e596..88644494e 100644
+--- a/src/control/balance/carry.ts
++++ b/src/control/balance/carry.ts
+@@ -356,11 +356,27 @@ function advancePlan(
+   return [ax, ay, az];
+ }
+ 
+-/** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
+-function turnRoot(s: CarryPiece, heading: number): void {
++/**
++ * The most the pelvis leans into the plan's acceleration (`StepTuning.lean`), rad: a person's lean
++ * into a sprint's first steps, about 20 degrees.
++ */
++const ROOT_LEAN_MOST = 0.35;
++
++/**
++ * The root's angular acceleration: toward upright at `heading`, critically damped at the turn's
++ * constant (`turnToRef`), leaning into `planned`, the plan's acceleration, by the step's `lean`.
++ */
++function turnRoot(s: CarryPiece, heading: number, planned?: readonly [number, number, number]): void {
+   const { pelvis } = s;
+-  const { target, pelvisSpin } = s.scratch;
++  const { target, pelvisSpin, tilt, tiltAxis } = s.scratch;
+   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
++  const lean = s.work.stepTuning.lean ?? 0;
++  const across = planned ? hypot(planned[0], planned[2]) : 0;
++  if (planned && lean > 0 && across > 0) {
++    // Up tipped toward the acceleration: about up crossed with it.
++    tiltAxis.set(planned[2], 0, -planned[0]);
++    turnAboutToRef(tiltAxis, Math.min(ROOT_LEAN_MOST, lean * atan2(across, gravityOf(s))), tilt).multiplyToRef(target, target);
++  }
+   turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+ }
+ 
+@@ -388,7 +404,7 @@ function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, numb
+   const vel = reading.velocity;
+   const [ax, ay, az] = planned;
+   const gain = damping(e, s.work.dt);
+-  turnRoot(s, heading);
++  turnRoot(s, heading, planned);
+   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
+     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
+   aim.on = true;
+diff --git a/src/control/balance/state.ts b/src/control/balance/state.ts
+index a78b5ff0a..61ab781e1 100644
+--- a/src/control/balance/state.ts
++++ b/src/control/balance/state.ts
+@@ -243,6 +243,8 @@ interface BalanceScratch {
+   /** The swing's path's bow clear of the bearing sole (`swingBowToRef`), and the path's acceleration (`swingPathToRef`). */
+   readonly bow: SwingBow;
+   readonly accel: Vector3;
++  readonly tilt: Quaternion;
++  readonly tiltAxis: Vector3;
+ }
+ 
+ /**
+@@ -392,6 +394,8 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
+       shiftWork: makeSwingShiftWork(),
+       bow: { aside: [0, 0], at: 0.5 },
+       accel: new Vector3(),
++      tilt: new Quaternion(),
++      tiltAxis: new Vector3(),
+     },
+   };
+ }
+diff --git a/src/control/balance/tuning.ts b/src/control/balance/tuning.ts
+index d4d0f8d97..4280307c6 100644
+--- a/src/control/balance/tuning.ts
++++ b/src/control/balance/tuning.ts
+@@ -170,6 +170,12 @@ export interface StepTuning {
+    * onto the bearing sole, and the first step is planned at the walk's pace as it sets off.
+    */
+   readonly fallsToStart?: boolean;
++  /**
++   * The share of the plan's lean the pelvis takes: tipped toward the plan's acceleration across the
++   * ground by this share of the angle it makes with gravity, up to `ROOT_LEAN_MOST`, as a person
++   * leans into a start and back into a stop; none, upright.
++   */
++  readonly lean?: number;
+ }
+ 
+ /** The settings of a step taken to catch a push. */
+@@ -252,13 +258,13 @@ export function validStepTuning(value: unknown): value is StepTuning {
+   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+   const step = value as StepTuning;
+   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
+-  const optional = ["preswing", "fallsToStart", "launch"] as const;
++  const optional = ["preswing", "fallsToStart", "launch", "lean"] as const;
+   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
+   if (!keys.every(key => Number.isFinite(step[key]))) return false;
+   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
+     && step.lift >= 0 && step.width >= 0 && step.clearance >= 0 && step.crouch >= 0
+     && step.reserve > 0 && step.reserve <= 1 && step.effort > 0 && step.effort <= 1
+-    && step.transfer >= 0 && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
++    && step.transfer >= 0 && (step.lean === undefined || Number.isFinite(step.lean) && step.lean >= 0) && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
+       && step.launch.peak > 0 && step.launch.peak < 1)
+     && (step.preswing !== null && typeof step.preswing === "object" && !Array.isArray(step.preswing)
+       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
+diff --git a/src/skills/locomotion/run/index.ts b/src/skills/locomotion/run/index.ts
+index ff08d5dcb..f3338e389 100644
+--- a/src/skills/locomotion/run/index.ts
++++ b/src/skills/locomotion/run/index.ts
+@@ -164,7 +164,7 @@ export const BALANCE_RUN = 2;
+ const VARIATIONS = {
+   "run": (body: Body, config: RunConfig) => made(body, config),
+   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
+-    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
++    stride: { ...BALANCE_STEP, fallsToStart: true, lean: 1, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
+     walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
+ };
+ 

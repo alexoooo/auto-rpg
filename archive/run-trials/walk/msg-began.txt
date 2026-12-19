@@ -1,0 +1,16 @@
+Feet 1: each swing says what was asked and where the weight was as it began
+
+Five in six of the Warrior's stubs in bouts are a swing of balance's own that never left the
+ground (its lowest corner 0.4 cm at its middle, asked 5), one swing in twenty (5049fe7bb's reading
+of 220 bouts). To say which piece drops them, each swing now keeps, as it began: the pace asked,
+how much the walk asked had changed over the last half second, how long the other foot had been
+down, what was being done, the share of the ground's upward force the command counted on that the
+swinging foot bore (FootReading.asked: no contact force is read), and where the capture point lay
+between the two soles' middles. A swing told to lift while it still bore the body reads loaded;
+one whose path or solve fails reads unloaded.
+
+Measuring code alone (REFEREE): the task is measured again, nothing judged.
+Checks: npm run check; node --test tests/hub-skill.test.mjs tests/documents.test.mjs
+tests/core-boundary.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,26 @@
+its-way: the run lands at its clips' own lead, its swing timed to each flight
+
+`place` may now stand without `placeAhead`. The swing then lands its ankle as far ahead as the blended clip's own does: its ankle ahead of its hip at phase 0, the thigh from the clip's lean, on a leg of the body's, in s of the clip's speed. That's 0.058 to 0.066 s across the three clips. Its-way's run drops placeAhead 0.2 for it and takes `flies` 1, so each swing is timed to the flight it is in.
+
+The two are one mechanism: the lead sets the flight, and the swing is timed to it.
+
+Probes, hub, its cell, alone (32 trials each; main 98cd21f0d's code: 2 down, value 6.505):
+- flies alone (a644cee734ff): 3 down, 7.527;
+- the clips' lead alone (bebef3caf1d7): 5 down, 7.392;
+- both (dd45bd2230ac, this commit's code): 0 down, value 6.549, 5/32 passed as before.
+The run holds 3.1 to 3.2 m/s against a pace of 4.0. 24 trials still miss the 3.6 m/s entry.
+
+Measured on top of this and not kept:
+- the braking swing on the speed carried (78edeca1614c): 3 down;
+- the placing's lead bounded by the leg's ground reach (cf63e15d4a3a): 7 down;
+- both (438059daeea4): 3 down;
+- the one-sided ankle settle 0.04 (b7fa406d050b): 7 down, the run never forms.
+
+What would hold the speed: with the run's trunk lean at 0.28 (4c19ce5c1d37), the stance hip extends through mid-stance and the run holds 3.6 to 3.9 m/s. But 12 fall and the trunk leans 20 deg, past the clips' own 13 to 19 deg trunk line and the shape's 5 to 15. Lean 0.2 reads 12.3 deg, the 3.94 clip's 12.6.
+
+Checks:
+- npm run check: clean.
+- npm test on 0db9a4867 plus this change: 161, 0 failures. The core's `sin`, not Math.sin, for the boundary test.
+- Fingerprint against 0db9a4867: no pose moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

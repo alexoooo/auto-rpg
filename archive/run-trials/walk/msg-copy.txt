@@ -1,0 +1,11 @@
+Hub: its record copied beside itself as it starts and every day, the newest three kept
+
+The record is one file on one disk since it left Git (e9c816b38). openRecord's copy() makes a copy
+of it as it stands with SQLite's own backup (node:sqlite backup) into .cache/hub/copies/, named by
+when, and deletes the older past COPIES (3); the hub makes one as it starts and every COPY_EVERY
+(a day). Tried on a copy of the store: four copies made, the newest three kept, the newest opening
+with every fact (1,729 of 1,729).
+
+Checks: npm run check; plain-source (hub); npm test (172 pass); git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

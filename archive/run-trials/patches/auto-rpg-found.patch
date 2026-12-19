@@ -1,0 +1,64 @@
+diff --git a/src/skills/locomotion/run/run/cycle-run.ts b/src/skills/locomotion/run/run/cycle-run.ts
+index 5c3a0e282..f986f4e1d 100644
+--- a/src/skills/locomotion/run/run/cycle-run.ts
++++ b/src/skills/locomotion/run/run/cycle-run.ts
+@@ -152,6 +152,8 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
+ }
+ 
+ /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
++const PROBE_FOUND: number = 2;
++
+ const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
+ 
+ /**
+@@ -415,6 +417,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+     pushes: new Int32Array(muscles.channels.length),
+   };
+   const runner = armSwing(spec, settings.arms);
++  let probeFound: { side: Side; phase: number } | null = null;
++  let probeWas = false;
+   const brakeRunner = armSwing(spec, braking.arms);
+   const feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
+   /** Whether the ground bore the foot on `side` in the last step (`FootReading.touching`). */
+@@ -500,6 +504,11 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       // (`stepBrake`), as a sole lifted after the order lands: a sole it finds off the ground lands
+       // at the pace it was swung for, at most the body's.
+       const stopping = asked <= 0;
++      if (PROBE_FOUND > 0 && stopping && !probeWas) {
++        const side: Side = own("left") < 0.5 ? "left" : "right";
++        probeFound = touching(view, side) ? { side, phase: own(side) } : null;
++      }
++      probeWas = stopping;
+       const landing = SIDES.find((side) => touching(view, side) && !memory.touching[side]);
+       if (!stopping || p.stepBrake === undefined) {
+         memory.stepPace = NaN;
+@@ -546,6 +555,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       const os = own(stanceSide);
+       const ow = own(swingSide);
+       const bearing = touching(view, stanceSide) && os < blended.leaves + 0.05;
++      if (probeFound && (probeFound.side !== stanceSide || !touching(view, stanceSide))) probeFound = null;
+       // The pelvis in the world: its lean forward and to the right of the heading, and its spin.
+       const turn = view.root.rotation;
+       const up = scratch.up.set(0, 1, 0).applyRotationQuaternionToRef(turn, scratch.up);
+@@ -601,15 +611,18 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       drive(sw.names.ankle[0], sw.ankle[0], angle("ankle") - sw.bind.ankle + p.ankleAdd + steer.swingAnkle, p.swing, rate("ankle"));
+       drive(sw.names.ankle[1], sw.ankle[1], 0, p.swing);
+       // The leg on the stance side: knee and ankle on the cycle; its hip holds the pelvis while its sole bears.
+-      at(os);
+-      drive(st.names.knee, st.knee, angle("knee") - st.bind.knee + (bearing ? p.kneeAdd : 0) + steer.stanceKnee, p.stance, rate("knee"));
++      at(probeFound && PROBE_FOUND === 2 ? probeFound.phase : os);
++      drive(st.names.knee, st.knee, angle("knee") - st.bind.knee + (bearing ? p.kneeAdd : 0) + steer.stanceKnee, p.stance,
++        probeFound && PROBE_FOUND === 2 ? 0 : rate("knee"));
++      at(probeFound ? probeFound.phase : os);
+       drive(
+         st.names.ankle[0],
+         st.ankle[0],
+         angle("ankle") - st.bind.ankle + p.ankleAdd + steer.stanceAnkle,
+         p.ankle,
+-        rate("ankle"),
++        probeFound ? 0 : rate("ankle"),
+       );
++      at(os);
+       drive(st.names.ankle[1], st.ankle[1], p.cvAnkleSide * across * out + steer.stanceRoll, p.ankle);
+       if (bearing) {
+         const lean = p.lean - Math.max(-p.leanMost, Math.min(p.leanMost, p.leanGain * error)) + steer.lean;

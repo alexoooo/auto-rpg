@@ -1,0 +1,13 @@
+.tmp/hub/man-run-balance-mxp5uul1/probe-954998cd7ec2
+19/32 passed, 6 down, value 6.298
+falls 
+stubs 0.125
+twist 23.513
+stopSeconds 2.456
+reach2 1.473
+reach4 2.88
+covered1 0.498
+covered3 5.689
+ its cell -1.7192 ± 0.9002 at 32
+   start -0.3421 ± 0.0943 at 29, better
+   reach4 -0.2231 ± 0.0708 at 26, better

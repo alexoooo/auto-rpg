@@ -1,0 +1,99 @@
+set 0 714484d6f39d
+714484d6f39d cells 32 falls 0.037 stopDown 0.013 reach2 1.307 reach3 2.764 stopSpeed 3.068 stopSlow 1.497 stopSeconds 1.565
+its cell -0.0031 ± 0.0808 (0.0x); falls -0.0063 ± 0.0062 (1.0x); stopDown -0.0063 ± 0.0062 (1.0x); stopSlow 0.0312 ± 0.0097 (3.2x); stopSeconds 0.0330 ± 0.0160 (2.1x); reach2 0.0000 ± 0.0000 (-x); reach3 0.0000 ± 0.0000 (-x)
+set 1 a732a3bcf121
+a732a3bcf121 cells 32 falls 0.056 stopDown 0.019 reach2 1.307 reach3 2.755 stopSpeed 3.065 stopSlow 1.506 stopSeconds 1.574
+node:fs:484
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\hub\man-run-flying-mxrnkelf\drill-undefined.json'
+    at Object.readFileSync (node:fs:484:20)
+    at r (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:2:43)
+    at Object.<anonymous> (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:4:11)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\ostro\\RustroverProjects\\auto-rpg\\.tmp\\hub\\man-run-flying-mxrnkelf\\drill-undefined.json'
+}
+
+Node.js v24.19.0
+set 2 7a8479b2c1ae
+7a8479b2c1ae cells 32 falls 0.081 stopDown 0.031 reach2 1.307 reach3 2.796 stopSpeed 3.054 stopSlow 1.499 stopSeconds 1.567
+node:fs:484
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\hub\man-run-flying-mxrnkelf\drill-undefined.json'
+    at Object.readFileSync (node:fs:484:20)
+    at r (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:2:43)
+    at Object.<anonymous> (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:4:11)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\ostro\\RustroverProjects\\auto-rpg\\.tmp\\hub\\man-run-flying-mxrnkelf\\drill-undefined.json'
+}
+
+Node.js v24.19.0
+set 3 9c5832811823
+9c5832811823 cells 32 falls 0.075 stopDown 0.037 reach2 1.302 reach3 2.776 stopSpeed 3.055 stopSlow 1.490 stopSeconds 1.560
+node:fs:484
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\hub\man-run-flying-mxrnkelf\drill-undefined.json'
+    at Object.readFileSync (node:fs:484:20)
+    at r (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:2:43)
+    at Object.<anonymous> (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:4:11)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\ostro\\RustroverProjects\\auto-rpg\\.tmp\\hub\\man-run-flying-mxrnkelf\\drill-undefined.json'
+}
+
+Node.js v24.19.0
+set 4 72076a21a269
+72076a21a269 cells 32 falls 0.063 stopDown 0.031 reach2 1.302 reach3 2.773 stopSpeed 3.048 stopSlow 1.502 stopSeconds 1.580
+node:fs:484
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\hub\man-run-flying-mxrnkelf\drill-undefined.json'
+    at Object.readFileSync (node:fs:484:20)
+    at r (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:2:43)
+    at Object.<anonymous> (C:\Users\ostro\RustroverProjects\auto-rpg\.tmp\walk\pairmain.cjs:4:11)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\ostro\\RustroverProjects\\auto-rpg\\.tmp\\hub\\man-run-flying-mxrnkelf\\drill-undefined.json'
+}
+
+Node.js v24.19.0

@@ -1,0 +1,14 @@
+Revert "stance/upright: its legs held off full stretch by a knee bent 0.4 rad (kneeBend)"
+
+This reverts commit 62b80dabe, as the hub asks of a code that made no
+progress on the task's best (80a4e5ab0): measured as it stands, upright
+fights -0.0086 ± 0.0029 behind not holding it at 960 states, +0.0001 ±
+0.0031 against its best, and its cell 31/32, 1 down, against the best's
+32/32. Its looker (looker-upright-2) sees him held in a bent-knee crouch
+from the third frame on, barely walking: the knee bend adds to the crouch
+the task is to take away, and the change after it does not need it.
+
+Checks: npm run check; npm test (160 pass); the fingerprint against
+main's: no pose moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

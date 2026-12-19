@@ -1,0 +1,68 @@
+diff --git a/src/control/balance/balance.ts b/src/control/balance/balance.ts
+index f3e7a34ae..6156b08b4 100644
+--- a/src/control/balance/balance.ts
++++ b/src/control/balance/balance.ts
+@@ -256,7 +256,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
+   if (swinging.phase !== "swing") return;
+   if (flying && fliesOn(swinging.swing)) {
+     const aloft = s.state.step.aloft ??= trailingSwing(s, swinging);
+-    foldFoot(s, aloft, work, dt);
++    foldFoot(s, s.state, aloft, work, dt);
+   }
+   if (swingFoot(s, s.state, swinging, work, landingHeading(otherFoot(feet, swinging.swing.foot), heading), dt)) {
+     s.state.step.underway = { phase: "stand", whose: swinging.whose, swing: swinging.swing };
+diff --git a/src/control/balance/step.ts b/src/control/balance/step.ts
+index a231ddb8b..0a5f3de75 100644
+--- a/src/control/balance/step.ts
++++ b/src/control/balance/step.ts
+@@ -978,7 +978,7 @@ function transferStep(
+ export const fliesOn = (swing: SwingGoal): swing is WalkSwing & { readonly flies: number } => "flies" in swing && swing.flies !== undefined;
+ 
+ /** A flying step's (`flyingStep`) time in the air, s: about a runner's at 3 to 4 m/s. A numeric setting. */
+-const FLIGHT_SECONDS = 0.1;
++export const FLIGHT_SECONDS = 0.1;
+ 
+ /** A spring-mass stance's time, s, and how far short of its neutral point it lands a m/s it should gain, s. */
+ const RAIBERT = { stance: 0.25, gain: 0.05 };
+diff --git a/src/control/balance/swing.ts b/src/control/balance/swing.ts
+index 5aae0b9f1..26c9d05ad 100644
+--- a/src/control/balance/swing.ts
++++ b/src/control/balance/swing.ts
+@@ -13,7 +13,7 @@ import { damping } from "../approach.ts";
+ import { clearAcross, clearAlong, soleMiddleToRef, type FootState } from "../support.ts";
+ import { swingBowToRef, swingPathToRef, sinceLifted, swingWayToRef, wholeSeconds } from "../swing-path.ts";
+ import { soleOnGround } from "./sense.ts";
+-import { fliesOn, named, otherFoot } from "./step.ts";
++import { FLIGHT_SECONDS, fliesOn, named, otherFoot } from "./step.ts";
+ import { BALANCE_ANKLE_SPARE, RUN_SPRING } from "./tuning.ts";
+ import type { BalanceBody, BalanceState, BalanceWork, Swinging } from "./state.ts";
+ 
+@@ -143,10 +143,12 @@ const RUN_HOLD = { from: 0.7, to: 0.9 };
+ 
+ /**
+  * A flying step's trailing foot in flight (`StepState.aloft`): its sole drawn up to its shank's length over the ground it
+- * left, the knee folded, held where it left the ground across it, taken up critically damped at the swing's constant, its
+- * turn held; its swing's time goes on from its take-off, where its path begins (`FootMemory.left`).
++ * left, the knee folded, carried on with the body behind its centre by what the body goes in a flight (`FLIGHT_SECONDS`),
++ * taken up critically damped at the swing's constant, its turn held; its swing's time goes on from its take-off, where its
++ * path begins (`FootMemory.left`). Held where it left the ground, the foot was left far behind, and its swing through
++ * pitched the trunk back onto the bearing hip's stop.
+  */
+-export function foldFoot(body: BalanceBody, aloft: Swinging, work: BalanceWork, dt: number): void {
++export function foldFoot(body: BalanceBody, state: BalanceState, aloft: Swinging, work: BalanceWork, dt: number): void {
+   const { sole } = body.scratch;
+   const foot = named(body.feet, aloft.swing.foot);
+   soleMiddleToRef(foot, sole);
+@@ -160,9 +162,10 @@ export function foldFoot(body: BalanceBody, aloft: Swinging, work: BalanceWork,
+   const task = work.tasks[body.feet.indexOf(foot)]!;
+   const gain = damping(1 / body.tuning.seconds.swing, dt);
+   motionAtToRef(foot.segment, sole, task.linear, task.angular);
+-  task.linear.set(-gain.rate * task.linear.x,
++  const { centre: c, velocity: v } = state.reading;
++  task.linear.set(gain.error * (c.x - v.x * FLIGHT_SECONDS - sole.x) + gain.rate * (v.x - task.linear.x),
+     gain.error * (foot.memory.ground + foot.lengths[1]! - sole.y) - gain.rate * task.linear.y,
+-    -gain.rate * task.linear.z);
++    gain.error * (c.z - v.z * FLIGHT_SECONDS - sole.z) + gain.rate * (v.z - task.linear.z));
+   task.angular.scaleInPlace(-gain.rate);
+   task.on = true;
+   task.bearing = false;

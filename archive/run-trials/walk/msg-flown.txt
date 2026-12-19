@@ -1,0 +1,15 @@
+Balance: a swing may be in flight, no sole bearing, its foot swung on to land
+
+The run on balance's steps needs a flight between them: the bearer's push ends and its sole leaves
+the ground while the other foot is still swinging to land. A flight is the last part of a swing, so
+a swing now says whether it is in flight (`Swinging.flown`), and what reads "swing" stays true. In
+flight no foot bears (`bearerOf`), nothing carries the body, and balance's command asks only the
+pelvis's turn and the centre of mass falling as gravity takes it (`flightAims`, the turn shared with
+`aimRoot` as `turnRoot`), and swings the foot on to its landing as any swing. Nothing sets it yet:
+the bearer leaving as its push ends, for a run's stride, is the next piece.
+
+Checks: npm run check; npm test (177 pass); fingerprint --compare and --relay 127: no case moved,
+every case's state reshaped by the new field, each relayed fight ending on straight play's save;
+git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,13 @@
+Revert "Solve: a bearing limb's force past its strength is reported short for every body and step"
+
+This reverts commit a52ebd5e7. The man's walk, the one the Warrior plays in the game, falls more
+with it, paired against the code before on the hub's probes of man walk/upright: on ahead 22 of 128
+down where 0, falls +0.1719 +- 0.0335 at 128, worse, its cell -0.7951 +- 0.2188, worse; on the
+swerve 40 of 128 down where 19. What measures better stays. The fix is kept on a worktree and lands
+with the walk's mending, once the walk pairs no worse on falls on ahead and the swerve. The
+step-cost ceiling goes back with it; its rise was the Mind reading different fights, not the solve
+costing more. The flying run's own `within` is as before.
+
+Checks: npm run check; npm test.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,29 @@
+Run: a stop's held swing lands further ahead by how fast it goes past the pace asked; under 0.15 m/s 0.16 s sooner
+
+A map of the stop on 5512f7b08, each flying stop step's landing, push lever, bounce time,
+thrust and lead given a known random offset (483 steps over six dashes), read per second: a
+landing 0.01 m further ahead braked 0.045 +- 0.012 m/s^2 more and went down within a second no
+more often (-0.002 +- 0.004); the lead and the thrust braked as much but sank the body (-0.015
+and the thrust +0.014 +- 0.008 more down); a longer bounce braked each step more but, its step
+longer, each second less (0.005 to 0.02 s a m/s longer, the stop slower and, at 0.02, falls
++0.475). A stop's held flying swing now lands RUN_BRAKE.land (0.02) m further ahead a m/s its
+speed goes past the pace asked, past the leg's half reach.
+
+Paired trial by trial against 5512f7b08 on the dash, five draws a trial, 32 trials (landed by
+its cell's tie and the stop better past its error, no owner target worse):
+  its cell    +0.0114 +- 0.2586
+  stopSlow    -0.1637 +- 0.0484, better (1.98 s); stopSeconds -0.1471 +- 0.0666
+  stopLost    +0.2216 +- 0.0305, better; stopSpeed +0 +- 0
+  falls       +0.0125 +- 0.0283; stopDown +0.0125 +- 0.0268; stopNever +0.0125 +- 0.0268
+  ownStubs    -0.025 +- 0.0174; stubs -0.0312 +- 0.0517
+  reach2, reach3, covered1-3 +0 +- 0
+  the feet's own lines: crossed -0.1625 +- 0.0542, better; lift +0.115 +- 0.0186, better;
+  kneeMost +0.35 +- 0.1039, worse
+The code as written probed identical to its row. At 0.04 m a m/s, under 0.15 m/s 0.28 s
+sooner but falls +0.1188 +- 0.0358; at 0.07, 0.54 s sooner and falls +0.3187 +- 0.0439.
+
+Checks: npm run check; npm test (163 pass); npm run build; node --test tests/documents.test.mjs;
+git diff --check; the fingerprint --relay 127 against main before the change: no pose moved, each of
+63 fights ends on straight play's save.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

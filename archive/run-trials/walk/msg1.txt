@@ -1,0 +1,16 @@
+Feet: each walk asked, by the way it asked against his facing
+
+The fight's bouts keep how far a body went along the walks asked (`held`) as one sum a bout. The
+candidate (push and walk/upright) covered 0.092 of what its walks asked against the Warrior's 0.195,
+and push at square's height fell from 0.188 to 0.080-0.090 when it took the launch. Yet push, feet
+and feet with the launch each hold 0.97-1.03 of a straight walk ahead at the paces a fight asks
+(0.2, 0.27, 0.36 m/s). So where a fight's walk is lost was not kept.
+
+`FeetRead.walks` keeps each walk asked, from when it is asked to when it is not or he is down: its
+seconds and, while the walk asked lay ahead of his pelvis, aside or back (`CONE`, as `backward`
+reads), how far he went the way asked against how far the walk would have taken him. The bouts'
+lapses carry it (`hub/lapses.mjs`). Adds a field; no reading moves.
+
+Checks: npm run check; npm test (173 pass); git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

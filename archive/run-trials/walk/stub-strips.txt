@@ -1,0 +1,10 @@
+A {"strip":".tmp\\strips\\e7a8151f790c\\strip.png","facts":".tmp\\strips\\e7a8151f790c\\strip.json"}
+B {"strip":".tmp\\strips\\849b9da62145\\strip.png","facts":".tmp\\strips\\849b9da62145\\strip.json"}
+C {"strip":".tmp\\strips\\335d1c1d868e\\strip.png","facts":".tmp\\strips\\335d1c1d868e\\strip.json"}
+D {"strip":".tmp\\strips\\5de0c7a0da40\\strip.png","facts":".tmp\\strips\\5de0c7a0da40\\strip.json"}
+E {"strip":".tmp\\strips\\be86a5fd027f\\strip.png","facts":".tmp\\strips\\be86a5fd027f\\strip.json"}
+F {"strip":".tmp\\strips\\823b33cce196\\strip.png","facts":".tmp\\strips\\823b33cce196\\strip.json"}
+G {"strip":".tmp\\strips\\03889fc9953a\\strip.png","facts":".tmp\\strips\\03889fc9953a\\strip.json"}
+H {"strip":".tmp\\strips\\353382eacb64\\strip.png","facts":".tmp\\strips\\353382eacb64\\strip.json"}
+I {"strip":".tmp\\strips\\39881c8ab912\\strip.png","facts":".tmp\\strips\\39881c8ab912\\strip.json"}
+J {"strip":".tmp\\strips\\7617b9b6566c\\strip.png","facts":".tmp\\strips\\7617b9b6566c\\strip.json"}

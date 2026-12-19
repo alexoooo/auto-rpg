@@ -1,0 +1,16 @@
+== ankleBear []
+fell no | 0 stances at >= 3 m/s, ankle at lift NaN deg dorsiflexion; plantar isometric 418 N m, w0 40.1 rad/s
+  stance 0-0.2: plantar torque NaN N m, ankle plantarflexing NaN rad/s, curve allows NaN, delivered/allowed NaN, ticks at 95%+ NaN%
+  stance 0.2-0.33: plantar torque NaN N m, ankle plantarflexing NaN rad/s, curve allows NaN, delivered/allowed NaN, ticks at 95%+ NaN%
+  stance 0.33-0.6: plantar torque NaN N m, ankle plantarflexing NaN rad/s, curve allows NaN, delivered/allowed NaN, ticks at 95%+ NaN%
+  stance 0.6-1: plantar torque NaN N m, ankle plantarflexing NaN rad/s, curve allows NaN, delivered/allowed NaN, ticks at 95%+ NaN%
+fell no | 0 landings: pitch at contact NaN deg, flat in NaN s, fastest pitch down NaN deg/s, dorsiflexors' most NaN N m (NaN of 43.0), shank roll NaN deg/s, most the other way NaN N m
+Farley: contact NaN s, centre drop NaN cm, leg compression NaN cm, k_leg NaN kN/m (v taken 3.44, L0 0.88)
+the contact's centre of pressure ahead of the sole's middle by thirds NaN / NaN / NaN m
+low-passed at 8 Hz, 0 stances: vertical peak NaN BW, braking peak NaN BW; the force's moment about the stance hip (r x F, N m/kg, + would turn the trunk back) by thirds NaN / NaN / NaN
+0 stances: vertical peak NaN BW, mean NaN, braking peak NaN BW, stance NaN s; hip moment, first third NaN N m/kg, peak NaN
+sole middle height at contact NaN cm, at the lowest NaN; the ankle joint's two sides apart at contact NaN cm, at the lowest NaN
+foot toe-up at contact NaN deg, at the lowest NaN; shank back of plumb at contact NaN, at the lowest NaN
+0 stances: centre drop NaN cm = ankle over ground NaN + shank NaN + thigh NaN + centre over hip NaN
+h 1.18 fell no | flight -, double support -, lean -, landing ahead -, landing lead -, stance knee -, counter-swing -
+h 4.32 fell no | flight -, double support -, lean -, landing ahead -, landing lead -, stance knee -, counter-swing -

@@ -1,0 +1,16 @@
+Feet 2: balance says where its swing asks the sole; a swing says its knee as it lifts
+
+Balance on its feet variation halved the stubs in the Warrior's bouts and doubled his falls with
+nothing touching (e73f8c6ea against a4cd9cca1): a longer swing trades one for the other. Whether a
+0.2 s swing's foot stays down because its path asks it up too late, because the leg does not follow
+the path, or because the pre-swing has not bent the knee by the lift (a 0.04 s transfer reaches
+about a quarter of the pre-swing's 35 degrees), each swing now keeps its knee's bend as it begins,
+and at its middle how high its path asked the lowest corner, and the most the corner fell short of
+the path over it. The path is balance's own: its reading now publishes where the swing under way
+asks the sole's lowest corner to be (BalanceReading.swingPath), a reading alone.
+
+Checks: npm run check; npm test (172 pass); the fingerprint against the code before balance/feet's
+least: no pose moved (107 cases), the walker's state reshaped by the reading's new field;
+git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

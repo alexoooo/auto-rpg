@@ -1,0 +1,15 @@
+Feet reader: joints from straight, the stance hip and the trunk's lean, the miss's sign
+
+A looker saw the push task's stance knee bent 30 to 45 degrees through mid-stance where the reader
+read 9 to 22: the reader's knee was its angle from the reference pose, which stands with each knee
+bent 6.3 degrees. A knee and a hip are now read from straight, that pose's own bend added
+(`DofSpec.bind`). Each own step's row gains at its middle the bearing hip's flexion and the upper
+trunk's lean forward along the facing, deg: a knee straightened by folding at the hip shows there.
+The brief gains their means (`stanceHip`, `lean`) and the forecast's miss along the facing with its
+sign (`missAhead`: below 0, the capture point landed short of where its lift's forecast put it).
+Reported, none judged.
+
+Checks: npx tsc --noEmit -p ., node scripts/plain-source.mjs src hub scripts, npm test (173 pass),
+git diff --check. No fingerprint: a reader's reading, no case's play.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

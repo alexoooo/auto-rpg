@@ -1,0 +1,13 @@
+Hub: the feet reader and the trials a look plays are the referee's
+
+src/evaluation/feet.ts reads where the feet go for a look and a bout's lapses, and a task can be
+judged on it (SkillTask.feet); research/drill-trials.mjs plays the trials a look counts. Both
+measure, and neither was among REFEREE, so the hub took 6b0406dfb (a mend of the feet reading
+alone) as a change to man-balance-feet-mxjxdfc2's skill no one reported, to be judged on the
+readings it had just changed. Its line was not committed (the hub was stopped before it was) and
+was put back. Now a move of them alone is the measuring changed, measured again and judged on
+nothing, and a skill's change may not touch them.
+
+Checks: node --test tests/hub-skill.test.mjs tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

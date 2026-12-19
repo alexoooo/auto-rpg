@@ -1,0 +1,22 @@
+Run: balance's run walks on the balance's stride and hands over at its walk's pace
+
+Balance's run variation now walks on the balance's own stride (BALANCE_STEP, the upright walk's)
+falling to start, not the run record's stride, and hands over to the run at BALANCE_RUN = 2 m/s
+asked: past its walk's own fastest steps, so the run takes over as he comes up to the walk's pace,
+not at the run's own 0.86.
+
+Probed on the dash (32 trials), trial by trial against main:
+- to 2 m/s 0.18 s sooner, to 3 m/s 0.12 s sooner;
+- 0.21 m more covered by 3 s;
+- 0.75 s sooner still after the stop;
+- falls 0 of 32 where main had 2; stubs and own stubs unchanged.
+Each half alone moved fewer of these past the bar.
+
+Flight in balance's own steps was worked in a worktree first. Once the handover was put back it
+read identically with and without flight, since he hands over before any step needs to fly, so
+none of it is landed here.
+
+Checks: npm run check; npm test (177 pass); fingerprint --compare against the last baseline: no
+case moved (every case reshaped by state only, as before).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,10 @@
+tsc-ok
+reshaped: data: straight-punch (state)
+reshaped: entrant option (state)
+reshaped: entrant walker (state)
+no pose moved
+ℹ pass 161
+ℹ fail 0
+== Compared with ../inv-stop-before.json: no row differs
+
+The inventory's check holds: the rows that fail are exactly those known to fail today, each for the same standings.

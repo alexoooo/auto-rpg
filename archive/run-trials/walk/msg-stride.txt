@@ -1,0 +1,14 @@
+Approaches: the stop's walk change read on the stride run too, its stop 0.2 s sooner
+
+0b65b7e08's condition acts on every stride that pushes, and run/stride is one; the fingerprint
+plays none. Its dash (man-run-stride-mxqatwcq), probed in the worktree at ddf618589 and at
+4522a43be, five draws a trial, paired trial by trial from the hub's kept trials:
+  its cell    +0.0536 +- 0.1011
+  stopSlow    -0.1991 +- 0.0349, better; stopSeconds -0.2433 +- 0.0309, better
+  stopLost    +0.0668 +- 0.0225; stopNever +0.0125 +- 0.0125; stopSpeed -0.005 +- 0.005
+  falls       +0.0188 +- 0.0105; stopDown +0.0125 +- 0.0125
+  ownStubs    -0.0125 +- 0.0575; reach2 and covered2 +0 +- 0
+
+Checks: node --test tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

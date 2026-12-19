@@ -1,0 +1,11 @@
+Feet reader: a step's miss is against the forecast at its lift
+
+`miss` was read against where the step's plan last put the capture point, re-aimed each step of
+the swing on a horizon that shrinks to its landing: on the push task's balance cell it read
+0.011 m, a forecast made at the landing. It is now read against where the plan put it as the step
+began (`Swing.forecast`, `WalkSwing.capture` at the lift), the forecast the push-off plan names.
+
+Checks: npx tsc --noEmit -p ., node scripts/plain-source.mjs src hub scripts, npm test (173 pass),
+git diff --check. No fingerprint: a reader's reading, no case's play.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,20 @@
+Look: the dash's strips through its start and its stop
+
+A dash runs seventeen seconds, and its look drew each trial's in fourteen frames, so its start and
+its stop fell in one or two frames each and neither could be judged. The run task's start and stop
+are its two targets (4 m/s in 2 s, still in 1.5 s).
+
+A cell's strips may name spans (`Strips.spans`), each the seconds from its order to travel or from
+its order to stop. Beside each trial's own strip, a look draws one through each span, fourteen
+frames spread over it (`spanStrip`). The hub tells a looker which span each strip is. The dash names
+its first second of travel and the three seconds from its stop, the eased bar's still. `Strips.of`
+is now optional: without it, a look draws the first of each way its trials came out, as before.
+
+Seen: probed on the run task, each of four trials drew its own strip, one from the order to run
+(1.0 to 2.0 s: the lean, the first steps, the first strides) and one from the order to stop
+(15.0 to 18.0 s: the brake, the catch, the stand). The cell's counts are unchanged: 24/32, 3 down.
+No look's code moves: a code hashes the skill's own files.
+
+Checks: npm run check, npm test (177 pass), git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

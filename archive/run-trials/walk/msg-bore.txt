@@ -1,0 +1,13 @@
+Feet: the ground's force on a swinging foot, as the physics gave it
+
+The 0.2 s swings that stay on the ground follow a path that asks their sole's lowest corner 5.3 cm
+up, as a risen swing's does, and the corner stays at 0.4 cm; bending the knee sooner did not lift
+them (9f1c7be3d, ef2c78bd0, both reverted). Whether the ground still bore the foot as it swung
+tells the stance's fault from the leg's: each lift now keeps the share of the body's weight the
+ground pushed up on the swinging foot as it began, and the most it did until the swing's middle,
+from the contacts' impulses over the physics step.
+
+Checks: npm run check; npm test (172 pass); git diff --check. A reading of the drill's and the
+bouts' (src/evaluation/feet.ts); nothing a fighter does moves.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

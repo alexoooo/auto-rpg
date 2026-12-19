@@ -1,0 +1,10 @@
+Feet: a stop counts as gone down in only when the fall is inside it
+
+`stopDown` read `this.down !== null` when a stop closed, so any stop recorded after a fall,
+however long before, counted as one the walk went down in; its doc says "went down in it".
+On the contact walk's trace every fall was seconds before the stop's order and three trials
+still carried the flag. It now needs the fall at or after the stop's start.
+
+Checks: npm run check, npm test (163 pass).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

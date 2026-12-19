@@ -1,0 +1,16 @@
+Hub: a probe passes lapses that wait, and lapses asked can be withdrawn
+
+A task's probe asked a minute after two sets of lapses waited an hour and a quarter behind them:
+a job of no lane held back every job asked after it. Lapses still run alone (every worker is
+theirs, and their seconds price the next play), but a probe passes one that waits, a probe being
+minutes against its half hour; a task's own measure still waits behind it.
+
+And a set asked could not be taken back but by restarting the hub, which drops every play queued
+and the one playing. Asking the scheduler for a job now gives back what withdraws it while it
+waits, and `DELETE /lapses/<fighter>` withdraws that fighter's plays waiting and stops the one
+playing (its child killed; a play keeps its bouts only once all are played, so one stopped keeps
+none), the answer naming each.
+
+Checks: npm test (a test of a probe passing waiting lapses and of a job withdrawn); git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

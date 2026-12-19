@@ -1,0 +1,74 @@
+diff --git a/src/skills/locomotion/run/run/cycle-run.ts b/src/skills/locomotion/run/run/cycle-run.ts
+index 5c3a0e282..86f3d9cef 100644
+--- a/src/skills/locomotion/run/run/cycle-run.ts
++++ b/src/skills/locomotion/run/run/cycle-run.ts
+@@ -110,6 +110,12 @@ export interface RunCycleSettings {
+    * way, where the hip will be `ARM_LAG` s on (a person's arm swings with the other leg).
+    */
+   readonly armsWithHip?: number;
++  /**
++   * Where set, a body slower than the slowest cycle's speed has every freedom's swing about its mean,
++   * the stance's push and the swing's height, as much smaller as it is slower, to no less than this
++   * share: in place of `short`, read from the body's speed along the heading.
++   */
++  readonly slow?: number;
+   /** The least a swing lands out of the stance sole's line, m (`landOut`): none, as far in as the sway asks. */
+   readonly clear?: number;
+ }
+@@ -152,7 +158,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
+ }
+ 
+ /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
+-const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
++const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "slow", "clear"] as const;
+ 
+ /**
+  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
+@@ -308,7 +314,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+   const series = { hip: new Float64Array(terms), knee: new Float64Array(terms), ankle: new Float64Array(terms) };
+   /** The cycle at `pace`: the blended series, its time, s, when its sole leaves, its lean and the speed it runs at, m/s. */
+   const blended = { period: 0, leaves: 0, lean: 0, speed: 0 };
+-  const blend = (pace: number, p: RunCycleSettings): void => {
++  const blend = (pace: number, p: RunCycleSettings, along: number): void => {
+     // The two clips whose paces bracket the pace, the slowest two under the slowest and the fastest two past the fastest.
+     let i = 0;
+     while (i + 2 < CYCLES.length && pace > speeds[i + 1]!) i++;
+@@ -318,13 +324,14 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+     const to = speeds[i + 1]!;
+     const w = Math.max(i === 0 ? -p.blend : 0, Math.min(i + 2 === CYCLES.length ? 1 + p.blend : 1, (pace - from) / (to - from)));
+     const past = Math.max(0, pace - p.gainsFrom);
+-    const under = pace < slowSpeed ? 1 - p.short * (1 - Math.max(0, pace) / slowSpeed) : 1;
++    const under = p.slow !== undefined ? Math.max(p.slow, Math.min(1, along / slowSpeed))
++      : pace < slowSpeed ? 1 - p.short * (1 - Math.max(0, pace) / slowSpeed) : 1;
+     const grown = (1 + p.swingGain * past) * under;
+     for (const channel of CHANNELS) {
+       const a = slow[channel];
+       const b = fast[channel];
+       const out = series[channel];
+-      const g = channel === "ankle" ? 1 : grown;
++      const g = channel === "ankle" ? (p.slow === undefined ? 1 : under) : grown;
+       for (let k = 0; k < terms; k++) out[k] = (a[k]! + w * (b[k]! - a[k]!)) * (k === 0 ? 1 : g);
+     }
+     blended.period = Math.max(slowPeriod / 2, periods[i]! + w * (periods[i + 1]! - periods[i]!)) * p.period / (1 + p.cadenceGain * past);
+@@ -514,7 +521,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+         } else if (landing !== undefined) memory.stepPace = Math.max(0, along - p.stepBrake);
+         memory.pace = memory.stepPace;
+       }
+-      blend(memory.pace + steer.pace, p);
++      blend(memory.pace + steer.pace, p, along);
+       // The phase: on at the cycle's rate, set to a landing near its own, held a while for one late.
+       let next = memory.phase + dt * (1 + steer.cadence) / blended.period;
+       let landed: Side | null = null;
+diff --git a/src/skills/locomotion/run/run/gait-scale.ts b/src/skills/locomotion/run/run/gait-scale.ts
+index d16de2aa7..c8527c60d 100644
+--- a/src/skills/locomotion/run/run/gait-scale.ts
++++ b/src/skills/locomotion/run/run/gait-scale.ts
+@@ -18,7 +18,7 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
+   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
+   cvAnkleSide: "per-speed", leanGain: "per-speed",
+   lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
+-  armsWithHip: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
++  armsWithHip: "same", slow: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
+   short: "same", leanMost: "same",
+   bank: "same", period: "same", stepBrake: "speed",
+   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",

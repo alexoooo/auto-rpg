@@ -1,0 +1,94 @@
+diff --git a/src/skills/locomotion/run/run/cycle-run.ts b/src/skills/locomotion/run/run/cycle-run.ts
+index 5c3a0e282..cbc5ba644 100644
+--- a/src/skills/locomotion/run/run/cycle-run.ts
++++ b/src/skills/locomotion/run/run/cycle-run.ts
+@@ -110,6 +110,10 @@ export interface RunCycleSettings {
+    * way, where the hip will be `ARM_LAG` s on (a person's arm swings with the other leg).
+    */
+   readonly armsWithHip?: number;
++  /** Where set, the landings over which the lean's most (`leanMost`) rises from none as the run begins. */
++  readonly leanRamp?: number;
++  /** Where set, the most its pace goes past the body's speed along its heading, m/s, until the body first comes within it of the pace asked (`ahead` after). */
++  readonly lead?: number;
+   /** The least a swing lands out of the stance sole's line, m (`landOut`): none, as far in as the sway asks. */
+   readonly clear?: number;
+ }
+@@ -152,7 +156,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
+ }
+ 
+ /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
+-const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
++const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "leanRamp", "lead", "clear"] as const;
+ 
+ /**
+  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
+@@ -233,6 +237,9 @@ export interface RunCycleMemory {
+   stepPace: number;
+   /** Each sole off the ground as the order to stand came (`stepBrake`), until it lands. */
+   found: Record<Side, boolean>;
++  /** The soles landed since the run began (`leanRamp`), and whether the body has come within its lead of the pace asked (`lead`). */
++  landings: number;
++  reached: boolean;
+ }
+ 
+ /** Feedback offsets on the swinging and bearing legs, pelvis, cadence, blend pace and effort. */
+@@ -401,6 +408,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+     steps: 0,
+     stepPace: NaN,
+     found: { left: false, right: false },
++    landings: 0,
++    reached: false,
+   };
+   const scratch = {
+     up: new Vector3(),
+@@ -479,6 +488,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       memory.steps = 0;
+       memory.stepPace = NaN;
+       for (const side of SIDES) memory.found[side] = false;
++      memory.landings = 0;
++      memory.reached = false;
+     },
+     drive(view, dt, heading, asked) {
+       const s = view.legs;
+@@ -495,7 +506,9 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       const steer = memory.steer;
+       memory.steps += 1;
+       const p = asked === 0 || asked < memory.pace ? braking : settings;
+-      memory.pace += Math.max(-p.brake * dt, Math.min(p.accel * dt, Math.min(asked, along + p.ahead) - memory.pace));
++      if (p.lead !== undefined && along + p.lead >= asked) memory.reached = true;
++      const ahead = p.lead === undefined || memory.reached ? p.ahead : Math.min(p.ahead, p.lead);
++      memory.pace += Math.max(-p.brake * dt, Math.min(p.accel * dt, Math.min(asked, along + ahead) - memory.pace));
+       // On the order to stand, each step's pace is the body's as its sole lands less a step's brake
+       // (`stepBrake`), as a sole lifted after the order lands: a sole it finds off the ground lands
+       // at the pace it was swung for, at most the body's.
+@@ -522,6 +535,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+         const o = own(side);
+         if (touching(view, side) && !memory.touching[side]) {
+           landed = side;
++          memory.landings += 1;
+           if (o >= 1 - p.early) {
+             next = memory.phase + (1 - o);
+             memory.waited = 0;
+@@ -612,7 +626,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+       );
+       drive(st.names.ankle[1], st.ankle[1], p.cvAnkleSide * across * out + steer.stanceRoll, p.ankle);
+       if (bearing) {
+-        const lean = p.lean - Math.max(-p.leanMost, Math.min(p.leanMost, p.leanGain * error)) + steer.lean;
++        const most = p.leanRamp === undefined ? p.leanMost : p.leanMost * Math.min(1, memory.landings / p.leanRamp);
++        const lean = p.lean - Math.max(-most, Math.min(most, p.leanGain * error)) + steer.lean;
+         // Leaning into the turn: to the right (about forward, negative) as the heading turns right.
+         const roll = -p.bank * atan2(along * turning, STANDARD_GRAVITY.value) + steer.bank * out;
+         memory.lean = lean;
+diff --git a/src/skills/locomotion/run/run/gait-scale.ts b/src/skills/locomotion/run/run/gait-scale.ts
+index d16de2aa7..71e5e07e2 100644
+--- a/src/skills/locomotion/run/run/gait-scale.ts
++++ b/src/skills/locomotion/run/run/gait-scale.ts
+@@ -18,7 +18,7 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
+   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
+   cvAnkleSide: "per-speed", leanGain: "per-speed",
+   lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
+-  armsWithHip: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
++  armsWithHip: "same", leanRamp: "same", lead: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
+   short: "same", leanMost: "same",
+   bank: "same", period: "same", stepBrake: "speed",
+   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",

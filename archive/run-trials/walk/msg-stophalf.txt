@@ -1,0 +1,15 @@
+Approaches: where the run's stop stands, its stride's half the most of it
+
+The flying run's stop is about 2.1 s to under 0.15 m/s since 85d51fb22, against the owner's
+1.5 s. Its stride takes about 1.0 s of it to slow from near 2.8 m/s to the 1.7 m/s it hands
+the walk. The brakes that shorten that half cost falls (a lead 0.05 s a m/s, or a braking
+landing gain of 0.3 s: each about 0.33 s sooner at falls +0.11), and a sooner hand-back is
+read against 661d963ba on the dash, five draws a trial:
+  RUN_BRAKE.past 2:   stopSeconds -0.4516 +- 0.0685, stopSlow -0.2367 +- 0.0666 (the ramp's own),
+                      stubs +0.45 +- 0.098, ownStubs +0.325 +- 0.0658, falls +0.05 +- 0.0381
+  RUN_BRAKE.past 2.5: falls +0.2063 +- 0.0462, its cell -1.9604 +- 0.415
+  RUN_BRAKE.past 3:   falls +0.3687 +- 0.0532, its cell -3.5344 +- 0.4262
+
+Checks: node --test tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

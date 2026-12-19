@@ -1,0 +1,27 @@
+Feet 1: a swing's lift at the sole's lowest corner; a withdrawn start or stop is none
+
+Three findings on fbd6c8de7 (the guide's reading of it):
+
+- The lift was read at the sole's middle, and the stub a looker found met the ground heel
+  first (2850ca034): a foot pitched heel down drags its heel with its middle centimetres up,
+  so lift and least could read 5 cm on a swing that stubs. Now a swing's lift is its sole's
+  lowest corner's over where that stood last (lift, least: the height that drags), beside its
+  middle's (middle: the height SwingGoal.lift asks), read from the body's feet by balance's own
+  rule (footStatesOf, lowestCorner). Each slid landing keeps the lift, at its middle, of the
+  swing it touched in ([middle, lowest]), and a trial's brief the stubs' (stubbed), so each
+  stub says which of the two read low.
+- A start whose walk was withdrawn, or a stop a walk was asked again in, was counted as one that
+  failed (unreached, unstood): in a bout those count the Mind's picks. Now each is none; a start
+  or a stop the body fell in, or the play ended in, is still read null.
+- OVER, MOVING and CONE were said in hub/lapses.mjs and feet.ts both: lapses imports them.
+  And a change judged on several readings at twice their error each was called better or worse
+  by chance more often than one reading is: each now tells past its error times beyondOf(k)
+  (Sidak over the k readings judged, the falls with them: 2 for one, 2.53 for four), so a change
+  that does nothing is called either no more often than one reading at twice its error. The
+  hub's words for a change's feet say the bar they were read against.
+
+The task opened on fbd6c8de7 (man-balance-feet-mxjxdfc2) is measured again on this, its
+measuring changed, nothing judged.
+Checks: npm run check; npm test 172/172; node --test tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

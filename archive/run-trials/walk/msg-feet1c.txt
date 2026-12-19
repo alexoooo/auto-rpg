@@ -1,0 +1,15 @@
+Feet 1: each start says its pace asked and how long it stood on both feet
+
+The guide's reading of the baseline: step 3's start target ("1.2 m/s within two steps of a
+stand") reads met on the old balance in landings (1.2 a start, c9c04e622), where the fault on
+record is in seconds and at a pace (1.2 m/s only from 1.5 s, the first 0.5 s on both feet,
+fd8ec9d56). So each start now keeps the seconds from the walk asked until a foot first left the
+ground, and a trial's brief keeps each start (starting: pace asked, seconds, landings, first lift)
+and the mean first lift (firstLift), so the starts can be said by pace asked in drills and in
+bouts apart. A start ended by a fall or the play's end keeps the last pace asked, not 0.
+
+Measuring code alone (REFEREE): the task is measured again, nothing judged.
+Checks: npm run check; node --test tests/hub-skill.test.mjs tests/documents.test.mjs
+tests/core-boundary.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

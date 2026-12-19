@@ -1,0 +1,11 @@
+Balance: a variation for the man's feet, beside the old (feet plan)
+
+balance/feet, the record the feet plan's tasks change, opened beside balance/balance so the
+old and the new are read on the same drills. It holds no setting yet, so it runs as the old
+does; each setting a task gives it is one the old does not hold, and balance/balance and every
+other body run as they did. Nothing holds it until a task's fighters do.
+
+Checks: npm run check; npm test 171/172, the one failure (a plan cited in this comment) mended
+and node --test tests/documents.test.mjs run again green. No fingerprint: no case runs it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

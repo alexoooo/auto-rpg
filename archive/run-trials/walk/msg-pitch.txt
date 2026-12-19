@@ -1,0 +1,37 @@
+walk-run/its-way: the trunk's balance its actor gave it (pitchLean)
+
+With its actor off, as its look plays it, its-way's run fell 4.75 s into
+every pace-4 run: its lean asked 0.6, and 0.9 speeding up (leanMost 0.3),
+and with nothing holding the trunk back it followed to 1.1 to 1.4 rad.
+Its actor (walk-run's) holds the trunk near 0.3 rad whatever the lean
+asks: its corrections are velocity actions, the bearing hip's -1.37 rad/s
+of extension the largest, fed by the body's state, and its angle offsets
+are under 0.03 rad. Folded as constants (the lean, hipAdd, a swing ankle,
+a quicker pelvis hold, cadence, ahead, the balance gains cv and cd), every
+trace still fell between 4.6 and 10.6 s.
+
+- The trunk's balance (RunCycleSettings.pitchLean, pitchPlace, pitchLead;
+  optional, none in any other record, gait-scale's "same", "length" and
+  "time"): the lean asked taken back by pitchLean rad for each rad the
+  pelvis has pitched forward past it, read against the lean asked before
+  that share comes off (`memory.asked`: read against the target it moves,
+  the share integrated itself and fell at 3.4 s); and, placed, the ankle
+  landed pitchPlace m further out per rad of it and of its rate over
+  pitchLead s, left unset: 0.5 to 1 fell sooner.
+- Its-way's record: its run leant as the walk and run's (lean 0.33, no
+  lean with the pace), placed three tenths of the way at 0.04 s, and
+  pitchLean 1. Actor off, traced forward at 1.18 it holds 3.52 m/s late and
+  stands to 14.25 s (it fell at 4.75); at 4.32, to 7.2 (4.9). Actor on, as
+  the game plays it: 4.0 m/s at 6 s on both headings, slower to enter
+  (3.2 to 3.55 m/s at 5 s, 4.2 leant 0.6), stands through the run, and
+  falls at the stop at 1.18 (17.1 s forward, 18.2 by heading; 4.32
+  stands).
+- Its search moves pitchLean too (0 to 2).
+
+Checks: npm run check; npm test (160 pass); the fingerprint against main's:
+no pose moved, the walker's state reshaped (the run remembers its pelvis's
+pitch and the lean asked); the fingerprint with --relay 127: each of 139
+fights ends on straight play's save; the inventory against main's: no row
+differs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

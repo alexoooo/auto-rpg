@@ -1,0 +1,10 @@
+V option-tuned-4c8515 5 left 7.21 0.04 0.3 foot.left
+W option-standard-57d140 4.6 right 6.88 0.039 0.3 foot.right
+X option-standard-57d140 3.4 left 14.79 0.116 0.03 foot.left
+Y option-standard-57d140 3.6 right 78.78 0.209 0.24 foot.right
+Z option-tuned-4c8515 4.8 right 7.73 0.205 0.46 foot.left
+a option-tuned-4c8515 4.4 right 1.18 0.099 0.28 foot.right
+b option-tuned-4c8515 4.2 right 28.85 0.14 0.52 foot.right
+c option-tuned-4c8515 4.6 left 24.18 0.087 0.38 foot.right
+d option-standard-57d140 3.4 left 10.94 0.404 0.42 foot.left
+e option-standard-57d140 4 right 2.16 0.562 0.46 foot.right

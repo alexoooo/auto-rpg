@@ -1,0 +1,19 @@
+The table reads balance: the Warrior's walk asked to swerve
+
+In the Warrior's bouts the swings that stayed on the ground and the falls with nothing touching both
+came as the walk asked jumped: by 0.82 and 0.70 m/s over the half second before (medians), against
+0.34 and 0.31 for other swings, some 60 degrees off his facing (fb47ad7cc, e73f8c6ea). No cell plays
+that: the run cell asks paces up to 4 m/s and its own cycle's steps stub there, and shows the stubs
+without the falls; the walk cell shows neither (the old balance, 6a5ee0d0a: 0.03 stubs a trial, 1
+fall in 32).
+
+The change: the Travel drill's swerves (TravelMode "swerve", its protocol and twin), a walk faced to
+its heading and asked 60 degrees to one side of it and then the other each half second, asked again
+eight times a second as a Mind's travel asks, at 0.4 and 0.8 m/s, each side first, for 14 s, then a
+stop; held to falling and standing still after the stop. The table reads balance on them for the
+man, a cell of its own, valued as walk and run are.
+
+Checks: npm run check; npm test (172 pass); the fingerprint: no pose moved, one table trial new
+(man balance empty,empty, travel/swerve); node --test tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

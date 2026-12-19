@@ -1,0 +1,11 @@
+Balance, feet: the floor on a swing's time at 0.25 s
+
+The floor at 0.3 s (7818a99cc) took the Warrior's stubs in bouts from 1.26 to 0.57 a bout and his
+falls with nothing touching from 0.118 to 0.264 (51732c959 against 4b53d0a2c). The swings of the
+old balance stay down 9.8% under 0.25 s and 1.7% at 0.29 s and over: a point between, read in the
+drill and the same bouts, says whether the stubs fall off before the falls rise.
+
+Checks: npm run check; node --test tests/documents.test.mjs; git diff --check. The old balance is
+untouched (a setting balance/feet alone holds).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

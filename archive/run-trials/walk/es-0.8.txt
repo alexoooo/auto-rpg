@@ -1,0 +1,14 @@
+-- 1.18
+fell no | flight 0.345, double support 0.000, lean 11.319, landing ahead 0.338, stance knee 36.569, counter-swing 0.781
+-- 2.75
+fell no | flight 0.351, double support 0.000, lean 11.917, landing ahead 0.339, stance knee 38.083, counter-swing 0.815
+-- 4.32
+fell no | flight 0.348, double support 0.000, lean 11.561, landing ahead 0.323, stance knee 37.654, counter-swing 0.795
+-- 5.89
+fell 15.88 | flight 0.338, double support 0.000, lean 12.870, landing ahead 0.276, stance knee 37.134, counter-swing 0.868
+-- heading
+fell no | flight 0.346, double support 0.000, lean 11.776, landing ahead 0.340, stance knee 36.396, counter-swing 0.837
+-- reverse
+fell no | flight 0.355, double support 0.000, lean 11.425, landing ahead 0.333, stance knee 36.833, counter-swing 0.788
+-- walking
+fell no | flight 0.333, double support 0.000, lean 10.835, landing ahead 0.335, stance knee 37.079, counter-swing 0.814

@@ -1,0 +1,16 @@
+Run: balance's run takes over after 0.3 s of facing the way
+
+The handover waited for the body to have faced the way asked 0.6 s (`RUN_SWITCH.settled`), a
+constant the run itself reads too. The handover now reads it from its settings: `runMotion` takes
+`settled`, the run's 0.6 where none is given, and balance's run passes `BALANCE_SETTLED`, 0.3.
+
+Probed on the dash cell (man-run-balance-mxp5uul1, 32 trials, against daf8f9988): to 3 m/s
+-0.144 ± 0.039 s, to 4 m/s -0.200 ± 0.162 (3.88 s); covered by 1 s +0.072 ± 0.016 m, by 2 s
++0.234 ± 0.047, by 3 s +0.351 ± 0.085; falls and stubs the same (2 of 32); held -0.006 ± 0.002.
+More trials miss the eased bar on the stop (16 for 7), as the rise comes sooner. The setting's
+probe gave the same trials as the edited constant's.
+
+Checks: npm run check; npm test (177 pass); fingerprint --compare: no case moved (no fighter or
+case holds run/balance); git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

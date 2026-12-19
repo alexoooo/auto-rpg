@@ -1,0 +1,14 @@
+Feet reader: a lift's row keeps whether its step was launched
+
+A step of balance's own launched in its double support (`TransferSwing.peak`) is now told in its
+row, beside its kind and way, so the fights' record says which steps were launched without a trace.
+The count it answers: in push's bouts on 0eed36c17, its untouched falls over feet's are a catch to
+the side after a beat step to the side (0.048 a bout against its foe's 0.011), and whether those
+side steps were launched is what the rows could not say.
+
+A field at the row's end that no summary reads: no reading moves.
+
+Checks: npx tsc --noEmit -p ., node scripts/plain-source.mjs src hub scripts, git diff --check,
+npm test (173 pass).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

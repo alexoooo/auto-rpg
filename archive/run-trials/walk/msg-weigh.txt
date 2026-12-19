@@ -1,0 +1,17 @@
+Balance, feet: the solve weighs a swinging foot's motion a hundred times a limb's point's
+
+The Warrior's 0.2 s swings that stay on the ground ask their sole up at 4 g (43 m/s², as the swings
+that rise), and the solve gives the knee a ceiling a twentieth of its strength, which it pulls at
+(fb51a432d's reading on 30848d373): the leg is asked, and the ask is traded. The whole-body solve
+weighs a limb's point's motion at 1e-4 against the root's aims (its spin's and the centre of mass's)
+at 1, so a swing that would move the centre gives way to it, and the foot goes where the hip and
+pelvis take it, into the ground by a tenth of his weight in one swing in ten.
+
+The change: a limb task carries its weight (LimbTask.weight, 1 for every task as before), and a
+balance setting, swingWeight, weighs a swinging foot's at that many times. balance/feet holds 100,
+beside its floor of 0.225 s; the old balance holds none, so it and every other body run as they did.
+
+Checks: npm run check; npm test (172 pass); the fingerprint: no pose moved (107 cases);
+git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

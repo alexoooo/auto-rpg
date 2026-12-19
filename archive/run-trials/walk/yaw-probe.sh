@@ -1,0 +1,7 @@
+# Trace main's stop for the yaw: three falls and one that stood, every 2 ticks; prints the look dir.
+B=body.mind.layers.motor.balance; R=$B.reading.ends; G=body.mind.skills.legs.legs.gaits.2.motion; V=body.mind.layers.view.angles; P=body.mind.layers.motor.pose
+cd /c/Users/ostro/RustroverProjects/auto-rpg
+body="{\"by\":\"worker\",\"probes\":[{\"to\":\"its cell\",\"trace\":{\"trials\":[\"1eb6fa3e\",\"525f7cac\",\"e51387a5\",\"56602890\"],\"paths\":[\"$G.runMotion.running\",\"$B.reading.facing\",\"$B.reading.centre\",\"$B.reading.velocity\",\"$R.foot.left.middle\",\"$R.foot.left.touching\",\"$R.foot.right.middle\",\"$R.foot.right.touching\",\"$B.step.underway.phase\",\"$B.step.underway.swing.foot\",\"$B.step.underway.swing.to\",\"$V.shoulder.left flexion\",\"$V.shoulder.right flexion\",\"$P.shoulder.left flexion\",\"body.mind.layers.view.root.rotation\"],\"every\":2}}]}"
+s=$(curl -s -X POST localhost:5190/tasks/man-run-balance-mxp5uul1/probes -H 'content-type: application/json' -d "$body" | grep -oE '"since":"[^"]*"' | head -1 | cut -d'"' -f4)
+for i in $(seq 1 200); do n=$(curl -s localhost:5190/probes | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s).filter(p=>p.task==="man-run-balance-mxp5uul1"&&p.since>=process.argv[1]);console.log(a.length&&a.every(p=>p.answer)?a.at(-1).answer.look:"wait")})' "$s"); [ "$n" != wait ] && break; sleep 15; done
+echo "$n"

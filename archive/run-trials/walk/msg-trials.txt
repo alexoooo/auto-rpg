@@ -1,0 +1,13 @@
+The hub's envelope and stops runs keep every trial they played
+
+A run that makes a reading kept its trials in memory alone: why feet's walk envelope came out half
+the old balance's forward could not be read from its run, and took a run again with its failures
+logged. `walk-envelope.mjs` and `walk-stops.mjs` take `--trials <file>`: every trial each played,
+its job and its result, written there as it ends. The hub's `envelope`, `run-envelope` and `stops`
+runs give it their file (`.tmp/hub/<task>/<run>.json`), read afterwards without playing again.
+What each measures and writes is unchanged.
+
+Checks: node --check (both scripts, hub/recipe.mjs), node scripts/plain-source.mjs hub
+research/skills/locomotion/walk, node --test tests/hub-skill.test.mjs (10 pass), git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

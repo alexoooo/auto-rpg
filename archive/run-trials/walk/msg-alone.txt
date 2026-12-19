@@ -1,0 +1,22 @@
+Measures: a matchup's newest play alone, and its bank made and forked first
+
+The fits read every matchup the record keeps of a Mind. For the Warrior
+those are five mirrors played with the kick or on balance/feet, none of
+him as he now is, so a fit on them prices a body he no longer has.
+
+POST /measures { alone } (measure.mjs --alone) fits on the played
+matchup's newest play alone (playOf), and on its bank's forks only where
+the bank was made on that play's game: statesOf reads a matchup marked
+newest at that play, forkedOf at that bank.
+
+POST /measures { forks } banks the matchup first (bank.mjs --every 10: its
+bouts played into the record, every tenth decision saved), forks each
+save's own pick under four nudges (fork-bank.mjs --pick, that many states
+where a number) and its first decisions whole (--before 0 --nudge 0
+--nudges 1), as the walk times in place were made, so the walks, ground
+and brings fits read walks held to their end.
+
+Checks: npm run check, npm test (175 pass); the path is played by the
+hub's first run of it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

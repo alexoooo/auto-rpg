@@ -1,0 +1,18 @@
+Feet 1: a stub says what kind it is, a stop how far its heading asked moved
+
+The bout baseline (3d815bd27) put step 2's premise in doubt: a mid-swing lift under 1 cm marks a
+fifth of the stubs, and three in four were borne over half a second. So each slide now also keeps:
+the lift of one of balance's own swings of that foot whose middle came while the ground still bore
+it (a swing dragged; a brief counts those stubs, `dragged`), whether a blow or a clash met the body
+from BEFORE before it landed until it lifted (`FeetSeen.struck`, read by the bout's lapses; a drill
+sees none), and the pace asked as it landed. A stop also keeps the most the heading asked turned
+from the one asked as it began, so its twist can be told from a foe it followed.
+
+The hub's lapses of a fighter against itself read each gap from the left alone: from both sides it
+is one bout seen from each of its two bodies, and read twice its errors counted one bout as two.
+
+Measuring code alone (feet.ts is REFEREE; the lapses and server code play no task's drill).
+Checks: npm run check; node --test tests/hub-skill.test.mjs tests/documents.test.mjs
+tests/core-boundary.test.mjs tests/hub*.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,161 @@
+diff --git a/src/control/balance/carry.ts b/src/control/balance/carry.ts
+index 523b4e596..2ba43a85b 100644
+--- a/src/control/balance/carry.ts
++++ b/src/control/balance/carry.ts
+@@ -206,6 +206,8 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
+  * with the end of the sole whose stop it is: the dorsiflexion stop's, the body over or past the
+  * front edge, or the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
+  */
++const HEEL_LAND = 0.35;
++
+ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[], underway: StepUnderway, pendulum: number):
+   { high: number; floors: [FootState, number, SoleEnd][] } {
+   const { feet } = s;
+@@ -248,7 +250,9 @@ function heightLimits(s: CarryPiece, goal: BalanceGoal, balance: readonly FootSt
+     }
+     // The shank's turn is the foot's with the ankle's own undone (rel = D_shank^-1 D_foot).
+     const end: SoleEnd = foot.memory.rolled ?? (endPast(foot, r.x, r.z) === "heel" ? "heel" : "front");
+-    rotationAtToRef(ankle!, [stopLessSpare(ankle!.dofs[0]!.spec, end, BALANCE_ANKLE_SPARE), 0], shank);
++    // PROBE-ONLY: a catch's landing foot read as landing on its heel, toes up by HEEL_LAND, its shank that much further back.
++    const heeled = swinging && underway.whose === "recovery" && end === "heel" ? HEEL_LAND : 0;
++    rotationAtToRef(ankle!, [stopLessSpare(ankle!.dofs[0]!.spec, end, BALANCE_ANKLE_SPARE) - heeled, 0], shank);
+     turnOfToRef(foot.segment, footTurn).multiplyToRef(Quaternion.InverseToRef(shank, shank), shank);
+     const k = knee!.spec.centre.value;
+     const o = ankle!.spec.centre.value;
+@@ -293,7 +297,7 @@ function rollFeet(
+   const r = plan.at;
+   const u = plan.velocity;
+   // Whether a bearing foot is a walk's: the balance's own walk's, or a goal's step's with a double support.
+-  const walks = step.striding || swing?.transfer !== undefined && underway.whose === "asked";
++  const walks = step.striding || swing?.transfer !== undefined && underway.whose === "asked" || underway.whose === "recovery";
+   // Whether the weight shifts with no double support.
+   const shifts = phase === "shift" && !swing?.transfer;
+   for (const foot of feet) if (!balance.includes(foot)) foot.memory.rolled = null;
+diff --git a/src/control/balance/step.ts b/src/control/balance/step.ts
+index f70585c79..3d2a045bf 100644
+--- a/src/control/balance/step.ts
++++ b/src/control/balance/step.ts
+@@ -173,6 +173,9 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
+   const hip = hipHeight(s) - walking.crouch;
+   const stepping = tuning.longest === undefined ? walking : { ...walking, longest: tuning.longest };
+   const { clearance, effort } = stepping;
++  const sink = walking.sink ?? 0;
++  // How far below the walk's crouch the catches found lower the hips to reach their landings, m.
++  let sunk = 0;
+   const rx = cos(facing);
+   const rz = -sin(facing);
+   const w = pendulumRate(g, overSoles(feet, centre));
+@@ -195,7 +198,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
+     const az = ez + (ez - b.z) * tuning.reach;
+     const [cx, cz] = centreAtLanding(b, centre, velocity, w, px, pz, 0, px, pz, seconds);
+     const side = foot.side === "right" ? 1 : -1;
+-    const reach = (x: number, z: number) => reachableStep({
++    const reachFrom = (x: number, z: number, from: number) => reachableStep({
+       foot,
+       dx: x - b.x,
+       dz: z - b.z,
+@@ -205,11 +208,26 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
+       rz,
+       sign: side,
+       tuning: stepping,
+-      hip,
++      hip: from,
+       bend: null,
+       reserve,
+       bends: true,
+     });
++    // From the hips lowered as little as lands it whole, up to the sink (`StepTuning.sink`).
++    const reach = (x: number, z: number) => {
++      const whole = reachFrom(x, z, hip);
++      if (whole[2] || sink === 0) return whole;
++      let low = 0;
++      let high = sink;
++      if (reachFrom(x, z, hip - high)[2]) {
++        while (high - low > HEIGHT_STEP) {
++          const mid = (low + high) / 2;
++          if (reachFrom(x, z, hip - mid)[2]) high = mid; else low = mid;
++        }
++      }
++      sunk = Math.max(sunk, high);
++      return reachFrom(x, z, hip - high);
++    };
+     let [lx, lz] = clearOfBearer(bearer, foot, ax, az, clearance);
+     const kept = lx !== ax || lz !== az;
+     if (kept) {
+@@ -228,6 +246,7 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
+     const bearer = feet.find((f) => f !== foot)!;
+     const p = under.pivot;
+     const [tx, tz] = landing(bearer, foot, p.x, p.z, Math.max(under.remaining, 0), 1);
++    if (sink > 0) s.state.plan.crouch = Math.max(s.state.plan.crouch, walking.crouch + sunk);
+     return { foot: foot.name, to: [tx, tz], seconds: tuning.seconds, lift: tuning.lift, shift: false, early: true };
+   }
+   // The step of `foot` from `bearer`, about the point of the bearing sole nearest the capture
+@@ -269,10 +288,11 @@ function recoveryStep(s: StepPiece, { recovery: tuning, holding, under }: {
+   const near = holding.length < 2 || off(holding[0]!) <= off(holding[1]!) ? holding[0]! : holding[1]!;
+   const far = feet.find((other) => other !== near)!;
+   const step = stepOf(near, far);
+-  if (holding.length < feet.length) return step;
+   // On both feet either may bear: the nearer stepping out from the far one is taken where its
+   // landing ends nearer where the capture point will be.
+-  const out = stepOf(far, near);
++  const out = holding.length < feet.length ? step : stepOf(far, near);
++  // A catch that may sink holds the hips where its landing was planned from (`PlanState.crouch`).
++  if (sink > 0) s.state.plan.crouch = Math.max(s.state.plan.crouch, walking.crouch + sunk);
+   return missed(far, out) < missed(near, step) ? out : step;
+ }
+ 
+diff --git a/src/control/balance/tuning.ts b/src/control/balance/tuning.ts
+index d4d0f8d97..201d57bcf 100644
+--- a/src/control/balance/tuning.ts
++++ b/src/control/balance/tuning.ts
+@@ -134,6 +134,12 @@ export interface StepTuning {
+    * further from a lower hip (`walkHeight`).
+    */
+   readonly crouch: number;
++  /**
++   * How much further than `crouch` a catch may lower the hips to land where it must, m (`recoveryStep`):
++   * a leg reaches further ahead from a lower hip, and a body caught at a run's speed needs its reach.
++   * None, a catch lands where the leg reaches from the walk's crouch.
++   */
++  readonly sink?: number;
+   /**
+    * How long before a step lands, or a double support hands over, s, the pivot the plan falls
+    * about is last chosen to bring the capture point to the step's target (`planAcross`); within
+@@ -252,13 +258,13 @@ export function validStepTuning(value: unknown): value is StepTuning {
+   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+   const step = value as StepTuning;
+   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
+-  const optional = ["preswing", "fallsToStart", "launch"] as const;
++  const optional = ["preswing", "fallsToStart", "launch", "sink"] as const;
+   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
+   if (!keys.every(key => Number.isFinite(step[key]))) return false;
+   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
+     && step.lift >= 0 && step.width >= 0 && step.clearance >= 0 && step.crouch >= 0
+     && step.reserve > 0 && step.reserve <= 1 && step.effort > 0 && step.effort <= 1
+-    && step.transfer >= 0 && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
++    && step.transfer >= 0 && (step.sink === undefined || Number.isFinite(step.sink) && step.sink >= 0) && (step.launch === undefined || step.launch !== null && typeof step.launch === "object"
+       && step.launch.peak > 0 && step.launch.peak < 1)
+     && (step.preswing !== null && typeof step.preswing === "object" && !Array.isArray(step.preswing)
+       && Object.keys(step.preswing).every(key => key === "knee" || key === "seconds")
+diff --git a/src/skills/locomotion/run/index.ts b/src/skills/locomotion/run/index.ts
+index 1dc0ab6cd..2c155187d 100644
+--- a/src/skills/locomotion/run/index.ts
++++ b/src/skills/locomotion/run/index.ts
+@@ -143,7 +143,7 @@ const BALANCE_SETTLED = 0.3;
+  * trials against the run's stride and 0.86: 0.18 s sooner to 2 m/s, 0.12 s to 3, 0.21 m more by 3 s,
+  * 0.75 s sooner still after the stop, none falling where 2 of 32 had.
+  */
+-export const BALANCE_RUN = 2;
++export const BALANCE_RUN = 3;
+ 
+ /**
+  * The walk and run's variations: the run; and balance's run, to become the run on balance's own
+@@ -158,7 +158,7 @@ export const BALANCE_RUN = 2;
+ const VARIATIONS = {
+   "run": (body: Body, config: RunConfig) => made(body, config),
+   "balance": (body: Body, config: RunConfig) => made(body, { ...config, tuning: { ...config.tuning,
+-    stride: { ...BALANCE_STEP, fallsToStart: true, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
++    stride: { ...BALANCE_STEP, fallsToStart: true, sink: 0.2, ...config.tuning?.stride }, run: { ...BALANCE_CYCLE, ...config.tuning?.run },
+     walk: { run: BALANCE_RUN, ...config.tuning?.walk } } }, BALANCE_SETTLED),
+ };
+ 

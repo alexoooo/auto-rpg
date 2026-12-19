@@ -1,0 +1,24 @@
+Run, balance: the arms swing with the legs' cycle, elbows near a right angle
+
+A look said the dash's arms were held out level ahead. Traced on the dash, the run's own swing
+(against the soles, `armSwing`) asked +-0.28 rad and the shoulders reached about half of it, 0.13 s
+late, a quarter of a cycle behind the legs; nothing else held them while running. A swing that late
+adds to the legs' yaw, which is why the larger gains tried before cost falls and pace.
+
+The run cycle takes an optional `armsWithHip`: where set, each shoulder swings against its own hip's
+reference from the hip's mean, where the hip will be `ARM_LAG` (0.13 s, the shoulders' lag) on.
+Unset, the arms swing as before, so the stock run does not change. Balance's run sets it at 1.2 with
+the elbows at 1.5; its braking keeps the soles' swing.
+
+Hub probes on the dash, 32 trials against main (reach4, stopSeconds, down):
+- main: 3.12, 2.31, 1
+- the hip at the soles' size (0.55, run and braking): 2.90, 2.41, 2
+- 1.2, run and braking: 2.82, 2.59, 2
+- 1.2 run, 0.55 braking: 2.82, 2.51, 4
+- 1.2 run, braking as before: 2.82, 2.46, 4
+- 1.2 run, elbows 1.5, braking as before (this): 2.80 (-0.33 +- 0.08, better), 2.37, 3 (not told apart);
+  24/32 passed, 0.17 m more covered by 3 s. The shoulders reach sd 0.30 rad against 0.11.
+
+Checks: npm run check, npm test (177 pass), the fingerprint against main as it stood: no pose moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

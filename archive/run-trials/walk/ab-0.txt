@@ -1,0 +1,16 @@
+== ankleBear []
+fell no | 25 stances at >= 3 m/s, ankle at lift -9.5 deg dorsiflexion; plantar isometric 418 N m, w0 40.1 rad/s
+  stance 0-0.2: plantar torque -26 N m, ankle plantarflexing -1.83 rad/s, curve allows 440, delivered/allowed -0.08, ticks at 95%+ 0%
+  stance 0.2-0.33: plantar torque -13 N m, ankle plantarflexing -5.56 rad/s, curve allows 547, delivered/allowed -0.02, ticks at 95%+ 0%
+  stance 0.33-0.6: plantar torque 40 N m, ankle plantarflexing -3.00 rad/s, curve allows 509, delivered/allowed 0.10, ticks at 95%+ 0%
+  stance 0.6-1: plantar torque 167 N m, ankle plantarflexing 6.12 rad/s, curve allows 235, delivered/allowed 0.71, ticks at 95%+ 8%
+fell no | 25 landings: pitch at contact 4.7 deg, flat in 0.006 s, fastest pitch down 730 deg/s, dorsiflexors' most 99.6 N m (2.31 of 43.0), shank roll 275 deg/s, most the other way -42.0 N m
+Farley: contact 0.240 s, centre drop 2.0 cm, leg compression 12.6 cm, k_leg 16.4 kN/m (v taken 3.44, L0 0.88)
+the contact's centre of pressure ahead of the sole's middle by thirds -0.01 / 0.02 / 0.11 m
+low-passed at 8 Hz, 26 stances: vertical peak 2.12 BW, braking peak -0.39 BW; the force's moment about the stance hip (r x F, N m/kg, + would turn the trunk back) by thirds 1.65 / 0.92 / -0.12
+26 stances: vertical peak 4.12 BW, mean 1.44, braking peak -1.05 BW, stance 0.24 s; hip moment, first third -1.94 N m/kg, peak 4.24
+sole middle height at contact 3.10 cm, at the lowest -0.51; the ankle joint's two sides apart at contact 0.04 cm, at the lowest 0.01
+foot toe-up at contact 4.7 deg, at the lowest 4.5; shank back of plumb at contact -6.2, at the lowest 19.1
+25 stances: centre drop 2.1 cm = ankle over ground 1.8 + shank 2.0 + thigh -2.8 + centre over hip 1.1
+h 1.18 fell no | flight 0.338, double support 0.000, lean 11.383, landing ahead 0.334, landing lead 0.102, stance knee 37.203, counter-swing 0.599
+h 4.32 fell no | flight 0.344, double support 0.000, lean 11.069, landing ahead 0.327, landing lead 0.102, stance knee 37.632, counter-swing 0.580

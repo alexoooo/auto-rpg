@@ -1,0 +1,10 @@
+Balance, feet: the floor on a swing's time at 0.225 s
+
+In the Warrior's bouts (6c311a3c5) the floor at 0.25 s took his stubs from 1.19 a bout to 0.65 and
+his falls with nothing touching from 0.105 to 0.168 (the two bodies' mean), where at 0.3 s it took
+them to 0.55 and 0.232: the stubs fall off faster than the falls rise. A point nearer the old 0.2 s
+says how far that goes.
+
+Checks: npm run check; git diff --check. The old balance is untouched.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

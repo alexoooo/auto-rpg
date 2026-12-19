@@ -1,0 +1,27 @@
+Run, balance: the brake's swings land clear of the stance sole
+
+Two of balance's run's three falls on the dash were the brake handing back a body already pitching.
+Traced, one (525f7cac) was a missed step: in the brake's slow strides the left swing came forward
+onto the line of travel, its foot caught on the back of the right calf and held a quarter metre up
+in the world while he ran on past it, and he came down twice on the right.
+
+A run cycle may hold its swings at least `clear` m out of the stance sole's line (`landOut`), an
+optional setting the stock run does not set; balance's run sets it on its brake
+(`BALANCE_BRAKING`). Probed on the dash at the game's rate, against main trial by trial:
+
+| braking | passed | down | stopSeconds | reach4 |
+|---|---|---|---|---|
+| main | 24/32 | 3 | 2.373 | 2.797 |
+| clear 0.12 | 24/32 | 2 | 2.399 | 2.797 |
+| clear 0.15 | 26/32 | 1 | 2.425 | 2.797 |
+| clear 0.18 | 24/32 | 1 | 2.448 | 2.797 |
+| width 0.15 | 16/32 | 5 | 2.51 | 2.797 |
+| width 0.2 | 12/32 | 6 | 2.789 | 2.797 |
+
+At 0.15: 525f7cac and e51387a5 stand (1eb6fa3e, a turn about the vertical, still falls); short of
+stopping and settling 5 where 7 were; the cell +0.58 ± 0.39 better, the stop +0.045 ± 0.027 s, falls
+-0.06 ± 0.04, none told apart.
+
+Checks: npm run check, npm test (177 pass), git diff --check; the fingerprint, no case moved.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

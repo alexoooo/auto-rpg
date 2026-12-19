@@ -1,0 +1,3 @@
+set 4 07c20718da03
+07c20718da03 cells 32 falls 0.006 stopDown 0.000 reach2 1.312 reach3 2.853 stopSpeed 3.040 stopSlow 1.356 stopSeconds 1.431
+its cell 0.0008 ± 0.0674 (0.0x); falls -0.0250 ± 0.0149 (1.7x); stopDown 0.0000 ± 0.0000 (-x); stopSlow 0.0071 ± 0.0136 (0.5x); stopSeconds 0.0113 ± 0.0163 (0.7x); reach2 -0.0035 ± 0.0080 (0.4x); reach3 0.0066 ± 0.0349 (0.2x)

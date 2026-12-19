@@ -1,0 +1,273 @@
+diff --git a/src/control/balance/balance.ts b/src/control/balance/balance.ts
+index 904ff4358..05427130a 100644
+--- a/src/control/balance/balance.ts
++++ b/src/control/balance/balance.ts
+@@ -6,7 +6,7 @@ import type { WholeBodyAsk } from "../solve.ts";
+ import { landingHeading } from "../support.ts";
+ import { strideWithin, type BalanceTuning } from "./tuning.ts";
+ import { makeBalance, ownOf, recovering, type Balance } from "./state.ts";
+-import { sense } from "./sense.ts";
++import { sense, soleOnGround } from "./sense.ts";
+ import { bearerOf, facingOf, landStep, otherFoot, shiftWeight, standStill, takeStep } from "./step.ts";
+ import { swingFoot } from "./swing.ts";
+ import { aimLimb, carryAims, carryPlan, flightAims, holdPose, leverOf } from "./carry.ts";
+@@ -180,6 +180,10 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
+     return;
+   }
+   const underway = takeStep(s, goal, dt);
++  // A stride that pushes (`StepTuning.push`) flies once the foot swinging has lifted and the one behind has left the ground too.
++  if (underway.phase === "swing" && work.stepTuning.push !== undefined) {
++    underway.flown = underway.lifted && !soleOnGround(s, otherFoot(feet, underway.swing.foot));
++  }
+   const carried = carryPlan(s, goal, bearerOf(s, goal, underway), underway, dt);
+   // In flight no sole bears and nothing carries the body: the pelvis is turned and the foot swung on to its landing.
+   const flying = underway.phase === "swing" && underway.flown;
+diff --git a/src/control/balance/carry.ts b/src/control/balance/carry.ts
+index 523b4e596..69137fda7 100644
+--- a/src/control/balance/carry.ts
++++ b/src/control/balance/carry.ts
+@@ -41,6 +41,9 @@ export interface Carried {
+   readonly planned: readonly [number, number, number];
+   readonly height: number;
+   readonly balance: readonly FootState[];
++  /** The pelvis's lean forward into the push (`StepTuning.push`), or back from its brake, rad:
++   * the angle whose tangent is its acceleration over g. */
++  readonly lean: number;
+ }
+ 
+ /**
+@@ -70,13 +73,15 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
+   }
+   // The pendulum is the plan's as this step finds it, before the plan goes on.
+   const pendulum = g / Math.max(plan.at.y, LEAST_HEIGHT);
+-  return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance };
++  // Leaning into the push, or back from a brake, along the heading.
++  const lean = atan2(pushOf(s, goal, balance)[2], g);
++  return { planned: advancePlan(s, goal, balance, underway, pendulum, dt), height, balance, lean };
+ }
+ 
+ /** The root's aims toward the plan `carried`, the pelvis facing `heading`, and its bearing feet held. */
+ export function carryAims(s: CarryPiece, heading: number, carried: Carried): void {
+   const e = 1 / s.tuning.track;
+-  aimRoot(s, heading, carried.planned, carried.height, e);
++  aimRoot(s, heading, carried.planned, carried.height, e, carried.lean);
+   holdBalance(s, carried.balance, e);
+ }
+ 
+@@ -85,6 +90,9 @@ export function carryAims(s: CarryPiece, heading: number, carried: Carried): voi
+  * aimed, its pivot at the edge of what the ankles hold. A numeric setting.
+  */
+ const PIVOT_FLOOR = 1e-3;
++/** The heading's right and the lean's turn about it (`turnRoot`): scratch. */
++const RIGHT = new Vector3();
++const LEANED = new Quaternion();
+ /**
+  * The plan's acceleration across the ground (x, z) by the balance's phase, and the place it is
+  * held toward, into the reading. `pendulum` is g over the plan's height.
+@@ -338,7 +346,10 @@ function advancePlan(
+   const { seconds } = s.tuning;
+   const r = plan.at;
+   const u = plan.velocity;
+-  const [ax, az] = planAcross(s, goal, balance, underway, pendulum);
++  const [fx, fz] = planAcross(s, goal, balance, underway, pendulum);
++  const [px, pz] = pushOf(s, goal, balance);
++  const ax = fx + px;
++  const az = fz + pz;
+   // Where the ceiling and a floor disagree, the ankle's stop is the harder limit.
+   const limits = heightLimits(s, goal, balance, underway, pendulum);
+   rollFeet(s, balance, underway, limits.floors, limits.high);
+@@ -356,11 +367,40 @@ function advancePlan(
+   return [ax, ay, az];
+ }
+ 
++/**
++ * The bearing legs' push (`StepTuning.push`), m/s^2, world (x, z): along the ground the way the walk
++ * goes (standing, the way the body goes), the push's share of the walk's asked speed less the body's
++ * that way. Slower, while a bearing leg's hip has passed its sole, it pushes the body on; faster, while
++ * a bearing sole is ahead of its hip, it brakes it. None where neither leg can. And the acceleration
++ * asked along the heading, m/s^2, which the pelvis leans into whichever leg bears.
++ */
++function pushOf(s: CarryPiece, goal: BalanceGoal, balance: readonly FootState[]): [number, number, number] {
++  const push = s.work.stepTuning.push;
++  if (!push) return [0, 0, 0];
++  const { centre: c, velocity: v } = s.state.reading;
++  const walk = goal.walk;
++  const asked = walk ? hypot(walk[0], walk[1]) : 0;
++  const speed = hypot(v.x, v.z);
++  const way = asked > 0 ? asked : speed;
++  if (way === 0) return [0, 0, 0];
++  const ux = (asked > 0 ? walk![0] : v.x) / way;
++  const uz = (asked > 0 ? walk![1] : v.z) / way;
++  const error = asked - (v.x * ux + v.z * uz);
++  const pushes = error > 0;
++  const ahead = push * error * (ux * sin(goal.heading) + uz * cos(goal.heading));
++  const past = (foot: FootState): number => (c.x + foot.memory.hip.x - foot.middle.x) * ux + (c.z + foot.memory.hip.z - foot.middle.z) * uz;
++  const can = balance.some((foot) => past(foot) > 0 === pushes);
++  if (error === 0 || !can) return [0, 0, ahead];
++  return [push * error * ux, push * error * uz, ahead];
++}
++
+ /** The root's angular acceleration: toward upright at `heading`, critically damped at the turn's constant (`turnToRef`). */
+-function turnRoot(s: CarryPiece, heading: number): void {
++function turnRoot(s: CarryPiece, heading: number, lean = 0): void {
+   const { pelvis } = s;
+   const { target, pelvisSpin } = s.scratch;
+   turnAboutToRef(Vector3.UpReadOnly, heading, target).multiplyInPlace(pelvis.rest);
++  // Leaning into the push: tipped forward about the heading's right (a turn about it by a negative angle tips the top forward).
++  if (lean !== 0) target.copyFrom(turnAboutToRef(RIGHT.set(cos(heading), 0, -sin(heading)), -lean, LEANED).multiplyInPlace(target));
+   turnToRef(pelvis.pose.rotation, target, s.tuning.seconds.turn, pelvis.body.angularVelocityToRef(pelvisSpin), s.work.dt, s.work.aim.spin);
+ }
+ 
+@@ -379,7 +419,9 @@ export function flightAims(s: CarryPiece, heading: number): void {
+  * (`planned`), its errors from the plan taken up critically damped at the rate `e`, one over
+  * `BALANCE_TRACK`. `height` is the centre of mass's over the stance soles.
+  */
+-function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number): void {
++function aimRoot(
++  s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number, lean: number,
++): void {
+   const { plan, reading } = s.state;
+   const { aim } = s.work;
+   const r = plan.at;
+@@ -388,7 +430,7 @@ function aimRoot(s: CarryPiece, heading: number, planned: readonly [number, numb
+   const vel = reading.velocity;
+   const [ax, ay, az] = planned;
+   const gain = damping(e, s.work.dt);
+-  turnRoot(s, heading);
++  turnRoot(s, heading, lean);
+   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
+     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
+   aim.on = true;
+diff --git a/src/control/balance/step.ts b/src/control/balance/step.ts
+index c404c7805..dacbcb575 100644
+--- a/src/control/balance/step.ts
++++ b/src/control/balance/step.ts
+@@ -59,6 +59,8 @@ interface Underway {
+   readonly pivot: Vector3;
+   readonly remaining: number;
+   readonly shift: readonly [number, number]
++  /** Whether no sole bears (`Swinging.flown`): the body flies on to the landing and its capture point with it. */
++  readonly flown?: boolean;
+ }
+ 
+ /**
+@@ -453,6 +455,9 @@ function holding(s: StepPiece): readonly FootState[] {
+   return HOLDING;
+ }
+ 
++/** A walk's step's lift at its `pace`, m/s: the step tuning's, and its rise with the pace (`StepTuning.rise`). */
++const liftAt = (tuning: StepTuning, pace: number): number => tuning.lift + (tuning.rise ?? 0) * pace;
++
+ /** A step's swing and transfer times, s (`stepTimes`). */
+ interface StepTimes {
+   readonly swing: number;
+@@ -774,8 +779,8 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
+   const shz = under?.shift[1] ?? 0;
+   const [px, pz] = under && under.remaining < tuning.horizon ? [under.pivot.x, under.pivot.z]
+     : pivotWithin([bearingOf(bearer)], xi, zi, (sx + nx + shx - xi * run) / (1 - run), (sz + nz + shz - zi * run) / (1 - run), 0);
+-  const ex = px + (xi - px) * run - shx;
+-  const ez = pz + (zi - pz) * run - shz;
++  const ex = under?.flown ? xi + velocity.x * Math.max(under.remaining, 0) : px + (xi - px) * run - shx;
++  const ez = under?.flown ? zi + velocity.z * Math.max(under.remaining, 0) : pz + (zi - pz) * run - shz;
+   // Starting from a stand, the weight is shifted first and the foot lands where a steady walk puts it;
+   // falling to start (`StepTuning.fallsToStart`), the shift brings the capture point to where, run
+   // about the bearing sole over the swing, it reaches the capture as the foot lands (`SwingGoal.handover`).
+@@ -817,7 +822,7 @@ function walkStep(ask: WalkAsk): Planned<WalkSwing> {
+       foot: foot.name,
+       to: [tx, tz],
+       seconds: T,
+-      lift: tuning.lift,
++      lift: liftAt(tuning, hypot(walk[0], walk[1])),
+       shift: !steady,
+       capture,
+       wanted,
+@@ -919,8 +924,8 @@ function transferStep(
+   // (`StepTuning.horizon`); the capture point runs from it for what is left.
+   const [px, pz] = under && under.remaining < tuning.horizon ? [under.pivot.x, under.pivot.z]
+     : pivotWithin([bearingOf(bearer)], xi, zi, (cx + shx - xi * run) / (1 - run), (cz + shz - zi * run) / (1 - run), 0);
+-  const ex = px + (xi - px) * run - shx;
+-  const ez = pz + (zi - pz) * run - shz;
++  const ex = under?.flown ? xi + velocity.x * swing : px + (xi - px) * run - shx;
++  const ez = under?.flown ? zi + velocity.z * swing : pz + (zi - pz) * run - shz;
+   tx += (ex - cx) / (F + G);
+   tz += (ez - cz) / (F + G);
+   [tx, tz] = ownSide(foot, b, tx, tz, rx, rz, sign, tuning.clearance);
+@@ -951,7 +956,7 @@ function transferStep(
+       foot: foot.name,
+       to: [tx, tz],
+       seconds: Tss,
+-      lift: tuning.lift,
++      lift: liftAt(tuning, hypot(walk[0], walk[1])),
+       transfer: Tds,
+       ...(launch === null || Tds <= 0 ? {} : { peak: launch.peak }),
+       capture,
+@@ -1042,12 +1047,14 @@ export function paceToward(
+     const ux = pace[0] / p;
+     const uz = pace[1] / p;
+     const low = hip - stepTuning.crouch;
+-    const fastest = fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend);
++    const v = state.reading.velocity;
++    // A stride that pushes (`StepTuning.push`) goes past the walk's fastest by its push: its pace follows the body's own speed there.
++    const fastest = Math.max(fastestPace(s.feet, ux, uz, heading, stepTuning, low, bend),
++      stepTuning.push === undefined ? 0 : v.x * ux + v.z * uz);
+     if (p > fastest) {
+       pace[0] *= fastest / p;
+       pace[1] *= fastest / p;
+     }
+-    const v = state.reading.velocity;
+     const speed = Math.max(Math.min(p, fastest), Math.min(fastest, Math.sqrt(v.x * v.x + v.z * v.z)));
+     state.plan.crouch = hip - walkHeight(s.feet, ux, uz, speed, heading, stepTuning, bend, low, hip);
+   }
+@@ -1269,6 +1276,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
+       pivot: reading.place,
+       remaining: own.seconds - underway.time,
+       shift: [step.shift.capture[0] - along * ux, step.shift.capture[1] - along * uz],
++      flown: underway.flown,
+     };
+     const aimAt = (remaining: number): Planned<WalkSwing | TransferSwing> => {
+       const ask: WalkAsk = { ...asked, walk: striding, hipPlan, last: null, under: { ...under, remaining } };
+diff --git a/src/control/balance/tuning.ts b/src/control/balance/tuning.ts
+index 9fb123919..cc227a34e 100644
+--- a/src/control/balance/tuning.ts
++++ b/src/control/balance/tuning.ts
+@@ -187,6 +187,20 @@ export interface StepTuning {
+    * past the capture point by `reach` of its distance from the bearing sole.
+    */
+   readonly catch?: { readonly longest?: number; readonly effort?: number; readonly reach?: number };
++  /**
++   * Where set, a bearing leg whose hip has passed its sole pushes the body on along the ground the way
++   * the walk goes, and one whose sole is ahead of its hip brakes it (`pushOf`), the pelvis leaning into
++   * the push and back from the brake as a body accelerating at that leans: the plan asks this
++   * acceleration, m/s^2, for each m/s the body goes slower than the walk asked, or faster. The step that
++   * leaves the ground behind with no sole down flies (`Swinging.flown`). None, the stance carries the
++   * body only as it falls about its pivot, and a walk goes no faster than its fall.
++   */
++  readonly push?: number;
++  /**
++   * Where set, a walk's step lifts its foot this much more, m, for each m/s of the walk's pace (`liftAt`):
++   * a quicker, longer swing clears the ground by more. None, every step lifts the step tuning's `lift`.
++   */
++  readonly rise?: number;
+ }
+ 
+ /** The settings of a step taken to catch a push. */
+@@ -269,7 +283,7 @@ export function validStepTuning(value: unknown): value is StepTuning {
+   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+   const step = value as StepTuning;
+   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
+-  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch"] as const;
++  const optional = ["preswing", "fallsToStart", "launch", "holdsHeading", "recoveryLever", "catch", "push", "rise"] as const;
+   if (Object.keys(step).some(key => ![...keys, ...optional].some(known => known === key))) return false;
+   if (!keys.every(key => Number.isFinite(step[key]))) return false;
+   return step.seconds > 0 && step.longest > 0 && step.accel > 0 && step.horizon > 0
+@@ -284,7 +298,9 @@ export function validStepTuning(value: unknown): value is StepTuning {
+     && (step.fallsToStart === undefined || typeof step.fallsToStart === "boolean")
+     && (step.holdsHeading === undefined || typeof step.holdsHeading === "boolean")
+     && (step.recoveryLever === undefined || Number.isFinite(step.recoveryLever) && step.recoveryLever > 0)
+-    && (step.catch === undefined || validCatch(step.catch));
++    && (step.catch === undefined || validCatch(step.catch))
++    && (step.push === undefined || Number.isFinite(step.push) && step.push >= 0)
++    && (step.rise === undefined || Number.isFinite(step.rise) && step.rise >= 0);
+ }
+ 
+ /** A recovery's own catch (`StepTuning.catch`): its keys known, its reach not negative, the rest positive, effort at most 1. */

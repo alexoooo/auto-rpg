@@ -1,0 +1,25 @@
+Run: the flying run's folded foot carried with the body, 2.36 m/s where 2.06
+
+In flight the flying step's trailing foot was held where it left the ground (`foldFoot`). The body ran on, the foot was
+left far behind, and its swing through carried the body's largest pitch momentum: about 11 kg m^2/s back at mid-stance
+against the stance leg's 8 forward. That put the trunk about 13 degrees back and the bearing hip at its extension stop in
+22 to 81 % of stance tenths. With no hip left to push with, the ground braked late in the stance where the solve asked a
+push. Carried on with the body, a flight's travel (`FLIGHT_SECONDS`) behind its centre, the foot lets the hip land flexed
+21 degrees and extend through the stance, at its stop in 1 to 5 % of steps through its sixth tenth.
+
+Hub-measured on the dash, run/flying, 32 trials, paired against the code it changes:
+- value 11.554 where 11.795 (+0.24 +- 0.15 better);
+- top 2.36 m/s where 2.06;
+- 2 m/s reached 1.45 +- 0.43 s sooner;
+- 9 down where 6;
+- landing outside its line 2.5 +- 0.8 fewer a trial.
+Aimed under the centre it tops 2.70 m/s with 20 down, and 0.1 s ahead 2.66 with 29: the falls pitch forward.
+
+Checks:
+- npm run check; npm test, 161 of 161; npm run build.
+- The fingerprint against main's base: 0 moved, 60 reshaped (state, the landing's same set), no pose moved.
+- run/stride's and run/balance's cells with it read as before: stride 0/32, 0 down, value 11.61; balance 30/32, 0 down,
+  value 3.773.
+- The documents' links; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

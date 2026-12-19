@@ -1,0 +1,136 @@
+diff --git a/src/control/balance/balance.ts b/src/control/balance/balance.ts
+index 6156b08b4..cd2014a2b 100644
+--- a/src/control/balance/balance.ts
++++ b/src/control/balance/balance.ts
+@@ -167,8 +167,10 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
+       const speed = hypot(v.x, v.z);
+       const pitch = s.ask.pitch;
+       pitch.on = running && speed > 0.1;
+-      // And it is told what its bearing limbs' strength cannot give (`WholeBodyAsk.within`).
++      // And it is told what its bearing limbs' strength cannot give (`WholeBodyAsk.within`); and a flying stride's step holds
++      // its heading against the turn a foot's level force, to the side of the centre, gives the body (`WholeBodyAsk.yaw`).
+       s.ask.within = running;
++      s.ask.yaw = stepTuning.flies === true && under.phase === "swing" ? RUN_YAW : 1;
+       if (pitch.on) {
+         pitch.axis.set(v.z / speed, 0, -v.x / speed);
+         pitch.centre.copyFrom(centre);
+@@ -202,6 +204,14 @@ const RUN_TURN = 10;
+ /** The weight a running stance asks the ground's pitching moment at (`WholeBodyAsk.pitch`): a numeric setting. */
+ const RUN_PITCH_WEIGHT = 10;
+ 
++/**
++ * How much more a flying stride's step (`StepTuning.flies`) weighs a miss of the ground's moment about the vertical in its
++ * share (`WholeBodyAsk.yaw`). Numeric settings: probed on the dash from 2 to 100 in every phase, 3 the fewest down, 30 and
++ * past it the share gave up the stance's push and braking; asked in the running stance alone it kept 11 of 32 down, in the
++ * stand too the stop never came still.
++ */
++const RUN_YAW = 3;
++
+ /**
+  * A flying step's trailing foot's swing as it takes off (`StepState.aloft`): its stride the one under way's, from where it
+  * leaves the ground, and its time in the air the one under way's whole.
+diff --git a/src/control/balance/state.ts b/src/control/balance/state.ts
+index 24036a2a0..a91374ab8 100644
+--- a/src/control/balance/state.ts
++++ b/src/control/balance/state.ts
+@@ -389,7 +389,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
+     built, assist, tuning: resolved, pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
+     feet, names: Object.freeze(feet.map((foot) => foot.name)), rest: restWidth(feet), rise, limbs,
+     ask: { aim: work.aim, limbs, lever: 0, turn: 0, pitch: { on: false, axis: new Vector3(), centre: new Vector3(), moment: 0, weight: 0 },
+-      within: false, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,
++      within: false, yaw: 1, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,
+       asked: feet.map((foot) => state.reading.ends[foot.name]!.asked) },
+     state,
+     work,
+diff --git a/src/control/contact-wrench.ts b/src/control/contact-wrench.ts
+index 5e949a919..a3609be95 100644
+--- a/src/control/contact-wrench.ts
++++ b/src/control/contact-wrench.ts
+@@ -204,9 +204,10 @@ export function shareGroundWrench(
+ export type GroundWrenchShare = (force: Vector3, moment: Vector3) => void;
+ 
+ /** Prepare the contacts once. Each call shares a fresh wrench into the given outputs.
+- * The geometry, weights and effort stay fixed until the caller prepares this work again. */
++ * The geometry, weights and effort stay fixed until the caller prepares this work again. A miss of the moment about the
++ * vertical weighs `yaw` times one of the moment's level parts. */
+ export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3,
+-  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort,
++  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort, yaw = 1,
+ ): GroundWrenchShare {
+   for (const factor of work.factors) factor.valid = false;
+   const { first, A, b, Q, D, H, g, C, d, x } = work;
+@@ -258,7 +259,7 @@ export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Pa
+   Q[1] = 1;
+   Q[2] = 1;
+   Q[3] = turn;
+-  Q[4] = turn;
++  Q[4] = turn * yaw;
+   Q[5] = turn;
+   // H = A' Q A + e D; e small against the problem's own scale.
+   let scale = -Infinity;
+diff --git a/src/control/motor.ts b/src/control/motor.ts
+index f531b55a1..f1a8c4549 100644
+--- a/src/control/motor.ts
++++ b/src/control/motor.ts
+@@ -345,6 +345,7 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
+       if (state.points.length) {
+         driven ??= drivenAsk(ask, points);
+         driven.lever = ask.lever;
++        driven.yaw = ask.yaw;
+         for (const one of points) aimPoint(one, state.points, driver, work);
+         asked = driven;
+       }
+@@ -452,6 +453,7 @@ function drivenAsk(ask: WholeBodyAsk, points: readonly PointLimb[]): WholeBodyAs
+     turn: ask.turn,
+     pitch: ask.pitch,
+     within: ask.within,
++    yaw: ask.yaw,
+     root: ask.root,
+     helped: ask.helped,
+     shortfall: ask.shortfall,
+diff --git a/src/control/solve.ts b/src/control/solve.ts
+index 51b876d0d..954832854 100644
+--- a/src/control/solve.ts
++++ b/src/control/solve.ts
+@@ -80,6 +80,12 @@ export interface WholeBodyAsk {
+    * strength is given at its strength and its patch's force counted given.
+    */
+   within: boolean;
++  /**
++   * How much more a miss of the ground's moment about the vertical weighs in its share than one about the level (a flying
++   * stride's step, `prepareGroundWrench`): there a bearing foot's level force, to the side of the centre, turns the body, and
++   * the sole twists back against it only as far as its friction lets. 1, alike.
++   */
++  yaw: number;
+   readonly root: Float64Array;
+   readonly helped: { readonly force: Vector3; readonly moment: Vector3 };
+   readonly shortfall: { readonly force: Vector3; readonly moment: Vector3 };
+@@ -304,7 +310,7 @@ export function solveBody(
+   for (let i = 0; i < n; i++) known[6 + i] = inLimb[i] || work.fixed[i] ? NaN : work.accel[i]!;
+   const base = baseRows(b, muscles, work, ask);
+   const bearing = bearingLimbs(b, ask.limbs);
+-  const share = bearing.length ? prepareShares(b, bearing, R, ask.lever) : null;
++  const share = bearing.length ? prepareShares(b, bearing, R, ask.lever, ask.yaw) : null;
+   // Nothing bearing, the ground gives no wrench and the root goes as gravity
+   // and the limbs have it: its rows are held to none from the first pass.
+   let rootToWrench = bearing.length === 0;
+@@ -761,7 +767,9 @@ function groundWrenchTo(b: WholeBodyWork, R: MuscleReading["dynamics"]["root"]):
+ }
+ 
+ /** Prepare the bearing contacts shared by every pass of this motor update. */
+-function prepareShares(b: WholeBodyWork, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number): GroundWrenchShare {
++function prepareShares(
++  b: WholeBodyWork, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number, yaw: number,
++): GroundWrenchShare {
+   const { wrench, patches, parts, shares, missed, at } = b;
+   for (let k = 0; k < bearing.length; k++) {
+     patches[k] = bearing[k]!.work.patch!;
+@@ -770,7 +778,7 @@ function prepareShares(b: WholeBodyWork, bearing: readonly Limb[], R: MuscleRead
+   patches.length = bearing.length;
+   parts.length = bearing.length;
+   at.set(R.centre[0], R.centre[1], R.centre[2]);
+-  return prepareGroundWrench(wrench, patches, at, GROUND_FRICTION, lever, shares, missed, parts);
++  return prepareGroundWrench(wrench, patches, at, GROUND_FRICTION, lever, shares, missed, parts, undefined, yaw);
+ }
+ 
+ /**

@@ -1,0 +1,12 @@
+plan: the face the run cell reads a walk by is the bladed pelvis
+
+The run cell's 32 look trials hold 16 facing ones at 1 m/s, and every
+variation fails all 16 on facing. Traced walking (its-way asked to run
+only past 2 m/s), the root's yaw sits 0.30 to 0.33 rad off the face, a
+bladed stance's pelvis, against the 0.35 limit, and peaks at 0.6 to 0.8
+at the stop, a turn the stop makes. Written into the walk's section; the
+drill is the referee's and stays as it is.
+
+Checks: node --test tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

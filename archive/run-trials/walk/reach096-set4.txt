@@ -1,0 +1,3 @@
+set 4 d436beb098e2
+d436beb098e2 cells 32 falls 1.000 stopDown 0.044 reach2 1.748 reach3 3.270 stopSpeed 2.670(30) stopSlow 1.132(19) stopSeconds 1.371(19)
+its cell -7.8607 ± 0.2921 (26.9x); falls 0.9688 ± 0.0130 (74.3x); stopDown 0.0437 ± 0.0148 (2.9x); stopSlow -0.2045 ± 0.1012 (2.0x); stopSeconds -0.0408 ± 0.1052 (0.4x); reach2 0.4328 ± 0.0186 (23.3x); reach3 0.4237 ± 0.0788 (5.4x)

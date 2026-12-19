@@ -1,0 +1,5 @@
+# Probe task $1's cell on the worktree ($2 a label) and print its head and paired lines.
+since=$(date -u +%Y-%m-%dT%H:%M:%S)
+curl -s -X POST localhost:5190/tasks/$1/probes -H "content-type: application/json" -d "{\"by\":\"worker\",\"probes\":[{\"to\":\"its cell\",\"tree\":\"../auto-rpg-run\"${CELL:+,\"cell\":\"$CELL\"}}]}" | head -c 300; echo
+until curl -s localhost:5190/probes | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s);const a=(Array.isArray(l)?l:l.probes).filter(p=>p.since>=process.argv[1]);process.exit(a.length&&a.every(p=>p.answer)?0:1)})' "$since"; do sleep 10; done
+curl -s localhost:5190/probes | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s);for(const p of (Array.isArray(l)?l:l.probes).filter(p=>p.since>=process.argv[1])){const said=p.answer.said??JSON.stringify(p.answer);const [h,t]=said.split("; trial by trial");console.log("== "+process.argv[2]+": "+(p.answer.look??"")+" "+h.slice(0,400));if(t)console.log("   paired:"+t)}})' "$since" "$2"

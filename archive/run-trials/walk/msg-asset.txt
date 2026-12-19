@@ -1,0 +1,12 @@
+walk-envelope.mjs writes and adds to each walk's own asset
+
+`--write` and `--add` named `assets/skills/locomotion/<legs>/<legs>-envelope.json`, a file the
+balance's walk has not had since its asset became `balance/walk-envelope.json`: the hub's
+`envelope` run on man-balance-feet-mxkcymzr played its 5,120 trials and failed reading
+`balance/balance-envelope.json`. Each walk's asset is now named once (`ASSET_OF`), where its
+reader finds it.
+
+Checks: npx tsc --noEmit -p ., node scripts/plain-source.mjs research/skills/locomotion/walk,
+npm test (173 pass), git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

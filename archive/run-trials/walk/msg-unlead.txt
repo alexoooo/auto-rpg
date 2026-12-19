@@ -1,0 +1,12 @@
+Balance: lead out, a setting added to test and read
+
+lead (BalanceTuning.lead, 101876001 and bcc2b62d5) gave a walk's step to the foot on the side the
+body had gone where the capture point went past the bearing sole away from the foot planned. On all
+128 swerves it took the falls from 44 to 18 and on the run cell put own stubs from 0.125 to 0.50
+and the trials down from 1 to 7; in the Warrior's bouts it moved no untouched falls (0.130 a side
+against the floor's 0.120 over three gap samples) and read more falls (0.405 a bout against 0.306).
+Its readings are in the feet plan; no variation holds it. step.ts is as it was before it.
+
+Checks: npm run check; npm test (172 pass); the fingerprint: no pose moved; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

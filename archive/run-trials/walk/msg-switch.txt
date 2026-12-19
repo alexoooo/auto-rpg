@@ -1,0 +1,41 @@
+The Warrior holds balance/push and walk/upright: the owner's word
+
+The owner, asked whether to switch the Warrior's config to the candidate: "ok sure, i am ready
+to land it". He now holds balance/push in place of balance/feet and walk/upright in place of
+walk/quick-start; everything else he holds is as it was (walk/staggered, run/run, his strikes,
+his Mind). It is exactly the entrant the bouts measured (option-tuned-c1ff1e). balance/feet and
+walk/quick-start stay variations, pickable in the game; nothing is removed.
+
+The measure it lands on: against the Warrior as he was, three plays of 1,200 bouts each, score
+0.599 ± 0.009; falls a bout 0.235 for his 0.216.
+
+The test that builds a character holding a further walk now finds upright's gait beside square,
+staggered and run, where it found quick-start's.
+
+The Mind's walks now read upright's, which the walk-times asset does not hold. The six rows of
+the empty-handed man in front of each empty-handed body move from "measured for the pairing" to
+"by hand: how long it takes, of a walk". Each such walk is timed by its gait along its own way:
+upright's walk envelope measured on push (1.604 m/s forward, 0.737 right, 0.929 back, 0.731
+left) and its stops. The list of rows known to fail holds the six with this change. The asset is
+not written.
+
+Checks: npm run check; npm test, 173 pass; npm run build. The fingerprint against aadcd51e2:
+75 of 112 cases move, each with a man built as the Warrior in it: every arena case with a man
+playing an option Mind (36), the empty mirror at all nine gaps, data: straight-punch, both
+crowd cases, the ordered man-v-man tape, the man's table cells (way-up 4, walk, run, balance,
+ahead, paces, fight, punch, low-swing, kick, bonk, buckler-cover, thrust), the woman's punch, the
+woman's and skeleton's buckler-cover and the rat's bite (each against a man), entrant option and
+entrant walker, both crypt fights, and the man's lab run. None moves without a man playing the
+Warrior's skills. The man's bare and noop arena cases, his stand and entrant bare and noop are
+unmoved. The inventory: 68 rows move, all the man's. For each thing he holds (empty, sword, club,
+buckler): his balance reads push for feet; his walk and run envelopes and each walk's envelope
+are read on push (empty-handed: walk 1.651 m/s forward, 0.7 right, 0.982 back, 0.7 left; run
+3.812, 0.845, 1.147, 0.88; upright alone 1.604, 0.737, 0.929, 0.731); his stops are push's
+(empty-handed measured, upright after 0.38 s; holding anything "none measured on push" for
+"none measured on feet"). Then the six offers of a walk in front of each empty-handed body (8 of
+the 24 now timed by hand, upright's) and the list of rows known to fail, which the six join.
+A headless look at the Arena (vite preview, Edge, every editor open): on both sides Balance reads
+balance [ ], feet [ ], push [x] and Walk reads square [ ], upright [x], staggered [x],
+quick-start [ ]. The only page error is a favicon's 404.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

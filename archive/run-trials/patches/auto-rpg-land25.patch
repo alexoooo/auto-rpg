@@ -1,0 +1,157 @@
+diff --git a/src/control/balance/balance.ts b/src/control/balance/balance.ts
+index f4fd74d93..479865957 100644
+--- a/src/control/balance/balance.ts
++++ b/src/control/balance/balance.ts
+@@ -68,8 +68,8 @@ export interface BalanceControl {
+    */
+   ask(driver: MuscleReading): WholeBodyAsk | null;
+   /**
+-   * Forget the balance under way: nothing is driven or asked, no step is being taken, and the next
+-   * command begins from the body as it is. The steps counted stay.
++   * Forget the balance under way: nothing is driven or asked, no step is being taken nor stand held
++   * (`PlanState.stood`), and the next command begins from the body as it is. The steps counted stay.
+    */
+   reset(): void;
+   /** Each channel the last command drove, 1, or 0. */
+@@ -139,6 +139,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
+       step.stride = null;
+       step.striding = null;
+       step.running = false;
++      state.plan.stood.stepped = false;
++      state.plan.stood.held = false;
+       state.pace[0] = 0;
+       state.pace[1] = 0;
+       step.underway = { phase: "stand", whose: null, swing: null };
+diff --git a/src/control/balance/carry.ts b/src/control/balance/carry.ts
+index 1b9402a54..6bbfc7b9b 100644
+--- a/src/control/balance/carry.ts
++++ b/src/control/balance/carry.ts
+@@ -8,7 +8,7 @@ import { Quaternion, Vector3 } from "../../core/math/vector.ts";
+ import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
+ import type { Limb } from "../bearing.ts";
+ import { rotationAtToRef } from "../kinematics.ts";
+-import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING } from "./tuning.ts";
++import { SOLE_MARGIN, BALANCE_ANKLE_SPARE, BALANCE_KNEE_BEND, RUN_BRAKE, RUN_SPRING, STAND_HELD } from "./tuning.ts";
+ import { sideOf } from "./swing.ts";
+ import { fliesOn, LEAST_HEIGHT, named, otherFoot } from "./step.ts";
+ import { gravityOf, type BalanceBody, type BalanceState, type BalanceWork, type PlanState, type StepUnderway } from "./state.ts";
+@@ -218,6 +218,11 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
+   const r = plan.at;
+   const u = plan.velocity;
+   const gain = damping(1 / seconds.across, s.work.dt);
++  const { stood } = plan;
++  if (underway.phase === "swing" || underway.phase === "shift") {
++    stood.stepped = stood.stepped || stood.held || step.striding !== null;
++    stood.held = false;
++  }
+   if (underway.phase === "swing") {
+     const { swing } = underway;
+     const bearer = otherFoot(s.feet, swing.foot);
+@@ -304,8 +309,34 @@ function planAcross(s: CarryPiece, goal: BalanceGoal, balance: readonly FootStat
+     reading.place.set(bearer.middle.x, 0, bearer.middle.z);
+     return [gain.error * (bearer.middle.x - r.x) - gain.rate * u.x, gain.error * (bearer.middle.z - r.z) - gain.rate * u.z];
+   }
+-  // A place outside what the ankles can hold is taken at the nearest point that they can.
+-  const [gx, gz] = withinSupport(pressureRegions(balance), goal.centre?.[0] ?? reading.support.x, goal.centre?.[1] ?? reading.support.z, 0);
++  // A place outside what the ankles can hold is taken at the nearest point that they can. A stand a stride's step brought
++  // it to, or a step from a stand so held, holds the place it comes to rest at for a while, and then eases onto the middle
++  // (`STAND_HELD`) until it is there, or until a centre is asked; any other stand, a way-up's among them, takes the middle at
++  // once. Held, it drops only the part of the pull to the middle that would speed the body on, along its velocity: the pull
++  // across its travel, and the whole pull back while it goes away from the middle, stay. Nearly at rest that line is as its
++  // velocity's last sway sets it, and at none the pull is whole. The place held is kept within the soles by the margin a
++  // recovery steps at, so that holding it never makes it step.
++  const regions = pressureRegions(balance);
++  const [mx, mz] = withinSupport(regions, goal.centre?.[0] ?? reading.support.x, goal.centre?.[1] ?? reading.support.z, 0);
++  if (stood.stepped) {
++    stood.stepped = false;
++    stood.held = true;
++    stood.time = 0;
++  }
++  if (goal.centre || (stood.time >= STAND_HELD.seconds && hypot(mx - stood.x, mz - stood.z) < STAND_HELD.arrived)) stood.held = false;
++  const holds = stood.held;
++  if (holds && stood.time < STAND_HELD.seconds) {
++    const speed = hypot(u.x, u.z);
++    const on = speed > 0 ? Math.max((mx - r.x) * u.x + (mz - r.z) * u.z, 0) / (speed * speed) : 0;
++    stood.x = mx - on * u.x;
++    stood.z = mz - on * u.z;
++  } else if (holds) {
++    const k = Math.min(s.work.dt / STAND_HELD.settle, 1);
++    stood.x += (mx - stood.x) * k;
++    stood.z += (mz - stood.z) * k;
++  }
++  stood.time += s.work.dt;
++  const [gx, gz] = holds ? withinSupport(regions, stood.x, stood.z, s.tuning.recovery?.margin ?? 0) : [mx, mz];
+   reading.place.set(gx, 0, gz);
+   return [gain.error * (gx - r.x) - gain.rate * u.x, gain.error * (gz - r.z) - gain.rate * u.z];
+ }
+diff --git a/src/control/balance/state.ts b/src/control/balance/state.ts
+index 869f7f2c8..5c12fb58a 100644
+--- a/src/control/balance/state.ts
++++ b/src/control/balance/state.ts
+@@ -166,6 +166,12 @@ export interface PlanState {
+   reach: number;
+   /** The force a flying stance's spring asks of its bearing sole (`springOf`), N, world, and that sole's middle; off for any other. */
+   readonly push: { on: boolean; readonly force: Vector3; readonly at: Vector3 };
++  /**
++   * A stand a stride's step brought the body to, or a step from a stand so held (`planAcross`, `STAND_HELD`): whether such a
++   * step is under way, and once it stands, whether it holds the place it came to rest at (x, z, world), and for how long it
++   * has stood there, s.
++   */
++  readonly stood: { stepped: boolean; held: boolean; time: number; x: number; z: number };
+   /**
+    * How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing.
+    */
+@@ -352,6 +358,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
+     plan: {
+       on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3(), crouch: 0, bearing: null, rose: 0, rest: null,
+       reach: 0, push: { on: false, force: new Vector3(), at: new Vector3() },
++      stood: { stepped: false, held: false, time: 0, x: 0, z: 0 },
+     },
+     reading: {
+       centre: new Vector3(),
+diff --git a/src/control/balance/step.ts b/src/control/balance/step.ts
+index 6833eddd4..a879b907a 100644
+--- a/src/control/balance/step.ts
++++ b/src/control/balance/step.ts
+@@ -1406,12 +1406,15 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
+       const edge = !flies && s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
+       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
+         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
+-      const caught = reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin)
++      const caught = (going || flies) && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
+         ? null
+-        : recoveryStep(s, { recovery, holding: hold, under: null });
++        : recoveryStep(s, { recovery, holding: going || flies ? hold : feet.filter((f) => f.side === step.stride), under: null });
+       if (caught) {
+-        // No pace between the walk's and the body's own has a step the legs reach: no walk's step
+-        // holds the body, and a recovery's catches it, which the walk goes on from.
++        // No pace between the walk's and the body's own has a step the legs reach, or the walk's pace is spent and the
++        // body still goes (a stop's last steps, a walk's landing on the capture point and needing one more): no walk's
++        // step holds the body, and a recovery's catches it, by its reach past the capture point, which the walk goes on from.
++        // A stop's is the stride's turn, the foot the stride last stepped with bearing: stepping the front foot out again,
++        // as a push sideways is caught, it landed astride and wandered.
+         planned = { whose: "recovery", swing: caught };
+         reading.recoveries += 1;
+       } else {
+diff --git a/src/control/balance/tuning.ts b/src/control/balance/tuning.ts
+index a2b78c5f1..76edf8404 100644
+--- a/src/control/balance/tuning.ts
++++ b/src/control/balance/tuning.ts
+@@ -294,6 +294,17 @@ export const RUN_HOLD = 0.575;
+  */
+ export const RUN_BRAKE = { thrust: 0.01, land: 0.02, past: 1.5, damping: 0.25, within: 2.5, least: 6, most: 0.7 };
+ 
++/**
++ * A stand a stride's step brought the body to, or a step from a stand so held, holds it where it comes to rest for
++ * `seconds`, s, its goal there within the soles, and then eases that goal onto the feet's middle at `settle`, s, the time
++ * it closes all but a third of the way in, until it is within `arrived` of it, m; any other stand holds the middle at once
++ * (`planAcross`). Numeric settings, on the dash's stop over five draws a trial, read as his whole place was held: held a
++ * second, the stop's measure of his standing is over before the hold ends (a second and a half read the same); eased over
++ * half a second he is 2.4 cm off the middle 3.5 s after the order, over a quarter 1.5, handed over at once 0.9 but moving
++ * at up to 0.31 m/s, three times the still mark. Within a millimetre of the middle the hold ends.
++ */
++export const STAND_HELD = { seconds: 1, settle: 0.5, arrived: 0.001 };
++
+ /**
+  * The ankle dorsiflexion, rad, the balance's height leaves unused. With the feet flat and the pelvis
+  * upright, a lower balance tips the shanks forward until the ankle's range (`humanoidSpec`) ends it;

@@ -1,0 +1,93 @@
+== option-tuned-bffd76-3.136-R-1.25.moment (down at 3.00)
+  -1.49 shift    0.07s | unheld -0.01->-0.01 | v across 0.11->0.16, along -0.21->-0.24
+  -1.42 walk     l sent -0.17,-0.08 -> -0.02,-0.13 (0.13 m) in 0.3s, ran 0.29s | unheld -0.01->0.02 | v across 0.18->-0.02
+  -1.09 shift    0.07s | unheld 0.10->0.12 | v across -0.05->-0.03, along -0.11->-0.01
+  -1.02 walk     l sent 0.33,-0.15 -> 0.22,-0.19 (0.29 m) in 0.3s, ran 0.29s | unheld 0.13->0.39 | v across -0.03->-0.18
+  -0.72 shift    0.41s | unheld 0.01->0.98 | v across -0.20->-1.28, along 0.55->0.93
+  -0.31 walk     r sent 0.02,0.32 -> 0.68,0.84 (1.08 m) in 0.225s, ran 0.32s | unheld 0.51->0.93 | v across -1.32->-1.12
+== option-tuned-bffd76-3.136-R-38.5.moment (down at 3.12)
+  -1.50 walk     r sent -0.14,-0.01 -> -0.13,0.11 (0.17 m) in 0.225s, ran 0.14s | unheld 0.05->0.12 | v across -0.98->-0.58
+  -1.35 walk     l sent -0.08,-0.48 -> -0.00,-0.32 (0.32 m) in 0.225s, ran 0.22s | unheld 0.13->0.59 | v across -0.58->-1.00
+  -1.07 walk     l sent 0.04,0.11 -> -0.03,-0.18 (0.19 m) in 0.225s, ran 0.23s | unheld 0.04->0.98 | v across -0.87->-1.02
+  -0.82 recovery r sent -0.24,0.03 -> -0.21,0.34 (0.40 m) in 0.3s, ran 0.24s | unheld 0.27->0.60 | v across -1.07->-1.67
+  -0.57 recovery l sent 0.01,-0.64 -> -0.02,-0.26 (0.27 m) in 0.225s, ran 0.17s | unheld 0.64->1.35 | v across -1.67->-2.06
+  -0.39 recovery r sent -0.15,0.01 -> -0.07,0.44 (0.45 m) in 0.225s, ran 0.18s | unheld 0.44->0.90 | v across -2.08->-2.30
+  -0.21 recovery r sent -0.30,-0.67 -> 0.67,0.66 (0.94 m) in 0.24670327831514505s, ran 0.22s | unheld 0.97->1.56 | v across -2.31->-2.21
+== option-tuned-bffd76-3.136-R-61.75.moment (down at 3.02)
+  -1.50 shift    0.06s | unheld -0.01->-0.01 | v across 0.14->0.14, along -0.19->-0.16
+  -1.44 walk     l sent -0.06,-0.10 -> -0.01,-0.10 (0.10 m) in 0.3s, ran 0.29s | unheld -0.01->0.09 | v across 0.14->-0.11
+  -1.09 walk     r sent -0.27,-0.01 -> -0.24,-0.00 (0.24 m) in 0.225s, ran 0.22s | unheld 0.22->0.39 | v across -0.13->-0.53
+  -0.85 walk     r sent -0.38,-0.21 -> 0.05,0.18 (0.19 m) in 0.3s, ran 0.32s | unheld 0.16->0.60 | v across -0.53->0.76
+  -0.52 walk     l sent -0.23,0.12 -> -0.25,0.15 (0.29 m) in 0.3s, ran 0.22s | unheld 0.18->0.55 | v across 0.81->1.69
+  -0.28 recovery l sent 0.12,0.52 -> 0.54,-0.62 (0.82 m) in 0.25215667368280376s, ran 0.22s | unheld 0.54->1.22 | v across 1.68->1.64
+  -0.06 recovery r sent -0.23,0.47 -> -0.14,0.30 (0.33 m) in 0.35219274870949796s, ran 0.07s | unheld 1.09->1.19 | v across 1.66->1.78
+== option-tuned-bffd76-3.169-R-0.75.moment (down at 3.08)
+  -1.49 walk     l sent 0.46,0.12 -> 0.14,-0.02 (0.14 m) in 0.225s, ran 0.22s | unheld 0.26->0.30 | v across 0.29->0.05
+  -1.27 shift    0.07s | unheld 0.06->0.12 | v across 0.03->0.04, along 0.30->0.38
+  -1.19 walk     r sent 0.11,0.18 -> -0.17,0.29 (0.33 m) in 0.3s, ran 0.23s | unheld 0.13->0.51 | v across 0.04->0.57
+  -0.93 shift    0.16s | unheld -0.01->0.17 | v across 0.63->0.24, along -0.29->-0.16
+  -0.78 walk     r sent -0.12,0.18 -> -0.05,0.07 (0.09 m) in 0.3s, ran 0.23s | unheld 0.01->0.97 | v across 0.23->0.87
+  -0.54 shift    0.07s | unheld 0.28->0.33 | v across 0.92->1.03, along -0.12->-0.11
+  -0.47 walk     l sent 0.06,-0.18 -> 0.31,-0.43 (0.53 m) in 0.3s, ran 0.26s | unheld 0.34->0.80 | v across 1.04->1.53
+  -0.20 recovery r sent -0.11,0.49 -> 0.01,0.21 (0.21 m) in 0.3000919385604211s, ran 0.21s | unheld 0.85->1.36 | v across 1.60->1.80
+== option-tuned-bffd76-3.373-L-6.moment (down at 3.03)
+  -1.50 recovery l sent 0.22,-0.65 -> -0.06,-0.55 (0.55 m) in 0.225s, ran 0.07s | unheld 0.73->0.88 | v across -1.34->-1.43
+  -1.42 walk     r sent -0.10,-0.21 -> -0.07,0.00 (0.07 m) in 0.225s, ran 0.22s | unheld -0.01->-0.01 | v across -1.44->-0.77
+  -1.18 walk     l sent 0.02,-0.59 -> 0.04,-0.35 (0.35 m) in 0.3s, ran 0.27s | unheld -0.01->0.60 | v across -0.72->-1.06
+  -0.81 walk     l sent 0.06,-0.15 -> 0.03,-0.13 (0.13 m) in 0.3s, ran 0.22s | unheld 0.02->0.94 | v across -0.76->-0.98
+  -0.58 walk     r sent -0.33,-0.06 -> -0.28,-0.09 (0.29 m) in 0.3s, ran 0.22s | unheld 0.26->0.65 | v across -1.01->-1.83
+  -0.35 recovery r sent 0.12,-0.69 -> 0.44,0.88 (0.98 m) in 0.28076655015608937s, ran 0.36s | unheld 0.69->1.34 | v across -1.88->-2.29
+== option-tuned-bffd76-3.373-R-47.75.moment (down at 3.17)
+  -1.50 shift    0.17s | unheld -0.01->-0.01 | v across 0.33->0.25, along -0.04->-0.05
+  -1.33 walk     l sent 0.11,-0.15 -> -0.00,-0.10 (0.10 m) in 0.3s, ran 0.29s | unheld -0.01->0.07 | v across 0.25->-0.07
+  -1.02 shift    0.07s | unheld 0.02->0.01 | v across -0.09->-0.07, along 0.16->0.22
+  -0.95 walk     r sent 0.12,0.15 -> 0.17,0.12 (0.20 m) in 0.3s, ran 0.29s | unheld 0.01->0.22 | v across -0.08->0.12
+  -0.65 shift    0.17s | unheld -0.01->0.01 | v across 0.13->0.19, along 0.38->0.24
+  -0.48 catch    r sent 0.66,0.33 -> 0.12,-0.08 (0.14 m) in 0.3s, ran 0.37s | unheld 0.01->0.01 | v across 0.18->-1.23
+  -0.09 shift    0.09s | unheld 0.38->0.45 | v across -1.32->-0.93, along -0.21->-0.39
+  0.00 catch    l sent -0.61,-0.73 -> -0.61,-0.73 (0.95 m) in 0.4023846871348908s, ran 0.01s | unheld 0.45->0.45 | v across -0.92->-0.92
+== option-tuned-bffd76-3.915-R-33.25.moment (down at 3.09)
+  -1.50 walk     r sent 0.37,0.13 -> 0.28,0.18 (0.34 m) in 0.225s, ran 0.09s | unheld 0.33->0.42 | v across -0.05->0.25
+  -1.37 walk     l sent 0.17,-0.05 -> 0.04,-0.08 (0.08 m) in 0.225s, ran 0.22s | unheld 0.05->0.13 | v across 0.27->0.19
+  -1.10 walk     r sent 0.18,0.22 -> 0.07,0.29 (0.29 m) in 0.225s, ran 0.22s | unheld 0.03->0.25 | v across 0.15->0.42
+  -0.87 shift    0.30s | unheld 0.01->0.71 | v across 0.45->1.13, along 0.28->-0.34
+  -0.57 walk     l sent 0.06,-0.17 -> -0.19,-0.46 (0.50 m) in 0.225s, ran 0.44s | unheld 0.31->1.18 | v across 1.15->1.43
+  -0.12 recovery l sent 0.55,-0.61 -> -0.16,0.17 (0.23 m) in 0.225s, ran 0.12s | unheld 1.22->1.08 | v across 1.41->1.24
+== option-tuned-bffd76-4.085-R-13.moment (down at 3.09)
+  -1.50 walk     r sent -0.01,0.30 -> -0.01,0.21 (0.21 m) in 0.225s, ran 0.10s | unheld 0.70->0.86 | v across 0.76->0.97
+  -1.36 walk     l sent -0.09,-0.03 -> -0.24,-0.24 (0.34 m) in 0.225s, ran 0.22s | unheld 0.15->0.34 | v across 0.91->1.04
+  -1.13 recovery r sent 0.06,0.74 -> -0.07,0.34 (0.34 m) in 0.225s, ran 0.26s | unheld 0.36->1.25 | v across 1.03->1.75
+  -0.82 walk     l sent -0.20,0.08 -> -0.36,0.01 (0.36 m) in 0.225s, ran 0.22s | unheld 0.30->0.70 | v across 1.72->1.82
+  -0.59 recovery r sent 0.32,0.68 -> 0.05,0.41 (0.41 m) in 0.225s, ran 0.18s | unheld 0.74->1.30 | v across 1.84->2.41
+  -0.41 recovery l sent 0.39,0.10 -> 0.77,-0.36 (0.85 m) in 0.22657221384910584s, ran 0.42s | unheld 0.43->1.44 | v across 2.41->1.88
+== option-tuned-bffd76-4.39-R-7.5.moment (down at 3.07)
+  -1.50 shift    0.21s | unheld -0.01->-0.01 | v across 0.38->0.31, along 0.09->0.24
+  -1.29 catch    r sent 0.61,0.51 -> 0.22,0.29 (0.37 m) in 0.3s, ran 0.36s | unheld -0.01->-0.01 | v across 0.30->1.22
+  -0.89 walk     l sent 0.16,0.08 -> 0.02,-0.28 (0.28 m) in 0.225s, ran 0.23s | unheld 0.16->0.42 | v across 1.40->1.10
+  -0.66 recovery r sent 0.23,0.70 -> 0.03,0.24 (0.24 m) in 0.225s, ran 0.18s | unheld 0.45->1.24 | v across 1.10->1.74
+  -0.48 walk     l sent 0.11,-0.08 -> -0.39,-0.36 (0.53 m) in 0.225s, ran 0.22s | unheld 0.35->0.73 | v across 1.77->1.29
+  -0.24 recovery l sent 0.61,0.45 -> -0.05,0.13 (0.14 m) in 0.26180723872987177s, ran 0.25s | unheld 0.77->0.97 | v across 1.17->1.33
+== option-tuned-bffd76-4.525-L-82.5.moment (down at 3.02)
+  -1.50 stand    0.39s | unheld -0.01->-0.01 | v across -0.44->0.23, along -0.11->-0.07
+  -1.11 shift    0.45s | unheld -0.01->-0.01 | v across 0.23->0.39, along -0.07->-0.49
+  -0.66 shift    0.07s | unheld -0.01->0.06 | v across 0.38->0.31, along -0.49->-0.27
+  -0.58 walk     r sent -0.09,0.16 -> 0.07,0.02 (0.08 m) in 0.3s, ran 0.22s | unheld 0.06->0.99 | v across 0.29->0.65
+  -0.35 walk     l sent -0.35,0.29 -> 0.13,-0.11 (0.17 m) in 0.3s, ran 0.31s | unheld 0.27->1.07 | v across 0.65->-0.74
+  -0.03 recovery l sent -0.04,-0.30 -> 0.10,-0.23 (0.25 m) in 0.225s, ran 0.04s | unheld 0.72->1.21 | v across -1.57->-1.79
+== option-tuned-bffd76-4.593-L-1.25.moment (down at 3.12)
+  -1.50 catch    r sent -0.36,0.10 -> -0.14,0.33 (0.35 m) in 0.3s, ran 0.08s | unheld 0.18->0.18 | v across -1.64->-1.50
+  -1.41 recovery l sent 0.09,-0.70 -> -0.05,-0.32 (0.32 m) in 0.225s, ran 0.18s | unheld 0.60->1.24 | v across -1.48->-1.81
+  -1.22 walk     r sent -0.42,-0.23 -> -0.33,-0.09 (0.34 m) in 0.225s, ran 0.22s | unheld 0.21->0.60 | v across -1.82->-1.75
+  -0.99 recovery l sent 0.35,-0.71 -> 0.15,-0.43 (0.45 m) in 0.225s, ran 0.18s | unheld 0.63->1.20 | v across -1.79->-2.09
+  -0.81 walk     r sent -0.26,-0.42 -> -0.32,0.04 (0.33 m) in 0.225s, ran 0.22s | unheld 0.28->0.62 | v across -1.97->-1.62
+  -0.57 recovery l sent 0.25,-0.77 -> -0.30,-0.25 (0.39 m) in 0.225s, ran 0.17s | unheld 0.64->1.33 | v across -1.67->-1.73
+  -0.39 recovery r sent -0.01,0.06 -> 0.20,0.39 (0.44 m) in 0.225s, ran 0.18s | unheld 0.49->0.87 | v across -1.43->-1.24
+  -0.21 recovery l sent -0.42,-0.33 -> -0.25,-0.08 (0.27 m) in 0.225s, ran 0.22s | unheld 0.94->1.41 | v across -1.24->-0.68
+== option-tuned-bffd76-4.763-R-12.5.moment (down at 3.16)
+  -1.50 recovery l sent 0.30,-0.22 -> 0.23,-0.35 (0.42 m) in 0.3s, ran 0.15s | unheld 0.58->0.95 | v across -0.57->-1.17
+  -1.34 shift    0.07s | unheld 0.16->0.15 | v across -1.35->-1.25, along 0.44->-0.35
+  -1.27 walk     r sent 0.35,-0.27 -> 0.04,0.21 (0.22 m) in 0.3s, ran 0.22s | unheld 0.15->0.44 | v across -1.24->-1.23
+  -1.03 recovery r sent 0.24,-0.38 -> 0.29,-0.16 (0.33 m) in 0.25174509759241503s, ran 0.20s | unheld 0.47->1.03 | v across -1.20->-1.14
+  -0.83 recovery l sent 0.95,-0.64 -> 0.36,0.01 (0.36 m) in 0.39860836858501003s, ran 0.36s | unheld 0.44->1.39 | v across -1.00->0.33
+  -0.46 walk     r sent 0.21,0.45 -> 0.08,0.46 (0.47 m) in 0.3s, ran 0.27s | unheld 0.41->0.92 | v across 0.21->-1.47
+  -0.18 recovery l sent 0.39,-0.51 -> -0.05,-0.25 (0.25 m) in 0.3118892766264451s, ran 0.18s | unheld 0.97->0.98 | v across -1.56->-2.15

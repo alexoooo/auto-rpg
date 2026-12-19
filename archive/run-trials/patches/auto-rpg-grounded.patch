@@ -1,0 +1,52 @@
+diff --git a/src/skills/locomotion/run/run/cycle-run.ts b/src/skills/locomotion/run/run/cycle-run.ts
+index 5c3a0e282..e4a730148 100644
+--- a/src/skills/locomotion/run/run/cycle-run.ts
++++ b/src/skills/locomotion/run/run/cycle-run.ts
+@@ -110,6 +110,11 @@ export interface RunCycleSettings {
+    * way, where the hip will be `ARM_LAG` s on (a person's arm swings with the other leg).
+    */
+   readonly armsWithHip?: number;
++  /**
++   * Where set, the speed along its heading, m/s, under which the run has no flight: its phase holds
++   * the bearing leg at its leaving (`Cycle.leaves`) until the other sole is down.
++   */
++  readonly grounded?: number;
+   /** The least a swing lands out of the stance sole's line, m (`landOut`): none, as far in as the sway asks. */
+   readonly clear?: number;
+ }
+@@ -152,7 +157,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
+ }
+ 
+ /** The run's settings a record may leave out: none, the pace as `brake` brings it down. */
+-const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "clear"] as const;
++const OPTIONAL_RUN = ["stepBrake", "armsWithHip", "grounded", "clear"] as const;
+ 
+ /**
+  * Whether a run's settings are each finite and none missing or more, its times, its pace's rates
+@@ -535,6 +540,13 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
+           memory.waited += dt;
+         }
+       }
++      if (p.grounded !== undefined && along < p.grounded) {
++        const bears: Side = own("left") < 0.5 ? "left" : "right";
++        const o = own(bears);
++        if (o <= blended.leaves && o + (next - memory.phase) > blended.leaves && !touching(view, otherSide(bears))) {
++          next = memory.phase + (blended.leaves - o);
++        }
++      }
+       memory.touching.left = touching(view, "left");
+       memory.touching.right = touching(view, "right");
+       memory.phase = next - Math.floor(next);
+diff --git a/src/skills/locomotion/run/run/gait-scale.ts b/src/skills/locomotion/run/run/gait-scale.ts
+index d16de2aa7..ac3d8f97c 100644
+--- a/src/skills/locomotion/run/run/gait-scale.ts
++++ b/src/skills/locomotion/run/run/gait-scale.ts
+@@ -18,7 +18,7 @@ const DIMENSION: { readonly [K in keyof RunSettings | keyof RunCycleSettings]: D
+   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed",
+   cvAnkleSide: "per-speed", leanGain: "per-speed",
+   lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same",
+-  armsWithHip: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
++  armsWithHip: "same", grounded: "same", clear: "length", swerve: "same", hasted: "same", blend: "same",
+   short: "same", leanMost: "same",
+   bank: "same", period: "same", stepBrake: "speed",
+   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",

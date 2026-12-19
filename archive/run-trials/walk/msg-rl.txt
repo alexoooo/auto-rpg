@@ -1,0 +1,13 @@
+Revert "Balance, feet: a walk steps with the foot on the side the body has gone"
+
+On the swerves the hub read it the same as the floor alone (101876001, 3 of 32 down against 5); in
+the Warrior's bouts it moved neither reading: falls with nothing touching 0.126 and 0.135 a bout on
+the 111 gaps (bc4ee7e90; the floor 0.081 and 0.144), 0.082 and 0.064 on the 110 (b3cacf3b8; the
+floor 0.109 and 0.127), stubs 0.96 and 0.88 against 0.69 and 0.79 on the first. The walk steps that
+lift with the capture point past the bearing sole's far side stayed 5.2% of them (5.0% without it):
+decided as the step is planned, the rule saw the capture point inside, and the weight shift after
+carried it out. balance/feet holds the floor alone again.
+
+Checks: npm run check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,12 @@
+Balance, feet: follow at 0.75 m/s²
+
+At 1.5 m/s² (40205ab31) the bouts read no change in what it was set for: of the Warrior's own swings
+after the walk asked jumped along his facing, 15.8% stayed on the ground against the floor's 15.0%
+(112 gaps, cd91854bf and 97d10507b), a catch followed 6.8% of those after a jump sideways against
+6.0%; on the run cell own stubs read 0.094 against 0.125. Half that, to read whether the planned
+pace's following moves them at all.
+
+Checks: npm run check; the fingerprint showed no pose moved for follow at 1.5 (no case plays
+balance/feet).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

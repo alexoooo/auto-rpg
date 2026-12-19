@@ -1,0 +1,12 @@
+Approaches: the run's stance knee is past its strength in 90% of its landings at 3 m/s
+
+Read over 7,961 flying landings of the dash's run on five traced draws (the build's braking is
+main's through the run): the stance knee asked past its strength within 0.12 s of touchdown in
+90%, past 1.6 of it in 26%, more the lower and faster-sinking the landing. The run's four falls'
+last landings ask from 0.1 to 6.4 of it, so the ceiling is the run's ordinary stance at this speed,
+not what marks a fall, unlike the stop's, where the fall is the extreme landing.
+
+Checks: node --test tests/documents.test.mjs (4 pass), git diff --check. Prose only.
+Cumulative stop falls since d75ecfadb: 1 -> 11 -> 4 (unchanged by this commit).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,19 @@
+.tmp/hub/man-run-balance-mxp5uul1/probe-986d31816f90
+21/32 passed, 4 down, value 5.227
+falls 
+stubs 0.5
+twist 24.167
+stopSeconds 2.46
+reach2 1.152
+reach4 2.823
+covered3 6.129
+ its cell -0.6479 ± 0.6841 at 32
+   start -0.2997 ± 0.063 at 30, better
+   startSteps -0.8 ± 0.1942 at 30, better
+   reach4 -0.2997 ± 0.063 at 30, better
+shoulder L asked sd 0.533 reached sd 0.298 reached mean -0.037 lag s 0.167
+shoulder R asked sd 0.539 reached sd 0.304 reached mean -0.005 lag s 0.167
+elbow L asked sd 0.000 reached sd 0.058 reached mean 1.006 lag s 0.000
+shoulder L asked sd 0.539 reached sd 0.305 reached mean 0.002 lag s 0.167
+shoulder R asked sd 0.534 reached sd 0.299 reached mean -0.039 lag s 0.167
+elbow L asked sd 0.000 reached sd 0.073 reached mean 0.992 lag s 0.000

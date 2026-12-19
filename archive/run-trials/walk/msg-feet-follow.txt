@@ -1,0 +1,18 @@
+Balance, feet: following at 0.75 m/s², the follow variation folded in
+
+feet = { least: 0.225, follow: 0.75 }, and follow, the variation added to read it in bouts
+(0f43ef025), removed: they are the same settings, so what feet now is was read as follow.
+
+Its reading in bouts (hub-played, 666 bouts each, gap sets 110, 111, 112 from both sides, on
+0f43ef025's code; the fighter option-tuned-d0fae2, its lapses at d7a7e3006, 0c81c0f44, 505de88d4):
+against the old balance 328-1-337, 0.493 ± 0.019 a bout (errors over gaps), falls 0.240 a bout
+against 0.336 (−0.096 ± 0.024), seconds lying 4.5 against 5.8, stubs 0.47 against 1.08, held 0.181
+against 0.173, its first start 0.40 ± 0.04 s slower to its pace; against the floor alone (A)
+316-0-350, 0.474 ± 0.019, falls −0.096 ± 0.027. A fighter's id names its skills and not their
+settings, so balance/feet's fighter keeps its id (option-tuned-bd1cd9) across this change: its
+bouts before it are the floor's, and option-tuned-d0fae2's are the reading of feet as it now is.
+
+Checks: npm run check; plain-source; npm test (172 pass); git diff --check; the fingerprint
+against 0f43ef025 (--compare): no pose moved, balance/feet being in no case it plays.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

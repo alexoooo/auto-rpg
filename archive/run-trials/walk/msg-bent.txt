@@ -1,0 +1,19 @@
+Balance, feet: a walk's foot lifts once its knee has bent to the pre-swing's
+
+Swinging a walk's foot no quicker than 0.3 s (0a5f30a75) halved the Warrior's stubs in bouts and
+doubled his falls with nothing touching (e73f8c6ea). The bouts' last reading (4b53d0a2c) says why a
+0.2 s swing stays down: its path asks the sole's lowest corner 5.3 cm up at its middle, as for one
+that rose, and the corner stays at 0.4 cm; it began on a knee bent 23 degrees (median) where one
+that rose began at 39. The pre-swing bends the knee toward 35 degrees at a 0.04 s constant through
+the double support, and run/run's stride's double support is 0.04 s: the foot is lifted on a knee
+barely bent, and near straight the knee hardly moves the foot's height, so the hip drags it.
+
+The change: a balance setting, bent (BalanceTuning.bent): a walk's foot lifts from its double
+support only once its knee has bent to the pre-swing's, or its swing's time has gone since the
+transfer's ended. balance/feet holds it in place of least, which stays a setting balance reads; the
+old balance holds neither, so it and every other body run as they did.
+
+Checks: npm run check; npm test (172 pass); the fingerprint: no pose moved (107 cases);
+git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,17 @@
+Run search: balance's run's lever and catches searched with its cycle
+
+The dash's search (`SEARCHES["run/balance"]`) now also searches the stride's lever through a
+recovery (`recoveryLever`, 0.3 to 1) and its catches' reach, effort and reach past the capture point
+(`catch.longest` 1 to 1.8, `catch.effort` 0.5 to 1, `catch.reach` 0 to 0.2). It starts from balance's
+run as it stands. Its 03:02 run searched the cycle on code whose catches fell to the walk at the
+first landing, pitched over, aimed at the capture point and carried the guard's arms; all four have
+changed since.
+
+- The stride's own settings are now one constant, `BALANCE_STRIDE`, which the variation spreads and
+  the search starts from. Its values are unchanged.
+- A dimension's key may name a nested setting by a dotted path (`stride: catch.reach`).
+
+Checks: npm run check, npm test (177 pass), git diff --check. Fingerprint with --relay 127 against
+1f9f3398e (no pose moved since): no pose moved, and each of 57 fights ends on straight play's save.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

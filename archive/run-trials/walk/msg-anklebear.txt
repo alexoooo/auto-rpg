@@ -1,0 +1,34 @@
+walk-run/its-way: its stance ankle is held a little plantarflexed while its sole bears, in its run and its stop
+
+Its-way's stance ankle follows the cycle's angle and rate as a velocity servo, so its
+plantarflexors give only what keeping to the clip asks. Through 0.2 to 0.33 of a run's stance they
+gave -13 N m while the ankle dorsiflexed at 5.6 rad/s (the curve allows 547 there); they first
+worked from 0.6 of stance, 167 of 235 N m allowed. A runner's take the shank's roll from early
+stance, some 100 to 150 N m. The push is not short for speed, then, but for its timing.
+
+The run gains `ankleBear`: the stance ankle's offset while its sole bears, rad (+ dorsiflexion),
+beside `ankleAdd`, as `kneeAdd` is the stance knee's while it bears; none, none. Its dimension is
+"same". Its-way's run and its stop each take -0.05. Its stop takes it too: with it on the run alone,
+the ankle's goal jumped at the order to stand, and every stop fell within 0.6 to 1.5 s of its
+order (forward 5.89 at 16.09).
+
+Actor off, every travel mode at 1.18 and forward at four headings (fall time, s), against the same
+tree without the change (766027a9f), each from a fresh record:
+- forward 1.18, 2.75, 4.32, 5.89, facing, heading, walking: no fall, as before
+- reverse 33.31, route 15.83, moved 12.63: none of the three falls
+- corner 15.64 -> 15.62; circle 9.50 -> 6.88, the one sooner
+Shapes on the forward runs: landing lead 0.094 to 0.100 s (0.102 to 0.106), still past a person's
+0.09; flight 0.35 to 0.37 (0.32 to 0.35); lean, stance knee and counter-swing as before.
+On the run forward at 1.18 (landings at 3 m/s and more, 5 to 15 s): the plantarflexors through
+0.33 to 0.6 of stance 89 N m (40), the ankle at lift 11.4 deg plantarflexed (9.5), the centre's
+drop 2.6 cm (2.1); the shank at its lowest 17.7 deg past plumb (19.1), and through 0.2 to 0.33 the
+plantarflexors still give nothing (-48 N m). Further plantarflexed reaches a runner's push: at
+-0.2, 135 and 198 N m through 0.2 to 0.6, the shank 24.9 deg, lead 0.063 and 0.082; but from -0.1
+the stops fall again and at -0.2 the run bounds, so those wait on mending the stop.
+Dorsiflexors stronger by 1.58 to 2.75 (the owner's approval of a stronger ankle) moved neither the
+landing nor the lead: the foot lands 5 to 6 deg toe up, flat within 0.03 s at every strength.
+
+Checks on 766027a9f (main since moves only the hub's records and looks): npm run check; npm test,
+161 pass; the fingerprint moves no case (none plays its-way); the inventory moves no row.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

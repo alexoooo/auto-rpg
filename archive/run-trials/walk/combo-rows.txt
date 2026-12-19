@@ -1,0 +1,48 @@
+back 3, lever 0.6, { longest: 1.4, effort: 0.8 } | down 0 stood 32 within1.5 0 within2 5 stop 2.639 | stopSeconds +0.3156 ± 0.0937 at 32, worse | probe-3d94c26277f3
+back 3, lever 0.6, { longest: 1.4, effort: 1 } | down 2 stood 29 within1.5 0 within2 6 stop 2.567 | stopSeconds +0.2448 ± 0.0903 at 29 | probe-8327660e2d35
+back 3, lever 0.6, { longest: 1.6, effort: 0.8 } | down 0 stood 32 within1.5 0 within2 5 stop 2.645 | stopSeconds +0.3216 ± 0.0928 at 32, worse | probe-dddc2c1e5a69
+back 3, lever 0.6, { longest: 1.6, effort: 1 } | down 1 stood 30 within1.5 0 within2 6 stop 2.613 | stopSeconds +0.2893 ± 0.0947 at 30, worse | probe-562935c001bc
+back 3, lever 0.5, { longest: 1.4, effort: 0.8 } | down 3 stood 29 within1.5 0 within2 4 stop 2.667 | stopSeconds +0.3321 ± 0.0968 at 29, worse | probe-821ebba5474d
+back 3, lever 0.5, { longest: 1.4, effort: 1 } | down 2 stood 31 within1.5 0 within2 7 stop 2.580 | stopSeconds +0.2597 ± 0.0944 at 31 | probe-fbd808f0b7c3
+back 3, lever 0.5, { longest: 1.6, effort: 0.8 } | down 2 stood 30 within1.5 0 within2 4 stop 2.696 | stopSeconds +0.3707 ± 0.0976 at 30, worse | probe-9a0be5a2dd67
+back 3, lever 0.5, { longest: 1.6, effort: 1 } | down 2 stood 31 within1.5 0 within2 7 stop 2.588 | stopSeconds +0.2677 ± 0.094 at 31, worse | probe-f505ec3e28b7
+back 2.75, lever 0.6, { longest: 1.4, effort: 0.8 } | down 0 stood 32 within1.5 0 within2 3 stop 2.462 | stopSeconds +0.1387 ± 0.0587 at 32 | probe-ba317235d7c1
+back 2.75, lever 0.6, no catch | down 0 stood 32 within1.5 0 within2 4 stop 2.488 | stopSeconds +0.1644 ± 0.1135 at 32 | probe-6ee7c22fa3d7
+back 2.47, lever 0.6, { longest: 1.4, effort: 0.8 } | down 0 stood 32 within1.5 0 within2 3 stop 2.378 | stopSeconds +0.0547 ± 0.0467 at 32 | probe-de0814694ce5
+back 2.47, reach past 0.1 | down 0 stood 32 within1.5 0 within2 4 stop 2.295 stopSteps 5.91 twist 21.66 | stopSeconds -0.0284 ± 0.0326 at 32 | probe-93217f32e71e
+back 2.47, reach past 0.2 | down 0 stood 32 within1.5 0 within2 3 stop 2.354 stopSteps 5.94 twist 23.51 | stopSeconds +0.0303 ± 0.0493 at 32 | probe-dcc3af19673f
+back 2.47, reach past 0.3 | down 0 stood 32 within1.5 0 within2 3 stop 2.393 stopSteps 5.97 twist 24.50 | stopSeconds +0.0691 ± 0.0419 at 32 | probe-0d61c51259fe
+back 2.75, reach past 0.1 | down 0 stood 32 within1.5 0 within2 5 stop 2.296 stopSteps 6.31 twist 23.94 | stopSeconds -0.0281 ± 0.0412 at 32 | probe-9f14bee14094
+back 2.75, reach past 0.2 | down 0 stood 32 within1.5 0 within2 3 stop 2.447 stopSteps 6.63 twist 26.66 | stopSeconds +0.1231 ± 0.0646 at 32 | probe-b6d19d0d67e7
+back 2.75, reach past 0.3 | down 0 stood 32 within1.5 0 within2 3 stop 2.465 stopSteps 6.56 twist 27.06 | stopSeconds +0.1409 ± 0.0643 at 32 | probe-fa3be4d51d89
+back 3, reach past 0.1 | down 1 stood 30 within1.5 0 within2 6 stop 2.405 stopSteps 7.37 twist 34.16 | stopSeconds +0.0757 ± 0.076 at 30 | probe-47f39c510808
+back 3, reach past 0.2 | down 1 stood 30 within1.5 0 within2 6 stop 2.637 stopSteps 8.47 twist 37.73 | stopSeconds +0.3103 ± 0.1122 at 30 | probe-f683d879e487
+back 3, reach past 0.3 | down 1 stood 31 within1.5 0 within2 5 stop 2.623 stopSteps 7.81 twist 35.97 | stopSeconds +0.3026 ± 0.0952 at 31, worse | probe-bcba0aa73491
+back 2.75, reach past 0.05 | down 0 stood 32 within1.5 0 within2 4 stop 2.409 stopSteps 6.66 twist 25.61 | stopSeconds +0.0853 ± 0.057 at 32 | probe-3ed23857971e
+back 2.75, reach past 0.15 | down 0 stood 32 within1.5 0 within2 5 stop 2.385 stopSteps 6.31 twist 25.34 | stopSeconds +0.0612 ± 0.0662 at 32 | probe-e7e37a7916fc
+back 3, reach past 0.05 | down 0 stood 31 within1.5 0 within2 5 stop 2.588 stopSteps 8.03 twist 35.59 | stopSeconds +0.2674 ± 0.0876 at 31, worse | probe-e3d3359d3fa5
+back 2.47, reach past 0.05 | down 0 stood 32 within1.5 0 within2 4 stop 2.320 stopSteps 5.94 twist 21.97 | stopSeconds -0.0034 ± 0.0373 at 32 | probe-67331250a5d4
+back 2.47, until: 0.8 | down 0 stood 32 within1.5 0 within2 4 stop 2.311 stopSteps 5.94 twist 21.78 | stopSeconds -0.0128 ± 0.0364 at 32 | probe-cf8225fd00b6
+back 2.47, until: 0.5 | down 0 stood 32 within1.5 0 within2 4 stop 2.311 stopSteps 5.94 twist 21.78 | stopSeconds -0.0128 ± 0.0364 at 32 | probe-7743fab0ab5d
+back 2.47, across: 0.2 | down 0 stood 32 within1.5 0 within2 4 stop 2.295 stopSteps 5.91 twist 21.65 | stopSeconds -0.0284 ± 0.0326 at 32 | probe-56a725e00307
+back 2.47, across: 0.15 | down 0 stood 32 within1.5 0 within2 4 stop 2.295 stopSteps 5.91 twist 21.64 | stopSeconds -0.0284 ± 0.0326 at 32 | probe-88952508b3c6
+back 2.47, rests: true | down 0 stood 32 within1.5 0 within2 4 stop 2.295 stopSteps 5.91 twist 21.64 | stopSeconds -0.0284 ± 0.0326 at 32 | probe-7f2e9847cd7e
+back 2.75, until: 0.8 | down 0 stood 32 within1.5 0 within2 4 stop 2.329 stopSteps 6.38 twist 24.11 | stopSeconds +0.0056 ± 0.0397 at 32 | probe-2627a6e485e5
+back 2.75, until: 0.5 | down 0 stood 32 within1.5 0 within2 4 stop 2.329 stopSteps 6.38 twist 24.11 | stopSeconds +0.0056 ± 0.0397 at 32 | probe-10431409f5c2
+back 2.75, across: 0.2 | down 0 stood 32 within1.5 0 within2 5 stop 2.296 stopSteps 6.31 twist 23.93 | stopSeconds -0.0281 ± 0.0412 at 32 | probe-833684b38fd0
+back 2.75, across: 0.15 | down 0 stood 32 within1.5 0 within2 5 stop 2.296 stopSteps 6.31 twist 23.92 | stopSeconds -0.0281 ± 0.0414 at 32 | probe-3dbd3fec4e38
+back 2.75, rests: true | down 0 stood 32 within1.5 0 within2 5 stop 2.296 stopSteps 6.31 twist 23.93 | stopSeconds -0.0281 ± 0.0412 at 32 | probe-2f3cb3fbb1d6
+HOLD 2.47, lever only | down 0 stood 32 within1.5 0 within2 4 stop 2.267 stopSteps 5.59 twist 17.88 | stopSeconds -0.0566 ± 0.0413 at 32 | probe-5478099da114
+HOLD 2.47, reach 1.4 effort 0.8 past 0.1 | down 0 stood 32 within1.5 0 within2 4 stop 2.295 stopSteps 5.91 twist 21.66 | stopSeconds -0.0284 ± 0.0326 at 32 | probe-e40789511f52
+HOLD 2.75, reach 1.4 effort 0.8 past 0.1 | down 0 stood 32 within1.5 0 within2 5 stop 2.296 stopSteps 6.31 twist 23.94 | stopSeconds -0.0281 ± 0.0412 at 32 | probe-004a3f3778ee
+HOLD 3, reach 1.4 effort 0.8 past 0.1 | down 1 stood 30 within1.5 0 within2 6 stop 2.405 stopSteps 7.37 twist 34.16 | stopSeconds +0.0757 ± 0.076 at 30 | probe-f114b131795c
+HOLD 2.47, lever only | down 1 stood 31 within1.5 0 within2 4 stop 2.255 stopSteps 5.55 twist 18.79 | stopSeconds -0.0535 ± 0.0425 at 31 | probe-590ecc052b6f
+HOLD 2.47, reach 1.4 effort 0.8 past 0.1 | down 0 stood 32 within1.5 0 within2 4 stop 2.293 stopSteps 5.78 twist 20.81 | stopSeconds -0.0306 ± 0.0377 at 32 | probe-07dc19d68c01
+HOLD 2.75, reach 1.4 effort 0.8 past 0.1 | down 0 stood 32 within1.5 0 within2 5 stop 2.309 stopSteps 6.22 twist 23.37 | stopSeconds -0.015 ± 0.053 at 32 | probe-1af83a2a1f73
+HOLD 3, reach 1.4 effort 0.8 past 0.1 | down 1 stood 31 within1.5 0 within2 7 stop 2.527 stopSteps 7.77 twist 32.90 | stopSeconds +0.2068 ± 0.1078 at 31 | probe-4b39244be8fe
+HOLD 2.47, rests: true | down 0 stood 32 within1.5 0 within2 2 stop 2.304 stopSteps 5.78 twist 21.36 | stopSeconds -0.0194 ± 0.0446 at 32 | probe-73d1f085cad8
+HOLD 2.47, across: 0.2 | down 0 stood 32 within1.5 0 within2 4 stop 2.341 stopSteps 6.09 twist 22.46 | stopSeconds +0.0169 ± 0.0506 at 32 | probe-a9ccfe7447b6
+HOLD 2.47, until: 0.5 | down 0 stood 32 within1.5 0 within2 1 stop 2.920 stopSteps 8.28 twist 26.81 | stopSeconds +0.6531 ± 0.0877 at 32, worse | probe-979f92ff06b9
+HOLD 2.75, rests: true | down 0 stood 32 within1.5 0 within2 3 stop 2.375 stopSteps 6.25 twist 23.37 | stopSeconds +0.1075 ± 0.0591 at 32 | probe-189612ce6102
+HOLD 2.75, across: 0.2 | down 0 stood 32 within1.5 0 within2 4 stop 2.379 stopSteps 6.72 twist 25.03 | stopSeconds +0.1122 ± 0.0528 at 32 | probe-b44e5546c327
+HOLD 2.75, until: 0.5 | down 0 stood 32 within1.5 0 within2 1 stop 2.966 stopSteps 8.75 twist 28.17 | stopSeconds +0.6984 ± 0.0789 at 32, worse | probe-2d1494ce20af

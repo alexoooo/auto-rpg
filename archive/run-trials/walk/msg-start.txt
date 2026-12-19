@@ -1,0 +1,17 @@
+Run: a flying stride flies from its second step when asked past the walk, 2 m/s a second sooner
+
+The flying run walked until the body outran what the walk's steps can take: steps near 0.6 s
+each, braking at each landing, 1.4 m/s at 1.8 s, its first second covering 0.56 m; the look
+saw its feet shuffling together for 0.6 s. A stride that flies now runs from its second step
+while a pace past the walk's top is asked, as a runner drives from the start, and as before
+while the body goes past it.
+
+On the dash (32 trials), the hub's pairing against 0d54fad01: its cell -0.1986 +- 0.9119, a tie;
+falls +0.0625 +- 0.1094, a tie (8 down where 6); reach2 -1.0244 +- 0.1188, better; reach3
+-1.2607 +- 0.3144, better; covered2 +0.4203 +- 0.0344, better. 2 m/s at 1.70 s, 3 m/s at 4.10 s
+where 5.53; top 3.30 m/s where 3.40, within its error.
+
+Checks: npm run check, npm test (161 pass), npm run build, the documents test and
+git diff --check; the fingerprint against the fold's base: no pose moved, 60 reshaped (state).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

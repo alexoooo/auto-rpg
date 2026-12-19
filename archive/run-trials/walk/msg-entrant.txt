@@ -1,0 +1,12 @@
+Hub: a task's entrant holds what the task holds with it
+
+A task's install runs bank, fork and fit "the Warrior on its body holding its variation"
+(entrantOf, hub/recipe.mjs). That entrant left out what the task holds `with`, while its envelope
+and stops already take it (walkedOn). So walk/upright's bank, forks and predictor would have been
+upright on the Warrior's own balance/feet, not the balance/push it is developed with. Upright's
+walk times read from forked walks need that bank.
+
+Checks: npm run check; npm test. The hub test's kick task holds walk/staggered, and its predictor
+bank is now named with it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -1,0 +1,12 @@
+Feet: whether a swing was a catch, and which side the walk asked went
+
+The Warrior's falls on the swerves come in a long step begun with the capture point past the
+bearing sole on its own side (e892c08f3's reading). Each lift now keeps whether it was a catch
+(balance's recoveries rose as it began) and how fast the walk asked went to the swinging foot's
+side of the facing as it began, m/s, below 0 to the bearing foot's; the swing before a fall keeps
+both.
+
+Checks: npm run check; npm test (172 pass); git diff --check. A reading only; nothing a fighter
+does moves.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

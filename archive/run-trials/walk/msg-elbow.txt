@@ -1,0 +1,31 @@
+walk-run/its-way: its run's elbows bend about a right angle and with each arm's swing, closing forward and opening back, its stop's at the same angle
+
+The looker read its-way's run with its forearms held forward as a guard. Its elbows were held at
+one bend, 1.2 rad, whatever the arm did: through the run the hands stayed 0.13 to 0.39 m ahead
+of the lower trunk, never back by the hips. A runner's elbow sits near a right angle and closes as
+the arm swings forward, opening as it swings back.
+
+The run gains `elbowSwing`: each elbow bent `elbow + elbowSwing x` its shoulder's flexion, no
+straighter than straight, carried along the shoulder's path (its rate and acceleration times
+`elbowSwing`) where `armPaths` carries the arms; none, the elbows held at `elbow` as before. Its
+dimension is "same" (rad per rad). Its-way's run takes elbowSwing 0.4 about elbow 1.5, and its
+stop holds its elbows at 1.5 too: with the stop at 1.2 its arms jumped 0.3 rad at the order to
+stand, and the walking trial's stop from 3.5 m/s fell at 19.22.
+
+Actor off, every travel mode at 1.18 and forward at four headings (fall time, s), on 4bafceee0
+against the same tree without the change (its skill code bd5fc782d's), each from a fresh record:
+- forward 1.18, 2.75, 4.32, 5.89, facing, heading, walking: no fall, as before
+- reverse 32.78 -> 33.31; circle 7.41 -> 9.50; route 8.74 -> 15.83; moved 7.03 -> 12.63
+- corner 15.81 -> 15.64, the one sooner
+Shapes on the forward runs: landing 0.33 to 0.34 m (lead 0.102 to 0.105 s, still past a person's
+0.09) and flight 0.32 to 0.35 as before, lean 11.0
+to 12.3 (11.5 to 12.9), counter-swing 0.57 to 0.62 (0.85 to 0.89), within a person's 0.3 to 1.
+Elbow flexion 1.28 to 1.66 over a stride at 3.4 m/s; the hands 0.09 to 0.34 m ahead of the lower
+trunk, still forward of a runner's, whose shoulder swings further back: the look is the hub's.
+elbowSwing 0.3 fell forward at 4.32 (15.81) and walking (18.82); 0.6 and 0.8 at elbow 1.2 open
+the elbow to 0.7 to 0.84 rad at the back, straighter than a runner's.
+
+Checks on 4bafceee0: npm run check; npm test, 161 pass; the fingerprint moves no case (none plays
+its-way); the inventory moves no row.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

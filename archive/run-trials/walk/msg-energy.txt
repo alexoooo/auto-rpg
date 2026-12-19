@@ -1,0 +1,25 @@
+Approaches: a flying stance's ground gives half the force its solve counts on
+
+Traced on d2398d5e2 through the hub's dash, with debug-only patches in the worktree: in the
+running stance's second half the plan asks 1.4 kN up, the solve's torques count on 2.1 kN at the
+sole, the delivered torques (`muscles.pulled`) imply 2.6 kN through the solve's levers, and the
+soles give 1.0 to 1.1 kN, which matches the body's mass times its acceleration to 1 N.
+
+Ruled out: the command's one-step delay (no lag of counted against given brings them together),
+the patch's place (the impulse-weighted contact point is within 1 cm of it), the contact's work
+(under 80 W), the solver's iterations (64 and 8 PGS changed nothing, and put 93 down).
+
+The body's mechanical energy against its motors' power closes in flight to 27 W with no hip stop
+engaged; an engaged hip extension or adduction stop puts in 0.9 to 1.3 kW that no motor counts.
+In stance, the walk's as well as the run's, work goes missing in step with the bearing limb's
+joint speed: 0 W under 2 rad/s, about 650 W at 4 to 6, 1.3 kW at 10 to 12.
+
+A truer shortfall report (the least-squares force over the whole bearing limb, each clipped
+freedom's excess and nothing at the others, in place of one Kaczmarz sweep) took the plan's
+vertical miss from -47 N to +160 N against a loss of about 390 N. Paired against d2398d5e2: the
+walk's three cells none worse; run/stride falls -0.050 ± 0.020 but its stop longer; run/balance
+its cell -0.462 ± 0.213; the dash falls +0.081 ± 0.028. Not landed.
+
+Checks: node --test tests/documents.test.mjs; git diff --check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
