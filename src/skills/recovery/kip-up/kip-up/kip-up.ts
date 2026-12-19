@@ -32,6 +32,10 @@ const LOAD = {
 };
 
 /** Push into a pike on hands and toes. */
+const SPREAD = {
+  ...LOAD, "shoulder.left flexion": 0, "shoulder.right flexion": 0, "shoulder.left abduction": 1.7, "shoulder.right abduction": 1.7,
+  "hip.left abduction": .25, "hip.right abduction": .25,
+};
 const WHIP = {
   ...LOAD, "shoulder.left flexion": 1.65, "shoulder.right flexion": 1.65, "elbow.left flexion": .05, "elbow.right flexion": .05,
   "hip.left flexion": 2.2, "hip.right flexion": 2.2, "hip.left abduction": .21, "hip.right abduction": .21,
@@ -116,8 +120,8 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           }
           break;
         case "load":
-          drive(control.muscles, LOAD, SNAP);
-          if (state.time > .7) enter("whip");
+          drive(control.muscles, state.time < .32 ? SPREAD : LOAD, SNAP);
+          if (state.time > .85) enter("whip");
           break;
         case "whip": {
           const q = view.root.rotation;
