@@ -511,8 +511,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   For a short, repeatable setup use `POST /tasks/<id>/entangled { by, shoves: [1,2,3,4], strips: true }`.
   Choose any subset. The two stand empty-handed 0.9 m apart, the right side offset
   by 0, 0.1, -0.1 or 0.2 m respectively. Both use the task's body unless `opponent` names
-  another body on the right. Sweep each one's legs inward by a target shove, then slide
-  the two together once if both fell apart. Both have stand orders. Only leg contact with
+  another body on the right. Sweep each one's legs inward by a target shove and push
+  the upper trunk the other way by the same impulse. If both fall apart, slide them
+  together once with a doubled shove. Both have stand orders. Only leg contact with
   both down within three seconds starts a pair. The summary lists each shove in order,
   `trace.json` has its `plays` in that order, and the strip names begin with the shove number.
 
