@@ -100,6 +100,12 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
     motor: motor.state, climb: climb.state, entry: entry?.run.state ?? null,
   };
   function enter(phase: Phase) {
+    if (phase === "load" && entry) {
+      phase = "gather";
+      // Let a fast turn finish before bringing the elbows in under the chest.
+      if (view.ground!.spin > 2) entry.run.begin();
+      else entry.run.beginRising();
+    }
     // During a fast turn get the lower arm overhead so the trunk can roll past it.
     if (phase === "load") state.stretch = view.ground!.spin > 2 * Math.PI;
     state.phase = phase;
@@ -142,7 +148,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
         case "gather":
           entry!.run.step(senses, control, dt);
           if (entry!.run.state.phase === "idle") enter("post");
-          else if (state.time > LIMIT || entry!.from === "front" && entry!.run.state.phase === "settle") state.ended = "stalled";
+          else if (state.time > LIMIT || entry!.from === "front" && entry!.run.state.phase === "roll") state.ended = "stalled";
           break;
         case "curl":
           drive(control.muscles, CURL[state.side], SNAP);
@@ -164,12 +170,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           drive(control.muscles, state.stretch ? LOAD : SHORT, SNAP);
           // Give the Mind another choice if the turn slipped back onto a side.
           if (g.lie !== "front" && state.time > .4) state.ended = "failed";
-          else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) {
-            if (entry) {
-              enter("gather");
-              entry.run.beginRising();
-            } else enter("whip");
-          }
+          else if (state.time > .6 && (g.spin < .35 || state.time > 1.12)) enter("whip");
           break;
         case "whip":
           if (state.time < .65) drive(control.muscles, state.time < .36 ? PLANT : WHIP, SNAP);
