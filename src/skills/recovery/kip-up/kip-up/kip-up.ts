@@ -16,7 +16,7 @@ const PEEL = {
 };
 
 const REACH = { "shoulder.left flexion": 3, "shoulder.right flexion": 3,
-  "hip.left flexion": -.24, "hip.right flexion": .4, "thoracic rotation right": -.4, "lumbar rotation right": -.08 };
+  "hip.left flexion": .6, "hip.right flexion": -.24, "hip.right abduction": .5, "knee.right flexion": 1.6, "thoracic rotation right": -.4, "lumbar rotation right": -.08 };
 const CLEAR = { left: REACH, right: mirrorPosture(REACH) };
 const TURN = { left: PEEL, right: mirrorPosture(PEEL) };
 
@@ -36,11 +36,11 @@ const WHIP = {
 /** Tuck both feet toward the hands. */
 const POST = {
   ...WHIP, "hip.left flexion": 2.2, "hip.right flexion": 2.2, "lumbar flexion": .84, "thoracic flexion": .33,
-  "shoulder.left flexion": 2.3, "shoulder.right flexion": 2.3, "ankle.left dorsiflexion": .05, "ankle.right dorsiflexion": .05,
+  "shoulder.left flexion": 1.35, "shoulder.right flexion": 1.35, "ankle.left dorsiflexion": .05, "ankle.right dorsiflexion": .05,
 };
 
 const LAND = {
-  ...POST, "lumbar flexion": 0, "thoracic flexion": 0, "hip.left flexion": 1, "hip.right flexion": 1,
+  ...POST, "ankle.left dorsiflexion": -.22, "ankle.right dorsiflexion": -.22, "knee.left flexion": .8, "knee.right flexion": .8,
 };
 
 const SNAP = { within: .065, top: 10, activation: 1 };
@@ -84,7 +84,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
       state.time += dt;
       switch (state.phase) {
         case "peel":
-          drive(control.muscles, state.time < .54 ? TURN[state.side] : CLEAR[state.side], SNAP);
+          drive(control.muscles, state.time < .38 ? TURN[state.side] : CLEAR[state.side], SNAP);
           if (g.lie === "front") enter("load");
           else if (state.time > 1.25) {
             state.side = state.side === "left" ? "right" : "left";
