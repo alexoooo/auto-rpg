@@ -118,7 +118,7 @@ function made(body: Body, config: RunConfig, settled?: number, holdsStop?: boole
     braking, stride, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, settled, holdsStop, walks,
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
-  return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
+  return actor && !walks ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
 }
 
 /**
