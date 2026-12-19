@@ -131,6 +131,9 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           else {
             const heel = Math.min(g.sole[0]!, g.sole[1]!);
             state.fold = Math.max(.8, state.fold - (heel > .45 ? 1.45 : 0) * dt);
+            const knee = 2.56 - Math.min(.55, Math.max(0, .45 - heel) * 1.5);
+            spring["knee.left flexion"] = knee;
+            spring["knee.right flexion"] = knee;
             const fold = state.fold + Math.max(0, .44 - heel) * 4;
             spring["hip.left flexion"] = fold;
             spring["hip.right flexion"] = fold;
