@@ -59,9 +59,9 @@ const SPRING = {
   "knee.left flexion": 2.26, "knee.right flexion": 2.26,
 };
 const RELEASE = {
-  ...SPRING, "shoulder.left flexion": .5, "shoulder.right flexion": .5, "elbow.left flexion": 0, "elbow.right flexion": 0,
-  "hip.left flexion": 1.48, "hip.right flexion": 1.48, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
-  "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .52, "ankle.right dorsiflexion": .52,
+  ...SPRING, "shoulder.left flexion": 1.42, "shoulder.right flexion": 1.42, "elbow.left flexion": 0, "elbow.right flexion": 0,
+  "hip.left flexion": 2.2, "hip.right flexion": 2.2, "knee.left flexion": 2.56, "knee.right flexion": 2.56,
+  "lumbar flexion": -.2, "thoracic flexion": -.14, "ankle.left dorsiflexion": .8, "ankle.right dorsiflexion": .8,
 };
 const SNAP = { within: .065, top: 10, activation: 1 };
 type Phase = "peel" | "load" | "whip" | "post" | "climb";
@@ -126,7 +126,7 @@ export function kipUp(own: OwnBody, view: BodyView, fitted: MotorAndGuard): Tech
           break;
         case "post":
           if (state.time < .48) transfer.step(senses, control, dt);
-          else drive(control.muscles, RELEASE, { within: .13, top: 4, activation: 1 });
+          else drive(control.muscles, RELEASE, { within: .26, top: 2, activation: 1 });
           state.loaded = g.onFeet && g.footLoad[0]! + g.footLoad[1]! > .65 ? state.loaded + dt : 0;
           if (state.loaded > .05 && g.upright > .82) {
             enter("climb");
