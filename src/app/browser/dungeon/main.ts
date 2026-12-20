@@ -258,6 +258,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("run-time").textContent = `${Math.floor(run.clock)} s`;
     need("resume").hidden = run.status !== "playing";
     need("pause-button").hidden = run.status !== "playing";
+    need<HTMLButtonElement>("hold-order").disabled = value;
+    need<HTMLButtonElement>("cancel-order").disabled = value;
     need("pause-button").textContent = value ? "Resume · Esc" : "Pause · Esc";
   }
 
@@ -458,6 +460,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       throw new Error(`The dungeon's look added ${run.level.solids.length - solids} colliders; cosmetics carry none.`);
     }
     need("seed-label").textContent = `SEED ${seed}`;
+    need("party-lead").textContent = partyCommander.selectedOptions[0]!.textContent;
     need("hero-name").textContent = modelLabel(roster.hero);
     page.party!.partyRows();
     framing(page);
@@ -608,6 +611,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("retry").addEventListener("click", () => void launch(page, page.seed), { signal });
     need("new-run").addEventListener("click", () => void launch(page, randomSeed()), { signal });
     need("help-button").addEventListener("click", () => toggleHelp(page), { signal });
+    for (const [id, kind] of [["hold-order", "hold"], ["cancel-order", "stop"]] as const) {
+      need(id).addEventListener("click", () => {
+        page.run?.command({ kind });
+        canvas.focus();
+      }, { signal });
+    }
     need("close-help").addEventListener("click", () => toggleHelp(page), { signal });
     return startRun;
   }

@@ -40,7 +40,7 @@ export type Command =
 /**
  * **A member's standing order**: none (`idle`), go to a point past every foe (`move`), fight one
  * foe (`lock`, as its `StrikeChoice` names), walk a drawn route past every foe (`force`), stand at a
- * point and fight only what comes to it (`hold`), or go after a member (`follow`). A go given to
+ * point and fight only what comes to it (`hold`), rejoin the leader (`regroup`) or go after a member (`follow`). A go given to
  * several at once names them (`together`), one list shared by their orders.
  */
 export type TeamOrder =
@@ -49,4 +49,5 @@ export type TeamOrder =
   | { readonly kind: "lock"; readonly target: string } & StrikeChoice
   | { readonly kind: "force"; readonly route: DrawnRoute; readonly together?: readonly string[] }
   | { readonly kind: "hold"; readonly at: GroundPoint }
+  | { readonly kind: "regroup" }
   | { readonly kind: "follow"; readonly member: string };

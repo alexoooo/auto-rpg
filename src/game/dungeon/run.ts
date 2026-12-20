@@ -87,7 +87,7 @@ export function runMap(options: Pick<DungeonRunOptions, "seed" | "layout">): Dun
 }
 const heroOf = (options: Pick<DungeonRunOptions, "hero">): BodyModel => options.hero ?? "man";
 const enemyAt = (map: DungeonMap, options: Pick<DungeonRunOptions, "enemy">, i: number): BodyModel =>
-  options.enemy?.(i) ?? map.encounters?.[i]?.model ?? map.battle?.enemy ?? "skeleton";
+  options.enemy?.(i) ?? map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton";
 
 function equipped(map: DungeonMap, options: Pick<DungeonRunOptions, "loadout">, participant: Participant): Loadout {
   return options.loadout?.(participant) ?? map.battle?.loadout ?? modelLoadout(participant.model);
@@ -228,9 +228,11 @@ export function prepareDungeonCharacters(
   const specs = new Map<string, BodySpec>();
   for (const participant of runParticipants(map, options)) {
     const skills = options.skills?.(participant) ?? undefined;
+    const enemy = participant.side === "enemy" ? map.battle?.enemy : null;
+    const base = enemy?.model === participant.model ? enemy.attributes : {};
     const character = resolveCharacterChecked({
       model: participant.model,
-      attributes: options.attributes?.(participant) ?? {},
+      attributes: { ...base, ...options.attributes?.(participant) },
       ...(skills ? { skills } : {}),
     });
     if (isRefused(character)) return character;

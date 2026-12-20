@@ -1,4 +1,6 @@
 import { hypot } from "../../core/math/real.ts";
+import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
+import type { BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 
@@ -32,7 +34,7 @@ export interface DungeonObstacle {
 export interface DungeonBattle {
   readonly loadout: Loadout;
   readonly party: CommanderConfig;
-  readonly enemy: BodyModel;
+  readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides };
 }
 
 export interface DungeonMap {
@@ -264,4 +266,3 @@ export function explorationGoal(map: DungeonMap, from: Point, explored: Set<numb
   }
   return null;
 }
-import type { BodyModel } from "../../core/bodies/models.ts";

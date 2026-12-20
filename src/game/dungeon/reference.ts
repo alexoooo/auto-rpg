@@ -1,10 +1,13 @@
 import { EMPTY_LOADOUT } from "../../core/bodies/items/carried.ts";
+import { deepFreeze } from "../../core/state.ts";
 import type { DungeonBattle, DungeonMap } from "./map.ts";
 import type { TorchPlacement } from "./dressing.ts";
 
 /** The Rootbound Crypt's single encounter, shared by setup and the run. */
-export const REFERENCE_BATTLE: DungeonBattle = Object.freeze({
-  loadout: EMPTY_LOADOUT, party: Object.freeze({ kind: "clearer" }), enemy: "skeleton",
+export const REFERENCE_BATTLE: DungeonBattle = deepFreeze({
+  loadout: EMPTY_LOADOUT,
+  party: { kind: "clearer" },
+  enemy: { model: "skeleton", attributes: { hp: 1 } },
 });
 
 /** Authored metre-space layout. Rendering and headless gameplay consume the same obstacles. */

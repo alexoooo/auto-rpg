@@ -333,8 +333,10 @@ presets, each kind scoped `<name>:`, listed in `ENTRANTS` (`src/app/entrants.ts`
 A **Commander** (`Commander`, `src/minds/command/team.ts`) stands to a team as a mind to a body: it
 reads the members' pooled view (`TeamView`) and the level as its host answers it (`TeamLevel`),
 keeps its memory in `state`, and gives each member orders (`TeamDecision`). A person's `Command`
-(`commands.ts`) reaches it at once. `COMMANDERS` registers the kinds; `party` leads a person's
-side.
+(`commands.ts`) reaches it at once. `COMMANDERS` registers the kinds. The party Commander
+(`partyCommander`) handles selection, steering and orders. The Level-clearer gives the remaining
+members a plan (`PartyPlan`) and takes each fighter back as its order ends or is cancelled.
+In an expedition it can bypass a fight on the way to the exit. In a battle it must defeat every foe.
 
 ## One world step
 
@@ -463,7 +465,7 @@ Lab has its own `index.html`.
 |---|---|---|
 | Arena | `src/game/arena/` | two bodies under a `Duel`, to a verdict; a person may lead a side |
 | Crowd fight | `src/app/browser/arena/crowd.ts` | two teams (`crowdFight`, `TeamBout`) |
-| Crypt | `src/game/dungeon/` | a party in a generated dungeon (`DungeonRun`), each side under a Commander |
+| Crypt | `src/game/dungeon/` | an expedition or a single battle (`DungeonRun`), each side under a Commander |
 | Lab | `src/game/lab/` | one body in a scenario (`scenarios.ts`) |
 | Ratings | `src/app/browser/ratings/` | each evaluation's results; a drill's trials open in the Arena as a reel |
 

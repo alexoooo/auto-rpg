@@ -26,6 +26,7 @@ import { locomotion } from "../src/skills/locomotion/shared/locomotion.ts";
 import { orderedIntent } from "../src/minds/ordered.ts";
 import { facesTravel } from "../src/skills/framework/intent.ts";
 import { releaseCombatApproach } from "../src/minds/command/delivery.ts";
+import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
@@ -272,6 +273,41 @@ test("a changed destination retains a planned route while locomotion is unavaila
   assertClearRoute(route, { x: 0, z: 0 }, modelSpec("man"), solids);
 });
 
+
+/**
+ * The Level-clearer ignored commands, and ran a solo fighter past every enemy to the exit.
+ * A skill drill has neither a level objective nor a player interrupting a Commander's plan.
+ */
+test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
+  const map = referenceChamber();
+  const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, frontier: () => map.exit };
+  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, reach: 1.8, radius: .35, navigation: null };
+  const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
+  const view = { time: 0, look: true, members: [hero], others, lead: null };
+  const decide = () => team.decide(view).orders.get(hero.id);
+  const fighting = decide();
+  assert.ok(others.some(foe => foe.id === fighting.foe), "must engage a skeleton despite the odds");
+  view.look = false;
+  team.hear({ kind: "hold" }, view);
+  assert.deepEqual(decide().move.points, [map.start]);
+  team.hear({ kind: "stop" }, view);
+  assert.deepEqual(decide(), fighting);
+  const destination = { x: 9, z: 7 };
+  team.hear({ kind: "go", destination }, view);
+  const moving = decide();
+  assert.deepEqual(moving.move.points, [destination]);
+  assert.equal(moving.foe, undefined);
+  hero.at = destination;
+  const resumed = decide();
+  assert.ok(others.some(foe => foe.id === resumed.foe));
+  const target = others.find(foe => foe.id !== resumed.foe);
+  team.hear({ kind: "attack", foe: target.id }, view);
+  assert.equal(decide().foe, target.id);
+  target.fighting = false;
+  view.look = true;
+  assert.deepEqual(decide(), resumed);
+});
 
 /**
  * Rootbound's sarcophagus separated bodies already within melee range, but delivery dropped the

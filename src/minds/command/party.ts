@@ -279,6 +279,11 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
     }
     if (order.kind === "hold") return placeMovement(order.at, ARRIVAL.post);
     if (mind.target) return approach(mind.target, member.reach);
+    if (order.kind === "regroup") {
+      if (leader.fighting && distance(member.at, leader.at) > TRAIL_METRES) return approach(leader.id, TRAIL_METRES);
+      mind.order = IDLE;
+      return null;
+    }
     if (order.kind === "follow") {
       if (view.members.find(other => other.id === order.member)?.fighting) return approach(order.member, TRAIL_METRES);
       mind.order = IDLE;
@@ -311,6 +316,7 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
       case "move": return "moving";
       case "force": return order.route.points.length ? "force-moving" : post ? "holding" : leads ? "standing" : "with you";
       case "hold": return "holding fast";
+      case "regroup": return "regrouping";
       case "follow": return "following";
       default: {
         const unknown: never = order;
@@ -381,7 +387,7 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
           return;
         case "regroup":
           // The leader is nobody's to call back.
-          for (const member of members) if (member.id !== leader) ordered(member, IDLE).facing = null;
+          for (const member of members) if (member.id !== leader) ordered(member, automatic ? command : IDLE).facing = null;
           return;
         case "follow":
           for (const member of members) {
@@ -443,14 +449,15 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
         }
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(view, member, mind), view, level);
+        const status = move && reportOf(member, move)?.status;
         if (automatic && !(lead?.keys && member.id === steer)) {
           // A turn is complete within half a key turn. A hold lasts until explicitly cancelled.
           if (mind.facing && (member.heading === null ||
             mind.facing.x * sin(member.heading) + mind.facing.z * cos(member.heading) >= cos(Math.PI / 8))) mind.facing = null;
-          const status = reportOf(member, move)?.status;
-          if ((mind.order.kind === "move" || mind.order.kind === "force") && (status === "stalled" || status === "unreachable")) {
+          if (mind.order.kind !== "hold" && (status === "stalled" || status === "unreachable")) {
             mind.order = IDLE;
             mind.opening = null;
+            mind.target = null;
           }
           if (mind.order.kind === "idle" && !mind.facing) {
             free.push(member);
@@ -471,8 +478,8 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
         });
         if (move?.kind === "place") {
           if (mind.opening) state.notice = "Approaching door";
-          else if (reportOf(member, move)?.status === "unreachable") state.notice = "Destination unreachable";
-          else if (reportOf(member, move)?.status === "stalled") state.notice = "Movement stalled";
+          else if (status === "unreachable") state.notice = "Destination unreachable";
+          else if (status === "stalled") state.notice = "Movement stalled";
         }
       }
       const assistance = state.assistance;
@@ -491,7 +498,8 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
       const order = mind?.order ?? IDLE;
       const selected = state.selected === null || state.selected.includes(member);
       if (automatic && state.assistance?.members.includes(member)) {
-        return { ...automatic.report(member), selected, forced: false, drill: null };
+        const { target, task } = automatic.report(member);
+        return { target, task: `AI · ${task}`, selected, forced: false, drill: null };
       }
       const doing = task(order, { post: mind?.post ?? null, leads: member === state.leader });
       return { target: mind?.target ?? null, task: order.kind === "idle" && mind?.target ? "fighting" : doing, drill: null,

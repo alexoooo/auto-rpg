@@ -67,6 +67,8 @@ interface PlayerChoices {
 /** The screen supplies its rules and, in the Arena, a live portrait and a worker to preload the mind. */
 interface PlayerHost {
   readonly entry: readonly EntryRule[];
+  /** Scenario attributes overriding the controller's defaults, before the player's overrides. */
+  readonly base: AttributeOverrides;
   readonly warm: ((keys: readonly DataKey[]) => void) | null;
   readonly preview: ((name: string, character: CharacterConfig, appearance: Appearance) => Promise<void>) | null;
   leads(): boolean;
@@ -211,7 +213,7 @@ export class PlayerSetup {
     return {
       model: characterNamed(character).model,
       character,
-      attributes: controlCharacter(this.control, this.attributes),
+      attributes: controlCharacter(this.control, { ...this.host.base, ...this.attributes }),
       ...(this.skills ? { skills: this.skills } : {}),
     };
   }
@@ -285,7 +287,7 @@ export class PlayerSetup {
     const previous = this.control;
     let choices: readonly string[];
     try {
-      choices = controlsFor(model, loadout, this.attributes);
+      choices = controlsFor(model, loadout, { ...this.host.base, ...this.attributes });
     } catch {
       choices = controlsFor(model, loadout);
     }
@@ -332,7 +334,7 @@ export class PlayerSetup {
 
   /** Shows the chosen mind's character as the attributes' base (`controlCharacter`): a person's draft goes over it. */
   private based(): void {
-    const base = MINDS[this.control]!.character ?? {};
+    const base = controlCharacter(this.control, this.host.base);
     const key = JSON.stringify(base);
     if (key === this.shownBase) return;
     this.shownBase = key;

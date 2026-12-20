@@ -18,12 +18,15 @@
   <section class="hero-panel"><span class="eyebrow">HERO</span><strong id="hero-name">Warrior</strong>
     <div class="health"><progress id="hero-hp" max="1" value="1"></progress><span id="hp-label">100% life</span></div>
   </section>
-  <section class="control-panel"><span class="eyebrow">CONTROLS</span>
+  <section class="control-panel"><span class="eyebrow" id="party-lead"></span>
+    <button id="hold-order" type="button">Hold <kbd>H</kbd></button>
+    <button id="cancel-order" type="button">Cancel order <kbd>X</kbd></button>
   </section>
   <section class="party-panel" aria-label="Your party"><span class="eyebrow">PARTY <kbd>1</kbd>–<kbd>4</kbd> · <kbd>0</kbd> all · <kbd>F</kbd> regroup</span>
     <ol id="party-list"></ol>
   </section>
   <button id="help-button" type="button" aria-expanded="false">Controls <kbd>?</kbd></button>
+  <div id="dungeon-sound"></div>
 </footer>
 </div>
 <section id="pause-panel" class="dialog compact" hidden aria-labelledby="pause-title">
@@ -55,7 +58,6 @@
   </dl>
   <button id="close-help">Close</button>
 </section>
-<div id="dungeon-sound"></div>
 </div>
 <main id="start-panel" aria-labelledby="start-title">
   <header class="setup-heading"><a href="./">← Main menu</a><h1 id="start-title">Choose character</h1></header>

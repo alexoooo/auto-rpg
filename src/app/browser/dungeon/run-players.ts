@@ -45,7 +45,7 @@ export class RunPlayers {
   /** The portraits choose the hero. Each companion starts on the next hero in turn unless the link chose it. */
   show(hero: BodyModel, companions: readonly BodyModel[]): void {
     this.party = [hero, ...companions].map((model, i) => this.slot(PARTY[i]!, i === 0 ? "Hero" : `Companion ${i}`, model));
-    const models = this.battle ? [this.battle.enemy] : ENCOUNTER_MODELS;
+    const models = this.battle ? [this.battle.enemy.model] : ENCOUNTER_MODELS;
     const enemies = models.map(model => this.slot(enemySlot(model), "Enemies", model));
     const leader = this.party[0]!;
     if (leader.player.model() !== hero) {
@@ -92,7 +92,10 @@ export class RunPlayers {
       skills: readSkills(query, id),
       loadout, control,
       mind: readMind(query.get(`${id}.mind`), MINDS) ?? MINDS[control]!.config,
-    }, { entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null });
+    }, {
+      entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null,
+      base: !party && this.battle ? this.battle.enemy.attributes : {},
+    });
     const button = document.createElement("button");
     const slot = { id, button, panel, player };
     panel.choices.id = `player-${id}`;

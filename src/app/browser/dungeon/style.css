@@ -16,7 +16,10 @@
 :where(#screen-root[data-screen="dungeon"]) #dungeon-view .label { margin: 0 0 8px; }
 :where(#screen-root[data-screen="dungeon"]) #dungeon-view .options { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 :where(#screen-root[data-screen="dungeon"]) #seed-label { color: #858e98; font-size: 11px; letter-spacing: .06em; }
-:where(#screen-root[data-screen="dungeon"]) .bottom-bar { display: flex; gap: 32px; align-items: center; padding: 28px; background: linear-gradient(transparent, #0a0e16ee 40%); pointer-events: none; }
+:where(#screen-root[data-screen="dungeon"]) .bottom-bar {
+  display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; padding: 28px;
+  background: linear-gradient(transparent, #0a0e16ee 40%); pointer-events: none;
+}
 :where(#screen-root[data-screen="dungeon"]) .bottom-bar > * { pointer-events: auto; } :where(#screen-root[data-screen="dungeon"]) .hero-panel { min-width: 205px; } :where(#screen-root[data-screen="dungeon"]) .eyebrow { display: block; font-size: 10px; letter-spacing: .2em; color: #b5a37f; margin-bottom: 9px; } :where(#screen-root[data-screen="dungeon"]) .hero-panel strong { font-family: Georgia, serif; font-size: 22px; font-weight: 400; text-transform: capitalize; }
 :where(#screen-root[data-screen="dungeon"]) .health { margin-top: 10px; } :where(#screen-root[data-screen="dungeon"]) progress { display: block; width: 100%; height: 6px; appearance: none; border: 0; background: #292c30; border-radius: 3px; overflow: hidden; }
 :where(#screen-root[data-screen="dungeon"]) progress::-webkit-progress-bar { background: #292c30; } :where(#screen-root[data-screen="dungeon"]) progress::-webkit-progress-value { background: #ba6156; } :where(#screen-root[data-screen="dungeon"]) .health span { display: block; font-size: 11px; margin-top: 6px; color: #bcb6ae; }
@@ -37,11 +40,17 @@
 :where(#screen-root[data-screen="dungeon"]) #mind-panel summary { cursor: pointer; letter-spacing: .1em; text-transform: uppercase; }
 :where(#screen-root[data-screen="dungeon"]) #mind-panel small { text-transform: capitalize; opacity: .8; }
 :where(#screen-root[data-screen="dungeon"]) #mind-panel select { background: #171210; color: #e6d6bd; border: 1px solid #66513d; }
-:where(#screen-root[data-screen="dungeon"]) #target-panel { position: fixed; top: 85px; left: 50%; transform: translateX(-50%); width: 200px; text-align: center; background: #0a0e16b0; padding: 12px; border-radius: 3px; font-size: 11px; text-transform: capitalize; letter-spacing: .1em; } :where(#screen-root[data-screen="dungeon"]) #target-panel progress { margin-top: 9px; height: 4px; }
+:where(#screen-root[data-screen="dungeon"]) #target-panel {
+  position: fixed; top: 60px; left: 28px; width: 200px; text-align: center; background: #0a0e16b0;
+  padding: 12px; border-radius: 3px; font-size: 11px; text-transform: capitalize; letter-spacing: .1em;
+}
+:where(#screen-root[data-screen="dungeon"]) #target-panel progress { margin-top: 9px; height: 4px; }
 @media (max-width: 760px) { :where(#screen-root[data-screen="dungeon"]) .topbar { padding: 15px; } :where(#screen-root[data-screen="dungeon"]) .brand span, :where(#screen-root[data-screen="dungeon"]) #seed-label { display: none; } :where(#screen-root[data-screen="dungeon"]) .bottom-bar { gap: 16px; padding: 18px; flex-wrap: wrap; } :where(#screen-root[data-screen="dungeon"]) .hero-panel { min-width: 145px; } :where(#screen-root[data-screen="dungeon"]) .control-panel { min-width: 200px; } :where(#screen-root[data-screen="dungeon"]) .switches { gap: 9px; } :where(#screen-root[data-screen="dungeon"]) #notice { bottom: 165px; max-width: 85vw; width: max-content; } :where(#screen-root[data-screen="dungeon"]) .bottom-bar > button { display: none; } :where(#screen-root[data-screen="dungeon"]) .compact { left: 18px; bottom: 180px; } }
 :where(#screen-root[data-screen="dungeon"]) .dialog > a.back { display: block; text-align: center; font-size: 12px; margin-top: 16px; }
 
-:where(#screen-root[data-screen="dungeon"]) #dungeon-sound { position: fixed; bottom: 12px; right: 12px; z-index: 100; padding: 7px 10px; background: #181815ed; border: 1px solid #706654; border-radius: 6px; }
+:where(#screen-root[data-screen="dungeon"]) #dungeon-sound { padding: 7px 10px; border: 1px solid #706654; border-radius: 6px; }
+:where(#screen-root[data-screen="dungeon"]) .control-panel { min-width: 235px; }
+:where(#screen-root[data-screen="dungeon"]) .control-panel button { font-size: 12px; }
 :where(#screen-root[data-screen="dungeon"]) #start-panel {
   position: fixed; inset: 0; overflow: auto; isolation: isolate;
   display: flex; flex-direction: column; align-items: center; justify-content: safe center;
