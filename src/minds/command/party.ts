@@ -402,7 +402,7 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
     },
     decide(view: TeamView): TeamDecision {
       state.leader ??= view.members[0]?.id ?? null;
-      lyingSince(state.down, view);
+      lyingSince(state.down, view, level);
       let replanned = false;
       for (const member of view.members) {
         const mind = memory(member.id);

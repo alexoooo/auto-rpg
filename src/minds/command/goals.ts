@@ -20,10 +20,11 @@ export const onBearing = (at: GroundPoint, bearing: number, metres: number): Gro
  * How long a foe may lie down before a team passes it over, s: the stand-up target's cap on a
  * rise (`docs/reference/rising.md#the-owners-target`), past which its rise has failed.
  */
-export const PASS_OVER_DOWN = 30;
+const PASS_OVER_DOWN = 30;
 
-/** Keeps in `since`, by id, when each body of `view` lying down went down; a body up again is dropped. */
-export function lyingSince(since: Record<string, number>, view: TeamView): void {
+/** Only an escaping team can pass over a fallen foe. In a battle every living foe remains a target. */
+export function lyingSince(since: Record<string, number>, view: TeamView, level: TeamLevel): void {
+  if (level.objective === "battle") return;
   for (const other of view.others) {
     if (other.down) since[other.id] ??= view.time;
     else delete since[other.id];

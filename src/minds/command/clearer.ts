@@ -272,7 +272,7 @@ function clearLevel(host: TeamHost): PartyPlan {
   return {
     state,
     decide(view: TeamView) {
-      lyingSince(state.down, view);
+      lyingSince(state.down, view, level);
       const standing = view.members;
       const orders = new Map<string, Orders>();
       for (const member of standing) {

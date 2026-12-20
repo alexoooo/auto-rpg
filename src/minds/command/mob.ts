@@ -128,7 +128,7 @@ function mobCommander(host: TeamHost): Commander {
     // Nobody leads a mob.
     hear() {},
     decide(view: TeamView): TeamDecision {
-      lyingSince(state.down, view);
+      lyingSince(state.down, view, level);
       if (view.look) look(view);
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
