@@ -65,22 +65,23 @@ function sayAt(roots, k, carry, read, say) {
  * weight where it reached that horizon: one forest along and one across, each reading the horizon
  * as a feature after the root's (`keyedSquared`). Gives the horizons, the two forests and the counts.
  */
-export async function fitGoes(roots, F, say = console.log) {
+export async function fitGoes(roots, F, say = console.log, grow = {}) {
   const n = roots.length, X = new Float64Array(n * F);
   roots.forEach((one, i) => X.set(one.x, i * F));
   const train = roots.flatMap((one, i) => !one.held && one.to.some(Boolean) ? [i] : []);
   const held = roots.filter((one) => one.held && one.to.some(Boolean)).length;
   if (!train.length || !held) throw new Error(`where foes went needs roots both fitted and held out: ${train.length} and ${held}`);
   const outputs = [0, 1].map((c) => (k, i) => roots[i].to[k]?.[c] ?? 0);
-  const [along, across] = await keyedSquared(X, F, train, GOES_HORIZONS, outputs, (k, i) => roots[i].to[k] ? roots[i].weight : 0, TREES);
+  const [along, across] = await keyedSquared(X, F, train, GOES_HORIZONS, outputs, (k, i) => roots[i].to[k] ? roots[i].weight : 0, { ...TREES, ...grow });
   say(`${train.length} roots fitted, ${held} held out: a forest along and one across, over ${GOES_HORIZONS.join(", ")} s`);
   return { horizons: GOES_HORIZONS, along, across, fitted: train.length, held };
 }
 
 /**
  * **What a measured going already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitGoes` says its own.
- * It gives its `score` (`scoreOf`): how far the foe went from where it read him, every horizon's
- * summed, against his standing still; and the roots it read (`rows`).
+ * It gives its `score` (`scoreOf`): the square of how far the foe went from where it read him,
+ * each root weighed by its `weight` (as `fitGoes` fits it), every horizon's summed, against his
+ * standing still; and the roots it read (`rows`).
  */
 export function readGoes(value, roots, carry, at, say = console.log) {
   if (JSON.stringify(value.horizons) !== JSON.stringify(GOES_HORIZONS)) { say(`  it reads other horizons (${value.horizons.join(", ")} s)`); return { score: null, rows: 0 }; }
@@ -90,7 +91,7 @@ export function readGoes(value, roots, carry, at, say = console.log) {
     sayAt(roots, k, carry, read, (line) => say(`  ${line}`));
     for (const [i, one] of roots.entries()) if (one.held && one.to[k]) {
       const [a, c] = read(k, i);
-      model += Math.hypot(one.to[k][0] - a, one.to[k][1] - c); naive += Math.hypot(...one.to[k]);
+      model += one.weight * ((one.to[k][0] - a) ** 2 + (one.to[k][1] - c) ** 2); naive += one.weight * (one.to[k][0] ** 2 + one.to[k][1] ** 2);
     }
   });
   return { score: scoreOf(model, naive), rows: roots.filter((one) => one.held && one.to.some(Boolean)).length };

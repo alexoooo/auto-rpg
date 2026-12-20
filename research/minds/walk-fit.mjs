@@ -87,7 +87,7 @@ export function forkedWalksOf(line, features) {
  * each gait's fitted states cover (`over`), each gait's mean seconds and speed fitted (`means`),
  * and the counts.
  */
-export async function fitWalks(recorded, F, say = console.log, forked = []) {
+export async function fitWalks(recorded, F, say = console.log, forked = [], grow = {}) {
   const { states, beyond } = forkedFirst(recorded, forked, F, gaitOf), gaits = [...new Set(states.map(gaitOf))].sort(), G = F + 1, n = states.length;
   say(`${forked.length} forked walks, ${beyond.length} of the record's beyond their span`);
   const X = new Float64Array(n * G), weight = Float64Array.from(states, (s) => s.weight);
@@ -95,7 +95,7 @@ export async function fitWalks(recorded, F, say = console.log, forked = []) {
   const train = states.flatMap((s, i) => s.held ? [] : [i]), held = n - train.length;
   if (train.length < 2 * TREES.minLeaf || held === 0) throw new Error(`the walks' fit needs walks both fitted and held out: ${train.length} and ${held}`);
   const edges = binsOf(X, n, G), B = binned(X, n, G, edges);
-  const [seconds, speed] = await weightedSquaredEach(B, G, edges, n, train, weight, ["seconds", "speed"].map((field) => Float64Array.from(states, (s) => s[field])), TREES);
+  const [seconds, speed] = await weightedSquaredEach(B, G, edges, n, train, weight, ["seconds", "speed"].map((field) => Float64Array.from(states, (s) => s[field])), { ...TREES, ...grow });
   const of = (gait) => train.filter((i) => states[i].gait === gait);
   const over = gaits.map((gait) => Array.from({ length: F }, (_, f) => of(gait).reduce(([lo, hi], i) => [Math.min(lo, X[i * G + f]), Math.max(hi, X[i * G + f])], [Infinity, -Infinity])));
   const means = gaits.map((gait) => ["seconds", "speed"].map((field) => {
@@ -111,18 +111,18 @@ export const gaitOf = (walk) => walk.gait;
 /**
  * **What walk times already made read of `states` held out** (`gaits`, as an asset keeps them;
  * `at(trees, x)` reads one, `treesAt`): each gait's errors, said through `say` as `fitWalks` says its own.
- * It gives its `score` (`scoreOf`): its seconds' distance from the walks', summed, against a
- * constant's, each gait's held-out mean (a gait it holds none of read as that); and the walks it
- * read (`rows`).
+ * It gives its `score` (`scoreOf`): its seconds' squared error against the walks', each weighed
+ * by its `weight` (as `fitWalks` fits it) and summed, against a constant's, each gait's held-out
+ * mean, weighed so (a gait it holds none of read as that); and the walks it read (`rows`).
  */
 export function readWalks(gaits, states, at, say = console.log) {
   let model = 0, naive = 0, rows = 0;
   for (const gait of [...new Set(states.map((s) => s.gait))].sort()) {
     const of = states.filter((s) => s.gait === gait && s.held), made = gaits[gait];
     if (!of.length) { say(`${gait}: none held out`); continue; }
-    const mean = of.reduce((sum, s) => sum + s.seconds, 0) / of.length;
+    const mean = of.reduce((sum, s) => sum + s.weight * s.seconds, 0) / of.reduce((sum, s) => sum + s.weight, 0);
     rows += of.length;
-    for (const s of of) { model += Math.abs((made ? at(made.seconds, s.x) : mean) - s.seconds); naive += Math.abs(mean - s.seconds); }
+    for (const s of of) { model += s.weight * ((made ? at(made.seconds, s.x) : mean) - s.seconds) ** 2; naive += s.weight * (mean - s.seconds) ** 2; }
     if (!made) { say(`${gait}: not in the asset in place`); continue; }
     const idx = of.map((_, i) => i);
     say(`${gait}: ${of.length} held out; seconds ${errors(idx, of.map((s) => at(made.seconds, s.x)), of.map((s) => s.seconds))}, speed ${errors(idx, of.map((s) => at(made.speed, s.x)), of.map((s) => s.speed))}, m/s`);

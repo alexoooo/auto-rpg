@@ -28,14 +28,17 @@ export const near = (x) => typeof x === "number" && Number.isFinite(x) && !Numbe
 /** Every number of `value`, an object or array of them, to three significant figures (`near`). */
 export const nearAll = (value) => JSON.parse(JSON.stringify(value, (_, v) => near(v)));
 
+/** The levels of splits a tree of `nodes` (`Trees`' node lists) holds below its root, its root's one. */
+const depthOf = (nodes, k = 0) => nodes[k].length === 1 ? 0 : 1 + Math.max(depthOf(nodes, nodes[k][2]), depthOf(nodes, nodes[k][3]));
+
 /**
- * **The first `count` of `model`'s trees in heap order** (`Trees` to `HeapTrees`), each `depth`
- * levels deep: each split its feature and its threshold's place among that feature's cuts (every
- * threshold of the trees kept, to three significant figures, `near`), an unsplit place feature -1
- * going on below; the base and leaves to three significant figures.
+ * **The first `count` of `model`'s trees in heap order** (`Trees` to `HeapTrees`), each as deep as
+ * the deepest of them: each split its feature and its threshold's place among that feature's cuts
+ * (every threshold of the trees kept, to three significant figures, `near`), an unsplit place
+ * feature -1 going on below; the base and leaves to three significant figures.
  */
-export function packed({ base, trees }, count = trees.length, depth = COMPACT.depth) {
-  const splits = 2 ** depth - 1, kept = trees.slice(0, count), seen = [];
+export function packed({ base, trees }, count = trees.length) {
+  const kept = trees.slice(0, count), depth = Math.max(1, ...kept.map((nodes) => depthOf(nodes))), splits = 2 ** depth - 1, seen = [];
   for (const nodes of kept) for (const node of nodes) if (node.length > 1) (seen[node[0]] ??= new Set()).add(near(node[1]));
   const cuts = Array.from({ length: seen.length }, (_, f) => [...seen[f] ?? []].sort((a, b) => a - b));
   const heap = kept.flatMap((nodes) => {
@@ -48,7 +51,6 @@ export function packed({ base, trees }, count = trees.length, depth = COMPACT.de
         tree[2 * splits + leaf - splits] = near(node[0]);
         return;
       }
-      if (at >= splits) throw new Error(`a tree deeper than ${depth} levels`);
       tree[2 * at] = node[0];
       tree[2 * at + 1] = cuts[node[0]].indexOf(near(node[1]));
       place(node[2], 2 * at + 1);

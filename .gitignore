@@ -31,6 +31,9 @@ public/assets/generated/
 # Predictor data versions set aside for comparison, not read by the game (hub/predictors.mjs).
 .cache/versions/
 
+# The rows each fit reads, a JSON object a line, for another booster to fit the same (hub/predictors.mjs --curves).
+.cache/rows/
+
 # The forked record's bank of saved states and its forks, by matchup and commit (research/minds/bank.mjs, fork-bank.mjs).
 .cache/bank/
 

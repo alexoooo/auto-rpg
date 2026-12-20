@@ -34,14 +34,14 @@ export function followed(lives, end, side, t, h, drained) {
  * of the life taken, each reading the horizon as a feature after the state's (`keyedSquared`).
  * Gives the two forests and the counts.
  */
-export async function fitValue(states, featureCount, say = console.log) {
+export async function fitValue(states, featureCount, say = console.log, grow = {}) {
   const F = featureCount, n = states.length, X = new Float64Array(n * F);
   states.forEach((s, i) => X.set(s.x, i * F));
   const train = [], test = [];
   states.forEach((s, i) => (s.held ? test : train).push(i));
   if (train.length === 0 || test.length === 0) throw new Error(`a fit needs states both fitted and held out: ${train.length} and ${test.length}`);
   const outputs = ["dealt", "taken"].map((field) => (k, i) => states[i].after[k][field]);
-  const [dealt, taken] = await keyedSquared(X, F, train, HORIZONS, outputs, (_, i) => states[i].weight, TREES);
+  const [dealt, taken] = await keyedSquared(X, F, train, HORIZONS, outputs, (_, i) => states[i].weight, { ...TREES, ...grow });
   say(`${train.length} states fitted, ${test.length} held out: a forest of the life dealt and one of the life taken, over ${HORIZONS.join(", ")} s`);
   return { dealt, taken, fitted: train.length, held: test.length };
 }

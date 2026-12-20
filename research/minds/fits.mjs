@@ -43,17 +43,19 @@ const drained = drainOf(GAME_ENDS);
  * fit is one model of every matchup it is given, each body reading it against any foe among its
  * bodies (`fittedOn`), so a new body needs bouts against its mirror and one other, never against
  * every body. The goings are read against a search that carries the foe `carry` s on. One marked
- * `unasked: false` is fitted only where it is named (`measure`'s `--fits`). One with `naive` makes
- * of a fit the asset of its naive predictor, the one its score is read over (`scoreOf`), for a data
- * version to take where the fit reads no better (`hub/predictors.mjs`).
+ * `unasked: false` is fitted only where it is named (`measure`'s `--fits`). A fit, its trees grown
+ * as `grow` asks over its own, gives the asset of so many trees (`make(count)`), and where it makes
+ * one the asset of its naive predictor, the one its score is read over (`scoreOf`), for a data
+ * version to take where the fit reads no better (`hub/predictors.mjs`). One with `rows` gives the
+ * rows it is fitted and scored on, each a plain object, for another booster to fit the same.
  */
 export function fitsOf({ carry }) {
   return [{
     key: "state-value",
     name: "the state value (assets/minds/state-value.json)",
     asset: "assets/minds/state-value.json",
-    async fit(record, say) {
-      const fit = await fitValue(record.states, FEATURES.length, (line) => say(`  ${line}`));
+    async fit(record, say, grow) {
+      const fit = await fitValue(record.states, FEATURES.length, (line) => say(`  ${line}`), grow);
       return { make: valueAsset(fit, originOf(record, "states", fit.fitted, fit.held), bodiesOf(record)) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
@@ -65,9 +67,9 @@ export function fitsOf({ carry }) {
     key: "walk-arrival-time",
     name: "the walk arrival time (assets/minds/walk-arrival-time.json)",
     asset: "assets/minds/walk-arrival-time.json",
-    async fit(record, say) {
+    async fit(record, say, grow) {
       const forked = forkedOf(record.matchups, (line) => forkedWalksOf(line, walkFeatures)), F = WALK_FEATURES.length;
-      const { gaits, over, means, seconds, speed, fitted, held } = await fitWalks(record.walks, F, (line) => say(`  ${line}`), forked.rows);
+      const { gaits, over, means, seconds, speed, fitted, held } = await fitWalks(record.walks, F, (line) => say(`  ${line}`), forked.rows, grow);
       const origin = originOf(record, "walks", fitted, held), bodies = bodiesOf(record), keys = gaits.map((_, key) => key);
       const of = (forests) => ({ origin, bodies, features: WALK_FEATURES,
         gaits: Object.fromEntries(gaits.map((gait, key) => [gait, { over: nearAll(over[key]), key }])), ...forests });
@@ -105,11 +107,24 @@ export function fitsOf({ carry }) {
     key: "search-order-prior",
     name: "the search-order prior (assets/minds/search-order-prior.json)",
     asset: "assets/minds/search-order-prior.json",
-    fit(record, say) {
-      const { targets, fitted, held } = fitPrior(record.priors, PRIOR_FEATURES.length, PRIOR_FEATURES.indexOf("price"), PRIOR_TARGETS, (line) => say(`  ${line}`));
+    fit(record, say, grow) {
+      const { targets, fitted, held } = fitPrior(record.priors, PRIOR_FEATURES.length, PRIOR_FEATURES.indexOf("price"), PRIOR_TARGETS, (line) => say(`  ${line}`), grow);
       const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
       return { make: (count) => ({ origin, bodies, features: PRIOR_FEATURES,
         targets: Object.fromEntries(Object.entries(targets).map(([target, trees]) => [target, packed(trees, count)])) }) };
+    },
+    // Each root: its lines' features, the line taken (null where none was), its weight and whether held out.
+    rows(record) {
+      const F = PRIOR_FEATURES.length;
+      return record.priors.flatMap((row) => {
+        let at = 0;
+        return [...row.sizes].map((size) => {
+          const lines = Array.from({ length: size }, (_, k) => [...row.x.subarray((at + k) * F, (at + k + 1) * F)]);
+          const took = [...row.targets.took.subarray(at, at + size)], picked = took.indexOf(1);
+          at += size;
+          return { features: PRIOR_FEATURES, lines, took: Number.isNaN(took[0]) ? null : picked, weight: row.weight, held: row.held };
+        });
+      });
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validSearchOrderPrior(value)) return say("  the asset in place reads other features");
@@ -120,8 +135,8 @@ export function fitsOf({ carry }) {
     key: "fall-rate",
     name: "the fall rate (assets/minds/fall-rate.json)",
     asset: "assets/minds/fall-rate.json",
-    fit(record, say) {
-      const { rate, fitted, held } = fitFalls(record.falls, FALL_FEATURES.length, { apart: FALL_FEATURES.indexOf("apart"), clinch: CLINCH }, (line) => say(`  ${line}`));
+    fit(record, say, grow) {
+      const { rate, fitted, held } = fitFalls(record.falls, FALL_FEATURES.length, { apart: FALL_FEATURES.indexOf("apart"), clinch: CLINCH }, (line) => say(`  ${line}`), grow);
       const lands = nearAll(fitLandings(record.landings, (line) => say(`  ${line}`))), origin = originOf(record, "tries", fitted, held), bodies = bodiesOf(record);
       return { make: (count) => ({ origin, bodies, features: FALL_FEATURES, rate: packed(rate, count), lands }) };
     },
@@ -134,12 +149,17 @@ export function fitsOf({ carry }) {
     key: "option-life-correction",
     name: "the option life correction (assets/minds/option-life-correction.json)",
     asset: "assets/minds/option-life-correction.json",
-    fit(record, say) {
+    fit(record, say, grow) {
       const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
-      const F = OPTION_LIFE_FEATURES.length, { dealt, taken, fitted, held } = fitBringsBoth(record.brings, F, (line) => say(`  ${line}`), forked.rows);
+      const F = OPTION_LIFE_FEATURES.length, { dealt, taken, fitted, held } = fitBringsBoth(record.brings, F, (line) => say(`  ${line}`), forked.rows, grow);
       const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
       return { make: (count) => ({ origin, bodies, features: OPTION_LIFE_FEATURES, reads: "the price's error",
         dealt: keyed(dealt, F, [0, 1], count), taken: keyed(taken, F, [0, 1], count) }) };
+    },
+    rows(record) {
+      const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
+      return forkedFirst(record.brings, forked.rows, OPTION_LIFE_FEATURES.length, downOf).states.map((one) => ({ features: OPTION_LIFE_FEATURES,
+        x: [...one.x], down: one.down, seconds: one.seconds, dealt: one.dealt, taken: one.taken, priced: one.priced, weight: one.weight, held: one.held }));
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validOptionLifeCorrection(value)) return say("  the asset in place reads other features, or the bringing itself");
@@ -151,8 +171,8 @@ export function fitsOf({ carry }) {
     key: "foe-movement",
     name: "the foe movement (assets/minds/foe-movement.json)",
     asset: "assets/minds/foe-movement.json",
-    async fit(record, say) {
-      const F = FOE_MOVEMENT_FEATURES.length, { horizons, along, across, fitted, held } = await fitGoes(record.goes, F, (line) => say(`  ${line}`));
+    async fit(record, say, grow) {
+      const F = FOE_MOVEMENT_FEATURES.length, { horizons, along, across, fitted, held } = await fitGoes(record.goes, F, (line) => say(`  ${line}`), grow);
       const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
       return { make: (count) => ({ origin, bodies, features: FOE_MOVEMENT_FEATURES, horizons,
         along: keyed(along, F, horizons, count), across: keyed(across, F, horizons, count) }) };
@@ -168,8 +188,8 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/foe-pressure.json",
     // Fitted from the record only where asked: its asset is fitted from strike bouts' saves (`pressure-fit.mjs`).
     unasked: false,
-    async fit(record, say) {
-      const fit = await fitPressure(record.pressure, (line) => say(`  ${line}`));
+    async fit(record, say, grow) {
+      const fit = await fitPressure(record.pressure, (line) => say(`  ${line}`), grow);
       return { make: pressureAsset(fit, originOf(record, "moments", fit.fitted, fit.held), bodiesOf(record)) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
@@ -223,6 +243,27 @@ export async function fitOne(fit, record, { write, say, each = true, assets = fa
   writeFileSync(path, JSON.stringify(made) + "\n");
   say(`  wrote ${fit.asset}: ${made.origin}`);
   return read;
+}
+
+/**
+ * **A fit's learning curves**: `fit` (one of `fitsOf`'s) fitted to `record` (`statesOf`) as each of
+ * `settings` grows its trees (`grow`: depth, rate and rounds over its own), with no budget, its
+ * held-out score read at each of `counts` no more than its rounds, and at its rounds; each with
+ * the bytes its asset takes so (`sizeOf`). Says each setting's line through `say`.
+ */
+export async function curvesOf(fit, record, settings, counts, say) {
+  const curves = [];
+  for (const grow of settings) {
+    const fitted = await fit.fit(record, () => {}, grow), read = [];
+    for (const count of [...new Set([...counts.filter((one) => one < grow.rounds), grow.rounds])]) {
+      const asset = fitted.make(count);
+      read.push({ count, score: fit.inPlace(unpackedTrees(asset), record, () => {})?.score ?? null, bytes: sizeOf(asset) });
+    }
+    say(`  depth ${grow.depth}, rate ${grow.rate}: ${read.map((one) => `${one.count} ${one.score?.toFixed(3) ?? "-"}`).join(", ")}`
+      + ` (${read.at(-1).bytes} bytes at ${read.at(-1).count})`);
+    curves.push({ grow, read });
+  }
+  return curves;
 }
 
 /** The line an asset's reading begins with, naming it (`inPlace`'s `label`): said, not read. */

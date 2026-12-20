@@ -141,7 +141,7 @@ export function readPressure(phases, moments, at, say = console.log) {
  * (`keyedSquared`): one forest of the life lost by each horizon. Gives each phase's ranges and
  * place, the forest, and how many moments were fitted and held out.
  */
-export async function fitPressure(moments, say = console.log, trees = TREES) {
+export async function fitPressure(moments, say = console.log, grow = {}) {
   const F = PRESSURE_FEATURES.length, kinds = [...new Set(moments.map((one) => one.phase))].sort();
   const fitted = kinds.filter((phase) => {
     const n = moments.filter((one) => one.phase === phase).length;
@@ -153,7 +153,7 @@ export async function fitPressure(moments, say = console.log, trees = TREES) {
   rows.forEach((one, i) => { X.set(pressureFeatures(one.striker, one.struck, one.range), i * (F + 1)); X[i * (F + 1) + F] = names.indexOf(one.as); });
   const train = rows.flatMap((one, i) => one.held ? [] : [i]);
   if (!train.length || train.length === rows.length) throw new Error(`the pressure's fit needs moments both fitted and held out: ${train.length} of ${rows.length}`);
-  const [lost] = await keyedSquared(X, F + 1, train, PRESSURE_HORIZONS, [(k, i) => rows[i].lost[k]], () => 1, trees);
+  const [lost] = await keyedSquared(X, F + 1, train, PRESSURE_HORIZONS, [(k, i) => rows[i].lost[k]], () => 1, { ...TREES, ...grow });
   const phases = Object.fromEntries(names.map((phase, key) => {
     const of = rows.filter((one) => one.as === phase);
     return [phase, { ranges: of.reduce(([low, high], one) => [Math.min(low, round(one.range)), Math.max(high, round(one.range))], [Infinity, -Infinity]), key }];

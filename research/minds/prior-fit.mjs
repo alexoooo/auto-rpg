@@ -84,9 +84,11 @@ const sayRead = (say, label, read) => { say(`${label}: ${read.text}`); for (cons
 /**
  * **Fit each target** to `rows` (`priorRootsOf`, each with `held` and `weight`; `F` features a
  * line, the price's at `price`): says each one's held-out nats for uniform chances, a softmax of
- * the price and the trees, by how many were on offer. Gives the trees by target, and the counts.
+ * the price and the trees, by how many were on offer. Gives the trees by target, and the counts;
+ * `grow` over the trees' own (`TREES`).
  */
-export function fitPrior(rows, F, price, targets, say = console.log) {
+export function fitPrior(rows, F, price, targets, say = console.log, grow = {}) {
+  const trees = { ...TREES, ...grow };
   const laid = laidOut(rows, F, targets), { X, n, roots, start, weight, held } = laid, edges = binsOf(X, n, F), B = binned(X, n, F, edges), made = {};
   let fitted = 0, kept = 0;
   for (const target of targets) {
@@ -106,9 +108,9 @@ export function fitPrior(rows, F, price, targets, say = console.log) {
     const p = new Float64Array(n), gradients = (z, g, h) => {
       for (const r of train) { softmax(z, p, start, r); const w = weight[r]; for (let i = start[r]; i < start[r + 1]; i++) { g[i] = w * (p[i] - y[i]); h[i] = w * Math.max(p[i] * (1 - p[i]), 1e-6); } }
     };
-    const model = boost(B, F, edges, n, trainLines, gradients, TREES, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(z, test, laid, y).text}`); });
+    const model = boost(B, F, edges, n, trainLines, gradients, trees, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(z, test, laid, y).text}`); });
     sayRead(say, "  held out, the trees", readOf(model.pred, test, laid, y));
-    made[target] = { base: TREES.base, trees: model.trees };
+    made[target] = { base: trees.base, trees: model.trees };
     fitted += train.length; kept += test.length;
   }
   return { targets: made, fitted, held: kept };

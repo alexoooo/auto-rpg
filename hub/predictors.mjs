@@ -30,6 +30,23 @@ export const READING = join(ROOT, ".cache/hub/predictors.json");
 /** How long the Warrior's default Mind carries the foe on where his going is not measured, s: what a measured going is read against. */
 const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
 
+/**
+ * **The learning curves' trees** (`--curves`): each depth and rate grown to the most of `counts`,
+ * and each fit's trees as grown before the budget (6574cfa0d), unbounded, beside them; each read
+ * at `counts`. Their rows are written under `ROWS`, a fit a file.
+ */
+export const CURVES = Object.freeze({
+  settings: [2, 3, 4].flatMap((depth) => [.1, .2, .3].map((rate) => ({ depth, rate, rounds: 160 }))),
+  unbounded: { "option-life-correction": { depth: 5, rate: .05, rounds: 300 }, "search-order-prior": { depth: 5, rate: .1, rounds: 200 },
+    "fall-rate": { depth: 4, rate: .05, rounds: 200 }, "foe-movement": { depth: 5, rate: .075, rounds: 200 },
+    "state-value": { depth: 4, rate: .03, rounds: 300 }, "walk-arrival-time": { depth: 4, rate: .05, rounds: 200 },
+    "foe-pressure": { depth: 4, rate: .03, rounds: 300 } },
+  counts: [5, 10, 20, 40, 80, 160],
+});
+
+/** Where the curves write each fit's rows (`--curves`). */
+export const ROWS = join(ROOT, ".cache/rows");
+
 /** The game's list of data versions (`VERSION_DATA`), written whole each time a version is made. */
 export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
 
@@ -81,6 +98,22 @@ export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   const held = existsSync(list) ? [...readFileSync(list, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]) : [];
   writeFileSync(list, versionsText([...held.filter((one) => !one.endsWith(`@${version}`)), ...texts.map(([key]) => `${key}@${version}`)]));
   return version;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
+  const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
+  const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
+  console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts; no budget`);
+  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, rows: join(ROWS, `${key}.jsonl`), curves: { counts: CURVES.counts,
+    settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
+  const read = await workerJobs(jobs, { lanes: Math.min(jobs.length, defaultLanes()),
+    create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url), { signal }) });
+  for (const { lines } of read) for (const line of lines) console.log(line);
+  const path = join(dirname(READING), "curves.json");
+  writeFileSync(path, JSON.stringify({ at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length,
+    curves: keys.map((key, k) => ({ key, read: read[k].read })) }, null, 1) + "\n");
+  console.log(`\nwritten to ${path}`);
+  process.exit(0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
