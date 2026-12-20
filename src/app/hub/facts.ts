@@ -116,6 +116,8 @@ export interface Bout {
   /** The verdict's ending (`Verdict.ending`). */
   readonly ending: string;
   readonly time: number;
+  /** Its life less its opponent's at the verdict, each a share of a full life; a bout played before it was read has none. */
+  readonly margin?: number;
   /**
    * What the bout showed of each side but who won (`hub/lapses.mjs`): the fighter's, then its
    * opponent's. A bout played before they were read has none.

@@ -31,8 +31,9 @@ const MIRROR_GAP = 4;
 
 /**
  * One bout, `a` on the left and `b` on the right, `gap` m apart, as the Arena plays its link: `winner`,
- * 0 if the left won, 1 the right, null a draw; its `ending` and `time`, s; `ms`, the CPU time
- * this thread spent stepping it a second of the bout; and, unless it is `timed` (a bout compute
+ * 0 if the left won, 1 the right, null a draw; its `ending` and `time`, s; each side's life at the
+ * verdict (`lives`, the left's first); `ms`, the CPU time this thread spent stepping it a second of
+ * the bout; and, unless it is `timed` (a bout compute
  * is read from, which nothing reads beside), each side's `lapses`, the left's first.
  */
 async function bout({ a, b, gap, timed = false }) {
@@ -41,8 +42,8 @@ async function bout({ a, b, gap, timed = false }) {
     const lapses = timed ? null : watchLapses(duel), cpu = process.threadCpuUsage();
     while (!duel.verdict) { world.step(); lapses?.take(); }
     const used = process.threadCpuUsage(cpu), ms = (used.user + used.system) / 1000 / duel.verdict.time;
-    const { winner, ending, time } = duel.verdict;
-    return { winner: winner === "left" ? 0 : winner === "right" ? 1 : null, ending, time, ms, ...(lapses ? { lapses: lapses.read() } : {}) };
+    const { winner, ending, time } = duel.verdict, lives = [duel.life("left"), duel.life("right")].map((life) => Math.round(life * 1000) / 1000);
+    return { winner: winner === "left" ? 0 : winner === "right" ? 1 : null, ending, time, ms, lives, ...(lapses ? { lapses: lapses.read() } : {}) };
   } finally { dispose(); }
 }
 
@@ -73,7 +74,9 @@ if (!isMainThread) {
         if (error) throw new Error(error);
         const mine = job.left ? 0 : 1, k = result.winner === null ? 1 : result.winner === mine ? 0 : 2;
         games[job.o.id][k]++;
-        bouts.push({ opponent: job.o.id, gap: job.gap, left: job.left, outcome: ["won", "drawn", "lost"][k], ending: result.ending, time: Math.round(result.time * 100) / 100, lapses: job.left ? result.lapses : [result.lapses[1], result.lapses[0]] });
+        bouts.push({ opponent: job.o.id, gap: job.gap, left: job.left, outcome: ["won", "drawn", "lost"][k], ending: result.ending, time: Math.round(result.time * 100) / 100,
+          // Its margin: its life less its opponent's at the verdict, of a full life each; what a bout says beyond who won.
+          margin: Math.round((job.left ? result.lives[0] - result.lives[1] : result.lives[1] - result.lives[0]) * 1000) / 1000, lapses: job.left ? result.lapses : [result.lapses[1], result.lapses[0]] });
       } });
     console.log(JSON.stringify({ games, bouts, ...Object.keys(skipped).length ? { skipped } : {} }));
   }
