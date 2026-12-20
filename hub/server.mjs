@@ -154,6 +154,7 @@ import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
+import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
@@ -220,7 +221,7 @@ const once = (read) => {
   return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
 };
 const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
-const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf);
+const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
 const { describe, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
@@ -721,6 +722,7 @@ createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB });
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
+    if (request.method === "GET" && path === "/parts") return send(response, 200, partValues(facts()));
     if (request.method === "GET" && path === "/ratings/intervals") return send(response, 200, Object.fromEntries(ratingIntervals(facts())));
     if (request.method === "GET" && path === "/compute") {
       const { fighters } = pool(ofEra(facts()));

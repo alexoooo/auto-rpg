@@ -96,9 +96,12 @@ function fielded(events: readonly HubEvent[]): Tried[] {
   }));
 }
 
+/** The fighters the ratings are fitted to (`fielded`), by id, and their bouts between them (`pool`). */
+export const fittedPool = (events: readonly HubEvent[]) => pool(fielded(events));
+
 /** The record's fighters (`fielded`) by name, and each of their bouts as a game by index: a win 1, a draw a half, a loss 0. */
 function gamesOf(events: readonly HubEvent[]): { names: string[]; scored: { i: number; j: number; score: number }[] } {
-  const { fighters, games } = pool(fielded(events));
+  const { fighters, games } = fittedPool(events);
   const names = [...fighters.keys()];
   const index = new Map(names.map((name, i) => [name, i]));
   const scored = games.flatMap((g) => ([[1, g.won], [0.5, g.drawn], [0, g.lost]] as const)
@@ -156,7 +159,7 @@ export function computeOf(events: readonly HubEvent[]): Map<string, number> {
 }
 
 /** Each setting of `config` by its dotted path, an array or a value a leaf. */
-function leavesOf(config: unknown, at = ""): Map<string, unknown> {
+export function leavesOf(config: unknown, at = ""): Map<string, unknown> {
   if (!config || typeof config !== "object" || Array.isArray(config)) return new Map([[at, config]]);
   return new Map(Object.entries(config).flatMap(([key, value]) => [...leavesOf(value, at ? `${at}.${key}` : key)]));
 }

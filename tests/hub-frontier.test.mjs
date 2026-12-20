@@ -145,3 +145,24 @@ test("the frontier search proposes only from fighters of the Mind the game field
     assert.deepEqual(proposed.filter((one) => one.from === fighterId(noop)), []);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
+
+// E: the part-value model (the frontier plan's step 1): a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
+test("each part's worth is fitted from every bout of the fighters holding it, its cost from their compute", async () => {
+  const { partValuesOf } = await import("../src/app/hub/parts.ts");
+  const clock = clockOf(), facts = [], skill = "kip-up/kip-up";
+  // Eight fighters apart: holding the skill or not, the run and flatten held either way alike.
+  const fighter = (k, holds) => ({ ...WARRIOR, skills: [...WARRIOR.skills.filter((s) => (s !== "run/run" || k % 2) && (s !== "flatten/flatten" || k % 4 < 2)), ...holds ? [skill] : []] });
+  const all = Array.from({ length: 8 }, (_, k) => fighter(k, k >= 4));
+  for (const [k, c] of all.entries()) {
+    const games = Object.fromEntries(all.slice(0, k).map((o, j) => [fighterId(o), (k >= 4) === (j >= 4) ? [5, 0, 5] : k >= 4 ? [8, 0, 2] : [2, 0, 8]]));
+    facts.push({ type: "tried", at: clock(), by: "test", fighter: fighterId(c), configuration: c, games },
+      { type: "compute", at: clock(), fighter: fighterId(c), compute: k >= 4 ? 3 : 2, method: COMPUTE_METHOD });
+  }
+  const parts = new Map(partValuesOf(facts).map((p) => [p.part, p]));
+  const kip = parts.get(`skill: ${skill}`), run = parts.get("skill: run/run");
+  assert.equal(kip.held, 4);
+  assert.ok(kip.worth > 2 * kip.worthError, `its worth ${kip.worth} ± ${kip.worthError} told apart from none`);
+  assert.ok(Math.abs(run.worth) < 2 * run.worthError + 1, `the run, held either side alike, ${run.worth} ± ${run.worthError}`);
+  assert.ok(Math.abs(kip.cost - 1.5) < 0.1, `its cost ${kip.cost}, the 3 against 2 of its holders' compute`);
+  assert.ok(!parts.has("body: man"), "a part every fighter holds is told by no bout");
+});

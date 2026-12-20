@@ -83,6 +83,7 @@
   </select> the frontier <small id="shown"></small></label></header>
 <section><h2>The frontier</h2><div id="frontier"></div></section>
 <section><h2>Rating against compute</h2><div id="scatter"></div></section>
+<details class="part" open><summary>What each part is worth</summary><div id="parts"></div></details>
 <details class="part" open><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
 <details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
 <details class="part"><summary>Ratings over time</summary><div id="ratings"></div></details>
@@ -645,6 +646,16 @@ const scatterChart = (ratings, compute, nameOf, colorOf) => {
   return done(note(`Rating up, compute right: CPU time a second of fight, × the no-op mind's${noop === null ? "" : `, and ≈ ms on this machine (the no-op: ${noop.toFixed(0)} ms)`}, from 0; each fighter's colour as above, its latest rating brightest.`));
 };
 
+/**
+ * **What each part is worth** (`GET /parts`, src/app/hub/parts.ts): its worth in Elo and its compute
+ * as a factor, each with its standard error, fitted to every bout of the fighters holding it; the
+ * largest worth first.
+ */
+const partsShown = (parts) => parts.length === 0 ? note("No part told apart yet.") : el("div", {},
+  table(["Part", "Worth", "Compute", "Fighters holding it"], parts.map((p) => [p.part, `${p.worth >= 0 ? "+" : ""}${p.worth} ± ${p.worthError}`,
+    p.cost === null ? "not read" : `×${p.cost.toFixed(2)} ± ${p.costError.toFixed(2)}`, String(p.held)])),
+  note("Each part's worth: what holding it adds to a fighter's rating, fitted to every bout at once; its compute: the factor it multiplies a fighter's by. ± one standard error: a worth is told apart from none past about two of them."));
+
 /** How many of the frontier search's latest tries are shown unfolded. */
 const SEARCH_ROWS = 8;
 
@@ -681,13 +692,13 @@ const searchShown = (s, nameOf) => {
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
-let tasks, ratings, names, compute, below, searching, front, intervals;
+let tasks, ratings, names, compute, below, searching, front, intervals, parts;
 // This hub's machine, named in the header: the tasks it works on are its own.
 const here = (await ask("/hub")).name;
 document.getElementById("here").textContent = `this machine: ${here}`;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  [tasks, ratings, names, compute, below, searching, front, intervals] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals")]);
+  [tasks, ratings, names, compute, below, searching, front, intervals, parts] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals"), ask("/parts")]);
   draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
   const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
@@ -701,6 +712,7 @@ const draw = () => {
   const colorOf = (fighter) => `hsl(${(all.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
   document.getElementById("shown").textContent = `${all.filter(near).length} of ${all.length} rated`;
   document.getElementById("frontier").replaceChildren(frontierShown(front, intervals, nameOf));
+  document.getElementById("parts").replaceChildren(partsShown(parts));
   document.getElementById("flight").replaceChildren(inFlight(tasks));
   document.getElementById("search").replaceChildren(searchShown(searching, nameOf));
   document.getElementById("ratings").replaceChildren(ratingsChart(shown, nameOf, colorOf));
