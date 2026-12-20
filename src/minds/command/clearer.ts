@@ -269,10 +269,13 @@ function clearLevel(host: TeamHost): PartyPlan {
   const pastFallen = (view: TeamView, member: MemberView, move: MovementRequest | null): MovementRequest | null => {
     if (!battle || !move || move.kind === "direct") return move;
     const { status, request } = member.navigation ?? {};
-    const leaving = request?.kind === "place" && request.by !== undefined
-      && view.others.some(foe => foe.id === request.by && !foe.fighting);
-    if (!leaving && status !== "unreachable" && status !== "stalled") return move;
-    const body = nearest(member, view.others.filter(foe => !foe.fighting), member.reach);
+    const fallen = view.others.filter(foe => !foe.fighting);
+    const leaving = request?.kind === "place" ? fallen.find(foe => foe.id === request.by) : null;
+    const blocked = status === "unreachable" || status === "stalled";
+    if (!leaving && !blocked && status !== "stopped") return move;
+    // Overlapping footprints can trap a fighter even when the nearest one is clear.
+    const body = blocked ? nearest(member, fallen.filter(foe => foe !== leaving), member.reach)
+      : leaving && distance(member.at, leaving.at) <= member.reach ? leaving : nearest(member, fallen, member.reach);
     if (!body) return move;
     if (move.kind === "place") return { ...move, by: body.id };
     const foe = view.others.find(other => other.id === move.focus);
