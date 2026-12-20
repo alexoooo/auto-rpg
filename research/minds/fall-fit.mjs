@@ -12,6 +12,7 @@
  * beginning to its end. A try the bout's end cut ends there, unfallen.
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 
 /** The kinds of Option a try is read of: those whose model prices a fall as a clinch does. */
 const KINDS = Object.freeze(["walk", "hold"]);
@@ -115,8 +116,25 @@ export function fitFalls(tries, F, { apart, clinch }, say = console.log) {
   return { rate: { base, trees: model.trees }, fitted: train.length, held: test.length };
 }
 
-/** **What a fall model already made reads of `tries` held out** (`rate` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitFalls` says its own. */
+/**
+ * **What a fall model already made reads of `tries` held out** (`rate` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitFalls` says its own.
+ * It gives its `score` (`scoreOf`): its Poisson deviance against one rate's, the held-out tries'
+ * own falls over their seconds; and the tries it read (`rows`).
+ */
 export function readFalls(rate, tries, at, say = console.log) {
-  const test = tries.flatMap((one, i) => one.held ? [i] : []);
-  say(`held out: ${readOf(tries, test, (k) => Math.exp(at(rate, tries[k].x))).text}`);
+  const test = tries.flatMap((one, i) => one.held ? [i] : []), rateOf = (k) => Math.exp(at(rate, tries[k].x));
+  say(`held out: ${readOf(tries, test, rateOf).text}`);
+  let falls = 0, seconds = 0;
+  for (const k of test) { falls += tries[k].weight * (tries[k].fell ? 1 : 0); seconds += tries[k].weight * tries[k].seconds; }
+  return { score: scoreOf(devianceOf(tries, test, rateOf), devianceOf(tries, test, () => falls / seconds)), rows: test.length };
+}
+
+/** The Poisson deviance of the rate `rateOf(k)` over the tries `ks` of `tries`, each weighed: what it lost against each try's own count. */
+function devianceOf(tries, ks, rateOf) {
+  let sum = 0;
+  for (const k of ks) {
+    const one = tries[k], mu = Math.max(rateOf(k) * one.seconds, 1e-12), y = one.fell ? 1 : 0;
+    sum += one.weight * 2 * ((y > 0 ? y * Math.log(y / mu) : 0) - (y - mu));
+  }
+  return sum;
 }

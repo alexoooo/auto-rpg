@@ -4,7 +4,8 @@ import type { Situation } from "../contract/situation.ts";
 import type { Tally } from "../contract/objective.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { stateValue, offeredOf } from "../predictions/value/state-value.ts";
-import { dataOf, type DataKey } from "../../../core/data/store.ts";
+import type { DataKey } from "../../../core/data/store.ts";
+import { dataAt } from "../../catalog/versioned.ts";
 import type { Reach, SearchSpace } from "./space.ts";
 import { END_UNPRICED } from "./search.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
@@ -25,12 +26,12 @@ interface LeafAt {
 /**
  * **A kind of leaf** (`TreeConfig.leaf`): its name on the page, the mind data it reads, and the
  * leaf it makes for a chooser's `body`, once a chooser, its tail reaching as far as `tail` says
- * (`TailReach`).
+ * (`TailReach`), its data read at the Mind's data version `data` (`dataAt`).
  */
 interface LeafKind {
   readonly label: string;
   readonly reads: readonly DataKey[];
-  make(body: BodySpec, tail: TailReach): Leaf;
+  make(body: BodySpec, tail: TailReach, data: string | null): Leaf;
 }
 
 /**
@@ -52,19 +53,21 @@ const tailLeaf = (reach: TailReach): Leaf => (search) =>
  * state value, fitted to what followed the states bouts reached (`predictedLeaf` of `stateValue`),
  * what follows weighed as traded evenly to the horizon (`evenly`); `state-value-by-when`, that
  * value weighed by when it says the life comes (`byWhen`). The state-value kinds read their data
- * (`dataOf("state-value")`) as the chooser is made.
+ * (`dataAt("state-value", data)`) as the chooser is made.
  */
 export const LEAVES = Object.freeze({
   tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: (_body: BodySpec, tail: TailReach) => tailLeaf(tail) }),
   "state-value": Object.freeze({
     label: "State value",
     reads: Object.freeze(["state-value"] as const),
-    make: (body: BodySpec, tail: TailReach) => predictedLeaf(stateValue(dataOf("state-value"), body), evenly, tailLeaf(tail)),
+    make: (body: BodySpec, tail: TailReach, data: string | null) =>
+      predictedLeaf(stateValue(dataAt("state-value", data), body), evenly, tailLeaf(tail)),
   }),
   "state-value-by-when": Object.freeze({
     label: "State value, by when it comes",
     reads: Object.freeze(["state-value"] as const),
-    make: (body: BodySpec, tail: TailReach) => predictedLeaf(stateValue(dataOf("state-value"), body), byWhen, tailLeaf(tail)),
+    make: (body: BodySpec, tail: TailReach, data: string | null) =>
+      predictedLeaf(stateValue(dataAt("state-value", data), body), byWhen, tailLeaf(tail)),
   }),
 } satisfies Readonly<Record<string, LeafKind>>);
 

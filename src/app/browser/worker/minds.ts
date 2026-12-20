@@ -1,5 +1,5 @@
 import type { MindPlace } from "../../../minds/seat/apart.ts";
-import type { DataKey } from "../../../core/data/store.ts";
+import type { StoredKey } from "../../../core/data/store.ts";
 import { replyBox } from "../../apart/box.ts";
 import { decodeExact, encodeExact } from "../../apart/codec.ts";
 import { mindThreads, type ThreadLink } from "../../apart/host.ts";
@@ -33,13 +33,13 @@ interface MindWorkerStart {
   readonly box: SharedArrayBuffer;
   readonly asks: SharedArrayBuffer
 }
-export type MindWorkerRequest = MindWorkerStart | { readonly kind: "warm"; readonly keys: readonly DataKey[] };
+export type MindWorkerRequest = MindWorkerStart | { readonly kind: "warm"; readonly keys: readonly StoredKey[] };
 export interface MindWorkerReady { readonly kind: "ready" }
 
 /** The started mind workers (`startMindWorkers`): their modules and loaded data live until disposal. */
 export interface MindWorkers {
   /** Has the worker at `index` load the data `keys` before it gets a fighter. */
-  warm(index: number, keys: readonly DataKey[]): void;
+  warm(index: number, keys: readonly StoredKey[]): void;
   /** Seats a new fight on the same workers. */
   open(): MindPlace;
   /** Ends every worker. */
@@ -81,7 +81,7 @@ export async function startMindWorkers(threads: number): Promise<MindWorkers> {
     throw error;
   }
   return {
-    warm(index: number, keys: readonly DataKey[]) { workers[index]!.postMessage({ kind: "warm", keys } satisfies MindWorkerRequest); },
+    warm(index: number, keys: readonly StoredKey[]) { workers[index]!.postMessage({ kind: "warm", keys } satisfies MindWorkerRequest); },
     open(): MindPlace {
       const links: ThreadLink[] = [];
       try {

@@ -1,4 +1,4 @@
-import { dataIdentity, type DataKey } from "../core/data/store.ts";
+import { dataIdentity, type StoredKey } from "../core/data/store.ts";
 import { recordingKey } from "../core/world/recording.ts";
 import { type GameContext, perContext } from "../game/context.ts";
 import type { CaseWorld, Json, WorldKind } from "./evaluation.ts";
@@ -17,7 +17,7 @@ export const createWorlds = perContext((context: GameContext) => {
 
   /** Each model's row of each key, digested once: mind data loads once a realm and is frozen (`loadData`). */
   const digests = new Map<string, string>();
-  const rowDigest = (key: DataKey, model: string): string => {
+  const rowDigest = (key: StoredKey, model: string): string => {
     const at = `${key} ${model}`;
     if (!digests.has(at)) digests.set(at, sha256Text(recordingKey(dataIdentity(key, model))).slice(0, 16));
     return digests.get(at)!;

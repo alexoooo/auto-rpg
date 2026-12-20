@@ -28,6 +28,7 @@ import { pathToFileURL } from "node:url";
 import { savedBouts } from "../skills/strikes/bout-save.mjs";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 
 await import("../../tests/harness/preload-data.mjs");
 const { resolveCharacter } = await import("../../src/core/bodies/models.ts");
@@ -78,6 +79,59 @@ export function momentsOf(files) {
     }
   }
   return { moments, minds: playedOnce(minds), bouts };
+}
+
+/**
+ * **The moments of a fight-record row** (`record.mjs`; a hub's rated bout, `hub/play.mjs`), as
+ * `momentsOf` reads a saved bout's: each root a moment of its side, the foe's phase as the side
+ * read it (`reading.phase`), `range` the two apart centre to centre (`reading.apart`), the two
+ * bodies as the row measured them (`sideBody`), and the life the side lost by each horizon after,
+ * less what the end rules drained (`followed`, `drained`). As there, a moment past whose last
+ * horizon the bout ended otherwise than by a life spent is none, as is one within `UNSETTLED` s of
+ * either side's fall: the first root after a standing one that reads its body down.
+ */
+export function rowMomentsOf(row, sideBody, followed, drained) {
+  const ended = row.lives.some(([, left, right]) => left <= 0 || right <= 0), falls = [];
+  const was = { left: "standing", right: "standing" };
+  for (const root of row.roots) {
+    if (was[root.side] === "standing" && root.reading.posture !== "standing") falls.push(root.t);
+    was[root.side] = root.reading.posture;
+  }
+  return row.roots.flatMap(({ side, t, reading }) => {
+    if (!ended && t + PRESSURE_HORIZONS.at(-1) > row.end || falls.some((at) => t >= at && t - at < UNSETTLED) || !reading.phase) return [];
+    const struck = sideBody(row.sides[side]), striker = sideBody(row.sides[side === "left" ? "right" : "left"]);
+    return [{ striker, struck, range: reading.apart, phase: reading.phase, lost: PRESSURE_HORIZONS.map((h) => followed(row.lives, row.end, side, t, h, drained).taken) }];
+  });
+}
+
+/**
+ * **What a measured pressure already made reads of `moments` held out** (`phases`, as the asset
+ * keeps them; `at(trees, x)` reads one, `treesAt`): each phase's held-out mean squared error and R²
+ * a horizon, said through `say` as `fitPressure` says its own, so the two are read on the same moments.
+ * It gives its `score` (`scoreOf`): its squared error over every held-out moment and horizon, each
+ * read by its phase's model or else `any`'s, against a constant's, each horizon's held-out mean; and
+ * the moments it read (`rows`).
+ */
+export function readPressure(phases, moments, at, say = console.log) {
+  const held = moments.filter((one) => one.held), modelOf = (one) => phases[one.phase] ?? phases.any;
+  let model = 0, naive = 0;
+  PRESSURE_HORIZONS.forEach((_, k) => {
+    const mean = held.reduce((sum, one) => sum + one.lost[k], 0) / held.length;
+    for (const one of held) {
+      const made = modelOf(one), read = made ? at(made.models[k], pressureFeatures(one.striker, one.struck, one.range)) : mean;
+      model += (read - one.lost[k]) ** 2; naive += (mean - one.lost[k]) ** 2;
+    }
+  });
+  for (const [phase, made] of Object.entries(phases)) {
+    const rows = (phase === "any" ? moments : moments.filter((one) => one.phase === phase)).filter((one) => one.held);
+    if (!rows.length) { say(`${phase}: none held out`); continue; }
+    const idx = rows.map((_, i) => i), x = rows.map((one) => pressureFeatures(one.striker, one.struck, one.range));
+    say(`${phase}: ${rows.length} held out; a horizon, mean squared error (R²): ${PRESSURE_HORIZONS.map((h, k) => {
+      const pred = x.map((one) => at(made.models[k], one)), y = rows.map((one) => one.lost[k]);
+      return `${h} s ${mse(idx, pred, y).toExponential(2)} (${r2(idx, pred, y).toFixed(3)})`;
+    }).join(", ")}`);
+  }
+  return { score: scoreOf(model, naive), rows: held.length };
 }
 
 /**

@@ -8,6 +8,7 @@
  * otherwise (`Searched.carry`).
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 
 /** The seconds on a foe's place is fitted at, and how near a root must be to that time to stand for it, s. */
 export const GOES_HORIZONS = Object.freeze([0.25, 0.5, 1, 2, 3]);
@@ -87,8 +88,21 @@ export function fitGoes(roots, F, carry, say = console.log) {
   return { horizons: GOES_HORIZONS, along, across, fitted, held };
 }
 
-/** **What a measured going already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitGoes` says its own. */
+/**
+ * **What a measured going already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitGoes` says its own.
+ * It gives its `score` (`scoreOf`): how far the foe went from where it read him, every horizon's
+ * summed, against his standing still; and the roots it read (`rows`).
+ */
 export function readGoes(value, roots, carry, at, say = console.log) {
-  if (JSON.stringify(value.horizons) !== JSON.stringify(GOES_HORIZONS)) return say(`  it reads other horizons (${value.horizons.join(", ")} s)`);
-  GOES_HORIZONS.forEach((_, k) => sayAt(roots, k, carry, (k, i) => [at(value.along[k], roots[i].x), at(value.across[k], roots[i].x)], (line) => say(`  ${line}`)));
+  if (JSON.stringify(value.horizons) !== JSON.stringify(GOES_HORIZONS)) { say(`  it reads other horizons (${value.horizons.join(", ")} s)`); return { score: null, rows: 0 }; }
+  let model = 0, naive = 0;
+  GOES_HORIZONS.forEach((_, k) => {
+    const read = (k, i) => [at(value.along[k], roots[i].x), at(value.across[k], roots[i].x)];
+    sayAt(roots, k, carry, read, (line) => say(`  ${line}`));
+    for (const [i, one] of roots.entries()) if (one.held && one.to[k]) {
+      const [a, c] = read(k, i);
+      model += Math.hypot(one.to[k][0] - a, one.to[k][1] - c); naive += Math.hypot(...one.to[k]);
+    }
+  });
+  return { score: scoreOf(model, naive), rows: roots.filter((one) => one.held && one.to.some(Boolean)).length };
 }

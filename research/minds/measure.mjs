@@ -60,7 +60,7 @@ const CARRY = OPTION_PRESETS[entrants[0].id.split("/")[0]]?.config.chooser?.carr
 const [a, b = a] = entrants, folder = folderOf([a.id, b.id]), matchup = a.id === b.id ? `${a.id}'s mirror` : `${a.id} against ${b.id}`;
 
 const FITS = fitsOf({ carry: CARRY });
-const asked = flags.fits ? flags.fits.split(",") : FITS.map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
+const asked = flags.fits ? flags.fits.split(",") : FITS.filter((fit) => fit.unasked !== false).map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
 if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((fit) => fit.key).join(", ")}`);
 
 // Play: each condition with the first on the left, and the second there too where they differ.

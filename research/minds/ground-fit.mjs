@@ -17,6 +17,7 @@
  * Mind's own play seldom takes, the forks of it at the bank's states are its tries
  * (`forkedTriesOf`), measured to its end as the record's are.
  */
+import { scoreOf } from "./score.mjs";
 
 /** The kinds of Option whose tries are read, and whether each goes on where it is taken again. */
 const KINDS = Object.freeze({ "way up": false, regain: true, brace: true });
@@ -112,10 +113,23 @@ function readOf(made, out) {
   return `${says}; held out ${them.seconds.toFixed(2)} s, ${(theirs * 100).toFixed(0)} % ending ${at}`;
 }
 
-/** **The ground tries in place**, `ways`, read on the held-out `tries` (`say`). */
+/**
+ * **The ground tries in place**, `ways`, read on the held-out `tries` (`say`). It gives its `score`
+ * (`scoreOf`): the log loss of where each try ended, by its cell's shares, against one share of
+ * ends for every try, the held-out tries' own (a cell it holds none of read as that); and the
+ * tries it read (`rows`).
+ */
 export function readTries(ways, tries, say) {
-  for (const cell of cells(tries.filter((one) => one.held))) {
-    const { name, from } = cell[0], made = ways[name]?.[from];
+  const held = tries.filter((one) => one.held), pooled = new Map(summed(held.length ? held : [{ weight: 1, seconds: 0, end: null }]).ends);
+  const lost = (shares, one) => -one.weight * Math.log(Math.max(shares.get(one.end) ?? 0, LEAST_SHARE));
+  let model = 0, naive = 0;
+  for (const cell of cells(held)) {
+    const { name, from } = cell[0], made = ways[name]?.[from], shares = made ? new Map(made.ends) : pooled;
+    for (const one of cell) { model += lost(shares, one); naive += lost(pooled, one); }
     say(`${name} from ${from}: ${made ? readOf(made, cell) : `not in the asset in place (${cell.length} held out)`}`);
   }
+  return { score: scoreOf(model, naive), rows: held.length };
 }
+
+/** The least share a try's end is read at for its log loss (`readTries`), so an end a cell never saw costs, but not without bound. */
+const LEAST_SHARE = 1e-3;

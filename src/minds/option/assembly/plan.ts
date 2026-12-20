@@ -35,6 +35,6 @@ export function optionMindPlan(config: ResolvedConfig, spec: BodySpec, parts: Pa
     legs: filledOf(parts, spec, "legs", tuned),
     guards: guardConfigs(parts, spec, tuned?.guard),
     skills: skillsOf(parts, spec, config.options),
-    predictors: parts.of("predictions", config.predictions).make(config.predictions, spec),
+    predictors: parts.of("predictions", config.predictions).make(config.predictions, spec, config.data ?? null),
   };
 }

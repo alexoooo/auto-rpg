@@ -4,6 +4,12 @@ import { deepFreeze } from "../state.ts";
 export type DataKey = keyof DataOf;
 
 /**
+ * **A key as the store holds it**: `key`, the asset in place, or `key@version`, a data version's
+ * refit of it (`versioned`, `src/minds/catalog/versioned.ts`), read as the key's data is.
+ */
+export type StoredKey<K extends DataKey = DataKey> = K | `${K}@${string}`;
+
+/**
  * **What each key's data is, as its reader declares it**: the module that reads a key adds it here
  * (`declare module` of this module, `interface DataOf`), so the store names no reader's types:
  * every body's straight punch record (`PunchRecords`, `skills/strikes/straight-punch/data/records.ts`), every
@@ -19,15 +25,15 @@ export interface DataOf {}
  * a field of it; its reader's declaration says what that is (`DataOf`).
  */
 export type DataLoader = (() => Promise<unknown>) & { readonly identity?: (data: unknown, subject: string) => unknown };
-export type DataLoaders = Readonly<Partial<Record<DataKey, DataLoader>>>;
+export type DataLoaders = Readonly<Partial<Record<StoredKey, DataLoader>>>;
 
 /** What has loaded, and what is loading, by key: a cache of frozen data, not a bout's state. */
-const loaded = new Map<DataKey, unknown>();
-const loading = new Map<DataKey, Promise<void>>();
-const identities = new Map<DataKey, NonNullable<DataLoader["identity"]>>();
+const loaded = new Map<StoredKey, unknown>();
+const loading = new Map<StoredKey, Promise<void>>();
+const identities = new Map<StoredKey, NonNullable<DataLoader["identity"]>>();
 
 /** Load `keys`; a key loads once a realm, and a failed load can be asked again. */
-export function loadData(keys: Iterable<DataKey>, loaders: DataLoaders): Promise<void> {
+export function loadData(keys: Iterable<StoredKey>, loaders: DataLoaders): Promise<void> {
   return Promise.all([...new Set(keys)].map((key) => {
     if (loaded.has(key)) return undefined;
     let pending = loading.get(key);
@@ -47,7 +53,7 @@ export function loadData(keys: Iterable<DataKey>, loaders: DataLoaders): Promise
 }
 
 /** `key`'s data; throws, naming `loadData` and `tests/harness/preload-data.mjs`, when it is not loaded. */
-export function dataOf<K extends DataKey & keyof DataOf>(key: K): DataOf[K] {
+export function dataOf<K extends DataKey & keyof DataOf>(key: StoredKey<K>): DataOf[K] {
   if (!loaded.has(key)) {
     const screen = "a screen loads it with loadData(treeData(config)) before building the mind";
     const node = "Node with tests/harness/preload-data.mjs";
@@ -57,7 +63,7 @@ export function dataOf<K extends DataKey & keyof DataOf>(key: K): DataOf[K] {
 }
 
 /** The loaded data that affects a named subject, according to its registered owner. */
-export function dataIdentity(key: DataKey, subject: string): unknown {
+export function dataIdentity(key: StoredKey, subject: string): unknown {
   const data = dataOf(key);
   const select = identities.get(key);
   return select ? select(data, subject) : data;

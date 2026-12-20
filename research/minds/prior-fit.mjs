@@ -7,6 +7,7 @@
  * price (its temperature fitted), by how many Options were on offer.
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 
 /** The trees: as many, as deep, at least so many Options a leaf, so shrunk, each on a share of the Options and of the features. */
 const TREES = Object.freeze({ rounds: 200, rate: .1, depth: 5, minLeaf: 200, lambda: 1, subsample: .5, colsample: .8, base: 0 });
@@ -112,12 +113,20 @@ export function fitPrior(rows, F, price, targets, say = console.log) {
   return { targets: made, fitted, held: kept };
 }
 
-/** **What a prior already made reads of `rows` held out** (`targets` as an asset keeps them; `at(trees, x)` reads one, `treesAt`), said as `fitPrior` says its own. */
+/**
+ * **What a prior already made reads of `rows` held out** (`targets` as an asset keeps them; `at(trees, x)` reads one, `treesAt`), said as `fitPrior` says its own.
+ * It gives its `score` (`scoreOf`): its nats a root, every target's summed, against a uniform
+ * prior's; and the roots it read (`rows`).
+ */
 export function readPrior(made, rows, F, targets, at, say = console.log) {
   const laid = laidOut(rows, F, targets), { X, n, roots, start, held } = laid;
+  let model = 0, naive = 0, read = 0;
   for (const target of targets) {
     const y = laid.share[target], test = [], z = new Float64Array(n);
     for (let g = 0; g < roots; g++) if (held[g] && !Number.isNaN(y[start[g]])) { test.push(g); for (let i = start[g]; i < start[g + 1]; i++) z[i] = at(made[target], X.subarray(i * F, (i + 1) * F)); }
-    sayRead(say, `${target}, held out`, readOf(z, test, laid, y));
+    const it = readOf(z, test, laid, y);
+    sayRead(say, `${target}, held out`, it);
+    model += it.nats; naive += readOf(new Float64Array(n), test, laid, y).nats; read = Math.max(read, test.length);
   }
+  return { score: scoreOf(model, naive), rows: read };
 }

@@ -827,14 +827,17 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/predictors") {
-      const { by, body, loadout, hours = BUDGET_HOURS } = await bodyOf(request);
+      const { by, body, loadout, write = false, hours = BUDGET_HOURS } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
-      if (typeof body !== "string" || !Array.isArray(loadout) || !(hours > 0 && hours <= BUDGET_HOURS))
-        return send(response, 400, { error: `{ by, body, loadout, hours }: the body and loadout whose rated bouts' rows are read, hours up to ${BUDGET_HOURS}` });
+      if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !(hours > 0 && hours <= BUDGET_HOURS)) {
+        const asked = "the body and loadout whose rated bouts' rows are read; write, whether a data version is made of the refits";
+        return send(response, 400, { error: `{ by, body, loadout, write, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
+      }
       const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
-      const queued = logged.start("predictors", { by, body, loadout, pairings: names.length }, hours, (log) => log.play(["hub/predictors.mjs", ...names], ROOT));
+      const queued = logged.start("predictors", { by, body, loadout, write, pairings: names.length }, hours,
+        (log) => log.play(["hub/predictors.mjs", ...write ? ["--write"] : [], ...names], ROOT));
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {

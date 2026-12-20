@@ -133,6 +133,11 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
   reads?(config: C): readonly DataKey[];
   /** Data compatibility checks read before construction: loaded before a screen offers this part. */
   readonly fitReads?: readonly DataKey[];
+  /**
+   * The data version the tree it roots reads (`versioned`, `src/minds/catalog/versioned.ts`): each
+   * key that version refits read as its refit; none, every asset in place.
+   */
+  dataVersion?(config: C): string | null;
 }
 
 /** A configured part outside its holder's slots (`Part.children`): where it is in the holder's config, its role and its config. */

@@ -26,6 +26,11 @@ export interface OptionMindConfig {
   /** How many foes besides its focus it weighs switching to at each decision, the nearest (`CONSIDERS`): `CONSIDERS` unless given. */
   readonly considers?: number;
   /**
+   * The data version it reads (`DATA_VERSIONS`, `src/minds/catalog/versioned.ts`): each asset the
+   * version refits read as its refit, the rest in place; none, every asset in place.
+   */
+  readonly data?: string;
+  /**
    * An experiment's research tuning, which a link does not carry: `parts`, a part in place of what
    * lies under its skills, by its place (`Filled`).
    */

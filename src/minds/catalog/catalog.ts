@@ -1,4 +1,5 @@
-import { loadData, type DataKey, type DataLoaders } from "../../core/data/store.ts";
+import { loadData, type DataLoaders, type StoredKey } from "../../core/data/store.ts";
+import { versioned } from "./versioned.ts";
 import type { MindConfig } from "./config.ts";
 import type { Controller, MindPreset } from "./controller.ts";
 import { variationsItHas, type BodySpec } from "../../core/bodies/spec/body.ts";
@@ -54,9 +55,9 @@ export const FIGHT_ENTRY: readonly EntryRule[] = Object.freeze(["attacks", "uses
  */
 export interface Catalog {
   /** Every registered data key, in registration order. */
-  readonly dataKeys: readonly DataKey[];
+  readonly dataKeys: readonly StoredKey[];
   /** Load registered data before building a mind that reads it. */
-  loadData(keys: Iterable<DataKey>): Promise<void>;
+  loadData(keys: Iterable<StoredKey>): Promise<void>;
   /** Load the data every offered part's compatibility check reads before screen setup. */
   loadFitData(): Promise<void>;
   /**
@@ -113,8 +114,11 @@ export interface Catalog {
   treeFaults(config: PartConfig, at?: string): readonly string[];
   /** Whether the mind `config` roots carries out a person's orders (`Controller.obeys`). */
   treeObeys(config: PartConfig): boolean;
-  /** **The mind data `config`'s parts read** (`Part.reads`), every key once: what a screen loads (`loadData`) before it builds the mind. */
-  treeData(config: PartConfig): readonly DataKey[];
+  /**
+   * **The mind data `config`'s parts read** (`Part.reads`), every key once, at the data version its
+   * root names (`Part.dataVersion`): what a screen loads (`loadData`) before it builds the mind.
+   */
+  treeData(config: PartConfig): readonly StoredKey[];
   /**
    * **Whether a body of `spec` can stage what `config` roots** on its screen: its tree's faults
    * (`treeValidation`), fit (`fitRefusal`), then the scenario's entry rules (`EntryRule`); the
@@ -159,9 +163,9 @@ function registryOf({ minds, parts: roles, entrants, data: dataLists = [] }: Cat
   const entrantOf: Record<string, string> = {};
   const faults: string[] = [];
   const names = new Set<string>();
-  const data: Partial<Record<DataKey, () => Promise<unknown>>> = {};
+  const data: Partial<Record<StoredKey, () => Promise<unknown>>> = {};
   for (const loaders of [...dataLists, ...entrants.map((entrant) => entrant.data ?? {})]) {
-    for (const [key, loader] of Object.entries(loaders) as [DataKey, () => Promise<unknown>][]) {
+    for (const [key, loader] of Object.entries(loaders) as [StoredKey, () => Promise<unknown>][]) {
       if (Object.hasOwn(data, key)) faults.push(`two registrations supply mind data ${JSON.stringify(key)}`);
       else data[key] = loader;
     }
@@ -282,10 +286,12 @@ function treeKinds(parts: PartLookup, config: PartConfig): readonly string[] {
 }
 
 /** The mind data the parts of the tree `config` roots read (`Part.reads`, `Part.fitReads`), every key once. */
-function treeData(parts: PartLookup, config: PartConfig): readonly DataKey[] {
-  const keys = new Set<DataKey>();
-  eachPart(parts, config, ({ part, config: one }) => {
-    for (const key of [...part.reads?.(one) ?? [], ...part.fitReads ?? []]) keys.add(key);
+function treeData(parts: PartLookup, config: PartConfig): readonly StoredKey[] {
+  const keys = new Set<StoredKey>();
+  let version: string | null = null;
+  eachPart(parts, config, ({ part, config: one, at }) => {
+    if (at === "") version = part.dataVersion?.(one) ?? null;
+    for (const key of [...part.reads?.(one) ?? [], ...part.fitReads ?? []]) keys.add(versioned(key, version));
   });
   return [...keys];
 }
@@ -404,8 +410,8 @@ export function catalogOf(lists: () => CatalogLists): Catalog {
   };
 
   return Object.freeze({
-    get dataKeys() { return Object.freeze(Object.keys(registered().data) as DataKey[]); },
-    loadData: (keys: Iterable<DataKey>) => loadData(keys, registered().data),
+    get dataKeys() { return Object.freeze(Object.keys(registered().data) as StoredKey[]); },
+    loadData: (keys: Iterable<StoredKey>) => loadData(keys, registered().data),
     loadFitData: () => loadData(Object.values(registered().parts).flatMap(part => part.fitReads ?? []), registered().data),
     get controllers() { return registered().controllers; },
     get minds() { return registered().presets; },
@@ -438,7 +444,7 @@ export function catalogOf(lists: () => CatalogLists): Catalog {
     treeLookup: (config: PartConfig): PartLookup => treeLookup(parts, config),
     treeFaults: (config: PartConfig, at = ""): readonly string[] => treeFaults(parts, config, at),
     treeObeys: (config: PartConfig): boolean => parts.find("mind", config)?.obeys?.(config, parts) ?? false,
-    treeData: (config: PartConfig): readonly DataKey[] => treeData(parts, config),
+    treeData: (config: PartConfig): readonly StoredKey[] => treeData(parts, config),
     stageRefusal: (spec: BodySpec, config: PartConfig, rules: readonly EntryRule[]): string | null =>
       treeValidation(parts, config, "").faults[0] ?? fitRefusal(parts, spec, config) ?? entryRefusal(parts, spec, config, rules),
     withoutTuning: <C extends PartConfig>(config: C): C => withoutTuning(parts, config),

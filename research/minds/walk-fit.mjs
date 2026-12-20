@@ -15,6 +15,7 @@
  * root and the body's speed along the state's way there.
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 import { forkedFirst } from "./spans.mjs";
 
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states. */
@@ -116,15 +117,23 @@ export const gaitOf = (walk) => walk.gait;
 /**
  * **What walk times already made read of `states` held out** (`gaits`, as an asset keeps them;
  * `at(trees, x)` reads one, `treesAt`): each gait's errors, said through `say` as `fitWalks` says its own.
+ * It gives its `score` (`scoreOf`): its seconds' distance from the walks', summed, against a
+ * constant's, each gait's held-out mean (a gait it holds none of read as that); and the walks it
+ * read (`rows`).
  */
 export function readWalks(gaits, states, at, say = console.log) {
+  let model = 0, naive = 0, rows = 0;
   for (const gait of [...new Set(states.map((s) => s.gait))].sort()) {
-    const of = states.filter((s) => s.gait === gait && s.held), model = gaits[gait];
-    if (!model) { say(`${gait}: not in the asset in place`); continue; }
+    const of = states.filter((s) => s.gait === gait && s.held), made = gaits[gait];
     if (!of.length) { say(`${gait}: none held out`); continue; }
+    const mean = of.reduce((sum, s) => sum + s.seconds, 0) / of.length;
+    rows += of.length;
+    for (const s of of) { model += Math.abs((made ? at(made.seconds, s.x) : mean) - s.seconds); naive += Math.abs(mean - s.seconds); }
+    if (!made) { say(`${gait}: not in the asset in place`); continue; }
     const idx = of.map((_, i) => i);
-    say(`${gait}: ${of.length} held out; seconds ${errors(idx, of.map((s) => at(model.seconds, s.x)), of.map((s) => s.seconds))}, speed ${errors(idx, of.map((s) => at(model.speed, s.x)), of.map((s) => s.speed))}, m/s`);
+    say(`${gait}: ${of.length} held out; seconds ${errors(idx, of.map((s) => at(made.seconds, s.x)), of.map((s) => s.seconds))}, speed ${errors(idx, of.map((s) => at(made.speed, s.x)), of.map((s) => s.speed))}, m/s`);
   }
+  return { score: scoreOf(model, naive), rows };
 }
 
 /**

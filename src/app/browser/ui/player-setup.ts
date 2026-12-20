@@ -4,7 +4,7 @@ import {
   characterNamed, modelHolding, modelHolds, modelLabel, resolveCharacterChecked, type BodyModel, type CharacterConfig,
 } from "../../../core/bodies/models.ts";
 import type { BodySpec, SkillChoices } from "../../../core/bodies/spec/body.ts";
-import type { DataKey } from "../../../core/data/store.ts";
+import type { StoredKey } from "../../../core/data/store.ts";
 import { isRefused } from "../../../core/refusal.ts";
 import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
 import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
@@ -69,7 +69,7 @@ interface PlayerHost {
   readonly entry: readonly EntryRule[];
   /** Scenario attributes overriding the controller's defaults, before the player's overrides. */
   readonly base: AttributeOverrides;
-  readonly warm: ((keys: readonly DataKey[]) => void) | null;
+  readonly warm: ((keys: readonly StoredKey[]) => void) | null;
   readonly preview: ((name: string, character: CharacterConfig, appearance: Appearance) => Promise<void>) | null;
   leads(): boolean;
 }
