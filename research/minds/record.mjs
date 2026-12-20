@@ -285,13 +285,20 @@ export async function keysIn(folder) {
  * `name` and how it is `said`. A fit reads them all, so a new body's matchups add to what the
  * Mind's assets know.
  */
-export async function matchupsIn(minds) {
+export const matchupsIn = (minds) => matchupsWhere((ids) => ids.every((id) => minds.has(id.split("/")[0])));
+
+/**
+ * **The matchups the record keeps that `take(ids, protocol)` takes**, given each one's entrants'
+ * ids and protocol as its first row's key names them: each its `ids`, its folder's `name` and how it
+ * is `said`.
+ */
+export async function matchupsWhere(take) {
   const found = [];
   for (const name of existsSync(RECORD) ? readdirSync(RECORD).sort() : []) {
     const key = await firstKey(join(RECORD, name));
     if (key === undefined) continue;
     const ids = key.split("/").slice(2).join("/").replace(/ exploring .*$/, "").split(" v ");
-    if (ids.length === 2 && ids.every((id) => minds.has(id.split("/")[0])))
+    if (ids.length === 2 && take(ids, key.split("/")[0]))
       found.push({ ids, name, said: ids[0] === ids[1] ? `${ids[0]}'s mirror` : `${ids[0]} against ${ids[1]}` });
   }
   return found;

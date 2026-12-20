@@ -85,6 +85,7 @@
 <section><h2>Rating against compute</h2><div id="scatter"></div></section>
 <details class="part" open><summary>What each part is worth</summary><div id="parts"></div></details>
 <details class="part" open><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
+<details class="part"><summary>Each predictor's error <small id="predictors-said"></small></summary><div id="predictors"></div></details>
 <details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
 <details class="part"><summary>Ratings over time</summary><div id="ratings"></div></details>
 <details class="part"><summary>Skill tasks in flight <small id="flight-said"></small></summary>
@@ -689,16 +690,28 @@ const searchShown = (s, nameOf) => {
     rows.length > SEARCH_ROWS ? el("details", { className: "refused" }, el("summary", { textContent: `${rows.length - SEARCH_ROWS} earlier` }), table(head, rows.slice(SEARCH_ROWS))) : null);
 };
 
+/**
+ * Each predictor's error on the hub's rated bouts (`GET /predictors`, `hub/predictors.mjs`): what the
+ * asset in place reads of their held-out bouts beside what a refit of the rest reaches on the same.
+ */
+const predictorsShown = ({ running, reading }) => {
+  document.getElementById("predictors-said").textContent = running ? `reading since ${timeText(running.since)}` : reading ? `read ${timeText(reading.at)}` : "";
+  if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded (AUTO_RPG_HUB_TRACE=1).");
+  const lines = (said) => el("div", {}, ...said.map((line) => el("div", { textContent: line })));
+  return el("div", {}, note(`${reading.pairings} pairings of rated bouts, read at ${reading.commit?.slice(0, 9) ?? "no commit"}; each held-out bout read by the asset in place and by a refit of the others.`),
+    table(["Predictor", "The asset in place, held out", "A refit, held out"], reading.predictors.map((one) => [one.key, lines(one.inPlace), lines(one.refit)])));
+};
+
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
-let tasks, ratings, names, compute, below, searching, front, intervals, parts;
+let tasks, ratings, names, compute, below, searching, front, intervals, parts, predictors;
 // This hub's machine, named in the header: the tasks it works on are its own.
 const here = (await ask("/hub")).name;
 document.getElementById("here").textContent = `this machine: ${here}`;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  [tasks, ratings, names, compute, below, searching, front, intervals, parts] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals"), ask("/parts")]);
+  [tasks, ratings, names, compute, below, searching, front, intervals, parts, predictors] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals"), ask("/parts"), ask("/predictors")]);
   draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
   const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
@@ -715,6 +728,7 @@ const draw = () => {
   document.getElementById("parts").replaceChildren(partsShown(parts));
   document.getElementById("flight").replaceChildren(inFlight(tasks));
   document.getElementById("search").replaceChildren(searchShown(searching, nameOf));
+  document.getElementById("predictors").replaceChildren(predictorsShown(predictors));
   document.getElementById("ratings").replaceChildren(ratingsChart(shown, nameOf, colorOf));
   document.getElementById("scatter").replaceChildren(scatterChart(shown, compute, nameOf, colorOf));
   document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, below, near, nameOf));

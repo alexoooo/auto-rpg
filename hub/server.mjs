@@ -157,7 +157,8 @@ import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { gameCommit, pruneRecord } from "../research/minds/record.mjs";
+import { gameCommit, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
+import { READING as PREDICTORS } from "./predictors.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -386,17 +387,19 @@ async function searchPlays(configuration, opponents, by) {
 /** The frontier search (`POST /frontier/search`), its state kept across the hub's restarts. */
 const search = frontierSearch({ file: resolve(ROOT, SEARCH_FILE), facts, plays: searchPlays, now });
 
+/** The group of the fight record a pairing of the fighters `ids` is pruned and read in: its bodies and loadouts (`fighters`, by id); none for a fighter not known. */
+function recordGroup(fighters, ids) {
+  const configurations = ids.map((id) => fighters.get(id));
+  return configurations.every(Boolean) ? [...new Set(configurations.map((c) => JSON.stringify([c.body, c.loadout])))].sort().join(" v ") : null;
+}
+
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
  * budget for one, the matchups of a fighter the game refuses on this code (a deleted skill or Mind)
  * first, then the oldest. A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {
-  const { fighters } = pool(facts());
-  const groupOf = (ids) => {
-    const configurations = ids.map((id) => fighters.get(id));
-    return configurations.every(Boolean) ? [...new Set(configurations.map((c) => JSON.stringify([c.body, c.loadout])))].sort().join(" v ") : null;
-  };
+  const { fighters } = pool(facts()), groupOf = (ids) => recordGroup(fighters, ids);
   const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, boutRefusal(fighters.get(id)) !== null).get(id);
   const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
   if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
@@ -787,6 +790,8 @@ createServer(async (request, response) => {
       return send(response, listed.status, listed.body);
     }
     if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
+    if (request.method === "GET" && path === "/predictors")
+      return send(response, 200, { running: logged.running("predictors"), reading: existsSync(PREDICTORS) ? JSON.parse(readFileSync(PREDICTORS, "utf8")) : null });
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
       const body = await bodyOf(request);
@@ -820,6 +825,17 @@ createServer(async (request, response) => {
         await log.play(["research/skills/opportunities.mjs", JSON.stringify(asked)], ROOT);
       });
       return send(response, 202, { queued, then: "GET /opportunities" });
+    }
+    if (request.method === "POST" && path === "/predictors") {
+      const { by, body, loadout, hours = BUDGET_HOURS } = await bodyOf(request);
+      if (!named(by)) return send(response, 400, WHO);
+      if (typeof body !== "string" || !Array.isArray(loadout) || !(hours > 0 && hours <= BUDGET_HOURS))
+        return send(response, 400, { error: `{ by, body, loadout, hours }: the body and loadout whose rated bouts' rows are read, hours up to ${BUDGET_HOURS}` });
+      const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
+      const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
+      if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
+      const queued = logged.start("predictors", { by, body, loadout, pairings: names.length }, hours, (log) => log.play(["hub/predictors.mjs", ...names], ROOT));
+      return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {
       const body = measures, { entrants, fits, forks, hours = BUDGET_HOURS } = body;

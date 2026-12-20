@@ -156,27 +156,34 @@ export function fitsOf({ carry }) {
 /**
  * **One fit run whole**: `fit` (one of `fitsOf`'s) fitted to `record` (`statesOf`), after what the
  * asset in place reads of the same states, and written where `write`. Where the record holds more
- * than one matchup, the fit and the asset in place are each read on each matchup's states alone, so
- * a fit that serves one matchup worse is seen there; what the asset in place holds that the fit read
- * none of is kept where the fit says how (`keeps`). It says what it does through `say`.
+ * than one matchup, the fit and the asset in place are each read on each matchup's states alone
+ * (unless not `each`), so a fit that serves one matchup worse is seen there; what the asset in
+ * place holds that the fit read none of is kept where the fit says how (`keeps`). It says what it
+ * does through `say`, and gives what the asset in place read of the record's held-out states
+ * (`inPlace`) and what the fit did (`fitted`), each as the lines it said.
  */
-export async function fitOne(fit, record, { write, say }) {
+export async function fitOne(fit, record, { write, say, each = true }) {
+  const read = { inPlace: [], fitted: [] }, into = (part) => (line) => { if (!HEADING.test(line)) read[part].push(line.trim()); say(line); };
   say(`\n${fit.name}:`);
   const path = join(ROOT, fit.asset), was = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
-  if (was) fit.inPlace(was, record, say);
+  if (was) fit.inPlace(was, record, into("inPlace"));
   say("  fitted to the record:");
-  const made = await fit.fit(record, say);
-  if (record.matchups.length > 1) for (const matchup of record.matchups) {
+  const made = await fit.fit(record, into("fitted"));
+  if (each && record.matchups.length > 1) for (const matchup of record.matchups) {
     say(`  on ${matchup.said} alone:`);
     const one = only(record, matchup.name);
     if (was) fit.inPlace(was, one, say);
     fit.inPlace(made, one, say, "the fit");
   }
-  if (!write) return say(`  not written (--write writes ${fit.asset})`);
+  if (!write) { say(`  not written (--write writes ${fit.asset})`); return read; }
   const written = was && fit.keeps ? fit.keeps(was, made) : made;
   writeFileSync(path, JSON.stringify(written) + "\n");
   say(`  wrote ${fit.asset}: ${written.origin}`);
+  return read;
 }
+
+/** The line an asset's reading begins with, naming it (`inPlace`'s `label`): said, not read. */
+const HEADING = /, on the same \w+:$/;
 
 /** The matchups `record` holds, in words. */
 const saidOf = (record) => record.matchups.map((one) => one.said).join(" and ");
