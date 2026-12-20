@@ -2,12 +2,13 @@
  * **What a fitted asset may hold** (the owner: "at most the models should be a few KB"; "a tree should
  * be much less than 1KB"): `BUDGET` bytes of JSON as written, every phase, horizon and output in it.
  * A fit is made to fit it: one forest an output, a horizon, phase, gait or posture a feature its
- * trees split on (`keyedRows`, `keyed`); trees three levels deep (`COMPACT`) kept in heap order
- * (`packed`); as many as read best held out within the budget (`heldOutBest`); numbers to three
+ * trees split on (`keyedRows`, `keyed`); trees three levels deep (`COMPACT`) kept in heap order as
+ * bytes, 30 a tree (`packed`); as many as read best held out within the budget (`heldOutBest`); numbers to three
  * significant figures (`near`); an origin of one short line (`originOf`). `fitOne` refuses an
  * asset past it.
  */
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
+import { NO_FEATURE } from "../../src/core/data/heap-trees.ts";
 
 /** The most bytes of JSON a fitted asset holds, as written. */
 export const BUDGET = 4096;
@@ -32,10 +33,10 @@ export const nearAll = (value) => JSON.parse(JSON.stringify(value, (_, v) => nea
 const depthOf = (nodes, k = 0) => nodes[k].length === 1 ? 0 : 1 + Math.max(depthOf(nodes, nodes[k][2]), depthOf(nodes, nodes[k][3]));
 
 /**
- * **The first `count` of `model`'s trees in heap order** (`Trees` to `HeapTrees`), each as deep as
- * the deepest of them: each split its feature and its threshold's place among that feature's cuts
- * (every threshold of the trees kept, to three significant figures, `near`), an unsplit place
- * feature -1 going on below; the base and leaves to three significant figures.
+ * **The first `count` of `model`'s trees in heap order as bytes** (`Trees` to `ByteTrees`, `asBytes`),
+ * each as deep as the deepest of them: each split its feature and its threshold's place among that
+ * feature's cuts (every threshold of the trees kept, to three significant figures, `near`), an
+ * unsplit place going on below; the base to three significant figures.
  */
 export function packed({ base, trees }, count = trees.length) {
   const kept = trees.slice(0, count), depth = Math.max(1, ...kept.map((nodes) => depthOf(nodes))), splits = 2 ** depth - 1, seen = [];
@@ -48,7 +49,7 @@ export function packed({ base, trees }, count = trees.length) {
       if (node.length === 1) {
         let leaf = at;
         while (leaf < splits) leaf = 2 * leaf + 1;
-        tree[2 * splits + leaf - splits] = near(node[0]);
+        tree[2 * splits + leaf - splits] = node[0];
         return;
       }
       tree[2 * at] = node[0];
@@ -59,7 +60,30 @@ export function packed({ base, trees }, count = trees.length) {
     place(0, 0);
     return tree;
   });
-  return { base: near(base), depth, cuts, heap };
+  return asBytes({ base: near(base), depth, cuts, heap });
+}
+
+/**
+ * **A forest in heap order as bytes** (`HeapTrees` to `ByteTrees`): each split a byte of its
+ * feature (`NO_FEATURE` for none) and one of its cut's place, each leaf a signed 16-bit whole
+ * number of the forest's `scale`, the largest leaf's 32767th.
+ */
+function asBytes({ base, depth, cuts, heap }) {
+  const splits = 2 ** depth - 1, span = 3 * splits + 1, count = heap.length / span, bytes = Buffer.alloc(count * (4 * splits + 2));
+  let most = 0;
+  for (let t = 0; t < count; t++) for (let k = 0; k <= splits; k++) most = Math.max(most, Math.abs(heap[t * span + 2 * splits + k]));
+  const scale = most > 0 ? Number((most / 32767).toPrecision(6)) : 1;
+  for (let t = 0; t < count; t++) {
+    const at = t * (4 * splits + 2);
+    for (let k = 0; k < splits; k++) {
+      const feature = heap[t * span + 2 * k], cut = heap[t * span + 2 * k + 1];
+      if (feature >= NO_FEATURE || cut > 255) throw new Error(`a split past a byte: feature ${feature}, cut ${cut}`);
+      bytes[at + 2 * k] = feature < 0 ? NO_FEATURE : feature;
+      bytes[at + 2 * k + 1] = cut;
+    }
+    for (let k = 0; k <= splits; k++) bytes.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(heap[t * span + 2 * splits + k] / scale))), at + 2 * splits + 2 * k);
+  }
+  return { base, depth, cuts, scale, bytes: bytes.toString("base64") };
 }
 
 /**

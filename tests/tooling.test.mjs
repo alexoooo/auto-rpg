@@ -232,13 +232,14 @@ test("an Option the life trees never saw is read by its kind and its own numbers
 
 /**
  * A fitted asset holds at most a few KB (the owner: "at most the models should be a few KB"; "a
- * tree should be much less than 1KB"): each tree three levels deep in heap order, a split its
- * feature and its cut's place, so a split needs no child's place. Verify a forest packed so reads
- * what it read with its numbers to three significant figures, at features on both sides of every
- * cut and with a leaf above the deepest level; a fit keeps the count of trees that reads best held
- * out within the budget; and a fit whose asset is past the budget is refused.
+ * tree should be much less than 1KB"): each tree three levels deep in heap order as bytes, a split
+ * a byte of its feature and one of its cut's place, a leaf 16 bits, 30 bytes a tree. Verify a
+ * forest packed so reads what it read within its leaves' grain, at features on both sides of every
+ * cut and with a leaf above the deepest level, and one kept in heap order as numbers reads so too;
+ * a fit keeps the count of trees that reads best held out within the budget; and a fit whose asset
+ * is past the budget is refused.
  */
-test("a fitted asset keeps its trees in heap order, stops them where held out reads best, and is refused past its budget", async () => {
+test("a fitted asset keeps its trees in heap order as bytes, stops them where held out reads best, and is refused past its budget", async () => {
   const { BUDGET, heldOutBest, keyMeans, packed, sizeOf } = await import("../research/minds/compact.mjs");
   const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
   const { heapTrees, unpackedTrees } = await import("../src/core/data/heap-trees.ts");
@@ -247,21 +248,25 @@ test("a fitted asset keeps its trees in heap order, stops them where held out re
     [[2, 1.50001, 1, 2], [0, 0.3, 3, 4], [1, -0.2, 5, 6], [0.1], [0.37], [-0.21], [2, 2.5, 7, 8], [0.05], [0.9]],
     [[0, 0.1, 1, 2], [0.0111111], [-0.3]],
   ] };
-  const near = { base: 0.123, trees: [forest.trees[0].map((node) => node[1] === 1.50001 ? [2, 1.5, 1, 2] : node), [[0, 0.1, 1, 2], [0.0111], [-0.3]]] };
-  const heap = packed(forest);
-  assert.equal(heap.heap.length, 2 * 22, "a tree three levels deep is 22 numbers");
+  const near = { base: 0.123, trees: forest.trees };
+  const bytes = packed(forest), grain = 2 * bytes.scale;
+  assert.equal(Buffer.from(bytes.bytes, "base64").length, 2 * 30, "a tree three levels deep is 30 bytes");
   for (const a of [-1, 0.1, 0.2, 0.3, 1]) for (const b of [-1, -0.2, 0, 2]) for (const c of [0, 1.5, 2, 2.5, 3]) {
-    assert.equal(treesAt(heapTrees(heap), [a, b, c]), treesAt(near, [a, b, c]), `at ${a}, ${b}, ${c}`);
+    assert.ok(Math.abs(treesAt(unpackedTrees(bytes), [a, b, c]) - treesAt(near, [a, b, c])) <= grain, `at ${a}, ${b}, ${c}`);
   }
-  assert.deepEqual(unpackedTrees({ keep: [1, 2], forest: heap }).keep, [1, 2]);
+  const heap = { base: 0.5, depth: 1, cuts: [[1]], heap: [0, 0, 0.25, 0.75] };
+  assert.deepEqual([0, 2].map((a) => treesAt(heapTrees(heap), [a])), [0.75, 1.25]);
+  assert.deepEqual(unpackedTrees({ keep: [1, 2], forest: bytes }).keep, [1, 2]);
   const plain = { a: [1, { b: 2 }] };
   assert.equal(unpackedTrees(plain), plain, "a value with no forest in heap order is given as it is");
-  const means = heapTrees(keyMeans(4, [0, 1, 2], [0.5, 1.5, 2.5]));
-  assert.deepEqual([0, 1, 2].map((key) => treesAt(means, [0, 0, 0, 0, key])), [0.5, 1.5, 2.5]);
+  const means = unpackedTrees(keyMeans(4, [0, 1, 2], [0.5, 1.5, 2.5]));
+  [0, 1, 2].forEach((key) => assert.ok(Math.abs(treesAt(means, [0, 0, 0, 0, key]) - [0.5, 1.5, 2.5][key]) < 1e-4));
   const big = { base: 0, trees: Array(400).fill(forest.trees[0]) }, make = (count) => ({ origin: "o", rate: packed(big, count) });
-  const best = heldOutBest(make, 400, (asset) => -Math.abs(asset.rate.heap.length / 22 - 12));
+  const treesOf = (asset) => Buffer.from(asset.rate.bytes, "base64").length / 30;
+  const best = heldOutBest(make, 400, (asset) => -Math.abs(treesOf(asset) - 12));
   assert.equal(best.count, 10, "read at counts five apart, the nearest the best");
-  assert.ok(sizeOf(heldOutBest(make, 400, (asset) => asset.rate.heap.length).asset) <= BUDGET);
+  const most = heldOutBest(make, 400, treesOf);
+  assert.ok(sizeOf(most.asset) <= BUDGET && most.count >= 80, `${most.count} trees of 30 bytes within the budget`);
   assert.throws(() => heldOutBest(() => ({ origin: "o".repeat(BUDGET) }), 3, () => 0), /past the/);
   const fit = (asset) => ({ key: "probe", name: "a probe", asset: "assets/minds/no-such-probe.json",
     fit: () => ({ make: () => asset }), inPlace: () => ({ score: 0.5, rows: 1 }) });

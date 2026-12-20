@@ -25,6 +25,42 @@ export interface HeapTrees {
   readonly heap: readonly number[];
 }
 
+/**
+ * **A forest in heap order as bytes** (`HeapTrees` in base64, `bytes`): each tree its splits, a
+ * byte of its feature (255 for none) and a byte of its cut's place, then its leaves, each a signed
+ * 16-bit whole number, little-endian, of `scale`s: a tree three levels deep in 30 bytes.
+ */
+export interface ByteTrees {
+  readonly base: number;
+  readonly depth: number;
+  readonly cuts: readonly (readonly number[])[];
+  readonly scale: number;
+  readonly bytes: string;
+}
+
+/** The feature byte of a place with no split (`ByteTrees`). */
+export const NO_FEATURE = 255;
+
+/** Whether `v` is a forest in heap order as bytes (`ByteTrees`). */
+const isBytes = (v: unknown): v is ByteTrees =>
+  !!v && typeof v === "object" && typeof (v as ByteTrees).bytes === "string" && Array.isArray((v as ByteTrees).cuts);
+
+/** **`model` as the heap order it holds** (`HeapTrees`): its bytes read back to features, cuts' places and leaves. */
+export function bytesHeap(model: ByteTrees): HeapTrees {
+  const text = atob(model.bytes);
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  const splits = (1 << model.depth) - 1;
+  const span = 2 * splits + 2 * (splits + 1);
+  const view = new DataView(bytes.buffer);
+  const heap: number[] = [];
+  for (let at = 0; at + span <= bytes.length; at += span) {
+    for (let k = 0; k < splits; k++) heap.push(bytes[at + 2 * k] === NO_FEATURE ? -1 : bytes[at + 2 * k]!, bytes[at + 2 * k + 1]!);
+    for (let k = 0; k <= splits; k++) heap.push(view.getInt16(at + 2 * splits + 2 * k, true) * model.scale);
+  }
+  return { base: model.base, depth: model.depth, cuts: model.cuts, heap };
+}
+
 /** Whether `v` is a forest in heap order (`HeapTrees`). */
 const isHeap = (v: unknown): v is HeapTrees =>
   !!v && typeof v === "object" && Array.isArray((v as HeapTrees).heap) && Array.isArray((v as HeapTrees).cuts);
@@ -61,6 +97,7 @@ export function heapTrees(model: HeapTrees): Trees {
  * `value` itself where it holds none.
  */
 export function unpackedTrees(value: unknown): unknown {
+  if (isBytes(value)) return heapTrees(bytesHeap(value));
   if (isHeap(value)) return heapTrees(value);
   if (!value || typeof value !== "object") return value;
   if (Array.isArray(value)) {
