@@ -53,8 +53,8 @@ interface Memory {
  * foes (`spread`), a hurt member pulling back, until the fight stalls; it draws back the way it
  * came from one it cannot, a few times; and otherwise it pushes on past its foes, striking what is
  * upon it. In a battle there is no escape, so it presses the enemies still on their feet and
- * changes opponents if the fight stalls. The party takes
- * members under direct orders out of this team until they are free.
+ * changes opponents if the fight stalls. The party takes members under direct orders out of
+ * this team until they are free.
  */
 function clearLevel(host: TeamHost): PartyPlan {
   const { level } = host;
@@ -294,7 +294,10 @@ function clearLevel(host: TeamHost): PartyPlan {
         // Fighting fit, a member faces its foe; otherwise it faces the way it goes and strikes what is upon it.
         const fighting = state.mode === "fight" && (battle || member.vitality >= POLICY.hurt);
         const facing = target && fighting ? direction(member.at, target.at) : null;
-        orders.set(member.id, { move, face: facing, ...(target?.fighting ? { foe: target.id, ...(battle ? { firm: true } : {}) } : {}) });
+        orders.set(member.id, {
+          move, face: facing,
+          ...(target?.fighting ? { foe: target.id, ...(battle ? { firm: true } : {}) } : {}),
+        });
       }
       return orders;
     },

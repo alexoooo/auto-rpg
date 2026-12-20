@@ -647,7 +647,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         button.setAttribute("aria-pressed", String(selected.has(member.id)));
         button.classList.toggle("fallen", !member.alive);
         button.querySelector("progress")!.value = member.vitality;
-        button.querySelector("small")!.textContent = member.alive ? `· ${member.news.task}` : "· fallen";
+        const task = member.alive ? run.status === "playing" ? member.news.task : "" : "fallen";
+        button.querySelector("small")!.textContent = task ? `· ${task}` : "";
       }
     };
     const selectMember = (id: string, selection: "alone" | "added") => {
@@ -791,14 +792,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("hp-label").textContent = `${Math.ceil(run.hero.vitality * 100)}% life`;
     party.partyStatus();
     const target = run.targetOf(run.leader);
-    need("target-panel").hidden = !target || !target.alive;
+    need("target-panel").hidden = run.status !== "playing" || !target || !target.alive;
     if (target) {
       need("target-name").textContent = target.name.replaceAll("-", " ");
       need<HTMLProgressElement>("target-hp").value = target.vitality;
     }
     const notice = run.fault === null ? run.notice : `The run stopped: ${run.fault}`;
     need("notice").textContent = notice;
-    need("notice").hidden = !notice;
+    need("notice").hidden = run.status !== "playing" || !notice;
     drawRoutes(page);
     inspectMind(page, run);
   }
