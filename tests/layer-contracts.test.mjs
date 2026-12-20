@@ -29,7 +29,8 @@ import { releaseCombatApproach } from "../src/minds/command/delivery.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
-import { atExit, clearSegment, knownExit } from "../src/game/dungeon/map.ts";
+import { exitGoal } from "../src/game/dungeon/door-approach.ts";
+import { atExit, clearSegment } from "../src/game/dungeon/map.ts";
 
 /**
  * Same-topology worlds accepted incompatible snapshots, contradicting their public gravity and
@@ -283,7 +284,7 @@ test("a changed destination retains a planned route while locomotion is unavaila
 test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
   const map = referenceChamber();
   const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, frontier: () => null,
-    exit: () => knownExit(map, new Set()) };
+    exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
   const team = CLEARER.create({ level }, CLEARER.defaults);
   const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, reach: 1.8, radius: .35, navigation: null };
   const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
@@ -332,7 +333,8 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
 
 /**
  * A nearby combatant opened Rootbound's door during the fight and the final blow ended the
- * level inside the room. Combat drills have neither door colliders nor a crossing to check.
+ * level inside the room. From beside the wall the Warrior then failed to find the way out.
+ * Combat drills have neither door colliders nor a crossing to check.
  */
 test("the last kill opens the battle gate and only crossing it finishes the level", () => {
   const map = referenceChamber();
@@ -349,6 +351,11 @@ test("the last kill opens the battle gate and only crossing it finishes the leve
   assert.equal(level.sensedSolids.length, closed - 1);
   assert.equal(atExit(map, before), false);
   assert.equal(atExit(map, after), true);
+  const beside = { x: 12.42, z: 12.69 };
+  const step = exitGoal(map, new Set(), beside, .35);
+  assert.equal(clearSegment(map, beside, map.exit, .35, true), false, "the wall must cut off a direct walk");
+  assert.ok(clearSegment(map, beside, step, .35, true));
+  assert.deepEqual(exitGoal(map, new Set(), step, .35), map.exit);
 });
 
 /**

@@ -21,7 +21,7 @@ import { cryptModel } from "./actors.ts";
 import { createWorld, type World } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { isBody } from "../../core/bodies/read-body.ts";
-import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, knownExit, reveal, routeLength, sightIndex, walkable,
+import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, reveal, routeLength, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
@@ -43,7 +43,7 @@ export const RUN_COMMANDERS: Readonly<Record<"party" | "enemies", CommanderConfi
 });
 import type { Commander, MemberReport, MemberView, SensedBody, TeamLevel, TeamView } from "../../minds/command/team.ts";
 import type { Command } from "../../minds/command/commands.ts";
-import { doorApproach } from "./door-approach.ts";
+import { doorApproach, exitGoal } from "./door-approach.ts";
 import type { GameContext } from "../context.ts";
 
 /**
@@ -637,7 +637,7 @@ export class DungeonRun {
       frontier: (from, radius) => explorationGoal(map, from, this.explored, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
-      exit: () => knownExit(map, this.explored),
+      exit: (from, radius) => exitGoal(map, this.explored, from, radius),
       route: (from, to, radius) => {
         if (asked !== this.clock) {
           routes.clear();

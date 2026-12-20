@@ -166,7 +166,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     const foes = threat(view, standing);
     const was = state.mode;
     const stalled = was === "fight" && view.time - state.since > POLICY.stall;
-    if (battle && level.exit()) {
+    if (battle && level.exit(leader.at, leader.radius)) {
       state.mode = "exit";
     } else if (!foes.length) {
       state.mode = "explore";
@@ -252,7 +252,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     switch (state.mode) {
       case "explore": case "push": return member === leader ? explore(view, leader, standing) : approach(leader.id, POLICY.trail);
       case "exit": {
-        const exit = level.exit()!;
+        const exit = level.exit(member.at, member.radius)!;
         // A finisher can be inside the fallen body's clearance. Allow it to leave that
         // footprint when the ordinary route fails, keeping every other obstacle.
         const { status, request } = member.navigation ?? {};

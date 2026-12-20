@@ -162,8 +162,8 @@ export interface TeamLevel {
   doorway(from: GroundPoint, to: GroundPoint, radius: number): { readonly door: number; readonly point: GroundPoint } | null;
   /** Whether door `door` is open. */
   open(door: number): boolean;
-  /** The exit, once the team has seen its cell; null before, and where the level has none. */
-  exit(): GroundPoint | null;
+  /** Where to walk toward an open exit from here, or null until the way out is known. */
+  exit(from: GroundPoint, radius: number): GroundPoint | null;
   /** The length of the route a body of `radius` walks from `from` to `to`, doors opened on the way, m; null where there is none. */
   route(from: GroundPoint, to: GroundPoint, radius: number): number | null;
 }
