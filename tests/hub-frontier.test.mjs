@@ -9,6 +9,7 @@ import { fielded, frontierSearch, movesOf } from "../hub/search.mjs";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, describe, developing, ERA, frontierOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { partsOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
 
@@ -213,4 +214,7 @@ test("the frontier search moves the Mind's chooser to each other kind offered, a
   const learned = moves.find((m) => mindOf(m.configuration).chooser.kind === "learned").configuration;
   const fits = movesOf(learned).filter((m) => m.change.startsWith("chooser."));
   assert.deepEqual(fits.map((m) => m.change).sort(), ["chooser.fit none → learner-states", "chooser.fit none → outcomes"]);
+  assert.match(describe(learned), /^Learned values|chooser learned/);
+  assert.doesNotMatch(describe(learned), /leaf none|runs none/, "the tree's settings a learned chooser holds none of are no change of their own");
+  assert.ok(!partsOf(learned).some((part) => part.startsWith("setting: chooser.leaf")), "nor a part of their own");
 });

@@ -165,15 +165,31 @@ export function leavesOf(config: unknown, at = ""): Map<string, unknown> {
 }
 
 /**
+ * **The settings `mind` sets otherwise than `base`**, each a leaf's path (`leavesOf`): a setting
+ * `mind` leaves out under a part of another kind than `base`'s is no change of its own, the kind's
+ * being the change (a learned chooser holds none of the tree chooser's settings).
+ */
+export function changedSettings(base: unknown, mind: unknown): string[] {
+  const from = leavesOf(base);
+  const to = leavesOf(mind);
+  const rekinded = (path: string) => path.split(".").some((_, k, words) => {
+    const kind = [...words.slice(0, k), "kind"].join(".");
+    return to.has(kind) && canonicalText(from.get(kind)) !== canonicalText(to.get(kind));
+  });
+  return [...new Set([...from.keys(), ...to.keys()])]
+    .filter((path) => canonicalText(from.get(path)) !== canonicalText(to.get(path)))
+    .filter((path) => to.has(path) || !rekinded(path));
+}
+
+/**
  * **A mind in words**: its preset's label; a mind of its own, each setting it sets otherwise than
- * its body's default preset (`defaultMind`), by the setting's name (its path's last word, its
+ * its body's default preset (`changedSettings`), by the setting's name (its path's last word, its
  * part's where that is the part's kind), "none" where it leaves one out.
  */
 function mindLabel(c: Configuration, loadout: Loadout): string {
   if (typeof c.mind === "string") return MINDS[c.mind]?.label ?? c.mind;
   const base = defaultMind(c.body as BodyModel, loadout);
   const label = Object.values(MINDS).find((preset) => preset.config === base)?.label ?? "Default";
-  const from = leavesOf(base);
   const to = leavesOf(c.mind);
   const named = (path: string) => {
     const words = path.split(".");
@@ -184,8 +200,7 @@ function mindLabel(c: Configuration, loadout: Loadout): string {
     if (!to.has(path)) return "none";
     return typeof value === "object" ? JSON.stringify(value) : String(value);
   };
-  const paths = [...new Set([...from.keys(), ...to.keys()])];
-  const changed = paths.filter((path) => canonicalText(from.get(path)) !== canonicalText(to.get(path)));
+  const changed = changedSettings(base, c.mind);
   // Its settings that differ from the body's default Mind, which every Mind of a config is read against; none, that Mind's name.
   return changed.length ? changed.map((path) => `${named(path)} ${valued(path)}`).join(", ") : label;
 }

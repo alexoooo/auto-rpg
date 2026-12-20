@@ -16,7 +16,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { linearWork, solveLinearTo } from "../../core/math/flat.ts";
 import { defaultMind } from "../catalog.ts";
 import { canonicalText, mindOf, type Configuration, type HubEvent } from "./facts.ts";
-import { computeOf, fittedPool, leavesOf } from "./ratings.ts";
+import { changedSettings, computeOf, fittedPool, leavesOf } from "./ratings.ts";
 
 /** Elo a unit of log-odds. */
 const ELO = 400 / Math.LN10;
@@ -37,14 +37,8 @@ function settingsOf(c: Configuration): string[] {
   const mind = mindOf(c);
   const base = defaultMind(c.body as BodyModel, loadout);
   if (!mind || mind.kind !== base.kind) return [];
-  const from = leavesOf(base);
   const to = leavesOf(mind);
-  const settings: string[] = [];
-  for (const path of new Set([...from.keys(), ...to.keys()])) {
-    if (canonicalText(from.get(path)) === canonicalText(to.get(path))) continue;
-    settings.push(`setting: ${path} ${to.has(path) ? canonicalText(to.get(path)) : "none"}`);
-  }
-  return settings;
+  return changedSettings(base, mind).map((path) => `setting: ${path} ${to.has(path) ? canonicalText(to.get(path)) : "none"}`);
 }
 
 /** The parts of configuration `c`, each a name: `kind: what`. */
