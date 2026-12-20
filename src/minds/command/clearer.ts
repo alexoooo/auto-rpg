@@ -213,7 +213,11 @@ function clearLevel(host: TeamHost): PartyPlan {
     const given = spread(fit.map(member => {
       const current = memory(member.id).target;
       let seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
-      if (battle && !rethink && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
+      // Press a standing threat in reach, but finish a nearby fallen foe before
+      // walking away to chase a distant one. Reconsider if the finishing blows miss.
+      if (battle && seen.some(foe => !foe.down && (rethink || distance(member.at, foe.at) <= member.reach))) {
+        seen = seen.filter(foe => !foe.down);
+      }
       if (battle && stalled && seen.length > 1) seen = seen.filter(foe => foe.id !== current);
       return { id: member.id, at: member.at, current, seen };
     }));
