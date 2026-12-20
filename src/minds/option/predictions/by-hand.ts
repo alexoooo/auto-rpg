@@ -6,7 +6,7 @@ import type { Ended } from "../../../skills/framework/action.ts";
 import { regionSegments } from "../../../skills/framework/action-aim.ts";
 import { readProfile, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
-import type { GuessedLimb, GuessedStrike, GuessedWay, Guesses, Prior, Falling, Landing } from "../contract/predictors.ts";
+import type { GuessedLimb, GuessedStrike, GuessedWay, Guesses, Prior, FallRate, Landing } from "../contract/predictors.ts";
 import type { Seen, Situation } from "../contract/situation.ts";
 import { blowLife, limbReach } from "./damage.ts";
 import { hypot } from "../../../core/math/real.ts";
@@ -264,11 +264,11 @@ export const FALLEN = handSet<Position>({
 });
 
 /**
- * **How a body falls, as the clinch and the guess say** (`Falling`): holding or walking, in a
+ * **How a body falls, as the clinch and the guess say** (`FallRate`): holding or walking, in a
  * clinch where it begins and where it is left (`clinched`), else not; every fall onto `FALLEN`.
  */
 const ONTO_FALLEN: readonly Landing[] = Object.freeze([Object.freeze({ posture: FALLEN, share: 1 })]);
-export const CLINCHED: Falling = Object.freeze({
+export const CLINCHED: FallRate = Object.freeze({
   chance: (at: Situation, seconds: number, end: { readonly x: number; readonly z: number } | null) =>
     end && at.focus && hypot(end.x - at.focus.centre.x, end.z - at.focus.centre.z) >= CLINCH.within ? 0 : clinched(at, seconds),
   source: () => CLINCH_FALLS,

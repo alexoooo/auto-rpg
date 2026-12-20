@@ -18,7 +18,7 @@ export const PRESSURE_FEATURES = deepFreeze(["range", "strikerStature", "striker
 /**
  * **A measured pressure**: what a striker's fighting took from a struck body in bouts, as one model
  * of every pair of bodies the bouts held (`research/minds/pressure-fit.mjs`,
- * `assets/minds/pressure.json`). For what the striker was doing as the struck body sensed it
+ * `assets/minds/foe-pressure.json`). For what the striker was doing as the struck body sensed it
  * (`phases`: each `FoePhase`, and `any`, it doing anything), and each of `horizons` s after a
  * moment, boosted trees read the share of full life the struck body lost by then from the moment's
  * features (`pressureFeatures`): how far apart the two stood centre to centre, and both bodies'

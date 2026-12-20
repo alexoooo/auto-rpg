@@ -5,7 +5,7 @@ import type { Offer } from "../../engagement.ts";
 import type { Chooser, Chosen, Running } from "../contract/chooser.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
-import type { LetGo } from "../contract/predictors.ts";
+import type { SwitchCost } from "../contract/predictors.ts";
 import { NOTHING } from "../options/readiness.ts";
 
 /**
@@ -15,7 +15,7 @@ import { NOTHING } from "../options/readiness.ts";
  * fight decide within a step of one another, each on its own step (`BodyHost.phase`): bodies a
  * part of a period apart see each other's choices at unlike ages, and a mirror bout leans to one
  * side. A running choice is raised by what letting it go costs where `letGo` measured its kind
- * (`LetGo`, by how long it has run at its target), and a rival claiming what it claims at a target
+ * (`SwitchCost`, by how long it has run at its target), and a rival claiming what it claims at a target
  * of the same name is lowered by what letting it go for one so costs (`Rival`'s `same place`, a
  * walk's other gait to where it goes); one with targets whose kind it did not keeps the
  * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
@@ -25,7 +25,7 @@ import { NOTHING } from "../options/readiness.ts";
 export interface Deciding {
   readonly rethink: number;
   readonly keep: number;
-  readonly letGo?: LetGo | null
+  readonly letGo?: SwitchCost | null
 }
 
 

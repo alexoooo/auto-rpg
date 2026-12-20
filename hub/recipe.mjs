@@ -93,7 +93,7 @@ export const INSTALL = Object.freeze([
     refuses: (t, exported) => exported("research/skills/predictors.mjs", "PREDICTOR_BANKS").some((bank) => bank.includes(t.entrant)) ? null
       : `${t.entrant} is not in PREDICTOR_BANKS (research/skills/predictors.mjs): add it as a change` },
   { run: "read", after: ["fit"], prices: true, own: true, does: "How well the predictor foretells what the forks did.", args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
-  { run: "brings", after: ["fit", "run-envelope", "stops"], prices: true, does: "What each Option brings, fitted again with the skill among them.", args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
+  { run: "brings", after: ["fit", "run-envelope", "stops"], prices: true, does: "What each Option brings, fitted again with the skill among them.", args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "option-life-correction", "--write"] },
   { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
   { run: "rate", after: ["table"], final: true, rates: true,

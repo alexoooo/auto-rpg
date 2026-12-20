@@ -48,10 +48,10 @@ export const SETTINGS = Object.freeze([
   { path: "rethink", range: [0.05, 0.4], step: 0.05 },
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
-  { path: "chooser.leaf", choices: ["tail", "fitted", "fitted-when"] },
+  { path: "chooser.leaf", choices: ["tail", "state-value", "state-value-by-when"] },
   { path: "chooser.tail", choices: ["arrived", null] },
   { path: "chooser.ends", choices: ["landed", null] },
-  ...["brings", "goes", "falls", "ground", "walks", "switches"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
+  ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
 /** Where the search keeps its state, from the repository's root. */

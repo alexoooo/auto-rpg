@@ -40,7 +40,7 @@ test("an unused strike predictor cannot change the independent opponent estimate
   assert.ok(without.length < all.length);
   const missed = [{ committed: true, target: { kind: "body" }, contacts: { counts: { commit: { target: 0 } } }, began: 0, ended: 1 }];
   for (const [mode, pressure] of [
-    ["independent", null], ["independent", dataOf("pressure")], ["observed", dataOf("observed-pressure")],
+    ["independent", null], ["independent", dataOf("foe-pressure")], ["observed", dataOf("observed-foe-pressure")],
   ]) {
     const read = strikes => measuredExchange(mode, strikes, pressure);
     const initial = estimates(read(all));
@@ -53,6 +53,6 @@ test("an unused strike predictor cannot change the independent opponent estimate
     if (pressure) assert.deepEqual(estimates(MEASURED_PREDICTIONS.make({ kind: "measured", pressure: mode }, modelSpec("man")).exchange), initial);
   }
   const { outcomes, exchange } = MEASURED_PREDICTIONS.make({ kind: "measured" }, modelSpec("man"));
-  assert.deepEqual(estimates(exchange), estimates(measuredExchange("observed", without, dataOf("observed-pressure"))));
+  assert.deepEqual(estimates(exchange), estimates(measuredExchange("observed", without, dataOf("observed-foe-pressure"))));
   assert.ok(outcomes.act("strikes", { skill: "low-kick/swing", limb: all.find(one => one.skill === "low-kick/swing").limbs[0] }));
 });

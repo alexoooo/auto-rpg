@@ -6,7 +6,7 @@
  * so it is loaded after the hooks are registered.
  */
 import { graceAt } from "../../src/minds/option/situation/reach-memory.ts";
-import { offeredOf, readingAt } from "../../src/minds/option/predictions/value/fitted-value.ts";
+import { offeredOf, readingAt } from "../../src/minds/option/predictions/value/state-value.ts";
 
 /** An Option on offer as a reading's `offered` keeps it (`OFFERED`). */
 const offeredLine = ({ kind, open, duration, dealt, taken }) => [kind, open ? 1 : 0, duration, dealt, taken];

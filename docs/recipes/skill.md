@@ -579,8 +579,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   with it warm, where `--skill` adds it cold at each state. Every Option forked is fitted, not
   the Mind's picks alone: a Mind picks a strike where it did well (fitted on the picks, the
   punch's done read 0.20 high, `adfba534e`). Then what Options bring is measured again on the
-  prices it makes (`npm run measure -- <entrant> --fits brings --write`): the Tuned fighters read
-  new predictors under the old `brings` 7-0-15 against their originals, and even once it was
+  prices it makes (`npm run measure -- <entrant> --fits option-life-correction --write`): the Tuned fighters read
+  new predictors under the old `optionLifeCorrection` 7-0-15 against their originals, and even once it was
   measured (`5a923e2a7`).
 - **Read its predictor where it was not fitted** (`node research/skills/predictor-read.mjs
   <entrant>`): on the bank's forks held out by state, against the predictor in place, one fitted
@@ -797,7 +797,7 @@ settings fixed. Changing the estimate itself is a Mind experiment. The hub descr
    a `.report.json` beside the records. It refuses final fights and forks. Inspect errors in reach,
    by opponent and by posture, including the loss over whole spells down. Predictions at adjacent
    times overlap. Their sums check calibration on those samples and are never a bout's damage.
-4. Install the selected fit as `assets/minds/observed-pressure.json`. Send `POST /tasks/pressure`
+4. Install the selected fit as `assets/minds/observed-foe-pressure.json`. Send `POST /tasks/pressure`
    with `by`, `replay` set to a development test id and `minds` listing the comparison presets
    to see three seconds from the same saves. The settings must leave the saved memory
    compatible. Decide in full fights on the reserved starts,

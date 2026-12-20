@@ -4,8 +4,8 @@
  * each of the same nudges once for each arm, the side's Mind its own throughout for `--window` s.
  * An arm is the Mind as it played (`keep`, its target kept a while: `Deciding.keep`), or the Mind
  * charging letting a running choice of the kind go `c` while it has run at its target less than
- * `τ` s, none after (`c@τ`; `c` alone, for as long as it runs), its target not kept (`switches`
- * measured, the arm's costs read in place of the asset: `rollout`'s `switchCosts`), or the Mind
+ * `τ` s, none after (`c@τ`; `c` alone, for as long as it runs), its target not kept (`switchCost`
+ * measured, the arm's costs read in place of the asset: `rollout`'s `switchCost`), or the Mind
  * keeping no target of any kind (`unkept`, `keep` 0), or the Mind as it played with one setting
  * changed (`<path>=<JSON>`, the path in its config by dots, as `--ablate` names a slot). States are taken where the bout had run from
  * `--after` s to before `--before` s. A fork of one
@@ -32,7 +32,7 @@
  * another gait or navigator (`gait`). A kind is charged nothing (arm `0`) unless a charge gained
  * over none by more than its error (95 %), then the one that gained most; a kind forked from
  * fewer than `--fewest` states is not charged as measured. `--write` puts each kind's charge in
- * `assets/minds/switch-costs.json` (`SwitchCosts`), naming the bank, the game, the forks'
+ * `assets/minds/switch-cost.json` (`SwitchCostFit`), naming the bank, the game, the forks'
  * settings, the arm each kind is charged as and the states read.
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -58,7 +58,7 @@ const window = Number(flags.window), nudges = Number(flags.nudges), nudge = Numb
 const KEEP = "keep", UNKEPT = "unkept", NONE = "0", arms = flags.arms.split(",");
 if (!arms.includes(KEEP)) throw new Error(`the arms must hold ${KEEP}, the Mind as it played: each other is read against it`);
 
-/** The costs arm `arm` charges a running choice of `kind` (`SwitchCost`s, by how long it has run), or null for the Mind as it played. */
+/** The costs arm `arm` charges a running choice of `kind` (`SwitchCostStep`s, by how long it has run), or null for the Mind as it played. */
 function costsOf(arm) {
   if (arm === KEEP || arm === UNKEPT || setting(arm)) return null;
   const [c, tau] = arm.split("@").map(Number);
@@ -66,7 +66,7 @@ function costsOf(arm) {
   const costs = tau === undefined ? [{ upTo: null, cost: c, states: 1 }] : [{ upTo: tau, cost: c, states: 1 }, { upTo: null, cost: 0, states: 1 }];
   return costs;
 }
-/** The switch costs arm `arm` reads in a fork (`SwitchCosts`, for the body `body`), or null for the Mind as it played. */
+/** The switch costs arm `arm` reads in a fork (`SwitchCostFit`, for the body `body`), or null for the Mind as it played. */
 /** The setting arm `arm` changes in the Mind as it played (`<path>=<JSON>`, the path in its config by dots), or null where it is no such arm. */
 function setting(arm) {
   const at = arm.indexOf("=");
@@ -111,12 +111,12 @@ async function fork() {
       const batch = todo.slice(b, b + lanes), from = performance.now();
       const jobs = batch.flatMap((state) => {
         const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), engine = EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE;
-        const mind = save.recipe.minds[state.side], measured = { ...mind, predictions: { ...mind.predictions, switches: "measured" } }, unkept = { ...mind, chooser: { ...mind.chooser, keep: 0 } };
+        const mind = save.recipe.minds[state.side], measured = { ...mind, predictions: { ...mind.predictions, switchCost: "measured" } }, unkept = { ...mind, chooser: { ...mind.chooser, keep: 0 } };
         const mindOf = (arm) => arm === KEEP ? mind : arm === UNKEPT ? unkept : setting(arm) ? withSetting(mind, setting(arm).path, setting(arm).value) : measured;
         return left(state).flatMap((arm) => {
           const first = done.get(`${state.file} ${arm}`) ?? 0, recipe = arm === KEEP ? save.recipe : { ...save.recipe, minds: { ...save.recipe.minds, [state.side]: mindOf(arm) } };
           return Array.from({ length: nudges - first }, (_, n) => ({ state, arm, trial: first + n,
-            job: { recipe, save, from: state.from, steps: Math.round(window * HZ), engine, nudges: nudgesOf(state.from, first + n, nudge), switchCosts: armCosts(arm, body), tally: state.side } }));
+            job: { recipe, save, from: state.from, steps: Math.round(window * HZ), engine, nudges: nudgesOf(state.from, first + n, nudge), switchCost: armCosts(arm, body), tally: state.side } }));
         });
       });
       const rows = await pool.run(jobs.map(({ job }) => job));
@@ -196,7 +196,7 @@ async function read() {
     const played = playedOnce(SIDES.map((side) => playedBy(duelSpec(recipe, side), recipe.minds[side])));
     const states = Object.values(kinds).reduce((n, costs) => n + costs[0].states, 0);
     const origin = `research/minds/fork-keeps.mjs: ${states} states of ${entrant}'s mirror's bank at ${commit}, forked by policy on the game at ${[...games][0]}, ${window} s under ${nudge} N s, each kind charged as ${Object.entries(chosen).map(([one, arm]) => `${one} ${arm}`).join(", ")}`;
-    const file = "assets/minds/switch-costs.json";
+    const file = "assets/minds/switch-cost.json";
     writeFileSync(file, `${JSON.stringify({ origin, from: { minds: played }, made: { script: "research/minds/fork-keeps.mjs", bank: commit, game: [...games][0], forks: `${window} s, ${nudge} N s`, aggression, chosen }, bodies: [body], kinds }, null, 2)}\n`);
     console.log(`wrote ${file}`);
   }

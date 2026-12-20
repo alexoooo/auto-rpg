@@ -53,10 +53,10 @@ when a change affects them.
   after 720 steps in every run. The Arena now keeps each fallback score for the search that
   computed it, keyed by the situation, the kind of follow-up and all four numbers in the tally.
 - **Empty-handed Warriors at the same 3 m gap.** Across the first 720 steps, both fighters used
-  `option-tuned`. All 131 searches used the fitted value. Its cache answered 1,783 of 3,218
+  `option-tuned`. All 131 searches used the state value. Its cache answered 1,783 of 3,218
   requests for the same imagined state and time remaining. The other 1,435 requests read the
   predictor, and none called the fallback. In a Node profile of those steps, listing and modelling
-  actions at imagined states accounted for about 35% of sampled time. Reading the fitted value
+  actions at imagined states accounted for about 35% of sampled time. Reading the state value
   from those inputs took about 2%. Within the action modelling, predicting damage dealt and
   taken accounted for about 18% of the total and pricing walks about 13%. In headless Edge,
   consecutive runs of empty hands, swords, swords and empty hands delivered 27, 28, 82 and
@@ -79,7 +79,7 @@ when a change affects them.
 - **Pricing moves in the empty-handed Warrior mirror after both optimizations.** A production
   Edge world-worker profile around steps 24–756 of the 3 m matchup put 50% of sampled world-step
   time in tree search and 42% in finding and pricing the available moves. Pricing candidate walks
-  took 21%, predicting moves' damage took 15%, and reading the fitted value once its inputs were
+  took 21%, predicting moves' damage took 15%, and reading the state value once its inputs were
   ready took 3%. The physics step took 12%. These shares include callees and overlap. Across the
   full 3,509-step fight in Node, the corresponding shares of the bout profile were 39%, 31%,
   13%, 11%, 3%, and 12%. A separate count found that 14,754 of 89,556 walk prices repeated the
@@ -126,12 +126,12 @@ when a change affects them.
   insertions per model per worker. For the damage dealt and taken models, 25.2% of 44,488 calls
   repeated their input vector and 44.6% repeated the interval of every feature the trees split on.
   Two inputs in the same intervals reach the same leaves. By that interval measure, fall risk
-  repeated 39.5% of 14,638 calls, the action prior 67.0% of 3,498, fitted follow-up value 4.1%
+  repeated 39.5% of 14,638 calls, the search-order prior 67.0% of 3,498, fitted follow-up value 4.1%
   of 8,532 and foe movement none of 1,310. The sword mirror made no boosted-tree calls in its
   first 720 steps.
   A temporary 512-slot cache per reader compared the full interval key on lookup. Across 3,600
   empty-handed steps, timing both readers on every call in alternating order gave 1,837 to
-  1,414 ms for damage, 422 to 385 ms for fall risk and 126 to 94 ms for the action prior.
+  1,414 ms for damage, 422 to 385 ms for fall risk and 126 to 94 ms for the search-order prior.
   These are totals inside the readers summed across the two workers. Every cached result
   matched ordinary evaluation exactly. With all three caches enabled, four paired Node runs
   timed simulation steps 241–1,440, reversing run order each pair after a warm-up pair.
@@ -267,11 +267,11 @@ when a change affects them.
 - **Sparse motor rows and shared horizon tests.** With the refitted Warrior models from
   `8e33aa7b6`, the 4 m empty-handed mirror at seed 0 ends at step 4030. The motor solver
   collects a row's nonzero unknown coefficients while subtracting its known terms, then
-  accumulates their products in the original column order. The fitted value evaluates each
+  accumulates their products in the original column order. The state value evaluates each
   distinct feature/threshold comparison once for an input vector and shares its result across
   the damage-dealt and damage-taken forests for the requested time horizons. Alternating the
   old and new functions on the same inputs checked every acceleration in 20,580 solves and
-  every prediction in 9,330 fitted-value reads. After the first 600 steps, three paired Node
+  every prediction in 9,330 state-value reads. After the first 600 steps, three paired Node
   runs reduced time in the motor row solves by 30–32% and in the fitted horizon reads by
   36–37% (rounded). Two copies of the baseline timed the same way differed by at most 1%.
   Median allocation over five empty-handed `option-tuned` fixture runs was 641.7 KiB per

@@ -6,7 +6,7 @@ import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { Sites } from "./option.ts";
-import type { Arrival, Guesses, MeasuredTries, Falling } from "./predictors.ts";
+import type { Arrival, Guesses, GroundTryOutcome, FallRate } from "./predictors.ts";
 import type { Situation } from "./situation.ts";
 
 /**
@@ -35,11 +35,11 @@ export interface OptionContext {
   readonly guesses: Guesses;
   /**
    * What its tries on the ground were measured to do, where they are priced so
-   * (`Predictors.groundTries`); null where profiles and guesses price them.
+   * (`Predictors.groundTryOutcome`); null where profiles and guesses price them.
    */
-  readonly tries: MeasuredTries | null;
+  readonly tries: GroundTryOutcome | null;
   /** How it falls (`Predictors.falling`, the clinch's numbers and the guess where nothing measured says). */
-  readonly falls: Falling;
+  readonly falls: FallRate;
   readonly walk: Walker;
   readonly record: OptionRecord;
   readonly sites: Sites;
@@ -91,11 +91,11 @@ export interface Walker {
   facing(now: Situation): number;
   /**
    * When a walk by the gait its walk Option names `gait` (its label, in lower case) from `now` to
-   * `spot` arrives, as walks were measured to (`Arrival`, `walkArrivals`); null where the walk is
+   * `spot` arrives, as walks were measured to (`Arrival`, `walkArrivalTime`); null where the walk is
    * timed by its gait's reckoning (`seconds`) alone, or nothing measured reads it there.
    */
   arrival(now: Situation, gait: string, spot: GroundPoint): Arrival | null;
-  /** Whether its walks are timed by what walks measured (`Predictors.walkArrivals`), so arrive moving. */
+  /** Whether its walks are timed by what walks measured (`Predictors.walkArrivalTime`), so arrive moving. */
   readonly measured: boolean;
   /**
    * `asked` kept out of what the body must keep clear of (`keepOut`): a solid's clearance and the

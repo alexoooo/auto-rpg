@@ -1,5 +1,5 @@
 /**
- * **The action prior's fit** (`ActionPrior`, `src/minds/option/predictions/action-prior.ts`), as the
+ * **The search-order prior's fit** (`SearchOrderPriorFit`, `src/minds/option/predictions/search-order-prior.ts`), as the
  * measuring command fits it from the fight record (`research/minds/measure.mjs`): for each target
  * (`PRIOR_TARGETS`), boosted trees scoring each Option a search weighed at a root (`priorFeatures`,
  * which read no Option's kind), fitted so the softmax of a root's scores is its target's shares.

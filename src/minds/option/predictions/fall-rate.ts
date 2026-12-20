@@ -6,9 +6,9 @@ import { exp, hypot } from "../../../core/math/real.ts";
 import { POSITIONS, type Position } from "../../../control/ground-reading.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { moveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
-import { fittedSource, type Reading } from "./value/fitted-value.ts";
+import { stateValueSource, type Reading } from "./value/state-value.ts";
 import { CLINCHED } from "./by-hand.ts";
-import type { Falling, Landing } from "../contract/predictors.ts";
+import type { FallRate, Landing } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 
 /** What a fall's model reads of a state (`Reading`): where the two stand and how they move, the body's posture and carriage. */
@@ -55,12 +55,12 @@ function withMove(x: number[], r: FallReading, seconds: number, end: { readonly 
 }
 
 /**
- * **How a body falls** (`assets/minds/falls.json`, fitted by `research/minds/measure.mjs` from the
+ * **How a body falls** (`assets/minds/fall-rate.json`, fitted by `research/minds/measure.mjs` from the
  * fight record): how often, unstruck, while an Option that holds or walks runs, boosted trees over
  * `FALL_FEATURES` reading the log of its falls a second; the posture each of its falls came to rest
  * in, with the share of them; the bodies its bouts played (`MeasuredBody`) and where it came from.
  */
-export interface Falls {
+export interface FallRateFit {
   readonly origin: string;
   readonly from?: Origin;
   readonly bodies: readonly MeasuredBody[];
@@ -70,8 +70,8 @@ export interface Falls {
 }
 
 /** Whether `value` is a fall model over today's `FALL_FEATURES`. */
-export const validFalls = (value: unknown): value is Falls => {
-  const v = value as Falls | null;
+export const validFallRate = (value: unknown): value is FallRateFit => {
+  const v = value as FallRateFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i])
     && validTrees(v.rate)
@@ -79,7 +79,7 @@ export const validFalls = (value: unknown): value is Falls => {
     && v.lands.every((land) => Array.isArray(land) && POSITIONS.includes(land[0] as Position) && land[1] > 0);
 };
 
-/** What a fall's model reads of the body at `at` (`FallReading`), as the fitted value reads it (`readingAt`); null with no focus. */
+/** What a fall's model reads of the body at `at` (`FallReading`), as the state value reads it (`readingAt`); null with no focus. */
 function fallReading(at: Situation): FallReading | null {
   const focus = at.focus;
   const own = at.carriages?.own;
@@ -93,15 +93,15 @@ function fallReading(at: Situation): FallReading | null {
 const fallReader = remembered((rate: Trees) => moveTrees([rate], FALL_STATE_SIZE));
 
 /**
- * **A body's falls holding or walking, as `value` measured them** (`Falling`), for the body
- * `body` (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), one less the chance of none
+ * **A body's falls holding or walking, as `value` measured them** (`FallRate`), for the body
+ * `body` (found by its numbers, `nearestBody`): against a foe it was fitted on (`stateValueSource`), one less the chance of none
  * over the seconds, falls coming at the rate its trees read, and each fall lying as its falls came
  * to rest (its shares made to sum to one); against any other, and with no focus, as the clinch and the guess say (`CLINCHED`).
  * Null where no body it was fitted on holds what this one holds.
  */
-export function falling(value: Falls, body: BodySpec): Falling | null {
+export function fallRate(value: FallRateFit, body: BodySpec): FallRate | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body);
+  const sourceOf = stateValueSource(value.bodies, body);
   const predict = fallReader(value.rate);
   let previous: Situation | null = null;
   let features: number[] = [];

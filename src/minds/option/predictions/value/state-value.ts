@@ -16,7 +16,7 @@ import type { Origin, CarriageNumbers } from "../../../../skills/framework/profi
  * **What a state is read as for a value fitted to what followed it** (`featuresOf`): how the two
  * stand and move, what each is doing, their lives, the reach's grace, and the Options on offer
  * there as their models price one try (`Offered`). Plain numbers and names, so a research script
- * reads a recorded state as the leaf reads one (`research/minds/fitted-value.mjs`).
+ * reads a recorded state as the leaf reads one (`research/minds/state-value.mjs`).
  */
 export interface Reading {
   readonly range: number;
@@ -53,25 +53,25 @@ export interface Reading {
 /** The longest a reading's seconds are read, s: past it, as long; so a reading is finite throughout. */
 const LONGEST = handSet({
   name: "LONGEST", sort: "own",
-  says: "The longest a time is read as by the fitted value, s: a longer one reads as this long.",
+  says: "The longest a time is read as by the state value, s: a longer one reads as this long.",
   value: 5,
 });
 
-/** The farthest a distance is read as by the fitted value, m: past it, as far. */
+/** The farthest a distance is read as by the state value, m: past it, as far. */
 const FARTHEST = handSet({
   name: "FARTHEST", sort: "own",
-  says: "The farthest a distance is read as by the fitted value, m: a farther one reads as this far.",
+  says: "The farthest a distance is read as by the state value, m: a farther one reads as this far.",
   value: 8,
 });
 
 /**
- * How much more the life an Option deals counts than the life it takes, where the fitted value
+ * How much more the life an Option deals counts than the life it takes, where the state value
  * ranks the Options on offer by what each trades a second. The value was fitted with it at the
  * aggression the Mind then had, and it does not follow the aggression a player sets.
  */
 const TRADE = handSet({
   name: "TRADE", sort: "own",
-  says: "How much more the life an Option deals counts than the life it takes, where the fitted value ranks the Options on offer.",
+  says: "How much more the life an Option deals counts than the life it takes, where the state value ranks the Options on offer.",
   value: 2,
 });
 
@@ -104,7 +104,7 @@ const code = (list: readonly string[], value: string) => {
 };
 const finite = (x: number) => Number.isFinite(x) ? x : 0;
 
-/** **The features a fitted value reads**, by name, in `featuresOf`'s order: what its asset is checked against. */
+/** **The features a state value reads**, by name, in `featuresOf`'s order: what its asset is checked against. */
 export const FEATURES = deepFreeze([
   "range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "down", "posture", "foePosture", "phase", "striking",
   "incoming", "ward", "contact", "rising", "around", "life", "foeLife", "lead", "lateness",
@@ -195,12 +195,12 @@ export function featuresOf(r: Reading): number[] {
 }
 
 /**
- * **A value fitted to what followed a state** (`assets/minds/fitted-value.json`, made by
- * `research/minds/fitted-value.mjs`): for each of its horizons, s, boosted regression trees over
+ * **A value fitted to what followed a state** (`assets/minds/state-value.json`, made by
+ * `research/minds/state-value.mjs`): for each of its horizons, s, boosted regression trees over
  * `FEATURES` that read the life a body dealt and the life it took over that many seconds after it,
  * each its own (`Followed`), so its objective prices them as it prices a path (`Trees`).
  */
-export interface FittedValue {
+export interface StateValueFit {
   readonly origin: string;
   /** The Minds that played the bouts it was fitted to (`Origin.minds`), where its tool wrote them. */
   readonly from?: Origin;
@@ -227,7 +227,7 @@ export const fittedOn = (bodies: readonly MeasuredBody[], own: BodySpec, focus: 
  * `focus`: measured for that pairing, each body found by its numbers among those it was fitted on
  * (`nearestBody`); null against a focus it reads nothing of (`fittedOn`). Made once a foe's body.
  */
-export function fittedSource(bodies: readonly MeasuredBody[], own: BodySpec): (focus: Situation["focus"]) => Source | null {
+export function stateValueSource(bodies: readonly MeasuredBody[], own: BodySpec): (focus: Situation["focus"]) => Source | null {
   const mine = nearestBody(bodies, own);
   const against = remembered((foe: BodySpec): Source | null => {
     const theirs = nearestBody(bodies, foe);
@@ -236,9 +236,9 @@ export function fittedSource(bodies: readonly MeasuredBody[], own: BodySpec): (f
   return (focus) => focus ? against(focus.spec) : null;
 }
 
-/** Whether `value` is a fitted value over today's `FEATURES`, its horizons rising and dealt and taken fitted at each. */
-const validFitted = (value: unknown): value is FittedValue => {
-  const v = value as FittedValue | null;
+/** Whether `value` is a state value over today's `FEATURES`, its horizons rising and dealt and taken fitted at each. */
+const validFitted = (value: unknown): value is StateValueFit => {
+  const v = value as StateValueFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === FEATURES.length && v.features.every((name, i) => name === FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
@@ -246,11 +246,11 @@ const validFitted = (value: unknown): value is FittedValue => {
     && v.models.every((m) => validTrees(m?.dealt) && validTrees(m?.taken));
 };
 
-/** The split tests shared by a fitted value's frozen horizon models. */
-const horizonTrees = remembered((value: FittedValue) => sharedTrees(value.models.flatMap(m => [m.dealt, m.taken])));
+/** The split tests shared by a state value's frozen horizon models. */
+const horizonTrees = remembered((value: StateValueFit) => sharedTrees(value.models.flatMap(m => [m.dealt, m.taken])));
 
 /** **Each horizon's dealt and taken at features `x`**, by its place in `value`'s horizons, each read once. */
-function horizonsAt(value: FittedValue, x: readonly number[], from: number, end: number): (k: number) => Followed {
+function horizonsAt(value: StateValueFit, x: readonly number[], from: number, end: number): (k: number) => Followed {
   const values = horizonTrees(value)(x, 2 * from, 2 * end);
   return k => ({ dealt: values[2 * (k - from)]!, taken: values[2 * (k - from) + 1]! });
 }
@@ -267,7 +267,7 @@ const fittedAt = (at: (k: number) => Followed, k: number, share: number): Follow
  * past the last, the last's. Each horizon is read at `x` once by `at` (`horizonsAt`), shared by the
  * reads of one `x`.
  */
-function fittedOver(value: FittedValue, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
+function fittedOver(value: StateValueFit, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
   if (!(seconds > 0)) return { dealt: 0, taken: 0 };
   const { horizons } = value;
   const k = horizons.findIndex((h) => h >= seconds);
@@ -286,7 +286,7 @@ function fittedOver(value: FittedValue, x: readonly number[], seconds: number, a
  * **What `value` reads followed features `x` by each of its horizons short of `seconds`, and by
  * `seconds`** (`fittedOver`), rising: what it tells apart of when the life comes. None over none.
  */
-function fittedBy(value: FittedValue, x: readonly number[], seconds: number): FollowedBy[] {
+function fittedBy(value: StateValueFit, x: readonly number[], seconds: number): FollowedBy[] {
   if (!(seconds > 0)) return [];
   const k = value.horizons.findIndex(h => h >= seconds);
   const read: FollowedBy[] = [];
@@ -297,19 +297,19 @@ function fittedBy(value: FittedValue, x: readonly number[], seconds: number): Fo
 }
 
 /**
- * **A fitted value as a search asks it** (`ValuePredictor`), for a body of `body`, found by its numbers (`fittedOn`):
+ * **A state value as a search asks it** (`ValuePredictor`), for a body of `body`, found by its numbers (`fittedOn`):
  * `value` read at a state as its features (`readingAt`, `featuresOf`) over the seconds asked
  * (`fittedBy`). It has a reader for a search whose body and focus are both bodies it was
  * fitted on (`fittedOn`), and no reading of a state without a focus. An error where `value` is
- * no fitted value over today's features (`validFitted`).
+ * no state value over today's features (`validFitted`).
  */
-export function fittedValue(value: unknown, body: BodySpec): ValuePredictor {
-  if (!validFitted(value)) throw new Error("fitted-value: not a value over today's features");
+export function stateValue(value: unknown, body: BodySpec): ValuePredictor {
+  if (!validFitted(value)) throw new Error("state-value: not a value over today's features");
   const read: ValueReader = (at, grace, offered, seconds) => {
     const reading = readingAt(at, grace, offered);
     return reading ? fittedBy(value, featuresOf(reading), seconds) : null;
   };
-  const sourceOf = fittedSource(value.bodies, body);
+  const sourceOf = stateValueSource(value.bodies, body);
   /** What it gives a search whose readings come from `source`; made once a source. */
   const valued = remembered((source: Source): Valued => ({ read, source }));
   return { from: (root) => {

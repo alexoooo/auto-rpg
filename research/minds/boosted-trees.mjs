@@ -1,5 +1,5 @@
 /**
- * **Boosted trees**, as the fitted value is fitted (`research/minds/fitted-value.mjs`) and kept (`Trees`, `src/minds/option/predictions/value/boosted-trees.ts`): each
+ * **Boosted trees**, as the state value is fitted (`research/minds/state-value.mjs`) and kept (`Trees`, `src/minds/option/predictions/value/boosted-trees.ts`): each
  * feature binned at its quantiles, then trees grown on a loss's gradients.
  */
 import { Worker } from "node:worker_threads";

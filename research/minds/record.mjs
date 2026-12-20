@@ -60,7 +60,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * the rest: where its likeliest end leaves the body (`x`, `z`; null where it says none, and absent
  * from a row played before they were kept), a walk's spot; last the life it deals and takes as its
  * own model prices them (`ownDealt`, `ownTaken`, `Terms.own`), where `dealt` and `taken` are what
- * `brings` made of them, absent from a row played before they were kept.
+ * `optionLifeCorrection` made of them, absent from a row played before they were kept.
  */
 export const LINE = Object.freeze(["option", "target", "kind", "open", "seconds", "dealt", "taken", "price", "runs", "worth", "x", "z", "ownDealt", "ownTaken"]);
 

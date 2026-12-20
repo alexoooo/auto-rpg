@@ -610,7 +610,7 @@ async function drawStrip(asked, out) {
 }
 
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
-const FITS = Object.freeze(["value", "walks", "ground", "prior", "falls", "brings", "goes"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
+const FITS = Object.freeze(["state-value", "walk-arrival-time", "ground-try-outcome", "search-order-prior", "fall-rate", "option-life-correction", "foe-movement"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
 
 /**
  * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In

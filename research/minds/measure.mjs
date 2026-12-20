@@ -3,7 +3,7 @@
  * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`), and fits the
  * Mind's assets on every matchup the record keeps of its Minds (`matchupsIn`), this one among them.
  *
- *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--alone] [--write]
+ *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits state-value,walk-arrival-time,ground-try-outcome,search-order-prior,fall-rate,option-life-correction,foe-movement] [--alone] [--write]
  *
  * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`), its
  * character holding any variations it names after (`+straight-punch/head`, `variedSubjects`); one
@@ -33,7 +33,7 @@ import { basename } from "node:path";
 import { folderOf, keyOf, keysIn, matchupsIn, playRecord } from "./record.mjs";
 import { workerJobs } from "../worker-jobs.mjs";
 
-const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--alone] [--write]\n  an entrant is mind/body/left,right, as option-tuned/man/empty,empty";
+const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits state-value,walk-arrival-time] [--alone] [--write]\n  an entrant is mind/body/left,right, as option-tuned/man/empty,empty";
 
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   protocol: { type: "string", default: "measuring" }, again: { type: "boolean", default: false }, explore: { type: "string" }, workers: { type: "string" }, fits: { type: "string" }, alone: { type: "boolean", default: false }, write: { type: "boolean", default: false },

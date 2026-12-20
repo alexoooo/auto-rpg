@@ -48,6 +48,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partOf, skillsFor } from "../catalog.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { mindLinks } from "../../minds/catalog/config-link.ts";
+import { renamedMind } from "../../minds/catalog/renamed.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
 import { writeAttributes } from "../../game/attribute-link.ts";
 import { writeSkills } from "../../game/skill-link.ts";
@@ -84,6 +85,68 @@ export function namedMind(mind: string | MindConfig): string | MindConfig {
   if (typeof mind === "string") return mind;
   const text = canonicalText(mind);
   return Object.keys(MINDS).find((id) => canonicalText(MINDS[id]!.config) === text) ?? mind;
+}
+
+/** Whether `value` is a configuration (`Configuration`): a body, its skills and a mind. */
+const isConfiguration = (value: unknown): value is Configuration =>
+  !!value && typeof value === "object" && !Array.isArray(value) && "body" in value && "skills" in value && "mind" in value;
+
+/** `value` with every string and key that `ids` names replaced by its id there; `value` itself where none is. */
+export function renamedIds<V>(value: V, ids: ReadonlyMap<string, string>): V {
+  if (ids.size === 0) return value;
+  const walk = (one: unknown): unknown => {
+    if (typeof one === "string") return ids.get(one) ?? one;
+    if (Array.isArray(one)) {
+      const items = one.map(walk);
+      return items.some((item, k) => item !== one[k]) ? items : one;
+    }
+    if (!one || typeof one !== "object") return one;
+    let changed = false;
+    const entries = Object.entries(one).map(([key, inner]) => {
+      const named = ids.get(key) ?? key;
+      const walked = walk(inner);
+      if (named !== key || walked !== inner) changed = true;
+      return [named, walked] as const;
+    });
+    return changed ? Object.fromEntries(entries) : one;
+  };
+  return walk(value) as V;
+}
+
+/**
+ * **What `value` (the record's facts, a state kept beside them) says under today's names**: each
+ * configuration in it with its Mind's settings named as today (`renamedMind`), and each fighter's
+ * id that renaming moved (`idOf` of the configuration as written, and as renamed) replaced by its
+ * new one wherever it is named (`renamedIds`: a fact's fighter, its games' opponents, a bout's).
+ * A fighter's id is its configuration's hash, so one written under the old names is the same
+ * fighter, with its bouts, under the new. The ids it moved come back, for what is read later.
+ */
+export function renamedRecord<V>(
+  value: V, idOf: (c: Configuration) => string,
+): { readonly value: V; readonly ids: ReadonlyMap<string, string> } {
+  const ids = new Map<string, string>();
+  const configurations = (one: unknown): unknown => {
+    if (isConfiguration(one)) {
+      const mind = renamedMind(one.mind);
+      if (mind === one.mind) return one;
+      const renamed = { ...one, mind };
+      ids.set(idOf(one), idOf(renamed));
+      return renamed;
+    }
+    if (Array.isArray(one)) {
+      const items = one.map(configurations);
+      return items.some((item, k) => item !== one[k]) ? items : one;
+    }
+    if (!one || typeof one !== "object") return one;
+    let changed = false;
+    const entries = Object.entries(one).map(([key, inner]) => {
+      const walked = configurations(inner);
+      if (walked !== inner) changed = true;
+      return [key, walked] as const;
+    });
+    return changed ? Object.fromEntries(entries) : one;
+  };
+  return { value: renamedIds(configurations(value) as V, ids), ids };
 }
 
 export interface Tried {

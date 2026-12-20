@@ -24,7 +24,8 @@ import { RIGHTING_DATA } from "../skills/recovery/righting-recipe/data/registrat
 import { BITE_DATA } from "../skills/strikes/bite/data/registration.ts";
 import { STEP_PREDICTORS_DATA } from "../skills/locomotion/back-step/data/registration.ts";
 import {
-  FITTED_VALUE_DATA, GROUND_TRIES_DATA, PRESSURE_DATA, SWITCH_COSTS_DATA, CHOICE_DATA, FALLS_DATA, BRINGS_DATA, GOES_DATA, WALK_TIMES_DATA,
+  STATE_VALUE_DATA, GROUND_TRY_OUTCOME_DATA, PRESSURE_DATA, SWITCH_COST_DATA, CHOICE_DATA, FALL_RATE_DATA, OPTION_LIFE_CORRECTION_DATA,
+  FOE_MOVEMENT_DATA, WALK_ARRIVAL_TIME_DATA,
 } from "../minds/option/predictions/data/registration.ts";
 import { LEG_ADAPTERS } from "./registration/leg-adapters.ts";
 
@@ -62,7 +63,8 @@ export function toolkitLists(): CatalogLists {
     entrants: [],
     data: [
       STRIKE_DATA, RUN_DATA, STAGED_DATA, RECOVERY_DATA, RIGHTING_DATA, BITE_DATA, STEP_PREDICTORS_DATA, PRESSURE_DATA,
-      FITTED_VALUE_DATA, WALK_TIMES_DATA, GROUND_TRIES_DATA, SWITCH_COSTS_DATA, CHOICE_DATA, FALLS_DATA, BRINGS_DATA, GOES_DATA,
+      STATE_VALUE_DATA, WALK_ARRIVAL_TIME_DATA, GROUND_TRY_OUTCOME_DATA, SWITCH_COST_DATA, CHOICE_DATA, FALL_RATE_DATA,
+      OPTION_LIFE_CORRECTION_DATA, FOE_MOVEMENT_DATA,
     ],
   };
 }

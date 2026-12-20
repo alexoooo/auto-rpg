@@ -166,3 +166,37 @@ test("each part's worth is fitted from every bout of the fighters holding it, it
   assert.ok(Math.abs(kip.cost - 1.5) < 0.1, `its cost ${kip.cost}, the 3 against 2 of its holders' compute`);
   assert.ok(!parts.has("body: man"), "a part every fighter holds is told by no bout");
 });
+
+// F: the predictors renamed (`renamedMind`): a fighter's id is its configuration's hash, so one written under the old names would be a fighter of no bouts, its rating lost, and every bout against it an opponent the record does not name.
+test("a fighter written under the Mind's old setting names is read under today's, its id moved and its bouts counted for both sides", async () => {
+  const { openRecord } = await import("../hub/record.mjs");
+  const today = mindOf(WARRIOR), OLD = { optionLifeCorrection: "brings", foeMovement: "goes", fallRate: "falls", groundTryOutcome: "ground", walkArrivalTime: "walks" };
+  const old = { ...today, chooser: { ...today.chooser, leaf: "fitted-when" },
+    predictions: Object.fromEntries(Object.entries(today.predictions).map(([key, value]) => [OLD[key] ?? key, value])) };
+  assert.notDeepEqual(Object.keys(old.predictions).sort(), Object.keys(today.predictions).sort(), "the fixture names no setting by its old name");
+  const was = (rate) => ({ ...WARRIOR, mind: { ...old, rate } }), now = (rate) => ({ ...WARRIOR, mind: { ...today, rate } });
+  const at = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString();
+  const bout = (opponent, outcome) => ({ opponent, gap: 4, left: true, outcome, ending: "knockout", time: 30 });
+  const [a, b] = [was(20), was(30)];
+  const dir = mkdtempSync(join(tmpdir(), "hub-renamed-"));
+  try {
+    const written = openRecord(join(dir, "record.sqlite"));
+    written.record(
+      { type: "tried", at: at(1), fighter: fighterId(b), configuration: b, games: {} },
+      { type: "tried", at: at(2), fighter: fighterId(a), configuration: a, games: { [fighterId(b)]: [2, 0, 0] },
+        bouts: [bout(fighterId(b), "won"), bout(fighterId(b), "won")] },
+    );
+    written.close();
+    const read = openRecord(join(dir, "record.sqlite")), facts = read.facts();
+    assert.deepEqual(facts.map((f) => f.fighter), [fighterId(now(30)), fighterId(now(20))]);
+    assert.deepEqual(facts.map((f) => f.configuration), [now(30), now(20)]);
+    assert.deepEqual(facts[1].games, { [fighterId(now(30))]: [2, 0, 0] });
+    assert.deepEqual(read.boutsOf(facts[1]).map((one) => one.opponent), [fighterId(now(30)), fighterId(now(30))]);
+    const ratings = ratingsOf(facts);
+    assert.deepEqual([...ratings.keys()].sort(), [fighterId(now(20)), fighterId(now(30))].sort());
+    assert.ok(ratings.get(fighterId(now(20))) > ratings.get(fighterId(now(30))), "the bouts between them count for both, under their new ids");
+    read.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

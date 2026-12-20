@@ -17,7 +17,7 @@ import { bearingAround } from "../situation/percepts.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { measuredCarriage } from "../../../skills/locomotion/shared/measured.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
-import type { Falling } from "../contract/predictors.ts";
+import type { FallRate } from "../contract/predictors.ts";
 import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
@@ -67,7 +67,7 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * within its reach, restored as it goes out of it, never past the focus's latency); leaving the
  * body still at the spot with that grace, the focus turned toward it as far as it turns in that
  * time (`Predictions.turns`), and down in its chance of going down on the way as `falls` says
- * (`Falling`: the clinch's, `CLINCHED`, where nothing measured them). Given how the gait stands the
+ * (`FallRate`: the clinch's, `CLINCHED`, where nothing measured them). Given how the gait stands the
  * body (`carriage`, `measuredCarriage`), the pressure along the way is read at it, and the body is left
  * standing so. Where walks were measured to arrive (`Walker.arrival`), its legs take the measured
  * seconds between them as the rule shares them out, and it leaves the body at the spot moving along
@@ -80,7 +80,7 @@ export function walkTerms(
   spot: Spot,
   gait: GaitOf,
   walk: Walker,
-  falls: Falling,
+  falls: FallRate,
   carriage: CarriageNumbers | null = null,
 ): Terms | null {
   // Walking by the gait, the body stands as the gait stands it, and the focus's pressure is read there.
@@ -216,7 +216,7 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
  * is not still at the site, the walk there from where it stands (`walkTerms`), standing as the gait
  * stands it, its carriage as measured on the body nearest it in its numbers (`measuredCarriage`); else nothing.
  */
-export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: Falling): Option["model"] {
+export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: FallRate): Option["model"] {
   const carriage = gait.carriage === null ? null : measuredCarriage(gait.carriage, spec);
   const away = awayAt(sites);
   return (at, target) => {
@@ -225,7 +225,10 @@ export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spe
   };
 }
 
-/** A gait as its walk Option names it, and as walk times are kept by (`WalkTimes.gaits`): its label, in lower case; made once a label. */
+/**
+ * A gait as its walk Option names it, and as walk arrival times are kept by (`WalkArrivalTimeFit.gaits`): its
+ * label, in lower case; made once a label.
+ */
 const keyOf = remembered((label: string) => label.toLowerCase());
 
 /** No site to walk to. */

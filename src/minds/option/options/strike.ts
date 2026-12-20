@@ -13,7 +13,7 @@ import { type Asked as StartAsked, type Postures, type Measured } from "../../..
 import type { ActOutcomes } from "../../../skills/framework/outcomes.ts";
 import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
-import type { Falling, GuessedStrike, Guesses } from "../contract/predictors.ts";
+import type { FallRate, GuessedStrike, Guesses } from "../contract/predictors.ts";
 import { asking, blocked, NOTHING, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
@@ -45,7 +45,7 @@ interface StrikeMeasure {
   readonly measured: Measured;
   readonly act: ActOutcomes | null;
   /** How its body falls (`OptionContext.falls`), where a fall leaves it. */
-  readonly falls: Falling;
+  readonly falls: FallRate;
 }
 
 /**

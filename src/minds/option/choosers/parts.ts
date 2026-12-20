@@ -16,7 +16,7 @@ import { learnedValues } from "./learned.ts";
 import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
 import { pricedLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
-import { actionPrior, type PriorTarget } from "../predictions/action-prior.ts";
+import { searchOrderPrior, type PriorTarget } from "../predictions/search-order-prior.ts";
 import { dataOf } from "../../../core/data/store.ts";
 
 /**
@@ -150,10 +150,12 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true },
   fits: anyBody,
   faults: (config: ValuedConfig) => [...depthFaults(config.depth), ...searchFaults(config)],
-  make: ({ config, options, seed, parts, exchange, rethink, letGo, brings, goes }) => {
+  make: ({ config, options, seed, parts, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
-    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, brings, goes };
+    const searched = {
+      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, optionLifeCorrection, foeMovement,
+    };
     return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: {} });
   },
@@ -252,7 +254,7 @@ const ENDS_FIELD = optionalChoice<TreeConfig, "ends">("ends", "A run-again's end
 
 /**
  * What guides the tree's runs (`prior`, `treeSearch`): their worths alone (UCT, none), or as well
- * what the body does at each state, learned (PUCT, `actionPrior`), fitted to the Option the
+ * what the body does at each state, learned (PUCT, `searchOrderPrior`), fitted to the Option the
  * selection took (`took`).
  */
 const PRIOR_FIELD = optionalChoice<TreeConfig, "prior">("prior", "Runs are guided by", "Their worths alone", () =>
@@ -273,14 +275,14 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   ],
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "tree" },
-  reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["action-prior"] as const : []],
+  reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["search-order-prior"] as const : []],
   keys: {
     kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, keeps: true, best: true, prior: true,
     horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true,
   },
   fits: anyBody,
   faults: searchFaults,
-  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, brings, goes }) => {
+  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
     const runs = config.runs ?? RUNS;
@@ -288,10 +290,11 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     const stream = randomStream(seed);
     const warm = config.keeps === undefined ? null : warmStart(options, config.keeps);
     const searched = {
-      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, brings, goes, lands: config.ends === "landed",
+      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, optionLifeCorrection, foeMovement,
+      lands: config.ends === "landed",
       runs, exploration,
       best: config.best ?? 1, stream, leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole"), start: warm?.start ?? COLD,
-      prior: config.prior ? actionPrior(dataOf("action-prior"), config.prior, body) : null,
+      prior: config.prior ? searchOrderPrior(dataOf("search-order-prior"), config.prior, body) : null,
     };
     return chooser({
       options,

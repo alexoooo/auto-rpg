@@ -1,5 +1,5 @@
 /**
- * **What a fit reads where it has forks** (`walk-fit.mjs`, `brings-fit.mjs`): a fork holds the
+ * **What a fit reads where it has forks** (`walk-fit.mjs`, `option-life-correction-fit.mjs`): a fork holds the
  * Option it took to its end, so it measures every run of it; the record measures only the runs
  * the Mind kept, a run going badly let go for another at a look before. So a fit reads its forks,
  * and of the record only the states beyond their span.

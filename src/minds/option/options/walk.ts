@@ -8,7 +8,7 @@ import { keepOut } from "../../../skills/locomotion/shared/navigation/clear-step
 import { rangeNear } from "../../../skills/locomotion/shared/navigation/navigation.ts";
 import type { Walk, Walker, WalkStart } from "../contract/context.ts";
 import { WALK_STARTS } from "../predictions/walk-start.ts";
-import type { Arrivals } from "../contract/predictors.ts";
+import type { WalkArrivalTime } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { orderedFacing } from "../../ordered.ts";
 
@@ -26,7 +26,7 @@ function ceiling(now: Situation): number {
  * **A walker** (`Walker`) for a body of `spec`, a walk priced as starting at the speed `start` says
  * (`WALK_STARTS`), and arriving as walks were measured to (`arrivals`) where given.
  */
-export function walker(_spec: BodySpec, start: WalkStart, arrivals: Arrivals | null): Walker {
+export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalTime | null): Walker {
   const pace = (now: Situation, gait?: GaitName | null, forward = 1, right = 0): number => {
     const envelope = (gait === undefined || gait === null ? null : now.sight.legs.limitsOf(gait)?.envelope) ?? now.sight.legs.envelope;
     return Math.min(envelope ? envelopePace(envelope, forward, right) : Infinity, ceiling(now));

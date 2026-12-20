@@ -2,7 +2,7 @@ import { SETTLED } from "../../../skills/intent/action-window.ts";
 import type { Sight } from "../../decider.ts";
 import { bearingAround } from "./percepts.ts";
 import { graceAt, inReach } from "./reach-memory.ts";
-import type { ExchangePredictor, MeasuredGoes } from "../contract/predictors.ts";
+import type { ExchangePredictor, FoeMovement } from "../contract/predictors.ts";
 import type { Coming, Cues, Percepts, Predictions, Pressure, Situation } from "../contract/situation.ts";
 import { given } from "../../../skills/framework/profile/source.ts";
 import { hypot } from "../../../core/math/real.ts";
@@ -241,21 +241,21 @@ interface Along {
  * Placements within one search, sharing read-only sights and predictions after their actions and
  * incoming blow end. Each overlay maps to itself, so descendants keep the same overlay; geometry,
  * posture and grace still belong to each situation. The scratch ends with the search. The focus
- * is where `goes` measured it, where given and it reads the state: along the path it reads from the
- * first state of a line that places the focus so (`MeasuredGoes.from`), the line's seconds so far
+ * is where `foeMovement` measured it, where given and it reads the state: along the path it reads from the
+ * first state of a line that places the focus so (`FoeMovement.from`), the line's seconds so far
  * along it. Else it is where `exchange` predicts it after an Option's seconds, at most `carry`
  * (`ExchangePredictor.later`): along a line it moves over the first step alone, at most `carry` s;
  * none, as it stands now. Either way it is still where it is placed.
  */
-export function placing(exchange: ExchangePredictor, carry: number, goes: MeasuredGoes | null = null): typeof situationAfter {
+export function placing(exchange: ExchangePredictor, carry: number, foeMovement: FoeMovement | null = null): typeof situationAfter {
   const sights = new WeakMap<Sight, Sight>();
   const predictions = new WeakMap<Predictions, Predictions>();
   /** Each focus placed along a measured path (`Along`). */
   const along = new WeakMap<BodySense, Along>();
-  /** The focus of `at` `seconds` s on: along its measured path where `goes` reads one, else as `exchange` carries it. */
+  /** The focus of `at` `seconds` s on: along its measured path where `foeMovement` reads one, else as `exchange` carries it. */
   const later = (at: Situation, focus: BodySense, seconds: number): BodySense => {
     const was = along.get(focus);
-    const path = was?.path ?? goes?.from(at);
+    const path = was?.path ?? foeMovement?.from(at);
     if (!path) return exchange.later(focus, Math.min(seconds, carry));
     const from = was?.from ?? focus.centre;
     const so = (was?.seconds ?? 0) + seconds;

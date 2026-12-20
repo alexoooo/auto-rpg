@@ -73,11 +73,11 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
   const mind = withSkills(host, plan, ({ layers, skills, aims }) => {
     const body = layers.body;
     // Its Options, its reader and its chooser, each made with what the plan predicts by.
-    const walk = walker(spec, predictors.walkStart, predictors.walkArrivals);
+    const walk = walker(spec, predictors.walkStart, predictors.walkArrivalTime);
     const record = optionRecord();
     const options = makeOptions(config.options, {
       spec, hz, rate, delay: body.delay, parts, walk, legs, guards, outcomes: predictors.outcomes, guesses: predictors.guesses,
-      tries: predictors.groundTries, falls: predictors.falling ?? CLINCHED, record,
+      tries: predictors.groundTryOutcome, falls: predictors.fallRate ?? CLINCHED, record,
     });
     const exchange = predictors.exchange;
     const reader = situationReader({
@@ -86,7 +86,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
     });
     const chooser = chooserOf(parts, config.chooser, {
       options, seed: host.seed, body: spec, exchange, rethink: config.rethink ?? RETHINK,
-      letGo: predictors.switchCosts, brings: predictors.measuredBrings, goes: predictors.measuredGoes,
+      letGo: predictors.switchCost, optionLifeCorrection: predictors.optionLifeCorrection, foeMovement: predictors.foeMovement,
     });
 
     return new OptionMind({

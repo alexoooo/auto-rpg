@@ -23,10 +23,10 @@ const FOE_CARRIED = byHand([], "the foe is imagined carrying on as it moves, for
 
 /**
  * **Where the foe's motion comes from in a search at `root`** (`Line.foe`): where its foe goes as
- * measured (`Searched.goes`) where that reads him there; else carried on for `carry` s, or standing.
+ * measured (`Searched.foeMovement`) where that reads him there; else carried on for `carry` s, or standing.
  */
-export const foeSource = (root: Situation, { carry, goes }: Pick<Searched, "carry" | "goes">): Source =>
-  (goes?.from(root) && goes.source(root)) || (carry > 0 ? FOE_CARRIED : FOE_STANDS);
+export const foeSource = (root: Situation, { carry, foeMovement }: Pick<Searched, "carry" | "foeMovement">): Source =>
+  (foeMovement?.from(root) && foeMovement.source(root)) || (carry > 0 ? FOE_CARRIED : FOE_STANDS);
 
 /** A line ends worth what its Options bring run again to the horizon (the tail): the place it ends in is not priced. */
 export const END_UNPRICED = notPriced("the place a line ends in is not priced");
