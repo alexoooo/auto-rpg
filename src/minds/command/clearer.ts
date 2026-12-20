@@ -215,9 +215,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       let seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
       if (battle && !rethink && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
       if (battle && stalled && seen.length > 1) seen = seen.filter(foe => foe.id !== current);
-      // Once surrounded, turn to the closest threat instead of chasing the previous foe.
-      const surrounded = battle && seen.filter(foe => !foe.down && distance(member.at, foe.at) <= member.reach).length > 1;
-      return { id: member.id, at: member.at, current: surrounded ? null : current, seen };
+      return { id: member.id, at: member.at, current, seen };
     }));
     for (const member of standing) {
       const foe = fit.includes(member)
@@ -371,7 +369,7 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        if (mind.spot && distance(member.at, mind.spot) > mind.spot.near
+        if (mind.spot && !arrived(member, mind.spot, mind.spot.near)
           && !member.actions?.some(action => action.target.kind === "body")) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
