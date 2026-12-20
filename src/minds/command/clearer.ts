@@ -369,7 +369,10 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        if (mind.spot && !arrived(member, mind.spot, mind.spot.near)
+        // In a crowd, settle before giving the legs back to combat footwork.
+        const flanked = mind.spot && view.others.some(foe => foe.fighting && !foe.down
+          && foe.id !== mind.target && distance(member.at, foe.at) <= member.reach);
+        if (mind.spot && (flanked ? !arrived(member, mind.spot, mind.spot.near) : distance(member.at, mind.spot) > mind.spot.near)
           && !member.actions?.some(action => action.target.kind === "body")) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
