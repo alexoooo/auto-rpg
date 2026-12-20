@@ -14,17 +14,26 @@
  * on the same thread, so a machine's speed falls out; and the two on this machine, ms a second of
  * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
+ * Given `trace` (`{ fighter, explore }`: the fighter's id and a share), each bout's decisions are
+ * also read as it plays, as the fight record keeps them, and appended to it (`tracedRecord`), the
+ * play exploring at that share of decisions (`traceDecisions`, `research/minds/trace.mjs`).
+ *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
  * skills, mind }`, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
  * from its link (`builtBout`, `hub/bout.mjs`), which carries a mind of its own whole, so the link plays it again.
  */
-import "../tests/harness/preload-data.mjs";
-import { isMainThread, parentPort } from "node:worker_threads";
-import { boutRefusal } from "../src/app/hub/facts.ts";
-import { builtBout, gapsOf } from "./bout.mjs";
-import { watchLapses } from "./lapses.mjs";
-import { workerJobs } from "../research/worker-jobs.mjs";
-import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { isMainThread, parentPort, workerData } from "node:worker_threads";
+
+// A worker that traces its bouts reads their decisions by load hooks, registered before the game's code loads.
+const tracing = !isMainThread && workerData?.trace === true;
+if (tracing) await import("../research/minds/trace-hooks.mjs");
+await import("../tests/harness/preload-data.mjs");
+const { boutRefusal } = await import("../src/app/hub/facts.ts");
+const { builtBout, gapsOf } = await import("./bout.mjs");
+const { watchLapses } = await import("./lapses.mjs");
+const { workerJobs } = await import("../research/worker-jobs.mjs");
+const { defaultLanes, simulationWorker } = await import("../scripts/lanes.mjs");
+const { sidesOf, traceDecisions } = tracing ? await import("../research/minds/trace.mjs") : {};
 
 /** How far apart the fighter starts from itself in the bout its compute is read from, m. */
 const MIRROR_GAP = 4;
@@ -34,17 +43,41 @@ const MIRROR_GAP = 4;
  * 0 if the left won, 1 the right, null a draw; its `ending` and `time`, s; each side's life at the
  * verdict (`lives`, the left's first); `ms`, the CPU time this thread spent stepping it a second of
  * the bout; and, unless it is `timed` (a bout compute
- * is read from, which nothing reads beside), each side's `lapses`, the left's first.
+ * is read from, which nothing reads beside), each side's `lapses`, the left's first. Where it is
+ * `traced` (on a worker that traces), its decisions as the fight record keeps them (`row`,
+ * `traceDecisions`): its place `index`, exploring at `explore`'s share, its sides named `names`.
  */
-async function bout({ a, b, gap, timed = false }) {
+async function bout({ a, b, gap, timed = false, traced = null }) {
   const { world, duel, dispose } = await builtBout(a, b, gap);
   try {
+    const tracer = traced && traceDecisions(traced);
+    tracer?.watch(duel);
     const lapses = timed ? null : watchLapses(duel), cpu = process.threadCpuUsage();
-    while (!duel.verdict) { world.step(); lapses?.take(); }
+    while (!duel.verdict) { world.step(); lapses?.take(); tracer?.afterStep(); }
     const used = process.threadCpuUsage(cpu), ms = (used.user + used.system) / 1000 / duel.verdict.time;
     const { winner, ending, time } = duel.verdict, lives = [duel.life("left"), duel.life("right")].map((life) => Math.round(life * 1000) / 1000);
-    return { winner: winner === "left" ? 0 : winner === "right" ? 1 : null, ending, time, ms, lives, ...(lapses ? { lapses: lapses.read() } : {}) };
+    const row = tracer && { sides: sidesOf(duel, traced.names), ...tracer.finished() };
+    return { winner: winner === "left" ? 0 : winner === "right" ? 1 : null, ending, time, ms, lives, ...(lapses ? { lapses: lapses.read() } : {}), ...(row ? { row } : {}) };
   } finally { dispose(); }
+}
+
+/**
+ * Where a traced play's rows go (`trace`, `{ fighter, explore }`): a function that appends a bout's
+ * `row` (`traceDecisions`), its place `index` in the play and its `gap`, m, to the fight record
+ * (`research/minds/record.mjs`), in its matchup's folder, keyed as the hub's bout it is (`hub`, its
+ * place, its sides, its share explored), with the commit it was played on and whether a build input
+ * differed from it. Each side names its fighter, and the Mind that played it with a digest of the
+ * data it read.
+ */
+async function tracedRecord({ explore = 0 }) {
+  const { appendRow, folderOf, keyOf } = await import("../research/minds/record.mjs");
+  const { commitOf, uncommittedInputs } = await import("../scripts/build-identity.mjs");
+  const commit = commitOf(), changed = (commit ? uncommittedInputs() : []).length > 0;
+  return (row, index, gap) => {
+    const names = [row.sides.left.entrant, row.sides.right.entrant];
+    appendRow(folderOf(names), { key: keyOf("hub", index, ...names, explore), protocol: "hub", index, condition: { gap }, ...(explore > 0 ? { explore } : {}),
+      ...row, commit, changed });
+  };
 }
 
 if (!isMainThread) {
@@ -55,7 +88,7 @@ if (!isMainThread) {
 } else {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
-  const { fighter, opponents, starts = null, dither = 0 } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
+  const { fighter, opponents, starts = null, dither = 0, trace = null } = JSON.parse(Buffer.concat(chunks).toString("utf8")), gaps = gapsOf(starts).map((gap) => gap + dither);
   const refused = boutRefusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));
@@ -67,11 +100,13 @@ if (!isMainThread) {
     const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = boutRefusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
-    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [];
-    await workerJobs(jobs, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal }),
-      message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter }),
+    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [], record = trace && await tracedRecord(trace);
+    await workerJobs(jobs, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal, workerData: { trace: !!trace } }),
+      message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter,
+        ...(trace ? { traced: { index: jobs.indexOf(job), explore: trace.explore, names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
+        if (record) record(result.row, jobs.indexOf(job), job.gap);
         const mine = job.left ? 0 : 1, k = result.winner === null ? 1 : result.winner === mine ? 0 : 2;
         games[job.o.id][k]++;
         bouts.push({ opponent: job.o.id, gap: job.gap, left: job.left, outcome: ["won", "drawn", "lost"][k], ending: result.ending, time: Math.round(result.time * 100) / 100,

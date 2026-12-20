@@ -184,6 +184,13 @@ if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The game a bout's link opens. */
 const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
+/**
+ * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record, and the share
+ * of decisions they explore at (`hub/play.mjs`'s `trace`): `AUTO_RPG_HUB_TRACE`, a share from 0 to
+ * below 1 (`0` records without exploring); unset, they record nothing.
+ */
+const TRACE = process.env.AUTO_RPG_HUB_TRACE === undefined ? null : Number(process.env.AUTO_RPG_HUB_TRACE);
+if (TRACE !== null && !(TRACE >= 0 && TRACE < 1)) throw new Error(`AUTO_RPG_HUB_TRACE is a share from 0 to below 1, not ${process.env.AUTO_RPG_HUB_TRACE}`);
 const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
@@ -250,10 +257,10 @@ const shown = () => ({ ...task, results: results() });
 
 /**
  * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
- * moved by `dither` m: its answer, or `{ failed }`.
+ * moved by `dither` m, their decisions recorded where `trace` is given: its answer, or `{ failed }`.
  */
-const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined) =>
-  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}) }, tree, signal);
+const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined, trace = null) =>
+  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}), ...(trace ? { trace } : {}) }, tree, signal);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -336,7 +343,7 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   if (played) return { fighter: id, games: played.games, bouts: keptBouts(played), same: true };
   // With no opponent the first valid proposal has its compute alone. It must enter the
   // pool for the second proposal to have anyone to play.
-  const playedNow = await bouts(configuration, opponents);
+  const playedNow = await bouts(configuration, opponents, null, ROOT, 0, undefined, TRACE === null || !opponents.length ? null : { fighter: id, explore: TRACE });
   const answer = playedNow.compute === undefined ? playedNow : { ...playedNow, games: {}, bouts: [] };
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {

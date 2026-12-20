@@ -326,6 +326,15 @@ export async function keep(folder) {
 export const rowText = (row) => JSON.stringify(row, (_, v) => typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v);
 
 /**
+ * Append `row` to this machine's file of the matchup kept in `folder`, dated now: compressed on its own
+ * and written in one write, so a play stopped by its PID leaves only whole rows.
+ */
+export function appendRow(folder, row) {
+  mkdirSync(folder, { recursive: true });
+  appendFileSync(join(folder, `${hostname()}.jsonl.gz`), gzipSync(rowText({ ...row, date: new Date().toISOString() }) + "\n"));
+}
+
+/**
  * **Play `jobs`, bouts for the record**, on `lanes` workers of `record-worker.mjs`, each row
  * appended compressed to `folder`'s file for this machine as it comes, with the commit it was played on;
  * the price said from the first chunk. `each(result, job, commit)` sees each worker's answer first
@@ -334,7 +343,7 @@ export const rowText = (row) => JSON.stringify(row, (_, v) => typeof v === "numb
  * than `RECORD_BUDGET`.
  */
 export async function playRecord(jobs, { folder, lanes, each = (result) => result }) {
-  const commit = commitOf(), changed = (commit ? uncommittedInputs() : []).length > 0, file = join(folder, `${hostname()}.jsonl.gz`);
+  const commit = commitOf(), changed = (commit ? uncommittedInputs() : []).length > 0;
   const chunk = Math.min(lanes, jobs.length), from = performance.now();
   let done = 0;
   mkdirSync(folder, { recursive: true });
@@ -342,7 +351,7 @@ export async function playRecord(jobs, { folder, lanes, each = (result) => resul
   await workerJobs(jobs, { lanes, create: (signal) => simulationWorker(new URL("./record-worker.mjs", import.meta.url), { signal }),
     result: ({ result }, job) => {
       const row = each(result, job, commit);
-      appendFileSync(file, gzipSync(rowText({ key: job.key, ...row, commit, changed, date: new Date().toISOString() }) + "\n"));
+      appendRow(folder, { key: job.key, ...row, commit, changed });
       done++;
       const seconds = (performance.now() - from) / 1000;
       console.log(`${job.key}: ${row.roots.length} roots, ${row.end.toFixed(1)} s (${done} of ${jobs.length})`);
