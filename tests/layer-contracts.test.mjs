@@ -278,7 +278,8 @@ test("a changed destination retains a planned route while locomotion is unavaila
 /**
  * The Level-clearer ignored commands, ran a solo fighter past every enemy to the exit and
  * stopped targeting a living foe after a long fall. It also held a strike position where
- * clicking the fallen skeleton would let the Warrior move in and finish it.
+ * clicking the fallen skeleton would let the Warrior move in and finish it. Against a
+ * standing foe it forced high strikes and replaced the Mind's choice of footing.
  * A skill drill has neither a level objective nor a player interrupting a Commander's plan.
  */
 test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
@@ -313,19 +314,23 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   assert.deepEqual(decide(), resumed);
   for (const foe of others) {
     foe.fighting = foe.id === resumed.foe;
-    foe.down = foe.fighting;
   }
   const fallen = others.find(foe => foe.fighting);
   fallen.at = { x: hero.at.x + 1, z: hero.at.z };
-  hero.menu = [{ foe: fallen.id, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
+  const high = { kind: "mark", mark: "high" };
+  hero.kit = [{ regions: [high] }];
+  hero.menu = [{ foe: fallen.id, region: high, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
+  const engage = decide();
+  assert.deepEqual(releaseCombatApproach(engage, hero.at, fallen, level), { foe: fallen.id, face: { x: 1, z: 0 } });
+  fallen.down = true;
   const finish = decide();
-  assert.equal(finish.foe, fallen.id);
+  assert.deepEqual(finish, engage);
   team.hear({ kind: "attack", foe: fallen.id }, view);
   assert.deepEqual(decide(), finish, "leave the same footwork as an explicit attack");
   team.hear({ kind: "stop" }, view);
   decide();
   view.time += 60;
-  assert.equal(decide().foe, resumed.foe, "the last skeleton is still alive");
+  assert.deepEqual(decide(), finish, "the last skeleton is still alive");
   fallen.fighting = false;
   dungeonSolids(map).updateDoors({ actors: [hero.at], enemiesAlive: false });
   assert.deepEqual(decide().move.points, [map.exit]);
