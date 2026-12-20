@@ -369,13 +369,14 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        const approaching = member.actions?.some(action => action.target.kind === "body") ? null : mind.spot;
-        if (approaching && distance(member.at, approaching) > approaching.near) {
+        const striking = mind.spot && member.actions?.some(action => action.target.kind === "body");
+        const close = mind.spot && distance(member.at, mind.spot) <= mind.spot.near;
+        if (mind.spot && !close && !striking) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
         }
         orders.set(member.id, {
-          move: approaching ? null : move, face: facing,
+          move: striking && close ? null : move, face: facing,
           ...(target?.fighting ? { foe: target.id, ...(battle && (!target.down || mind.spot) ? { firm: true } : {}),
             ...(mind.region && !target.down ? { region: mind.region } : {}) } : {}),
         });
