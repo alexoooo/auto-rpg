@@ -276,7 +276,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     const fallen = view.others.filter(foe => !foe.fighting);
     const leaving = request?.kind === "place" ? fallen.find(foe => foe.id === request.by) : null;
     const blocked = status === "unreachable" || status === "stalled";
-    if (!leaving && !blocked && status !== "stopped" && move.kind !== "place") return move;
+    if (!leaving && !blocked && status !== "stopped") return move;
     // Overlapping footprints can trap a fighter even when the nearest one is clear.
     const body = blocked ? nearest(member, fallen.filter(foe => foe !== leaving), member.reach)
       : leaving && distance(member.at, leaving.at) <= member.reach ? leaving : nearest(member, fallen, member.reach);
@@ -299,7 +299,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       case "fight": {
         if (member.vitality < POLICY.hurt && back) return back;
         if (mind.corner) return placeMovement(mind.corner);
-        if (mind.target && mind.spot) {
+        if (mind.target && mind.spot && distance(member.at, mind.spot) > mind.spot.near) {
           const { route, near, by } = mind.spot;
           return { kind: "place", points: (route ?? [mind.spot]).map(({ x, z }) => ({ x, z })), near, by: by ?? mind.target };
         }
@@ -373,7 +373,7 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        if (mind.spot && distance(member.at, mind.spot) > mind.spot.near
+        if (mind.spot && move?.kind === "place"
           && !member.actions?.some(action => action.target.kind === "body")) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
