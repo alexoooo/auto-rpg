@@ -152,12 +152,12 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { gameCommit } from "../research/minds/record.mjs";
+import { gameCommit, pruneRecord } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -185,12 +185,12 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The game a bout's link opens. */
 const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
 /**
- * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record, and the share
- * of decisions they explore at (`hub/play.mjs`'s `trace`): `AUTO_RPG_HUB_TRACE`, a share from 0 to
- * below 1 (`0` records without exploring); unset, they record nothing.
+ * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record
+ * (`hub/play.mjs`'s `trace`), each body and loadout's rows then pruned to their budget
+ * (`pruneTraced`): `AUTO_RPG_HUB_TRACE=1`; unset or `0`, they record nothing.
  */
-const TRACE = process.env.AUTO_RPG_HUB_TRACE === undefined ? null : Number(process.env.AUTO_RPG_HUB_TRACE);
-if (TRACE !== null && !(TRACE >= 0 && TRACE < 1)) throw new Error(`AUTO_RPG_HUB_TRACE is a share from 0 to below 1, not ${process.env.AUTO_RPG_HUB_TRACE}`);
+const TRACE = (process.env.AUTO_RPG_HUB_TRACE ?? "0") !== "0";
+if (!["0", "1"].includes(process.env.AUTO_RPG_HUB_TRACE ?? "0")) throw new Error(`AUTO_RPG_HUB_TRACE is 1 or 0, not ${process.env.AUTO_RPG_HUB_TRACE}`);
 const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
@@ -343,7 +343,8 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   if (played) return { fighter: id, games: played.games, bouts: keptBouts(played), same: true };
   // With no opponent the first valid proposal has its compute alone. It must enter the
   // pool for the second proposal to have anyone to play.
-  const playedNow = await bouts(configuration, opponents, null, ROOT, 0, undefined, TRACE === null || !opponents.length ? null : { fighter: id, explore: TRACE });
+  const traced = TRACE && opponents.length > 0, playedNow = await bouts(configuration, opponents, null, ROOT, 0, undefined, traced ? { fighter: id } : null);
+  if (traced) await pruneTraced();
   const answer = playedNow.compute === undefined ? playedNow : { ...playedNow, games: {}, bouts: [] };
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
@@ -384,6 +385,22 @@ async function searchPlays(configuration, opponents, by) {
 
 /** The frontier search (`POST /frontier/search`), its state kept across the hub's restarts. */
 const search = frontierSearch({ file: resolve(ROOT, SEARCH_FILE), facts, plays: searchPlays, now });
+
+/**
+ * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
+ * budget for one, the matchups of a fighter the game refuses on this code (a deleted skill or Mind)
+ * first, then the oldest. A matchup of two bodies or loadouts is a group of its own.
+ */
+async function pruneTraced() {
+  const { fighters } = pool(facts());
+  const groupOf = (ids) => {
+    const configurations = ids.map((id) => fighters.get(id));
+    return configurations.every(Boolean) ? [...new Set(configurations.map((c) => JSON.stringify([c.body, c.loadout])))].sort().join(" v ") : null;
+  };
+  const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, boutRefusal(fighters.get(id)) !== null).get(id);
+  const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
+  if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
+}
 
 /** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/finish.mjs`): its id, games and bouts, or why it has none. */
 async function fight(proposal) {

@@ -14,9 +14,9 @@
  * on the same thread, so a machine's speed falls out; and the two on this machine, ms a second of
  * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
- * Given `trace` (`{ fighter, explore }`: the fighter's id and a share), each bout's decisions are
- * also read as it plays, as the fight record keeps them, and appended to it (`tracedRecord`), the
- * play exploring at that share of decisions (`traceDecisions`, `research/minds/trace.mjs`).
+ * Given `trace` (`{ fighter }`, the fighter's id), each bout's decisions are also read as it plays,
+ * as the fight record keeps them (`traceDecisions`, `research/minds/trace.mjs`), and appended to it
+ * (`tracedRecord`). A rated bout never explores: exploring moves its games.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
  * skills, mind }`, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
@@ -45,7 +45,7 @@ const MIRROR_GAP = 4;
  * the bout; and, unless it is `timed` (a bout compute
  * is read from, which nothing reads beside), each side's `lapses`, the left's first. Where it is
  * `traced` (on a worker that traces), its decisions as the fight record keeps them (`row`,
- * `traceDecisions`): its place `index`, exploring at `explore`'s share, its sides named `names`.
+ * `traceDecisions`): its place `index`, its sides named `names`.
  */
 async function bout({ a, b, gap, timed = false, traced = null }) {
   const { world, duel, dispose } = await builtBout(a, b, gap);
@@ -62,21 +62,28 @@ async function bout({ a, b, gap, timed = false, traced = null }) {
 }
 
 /**
- * Where a traced play's rows go (`trace`, `{ fighter, explore }`): a function that appends a bout's
- * `row` (`traceDecisions`), its place `index` in the play and its `gap`, m, to the fight record
- * (`research/minds/record.mjs`), in its matchup's folder, keyed as the hub's bout it is (`hub`, its
- * place, its sides, its share explored), with the commit it was played on and whether a build input
- * differed from it. Each side names its fighter, and the Mind that played it with a digest of the
- * data it read.
+ * Where a traced play's rows go: `append(row, index, gap)` appends a bout's `row` (`traceDecisions`),
+ * its place `index` in the play and its `gap`, m, to the fight record (`research/minds/record.mjs`),
+ * in its matchup's folder, keyed as the hub's bout it is (`hub`, its place, its sides), with the
+ * commit it was played on and whether a build input differed from it; each side names its fighter,
+ * and the Mind that played it with a digest of the data it read. Its rows are leaner than the
+ * measuring command's: each line's `runs` and `worth`, which no fit reads, are null, and its
+ * numbers are to three places. `kept()`, once the play is done, keeps each matchup it wrote to as
+ * the record keeps a play's (`keep`: a bout played again counts for less, the least deleted).
  */
-async function tracedRecord({ explore = 0 }) {
-  const { appendRow, folderOf, keyOf } = await import("../research/minds/record.mjs");
+async function tracedRecord() {
+  const { appendRow, folderOf, keep, keyOf, LINE } = await import("../research/minds/record.mjs");
   const { commitOf, uncommittedInputs } = await import("../scripts/build-identity.mjs");
+  const unread = ["runs", "worth"].map((name) => LINE.indexOf(name)), folders = new Set();
+  const lean = (root) => ({ ...root, lines: root.lines.map((line) => line.map((value, k) => unread.includes(k) ? null : value)) });
   const commit = commitOf(), changed = (commit ? uncommittedInputs() : []).length > 0;
-  return (row, index, gap) => {
-    const names = [row.sides.left.entrant, row.sides.right.entrant];
-    appendRow(folderOf(names), { key: keyOf("hub", index, ...names, explore), protocol: "hub", index, condition: { gap }, ...(explore > 0 ? { explore } : {}),
-      ...row, commit, changed });
+  return {
+    append(row, index, gap) {
+      const names = [row.sides.left.entrant, row.sides.right.entrant], folder = folderOf(names);
+      appendRow(folder, { key: keyOf("hub", index, ...names), protocol: "hub", index, condition: { gap }, ...row, roots: row.roots.map(lean), commit, changed }, 3);
+      folders.add(folder);
+    },
+    async kept() { for (const folder of folders) await keep(folder); },
   };
 }
 
@@ -100,19 +107,20 @@ if (!isMainThread) {
     const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = boutRefusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
-    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [], record = trace && await tracedRecord(trace);
+    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [], record = trace && await tracedRecord();
     await workerJobs(jobs, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal, workerData: { trace: !!trace } }),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter,
-        ...(trace ? { traced: { index: jobs.indexOf(job), explore: trace.explore, names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
+        ...(trace ? { traced: { index: jobs.indexOf(job), names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
-        if (record) record(result.row, jobs.indexOf(job), job.gap);
+        record?.append(result.row, jobs.indexOf(job), job.gap);
         const mine = job.left ? 0 : 1, k = result.winner === null ? 1 : result.winner === mine ? 0 : 2;
         games[job.o.id][k]++;
         bouts.push({ opponent: job.o.id, gap: job.gap, left: job.left, outcome: ["won", "drawn", "lost"][k], ending: result.ending, time: Math.round(result.time * 100) / 100,
           // Its margin: its life less its opponent's at the verdict, of a full life each; what a bout says beyond who won.
           margin: Math.round((job.left ? result.lives[0] - result.lives[1] : result.lives[1] - result.lives[0]) * 1000) / 1000, lapses: job.left ? result.lapses : [result.lapses[1], result.lapses[0]] });
       } });
+    await record?.kept();
     console.log(JSON.stringify({ games, bouts, ...Object.keys(skipped).length ? { skipped } : {} }));
   }
 }

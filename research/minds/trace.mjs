@@ -13,11 +13,15 @@
  * taken. A root so decided keeps what ran (`ran`) and what the Mind chose (`chose`).
  */
 import { rootReading, sideOf } from "./root-reading.mjs";
+import { LINE } from "./record.mjs";
 import { measuredBody } from "./bodies.mjs";
 import { playedBy } from "../skills/profile-origin.mjs";
 import { struckNumbers } from "../../src/skills/framework/profile/numbers.ts";
 import { SIDES } from "../../src/game/arena/duel.ts";
 import { randomStream } from "../../src/core/math/random.ts";
+
+/** Where an Option on offer begins in a root's line (`LINE`), its `kind`. */
+const OFFERED_AT = LINE.indexOf("kind");
 
 /** The likeliest of an Option's ends (`Outcome`), the first of the likeliest; none with none. */
 const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chance > best.chance ? one : best, null);
@@ -39,11 +43,14 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
     if (!duel) return;
     const reading = rootReading(root, at);
     if (!reading) return;
-    const side = sideOf(root), row = { side, t: duel.clock, reading, lines: edges.map(({ pair, step, runs, worth }) => {
+    const lines = edges.map(({ pair, step, runs, worth }) => {
       const where = likeliest(step.terms.outcomes)?.leaves.where ?? null;
       return [optionOf(pair.option.name(pair.target)), Math.max(0, pair.target ?? 0), pair.option.kind, pair.option.open === true ? 1 : 0, step.terms.duration, step.terms.dealt, step.terms.taken, at.price(step, root), runs, worth,
         where?.x ?? null, where?.z ?? null, step.terms.own?.dealt ?? step.terms.dealt, step.terms.own?.taken ?? step.terms.taken];
-    }), ran: null };
+    });
+    // An Option on offer that a line holds the same of (`OFFERED`) is kept as that line's place, as `readingOf` reads it.
+    const offered = reading.offered.map((one) => { const k = lines.findIndex((line) => one.every((value, i) => line[OFFERED_AT + i] === value)); return k < 0 ? one : k; });
+    const side = sideOf(root), row = { side, t: duel.clock, reading: { ...reading, offered }, lines, ran: null };
     roots.push(row); deciding[side].push(row);
   };
   // Until when each root's Option ran: the roots taking one at this decision (`begun`), then those whose Option runs (`runs`, by

@@ -18,7 +18,8 @@
  * - `roots`: each decision state a tree search started from, both sides': its `side` and clock
  *   (`t`, s); the state as the fitted leaf reads it (`reading`, `readingAt`: where both stand and
  *   how they move, their postures and lives, and each Option on offer as its model prices one try,
- *   `OFFERED`; `readingOf` gives it back); each Option the search weighed (`lines`, `LINE`) as
+ *   `OFFERED`, or the place of a line that holds the same as `LINE`'s `kind` to `taken`; `readingOf`
+ *   gives it back); each Option the search weighed (`lines`, `LINE`) as
  *   the search's first step prices it, an open one run to the search's horizon, with the runs it
  *   took and its worth; and the Option the selection then took (`ran`, its option and target),
  *   null where it took none new at that decision; where the play explored and drew another in
@@ -60,19 +61,27 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * the rest: where its likeliest end leaves the body (`x`, `z`; null where it says none, and absent
  * from a row played before they were kept), a walk's spot; last the life it deals and takes as its
  * own model prices them (`ownDealt`, `ownTaken`, `Terms.own`), where `dealt` and `taken` are what
- * `optionLifeCorrection` made of them, absent from a row played before they were kept.
+ * `optionLifeCorrection` made of them, absent from a row played before they were kept. A row the
+ * hub played (`hub/play.mjs`) has `runs` and `worth` null: no fit reads them.
  */
 export const LINE = Object.freeze(["option", "target", "kind", "open", "seconds", "dealt", "taken", "price", "runs", "worth", "x", "z", "ownDealt", "ownTaken"]);
 
-/** What each Option on offer in a root's `reading` holds, in order (`Offered`). */
+/**
+ * What each Option on offer in a root's `reading` holds, in order (`Offered`): the same as `LINE`'s
+ * `kind` to `taken`, so one that a line of the root holds is kept as that line's place (`trace.mjs`).
+ */
 export const OFFERED = Object.freeze(["kind", "open", "duration", "dealt", "taken"]);
 
+/** Where an Option on offer begins in a line (`LINE`), its `kind`. */
+const OFFERED_AT = LINE.indexOf("kind");
+
 /** A root as the fitted leaf reads it (`Reading`). Older records called the same carriage triple stance. */
-export const readingOf = ({ reading }) => ({
+export const readingOf = ({ reading, lines }) => ({
   ...reading,
   carriage: reading.carriage ?? reading.stance,
   foeCarriage: reading.foeCarriage ?? reading.foeStance,
-  offered: reading.offered.map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })),
+  offered: reading.offered.map((one) => typeof one === "number" ? lines[one].slice(OFFERED_AT, OFFERED_AT + OFFERED.length) : one)
+    .map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })),
 });
 
 /** A bout's key: its protocol, its condition's place and its entrants by side. */
@@ -250,11 +259,21 @@ async function* linesOf(file) {
   try { yield* createInterface({ input, crlfDelay: Infinity }); } catch (error) { throw new Error(`the record's ${file} cannot be read through (${error.message}): a row was cut short`); }
 }
 
+/** A row's key, read from the start of its line, where it is written first (`rowText`). */
+const KEY = /^\{"key":"((?:[^"\\]|\\.)*)"/;
+
+/** The key of the first row `folder` keeps; none where it keeps none. */
+async function firstKey(folder) {
+  const [file] = filesIn(folder);
+  if (file) for await (const line of linesOf(file)) return KEY.exec(line)?.[1];
+  return undefined;
+}
+
 /** How many rows `folder` keeps of each key, read from the start of each line alone. */
 export async function keysIn(folder) {
   const keys = new Map();
   for (const file of filesIn(folder)) for await (const line of linesOf(file)) {
-    const key = /^\{"key":"((?:[^"\\]|\\.)*)"/.exec(line)?.[1];
+    const key = KEY.exec(line)?.[1];
     if (key !== undefined) keys.set(key, (keys.get(key) ?? 0) + 1);
   }
   return keys;
@@ -269,10 +288,7 @@ export async function keysIn(folder) {
 export async function matchupsIn(minds) {
   const found = [];
   for (const name of existsSync(RECORD) ? readdirSync(RECORD).sort() : []) {
-    const [file] = filesIn(join(RECORD, name));
-    if (!file) continue;
-    let key;
-    for await (const line of linesOf(file)) { key = /^\{"key":"((?:[^"\\]|\\.)*)"/.exec(line)?.[1]; break; }
+    const key = await firstKey(join(RECORD, name));
     if (key === undefined) continue;
     const ids = key.split("/").slice(2).join("/").replace(/ exploring .*$/, "").split(" v ");
     if (ids.length === 2 && ids.every((id) => minds.has(id.split("/")[0])))
@@ -322,16 +338,51 @@ export async function keep(folder) {
   return { kept: own.length - gone, deleted: gone };
 }
 
-/** A row as written: its numbers to four places, so a row is about half as long, and its key first. */
-export const rowText = (row) => JSON.stringify(row, (_, v) => typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v);
+/** How many bytes the matchups of one group a play prunes may hold (`pruneRecord`): the hub's rows of a body and loadout. */
+export const GROUP_BUDGET = 512 * 2 ** 20;
 
 /**
- * Append `row` to this machine's file of the matchup kept in `folder`, dated now: compressed on its own
- * and written in one write, so a play stopped by its PID leaves only whole rows.
+ * **Prune the matchups whose rows a play of `protocol` wrote** (the hub's, `hub/play.mjs`), each
+ * group of them to `budget` bytes: a matchup's group is `groupOf(ids)`, its entrants' ids as its
+ * first row's key names them (none where it gives null, which is left as it is). Of a group past
+ * its budget, the matchups `doomed(ids)` (a fighter the game refuses on this code) are deleted
+ * first, then the oldest by their newest file, until it is within it. It gives each matchup deleted.
+ * It prunes the fight record unless given another folder of matchups (`record`).
  */
-export function appendRow(folder, row) {
+export async function pruneRecord({ protocol, groupOf, doomed, budget = GROUP_BUDGET, record = RECORD }) {
+  const groups = new Map();
+  for (const name of existsSync(record) ? readdirSync(record) : []) {
+    const folder = join(record, name), key = await firstKey(folder);
+    if (!key?.startsWith(`${protocol}/`)) continue;
+    const ids = key.split("/").slice(2).join("/").split(" v "), group = groupOf(ids);
+    if (group === null) continue;
+    const one = { name, folder, bytes: bytesIn(folder), doomed: doomed(ids), at: Math.max(...filesIn(folder).map((file) => statSync(file).mtimeMs)) };
+    (groups.get(group) ?? groups.set(group, []).get(group)).push(one);
+  }
+  const deleted = [];
+  for (const matchups of groups.values()) {
+    let bytes = matchups.reduce((sum, one) => sum + one.bytes, 0);
+    for (const one of matchups.sort((a, b) => Number(b.doomed) - Number(a.doomed) || a.at - b.at)) {
+      if (bytes <= budget) break;
+      rmSync(one.folder, { recursive: true, force: true });
+      bytes -= one.bytes;
+      deleted.push(one.name);
+    }
+  }
+  return deleted;
+}
+
+/** A row as written: its numbers to `places` places, four unless given, so a row is about half as long, and its key first. */
+export const rowText = (row, places = 4) => JSON.stringify(row, (_, v) => typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 10 ** places) / 10 ** places : v);
+
+/**
+ * Append `row` to this machine's file of the matchup kept in `folder`, dated now, its numbers to
+ * `places` places (`rowText`): compressed on its own and written in one write, so a play stopped by
+ * its PID leaves only whole rows.
+ */
+export function appendRow(folder, row, places = 4) {
   mkdirSync(folder, { recursive: true });
-  appendFileSync(join(folder, `${hostname()}.jsonl.gz`), gzipSync(rowText({ ...row, date: new Date().toISOString() }) + "\n"));
+  appendFileSync(join(folder, `${hostname()}.jsonl.gz`), gzipSync(rowText({ ...row, date: new Date().toISOString() }, places) + "\n"));
 }
 
 /**
