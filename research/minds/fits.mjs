@@ -14,7 +14,7 @@ import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
 import { runsOf } from "./runs.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
-import { bringsOf, downOf, fitBringsBoth, forkedBringsOf, readBrings } from "./option-life-correction-fit.mjs";
+import { bringsOf, downOf, fitBringsBoth, forkedBringsOf, identified, readBrings } from "./option-life-correction-fit.mjs";
 import { fitGoes, goesOf, readGoes } from "./foe-movement-fit.mjs";
 import { fitPressure, PRESSURE_HORIZONS, pressureAsset, readPressure, rowMomentsOf } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
@@ -151,21 +151,23 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/option-life-correction.json",
     fit(record, say, grow) {
       const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
-      const F = OPTION_LIFE_FEATURES.length, { dealt, taken, fitted, held } = fitBringsBoth(record.brings, F, (line) => say(`  ${line}`), forked.rows, grow);
-      const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
-      return { make: (count) => ({ origin, bodies, features: OPTION_LIFE_FEATURES, reads: "the price's error",
-        dealt: keyed(dealt, F, [0, 1], count), taken: keyed(taken, F, [0, 1], count) }) };
+      const F = OPTION_LIFE_FEATURES.length, fit = fitBringsBoth(record.brings, F, (line) => say(`  ${line}`), forked.rows, grow);
+      const origin = originOf(record, "roots", fit.fitted, fit.held), bodies = bodiesOf(record), { options, kinds } = fit;
+      return { make: (count) => ({ origin, bodies, features: OPTION_LIFE_FEATURES, reads: "the life", options, kinds,
+        dealt: keyed(fit.dealt, F + 2, [0, 1], count), taken: keyed(fit.taken, F + 2, [0, 1], count) }) };
     },
     rows(record) {
       const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
       return forkedFirst(record.brings, forked.rows, OPTION_LIFE_FEATURES.length, downOf).states.map((one) => ({ features: OPTION_LIFE_FEATURES,
-        x: [...one.x], down: one.down, seconds: one.seconds, dealt: one.dealt, taken: one.taken, priced: one.priced, weight: one.weight, held: one.held }));
+        x: [...one.x], name: one.name, kind: one.kind, down: one.down, seconds: one.seconds, dealt: one.dealt, taken: one.taken, priced: one.priced,
+        weight: one.weight, held: one.held }));
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validOptionLifeCorrection(value)) return say("  the asset in place reads other features, or the bringing itself");
       say(`  ${label}, on the same roots:`);
-      const { standing, lying } = lifeTrees(value);
-      return readBrings({ ...standing, lying }, forkedFirst(record.brings, forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf)).rows, OPTION_LIFE_FEATURES.length, downOf).states, treesAt, (line) => say(`  ${line}`));
+      const { standing, lying } = lifeTrees(value), forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
+      const roots = identified(forkedFirst(record.brings, forked.rows, OPTION_LIFE_FEATURES.length, downOf).states, value);
+      return readBrings({ ...standing, lying, reads: value.reads }, roots, treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "foe-movement",
@@ -300,9 +302,13 @@ export async function statesOf(named, asked) {
   }
   const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], goes = [], pressure = [], bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0, roots = 0;
-  const weights = weightsOf(rows);
-  for (const [i, row] of rows.entries()) {
-    const weight = weights[i], out = HELD(row.bout), mark = { held: out, weight, matchup: row.matchup };
+  // Each matchup's rows weighed among themselves: `weightsOf` halves a play for each newer play of its own matchup.
+  const weights = new Map(matchups.flatMap(({ name }) => {
+    const of = rows.filter((row) => row.matchup === name), weighed = weightsOf(of);
+    return of.map((row, i) => [row, weighed[i]]);
+  }));
+  for (const row of rows) {
+    const weight = weights.get(row), out = HELD(row.bout), mark = { held: out, weight, matchup: row.matchup };
     for (const side of Object.values(row.sides)) { bodies.set(bodyWords(sideBody(side)), sideBody(side)); played.push(side.played); }
     bouts.add(row.key); protocols.add(row.bout.split("/")[0]); commits.add(`${row.commit}${row.changed ? " with build inputs changed" : ""}`);
     if (out) held++;

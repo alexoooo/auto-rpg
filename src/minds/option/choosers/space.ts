@@ -333,7 +333,7 @@ export class SearchSpace implements Rerun {
    */
   private modelled(option: Option, at: Situation, target: number, ask: Ask): Terms | null {
     const terms = option.model(at, target, ask);
-    return terms && (this.damageAt?.(at)?.(terms, option.open) ?? terms);
+    return terms && (this.damageAt?.(at)?.(terms, option, target) ?? terms);
   }
 
   /** Whether a pair is a walk to a site (`Option.sites`). */

@@ -192,16 +192,20 @@ test("a data version is named by its assets, written under that name and listed 
 /**
  * The option life correction is read by the Mind as what an Option brings on average, so it is
  * scored by squared error (the loss it is fitted by), not distance, and read as the game reads it:
- * the priced rate and the correction, none less than none, over the Option's seconds. Verify the
- * score of a correction is its weighted squared error against the price's, clamped at none.
+ * the life its trees read, or the priced rate and their correction, none less than none, over the
+ * Option's seconds. Verify the score of each is its weighted squared error against the price's,
+ * clamped at none.
  */
-test("the option life correction is scored by its squared error as the game reads it, clamped at none", async () => {
+test("the option life correction is scored by its squared error as the game reads it, life or correction, clamped at none", async () => {
   const { readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
   const root = (dealt, priced, weight) => ({ x: [0], down: false, held: true, kind: "a", seconds: 2, weight, dealt, taken: 0, priced: { dealt: priced, taken: 0 } });
   const roots = [root(4, 2, 1), root(0, 2, 3)];
   const { score } = readBrings({ dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
   // Corrected: dealt (1 + 1) * 2 = 4 and 4; taken max(0, 0 - 5) * 2 = 0 and 0. Priced: 2 and 2, taken 0.
   assert.equal(score, 1 - (1 * 0 ** 2 + 3 * 4 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
+  // Read as the life itself: dealt max(0, 1) * 2 = 2 and 2, taken max(0, -5) * 2 = 0.
+  const life = readBrings({ reads: "the life", dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
+  assert.equal(life.score, 1 - (1 * 2 ** 2 + 3 * 2 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
 });
 
 /**

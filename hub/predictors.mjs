@@ -44,6 +44,9 @@ export const CURVES = Object.freeze({
   counts: [5, 10, 20, 40, 80, 160],
 });
 
+/** The heap a curves worker holds, MB: its fit's rows, a dozen fits of them and the rows written. */
+const CURVES_HEAP = 24_576;
+
 /** Where the curves write each fit's rows (`--curves`). */
 export const ROWS = join(ROOT, ".cache/rows");
 
@@ -106,8 +109,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts; no budget`);
   const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, rows: join(ROWS, `${key}.jsonl`), curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
-  const read = await workerJobs(jobs, { lanes: Math.min(jobs.length, defaultLanes()),
-    create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url), { signal }) });
+  // One fit at a time, each with the heap its rows and a dozen fits of them take (a million roots and more).
+  const read = await workerJobs(jobs, { lanes: 1, create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url),
+    { signal, resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const path = join(dirname(READING), "curves.json");
   writeFileSync(path, JSON.stringify({ at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length,
