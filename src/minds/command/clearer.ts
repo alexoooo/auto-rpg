@@ -6,9 +6,9 @@ import { sameRegion, type Spot } from "../../skills/framework/menu.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { Orders } from "../orders.ts";
 import {
-  ARRIVAL, approach, arrived, direction, distance, lyingSince, reportOf, roomy, throughDoors, worthFighting, type Opening,
+  ARRIVAL, approach, arrived, direction, distance, lyingSince, onBearing, reportOf, roomy, throughDoors, worthFighting, type Opening,
 } from "./goals.ts";
-import { spread } from "./spread.ts";
+import { bearingOf, spread } from "./spread.ts";
 import type { MemberView, SensedBody, TeamHost, TeamView } from "./team.ts";
 
 /** How far a member of a level-clearing party sees a foe along a clear line, m. */
@@ -228,9 +228,8 @@ function clearLevel(host: TeamHost): PartyPlan {
         const path = level.route(member.at, foe.at, member.radius);
         if (path.length > 1) mind.corner = path[0]!;
       }
-      // Let the Mind carry out a ground attack as it does a player's target lock, including
-      // its own approach around the fallen body. A forced stance can pin it outside the kick.
-      // Keep the same aim through preparation, when the strike leaves the menu.
+      // Aim high against standing foes when the kit allows it, even during preparation
+      // when the strike leaves the menu. Leave the footwork around a fallen foe to the Mind.
       const press = battle && foe && !mind.corner && !foe.down;
       mind.region = press ? member.kit?.flatMap(entry => entry.regions)
         .find(region => region.kind === "mark" && region.mark === "high") ?? null : null;
@@ -263,22 +262,30 @@ function clearLevel(host: TeamHost): PartyPlan {
     return state.goal ? placeMovement(state.goal, ARRIVAL.explored) : null;
   };
 
+  /** A finisher may stand inside a fallen body's clearance. If routing failed, let the
+   * member leave that footprint on the way to its next opponent or the exit. */
+  const pastFallen = (view: TeamView, member: MemberView, move: MovementRequest | null): MovementRequest | null => {
+    if (!battle || !move || move.kind === "direct") return move;
+    const { status, request } = member.navigation ?? {};
+    const leaving = request?.kind === "place" && request.by !== undefined
+      && view.others.some(foe => foe.id === request.by && !foe.fighting);
+    if (!leaving && status !== "unreachable" && status !== "stalled") return move;
+    const body = nearest(member, view.others.filter(foe => !foe.fighting), member.reach);
+    if (!body) return move;
+    if (move.kind === "place") return { ...move, by: body.id };
+    const foe = view.others.find(other => other.id === move.focus);
+    if (!foe || distance(member.at, foe.at) <= move.far) return move;
+    const at = onBearing(foe.at, bearingOf(foe.at, member.at), move.near);
+    return { kind: "place", points: [at], near: move.far - move.near, by: body.id };
+  };
+
   /** Where `member` goes now. */
   const movement = (view: TeamView, member: MemberView, leader: MemberView, standing: readonly MemberView[]): MovementRequest | null => {
     const mind = memory(member.id);
     const back = state.rally ? placeMovement(state.rally, ARRIVAL.post) : null;
     switch (state.mode) {
       case "explore": case "push": return member === leader ? explore(view, leader, standing) : approach(leader.id, POLICY.trail);
-      case "exit": {
-        const exit = level.exit(member.at, member.radius)!;
-        // A finisher can be inside the fallen body's clearance. Allow it to leave that
-        // footprint when the ordinary route fails, keeping every other obstacle.
-        const { status, request } = member.navigation ?? {};
-        const blocked = status === "unreachable" || status === "stalled";
-        const leaving = request?.kind === "place" && request.by !== undefined;
-        const body = blocked || leaving ? nearest(member, view.others.filter(foe => !foe.fighting), member.reach) : null;
-        return { kind: "place", points: [exit], near: ARRIVAL.point, ...(body ? { by: body.id } : {}) };
-      }
+      case "exit": return placeMovement(level.exit(member.at, member.radius)!, ARRIVAL.point);
       case "retreat": return back;
       case "fight": {
         if (member.vitality < POLICY.hurt && back) return back;
@@ -344,7 +351,8 @@ function clearLevel(host: TeamHost): PartyPlan {
       if (view.look) look(view, standing, leader);
       for (const member of standing) {
         const mind = memory(member.id);
-        const move = throughDoors(mind, member, movement(view, member, leader, standing), view, level);
+        const request = pastFallen(view, member, movement(view, member, leader, standing));
+        const move = throughDoors(mind, member, request, view, level);
         if (mind.corner || state.mode === "exit") {
           orders.set(member.id, { move, face: null, firm: true });
           continue;
