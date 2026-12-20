@@ -1,7 +1,0 @@
-# man's kip-up/kip-up at 7d49275779a1
-
-Looks like the motion: yes
-
-Strips 2 and 3 show the legs lift and swing over, the body turn onto its front, then the hands down with knees drawn under the hips. The chest comes upright on both knees before the fighter springs onto both feet and holds guard. Strip 0 has a more tangled roll but the same kneel and a steady wide stand. The foot plant is abrupt in these samples, with little of the intermediate crouch visible. Strip 1 fails to get up. The legs kick high behind the body, the chest stays low, and the fighter curls over and kicks up again without settling on the knees.
-
-By knee-review, through the hub's task man-kip-up-kip-up-mxupvp31 (counted: 25/32 passed, 0 down, value 6.8294; feet falls 0, stubs 0.438, ownStubs 0.219, crossed 0.969, outside 0.063, toward 0.125, aim 0.138, lift 5.066, least 1.737, middle 6.45, start 0.515, startSteps 0.646, unreached 0.031, firstLift 0.123, stopSteps 3, stopSettled 1, stopDistance 0.39, unstood 0.281, twist 58.933, backward 0.091, held 0.235, paceOff 0.274, miss 0.107, rise 4.747, stanceKnee 24.781, kneeMost 34.441, ankle 0.136, push 54.813, brake 55.531, stopSeconds 1.56, stopSpeed 1.164, stopLost -0.46, stopSlow 0.775, stopNever 0.25, stopDown 0.281, covered1 0.271, covered2 0.93, covered3 1.52, fastLandings 0.031, landKnee 41.2, landKneeLow 41.19, landStraight 0, takeoffHeight 0.011, landDown 0.434, landSlide 0.022, landCentre 0.977, landSink 0.082, flight 0).

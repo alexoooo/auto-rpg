@@ -67,10 +67,6 @@ __pycache__/
 # Research runs: what a later run reads, each folder's README.md naming it (docs/recipes/skill.md, What to keep).
 /research/runs/
 
-# A look's strips and what it counted (look.json, actor.json, its traces): redrawn from the code at its hash by
-# `npm run look` (research/look.mjs), megabytes a look; its verdict.md alone is committed (hub/skill.mjs, `lookFiles`).
-/research/looks/**/*.png
-/research/looks/**/look.json
-/research/looks/**/actor.json
-/research/looks/**/trace.json
-/research/looks/**/actor-trace.json
+# Looks: a skill's strips, what it counted and its verdict, by code (research/look.mjs, hub/skill.mjs); redrawn by
+# `npm run look`, the verdict a fact of the hub's record. Git holds code. `npm run clean` leaves them.
+/research/looks/
