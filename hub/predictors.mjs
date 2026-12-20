@@ -35,7 +35,7 @@ export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
 
 /**
  * **What a data version takes of a fit** (`fitOne`'s reading): `refit` where the refit's score is
- * above none and above the asset in place's; `naive`, its naive predictor (`fitsOf`'s `naive`),
+ * above none and above the asset in place's; `naive`, its naive predictor (a fit's `naive`, `fitsOf`),
  * where the refit reads no better than naive and the naive form better than the asset; else null,
  * the asset in place.
  */
@@ -49,7 +49,7 @@ export function chosen({ inPlace, refit, naive }) {
 export function versionsText(stored) {
   const lines = stored.flatMap((one) => {
     const [key, version] = one.split("@");
-    return [`  "${one}": () =>`, `    dataAsset(new URL("../../../assets/minds/versions/${version}/${key}.json", import.meta.url)),`];
+    return [`  "${one}": () =>`, `    dataAsset(new URL("../../../assets/minds/versions/${version}/${key}.json", import.meta.url)).then(unpackedTrees),`];
   });
   return [
     "/**",
@@ -57,7 +57,7 @@ export function versionsText(stored) {
     " * never by hand: an asset a line pair, `key@version` and its file under `assets/minds/versions/`.",
     " * A version is named by its assets' content (`versioned`, `versioned.ts`).",
     " */",
-    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";"] : [],
+    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";", "import { unpackedTrees } from \"../option/predictions/value/boosted-trees.ts\";"] : [],
     "import type { DataLoaders } from \"../../core/data/store.ts\";",
     "",
     "export const VERSION_DATA = {",

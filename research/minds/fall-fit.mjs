@@ -13,13 +13,14 @@
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT } from "./compact.mjs";
 
 /** The kinds of Option a try is read of: those whose model prices a fall as a clinch does. */
 const KINDS = Object.freeze(["walk", "hold"]);
 /** How long before a fall a blow taken makes it the blow's, s. */
 const STRUCK = 0.5;
 /** The trees: as many, as deep, at least so many tries a leaf, so shrunk, each on a share of the tries and of the features. */
-const TREES = Object.freeze({ rounds: 200, rate: .05, depth: 4, minLeaf: 300, lambda: 10, subsample: .5, colsample: .8 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 300, lambda: 10, subsample: .5, colsample: .8 });
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
 const AT = Object.freeze({ option: 0, target: 1, kind: 2, seconds: 4, x: 10, z: 11 });
 

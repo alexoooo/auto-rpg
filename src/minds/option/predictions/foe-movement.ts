@@ -7,7 +7,7 @@ import { remembered } from "../../../core/remembered.ts";
 import type { FoeMovement } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { keyedForests, treesAt, validKeyed, validTrees, type KeyedTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, stateValueSource, readingAt, STATE_FEATURES, type Reading } from "./value/state-value.ts";
 
 /** **No move**: none along x or z. */
@@ -67,9 +67,24 @@ export interface FoeMovementFit {
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly horizons: readonly number[];
-  readonly along: readonly Trees[];
-  readonly across: readonly Trees[];
+  /** How far along at each horizon: its trees, or one forest reading the horizon as a feature (`KeyedTrees`, `foeGoings`). */
+  readonly along: readonly Trees[] | KeyedTrees;
+  /** How far across, as `along` is kept. */
+  readonly across: readonly Trees[] | KeyedTrees;
 }
+
+/** Each horizon's trees of `trees` (`FoeMovementFit.along`): its own, or its keyed forest read at each (`keyedForests`). */
+const atHorizons = (trees: readonly Trees[] | KeyedTrees): readonly Trees[] => "forest" in trees ? keyedForests(trees) : trees;
+
+/** **Each horizon's trees along and across** of `value` (`atHorizons`). */
+export const foeGoings = (value: FoeMovementFit) => ({ along: atHorizons(value.along), across: atHorizons(value.across) });
+
+/** Whether `trees` are a foe's going at `horizons`: each horizon's trees, or a forest keyed by them. */
+const validGoing = (trees: readonly Trees[] | KeyedTrees | undefined, horizons: readonly number[]): boolean => {
+  if (!trees || typeof trees !== "object") return false;
+  if ("forest" in trees) return validKeyed(trees, horizons.length) && trees.keys.every((key, k) => key === horizons[k]);
+  return trees.length === horizons.length && trees.every(validTrees);
+};
 
 /** Whether `value` is a measured foe's going over today's `FOE_MOVEMENT_FEATURES`, its horizons rising, along and across fitted at each. */
 export const validFoeMovement = (value: unknown): value is FoeMovementFit => {
@@ -78,8 +93,7 @@ export const validFoeMovement = (value: unknown): value is FoeMovementFit => {
     && Array.isArray(v.features) && v.features.length === FOE_MOVEMENT_FEATURES.length
     && v.features.every((name, i) => name === FOE_MOVEMENT_FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
-    && Array.isArray(v.along) && v.along.length === v.horizons.length && v.along.every(validTrees)
-    && Array.isArray(v.across) && v.across.length === v.horizons.length && v.across.every(validTrees);
+    && validGoing(v.along, v.horizons) && validGoing(v.across, v.horizons);
 };
 
 /**
@@ -93,6 +107,7 @@ export function foeMovement(value: FoeMovementFit, body: BodySpec): FoeMovement 
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = stateValueSource(value.bodies, body);
   const horizons = value.horizons;
+  const { along, across } = foeGoings(value);
   return {
     from: remembered((at: Situation) => {
       const reading = sourceOf(at.focus) && readingAt(at, graceAt(at), []);
@@ -100,8 +115,8 @@ export function foeMovement(value: FoeMovementFit, body: BodySpec): FoeMovement 
       const x = foeMovementFeatures(reading);
       const { ux, uz } = frameOf(reading);
       const moved = horizons.map((_, k) => {
-        const a = treesAt(value.along[k]!, x);
-        const c = treesAt(value.across[k]!, x);
+        const a = treesAt(along[k]!, x);
+        const c = treesAt(across[k]!, x);
         return { x: a * ux + c * uz, z: a * uz - c * ux };
       });
       return (seconds: number) => {

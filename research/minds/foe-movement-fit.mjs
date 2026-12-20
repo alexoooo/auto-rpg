@@ -7,14 +7,14 @@
  * the foe standing and carried on his velocity for at most `carry` s, as a search moves him
  * otherwise (`Searched.carry`).
  */
-import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT, keyedSquared } from "./compact.mjs";
 
 /** The seconds on a foe's place is fitted at, and how near a root must be to that time to stand for it, s. */
 export const GOES_HORIZONS = Object.freeze([0.25, 0.5, 1, 2, 3]);
 const NEAR = 0.06;
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
-const TREES = Object.freeze({ rounds: 200, rate: .075, depth: 5, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
 
 /** The root of `mine` (by time) nearest `t`, within `NEAR` s; none where none is. */
 function rootAt(mine, t) {
@@ -60,32 +60,21 @@ function sayAt(roots, k, carry, read, say) {
 }
 
 /**
- * **Fit the trees** to `roots` (`goesOf`, each with `held` and `weight`; `F` features a root): at
- * each horizon, how far the foe had moved along and across, by least squares, a root counting by
- * its weight. Says, of the roots held out, each against the foe standing and carried on `carry` s.
- * Gives the horizons, the trees of each, and the counts.
+ * **Fit the trees** to `roots` (`goesOf`, each with `held` and `weight`; `F` features a root): how
+ * far the foe had moved along and across by each horizon, by least squares, a root counting by its
+ * weight where it reached that horizon: one forest along and one across, each reading the horizon
+ * as a feature after the root's (`keyedSquared`). Gives the horizons, the two forests and the counts.
  */
-export function fitGoes(roots, F, carry, say = console.log) {
+export async function fitGoes(roots, F, say = console.log) {
   const n = roots.length, X = new Float64Array(n * F);
   roots.forEach((one, i) => X.set(one.x, i * F));
-  const edges = binsOf(X, n, F), B = binned(X, n, F, edges), along = [], across = [], read = [];
-  let fitted = 0, held = 0;
-  GOES_HORIZONS.forEach((_, k) => {
-    const train = roots.flatMap((one, i) => !one.held && one.to[k] ? [i] : []);
-    if (!train.length || !roots.some((one) => one.held && one.to[k])) throw new Error(`where foes went needs roots both fitted and held out at ${GOES_HORIZONS[k]} s`);
-    fitted = Math.max(fitted, train.length); held = Math.max(held, roots.filter((one) => one.held && one.to[k]).length);
-    const each = [0, 1].map((c) => {
-      let out;
-      const gradients = (z, g, h) => { for (const i of train) { const w = roots[i].weight; g[i] = w * (z[i] - roots[i].to[k][c]); h[i] = w; } };
-      const model = boost(B, F, edges, n, train, gradients, { ...TREES, base: 0 }, (round, z) => { if (round + 1 === TREES.rounds) out = Float64Array.from(z); });
-      return { trees: { base: 0, trees: model.trees }, read: out };
-    });
-    along.push(each[0].trees); across.push(each[1].trees);
-    read.push([each[0].read, each[1].read]);
-  });
-  say(`${fitted} roots fitted, ${held} held out; held out, how far the foe had moved:`);
-  GOES_HORIZONS.forEach((_, k) => sayAt(roots, k, carry, (k, i) => [read[k][0][i], read[k][1][i]], (line) => say(`  ${line}`)));
-  return { horizons: GOES_HORIZONS, along, across, fitted, held };
+  const train = roots.flatMap((one, i) => !one.held && one.to.some(Boolean) ? [i] : []);
+  const held = roots.filter((one) => one.held && one.to.some(Boolean)).length;
+  if (!train.length || !held) throw new Error(`where foes went needs roots both fitted and held out: ${train.length} and ${held}`);
+  const outputs = [0, 1].map((c) => (k, i) => roots[i].to[k]?.[c] ?? 0);
+  const [along, across] = await keyedSquared(X, F, train, GOES_HORIZONS, outputs, (k, i) => roots[i].to[k] ? roots[i].weight : 0, TREES);
+  say(`${train.length} roots fitted, ${held} held out: a forest along and one across, over ${GOES_HORIZONS.join(", ")} s`);
+  return { horizons: GOES_HORIZONS, along, across, fitted: train.length, held };
 }
 
 /**

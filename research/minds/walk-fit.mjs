@@ -14,12 +14,13 @@
  * that spot, the body's and the focus's velocities (`reading`), and the seconds to the arriving
  * root and the body's speed along the state's way there.
  */
-import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
 import { forkedFirst } from "./spans.mjs";
+import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states. */
-const TREES = Object.freeze({ rounds: 200, rate: .05, depth: 4, minLeaf: 40, lambda: 10, subsample: .7, colsample: 1 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 40, lambda: 10, subsample: .7, colsample: 1 });
 
 /** A walk Option's name read: its gait (its label, in lower case) and the strike whose window it goes to; null for another Option. */
 const walkOf = (name) => { const m = /^(.*?) to (.*?)'s window/.exec(name ?? ""); return m ? { gait: m[1], strike: m[2] } : null; };
@@ -75,40 +76,33 @@ export function forkedWalksOf(line, features) {
 
 
 /**
- * **Fit each gait** to `forked` (`forkedWalksOf`), each `{ gait, x, seconds, speed, held, weight }`,
- * and of `recorded` (`walksOf`, as `forked` are) those outside the span the gait's own forks not
- * held out cover, where the forks have none. A fork holds its walk to its end, so it times every
- * walk it took; the record times only the walks the Mind held until they arrived, the slower let
- * go for another at a look before: read alone, the walks it prices are timed short (at a bank of
- * the man's mirror, walks held to their window ran 1.70 s where they were priced 0.65 s). Says
- * each gait's held-out errors through `say`, seconds and speed, beside the mean's; gives the gaits'
- * models as the asset keeps them, each with the span of each feature its states fitted cover
- * (`over`), and the counts, the forks among them.
+ * **Fit every gait at once** to `forked` (`forkedWalksOf`), each `{ gait, x, seconds, speed, held,
+ * weight }`, and of `recorded` (`walksOf`, as `forked` are) those outside the span the gait's own
+ * forks not held out cover, where the forks have none. A fork holds its walk to its end, so it
+ * times every walk it took; the record times only the walks the Mind held until they arrived, the
+ * slower let go for another at a look before: read alone, the walks it prices are timed short (at
+ * a bank of the man's mirror, walks held to their window ran 1.70 s where they were priced
+ * 0.65 s). One forest of the seconds and one of the speed, each reading the gait (its place among
+ * `gaits`, sorted) as a feature after the walk's; gives them, the gaits, the span of each feature
+ * each gait's fitted states cover (`over`), each gait's mean seconds and speed fitted (`means`),
+ * and the counts.
  */
-export function fitWalks(recorded, featureCount, say = console.log, forked = []) {
-  const gaits = {}, F = featureCount, { states, beyond } = forkedFirst(recorded, forked, F, gaitOf);
-  let fitted = 0, held = 0;
-  for (const gait of [...new Set(states.map((s) => s.gait))].sort()) {
-    const forks = forked.filter((s) => s.gait === gait).length, recordedBeyond = beyond.filter((s) => s.gait === gait).length;
-    say(`${gait}: ${forks} forked walks, ${recordedBeyond} of the record's beyond their span`);
-    const of = states.filter((s) => s.gait === gait), n = of.length, X = new Float64Array(n * F), weight = Float64Array.from(of, (s) => s.weight);
-    of.forEach((s, i) => X.set(s.x, i * F));
-    const train = [], test = [];
-    of.forEach((s, i) => (s.held ? test : train).push(i));
-    if (train.length < 2 * TREES.minLeaf || test.length === 0) { say(`${gait}: ${train.length} states fitted and ${test.length} held out, too few: not fitted`); continue; }
-    const edges = binsOf(X, n, F), B = binned(X, n, F, edges);
-    const trees = (y) => {
-      let sum = 0, mass = 0; for (const i of train) { sum += weight[i] * y[i]; mass += weight[i]; }
-      const base = sum / mass, model = boost(B, F, edges, n, train, (pred, g, h) => { for (const i of train) { g[i] = weight[i] * (pred[i] - y[i]); h[i] = weight[i]; } }, { ...TREES, base });
-      return { base, trees: model.trees, pred: model.pred };
-    };
-    const secondsY = Float64Array.from(of, (s) => s.seconds), speedY = Float64Array.from(of, (s) => s.speed), seconds = trees(secondsY), speed = trees(speedY);
-    say(`${gait}: ${train.length} states fitted, ${test.length} held out; held out, seconds ${errors(test, seconds.pred, secondsY)} (the mean's ${errors(test, test.map(() => seconds.base), secondsY, true)}), speed ${errors(test, speed.pred, speedY)}, m/s`);
-    const over = Array.from({ length: F }, (_, f) => train.reduce(([lo, hi], i) => [Math.min(lo, X[i * F + f]), Math.max(hi, X[i * F + f])], [Infinity, -Infinity]));
-    gaits[gait] = { over, seconds: { base: seconds.base, trees: seconds.trees }, speed: { base: speed.base, trees: speed.trees } };
-    fitted += train.length; held += test.length;
-  }
-  return { gaits, fitted, held, forks: forked.length, recorded: beyond.length };
+export async function fitWalks(recorded, F, say = console.log, forked = []) {
+  const { states, beyond } = forkedFirst(recorded, forked, F, gaitOf), gaits = [...new Set(states.map(gaitOf))].sort(), G = F + 1, n = states.length;
+  say(`${forked.length} forked walks, ${beyond.length} of the record's beyond their span`);
+  const X = new Float64Array(n * G), weight = Float64Array.from(states, (s) => s.weight);
+  states.forEach((s, i) => { X.set(s.x, i * G); X[i * G + F] = gaits.indexOf(s.gait); });
+  const train = states.flatMap((s, i) => s.held ? [] : [i]), held = n - train.length;
+  if (train.length < 2 * TREES.minLeaf || held === 0) throw new Error(`the walks' fit needs walks both fitted and held out: ${train.length} and ${held}`);
+  const edges = binsOf(X, n, G), B = binned(X, n, G, edges);
+  const [seconds, speed] = await weightedSquaredEach(B, G, edges, n, train, weight, ["seconds", "speed"].map((field) => Float64Array.from(states, (s) => s[field])), TREES);
+  const of = (gait) => train.filter((i) => states[i].gait === gait);
+  const over = gaits.map((gait) => Array.from({ length: F }, (_, f) => of(gait).reduce(([lo, hi], i) => [Math.min(lo, X[i * G + f]), Math.max(hi, X[i * G + f])], [Infinity, -Infinity])));
+  const means = gaits.map((gait) => ["seconds", "speed"].map((field) => {
+    let sum = 0, mass = 0; for (const i of of(gait)) { sum += weight[i] * states[i][field]; mass += weight[i]; } return sum / mass;
+  }));
+  say(`${train.length} walks fitted, ${held} held out, of ${gaits.join(", ")}: a forest of the seconds and one of the speed`);
+  return { gaits, over, means, seconds, speed, fitted: train.length, held };
 }
 
 /** A walk's gait, the group `forkedFirst` reads it by. */

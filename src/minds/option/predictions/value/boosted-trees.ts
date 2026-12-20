@@ -1,3 +1,4 @@
+import { remembered } from "../../../../core/remembered.ts";
 import { interval, leafMasks, WORD_BITS, type LeafMasks } from "./leaf-masks.ts";
 
 /**
@@ -13,6 +14,111 @@ export interface Trees {
 
 /** Whether `t` is boosted trees. */
 export const validTrees = (t: Trees | undefined): boolean => !!t && Number.isFinite(t.base) && Array.isArray(t.trees);
+
+/**
+ * **Boosted trees as an asset keeps them, in heap order**: each tree `depth` levels deep, its
+ * splits level by level and then its leaves, end to end in `heap`, every tree as long: a split is
+ * its feature and the place of its threshold among that feature's `cuts`, a feature below none
+ * going on to the split or leaf below; a node's children are at twice its place and one more and
+ * two more. Read as `Trees` (`heapTrees`) once loaded (`unpackedTrees`).
+ */
+export interface HeapTrees {
+  readonly base: number;
+  readonly depth: number;
+  readonly cuts: readonly (readonly number[])[];
+  readonly heap: readonly number[];
+}
+
+/** Whether `v` is a forest in heap order (`HeapTrees`). */
+const isHeap = (v: unknown): v is HeapTrees =>
+  !!v && typeof v === "object" && Array.isArray((v as HeapTrees).heap) && Array.isArray((v as HeapTrees).cuts);
+
+/** **`model` read as `Trees`**: each tree's nodes from its root, a split going below where the feature is at most its cut. */
+export function heapTrees(model: HeapTrees): Trees {
+  const splits = (1 << model.depth) - 1;
+  const span = 2 * splits + splits + 1;
+  const count = model.heap.length / span;
+  const trees = Array.from({ length: count }, (_, t) => {
+    const at = t * span;
+    const nodes: (readonly number[])[] = [];
+    const add = (place: number): number => {
+      if (place >= splits) {
+        nodes.push([model.heap[at + 2 * splits + place - splits]!]);
+        return nodes.length - 1;
+      }
+      const feature = model.heap[at + 2 * place]!;
+      if (feature < 0) return add(2 * place + 1);
+      const index = nodes.length;
+      nodes.push([]);
+      const below = add(2 * place + 1);
+      nodes[index] = [feature, model.cuts[feature]![model.heap[at + 2 * place + 1]!]!, below, add(2 * place + 2)];
+      return index;
+    };
+    add(0);
+    return nodes;
+  });
+  return { base: model.base, trees };
+}
+
+/**
+ * **`value` with each forest in heap order in it read as `Trees`** (`heapTrees`), the rest as it is:
+ * `value` itself where it holds none.
+ */
+export function unpackedTrees(value: unknown): unknown {
+  if (isHeap(value)) return heapTrees(value);
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    const read = value.map(unpackedTrees);
+    return read.every((one, i) => one === value[i]) ? value : read;
+  }
+  const entries = Object.entries(value);
+  const read = entries.map(([key, one]) => [key, unpackedTrees(one)] as const);
+  return read.every(([, one], i) => one === entries[i]![1]) ? value : Object.fromEntries(read);
+}
+
+/**
+ * **A forest read at each of several keys** (a horizon, a phase): one forest whose feature
+ * `feature` holds the key, so an asset keeps one forest where it would keep one a key; read at
+ * `keys`, each as a forest of its own (`keyedForests`).
+ */
+export interface KeyedTrees {
+  readonly feature: number;
+  readonly keys: readonly number[];
+  readonly forest: Trees;
+}
+
+/** Whether `v` is a keyed forest of `count` keys (`KeyedTrees`). */
+export const validKeyed = (v: KeyedTrees | undefined, count: number): boolean =>
+  !!v && Number.isInteger(v.feature) && Array.isArray(v.keys) && v.keys.length === count && validTrees(v.forest);
+
+/**
+ * **`model` with its feature `feature` fixed at `value`**: each split on it resolved where it falls,
+ * so each tree reads the other features as `model`'s does with the feature at `value`, its leaves
+ * summed in the same order to the same number.
+ */
+export function fixedAt(model: Trees, feature: number, value: number): Trees {
+  const tree = (nodes: Trees["trees"][number]) => {
+    const kept: (readonly number[])[] = [];
+    const copy = (at: number): number => {
+      let node = nodes[at]!;
+      while (node.length > 1 && node[0] === feature) node = nodes[value <= node[1]! ? node[2]! : node[3]!]!;
+      const place = kept.length;
+      kept.push(node);
+      if (node.length > 1) {
+        const below = copy(node[2]!);
+        kept[place] = [node[0]!, node[1]!, below, copy(node[3]!)];
+      }
+      return place;
+    };
+    copy(0);
+    return kept;
+  };
+  return { base: model.base, trees: model.trees.map(tree) };
+}
+
+/** **Each key's forest** of `model` (`KeyedTrees`), in the order of its keys, made once. */
+export const keyedForests = remembered((model: KeyedTrees): readonly Trees[] =>
+  model.keys.map((key) => fixedAt(model.forest, model.feature, key)));
 
 /** Nonnegative references name split nodes; the bitwise complement of a leaf's index names
  * that leaf. Both children and roots use the same reference, so a walk can stop on arrival. */

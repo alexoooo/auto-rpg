@@ -20,9 +20,10 @@ import { scoreOf } from "./score.mjs";
 import { followed } from "./value-fit.mjs";
 import { LINE } from "./record.mjs";
 import { forkedFirst } from "./spans.mjs";
+import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
-const TREES = Object.freeze({ rounds: 300, rate: .05, depth: 5, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
 const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
 /** The line's own price of `field` (`Terms.own`), not `optionLifeCorrection`' output; a line played before it was kept holds only the search's price, already `optionLifeCorrection`' since `6637a887c`. */
@@ -130,19 +131,17 @@ export function fitBrings(roots, F, say = console.log) {
 }
 
 /**
- * **Fit the trees of a standing body and of a lying one apart** (`fitBrings` each, on `roots` where
- * the body stood and where it lay), as the asset keeps them: of `forked` (`forkedBringsOf`, as
- * `recorded` are) and of `recorded` (`bringsOf`) those beyond their span (`forkedFirst`), so an
- * Option is read for what it brought held to its end, not only while the Mind kept it.
+ * **Fit the trees of a standing body and a lying one together** (`fitBrings`, each root's features
+ * and then whether its body lay, 1, or stood, 0), as the asset keeps them: of `forked`
+ * (`forkedBringsOf`, as `recorded` are) and of `recorded` (`bringsOf`) those beyond their span
+ * (`forkedFirst`), so an Option is read for what it brought held to its end, not only while the
+ * Mind kept it. Each field's forest reads lying at the feature `F`.
  */
 export function fitBringsBoth(recorded, F, say = console.log, forked = []) {
   const { states: roots, beyond } = forkedFirst(recorded, forked, F, downOf);
   say(`${forked.length} forked roots, ${beyond.length} of the record's beyond their span`);
-  say("standing:");
-  const standing = fitBrings(roots.filter((one) => !one.down), F, (line) => say(`  ${line}`));
-  say("lying:");
-  const lying = fitBrings(roots.filter((one) => one.down), F, (line) => say(`  ${line}`));
-  return { dealt: standing.dealt, taken: standing.taken, lying: { dealt: lying.dealt, taken: lying.taken }, fitted: standing.fitted + lying.fitted, held: standing.held + lying.held, forks: forked.length, recorded: beyond.length };
+  const both = fitBrings(roots.map((one) => ({ ...one, x: [...one.x, one.down ? 1 : 0] })), F + 1, say);
+  return { dealt: both.dealt, taken: both.taken, fitted: both.fitted, held: both.held, forks: forked.length, recorded: beyond.length };
 }
 
 /**

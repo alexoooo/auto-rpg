@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { playOf, readingOf, RECORD, rowsIn, weightsOf } from "./record.mjs";
-import { fitValue, followed, HORIZONS, readValue } from "./value-fit.mjs";
+import { fitValue, followed, HORIZONS, readValue, valueAsset } from "./value-fit.mjs";
 import { fitWalks, forkedWalksOf, gaitOf, readWalks, walksOf } from "./walk-fit.mjs";
 import { forkedFirst } from "./spans.mjs";
 import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
@@ -16,19 +16,20 @@ import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
 import { bringsOf, downOf, fitBringsBoth, forkedBringsOf, readBrings } from "./option-life-correction-fit.mjs";
 import { fitGoes, goesOf, readGoes } from "./foe-movement-fit.mjs";
-import { fitPressure, PRESSURE_HORIZONS, readPressure, rowMomentsOf } from "./pressure-fit.mjs";
-import { PRESSURE_FEATURES } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
-import { FEATURES, featuresOf } from "../../src/minds/option/predictions/value/state-value.ts";
+import { fitPressure, PRESSURE_HORIZONS, pressureAsset, readPressure, rowMomentsOf } from "./pressure-fit.mjs";
+import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
+import { FEATURES, featuresOf, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
-import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
-import { WALK_FEATURES, walkFeatures } from "../../src/minds/option/predictions/walk-arrival-time.ts";
+import { treesAt, unpackedTrees } from "../../src/minds/option/predictions/value/boosted-trees.ts";
+import { WALK_FEATURES, walkFeatures, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
 import { PRIOR_FEATURES, PRIOR_TARGETS, priorFeatures, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
 import { FALL_FEATURES, fallFeatures, validFallRate } from "../../src/minds/option/predictions/fall-rate.ts";
-import { OPTION_LIFE_FEATURES, optionLifeFeatures, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
-import { FOE_MOVEMENT_FEATURES, frameOf, foeMovementFeatures, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
+import { lifeTrees, OPTION_LIFE_FEATURES, optionLifeFeatures, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
+import { FOE_MOVEMENT_FEATURES, foeGoings, frameOf, foeMovementFeatures, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
+import { BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, originOf, packed, sizeOf } from "./compact.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** What the tournament's bouts drained of each side's life by a clock: they are played under the game's end rules. */
@@ -51,49 +52,49 @@ export function fitsOf({ carry }) {
     name: "the state value (assets/minds/state-value.json)",
     asset: "assets/minds/state-value.json",
     async fit(record, say) {
-      const { models, fitted, held } = await fitValue(record.states, FEATURES.length, (line) => say(`  ${line}`));
-      const origin = `research/minds/measure.mjs: ${fitted} states of ${saidOf(record)} on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`;
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: FEATURES, horizons: HORIZONS, models };
+      const fit = await fitValue(record.states, FEATURES.length, (line) => say(`  ${line}`));
+      return { make: valueAsset(fit, originOf(record, "states", fit.fitted, fit.held), bodiesOf(record)) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (JSON.stringify(value.horizons) !== JSON.stringify(HORIZONS)) return say(`  the asset in place reads other horizons (${value.horizons.join(", ")} s)`);
       say(`  ${label}, on the same states:`);
-      return readValue(value.models, record.states, treesAt, (line) => say(`  ${line}`));
+      return readValue(stateValueModels(value), record.states, treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "walk-arrival-time",
     name: "the walk arrival time (assets/minds/walk-arrival-time.json)",
     asset: "assets/minds/walk-arrival-time.json",
-    fit(record, say) {
-      const forked = forkedOf(record.matchups, (line) => forkedWalksOf(line, walkFeatures)), { gaits, fitted, held, forks, recorded } = fitWalks(record.walks, WALK_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
-      const origin = `research/minds/measure.mjs: ${fitted} states of ${saidOf(record)}'s walks to a window that arrived, ${held} held out: `
-        + (forks ? `${forks} forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, held to their end; ${recorded} beyond their span ` : `${recorded} `)
-        + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")})`;
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: WALK_FEATURES, gaits };
+    async fit(record, say) {
+      const forked = forkedOf(record.matchups, (line) => forkedWalksOf(line, walkFeatures)), F = WALK_FEATURES.length;
+      const { gaits, over, means, seconds, speed, fitted, held } = await fitWalks(record.walks, F, (line) => say(`  ${line}`), forked.rows);
+      const origin = originOf(record, "walks", fitted, held), bodies = bodiesOf(record), keys = gaits.map((_, key) => key);
+      const of = (forests) => ({ origin, bodies, features: WALK_FEATURES,
+        gaits: Object.fromEntries(gaits.map((gait, key) => [gait, { over: nearAll(over[key]), key }])), ...forests });
+      // Its naive predictor: each gait's mean seconds and speed over the walks it was fitted to.
+      const naive = of({ seconds: { feature: F, keys, forest: keyMeans(F, keys, means.map(([one]) => one)) },
+        speed: { feature: F, keys, forest: keyMeans(F, keys, means.map(([, one]) => one)) } });
+      return { make: (count) => of({ seconds: keyed(seconds, F, keys, count), speed: keyed(speed, F, keys, count) }),
+        naive: { ...naive, origin: `${origin}; each gait's mean alone` } };
     },
-    // Its naive predictor: each gait's mean seconds and speed over the walks it was fitted to, its trees dropped.
-    naive: (made) => ({ ...made, origin: `${made.origin}; each gait's mean alone, its trees dropped`,
-      gaits: Object.fromEntries(Object.entries(made.gaits).map(([gait, one]) =>
-        [gait, { ...one, seconds: { base: one.seconds.base, trees: [] }, speed: { base: one.speed.base, trees: [] } }])) }),
-    // A gait the record walked none of keeps what was measured of it, its own origin with it: a fit replaces only what it read.
+    // A gait the record walked none of keeps its trees before, their base alone: a fit replaces only what it read.
     keeps(was, made) {
-      const kept = Object.entries(was.gaits).filter(([gait]) => !(gait in made.gaits)).map(([gait, one]) => [gait, { origin: was.origin, ...one }]);
-      return kept.length ? { ...made, origin: `${made.origin}; ${kept.map(([gait]) => gait).join(", ")} kept as the asset before held it`,
-        gaits: { ...made.gaits, ...Object.fromEntries(kept) } } : made;
+      const before = walkGaits(unpackedTrees(was)), kept = Object.keys(before).filter((gait) => !(gait in made.gaits));
+      return kept.length ? { ...made, origin: `${made.origin}; ${kept.join(", ")} kept at the base before`, gaits: { ...made.gaits,
+        ...Object.fromEntries(kept.map((gait) => [gait, { over: before[gait].over, seconds: { base: near(before[gait].seconds.base), trees: [] },
+          speed: { base: near(before[gait].speed.base), trees: [] } }])) } } : made;
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       say(`  ${label}, on the same states:`);
-      return readWalks(value.gaits, forkedFirst(record.walks, forkedOf(record.matchups, (line) => forkedWalksOf(line, walkFeatures)).rows, WALK_FEATURES.length, gaitOf).states, treesAt, (line) => say(`  ${line}`));
+      return readWalks(walkGaits(value), forkedFirst(record.walks, forkedOf(record.matchups, (line) => forkedWalksOf(line, walkFeatures)).rows, WALK_FEATURES.length, gaitOf).states, treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "ground-try-outcome",
     name: "the ground try outcome (assets/minds/ground-try-outcome.json)",
     asset: "assets/minds/ground-try-outcome.json",
     fit(record, say) {
-      const forked = forkedOf(record.matchups, forkedTriesOf), { ways, fitted, held, forks } = fitTries(record.tries, (line) => say(`  ${line}`), forked.rows);
-      const origin = `research/minds/measure.mjs: ${fitted} tries on the ground of ${saidOf(record)}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`
-        + (forks ? `; ${forks} of them forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, where the record has too few` : "");
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], ways };
+      const { ways, fitted, held } = fitTries(record.tries, (line) => say(`  ${line}`), forkedOf(record.matchups, forkedTriesOf).rows);
+      const asset = { origin: originOf(record, "tries", fitted, held), bodies: bodiesOf(record), ways: nearAll(ways) };
+      return { make: () => asset };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       say(`  ${label}, on the same tries:`);
@@ -105,8 +106,9 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/search-order-prior.json",
     fit(record, say) {
       const { targets, fitted, held } = fitPrior(record.priors, PRIOR_FEATURES.length, PRIOR_FEATURES.indexOf("price"), PRIOR_TARGETS, (line) => say(`  ${line}`));
-      const origin = `research/minds/measure.mjs: ${fitted} roots of ${saidOf(record)} fitted, by target, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`;
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: PRIOR_FEATURES, targets };
+      const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
+      return { make: (count) => ({ origin, bodies, features: PRIOR_FEATURES,
+        targets: Object.fromEntries(Object.entries(targets).map(([target, trees]) => [target, packed(trees, count)])) }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validSearchOrderPrior(value)) return say("  the asset in place reads other features");
@@ -119,9 +121,8 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/fall-rate.json",
     fit(record, say) {
       const { rate, fitted, held } = fitFalls(record.falls, FALL_FEATURES.length, { apart: FALL_FEATURES.indexOf("apart"), clinch: CLINCH }, (line) => say(`  ${line}`));
-      const origin = `research/minds/measure.mjs: ${fitted} tries that walked or held of ${saidOf(record)}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`;
-      const lands = fitLandings(record.landings, (line) => say(`  ${line}`));
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: FALL_FEATURES, rate, lands };
+      const lands = nearAll(fitLandings(record.landings, (line) => say(`  ${line}`))), origin = originOf(record, "tries", fitted, held), bodies = bodiesOf(record);
+      return { make: (count) => ({ origin, bodies, features: FALL_FEATURES, rate: packed(rate, count), lands }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validFallRate(value)) return say("  the asset in place reads other features");
@@ -134,30 +135,31 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/option-life-correction.json",
     fit(record, say) {
       const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
-      const { dealt, taken, lying, fitted, held, forks, recorded } = fitBringsBoth(record.brings, OPTION_LIFE_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
-      const origin = `research/minds/measure.mjs: ${fitted} roots where a body, standing or lying, ran an Option of ${saidOf(record)}, ${held} held out: `
-        + (forks ? `${forks} forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, held to their end; ${recorded} beyond their span ` : `${recorded} `)
-        + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")})`;
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: OPTION_LIFE_FEATURES, reads: "the price's error", dealt, taken, lying };
+      const F = OPTION_LIFE_FEATURES.length, { dealt, taken, fitted, held } = fitBringsBoth(record.brings, F, (line) => say(`  ${line}`), forked.rows);
+      const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
+      return { make: (count) => ({ origin, bodies, features: OPTION_LIFE_FEATURES, reads: "the price's error",
+        dealt: keyed(dealt, F, [0, 1], count), taken: keyed(taken, F, [0, 1], count) }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validOptionLifeCorrection(value)) return say("  the asset in place reads other features, or the bringing itself");
       say(`  ${label}, on the same roots:`);
-      return readBrings(value, forkedFirst(record.brings, forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf)).rows, OPTION_LIFE_FEATURES.length, downOf).states, treesAt, (line) => say(`  ${line}`));
+      const { standing, lying } = lifeTrees(value);
+      return readBrings({ ...standing, lying }, forkedFirst(record.brings, forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf)).rows, OPTION_LIFE_FEATURES.length, downOf).states, treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "foe-movement",
     name: "the foe movement (assets/minds/foe-movement.json)",
     asset: "assets/minds/foe-movement.json",
-    fit(record, say) {
-      const { horizons, along, across, fitted, held } = fitGoes(record.goes, FOE_MOVEMENT_FEATURES.length, carry, (line) => say(`  ${line}`));
-      const origin = `research/minds/measure.mjs: ${fitted} roots of ${saidOf(record)}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`;
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: FOE_MOVEMENT_FEATURES, horizons, along, across };
+    async fit(record, say) {
+      const F = FOE_MOVEMENT_FEATURES.length, { horizons, along, across, fitted, held } = await fitGoes(record.goes, F, (line) => say(`  ${line}`));
+      const origin = originOf(record, "roots", fitted, held), bodies = bodiesOf(record);
+      return { make: (count) => ({ origin, bodies, features: FOE_MOVEMENT_FEATURES, horizons,
+        along: keyed(along, F, horizons, count), across: keyed(across, F, horizons, count) }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validFoeMovement(value)) return say("  the asset in place reads other features");
       say(`  ${label}, on the same roots:`);
-      return readGoes(value, record.goes, carry, treesAt, (line) => say(`  ${line}`));
+      return readGoes({ ...value, ...foeGoings(value) }, record.goes, carry, treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "foe-pressure",
@@ -166,17 +168,20 @@ export function fitsOf({ carry }) {
     // Fitted from the record only where asked: its asset is fitted from strike bouts' saves (`pressure-fit.mjs`).
     unasked: false,
     async fit(record, say) {
-      const { phases, fitted, held } = await fitPressure(record.pressure, (line) => say(`  ${line}`));
-      const origin = `research/minds/measure.mjs: ${fitted} moments of ${saidOf(record)}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`;
-      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], horizons: PRESSURE_HORIZONS, features: PRESSURE_FEATURES, phases };
+      const fit = await fitPressure(record.pressure, (line) => say(`  ${line}`));
+      return { make: pressureAsset(fit, originOf(record, "moments", fit.fitted, fit.held), bodiesOf(record)) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (JSON.stringify(value.horizons) !== JSON.stringify(PRESSURE_HORIZONS)) return say(`  the asset in place reads other horizons (${value.horizons.join(", ")} s)`);
       say(`  ${label}, on the same moments:`);
-      return readPressure(value.phases, record.pressure, treesAt, (line) => say(`  ${line}`));
+      const trees = phaseTrees(value), phases = Object.fromEntries(Object.entries(value.phases).map(([phase, one]) => [phase, { ...one, models: trees[phase] }]));
+      return readPressure(phases, record.pressure, treesAt, (line) => say(`  ${line}`));
     },
   }];
 }
+
+/** The bodies `record`'s bouts played (`statesOf`), each as numbers, as an asset keeps them. */
+const bodiesOf = (record) => nearAll([...record.bodies.values()]);
 
 /**
  * **One fit run whole**: `fit` (one of `fitsOf`'s) fitted to `record` (`statesOf`), after what the
@@ -193,34 +198,34 @@ export function fitsOf({ carry }) {
 export async function fitOne(fit, record, { write, say, each = true, assets = false }) {
   const lines = { inPlace: [], refit: [] }, into = (part) => (line) => { if (!HEADING.test(line)) lines[part].push(line.trim()); say(line); };
   say(`\n${fit.name}:`);
-  const path = join(ROOT, fit.asset), was = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
-  const inPlace = (was && fit.inPlace(was, record, into("inPlace"))) ?? { score: null, rows: 0 };
+  const path = join(ROOT, fit.asset), was = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null, wasRead = unpackedTrees(was);
+  const inPlace = (was && fit.inPlace(wasRead, record, into("inPlace"))) ?? { score: null, rows: 0 };
   say("  fitted to the record:");
-  const made = await fit.fit(record, into("refit"));
+  const kept = (one) => was && fit.keeps ? fit.keeps(was, one) : one, fitted = await fit.fit(record, into("refit"));
+  // Its trees stop where they read best held out, as many as the budget holds at most (`heldOutBest`).
+  const best = heldOutBest((count) => kept(fitted.make(count)), COMPACT.rounds, (asset) => fit.inPlace(unpackedTrees(asset), record, () => {})?.score);
+  const made = best.asset, size = sizeOf(made), madeRead = unpackedTrees(made);
+  if (size > BUDGET) throw new Error(`${fit.key}: the fit takes ${size} bytes, past the ${BUDGET} an asset holds (compact.mjs)`);
   // The refit read as the asset in place is, on the same held-out rows, for its score beside the asset's.
-  const refit = fit.inPlace(made, record, () => {}) ?? { score: null, rows: 0 };
-  const plain = fit.naive?.(made) ?? null, kept = (one) => was && fit.keeps ? fit.keeps(was, one) : one;
-  const read = { inPlace: { ...inPlace, lines: lines.inPlace }, refit: { ...refit, lines: lines.refit },
-    ...plain ? { naive: fit.inPlace(plain, record, () => {}) ?? { score: null, rows: 0 } } : {},
-    ...assets ? { assets: { refit: kept(made), ...plain ? { naive: kept(plain) } : {} } } : {} };
+  const refit = fit.inPlace(madeRead, record, into("refit"), `the fit as written (${best.count} trees a forest, ${size} bytes)`) ?? { score: null, rows: 0 };
+  const plain = fitted.naive ? kept(fitted.naive) : null;
+  const read = { inPlace: { ...inPlace, lines: lines.inPlace }, refit: { ...refit, trees: best.count, bytes: size, lines: lines.refit },
+    ...plain ? { naive: fit.inPlace(unpackedTrees(plain), record, () => {}) ?? { score: null, rows: 0 } } : {},
+    ...assets ? { assets: { refit: made, ...plain ? { naive: plain } : {} } } : {} };
   if (each && record.matchups.length > 1) for (const matchup of record.matchups) {
     say(`  on ${matchup.said} alone:`);
     const one = only(record, matchup.name);
-    if (was) fit.inPlace(was, one, say);
-    fit.inPlace(made, one, say, "the fit");
+    if (was) fit.inPlace(wasRead, one, say);
+    fit.inPlace(madeRead, one, say, "the fit");
   }
   if (!write) { say(`  not written (--write writes ${fit.asset})`); return read; }
-  const written = kept(made);
-  writeFileSync(path, JSON.stringify(written) + "\n");
-  say(`  wrote ${fit.asset}: ${written.origin}`);
+  writeFileSync(path, JSON.stringify(made) + "\n");
+  say(`  wrote ${fit.asset}: ${made.origin}`);
   return read;
 }
 
 /** The line an asset's reading begins with, naming it (`inPlace`'s `label`): said, not read. */
 const HEADING = /, on the same \w+:$/;
-
-/** The matchups `record` holds, in words. */
-const saidOf = (record) => record.matchups.map((one) => one.said).join(" and ");
 
 /** What `statesOf` reads, each item of it marked with its matchup's folder. */
 const READ = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "pressure"]);

@@ -1,0 +1,160 @@
+/**
+ * **What a fitted asset may hold** (the owner: "at most the models should be a few KB"; "a tree should
+ * be much less than 1KB"): `BUDGET` bytes of JSON as written, every phase, horizon and output in it.
+ * A fit is made to fit it: one forest an output, a horizon, phase, gait or posture a feature its
+ * trees split on (`keyedRows`, `keyed`); trees three levels deep (`COMPACT`) kept in heap order
+ * (`packed`); as many as read best held out within the budget (`heldOutBest`); numbers to three
+ * significant figures (`near`); an origin of one short line (`originOf`). `fitOne` refuses an
+ * asset past it.
+ */
+import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
+
+/** The most bytes of JSON a fitted asset holds, as written. */
+export const BUDGET = 4096;
+
+/**
+ * **How a fit's trees grow**: three levels, so a tree holds at most fifteen nodes; a rate high enough
+ * that tens of trees learn what hundreds at a slower one would; at most `rounds`, of which a fit
+ * keeps the first that read best held out within the budget (`heldOutBest`).
+ */
+export const COMPACT = Object.freeze({ depth: 3, rate: .2, rounds: 60 });
+
+/** The bytes `asset` takes written (`fitOne` writes it so, a newline after). */
+export const sizeOf = (asset) => Buffer.byteLength(JSON.stringify(asset)) + 1;
+
+/** `x` to three significant figures, a whole number as it is (a count, a feature's place). */
+export const near = (x) => typeof x === "number" && Number.isFinite(x) && !Number.isInteger(x) ? Number(x.toPrecision(3)) : x;
+
+/** Every number of `value`, an object or array of them, to three significant figures (`near`). */
+export const nearAll = (value) => JSON.parse(JSON.stringify(value, (_, v) => near(v)));
+
+/**
+ * **The first `count` of `model`'s trees in heap order** (`Trees` to `HeapTrees`), each `depth`
+ * levels deep: each split its feature and its threshold's place among that feature's cuts (every
+ * threshold of the trees kept, to three significant figures, `near`), an unsplit place feature -1
+ * going on below; the base and leaves to three significant figures.
+ */
+export function packed({ base, trees }, count = trees.length, depth = COMPACT.depth) {
+  const splits = 2 ** depth - 1, kept = trees.slice(0, count), seen = [];
+  for (const nodes of kept) for (const node of nodes) if (node.length > 1) (seen[node[0]] ??= new Set()).add(near(node[1]));
+  const cuts = Array.from({ length: seen.length }, (_, f) => [...seen[f] ?? []].sort((a, b) => a - b));
+  const heap = kept.flatMap((nodes) => {
+    const tree = Array.from({ length: 3 * splits + 1 }, (_, k) => k < 2 * splits && k % 2 === 0 ? -1 : 0);
+    const place = (k, at) => {
+      const node = nodes[k];
+      if (node.length === 1) {
+        let leaf = at;
+        while (leaf < splits) leaf = 2 * leaf + 1;
+        tree[2 * splits + leaf - splits] = near(node[0]);
+        return;
+      }
+      if (at >= splits) throw new Error(`a tree deeper than ${depth} levels`);
+      tree[2 * at] = node[0];
+      tree[2 * at + 1] = cuts[node[0]].indexOf(near(node[1]));
+      place(node[2], 2 * at + 1);
+      place(node[3], 2 * at + 2);
+    };
+    place(0, 0);
+    return tree;
+  });
+  return { base: near(base), depth, cuts, heap };
+}
+
+/**
+ * **A forest of one tree reading `means`, one a key** of `keys` (rising) at the feature `feature`:
+ * a keyed predictor's naive predictor, each key's mean alone (at most `2 ** depth` keys).
+ */
+export function keyMeans(feature, keys, means) {
+  const nodes = [];
+  const add = (low, high) => {
+    if (high - low === 1) { nodes.push([means[low]]); return nodes.length - 1; }
+    const mid = (low + high) >> 1, at = nodes.length;
+    nodes.push(null);
+    const below = add(low, mid);
+    nodes[at] = [feature, (keys[mid - 1] + keys[mid]) / 2, below, add(mid, high)];
+    return at;
+  };
+  add(0, keys.length);
+  return packed({ base: 0, trees: [nodes] });
+}
+
+/** **The most trees `make(count)` holds within the budget**, `count` from none to `most`; an error where even none is past it. */
+export function mostWithin(make, most) {
+  const none = sizeOf(make(0));
+  if (none > BUDGET) throw new Error(`${none} bytes with no tree, past the ${BUDGET} an asset holds`);
+  let low = 0, high = most;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (sizeOf(make(mid)) <= BUDGET) low = mid; else high = mid - 1;
+  }
+  return low;
+}
+
+/** **The asset `make(count)` makes at the most trees a forest the budget holds** (`mostWithin`): a tool that holds nothing out. */
+export const withinBudget = (make, most) => make(mostWithin(make, most));
+
+/** How many trees apart the counts are that a fit's held-out score is read at (`heldOutBest`). */
+export const STEP = 5;
+
+/**
+ * **The asset of the best held-out score** among `make(count)` for counts `STEP` apart from none to
+ * the most the budget holds, and that most (`mostWithin`), each read by `scoreOf`: the rounds a
+ * fit's forests stop at (none but the first where `make` holds no trees). The asset, its count of
+ * trees and its score.
+ */
+export function heldOutBest(make, most, scoreOf) {
+  const top = mostWithin(make, sizeOf(make(most)) === sizeOf(make(0)) ? 0 : most);
+  const counts = [...new Set([...Array.from({ length: Math.floor(top / STEP) + 1 }, (_, k) => k * STEP), top])];
+  let best = null;
+  for (const count of counts) {
+    const asset = make(count), score = scoreOf(asset) ?? -Infinity;
+    if (!best || score > best.score) best = { asset, count, score };
+  }
+  return best;
+}
+
+/** The most rows a keyed forest is fitted to, every key's together: a forest of a few shallow trees learns no more from more. */
+export const MOST_ROWS = 1_000_000;
+
+/** **At most `most` of `rows`** (row indices), spread evenly through them in their order. */
+export const spread = (rows, most) => rows.length <= most ? rows : Array.from({ length: most }, (_, j) => rows[Math.floor(j * rows.length / most)]);
+
+/**
+ * **The rows `rows` read at each of `keys`** (row indices into `X`, `F` features a row end to end):
+ * each key's after the last, each row's features and then the key's value, for one forest of them
+ * all (`keyed`). Row `k * rows.length + j` is row `rows[j]` at key `k`.
+ */
+export function keyedRows(X, F, rows, keys) {
+  const m = rows.length, out = new Float64Array(m * keys.length * (F + 1));
+  keys.forEach((key, k) => rows.forEach((i, j) => {
+    const at = (k * m + j) * (F + 1);
+    out.set(X.subarray(i * F, (i + 1) * F), at);
+    out[at + F] = key;
+  }));
+  return out;
+}
+
+/**
+ * **One forest a key-read output** (`KeyedTrees`), fitted by squared error to the rows `train`
+ * of `X` (`F` features a row) read at each of `keys` (`keyedRows`, `spread` to `MOST_ROWS` in
+ * all): each output `yOf(k, i)`, row `i`'s at the key at `k`, weighed `weightOf(k, i)` (none
+ * where the row has nothing at that key; `weightedSquaredEach`, `options` its trees). Each forest
+ * as `boost` gives it.
+ */
+export function keyedSquared(X, F, train, keys, outputs, weightOf, options) {
+  const rows = spread(train, Math.floor(MOST_ROWS / keys.length)), m = rows.length, N = m * keys.length, G = F + 1;
+  const stacked = keyedRows(X, F, rows, keys), edges = binsOf(stacked, N, G, options.bins), B = binned(stacked, N, G, edges);
+  const weight = Float64Array.from({ length: N }, (_, r) => weightOf(Math.floor(r / m), rows[r % m]));
+  const ys = outputs.map((yOf) => Float64Array.from({ length: N }, (_, r) => yOf(Math.floor(r / m), rows[r % m])));
+  return weightedSquaredEach(B, G, edges, N, Array.from({ length: N }, (_, r) => r), weight, ys, options);
+}
+
+/** **A keyed forest** (`KeyedTrees`) of `model`'s first `count` trees in heap order (`packed`), its key the feature after the `F` the rows hold, read at `keys`. */
+export const keyed = (model, F, keys, count) => ({ feature: F, keys, forest: packed(model, count) });
+
+/**
+ * **A fitted asset's origin**, one short line: what made it, how many of `what` it was fitted to and
+ * held out, and how many matchups of the record, on which protocols, at the newest commit.
+ */
+export const originOf = (record, what, fitted, held) =>
+  `${fitted} ${what} fitted, ${held} held out, of ${record.matchups.length} matchups (${record.protocols.join(", ")}) to ${record.commits.at(-1)?.slice(0, 9) ?? "no commit"}`;

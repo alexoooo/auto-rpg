@@ -8,9 +8,10 @@
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many Options a leaf, so shrunk, each on a share of the Options and of the features. */
-const TREES = Object.freeze({ rounds: 200, rate: .1, depth: 5, minLeaf: 200, lambda: 1, subsample: .5, colsample: .8, base: 0 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 200, lambda: 1, subsample: .5, colsample: .8, base: 0 });
 /** The bands of how many Options were on offer a reading is said by: each up to its number. */
 const BANDS = Object.freeze([4, 10, 20, 30, Infinity]);
 /** The temperatures a softmax of the price is tried at. */

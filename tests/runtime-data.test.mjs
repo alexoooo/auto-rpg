@@ -399,3 +399,25 @@ test("nested configured parts return whole role and value faults before graph tr
   assert.deepEqual(GAME.withoutTuning(configured), move({ kind: "run" }));
   assert.deepEqual(configured.gaits[0].legs.tuning, { walk: { run: 1 } }, "stripping owns its copy");
 });
+
+/**
+ * A fitted asset keeps one forest where it would keep one a horizon, reading the horizon as a
+ * feature, and the game reads it as a forest a horizon, its readers unchanged. Verify each
+ * horizon's forest reads what the keyed forest reads with the horizon set, to the bit, at features
+ * on both sides of every split, with splits on the key above, below and between the others.
+ */
+test("a keyed forest fixed at each key reads what the forest reads at that key, to the bit", async () => {
+  const { fixedAt, keyedForests, treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const forest = { base: 0.125, trees: [
+    [[2, 1.5, 1, 2], [0, 0.3, 3, 4], [1, -0.2, 5, 6], [0.1], [0.37], [-0.21], [2, 2.5, 7, 8], [0.05], [0.9]],
+    [[0, 0.1, 1, 2], [2, 0.75, 3, 4], [0.011], [-0.3], [0.2]],
+    [[1, 0.4, 1, 2], [0.7], [-0.07]],
+  ] };
+  const keys = [0.5, 1, 1.5, 2, 3];
+  const fixed = keyedForests({ feature: 2, keys, forest });
+  for (const [k, key] of keys.entries()) for (const a of [-1, 0.1, 0.2, 0.3, 1]) for (const b of [-1, -0.2, 0, 0.4, 2]) {
+    assert.equal(treesAt(fixed[k], [a, b]), treesAt(forest, [a, b, key]), `key ${key} at ${a}, ${b}`);
+    assert.ok(fixed[k].trees.flat().every((node) => node.length === 1 || node[0] !== 2), "a split on the key is left");
+  }
+  assert.deepEqual(fixedAt({ base: 1, trees: [[[0.5]]] }, 0, 3), { base: 1, trees: [[[0.5]]] });
+});

@@ -8,7 +8,7 @@ import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { OptionLifeCorrection } from "../contract/predictors.ts";
 import type { TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { moveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { keyedForests, moveTrees, validKeyed, validTrees, type KeyedTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, stateValueSource, readingAt, STATE_FEATURES, type Reading } from "./value/state-value.ts";
 
 /** Where each of the state's features (`STATE_FEATURES`) is among the state value's. */
@@ -67,17 +67,51 @@ export interface OptionLifeCorrectionFit {
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly reads: "the price's error";
+  /**
+   * The life dealt's error: trees of a standing body, or one forest reading lying (1) or standing
+   * (0) after the features (`KeyedTrees`).
+   */
+  readonly dealt: Trees | KeyedTrees;
+  /** The life taken's error, as `dealt` is kept. */
+  readonly taken: Trees | KeyedTrees;
+  /** Where `dealt` and `taken` are a standing body's alone: a lying one's, fitted apart. */
+  readonly lying?: LifeTrees;
+}
+
+/** One posture's trees of the life dealt's and taken's errors. */
+interface LifeTrees {
   readonly dealt: Trees;
   readonly taken: Trees;
-  readonly lying?: { readonly dealt: Trees; readonly taken: Trees };
 }
+
+/** A standing body's trees, and a lying one's where it has them. */
+interface PostureTrees {
+  readonly standing: LifeTrees;
+  readonly lying: LifeTrees | null;
+}
+
+/** **A standing body's trees and a lying one's** of `value` (`OptionLifeCorrectionFit`), its keyed forests read at each, made once. */
+export const lifeTrees = remembered((value: OptionLifeCorrectionFit): PostureTrees => {
+  const { dealt, taken } = value;
+  if ("forest" in dealt && "forest" in taken) {
+    const [standingDealt, lyingDealt] = keyedForests(dealt);
+    const [standingTaken, lyingTaken] = keyedForests(taken);
+    return { standing: { dealt: standingDealt!, taken: standingTaken! }, lying: { dealt: lyingDealt!, taken: lyingTaken! } };
+  }
+  return { standing: { dealt: dealt as Trees, taken: taken as Trees }, lying: value.lying ?? null };
+});
+
+/** Whether `trees` read a posture's error: trees of one, or a forest keyed by standing (0) and lying (1) after the features. */
+const validLife = (trees: Trees | KeyedTrees | undefined): boolean => !!trees && ("forest" in trees
+  ? validKeyed(trees, 2) && trees.feature === OPTION_LIFE_FEATURES.length && trees.keys[0] === 0 && trees.keys[1] === 1
+  : validTrees(trees));
 
 /** Whether `value` is a measured bringing over today's `OPTION_LIFE_FEATURES`. */
 export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCorrectionFit => {
   const v = value as OptionLifeCorrectionFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies) && v.reads === "the price's error"
     && Array.isArray(v.features) && v.features.length === OPTION_LIFE_FEATURES.length
-    && v.features.every((name, i) => name === OPTION_LIFE_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
+    && v.features.every((name, i) => name === OPTION_LIFE_FEATURES[i]) && validLife(v.dealt) && validLife(v.taken)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
@@ -91,7 +125,7 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = stateValueSource(value.bodies, body);
   return (at) => {
-    const model = at.down ? value.lying : value;
+    const model = at.down ? lifeTrees(value).lying : lifeTrees(value).standing;
     const source = sourceOf(at.focus);
     if (!model || !source) return null;
     const reading = readingAt(at, graceAt(at), []);
@@ -117,7 +151,7 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
 }
 
 /** A worker can reuse the reader while the frozen damage models live, including on Replay. */
-const damageReader = remembered((model: Pick<OptionLifeCorrectionFit, "dealt" | "taken">) =>
+const damageReader = remembered((model: LifeTrees) =>
   moveTrees([model.dealt, model.taken], STATE_AT.length));
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
