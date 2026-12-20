@@ -52,17 +52,20 @@ interface Memory {
   down: number | null;
 }
 
-/** Within combat range, close to the nearest position a strike offers unless a blow can already start. */
-function strikeSpot(member: MemberView, foe: SensedBody, region: Region | null): Spot | null {
+/** Close to a strike's nearest opening. With another foe in reach, favour the side away from it. */
+function strikeSpot(member: MemberView, foe: SensedBody, region: Region | null, foes: readonly SensedBody[]): Spot | null {
   if (distance(member.at, foe.at) > member.reach) return null;
-  let nearest: Spot | null = null;
+  const others = foes.filter(other => other !== foe && !other.down && distance(member.at, other.at) <= member.reach);
+  const cost = (at: GroundPoint) => distance(member.at, at)
+    + others.reduce((most, other) => Math.max(most, member.reach - distance(at, other.at)), 0);
+  let best: Spot | null = null;
   for (const entry of member.menu ?? []) {
     if (entry.foe !== foe.id || region && !sameRegion(entry.region, region)) continue;
     if (entry.readiness.kind === "ready") return null;
     const { spot } = entry;
-    if (spot && (!nearest || distance(member.at, spot) < distance(member.at, nearest))) nearest = spot;
+    if (spot && (!best || cost(spot) < cost(best))) best = spot;
   }
-  return nearest;
+  return best;
 }
 
 /**
@@ -235,7 +238,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       const press = battle && foe && !mind.corner && (!foe.down || rethink);
       mind.region = press && !rethink ? member.kit?.flatMap(entry => entry.regions)
         .find(region => region.kind === "mark" && region.mark === "high") ?? null : null;
-      mind.spot = press ? strikeSpot(member, foe, mind.region) : null;
+      mind.spot = press ? strikeSpot(member, foe, mind.region, foes) : null;
     }
   };
 
