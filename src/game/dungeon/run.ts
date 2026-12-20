@@ -34,14 +34,13 @@ import type { Orders } from "../../minds/orders.ts";
 import { STAND_ORDERS } from "../../minds/orders.ts";
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { createCommander } from "../../minds/command/commander.ts";
-import { releaseCombatApproach } from "../../minds/command/delivery.ts";
 
 /** Each side's Commander where a run names none: the person's party, and a mob. */
 export const RUN_COMMANDERS: Readonly<Record<"party" | "enemies", CommanderConfig>> = Object.freeze({
   party: Object.freeze({ kind: "party" }),
   enemies: Object.freeze({ kind: "mob" }),
 });
-import type { Commander, MemberReport, MemberView, SensedBody, TeamLevel, TeamView } from "../../minds/command/team.ts";
+import type { ExplicitCommander, MemberReport, ExplicitMemberView, SensedBody, TeamLevel, ExplicitTeamView } from "../../minds/command/team.ts";
 import type { Command } from "../../minds/command/commands.ts";
 import { doorApproach, exitGoal } from "./door-approach.ts";
 import type { GameContext } from "../context.ts";
@@ -50,7 +49,7 @@ import type { GameContext } from "../context.ts";
  * **A crypt run**: the level's colliders are fixed boxes in a world
  * (`dungeonSolids`), and the party and the enemies are bodies (`src/core/`), each under a mind
  * that carries out its team's orders. Each side is a team under a Commander (`src/minds/command/`):
- * the party under the level's Commander, hearing `Command`s and live movement input (`PlayerLead`),
+ * the party under the level's ExplicitCommander, hearing `Command`s and live movement input (`PlayerLead`),
  * unless the run is given another (`DungeonRunOptions.party`); the enemies under a mob
  * (`mobCommander`) unless given another (`DungeonRunOptions.enemies`). The run is their host: it answers for the map
  * (`TeamLevel`), asks the party's Commander and then the enemies' once a step, before every mind,
@@ -60,8 +59,7 @@ import type { GameContext } from "../context.ts";
  * - **The hero** is the Warrior unless the page picks another, **the companions** whom the page names,
  *   **the enemies** the map's encounters; point-only maps supply skeletons. Model defaults
  *   provide each body's mind, and its equipment where the run gives no loadout.
- * - **The minds** carry out the orders. Humanoids attack the target's head;
- *   a reptile receives the nearest sensed collider surface within its mouth's reach.
+ * - **The minds** choose how to engage the assigned foes, including movement and facing.
  * - **Wounds** are the core's blows (`watchBlows`) under the dungeon's rulebook. A fighter is out
  *   of the fight once its pool has ended; a fallen body stays in the fight while it gets up. An eliminated body goes limp:
  *   nothing drives its muscles again, and a step costs it only what the solver takes.
@@ -117,7 +115,6 @@ export type Participant = Pick<DungeonActor, "id" | "side" | "model">;
 
 export interface DungeonActor {
   readonly character: ResolvedCharacter;
-  readonly attackMetres: number;
   readonly id: string;
   readonly name: string;
   readonly model: BodyModel;
@@ -325,8 +322,8 @@ export class DungeonRun {
   private readonly options: AdmittedDungeonRunOptions;
   private readonly senses: SensesHub;
   /** The party's Commander and the enemies', and the orders each last gave by member id: a body given none stands. */
-  private readonly team: Commander;
-  private readonly foes: Commander;
+  private readonly team: ExplicitCommander;
+  private readonly foes: ExplicitCommander;
   private readonly groundLevel: TeamLevel;
   private get given(): Map<string, Orders> { return this.state.given; }
   /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
@@ -368,7 +365,6 @@ export class DungeonRun {
         name: actorName(model),
         model,
         character,
-        attackMetres: info.attackMetres,
         side,
         fighter: null,
         get outAt() { return memory.outAt; },
@@ -421,7 +417,7 @@ export class DungeonRun {
    * Build `actor`'s body where it waits, holding what its model holds, under its mind (the one the run
    * was given for it, `DungeonRunOptions.mind`, else its model's) with
    * the assist its character's steadiness gives it, and watch its blows with everybody's. The mind
-   * carries out the orders its team's Commander gives it (`delivered`), its target as the foe.
+   * carries out the orders its team's Commander gives it, its target as the foe.
    * Facing remains independent of movement. It is asked only
    * while its body is at `full` (`levels`).
    */
@@ -440,7 +436,7 @@ export class DungeonRun {
         }
         return null;
       },
-      orders: () => this.delivered(actor),
+      orders: () => this.given.get(actor.id) ?? STAND_ORDERS,
     });
     this.lifetime.own(actor.fighter.body);
     this.state.actors[actor.id]!.fighter = {
@@ -636,20 +632,20 @@ export class DungeonRun {
   }
 
   /** What the party senses now, with live movement as its lead. */
-  private partyView(look: boolean): TeamView {
+  private partyView(look: boolean): ExplicitTeamView {
     return this.view(this.party, this.enemies, look, this.lead);
   }
 
   /** What a team of `members` senses now: its built members, and every built body of `foes`. */
-  private view(members: readonly DungeonActor[], foes: readonly DungeonActor[], look: boolean, lead: TeamView["lead"]): TeamView {
+  private view(members: readonly DungeonActor[], foes: readonly DungeonActor[], look: boolean, lead: ExplicitTeamView["lead"]): ExplicitTeamView {
     const built = (actor: DungeonActor) => actor.fighter !== null;
     return {
       time: this.clock, look, lead,
-      members: members.filter(built).map((actor): MemberView => {
+      members: members.filter(built).map((actor): ExplicitMemberView => {
         const report = actor.fighter?.minded.report;
         // What its mind says is read when asked: a mind just made apart is waited for only by a Commander that reads it.
         // The menu is built at its first read and kept for the view's other readers.
-        let menu: MemberView["menu"] | undefined;
+        let menu: ExplicitMemberView["menu"] | undefined;
         return {
           id: actor.id,
           at: actor.feet(),
@@ -657,7 +653,6 @@ export class DungeonRun {
           fixed: actor.fixed,
           vitality: actor.vitality,
           radius: actor.radius,
-          reach: actor.attackMetres,
           home: actor.home,
           get navigation() { return actor.navigation; },
           get gaits() { return report?.gaits ?? null; },
@@ -677,16 +672,6 @@ export class DungeonRun {
         life: actor.vitality,
       })),
     };
-  }
-
-  /**
-   * The orders `actor`'s mind is given now: its Commander's, but with no movement once it stands
-   * within the band of the foe it attacks with an unobstructed approach, where its mind's own footwork takes over.
-   */
-  private delivered(actor: DungeonActor): Orders {
-    const orders = this.given.get(actor.id) ?? STAND_ORDERS;
-    const foe = orders.foe === undefined ? undefined : this.actors.find((other) => other.id === orders.foe);
-    return releaseCombatApproach(orders, actor.feet(), foe ? { id: foe.id, at: foe.feet() } : null, this.groundLevel);
   }
 
   /** The map's sight index, made again once another door has opened. */

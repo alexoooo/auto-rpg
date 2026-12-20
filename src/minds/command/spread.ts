@@ -1,4 +1,3 @@
-import { atan2, cos, sin } from "../../core/math/real.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { distance } from "./goals.ts";
 import type { SensedBody } from "./team.ts";
@@ -11,7 +10,7 @@ import type { SensedBody } from "./team.ts";
 const SPREAD = Object.freeze({ load: 3, keep: 1 });
 
 /** An attacker to be given a foe: who it is, where it stands, the foe it fights now, and the foes it sees. */
-interface Attacker {
+export interface Attacker {
   readonly id: string;
   readonly at: GroundPoint;
   readonly current: string | null;
@@ -43,33 +42,5 @@ export function spread(attackers: readonly Attacker[]): Map<string, SensedBody> 
     given.set(attacker.id, chosen);
     load.set(chosen.id, (load.get(chosen.id) ?? 0) + 1);
   }
-  return given;
-}
-
-/** The bearing of `to` from `from`, radians from +z toward +x. */
-export const bearingOf = (from: GroundPoint, to: GroundPoint): number => atan2(to.x - from.x, to.z - from.z);
-
-/** The point `metres` from `at` on `bearing`, radians from +z toward +x. */
-/**
- * **The bearings round a foe at `at`** given to the attackers about it, radians from +z toward +x:
- * evenly spaced, in the order the attackers stand round it, and turned as a whole as little as it
- * can be from where they stand (the circular mean of each one's offset from its share). One alone
- * is given none: it goes straight in.
- */
-export function bearings(at: GroundPoint, attackers: readonly { readonly id: string; readonly at: GroundPoint }[]): Map<string, number> {
-  const given = new Map<string, number>();
-  const n = attackers.length;
-  if (n < 2) return given;
-  const round = attackers.map((attacker, i) => ({ id: attacker.id, i, bearing: bearingOf(at, attacker.at) }))
-    .sort((a, b) => a.bearing - b.bearing || a.i - b.i);
-  const share = 2 * Math.PI / n;
-  let s = 0;
-  let c = 0;
-  round.forEach(({ bearing }, k) => {
-    s += sin(bearing - k * share);
-    c += cos(bearing - k * share);
-  });
-  const base = atan2(s, c);
-  round.forEach(({ id }, k) => given.set(id, base + k * share));
   return given;
 }

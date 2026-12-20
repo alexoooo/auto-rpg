@@ -1,5 +1,5 @@
 import type { CommanderConfig, CommanderEntry } from "./kind.ts";
-import type { Commander, TeamHost } from "./team.ts";
+import type { ExplicitCommander, TeamHost } from "./team.ts";
 
 /** The Commander entry of `kind`, or undefined: a list's entry whose defaults name another kind is refused. */
 export type CommanderRegistry = Readonly<Record<string, CommanderEntry>>;
@@ -26,7 +26,7 @@ export function commanderFaults(entries: CommanderRegistry, value: unknown): rea
 }
 
 /** A Commander of `config` made from `host`; a thrown error for a kind none has or a config with faults. */
-export function createCommander(entries: CommanderRegistry, host: TeamHost, config: CommanderConfig): Commander {
+export function createCommander(entries: CommanderRegistry, host: TeamHost, config: CommanderConfig): ExplicitCommander {
   const faults = commanderFaults(entries, config);
   if (faults.length) throw new Error(`the ${config.kind} Commander's config: ${faults.join("; ")}`);
   return commanderOf(entries, config.kind)!.create(host, config);

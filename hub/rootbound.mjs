@@ -13,18 +13,18 @@ import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
 const DIAGNOSIS = [858824858, 13, 177013];
 const RESERVED = [1874131591, 406861439, 3164527817];
-const TARGET = { kind: "beats", beats: [{ seconds: 1, move: { kind: "strike" } }] };
+const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
 
 /** One observation per simulated second. Damage intervals below are read on every step. */
-function observation(fighter, time) {
+function observation(fighter, time, target) {
   const report = fighter.minded.report;
   const current = report.engagement;
   return {
     at: seconds(time), down: fighter.body.down, focus: current?.focus, chosen: current?.phase,
     navigation: report.navigation?.status, actions: report.actions?.map(a => a.action),
     offers: current?.offers?.filter(o => o.kind === "walk" || o.kind === "strike").map(o => o.name),
-    strikes: report.menu?.filter(e => e.foe === current?.focus).map(e => [e.skill, e.limb, e.readiness.kind]),
+    strikes: report.menu?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
   };
 }
 
@@ -61,7 +61,7 @@ async function dungeon({ seed, cover }) {
       }
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
-        observations.push({ ...observation(hero.fighter, time), target: target?.id, fallen: target?.fighter?.body.down,
+        observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
           blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life] });
       }
     }
@@ -84,7 +84,7 @@ async function arena({ right, gap, command }) {
     const observations = [];
     while (!duel.verdict) {
       world.step();
-      if (duel.clock >= observations.length) observations.push(observation(duel.duelists.left, duel.clock));
+      if (duel.clock >= observations.length) observations.push(observation(duel.duelists.left, duel.clock, "right"));
     }
     const { winner, time, ending } = duel.verdict;
     return { observations, result: { winner, time, ending, life: [duel.life("left"), duel.life("right")] } };

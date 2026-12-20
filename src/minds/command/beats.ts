@@ -1,6 +1,6 @@
 import { STAND_ORDERS, type Orders } from "../orders.ts";
-import { commanderEntry, type CommanderConfig } from "./kind.ts";
-import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from "./team.ts";
+import { explicitEntry, type CommanderConfig } from "./kind.ts";
+import type { ExplicitCommander, MemberReport, SensedBody, TeamDecision, ExplicitTeamView } from "./team.ts";
 
 /**
  * **A beat's move**: the member's own judgement (`own`, no orders), standing (`stand`), holding a
@@ -76,12 +76,12 @@ function ordersOf(move: BeatMove, foe: SensedBody | undefined): Orders | null {
 }
 
 /** **A beats Commander** (`BeatsConfig`): it keeps no memory but what its members are told now. */
-function beatsCommander(config: BeatsConfig): Commander {
+function beatsCommander(config: BeatsConfig): ExplicitCommander {
   const state = { task: "" };
   return {
     state,
     hear() {},
-    decide(view: TeamView): TeamDecision {
+    decide(view: ExplicitTeamView): TeamDecision {
       const orders = new Map<string, Orders>();
       const move = moveAt(config.beats, view.time);
       const given = move && ordersOf(move, view.others.find((other) => other.fighting));
@@ -99,7 +99,7 @@ function beatsCommander(config: BeatsConfig): Commander {
  * **Beats** (`beatsCommander`): what a drill's opponent is led by, a script of moves; as it starts,
  * pressing forward, half a metre to 0.7 m off the foe. It leads no side of a Crypt run.
  */
-export const BEATS = commanderEntry<BeatsConfig>({
+export const BEATS = explicitEntry<BeatsConfig>({
   label: "Beats", sides: [], defaults: { kind: "beats", beats: [{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }] },
   keys: { kind: true, beats: true }, faults: beatsFaults,
   create: (_host, config) => beatsCommander(config),

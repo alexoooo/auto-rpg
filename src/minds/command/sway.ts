@@ -1,9 +1,9 @@
 import { deepFreeze } from "../../core/state.ts";
 import { BACK_STEP_PART, BACK_STEP_SECONDS } from "../../skills/locomotion/back-step/index.ts";
-import { commanderEntry, type CommanderConfig } from "./kind.ts";
+import { explicitEntry, type CommanderConfig } from "./kind.ts";
 import { direction, distance } from "./goals.ts";
 import type { Orders } from "../orders.ts";
-import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from "./team.ts";
+import type { ExplicitCommander, MemberReport, SensedBody, TeamDecision, ExplicitTeamView } from "./team.ts";
 
 /**
  * **The sway Commander's config**: within `set` m of its foe a member is ordered the gait `set`
@@ -44,12 +44,12 @@ interface Swaying {
  * the back step when that foe comes within `range` m (`SwayConfig`), so the sway is begun on the
  * foe's range before a punch. The gait named is the member's own (`MoveConfig.gaits`).
  */
-function swayCommander(config: Required<SwayConfig>): Commander {
+function swayCommander(config: Required<SwayConfig>): ExplicitCommander {
   const state = { targets: {} as Record<string, string | null>, members: {} as Record<string, Swaying> };
   return {
     state,
     hear() {},
-    decide(view: TeamView): TeamDecision {
+    decide(view: ExplicitTeamView): TeamDecision {
       const orders = new Map<string, Orders>();
       for (const member of view.members) {
         let foe: SensedBody | null = null;
@@ -116,7 +116,7 @@ const SWAY_KEYS = ["range", "near", "seconds", "rest", "set", "follow"] as const
 /** Whether `value` is a number from 0 to 6, as each of a sway's numbers is (`SWAY_KEYS`). */
 const swayNumber = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 6;
 
-export const SWAY = commanderEntry<SwayConfig>({
+export const SWAY = explicitEntry<SwayConfig>({
   label: "Sway", sides: [], defaults: SWAY_DEFAULTS,
   keys: { kind: true, range: true, near: true, seconds: true, rest: true, set: true, follow: true, fight: true },
   faults: (config) => [
