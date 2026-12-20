@@ -28,7 +28,7 @@ export interface DungeonObstacle {
   height: number;
   blocksSight: boolean
 }
-/** A single battle can also be won by clearing the room. Its fighters start with the same equipment. */
+/** A battle is won by defeating every foe. Its fighters start with the same equipment. */
 export interface DungeonBattle {
   readonly loadout: Loadout;
   readonly party: CommanderConfig;
@@ -250,7 +250,7 @@ export function routeLength(map: DungeonMap, from: Point, to: Point, radius: num
 
 /** Frontier choice uses only explored cells and their immediate unknown neighbours. */
 export function explorationGoal(map: DungeonMap, from: Point, explored: Set<number>, radius: number): Point | null {
-  if (explored.has(cellKey(map, map.exit))) return { ...map.exit };
+  if (!map.battle && explored.has(cellKey(map, map.exit))) return { ...map.exit };
   const candidates = [...explored].map(key => ({ x: key % map.size, z: Math.floor(key / map.size) }))
     .filter(p => distance(p, from) > 1 && walkable(map, p, radius) &&
       [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) =>

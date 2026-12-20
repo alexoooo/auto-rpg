@@ -76,6 +76,13 @@ export interface PartyConfig {
   readonly picks?: boolean;
 }
 
+/** The part of a party Commander that leads members between player orders. */
+export interface PartyPlan {
+  readonly state: object;
+  decide(view: TeamView): ReadonlyMap<string, Orders>;
+  report(member: string): Pick<MemberReport, "task" | "target">;
+}
+
 /**
  * **A person's party**: the leader (the team's first member) goes where its person steers; the
  * others follow it at `TRAIL_METRES` or hold where they were last sent. Each fights the foe its
@@ -90,7 +97,7 @@ export interface PartyConfig {
  * The whole party looks together. Where it has an automatic Commander, that Commander leads
  * the members without a live order or steering, taking them back as each order ends.
  */
-export function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; automatic: Commander | null }): Commander {
+export function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; automatic: PartyPlan | null }): Commander {
   const { level } = host;
   // Whom the person's commands go to (`selected`), by id: null, everybody, until the person selects.
   // When each foe lying down went down, by id (`lyingSince`).
@@ -217,7 +224,7 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
     const at = member.at;
     if (order.kind === "lock") {
       const locked = view.others.find(other => other.id === order.target);
-      const fighting = locked && worthFighting(locked, state.down, view.time);
+      const fighting = locked?.fighting && (!automatic || worthFighting(locked, state.down, view.time));
       if (fighting && level.sees(at, locked.at, PARTY_SIGHT.locked)) {
         mind.target = locked.id;
         mind.lastSeen = { x: locked.at.x, z: locked.at.z };
@@ -367,7 +374,10 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
           return;
         case "stop":
           // The leader keeps no post: it stands where it is untold.
-          for (const member of members) ordered(member, IDLE, member.id === leader ? null : { x: member.at.x, z: member.at.z }).facing = null;
+          for (const member of members) {
+            const post = member.id === leader ? null : { x: member.at.x, z: member.at.z };
+            ordered(member, IDLE, post).facing = null;
+          }
           return;
         case "regroup":
           // The leader is nobody's to call back.
@@ -469,8 +479,8 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
       if (automatic && assistance) {
         const returned = free.some(member => !assistance.members.includes(member.id));
         assistance.members = free.map(member => member.id);
-        const decision = automatic.decide({ ...view, members: free, look: looked || returned, lead: null });
-        for (const [id, order] of decision.orders) orders.set(id, order);
+        const plan = automatic.decide({ ...view, members: free, look: looked || returned, lead: null });
+        for (const [id, order] of plan) orders.set(id, order);
         if (returned) state.notice = "";
       }
       return { orders, looked };
@@ -480,7 +490,9 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
       const mind = state.members[member];
       const order = mind?.order ?? IDLE;
       const selected = state.selected === null || state.selected.includes(member);
-      if (automatic && state.assistance?.members.includes(member)) return { ...automatic.report(member), selected };
+      if (automatic && state.assistance?.members.includes(member)) {
+        return { ...automatic.report(member), selected, forced: false, drill: null };
+      }
       const doing = task(order, { post: mind?.post ?? null, leads: member === state.leader });
       return { target: mind?.target ?? null, task: order.kind === "idle" && mind?.target ? "fighting" : doing, drill: null,
         forced: order.kind === "force", selected };

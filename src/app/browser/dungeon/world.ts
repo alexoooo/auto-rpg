@@ -403,7 +403,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point) {
       fog.setHero(hero);
       fog.update(visible, explored, pitch, toward);
-      exit.isVisible = explored.has(cellKey(map, map.exit));
+      exit.isVisible = !map.battle && explored.has(cellKey(map, map.exit));
       for (const { mesh, floor } of fittings) mesh.isVisible = explored.has(floor);
     },
     setHero(hero: Point) { fog.setHero(hero); },

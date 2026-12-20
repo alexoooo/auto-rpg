@@ -37,6 +37,7 @@ import { STAND_ORDERS } from "../../minds/orders.ts";
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { createCommander } from "../../minds/command/commander.ts";
 import { releaseCombatApproach } from "../../minds/command/delivery.ts";
+import { PASS_OVER_DOWN } from "../../minds/command/goals.ts";
 
 /** Each side's Commander where a run names none: the person's party, and a mob. */
 export const RUN_COMMANDERS: Readonly<Record<"party" | "enemies", CommanderConfig>> = Object.freeze({
@@ -74,8 +75,8 @@ import type { GameContext } from "../context.ts";
  *   nothing driving it, until the party or a walker comes near again; and the dead, once they
  *   have lain long enough for their fall to end, are fixed where they lie while nobody walks near.
  *
- * The run is lost when the whole party is out and won when a standing member reaches the exit.
- * A single battle also ends when the last enemy is out and uses the game's life drain.
+ * The run is lost when the whole party is out. An expedition is won at the exit, a battle when
+ * the last enemy is out. Battles use the game's life drain and count a failed rise as defeat.
  */
 
 /** The map a run of `options` plays: its layout, or the encounter level its seed generates. */
@@ -284,6 +285,7 @@ export function createDungeonRun(options: DungeonRunOptions, context: GameContex
 
 interface ActorMemory {
   outAt: number | null;
+  downSince: number | null;
   readonly home: Point;
   fighter: { readonly body: object; readonly mind: object; readonly pool: object; readonly built: object } | null;
 }
@@ -365,7 +367,7 @@ export class DungeonRun {
     const create = (id: string, model: BodyModel, at: Point, side: DungeonActor["side"]): DungeonActor => {
       const character = characters.get(id)!;
       const info = cryptModel(model, character.spec);
-      const memory: ActorMemory = { outAt: null, home: { ...at }, fighter: null };
+      const memory: ActorMemory = { outAt: null, downSince: null, home: { ...at }, fighter: null };
       this.state.actors[id] = memory;
       const actor: DungeonActor = {
         id,
@@ -383,7 +385,7 @@ export class DungeonRun {
           const c = this.limp ? this.fighter.body.muscles.dynamics.root.segment.pose.position : this.fighter.body.physical.centre;
           return { x: c.x, z: c.z };
         },
-        get alive() { return this.fighter === null || this.fighter.pool.ending() === null && this.vitality > 0 &&
+        get alive() { return this.fighter === null || this.outAt === null && this.fighter.pool.ending() === null && this.vitality > 0 &&
           (!info.fallEndsFight || !this.fighter.body.down); },
         get limp() { return !this.alive && this.fighter!.body.level !== "full"; },
         get fixed() { return this.fighter?.body.level === "fixed"; },
@@ -556,7 +558,12 @@ export class DungeonRun {
    * it, wherever its mind had it.
    */
   private levels(): void {
-    for (const actor of this.actors) if (actor.fighter && actor.outAt === null && !actor.alive) {
+    for (const actor of this.actors) {
+      if (!actor.fighter || actor.outAt !== null) continue;
+      const memory = this.state.actors[actor.id]!;
+      if (this.map.battle && actor.fighter.body.down) memory.downSince ??= this.clock;
+      else memory.downSince = null;
+      if (actor.alive && (memory.downSince === null || this.clock - memory.downSince < PASS_OVER_DOWN)) continue;
       actor.outAt = this.clock;
       actor.fighter.body.assist.withdraw();
     }
@@ -610,8 +617,11 @@ export class DungeonRun {
     // A recovering party member keeps the run alive; reaching the exit requires an upright body.
     const alive = this.party.filter(member => member.alive);
     if (!alive.length) this.status = "dead";
-    else if (this.map.battle && this.enemies.every(enemy => !enemy.alive)) this.status = "won";
-    else if (alive.some(member => !member.fighter?.body.down && distance(member.feet(), this.map.exit) < EXIT_METRES)) this.status = "won";
+    else if (this.map.battle) {
+      if (this.enemies.every(enemy => !enemy.alive)) this.status = "won";
+    } else if (alive.some(member => !member.fighter?.body.down && distance(member.feet(), this.map.exit) < EXIT_METRES)) {
+      this.status = "won";
+    }
   }
 
   /**
@@ -632,6 +642,7 @@ export class DungeonRun {
       this.level.refresh();
     });
     return {
+      objective: map.battle ? "battle" : "escape",
       sees: (from, to, metres) => canSee(map, from, to, metres, this.sightIndex()),
       look,
       fits: (at, radius) => walkable(map, at, radius, true),
@@ -640,7 +651,7 @@ export class DungeonRun {
       frontier: (from, radius) => explorationGoal(map, from, this.explored, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
-      exit: () => this.explored.has(cellKey(map, map.exit)) ? { x: map.exit.x, z: map.exit.z } : null,
+      exit: () => !map.battle && this.explored.has(cellKey(map, map.exit)) ? { x: map.exit.x, z: map.exit.z } : null,
       route: (from, to, radius) => {
         if (asked !== this.clock) {
           routes.clear();

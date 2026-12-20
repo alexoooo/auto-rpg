@@ -67,7 +67,7 @@ import { COMMANDERS } from "../../registration/commanders.ts";
 function pauseTitle(run: RunView): string {
   switch (run.status) {
     case "playing": return "Paused";
-    case "won": return run.map.battle && run.enemies.every(enemy => !enemy.alive) ? "Crypt cleared" : "Escaped";
+    case "won": return run.map.battle ? "Crypt cleared" : "Escaped";
     case "dead": return "Defeat";
     default: {
       const never: never = run.status;
@@ -774,6 +774,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (!run) return;
     run.present();
     page.lighting?.refreshFog(run.explored);
+    if (run.map.battle) {
+      const defeated = run.enemies.filter(enemy => !enemy.alive).length;
+      need("seed-label").textContent = `SEED ${page.seed} · Defeat all foes · ${defeated}/${run.enemies.length}`;
+    }
     need<HTMLProgressElement>("hero-hp").value = run.hero.vitality;
     need("hp-label").textContent = `${Math.ceil(run.hero.vitality * 100)}% life`;
     party.partyStatus();

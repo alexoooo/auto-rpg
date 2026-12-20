@@ -139,6 +139,8 @@ interface Lead {
  * pass, routes, the edge of what the team has explored and the doors on the way.
  */
 export interface TeamLevel {
+  /** What wins the level, known before the team sets out. */
+  readonly objective: "escape" | "battle";
   /** Whether `to` is seen from `from`, within `metres`. */
   sees(from: GroundPoint, to: GroundPoint, metres: number): boolean;
   /** The team looks from `places`: what it has explored grows by what they see. */

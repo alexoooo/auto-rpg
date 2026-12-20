@@ -17,6 +17,7 @@ import { type ArenaSeat as Side, otherSeat as otherSide } from "./seat.ts";
  * and its Mind's own navigator routes it round the stage's solids.
  */
 const OPEN_GROUND: TeamLevel = Object.freeze<TeamLevel>({
+  objective: "battle",
   sees: (from, to, metres) => hypot(to.x - from.x, to.z - from.z) <= metres,
   look: () => {}, fits: () => true, passes: () => true, reaches: () => true, frontier: () => null, doorway: () => null, open: () => true,
   exit: () => null, route: (from, to) => hypot(to.x - from.x, to.z - from.z),
