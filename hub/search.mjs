@@ -43,7 +43,7 @@ export const SETTINGS = Object.freeze([
   { path: "chooser.runs", range: [5, 50], step: 5 },
   { path: "chooser.carry", range: [0.25, 0.75], step: 0.25 },
   { path: "chooser.keeps", range: [0.25, 0.75], step: 0.25 },
-  { path: "rethink", range: [0.05, 0.2], step: 0.05 },
+  { path: "rethink", range: [0.05, 0.4], step: 0.05 },
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
   { path: "chooser.leaf", choices: ["tail", "fitted", "fitted-when"] },
