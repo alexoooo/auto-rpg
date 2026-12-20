@@ -52,7 +52,8 @@ interface Memory {
  * near joins the fight. It takes on a fight it can win (`POLICY.odds`), its members spread over the
  * foes (`spread`), a hurt member pulling back, until the fight stalls; it draws back the way it
  * came from one it cannot, a few times; and otherwise it pushes on past its foes, striking what is
- * upon it. In a battle there is no escape, so it takes on every foe it sees. The party takes
+ * upon it. In a battle there is no escape, so it presses the enemies still on their feet and
+ * changes opponents if the fight stalls. The party takes
  * members under direct orders out of this team until they are free.
  */
 function clearLevel(host: TeamHost): PartyPlan {
@@ -71,7 +72,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     rally: null as GroundPoint | null,
     /** How many times it has drawn back. */
     retreats: 0,
-    /** Since when its fight has gone on with no foe of it falling. */
+    /** Since when its fight has gone on with no foe falling or change of opponents. */
     since: 0,
     /** Whether its fight has stalled: it pushes on until no foe is near. */
     stalled: false,
@@ -149,6 +150,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     }
     const foes = threat(view, standing);
     const was = state.mode;
+    const stalled = was === "fight" && view.time - state.since > POLICY.stall;
     if (!foes.length) {
       state.mode = "explore";
       state.stalled = false;
@@ -158,9 +160,10 @@ function clearLevel(host: TeamHost): PartyPlan {
         if (state.way.length > POLICY.crumbs) state.way.shift();
       }
     } else if (battle) {
+      if (was !== "fight" || stalled) state.since = view.time;
       state.mode = "fight";
     } else {
-      if (was === "fight" && view.time - state.since > POLICY.stall) state.stalled = true;
+      if (stalled) state.stalled = true;
       const strength = standing.reduce((sum, member) => sum + member.vitality, 0);
       const winnable = strength >= POLICY.odds * foes.length;
       const rally = was === "retreat" ? state.rally : rallyFrom(foes);
@@ -181,8 +184,13 @@ function clearLevel(host: TeamHost): PartyPlan {
     }
     // Fighting, the members fit to fight are spread over the foes they see; any other strikes only a foe upon it.
     const fit = state.mode === "fight" ? standing.filter(member => battle || member.vitality >= POLICY.hurt) : [];
-    const given = spread(fit.map(member => ({ id: member.id, at: member.at, current: memory(member.id).target,
-      seen: foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES)) })));
+    const given = spread(fit.map(member => {
+      const current = memory(member.id).target;
+      let seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
+      if (battle && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
+      if (battle && stalled && seen.length > 1) seen = seen.filter(foe => foe.id !== current);
+      return { id: member.id, at: member.at, current, seen };
+    }));
     for (const member of standing) {
       const foe = fit.includes(member)
         ? given.get(member.id)
@@ -286,7 +294,7 @@ function clearLevel(host: TeamHost): PartyPlan {
         // Fighting fit, a member faces its foe; otherwise it faces the way it goes and strikes what is upon it.
         const fighting = state.mode === "fight" && (battle || member.vitality >= POLICY.hurt);
         const facing = target && fighting ? direction(member.at, target.at) : null;
-        orders.set(member.id, { move, face: facing, ...(target?.fighting ? { foe: target.id } : {}) });
+        orders.set(member.id, { move, face: facing, ...(target?.fighting ? { foe: target.id, ...(battle ? { firm: true } : {}) } : {}) });
       }
       return orders;
     },
