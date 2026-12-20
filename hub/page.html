@@ -51,7 +51,7 @@
   .machine.away { color: #e8c37a; border: 1px solid #8e7050; }
   #here { margin-left: 10px; }
   .away-note { color: var(--dim); margin: 4px 0 10px; }
-  #span { margin-left: 14px; font: 13px system-ui, sans-serif; color: var(--dim); }
+  #span { display: block; margin-bottom: 8px; font: 13px system-ui, sans-serif; color: var(--dim); }
   #span select { font: inherit; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; }
   #now { margin-bottom: 16px; }
   #now td { white-space: normal; }
@@ -65,6 +65,12 @@
   .turn.you { color: #e8e1d2; border-color: #8e7050; }
   @keyframes work { 50% { opacity: .55; } }
   details.fold { margin: 6px 0 14px; }
+  details.part { margin-bottom: 18px; max-width: 1100px; }
+  details.part > summary { cursor: pointer; margin-bottom: 8px; font: 400 20px Georgia, serif; color: var(--head); }
+  details.part > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
+  #frontier td:nth-child(3) { white-space: normal; min-width: 30em; }
+  #frontier tbody tr { cursor: pointer; }
+  #frontier tbody tr.picked { background: #2a2228; }
   details.fold > summary { cursor: pointer; font: 400 16px Georgia, serif; color: var(--head); }
   details.fold > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
 </style>
@@ -75,14 +81,16 @@
     <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
     <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
   </select> the frontier <small id="shown"></small></label></header>
-<section><h2>In flight <label id="span">charts show <select>
-    <option value="3">the last 3 hours</option><option value="24" selected>the last 24 hours</option><option value="72">the last 3 days</option><option value="Infinity">everything</option>
-  </select></label></h2><div id="flight"></div></section>
-<section><h2>Frontier search</h2><div id="search"></div></section>
-<section><h2>Ratings over time</h2><div id="ratings"></div></section>
+<section><h2>The frontier</h2><div id="frontier"></div></section>
 <section><h2>Rating against compute</h2><div id="scatter"></div></section>
-<section><h2>Fighters</h2><div id="fighters"></div></section>
-<section><h2>Tasks</h2><div id="tasks"></div></section>
+<details class="part" open><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
+<details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
+<details class="part"><summary>Ratings over time</summary><div id="ratings"></div></details>
+<details class="part"><summary>Skill tasks in flight <small id="flight-said"></small></summary>
+  <label id="span">charts show <select>
+    <option value="3">the last 3 hours</option><option value="24" selected>the last 24 hours</option><option value="72">the last 3 days</option><option value="Infinity">everything</option>
+  </select></label><div id="flight"></div></details>
+<details class="part"><summary>Tasks</summary><div id="tasks"></div></details>
 <script type="module">
 
 const el = (tag, props = {}, ...children) => {
@@ -173,6 +181,7 @@ const lastOf = (task) => {
 const inFlight = (tasks) => {
   const order = (task) => (task.mine ? 0 : 2) + (task.next?.who === "hub" ? 0 : 1);
   const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed").sort((a, b) => order(a) - order(b) || Date.parse(b.facts.at(-1).at) - Date.parse(a.facts.at(-1).at));
+  document.getElementById("flight-said").textContent = `${open.length} open, ${open.filter((task) => task.next?.who === "hub").length} at work`;
   const held = tasks.filter((task) => task.holder !== null), named = (task) => `${task.input.body}'s ${task.input.variation}`;
   // What a task is for, as far as it says: its drill, and what it is judged on (its feet's readings, or a bar in fights).
   const forText = (task) => `its ${task.input.cell} drill${task.input.feet ? `, judged on ${task.input.feet.join(", ")}` : task.input.bar ? `, held to beat ${task.input.bar.against}` : ""}`;
@@ -636,6 +645,21 @@ const scatterChart = (ratings, compute, nameOf, colorOf) => {
   return done(note(`Rating up, compute right: CPU time a second of fight, × the no-op mind's${noop === null ? "" : `, and ≈ ms on this machine (the no-op: ${noop.toFixed(0)} ms)`}, from 0; each fighter's colour as above, its latest rating brightest.`));
 };
 
+/** How many of the frontier search's latest tries are shown unfolded. */
+const SEARCH_ROWS = 8;
+
+/**
+ * **The frontier** (`GET /frontier`), cheapest first: each fighter's rating, its compute and what
+ * it is; a row picks it in the chart beneath.
+ */
+const frontierShown = (front, nameOf) => {
+  if (front.length === 0) return note("Nothing on the frontier yet.");
+  const sorted = [...front].sort((a, b) => a.compute - b.compute);
+  const shown = table(["Rating", "Compute", "Fighter"], sorted.map((f) => [String(Math.round(f.rating)), `${f.compute.toFixed(2)}×`, nameOf(f.fighter)]));
+  shown.querySelectorAll("tbody tr").forEach((row, k) => { row.dataset.fighter = sorted[k].fighter; row.addEventListener("click", () => pick(row.dataset.fighter)); });
+  return el("div", {}, shown, note("Cheapest first; no fighter is both stronger and cheaper than one of these. Compute: CPU time a second of fight, × the no-op mind's."));
+};
+
 /**
  * The frontier search (`GET /frontier/search`): what it searches and where it stands, what it plays now,
  * and each fighter it tried, newest first, with its change and what it read.
@@ -644,22 +668,25 @@ const searchShown = (s, nameOf) => {
   if (!s.since) return note("No frontier search yet: POST /frontier/search { by, body, loadout, proposals, seed }.");
   const state = s.ended ? `ended ${timeText(s.ended.at)}: ${s.ended.why}` : s.running ? (s.playing ? `playing ${s.playing.fighter} (${s.playing.change}) since ${timeText(s.playing.since)}` : "choosing its next")
     : "stopped by a restart: POST /resume { by } goes on with it";
-  const read = (one) => one.refused ? `refused: ${one.refused}` : one.failed ? `failed: ${one.failed}` : one.read
+  const read = (one) => one.refused ? el("span", { title: one.refused, textContent: `refused: ${one.refused.slice(0, 60)}${one.refused.length > 60 ? "…" : ""}` }) : one.failed ? `failed: ${one.failed}` : one.read
     ?? `${one.rating ?? "not rated"} · ${one.compute === null || one.compute === undefined ? "compute not read" : `${one.compute.toFixed(2)}×`} · ${one.onFrontier ? "on the frontier" : "below it"}`;
+  const rows = [...s.tried].reverse().map((one) => [timeText(one.at), one.change, read(one), nameOf(one.fighter)]), head = ["At", "Change", "Read", "Fighter"];
+  document.getElementById("search-said").textContent = `${s.played} of ${s.proposals} played; ${s.ended ? "ended" : s.running ? "running" : "stopped"}`;
   return el("div", {}, note(`${s.body} holding ${s.loadout.join(" and ")}, seed ${s.seed}, by ${s.by} since ${timeText(s.since)}: ${s.played} of ${s.proposals} proposals played${s.meanSeconds === null ? "" : `, ${Math.round(s.meanSeconds / 60)} min each`}; ${state}.`),
-    table(["At", "Fighter", "From", "Change", "Read"], [...s.tried].reverse().map((one) => [timeText(one.at), nameOf(one.fighter), one.from ? nameOf(one.from) : "", one.change, read(one)])));
+    table(head, rows.slice(0, SEARCH_ROWS)),
+    rows.length > SEARCH_ROWS ? el("details", { className: "refused" }, el("summary", { textContent: `${rows.length - SEARCH_ROWS} earlier` }), table(head, rows.slice(SEARCH_ROWS))) : null);
 };
 
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
-let tasks, ratings, names, compute, below, searching;
+let tasks, ratings, names, compute, below, searching, front;
 // This hub's machine, named in the header: the tasks it works on are its own.
 const here = (await ask("/hub")).name;
 document.getElementById("here").textContent = `this machine: ${here}`;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  [tasks, ratings, names, compute, below, searching] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search")]);
+  [tasks, ratings, names, compute, below, searching, front] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier")]);
   draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
   const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
@@ -672,6 +699,7 @@ const draw = () => {
   // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most; the same whichever are shown.
   const colorOf = (fighter) => `hsl(${(all.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
   document.getElementById("shown").textContent = `${all.filter(near).length} of ${all.length} rated`;
+  document.getElementById("frontier").replaceChildren(frontierShown(front, nameOf));
   document.getElementById("flight").replaceChildren(inFlight(tasks));
   document.getElementById("search").replaceChildren(searchShown(searching, nameOf));
   document.getElementById("ratings").replaceChildren(ratingsChart(shown, nameOf, colorOf));

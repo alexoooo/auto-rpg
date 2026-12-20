@@ -27,7 +27,7 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
   assert.equal(namedMind(own), own);
   assert.equal(fighterId({ ...WARRIOR, mind: reversed(own) }), fighterId(fighter));
   assert.notEqual(fighterId(fighter), fighterId(WARRIOR));
-  assert.match(describe(fighter), /own, initiative 0\.45/);
+  assert.match(describe(fighter), /· initiative 0\.45$/);
   assert.doesNotMatch(describe(fighter), /\+ /, "the weapons' skills the fielded Warrior holds are none of an empty-handed one's changes");
   const search = boutSearch(fighter, WARRIOR, 4), recipe = recipeOf(search, arenaAttributes(search), "open");
   assert.deepEqual(recipe.minds, { left: own, right: MINDS[WARRIOR.mind].config });
