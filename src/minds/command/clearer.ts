@@ -283,7 +283,8 @@ function clearLevel(host: TeamHost): PartyPlan {
     if (distance(member.at, foe.at) <= move.far) {
       // Inside combat range the Mind takes the last step. Retry that step if it
       // ran into a fallen body, rather than sending the already reached approach.
-      return blocked && request?.kind === "place" ? { ...request, by: body.id } : move;
+      return blocked && request?.kind === "place" && !member.actions?.some(action => action.target.kind === "body")
+        ? { ...request, by: body.id } : move;
     }
     const at = onBearing(foe.at, bearingOf(foe.at, member.at), move.near);
     return { kind: "place", points: [at], near: move.far - move.near, by: body.id };
