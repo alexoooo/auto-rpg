@@ -40,7 +40,9 @@ export const RUN_COMMANDERS: Readonly<Record<"party" | "enemies", CommanderConfi
   party: Object.freeze({ kind: "party" }),
   enemies: Object.freeze({ kind: "mob" }),
 });
-import type { ExplicitCommander, MemberReport, ExplicitMemberView, SensedBody, TeamLevel, ExplicitTeamView } from "../../minds/command/team.ts";
+import type {
+  ExplicitCommander, ExplicitMemberView, ExplicitTeamView, MemberReport, SensedBody, TeamLevel,
+} from "../../minds/command/team.ts";
 import type { Command } from "../../minds/command/commands.ts";
 import { doorApproach, exitGoal } from "./door-approach.ts";
 import type { GameContext } from "../context.ts";
@@ -51,7 +53,7 @@ import type { GameContext } from "../context.ts";
  * that carries out its team's orders. Each side is a team under a Commander (`src/minds/command/`):
  * the party under the level's ExplicitCommander, hearing `Command`s and live movement input (`PlayerLead`),
  * unless the run is given another (`DungeonRunOptions.party`); the enemies under a mob
- * (`mobCommander`) unless given another (`DungeonRunOptions.enemies`). The run is their host: it answers for the map
+ * (`MOB`) unless given another (`DungeonRunOptions.enemies`). The run is their host: it answers for the map
  * (`TeamLevel`), asks the party's Commander and then the enemies' once a step, before every mind,
  * has the enemies look when the party looks, and gives each mind the orders its Commander gave.
  * The run keeps the map, who is built, each body's level, the doors that open, and its status.
@@ -637,7 +639,9 @@ export class DungeonRun {
   }
 
   /** What a team of `members` senses now: its built members, and every built body of `foes`. */
-  private view(members: readonly DungeonActor[], foes: readonly DungeonActor[], look: boolean, lead: ExplicitTeamView["lead"]): ExplicitTeamView {
+  private view(
+    members: readonly DungeonActor[], foes: readonly DungeonActor[], look: boolean, lead: ExplicitTeamView["lead"],
+  ): ExplicitTeamView {
     const built = (actor: DungeonActor) => actor.fighter !== null;
     return {
       time: this.clock, look, lead,

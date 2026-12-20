@@ -15,8 +15,8 @@ type CommandSide = "party" | "enemies";
 /**
  * **A kind of Commander**, of configs `C`: what a person calls it, the sides it may lead, its
  * default config, the keys a config of it may hold, what is wrong with the settings a config holds,
- * and how one is made from its host. Each is its own module's, written through `commanderEntry`,
- * and a line in `COMMANDERS`.
+ * and how one is made from its host. `commanderEntry` and `partyEntry` adapt autonomous policies
+ * for the host. `explicitEntry` registers a controller that already delivers orders.
  */
 export interface CommanderEntry<C extends CommanderConfig = CommanderConfig, Control = ExplicitCommander> {
   readonly label: string;

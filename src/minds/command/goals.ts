@@ -2,7 +2,7 @@ import { cos, hypot, sin } from "../../core/math/real.ts";
 import { placeMovement, sameMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { NavigationReport } from "../../skills/framework/navigation.ts";
 import type { TeamOrder } from "./commands.ts";
-import type { ExplicitMemberView, MemberView, SensedBody, TeamLevel, TeamView } from "./team.ts";
+import type { ExplicitMemberView, MemberView, SensedBody, SharedView, TeamLevel } from "./team.ts";
 
 /**
  * Arrival tolerances, m: how near counts as there for an ordered destination or where an enemy is
@@ -23,7 +23,7 @@ const onBearing = (at: GroundPoint, bearing: number, metres: number): GroundPoin
 const PASS_OVER_DOWN = 30;
 
 /** Only an escaping team can pass over a fallen foe. In a battle every living foe remains a target. */
-export function lyingSince(since: Record<string, number>, view: TeamView, level: TeamLevel): void {
+export function lyingSince(since: Record<string, number>, view: SharedView, level: TeamLevel): void {
   if (level.objective === "battle") return;
   for (const other of view.others) {
     if (other.down) since[other.id] ??= view.time;
@@ -77,7 +77,7 @@ export function arrived(member: MemberView, point: GroundPoint, near: number): b
 }
 
 /** Where a body of the view stands, member or sensed, by id. */
-function placeOf(view: TeamView, id: string): GroundPoint | null {
+function placeOf(view: SharedView, id: string): GroundPoint | null {
   return view.members.find(member => member.id === id)?.at ?? view.others.find(other => other.id === id)?.at ?? null;
 }
 
@@ -104,7 +104,7 @@ interface DoorMemory {
  * drawn route resumes from the point the door was met on the way to.
  */
 export function throughDoors(
-  memory: DoorMemory, member: ExplicitMemberView, request: MovementRequest | null, view: TeamView, level: TeamLevel,
+  memory: DoorMemory, member: ExplicitMemberView, request: MovementRequest | null, view: SharedView, level: TeamLevel,
 ): MovementRequest | null {
   if (!request || request.kind === "direct") {
     memory.opening = null;

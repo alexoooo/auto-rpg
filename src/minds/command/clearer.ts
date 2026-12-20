@@ -44,7 +44,8 @@ interface Memory {
  * seen (`TeamLevel.frontier`), waiting for the others to close up; they follow it. A foe it sees
  * near joins the fight. It takes on a fight it can win (`POLICY.odds`), its members spread over the
  * foes (`spread`), a hurt member pulling back, until the fight stalls; it draws back the way it
- * came from one it cannot, a few times; and otherwise it pushes on past its foes. In a battle it assigns every living foe as a possible target and heads through
+ * came from one it cannot, a few times. Otherwise it pushes on past its foes.
+ * In a battle it treats every living foe as a possible target and heads through
  * the exit when it opens. The party takes members under direct orders out of this team until
  * they are free.
  */
@@ -55,7 +56,7 @@ function clearLevel(host: TeamHost): Commander {
     members: {} as Record<string, Memory>,
     mode: "explore" as Mode,
     /** Each foe in the fight seen, by id: where and when it was last seen. */
-    known: {} as Record<string, { at: GroundPoint; time: number }>,
+    known: {} as Record<string, { foe: SensedBody; time: number }>,
     /** The unexplored place, or the exit, the leader is making for. */
     goal: null as GroundPoint | null,
     /** The leader's way so far, a point every `POLICY.crumb`, newest last, kept while no foe was near. */
@@ -83,17 +84,16 @@ function clearLevel(host: TeamHost): Commander {
    * The foes in the fight: those worth fighting (`worthFighting`) seen, last seen within `engage`
    * of a standing member, in the order sensed.
    */
-  const threat = (view: TeamView, standing: readonly MemberView[]): SensedBody[] => view.others.filter(other => {
-    const known = state.known[other.id];
-    return worthFighting(other, state.down, view.time) && known !== undefined
-      && (battle || standing.some(member => distance(member.at, known.at) <= POLICY.engage));
-  });
+  const threat = (view: TeamView, standing: readonly MemberView[]): SensedBody[] =>
+    Object.values(state.known).map(entry => entry.foe).filter(foe =>
+      view.living.has(foe.id) && worthFighting(foe, state.down, view.time)
+      && (battle || standing.some(member => distance(member.at, foe.at) <= POLICY.engage)));
 
   /** The latest point on the way in `clear` or more from every foe of `foes`, else the first. */
   const rallyFrom = (foes: readonly SensedBody[]): GroundPoint | null => {
     for (let i = state.way.length - 1; i >= 0; i--) {
       const at = state.way[i]!;
-      if (foes.every(foe => distance(at, state.known[foe.id]!.at) >= POLICY.clear)) return { x: at.x, z: at.z };
+      if (foes.every(foe => distance(at, foe.at) >= POLICY.clear)) return { x: at.x, z: at.z };
     }
     const first = state.way[0];
     return first ? { x: first.x, z: first.z } : null;
@@ -114,19 +114,14 @@ function clearLevel(host: TeamHost): Commander {
 
   /** What the team reads at a look: the foes it sees, the fight, what it does about it, and whom each member fights. */
   const look = (view: TeamView, standing: readonly MemberView[], leader: MemberView) => {
-    for (const other of view.others) {
-      const known = state.known[other.id];
-      if (!other.fighting) {
-        // A foe of the fight that falls keeps the fight going.
-        if (known) {
-          delete state.known[other.id];
-          state.since = view.time;
-        }
-        continue;
-      }
-      if (standing.some(member => level.sees(member.at, other.at, SIGHT_METRES))) {
-        state.known[other.id] = { at: { x: other.at.x, z: other.at.z }, time: view.time };
-      } else if (known && view.time - known.time > POLICY.forget) delete state.known[other.id];
+    for (const [id, known] of Object.entries(state.known)) {
+      if (!view.living.has(id)) {
+        delete state.known[id];
+        state.since = view.time;
+      } else if (view.time - known.time > POLICY.forget) delete state.known[id];
+    }
+    for (const foe of view.others) {
+      state.known[foe.id] = { foe: { ...foe, at: { ...foe.at } }, time: view.time };
     }
     const foes = threat(view, standing);
     const was = state.mode;
@@ -164,8 +159,9 @@ function clearLevel(host: TeamHost): Commander {
     }
     // Only members assigned to fight engage foes.
     const fit = state.mode === "fight" ? standing.filter(member => battle || member.vitality >= POLICY.hurt) : [];
+    const visible = view.others.filter(foe => worthFighting(foe, state.down, view.time));
     const given = spread(fit.map(member => ({ id: member.id, at: member.at, current: memory(member.id).target,
-      seen: foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES)) })));
+      seen: visible.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES)) })));
     for (const member of standing) {
       memory(member.id).target = given.get(member.id)?.id ?? null;
     }
@@ -209,12 +205,12 @@ function clearLevel(host: TeamHost): Commander {
       case "retreat": return travel(state.rally);
       case "fight": {
         if (member.vitality < POLICY.hurt && state.rally) return travel(state.rally);
-        if (target && view.others.some(foe => foe.id === target && foe.fighting)) return { kind: "engage", foe: target };
+        if (target && view.living.has(target)) return { kind: "engage", foe: target };
         // One that sees no foe goes to where the nearest was last seen.
         let goal: GroundPoint | null = null;
         let gap = Infinity;
         for (const foe of threat(view, standing)) {
-          const at = state.known[foe.id]!.at;
+          const at = foe.at;
           const d = distance(member.at, at);
           if (d < gap) {
             gap = d;
@@ -247,7 +243,7 @@ function clearLevel(host: TeamHost): Commander {
   };
 
   return {
-    state,
+    state, sight: SIGHT_METRES,
     decide(view: TeamView) {
       lyingSince(state.down, view, level);
       const standing = view.members;

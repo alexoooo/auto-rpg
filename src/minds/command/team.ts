@@ -33,7 +33,7 @@ interface Controller<View, Decision> {
 export type Commander = Controller<TeamView, {
   readonly objectives: ReadonlyMap<string, Objective>;
   readonly looked: boolean;
-}>;
+}> & { readonly sight: number };
 
 /** Player input, scripts and drills can address individual skills. Hosts record the orders delivered. */
 export interface ExplicitCommander extends Controller<ExplicitTeamView, TeamDecision> {
@@ -64,7 +64,7 @@ export interface MemberReport {
 /**
  * What a team senses at a step and whether its schedule calls for a fresh look.
  */
-export interface TeamView {
+export interface SharedView {
   /** Its clock, s. */
   readonly time: number;
   /** Its members in the fight's order, each once its body is built; the first is the leader. */
@@ -75,8 +75,13 @@ export interface TeamView {
   readonly look: boolean;
 }
 
+/** Positions only on a look, only for visible foes. A defeat ends the assignment even between looks. */
+export interface TeamView extends SharedView {
+  readonly living: ReadonlySet<string>;
+}
+
 /** Detailed reports and live controls for explicit orders. */
-export interface ExplicitTeamView extends TeamView {
+export interface ExplicitTeamView extends SharedView {
   readonly members: readonly ExplicitMemberView[];
   /** What the person leading it points at and steers now; null for a team nobody leads. */
   readonly lead: Lead | null;

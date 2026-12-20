@@ -19,7 +19,7 @@ export function pursuit({ level }: TeamHost, assign: (attackers: readonly Attack
   const state = { members: {} as Record<string, Memory>, down: {} as Record<string, number> };
   const memory = (id: string): Memory => state.members[id] ??= { target: null, lastSeen: null, alertedUntil: 0 };
   return {
-    state,
+    state, sight: SIGHT_METRES,
     decide(view) {
       lyingSince(state.down, view, level);
       const active = view.members.filter(m => m.fighting && !m.fixed);
@@ -41,7 +41,7 @@ export function pursuit({ level }: TeamHost, assign: (attackers: readonly Attack
       }
       for (const member of active) {
         const mind = memory(member.id);
-        if (mind.target && view.others.some(foe => foe.id === mind.target && foe.fighting)) {
+        if (mind.target && view.living.has(mind.target)) {
           objectives.set(member.id, { kind: "engage", foe: mind.target });
         } else if (mind.lastSeen && view.time < mind.alertedUntil) {
           objectives.set(member.id, { kind: "travel", destination: mind.lastSeen });

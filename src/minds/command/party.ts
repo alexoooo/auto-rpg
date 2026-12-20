@@ -8,7 +8,9 @@ import type { Command, DrawnRoute, StrikeChoice, TeamOrder } from "./commands.ts
 import {
   ARRIVAL, TRAIL_METRES, follow, arrived, direction, distance, lyingSince, reportOf, throughDoors, worthFighting, type Opening,
 } from "./goals.ts";
-import type { Commander, ExplicitCommander, SensedBody, MemberReport, ExplicitMemberView, TeamDecision, TeamHost, ExplicitTeamView } from "./team.ts";
+import type {
+  Commander, ExplicitCommander, ExplicitMemberView, ExplicitTeamView, MemberReport, Objective, SensedBody, TeamDecision, TeamHost,
+} from "./team.ts";
 
 /**
  * How far a member sees a foe along a clear line, m: the one its order locks, `locked`; and one it
@@ -29,6 +31,14 @@ const SLOTS = Object.freeze({ apart: 1.3, rings: [1.4, 2.8] });
 const CROWDED = Object.freeze({ metres: 2.5, headway: 0.1, seconds: 3 });
 
 const IDLE: TeamOrder = Object.freeze({ kind: "idle" });
+
+/** An idle party member can take on the nearest visible threat or keep the one already assigned. */
+function defend(at: GroundPoint, current: string | null, seen: readonly SensedBody[]): Extract<Objective, { kind: "engage" }> | null {
+  const nearest = seen.reduce<SensedBody | undefined>((best, foe) =>
+    !best || distance(foe.at, at) < distance(best.at, at) ? foe : best, undefined);
+  const foe = seen.find(other => other.id === current) ?? nearest;
+  return foe ? { kind: "engage", foe: foe.id } : null;
+}
 
 /** Going straight ahead on open ground, with nothing to stop for: where a gait's top speed is read (`travelSpeed`). */
 const UNHINDERED: Readonly<Going> = Object.freeze<Going>({
@@ -212,13 +222,6 @@ function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; 
   const picking = (view: ExplicitTeamView, member: ExplicitMemberView, order: TeamOrder): boolean =>
     picks && ((!automatic && order.kind === "idle") || order.kind === "hold") && !(view.lead?.keys && member.id === steered(view).id);
 
-  /** Automatic selection only has the post, previous assignment, time and sensed foes. */
-  const pick = (at: GroundPoint, current: string | null, time: number, others: readonly SensedBody[]) => {
-    const candidates = others.filter(foe => worthFighting(foe, state.down, time) && level.sees(at, foe.at, PARTY_SIGHT.pick))
-      .sort((a, b) => distance(a.at, at) - distance(b.at, at));
-    return candidates.some(foe => foe.id === current) ? current : candidates[0]?.id ?? null;
-  };
-
   /**
    * Which foe `member` fights: the one its order locks, or, where it is picking (`picking`), the
    * nearest it can see within `PARTY_SIGHT.pick` that is worth fighting (`worthFighting`).
@@ -249,11 +252,12 @@ function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; 
       mind.target = null;
       return;
     }
-    mind.target = pick(at, mind.target, view.time, view.others);
+    const seen = view.others.filter(foe => worthFighting(foe, state.down, view.time) && level.sees(at, foe.at, PARTY_SIGHT.pick));
+    mind.target = defend(at, mind.target, seen)?.foe ?? null;
   };
 
   /**
-   * Where `member` is going: where its person steers it, its order's place, the place it holds, after whom it follows, its post, or after its leader.
+   * Where the person sends or steers this member, or the post or leader it returns to.
    */
   const movement = (view: ExplicitTeamView, member: ExplicitMemberView, mind: Memory): MovementRequest | null => {
     const lead = view.lead;
