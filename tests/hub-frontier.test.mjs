@@ -126,3 +126,22 @@ test("the frontier search proposes one change at a time from the frontier, plays
     assert.deepEqual(again.shown().tried.map((one) => [one.kind, one.fighter, one.refused !== undefined]), shown.tried.map((one) => [one.kind, one.fighter, one.refused !== undefined]));
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
+
+// D: a frontier fighter of another kind of Mind (the no-op's, there to ground the ratings) chooses among none of the search's skills or settings: proposed from, its changes would be bouts spent on nothing.
+test("the frontier search proposes only from fighters of the Mind the game fields", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
+  try {
+    const facts = [], clock = clockOf(), noop = { ...WARRIOR, mind: "noop" };
+    facts.push({ type: "tried", at: clock(), by: "test", fighter: fighterId(WARRIOR), configuration: WARRIOR, games: {} },
+      { type: "compute", at: clock(), fighter: fighterId(WARRIOR), compute: 2, method: COMPUTE_METHOD },
+      { type: "tried", at: clock(), by: "test", fighter: fighterId(noop), configuration: noop, games: { [fighterId(WARRIOR)]: [0, 1, 1] } },
+      { type: "compute", at: clock(), fighter: fighterId(noop), compute: 0.5, method: COMPUTE_METHOD });
+    assert.ok(frontierOf(facts).some((e) => e.fighter === fighterId(noop)), "the no-op is on the frontier");
+    const search = frontierSearch({ file: join(folder, "search.json"), facts: () => facts, plays: madeWorkflow(facts, clock), now: clock });
+    assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals: 6, seed: 3 }).status, 202);
+    await search.settled();
+    const proposed = search.shown().tried.filter((one) => one.kind === "proposal");
+    assert.equal(proposed.length, 6);
+    assert.deepEqual(proposed.filter((one) => one.from === fighterId(noop)), []);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});

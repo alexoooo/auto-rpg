@@ -175,8 +175,11 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const tried = new Set([...ofEra(all).filter((e) => e.type === "tried").map((e) => e.fighter), ...state.tried.map((one) => one.fighter)]);
     const seed = fielded(state.body, state.loadout), id = fighterId(seed);
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
-    // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter.
-    const bases = front.length ? front : [{ fighter: id, configuration: seed }];
+    // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter. It searches the kind of
+    // Mind the game fields: a frontier fighter of another kind (the no-op's, the reflex's) is there to ground the ratings, and
+    // chooses among no skills or settings of the search's.
+    const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind);
+    const bases = ofKind.length ? ofKind : [{ fighter: id, configuration: seed }];
     const start = Math.floor(draw(0) * bases.length), unfinished = developing(all);
     for (let k = 0; k < bases.length; k++) {
       // A fighter holding a variation being developed is not rated (`developing`): its bouts would be played for nothing.
