@@ -364,9 +364,10 @@ function clearLevel(host: TeamHost): PartyPlan {
         const fighting = state.mode === "fight" && (battle || member.vitality >= POLICY.hurt);
         const facing = mind.spot ? { x: sin(mind.spot.face), z: cos(mind.spot.face) }
           : target && fighting ? direction(member.at, target.at) : null;
-        // A combat approach can yield to the Mind's footwork. When that walk failed,
-        // put the step clear first and resume striking on arrival.
-        if (move?.kind === "place" && move.by && move.by !== mind.target && member.navigation?.status !== "arrived") {
+        // Keep walking into the opening when no blow has started. Let a blow under way
+        // finish even if it carries the fighter away from the original spot.
+        if (mind.spot && distance(member.at, mind.spot) > mind.spot.near
+          && !member.actions?.some(action => action.target.kind === "body")) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
         }
