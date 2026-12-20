@@ -16,6 +16,8 @@ import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
 import { bringsOf, downOf, fitBringsBoth, forkedBringsOf, readBrings } from "./option-life-correction-fit.mjs";
 import { fitGoes, goesOf, readGoes } from "./foe-movement-fit.mjs";
+import { fitPressure, PRESSURE_HORIZONS, readPressure, rowMomentsOf } from "./pressure-fit.mjs";
+import { PRESSURE_FEATURES } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
 import { FEATURES, featuresOf } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
@@ -38,7 +40,8 @@ const drained = drainOf(GAME_ENDS);
  * states held out (`inPlace`, `label` naming the asset read: the asset in place unless given). A
  * fit is one model of every matchup it is given, each body reading it against any foe among its
  * bodies (`fittedOn`), so a new body needs bouts against its mirror and one other, never against
- * every body. The goings are read against a search that carries the foe `carry` s on.
+ * every body. The goings are read against a search that carries the foe `carry` s on. One marked
+ * `unasked: false` is fitted only where it is named (`measure`'s `--fits`).
  */
 export function fitsOf({ carry }) {
   return [{
@@ -150,6 +153,22 @@ export function fitsOf({ carry }) {
       say(`  ${label}, on the same roots:`);
       readGoes(value, record.goes, carry, treesAt, (line) => say(`  ${line}`));
     },
+  }, {
+    key: "foe-pressure",
+    name: "the foe pressure (assets/minds/foe-pressure.json)",
+    asset: "assets/minds/foe-pressure.json",
+    // Fitted from the record only where asked: its asset is fitted from strike bouts' saves (`pressure-fit.mjs`).
+    unasked: false,
+    async fit(record, say) {
+      const { phases, fitted, held } = await fitPressure(record.pressure, (line) => say(`  ${line}`));
+      const origin = `research/minds/measure.mjs: ${fitted} moments of ${saidOf(record)}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")}), ${held} held out`;
+      return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], horizons: PRESSURE_HORIZONS, features: PRESSURE_FEATURES, phases };
+    },
+    inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
+      if (JSON.stringify(value.horizons) !== JSON.stringify(PRESSURE_HORIZONS)) return say(`  the asset in place reads other horizons (${value.horizons.join(", ")} s)`);
+      say(`  ${label}, on the same moments:`);
+      readPressure(value.phases, record.pressure, treesAt, (line) => say(`  ${line}`));
+    },
   }];
 }
 
@@ -189,7 +208,7 @@ const HEADING = /, on the same \w+:$/;
 const saidOf = (record) => record.matchups.map((one) => one.said).join(" and ");
 
 /** What `statesOf` reads, each item of it marked with its matchup's folder. */
-const READ = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes"]);
+const READ = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "pressure"]);
 
 /** `record` (`statesOf`) with only the matchup kept in the folder `name`. */
 const only = (record, name) => ({ ...record, matchups: record.matchups.filter((one) => one.name === name),
@@ -214,9 +233,10 @@ export async function statesOf(named, asked) {
     rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length, states,
       walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? priorRootsOf(row, priorFeatures, readingOf) : null,
       falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, optionLifeFeatures, readingOf, drained) : [],
-      goes: asked.includes("foe-movement") ? goesOf(row, foeMovementFeatures, frameOf, readingOf) : [] });
+      goes: asked.includes("foe-movement") ? goesOf(row, foeMovementFeatures, frameOf, readingOf) : [],
+      pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] });
   }
-  const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], goes = [], bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
+  const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], goes = [], pressure = [], bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0, roots = 0;
   const weights = weightsOf(rows);
   for (const [i, row] of rows.entries()) {
@@ -233,8 +253,9 @@ export async function statesOf(named, asked) {
     for (const posture of row.landings) landings.push({ posture, ...mark });
     for (const one of row.brings) brings.push({ ...one, ...mark });
     for (const one of row.goes) goes.push({ ...one, ...mark });
+    for (const one of row.pressure) pressure.push({ ...one, ...mark });
   }
-  return { matchups, states, walks, tries, priors, falls, landings, brings, goes, bodies, bouts, held, roots, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
+  return { matchups, states, walks, tries, priors, falls, landings, brings, goes, pressure, bodies, bouts, held, roots, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
 }
 
 /**

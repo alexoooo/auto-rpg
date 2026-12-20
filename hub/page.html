@@ -711,7 +711,8 @@ const searchShown = (s, nameOf) => {
  * asset in place reads of their held-out bouts beside what a refit of the rest reaches on the same.
  */
 const predictorsShown = ({ running, reading }) => {
-  document.getElementById("predictors-said").textContent = running ? `reading since ${timeText(running.since)}` : reading ? `read ${timeText(reading.at)}` : "";
+  document.getElementById("predictors-said").textContent = [running ? `reading since ${timeText(running.since)}` : "",
+    reading ? `${reading.predictors.length} read ${timeText(reading.at)} on ${reading.pairings} pairings` : ""].filter(Boolean).join("; ");
   if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded (AUTO_RPG_HUB_TRACE=1).");
   const lines = (said) => el("div", {}, ...said.map((line) => el("div", { textContent: line })));
   return el("div", {}, note(`${reading.pairings} pairings of rated bouts, read at ${reading.commit?.slice(0, 9) ?? "no commit"}; each held-out bout read by the asset in place and by a refit of the others.`),

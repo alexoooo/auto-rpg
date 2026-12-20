@@ -151,6 +151,22 @@ test("the hub's recorded pairings past their group's budget are deleted, the ref
 });
 
 /**
+ * The foe pressure is read on the hub's rated bouts from their record rows, as it was fitted from
+ * saved strike bouts. Verify a root is a moment of its side: the foe's body striking, the life the
+ * side lost by each horizon, and none within the unsettled seconds after a fall or with no phase.
+ */
+test("a record row's roots are the foe pressure's moments, a fall's unsettled ones and the unsensed left out", async () => {
+  const { rowMomentsOf, PRESSURE_HORIZONS } = await import("../research/minds/pressure-fit.mjs");
+  const root = (side, t, posture, phase) => ({ side, t, reading: { posture, phase, apart: 1.5 } });
+  const row = { end: 40, lives: [[0, 1, 1], [5, 0.8, 1], [12, 0.7, 1], [30, 0, 1]], sides: { left: { body: "small" }, right: { body: "big" } },
+    roots: [root("left", 1, "standing", "striking"), root("right", 1, "standing", "idle"), root("left", 2, "standing", null), root("left", 20, "lying", "striking"), root("left", 21, "lying", "striking")] };
+  const followed = (lives, end, side, t, h) => { const at = (w) => lives.findLast(([c]) => c <= w); return { taken: side === "left" ? at(t)[1] - at(Math.min(t + h, end))[1] : 0 }; };
+  const moments = rowMomentsOf(row, (side) => side.body, followed, () => 0);
+  assert.deepEqual(moments.map((one) => [one.striker, one.struck, one.phase]), [["big", "small", "striking"], ["small", "big", "idle"]]);
+  assert.equal(moments[0].lost[PRESSURE_HORIZONS.indexOf(10)], 0.19999999999999996);
+});
+
+/**
  * A root's Option on offer that one of its lines holds the same of is written as that line's place,
  * which cut a fight-record row by about a tenth. Verify every fit reads it back as the Option it was:
  * a place read as its line's kind to taken, an Option written whole read as written.
