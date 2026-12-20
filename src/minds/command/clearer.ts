@@ -1,6 +1,7 @@
 import { commanderEntry } from "./kind.ts";
 import { partyCommander, type PartyPlan } from "./party.ts";
 import { cos, sin } from "../../core/math/real.ts";
+import type { Region } from "../../skills/framework/action.ts";
 import type { MenuEntry, Spot } from "../../skills/framework/menu.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { Orders } from "../orders.ts";
@@ -43,7 +44,7 @@ type Mode = "explore" | "fight" | "retreat" | "push" | "exit";
  */
 interface Memory {
   target: string | null;
-  skill: string | null;
+  region: Region | null;
   corner: GroundPoint | null;
   spot: Spot | null;
   opening: Opening | null;
@@ -102,7 +103,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     down: {} as Record<string, number>,
   };
   const memory = (id: string): Memory => state.members[id] ??= {
-    target: null, skill: null, corner: null, spot: null, opening: null, down: null,
+    target: null, region: null, corner: null, spot: null, opening: null, down: null,
   };
 
   /**
@@ -231,7 +232,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       // its own approach around the fallen body. A forced stance can pin it outside the kick.
       const strike = battle && foe && !mind.corner && !foe.down && distance(member.at, foe.at) <= member.reach
         ? strikeAt(member, foe) : null;
-      mind.skill = strike?.skill ?? null;
+      mind.region = strike?.region ?? null;
       mind.spot = strike?.readiness.kind === "position" ? strike.spot ?? null : null;
     }
   };
@@ -355,7 +356,7 @@ function clearLevel(host: TeamHost): PartyPlan {
         orders.set(member.id, {
           move, face: facing,
           ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}),
-            ...(mind.skill && !target.down ? { skill: mind.skill } : {}) } : {}),
+            ...(mind.region && !target.down ? { region: mind.region } : {}) } : {}),
         });
       }
       return orders;
