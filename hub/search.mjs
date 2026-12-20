@@ -4,7 +4,8 @@
  * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
  * era's frontier of that body (`frontierOf`, `ERA`): a skill the body is offered added, one it holds
  * dropped or swapped for another variation of its skill, one of its Option Mind's settings moved a
- * step within its range (`SETTINGS`), or its chooser another kind. Of every such change not yet
+ * step within its range (`SETTINGS`), its chooser another kind, or its data another version it reads
+ * (`dataMoves`). Of every such change not yet
  * played, it plays the one a draw of the part model makes the best (`thompsonPick`, the plan's
  * decision 6), drawn by the search's seed and its place, so a run is repeatable and a restart draws
  * the same: what reads well is played near, what is unknown is drawn widely and so tried, and what
@@ -22,7 +23,8 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { defaultMind, skillsFor } from "../src/app/catalog.ts";
+import { defaultMind, GAME, skillsFor } from "../src/app/catalog.ts";
+import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
@@ -187,8 +189,21 @@ export function movesOf(c) {
     change: `${setting.path} ${said(at(mind, setting.path).value)} → ${said(value)}`,
     configuration: { ...c, mind: namedMind(setAt(mind, setting.path, value)) },
   })));
-  const choosers = chooserMoves(mind).map(({ change, mind: moved }) => ({ change, configuration: { ...c, mind: namedMind(moved) } }));
-  return [...skills, ...settings, ...choosers];
+  const minds = [...chooserMoves(mind), ...dataMoves(mind)].map(({ change, mind: moved }) => ({ change, configuration: { ...c, mind: namedMind(moved) } }));
+  return [...skills, ...settings, ...minds];
+}
+
+/**
+ * **`mind` at each other data version** (`DATA_VERSIONS`, none among them) whose refits it reads,
+ * each with the change in words: one that changes nothing it reads (`treeData`) is the same fighter
+ * in effect, and is left out.
+ */
+function dataMoves(mind) {
+  const from = mind.data ?? null, reads = (one) => GAME.treeData(one).join();
+  return [...Object.keys(DATA_VERSIONS), null].filter((version) => version !== from).flatMap((version) => {
+    const { data: _, ...rest } = mind, moved = version === null ? rest : { ...rest, data: version };
+    return reads(moved) === reads(mind) ? [] : [{ change: `data ${said(from)} → ${said(version)}`, mind: moved }];
+  });
 }
 
 /** **The body `body` holding `loadout` as the game fields it**: its character's skills and the Mind it plays unless told otherwise (`defaultMind`), named as its preset. */

@@ -6,7 +6,7 @@
 import type { Refused } from "../core/refusal.ts";
 import type { DuelRecipe, OrdersEntry } from "../game/arena/duel.ts";
 import type { EngineName } from "../core/physics/engines.ts";
-import type { DataKey } from "../core/data/store.ts";
+import type { StoredKey } from "../core/data/store.ts";
 import type { SkillOffer } from "../minds/catalog/catalog.ts";
 
 import type { BuiltBout } from "./bout.ts";
@@ -220,7 +220,7 @@ export type BuiltCase = BuiltBout | BuiltFall | BuiltCrypt | BuiltLone | BuiltTe
  */
 interface WorldLoads {
   readonly models: readonly string[];
-  readonly keys: readonly DataKey[];
+  readonly keys: readonly StoredKey[];
 }
 
 /**

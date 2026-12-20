@@ -151,6 +151,43 @@ test("the hub's recorded pairings past their group's budget are deleted, the ref
 });
 
 /**
+ * A data version takes of each fit only what reads better than the asset in place, and better than
+ * naive: a refit that loses to a constant would price the game worse than the constant does. Verify
+ * a refit above both is taken, a naive form where the refit reads no better than naive and the
+ * naive form beats the asset, and nothing where the asset reads best.
+ */
+test("a data version takes a refit above naive and the asset, a naive form where the refit is no better, else the asset", async () => {
+  const { chosen } = await import("../hub/predictors.mjs");
+  assert.equal(chosen({ inPlace: { score: 0.1 }, refit: { score: 0.3 } }), "refit");
+  assert.equal(chosen({ inPlace: { score: -9 }, refit: { score: -0.1 }, naive: { score: -0.01 } }), "naive");
+  assert.equal(chosen({ inPlace: { score: -9 }, refit: { score: -0.1 } }), null);
+  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: 0.3 }, naive: { score: 0 } }), null);
+  assert.equal(chosen({ inPlace: { score: null }, refit: { score: 0.2 } }), "refit");
+});
+
+/**
+ * The game's list of data versions is written by the predictors run, never by hand, and a version
+ * is named by its assets' content. Verify a version's assets are written under its name, the same
+ * assets name the same version and are listed once, a second version is listed after the first, and
+ * the list in the game is the one the run writes, so the run's next write moves only its own lines.
+ */
+test("a data version is named by its assets, written under that name and listed after those before it", async () => {
+  const { versionsText, writeVersion, VERSIONS } = await import("../hub/predictors.mjs");
+  const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
+  try {
+    const first = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, list);
+    assert.match(first, /^[0-9a-f]{8}$/);
+    assert.equal(writeVersion([["fall-rate", { b: 2 }], ["walk-arrival-time", { a: 1 }]], root, list), first);
+    const second = writeVersion([["fall-rate", { b: 3 }]], root, list);
+    assert.notEqual(second, first);
+    assert.deepEqual(JSON.parse(readFileSync(join(root, "assets/minds/versions", first, "walk-arrival-time.json"), "utf8")), { a: 1 });
+    assert.equal(readFileSync(list, "utf8"), versionsText([`fall-rate@${first}`, `walk-arrival-time@${first}`, `fall-rate@${second}`]));
+    const held = [...readFileSync(VERSIONS, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
+    assert.equal(readFileSync(VERSIONS, "utf8"), versionsText(held));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/**
  * The foe pressure is read on the hub's rated bouts from their record rows, as it was fitted from
  * saved strike bouts. Verify a root is a moment of its side: the foe's body striking, the life the
  * side lost by each horizon, and none within the unsettled seconds after a fall or with no phase.

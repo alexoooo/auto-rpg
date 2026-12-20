@@ -1,4 +1,5 @@
 import { dataOf, type DataKey, type DataOf } from "../../../core/data/store.ts";
+import { dataAt } from "../../catalog/versioned.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PredictionsPart } from "../contract/parts.ts";
 import { anyBody } from "../../../parts/parts.ts";
@@ -145,25 +146,25 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ...config.optionLifeCorrection === "measured" ? ["option-life-correction"] as const : [],
     ...config.foeMovement === "measured" ? ["foe-movement"] as const : [],
   ],
-  make: (config, body) => {
+  make: (config, body, data) => {
     const strikes = predictorsOf("strike-predictors");
     const read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read));
     return {
-      outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure)),
+      outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure, data)),
       walkStart: config.walkStart ?? "speed",
       walkArrivalTime: config.walkArrivalTime === "measured"
-        ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body) : null,
+        ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
       groundTryOutcome: config.groundTryOutcome === "measured"
-        ? measured("ground-try-outcome", validGroundTryOutcome, groundTryOutcome, body) : null,
+        ? measured("ground-try-outcome", validGroundTryOutcome, groundTryOutcome, body, data) : null,
       switchCost: config.switchCost === "measured"
-        ? measured("switch-cost", validSwitchCost, switchCost, body) : null,
+        ? measured("switch-cost", validSwitchCost, switchCost, body, data) : null,
       fallRate: config.fallRate === "measured"
-        ? measured("fall-rate", validFallRate, fallRate, body) : null,
+        ? measured("fall-rate", validFallRate, fallRate, body, data) : null,
       optionLifeCorrection: config.optionLifeCorrection === "measured"
-        ? measured("option-life-correction", validOptionLifeCorrection, optionLifeCorrection, body) : null,
+        ? measured("option-life-correction", validOptionLifeCorrection, optionLifeCorrection, body, data) : null,
       foeMovement: config.foeMovement === "measured"
-        ? measured("foe-movement", validFoeMovement, foeMovement, body) : null,
+        ? measured("foe-movement", validFoeMovement, foeMovement, body, data) : null,
       guesses: BY_HAND,
     };
   },
@@ -186,13 +187,13 @@ export function measuredExchange(
 }
 
 /**
- * **What the measured data `key` reads for `body`** (`dataOf`): `read` of it for that body; an
- * error where `valid` says it is not what its reader reads.
+ * **What the measured data `key` reads for `body`** at the Mind's data version `data` (`dataAt`):
+ * `read` of it for that body; an error where `valid` says it is not what its reader reads.
  */
 function measured<K extends DataKey & keyof DataOf, R>(
-  key: K, valid: (value: unknown) => value is DataOf[K], read: (value: DataOf[K], body: BodySpec) => R, body: BodySpec,
+  key: K, valid: (value: unknown) => value is DataOf[K], read: (value: DataOf[K], body: BodySpec) => R, body: BodySpec, data: string | null,
 ): R {
-  const value: unknown = dataOf(key);
+  const value: unknown = dataAt(key, data);
   if (!valid(value)) throw new Error(`${key}: not what its reader reads`);
   return read(value, body);
 }
@@ -202,11 +203,11 @@ function pressureData(mode: MeasuredConfig["pressure"]) {
   return data ? [data] : [];
 }
 
-/** Read the fit declared by the selected pressure model, checking its features and horizons. */
-function measuredPressure(mode: MeasuredConfig["pressure"]) {
+/** Read the fit declared by the selected pressure model at the data version `version` (`dataAt`), checking its features and horizons. */
+function measuredPressure(mode: MeasuredConfig["pressure"], version: string | null) {
   const { data } = PRESSURES[mode ?? DEFAULT_PRESSURE];
   if (!data) return null;
-  const model = dataOf(data);
+  const model = dataAt(data, version);
   const valid = data === "observed-foe-pressure" ? validObservedPressure : validPressureModel;
   if (!valid(model)) throw new Error(`${data}: invalid pressure model`);
   return model;

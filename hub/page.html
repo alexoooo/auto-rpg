@@ -738,7 +738,8 @@ const predictorsShown = ({ running, reading }) => {
     });
   });
   const lines = (said) => el("div", {}, ...said.map((line) => el("div", { textContent: line })));
-  return done(note(`Blue: the data in place; amber: a refit of the other bouts. ${reading.pairings} pairings, read at ${reading.commit?.slice(0, 9) ?? "no commit"}.`),
+  return done(note(`Blue: the data in place; amber: a refit of the other bouts. ${reading.pairings} pairings, read at ${reading.commit?.slice(0, 9) ?? "no commit"}.`
+    + (reading.version ? ` Made data version ${reading.version}: ${reading.predictors.filter((one) => one.taken).map((one) => `${one.key} ${one.taken}`).join(", ")}.` : "")),
     el("details", { className: "refused" }, el("summary", { textContent: "Each fit's own lines" }),
       table(["Predictor", "The data in place, held out", "A refit, held out"], reading.predictors.map((one) => [one.key, lines(one.inPlace.lines ?? one.inPlace), lines(one.refit.lines ?? one.refit)]))));
 };

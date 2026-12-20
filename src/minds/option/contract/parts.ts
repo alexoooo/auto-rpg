@@ -26,6 +26,8 @@ export interface ChooserMaking<C extends PartConfig = PartConfig> {
   readonly letGo: SwitchCost | null;
   readonly optionLifeCorrection: OptionLifeCorrection | null;
   readonly foeMovement: FoeMovement | null;
+  /** The Mind's data version (`OptionMindConfig.data`), at which its chooser reads its data (`dataAt`). */
+  readonly data: string | null;
 }
 
 /**
@@ -120,8 +122,8 @@ export interface ObjectivePart<C extends PartConfig = PartConfig> extends Part<C
 export interface PredictionsPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly role: "predictions";
   readonly keys: KeysOf<C>;
-  /** What a Mind on a body of `body` predicts by, as `config` says. */
-  make(config: C, body: BodySpec): Predictors;
+  /** What a Mind on a body of `body` predicts by, as `config` says, its data read at the Mind's data version `data` (`dataAt`). */
+  make(config: C, body: BodySpec, data: string | null): Predictors;
 }
 
 /** **A chooser's config**, by registered kind. */

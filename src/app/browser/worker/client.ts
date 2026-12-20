@@ -6,7 +6,7 @@ import { frameRing, type FrameRing } from "../../worker/frame-ring.ts";
 import { configurationAt } from "../../../core/bodies/build/configurations.ts";
 import type { FromWorker, TapeEntry, ToWorker, WorldInput } from "../../worker/protocol.ts";
 import type { StageNews } from "../../worker/stage.ts";
-import type { DataKey } from "../../../core/data/store.ts";
+import type { StoredKey } from "../../../core/data/store.ts";
 import type { ArenaSeat } from "../../../game/arena/seat.ts";
 import type { WorldConnection } from "./serve.ts";
 
@@ -93,13 +93,13 @@ export interface ArenaWorld {
   /** Builds the world `start` names, played as `playback` says; resolved once it is built. */
   open<Card>(start: WorldStart, playback?: Playback): Promise<WorldLink<Card>>;
   /** Asks the worker to load `keys` for `side` ahead of its bout: those it has not been asked for yet. */
-  warm(side: ArenaSeat, keys: readonly DataKey[]): void;
+  warm(side: ArenaSeat, keys: readonly StoredKey[]): void;
 }
 
 /** A screen owns the engine and data. Each world has its own port, so late frames belong only to that bout. */
 export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
   signal.throwIfAborted();
-  const prepared = new Map<ArenaSeat, Set<DataKey>>();
+  const prepared = new Map<ArenaSeat, Set<StoredKey>>();
   const create = () => {
     const worker = makeWorker();
     worker.addEventListener("error", () => {
@@ -112,7 +112,7 @@ export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
   };
   let current: Worker | null = create();
   signal.addEventListener("abort", () => current?.terminate(), { once: true });
-  const warm = (side: ArenaSeat, keys: readonly DataKey[]) => {
+  const warm = (side: ArenaSeat, keys: readonly StoredKey[]) => {
     signal.throwIfAborted();
     const worker = current ??= create();
     const known = prepared.get(side);

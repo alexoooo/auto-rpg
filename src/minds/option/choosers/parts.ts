@@ -17,7 +17,7 @@ import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
 import { pricedLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
 import { searchOrderPrior, type PriorTarget } from "../predictions/search-order-prior.ts";
-import { dataOf } from "../../../core/data/store.ts";
+import { dataAt } from "../../catalog/versioned.ts";
 
 /**
  * How long a searching chooser keeps the target an option runs at (`Deciding.keep`) unless its
@@ -282,7 +282,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   },
   fits: anyBody,
   faults: searchFaults,
-  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
+  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, optionLifeCorrection, foeMovement, data }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
     const runs = config.runs ?? RUNS;
@@ -293,8 +293,9 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
       options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, optionLifeCorrection, foeMovement,
       lands: config.ends === "landed",
       runs, exploration,
-      best: config.best ?? 1, stream, leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole"), start: warm?.start ?? COLD,
-      prior: config.prior ? searchOrderPrior(dataOf("search-order-prior"), config.prior, body) : null,
+      best: config.best ?? 1, stream, start: warm?.start ?? COLD,
+      leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole", data),
+      prior: config.prior ? searchOrderPrior(dataAt("search-order-prior", data), config.prior, body) : null,
     };
     return chooser({
       options,
@@ -330,7 +331,7 @@ export const LEARNED_CHOOSER = deepFreeze<ChooserPart<LearnedConfig>>({
   defaults: { kind: "learned" }, keys: { kind: true, fit: true }, reads: config => [learnedKey(config)],
   fits: body => body.held?.length ? "The learned values were fitted on empty hands." : null,
   faults: () => [],
-  make: ({ config, options, seed, rethink, letGo }) => chooser({ options, appraise: learnedValues(dataOf(learnedKey(config))),
+  make: ({ config, options, seed, rethink, letGo, data }) => chooser({ options, appraise: learnedValues(dataAt(learnedKey(config), data)),
     deciding: { rethink, keep: KEEP, letGo }, chance: { margin: 0, seed }, objective: null, holding: FOE_HOLDING, own: {} }),
 });
 

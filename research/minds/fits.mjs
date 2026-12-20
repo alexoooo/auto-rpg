@@ -41,7 +41,9 @@ const drained = drainOf(GAME_ENDS);
  * fit is one model of every matchup it is given, each body reading it against any foe among its
  * bodies (`fittedOn`), so a new body needs bouts against its mirror and one other, never against
  * every body. The goings are read against a search that carries the foe `carry` s on. One marked
- * `unasked: false` is fitted only where it is named (`measure`'s `--fits`).
+ * `unasked: false` is fitted only where it is named (`measure`'s `--fits`). One with `naive` makes
+ * of a fit the asset of its naive predictor, the one its score is read over (`scoreOf`), for a data
+ * version to take where the fit reads no better (`hub/predictors.mjs`).
  */
 export function fitsOf({ carry }) {
   return [{
@@ -69,6 +71,10 @@ export function fitsOf({ carry }) {
         + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${record.matchups.map((one) => one.name).join(", ")})`;
       return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: WALK_FEATURES, gaits };
     },
+    // Its naive predictor: each gait's mean seconds and speed over the walks it was fitted to, its trees dropped.
+    naive: (made) => ({ ...made, origin: `${made.origin}; each gait's mean alone, its trees dropped`,
+      gaits: Object.fromEntries(Object.entries(made.gaits).map(([gait, one]) =>
+        [gait, { ...one, seconds: { base: one.seconds.base, trees: [] }, speed: { base: one.speed.base, trees: [] } }])) }),
     // A gait the record walked none of keeps what was measured of it, its own origin with it: a fit replaces only what it read.
     keeps(was, made) {
       const kept = Object.entries(was.gaits).filter(([gait]) => !(gait in made.gaits)).map(([gait, one]) => [gait, { origin: was.origin, ...one }]);
@@ -181,9 +187,10 @@ export function fitsOf({ carry }) {
  * does through `say`, and gives what the asset in place read of the record's held-out states
  * (`inPlace`) and what the refit did (`refit`): each its lines said, and its `score` over the naive
  * predictor its fit names on those states and how many it read (`rows`, `scoreOf`), the refit
- * read on them as the asset in place is.
+ * read on them as the asset in place is; where the fit makes a naive form (`naive`), its score too;
+ * asked for `assets`, the refit and its naive form as an asset holds them (`keeps`).
  */
-export async function fitOne(fit, record, { write, say, each = true }) {
+export async function fitOne(fit, record, { write, say, each = true, assets = false }) {
   const lines = { inPlace: [], refit: [] }, into = (part) => (line) => { if (!HEADING.test(line)) lines[part].push(line.trim()); say(line); };
   say(`\n${fit.name}:`);
   const path = join(ROOT, fit.asset), was = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
@@ -192,7 +199,10 @@ export async function fitOne(fit, record, { write, say, each = true }) {
   const made = await fit.fit(record, into("refit"));
   // The refit read as the asset in place is, on the same held-out rows, for its score beside the asset's.
   const refit = fit.inPlace(made, record, () => {}) ?? { score: null, rows: 0 };
-  const read = { inPlace: { ...inPlace, lines: lines.inPlace }, refit: { ...refit, lines: lines.refit } };
+  const plain = fit.naive?.(made) ?? null, kept = (one) => was && fit.keeps ? fit.keeps(was, one) : one;
+  const read = { inPlace: { ...inPlace, lines: lines.inPlace }, refit: { ...refit, lines: lines.refit },
+    ...plain ? { naive: fit.inPlace(plain, record, () => {}) ?? { score: null, rows: 0 } } : {},
+    ...assets ? { assets: { refit: kept(made), ...plain ? { naive: kept(plain) } : {} } } : {} };
   if (each && record.matchups.length > 1) for (const matchup of record.matchups) {
     say(`  on ${matchup.said} alone:`);
     const one = only(record, matchup.name);
@@ -200,7 +210,7 @@ export async function fitOne(fit, record, { write, say, each = true }) {
     fit.inPlace(made, one, say, "the fit");
   }
   if (!write) { say(`  not written (--write writes ${fit.asset})`); return read; }
-  const written = was && fit.keeps ? fit.keeps(was, made) : made;
+  const written = kept(made);
   writeFileSync(path, JSON.stringify(written) + "\n");
   say(`  wrote ${fit.asset}: ${written.origin}`);
   return read;

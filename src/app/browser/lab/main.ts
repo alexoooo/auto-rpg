@@ -49,7 +49,7 @@ import { createSoundLog, LAB_BODY, logSounds, type SoundLog } from "./sound-log.
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { treeData, loadData } from "../../catalog.ts";
-import type { DataKey } from "../../../core/data/store.ts";
+import type { StoredKey } from "../../../core/data/store.ts";
 import { labStaging, SCENARIOS, type LabAddress, type ScenarioId } from "../../../game/lab/scenarios.ts";
 import { labHref, labMind } from "../setup.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
@@ -298,7 +298,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   }
 
   /** The mind data a load of `to` reads (`loadData`): its mind's; none where `to` does not load, which `loadWorld` reports. */
-  function dataAt(to: LabAddress): readonly DataKey[] {
+  function dataAt(to: LabAddress): readonly StoredKey[] {
     const spec = loadoutSpecChecked(to);
     return isRefused(spec) ? [] : treeData(mindAt(to, spec));
   }

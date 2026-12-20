@@ -87,6 +87,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
     const chooser = chooserOf(parts, config.chooser, {
       options, seed: host.seed, body: spec, exchange, rethink: config.rethink ?? RETHINK,
       letGo: predictors.switchCost, optionLifeCorrection: predictors.optionLifeCorrection, foeMovement: predictors.foeMovement,
+      data: config.data ?? null,
     });
 
     return new OptionMind({

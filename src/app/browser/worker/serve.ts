@@ -9,12 +9,12 @@ import { isRefused, type Refused } from "../../../core/refusal.ts";
 import { loadEngine } from "../../../core/physics/engines.ts";
 import { frameLayout } from "../../worker/frame.ts";
 import { frameRing, type FrameRing } from "../../worker/frame-ring.ts";
-import type { DataKey } from "../../../core/data/store.ts";
+import type { StoredKey } from "../../../core/data/store.ts";
 
 export type WorldConnection =
   | { kind: "connect"; port: MessagePort }
   | { kind: "arena" }
-  | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
+  | { kind: "warm"; side: ArenaSeat; keys: readonly StoredKey[] };
 
 // The Arena's world worker owns its nested workers until the screen closes. Every duel opens fresh seats on them.
 let arenaPool: Promise<MindWorkers> | undefined;

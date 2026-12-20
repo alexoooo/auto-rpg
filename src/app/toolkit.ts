@@ -27,6 +27,7 @@ import {
   STATE_VALUE_DATA, GROUND_TRY_OUTCOME_DATA, PRESSURE_DATA, SWITCH_COST_DATA, CHOICE_DATA, FALL_RATE_DATA, OPTION_LIFE_CORRECTION_DATA,
   FOE_MOVEMENT_DATA, WALK_ARRIVAL_TIME_DATA,
 } from "../minds/option/predictions/data/registration.ts";
+import { VERSION_DATA } from "../minds/catalog/data-versions.ts";
 import { LEG_ADAPTERS } from "./registration/leg-adapters.ts";
 
 /** The config of every kind a role below a mind registers (`RoleConfigs`). */
@@ -64,7 +65,7 @@ export function toolkitLists(): CatalogLists {
     data: [
       STRIKE_DATA, RUN_DATA, STAGED_DATA, RECOVERY_DATA, RIGHTING_DATA, BITE_DATA, STEP_PREDICTORS_DATA, PRESSURE_DATA,
       STATE_VALUE_DATA, WALK_ARRIVAL_TIME_DATA, GROUND_TRY_OUTCOME_DATA, SWITCH_COST_DATA, CHOICE_DATA, FALL_RATE_DATA,
-      OPTION_LIFE_CORRECTION_DATA, FOE_MOVEMENT_DATA,
+      OPTION_LIFE_CORRECTION_DATA, FOE_MOVEMENT_DATA, VERSION_DATA,
     ],
   };
 }
