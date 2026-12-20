@@ -356,9 +356,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       if (view.look) look(view, standing, leader);
       for (const member of standing) {
         const mind = memory(member.id);
-        const close = mind.spot && distance(member.at, mind.spot) <= mind.spot.near;
-        const goal = movement(view, member, leader, standing);
-        const request = close ? goal : pastFallen(view, member, goal);
+        const request = pastFallen(view, member, movement(view, member, leader, standing));
         const move = throughDoors(mind, member, request, view, level);
         if (mind.corner || state.mode === "exit") {
           orders.set(member.id, { move, face: null, firm: true });
@@ -371,7 +369,8 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        if (mind.spot && !close && !member.actions?.some(action => action.target.kind === "body")) {
+        if (mind.spot && distance(member.at, mind.spot) > mind.spot.near
+          && !member.actions?.some(action => action.target.kind === "body")) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
         }
