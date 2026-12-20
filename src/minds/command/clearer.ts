@@ -213,11 +213,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     const given = spread(fit.map(member => {
       const current = memory(member.id).target;
       let seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
-      // Press a standing threat in reach, but finish a nearby fallen foe before
-      // walking away to chase a distant one. Reconsider if the finishing blows miss.
-      if (battle && seen.some(foe => !foe.down && (rethink || distance(member.at, foe.at) <= member.reach))) {
-        seen = seen.filter(foe => !foe.down);
-      }
+      if (battle && !rethink && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
       if (battle && stalled && seen.length > 1) seen = seen.filter(foe => foe.id !== current);
       return { id: member.id, at: member.at, current, seen };
     }));
@@ -299,7 +295,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       case "fight": {
         if (member.vitality < POLICY.hurt && back) return back;
         if (mind.corner) return placeMovement(mind.corner);
-        if (mind.target && mind.spot && distance(member.at, mind.spot) > mind.spot.near) {
+        if (mind.target && mind.spot) {
           const { route, near, by } = mind.spot;
           return { kind: "place", points: (route ?? [mind.spot]).map(({ x, z }) => ({ x, z })), near, by: by ?? mind.target };
         }
@@ -373,13 +369,13 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        if (mind.spot && move?.kind === "place"
-          && !member.actions?.some(action => action.target.kind === "body")) {
+        const approaching = member.actions?.some(action => action.target.kind === "body") ? null : mind.spot;
+        if (approaching && distance(member.at, approaching) > approaching.near) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
         }
         orders.set(member.id, {
-          move, face: facing,
+          move: approaching ? null : move, face: facing,
           ...(target?.fighting ? { foe: target.id, ...(battle && (!target.down || mind.spot) ? { firm: true } : {}),
             ...(mind.region && !target.down ? { region: mind.region } : {}) } : {}),
         });
