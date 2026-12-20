@@ -15,6 +15,7 @@ import type { DuelCard } from "../../worker/duel-stage.ts";
 import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import type { Dresser } from "../render/dress.ts";
 import { cameraSubject } from "../render/orbit-camera.ts";
+import { LifeBars } from "../render/life-bars.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
 import type { SkinView } from "../render/skin-view.ts";
 import { handsOf } from "../render/strike-hands.ts";
@@ -29,6 +30,7 @@ export interface DrawnBody {
   readonly offset: number;
   readonly centre: Vector3;
   life: number;
+  out: boolean;
 }
 
 /** A side's fighter drawn: its body, its skin and its shapes, its head, and what the camera follows of it. */
@@ -49,6 +51,7 @@ export class BoutCast {
   subjects: ArenaSubjects | null = null;
 
   private readonly scene: Scene;
+  private readonly bars: LifeBars;
   private readonly shadows: ShadowGenerator;
   /** Each side's outline in its colour. */
   private readonly highlights;
@@ -58,6 +61,7 @@ export class BoutCast {
 
   constructor(scene: Scene, shadows: ShadowGenerator) {
     this.scene = scene;
+    this.bars = new LifeBars(scene);
     this.shadows = shadows;
     this.highlights = sideHighlights(scene);
   }
@@ -73,7 +77,8 @@ export class BoutCast {
       this.puppets.push(puppet);
       const built = segments.join() === [...puppet.segments.keys()].join();
       if (!built) throw new Error(`the page draws ${id} with other segments than its world built`);
-      const body: DrawnBody = { puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1 };
+      const body: DrawnBody = { puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
+      this.bars.add({ puppet, centre: body.centre, colour: ARENA_SIDES[side].colour, life: () => body.out ? 0 : body.life });
       this.bodies.push(body);
       posePuppet(puppet, body.offset, still);
       bodyBetween(body.offset, still, body.centre);
@@ -104,12 +109,15 @@ export class BoutCast {
   pose(at: Between): void {
     for (const body of this.bodies) {
       posePuppet(body.puppet, body.offset, at);
-      body.life = bodyBetween(body.offset, at, body.centre).life;
+      const { life, out } = bodyBetween(body.offset, at, body.centre);
+      body.life = life;
+      body.out = out;
     }
   }
 
   /** Frees what was drawn of the bout. */
   clear(): void {
+    this.bars.clear();
     this.highlights.clear();
     for (const drawing of this.drawn) {
       for (const mesh of drawing.meshes) this.shadows.removeShadowCaster(mesh);
@@ -125,6 +133,7 @@ export class BoutCast {
 
   /** Frees the outlines. Called once, after the last bout is cleared. */
   dispose(): void {
+    this.bars.dispose();
     this.highlights.dispose();
   }
 }

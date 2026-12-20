@@ -8,6 +8,7 @@ import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
+import { LifeBars } from "../render/life-bars.ts";
 import { bodyBetween, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
 import { type ActorNews, type CryptCard, type CryptNews } from "../../worker/crypt-stage.ts";
 import { BODY_HEAD } from "../../worker/frame.ts";
@@ -99,6 +100,7 @@ export class RunView {
   private readonly built: (actor: ViewActor) => void;
   private readonly heard: (cue: SoundCue) => void;
   private readonly flashes: DamageFlashes;
+  private readonly bars: LifeBars;
 
   /**
    * The run `link` steps, on `map` drawn with `visuals`, its bodies' specs from `specs` (`PreparedDungeonCharacters.specs`) and
@@ -111,6 +113,7 @@ export class RunView {
     readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
   }) {
     this.scene = scene;
+    this.bars = new LifeBars(scene);
     this.link = link;
     this.built = options.built;
     this.heard = options.heard;
@@ -193,6 +196,10 @@ export class RunView {
       posePuppet(puppet, actor.offset, { from: newest, to: newest, share: 1 });
       bodyBetween(actor.offset, { from: newest, to: newest, share: 1 }, actor.centre);
       this.built(actor);
+      this.bars.add({
+        puppet, centre: actor.centre, colour: actor.side === "party" ? "#74e1b5" : "#ff7768",
+        life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
+      });
     });
   }
 
@@ -261,11 +268,15 @@ export class RunView {
     }
   }
 
+  private shown(actor: ViewActor): boolean {
+    return actor.side === "party" || this.visible.has(cellKey(this.map, actor.feet()));
+  }
+
   /** The fog from what the party sees and has seen, and each body shown where the party sees it. */
   present(): void {
     this.level.present(this.visible, this.explored, this.leader.feet(), this.pitch, this.toward);
     for (const actor of this.actors) {
-      const shown = actor.side === "party" || this.visible.has(cellKey(this.map, actor.feet()));
+      const shown = this.shown(actor);
       for (const mesh of actor.meshes) mesh.isVisible = shown;
     }
   }
@@ -286,6 +297,7 @@ export class RunView {
     this.disposed = true;
     this.link.dispose();
     this.flashes.dispose();
+    this.bars.dispose();
     for (const actor of this.actors) actor.puppet?.dispose();
     this.level.dispose();
   }

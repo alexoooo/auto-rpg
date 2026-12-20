@@ -34,8 +34,8 @@ const SIGHT_METRES = 12;
 const POLICY = Object.freeze({ engage: 8, forget: 10, odds: 1, stall: 20, retreats: 2, clear: 12, hurt: 0.35, upon: 2.5,
   apart: 6, together: 3.5, trail: 3, crumb: 2, crumbs: 32, down: 3 });
 
-/** What the party is doing: finding its way on, fighting, drawing back, or pushing on past its foes. */
-type Mode = "explore" | "fight" | "retreat" | "push";
+/** What the party is doing: exploring, fighting, drawing back, pushing past its foes or leaving. */
+type Mode = "explore" | "fight" | "retreat" | "push" | "exit";
 
 /**
  * What a level-clearer remembers of a member: the foe it fights or strikes, the door it is opening,
@@ -166,7 +166,9 @@ function clearLevel(host: TeamHost): PartyPlan {
     const foes = threat(view, standing);
     const was = state.mode;
     const stalled = was === "fight" && view.time - state.since > POLICY.stall;
-    if (!foes.length) {
+    if (battle && level.exit()) {
+      state.mode = "exit";
+    } else if (!foes.length) {
       state.mode = "explore";
       state.stalled = false;
       const last = state.way.at(-1);
@@ -248,10 +250,16 @@ function clearLevel(host: TeamHost): PartyPlan {
     const mind = memory(member.id);
     const back = state.rally ? placeMovement(state.rally, ARRIVAL.post) : null;
     switch (state.mode) {
-      case "explore": case "push": {
-        if (member !== leader) return approach(leader.id, POLICY.trail);
-        const exit = battle && level.exit();
-        return exit ? placeMovement(exit, ARRIVAL.point) : explore(view, leader, standing);
+      case "explore": case "push": return member === leader ? explore(view, leader, standing) : approach(leader.id, POLICY.trail);
+      case "exit": {
+        const exit = level.exit()!;
+        // A finisher can be inside the fallen body's clearance. Allow it to leave that
+        // footprint when the ordinary route fails, keeping every other obstacle.
+        const { status, request } = member.navigation ?? {};
+        const blocked = status === "unreachable" || status === "stalled";
+        const leaving = request?.kind === "place" && request.by !== undefined;
+        const body = blocked || leaving ? nearest(member, view.others.filter(foe => !foe.fighting), member.reach) : null;
+        return { kind: "place", points: [exit], near: ARRIVAL.point, ...(body ? { by: body.id } : {}) };
       }
       case "retreat": return back;
       case "fight": {
@@ -285,7 +293,8 @@ function clearLevel(host: TeamHost): PartyPlan {
   const task = (member: string): string => {
     const leads = state.leader === member;
     switch (state.mode) {
-      case "explore": return leads ? battle && level.exit() ? "exiting" : state.waiting ? "regrouping" : "exploring" : "following";
+      case "explore": return leads ? state.waiting ? "regrouping" : "exploring" : "following";
+      case "exit": return "exiting";
       case "fight": return state.members[member]?.target ? "fighting" : "closing in";
       case "retreat": return "drawing back";
       case "push": return leads ? "pushing on" : "following";
@@ -324,6 +333,7 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         orders.set(member.id, {
           move, face: facing,
+          ...(state.mode === "exit" ? { firm: true } : {}),
           ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}) } : {}),
         });
       }
