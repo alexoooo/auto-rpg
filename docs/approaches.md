@@ -1695,10 +1695,11 @@ Does not work, and why:
 Not yet tried:
 - **Forking the cover at states with a blow worth covering.**
 - **Trees reading what an Option brings itself and what the Option is, its authored price beneath
-  them.** Fitted on the life a second, the price among the features and the Option's name and kind
-  each as a place the asset lists (`reads: "the life"`, `OptionLifeCorrectionFit.options`); an
-  Option the asset was never fitted on keeps its price (`readsOption`), as the record holds nothing
-  of it, so a new Option, skill or foe is priced as authored and the measured part goes on top only
+  them.** Fitted on the life a second, the Option's own numbers (seconds, price, where it ends)
+  among the features and its kind as a place the asset lists, its name only where it reads clearly
+  better held out (`reads: "the life"`, `OptionLifeCorrectionFit.kinds`); an Option of a kind the
+  asset was never fitted on keeps its price (`readsOption`), as the record holds nothing of it, so
+  a new kind of Option, or a foe, is priced as authored and the measured part goes on top only
   where measured. Not yet rated.
 
 ### Walks

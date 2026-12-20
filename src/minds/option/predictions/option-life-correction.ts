@@ -70,11 +70,11 @@ export interface OptionLifeCorrectionFit {
   /** What its trees read: the life an Option brings a second, or the error of its price's rate. */
   readonly reads: "the life" | "the price's error";
   /**
-   * Where its trees read what the Option is: the names (`Option.name` at its target) and the kinds
-   * it was fitted on, each a place its trees read after the features, -1 for one not among them.
+   * Where its trees read what the Option is: the kinds (`Option.kind`) it was fitted on, and where
+   * they read names, the names (`Option.name` at its target), each a place read after the features.
    */
-  readonly options?: readonly string[];
   readonly kinds?: readonly string[];
+  readonly options?: readonly string[];
   /**
    * The life dealt's error: trees of a standing body, or one forest reading lying (1) or standing
    * (0) after the features (`KeyedTrees`).
@@ -121,9 +121,9 @@ const validNames = (names: readonly string[] | undefined): boolean =>
 /** Whether `value` is a measured bringing over today's `OPTION_LIFE_FEATURES`. */
 export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCorrectionFit => {
   const v = value as OptionLifeCorrectionFit | null;
-  const width = OPTION_LIFE_FEATURES.length + (v?.options ? 2 : 0);
+  const width = OPTION_LIFE_FEATURES.length + (v?.kinds ? 1 : 0) + (v?.options ? 1 : 0);
   return !!v && typeof v === "object" && validBodies(v.bodies) && (v.reads === "the price's error" || v.reads === "the life")
-    && (v.options === undefined || validNames(v.options) && validNames(v.kinds))
+    && (v.kinds === undefined || validNames(v.kinds)) && (v.options === undefined || !!v.kinds && validNames(v.options))
     && Array.isArray(v.features) && v.features.length === OPTION_LIFE_FEATURES.length
     && v.features.every((name, i) => name === OPTION_LIFE_FEATURES[i]) && validLife(v.dealt, width) && validLife(v.taken, width)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
@@ -133,7 +133,7 @@ export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCo
  * **What a body's Options bring, as `value` measured it** (`OptionLifeCorrection`), for the body `body`
  * (found by its numbers, `nearestBody`): against a foe it was fitted on (`stateValueSource`), standing, or lying where it was
  * fitted lying, what its trees read a second of the state, the Option's price and what the Option
- * is where they read it (`OptionLifeCorrectionFit.options`) over the Option's seconds: the life
+ * is where they read it (`OptionLifeCorrectionFit.kinds`) over the Option's seconds: the life
  * itself, or the price corrected by it (`reads`), none less than none. An Option they were not
  * fitted on (`readsOption`) keeps its price: the record has nothing of it, so the authored model
  * is the baseline and the measured part goes on top only where measured. Null where no body it was
@@ -158,7 +158,7 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
       if (open && at.predictions.pressure.edge(at) === 0 || !readsOption(value, option, target)) return terms;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
-      if (value.options) x.push(...placesOf(value)(option)(target));
+      if (value.kinds) x.push(...placesOf(value)(option)(target));
       const [dealt, taken] = predict(x);
       return {
         ...terms,
@@ -171,17 +171,21 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
   };
 }
 
-/** **Whether `value`'s trees read `option` at `target`**: they read every Option, or its name is among those they were fitted on. */
+/**
+ * **Whether `value`'s trees read `option` at `target`**: they read every Option, or its kind (and
+ * where they read names, its name) is among those they were fitted on.
+ */
 export const readsOption = (value: OptionLifeCorrectionFit, option: Option, target: number): boolean =>
-  !value.options || placesOf(value)(option)(target)[0] >= 0;
+  !value.kinds || placesOf(value)(option)(target).every((place) => place >= 0);
 
 /**
- * **What an Option is, as `value`'s trees read it**: its name's place at each target among the
- * names they were fitted on, and its kind's among their kinds, -1 where not among them; found once
- * an Option and target.
+ * **What an Option is, as `value`'s trees read it**: its kind's place among the kinds they were
+ * fitted on, and where they read names its name's at each target, -1 where not among them; found
+ * once an Option and target.
  */
-const placesOf = remembered((value: OptionLifeCorrectionFit) => remembered((option: Option) => remembered((target: number) =>
-  [value.options!.indexOf(option.name(target)), value.kinds!.indexOf(option.kind)] as const)));
+const placesOf = remembered((value: OptionLifeCorrectionFit) => remembered((option: Option) =>
+  remembered((target: number): readonly number[] =>
+    [value.kinds!.indexOf(option.kind), ...value.options ? [value.options.indexOf(option.name(target))] : []])));
 
 /** A worker can reuse the reader while the frozen damage models live, including on Replay. */
 const damageReader = remembered((model: LifeTrees) =>

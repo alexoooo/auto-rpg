@@ -217,15 +217,18 @@ test("the option life correction is scored by its squared error as the game read
 test("an Option the life trees were not fitted on keeps its authored price, one they were is read by them", async () => {
   const { readsOption } = await import("../src/minds/option/predictions/option-life-correction.ts");
   const { readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
-  const value = { reads: "the life", options: ["jab to head"], kinds: ["strike"] };
-  const option = (name) => ({ kind: "strike", name: () => name });
-  assert.equal(readsOption(value, option("jab to head"), 0), true);
-  assert.equal(readsOption(value, option("kick to leg"), 0), false);
-  assert.equal(readsOption({ reads: "the price's error" }, option("kick to leg"), 0), true, "trees reading no names read every Option");
-  const root = (name) => ({ x: [0, name, 0], down: false, held: true, kind: "a", seconds: 2, weight: 1, dealt: 4, taken: 0, priced: { dealt: 2, taken: 0 } });
-  const read = (roots) => readBrings({ ...value, dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 2 : 0, () => {}).score;
-  assert.equal(read([root(0)]), 1, "the trees read 2 a second, 4 in all");
-  assert.equal(read([root(-1)]), 0, "its price, 2");
+  const kinds = { reads: "the life", kinds: ["strike"] }, named = { ...kinds, options: ["jab to head"] };
+  const option = (kind, name) => ({ kind, name: () => name });
+  assert.equal(readsOption(kinds, option("strike", "kick to leg"), 0), true, "trees reading kinds read a new Option of a kind they know");
+  assert.equal(readsOption(kinds, option("walk", "walk to spot"), 0), false);
+  assert.equal(readsOption(named, option("strike", "jab to head"), 0), true);
+  assert.equal(readsOption(named, option("strike", "kick to leg"), 0), false);
+  assert.equal(readsOption({ reads: "the price's error" }, option("walk", "walk to spot"), 0), true, "trees reading no kinds read every Option");
+  const root = (kind, name) => ({ x: [0, 0, 0], kind, name, down: false, held: true, seconds: 2, weight: 1, dealt: 4, taken: 0, priced: { dealt: 2, taken: 0 } });
+  const read = (value, roots) => readBrings({ ...value, dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 2 : 0, () => {}).score;
+  assert.equal(read(named, [root("strike", "jab to head")]), 1, "the trees read 2 a second, 4 in all");
+  assert.equal(read(named, [root("strike", "kick to leg")]), 0, "its price, 2");
+  assert.equal(read(kinds, [root("walk", "walk to spot")]), 0, "its price, 2");
 });
 
 /**

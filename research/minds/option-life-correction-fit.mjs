@@ -148,18 +148,20 @@ export function fitBrings(roots, F, say = console.log, grow = {}) {
  * **Fit the trees of a standing body and a lying one together** (`fitBrings`), as the asset keeps
  * them: of `forked` (`forkedBringsOf`, as `recorded` are) and of `recorded` (`bringsOf`) those
  * beyond their span (`forkedFirst`), so an Option is read for what it brought held to its end, not
- * only while the Mind kept it. Each root reads its features, then what the Option is (`identified`:
- * its name's and its kind's places among those fitted, each list in the order of the life each
- * traded a second, dealt less taken), then whether its body lay, 1, or stood, 0: each field's
- * forest reads lying at the feature `F + 2`. The Options named in `without` are held out whole, none
- * of their roots fitted nor their names listed. Gives the forests, the names and kinds, and the counts.
+ * only while the Mind kept it. Each root reads its features (the Option's own numbers among them:
+ * its seconds, its price, where it ends), then what the Option is (`identified`: its kind's place
+ * among those fitted, and where `names` its name's too, each list in the order of the life each
+ * traded a second, dealt less taken), then whether its body lay, 1, or stood, 0, at the feature
+ * `lying`. The Options named in `without` are held out whole, none of their roots fitted nor their
+ * names listed; `grow` over the trees' own. Gives the forests, the lists, `lying` and the counts.
  */
-export function fitBringsBoth(recorded, F, say = console.log, forked = [], grow = {}, without = new Set()) {
+export function fitBringsBoth(recorded, F, say = console.log, forked = [], { grow = {}, without = new Set(), names = false } = {}) {
   const { states: all, beyond } = forkedFirst(recorded, forked, F, downOf), roots = all.map((one) => without.has(String(one.name)) ? { ...one, held: true } : one);
   say(`${forked.length} forked roots, ${beyond.length} of the record's beyond their span`);
-  const fitted = roots.filter((one) => !one.held), names = { options: tradedOrder(fitted, (one) => one.name), kinds: tradedOrder(fitted, (one) => one.kind) };
-  const both = fitBrings(identified(roots, names).map((one) => ({ ...one, x: [...one.x, one.down ? 1 : 0] })), F + 3, say, grow);
-  return { dealt: both.dealt, taken: both.taken, ...names, fitted: both.fitted, held: both.held, forks: forked.length, recorded: beyond.length };
+  const fitted = roots.filter((one) => !one.held);
+  const lists = { kinds: tradedOrder(fitted, (one) => one.kind), ...names ? { options: tradedOrder(fitted, (one) => one.name) } : {} };
+  const lying = F + (names ? 2 : 1), both = fitBrings(identified(roots, lists).map((one) => ({ ...one, x: [...one.x, one.down ? 1 : 0] })), lying + 1, say, grow);
+  return { dealt: both.dealt, taken: both.taken, ...lists, lying, fitted: both.fitted, held: both.held, forks: forked.length, recorded: beyond.length };
 }
 
 /** **Each of `roots`' `of`** (its name or kind), in the order of the life it traded a second (dealt less taken), weighed by `weight`, the least first. */
@@ -172,14 +174,21 @@ function tradedOrder(roots, of) {
   return [...sums].sort(([, a], [, b]) => a.life / a.mass - b.life / b.mass).map(([one]) => String(one));
 }
 
-/** **`roots` with what each Option is after its features**: its name's place among `options` and its kind's among `kinds`, -1 where not among them; `roots` as they are where `options` is none. */
-export const identified = (roots, { options, kinds }) => options
-  ? roots.map((one) => ({ ...one, x: [...one.x, options.indexOf(String(one.name)), kinds.indexOf(String(one.kind))] })) : roots;
+/**
+ * **`roots` with what each Option is after its features**: its kind's place among `kinds`, and
+ * where `options` its name's among them, -1 where not among them; `roots` as they are where
+ * `kinds` is none.
+ */
+export const identified = (roots, { kinds, options }) => kinds
+  ? roots.map((one) => ({ ...one, x: [...one.x, kinds.indexOf(String(one.kind)), ...options ? [options.indexOf(String(one.name))] : []] })) : roots;
+
+/** Whether `value`'s trees were fitted on what `one`'s Option is: its kind, and its name where they read names. */
+export const fittedOn = (value, one) => !value.kinds || value.kinds.includes(String(one.kind)) && (!value.options || value.options.includes(String(one.name)));
 
 /**
  * **What a measured bringing already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitBrings` says its own.
  * Read as it reads (`reads`): the life itself, or the price's error; a root whose Option it was not
- * fitted on (its name at -1, `identified`) at its price, as the game reads it. It gives its `score`
+ * fitted on (`fittedOn`) at its price, as the game reads it. It gives its `score`
  * (`scoreOf`): its squared error against the life each root's Option dealt
  * and took, weighed by each root's `weight` and summed, against the Option's own price's,
  * uncorrected (the Mind reads it as what an Option brings on average); and the roots it read (`rows`).
@@ -190,8 +199,7 @@ export function readBrings(value, roots, at, say = console.log) {
     const trees = down ? value.lying : value, test = roots.flatMap((one, i) => one.held && one.down === down ? [i] : []);
     say(down ? "lying:" : "standing:");
     if (!trees) say("  none: it reads a lying body nothing");
-    const unseen = (one) => value.options && one.x[one.x.length - 2] < 0;
-    const lifeOf = (field, one) => unseen(one) ? one.priced[field]
+    const lifeOf = (field, one) => !fittedOn(value, one) ? one.priced[field]
       : Math.max(0, (value.reads === "the life" ? 0 : pricedRate(one, field)) + at(trees[field], one.x)) * one.seconds;
     if (trees) sayReadings(roots, test, (field, k) => lifeOf(field, roots[k]), (line) => say(`  ${line}`));
     rows += test.length;

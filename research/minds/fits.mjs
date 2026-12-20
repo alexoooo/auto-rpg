@@ -49,7 +49,7 @@ const drained = drainOf(GAME_ENDS);
  * one the asset of its naive predictor, the one its score is read over (`scoreOf`), for a data
  * version to take where the fit reads no better (`hub/predictors.mjs`). One with `rows` gives the
  * rows it is fitted and scored on, each a plain object, for another booster to fit the same; one
- * with `unseen` says what its trees read of what they were never fitted on.
+ * with `identity` says what its trees read by what an Option is, and of Options never fitted on.
  */
 export function fitsOf({ carry }) {
   return [{
@@ -151,12 +151,13 @@ export function fitsOf({ carry }) {
     key: "option-life-correction",
     name: "the option life correction (assets/minds/option-life-correction.json)",
     asset: "assets/minds/option-life-correction.json",
-    fit(record, say, grow) {
+    // What the Option is read by its kind and its own numbers; by its name too where `names` (`identity`).
+    fit(record, say, grow, { names = false } = {}) {
       const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
-      const F = OPTION_LIFE_FEATURES.length, fit = fitBringsBoth(record.brings, F, (line) => say(`  ${line}`), forked.rows, grow);
+      const fit = fitBringsBoth(record.brings, OPTION_LIFE_FEATURES.length, (line) => say(`  ${line}`), forked.rows, { grow, names });
       const origin = originOf(record, "roots", fit.fitted, fit.held), bodies = bodiesOf(record), { options, kinds } = fit;
-      return { make: (count) => ({ origin, bodies, features: OPTION_LIFE_FEATURES, reads: "the life", options, kinds,
-        dealt: keyed(fit.dealt, F + 2, [0, 1], count), taken: keyed(fit.taken, F + 2, [0, 1], count) }) };
+      return { make: (count) => ({ origin, bodies, features: OPTION_LIFE_FEATURES, reads: "the life", kinds, ...options ? { options } : {},
+        dealt: keyed(fit.dealt, fit.lying, [0, 1], count), taken: keyed(fit.taken, fit.lying, [0, 1], count) }) };
     },
     rows(record) {
       const forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
@@ -164,25 +165,31 @@ export function fitsOf({ carry }) {
         x: [...one.x], name: one.name, kind: one.kind, down: one.down, seconds: one.seconds, dealt: one.dealt, taken: one.taken, priced: one.priced,
         weight: one.weight, held: one.held }));
     },
-    // Every fifth Option by name held out whole: what the trees read of an Option they never saw (its
-    // name at -1) beside its price, which the game reads there (`readsOption`), on all its roots.
-    unseen(record, say) {
+    // What the Option's name adds held out to its kind and its own numbers; and on every fifth Option
+    // by name held out whole, what the trees read of an Option they never saw beside its price.
+    identity(record, say) {
       const F = OPTION_LIFE_FEATURES.length, forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf)).rows;
       const all = forkedFirst(record.brings, forked, F, downOf).states, names = [...new Set(all.map((one) => String(one.name)))].sort();
-      const without = new Set(names.filter((_, k) => k % 5 === 0)), fit = fitBringsBoth(record.brings, F, () => {}, forked, {}, without);
-      const roots = identified(all, fit).filter((one) => without.has(String(one.name)));
-      let trees = 0, price = 0;
-      for (const one of roots) for (const field of ["dealt", "taken"]) {
-        trees += one.weight * (Math.max(0, treesAt(fit[field], [...one.x, one.down ? 1 : 0])) * one.seconds - one[field]) ** 2;
-        price += one.weight * (one.priced[field] - one[field]) ** 2;
+      const without = new Set(names.filter((_, k) => k % 5 === 0));
+      for (const named of [false, true]) {
+        const made = this.fit(record, () => {}, {}, { names: named }).make(COMPACT.rounds);
+        const held = this.inPlace(unpackedTrees(made), record, () => {}, "")?.score;
+        const fit = fitBringsBoth(record.brings, F, () => {}, forked, { without, names: named }), roots = identified(all, fit).filter((one) => without.has(String(one.name)));
+        let trees = 0, price = 0;
+        for (const one of roots) for (const field of ["dealt", "taken"]) {
+          trees += one.weight * (Math.max(0, treesAt(fit[field], [...one.x, one.down ? 1 : 0])) * one.seconds - one[field]) ** 2;
+          price += one.weight * (one.priced[field] - one[field]) ** 2;
+        }
+        say(`  ${named ? "kind, name" : "kind"} and the Option's numbers: held out ${held?.toFixed(3)}; on ${without.size} of ${names.length} Options held out whole`
+          + ` (${roots.length} roots), the trees read ${scoreOf(trees, price)?.toFixed(3)}, the price 0`);
       }
-      say(`  ${without.size} of ${names.length} Options held out whole, ${roots.length} roots: the trees at -1 read ${scoreOf(trees, price)?.toFixed(3)}, the price 0`);
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validOptionLifeCorrection(value)) return say("  the asset in place reads other features, or the bringing itself");
       say(`  ${label}, on the same roots:`);
       const { standing, lying } = lifeTrees(value), forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
       const roots = identified(forkedFirst(record.brings, forked.rows, OPTION_LIFE_FEATURES.length, downOf).states, value);
+      // An Option the trees were not fitted on is read at its price (`readBrings`), as the game reads it.
       return readBrings({ ...standing, lying, reads: value.reads }, roots, treesAt, (line) => say(`  ${line}`));
     },
   }, {
