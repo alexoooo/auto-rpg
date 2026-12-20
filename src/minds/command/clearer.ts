@@ -82,7 +82,7 @@ function clearLevel(host: TeamHost): PartyPlan {
   const state = {
     members: {} as Record<string, Memory>,
     mode: "explore" as Mode,
-    /** Each foe in the fight seen, by id: where and when it was last seen. */
+    /** Each foe seen, by id: where and when it was last seen and its remaining life. */
     known: {} as Record<string, { at: GroundPoint; time: number; life: number }>,
     /** The unexplored place, or the exit, the leader is making for. */
     goal: null as GroundPoint | null,
@@ -231,7 +231,7 @@ function clearLevel(host: TeamHost): PartyPlan {
         if (path.length > 1) mind.corner = path[0]!;
       }
       // Aim high against standing foes when the kit allows it, even during preparation
-      // when the strike leaves the menu. Leave the footwork around a fallen foe to the Mind.
+      // when the strike leaves the menu. Let the Mind approach fallen foes until progress stalls.
       const press = battle && foe && !mind.corner && (!foe.down || rethink);
       mind.region = press && !rethink ? member.kit?.flatMap(entry => entry.regions)
         .find(region => region.kind === "mark" && region.mark === "high") ?? null : null;
@@ -274,8 +274,8 @@ function clearLevel(host: TeamHost): PartyPlan {
     const blocked = status === "unreachable" || status === "stalled";
     if (!leaving && !blocked && status !== "stopped") return move;
     // Overlapping footprints can trap a fighter even when the nearest one is clear.
-    const body = blocked ? nearest(member, fallen.filter(foe => foe !== leaving), member.reach)
-      : leaving && distance(member.at, leaving.at) <= member.reach ? leaving : nearest(member, fallen, member.reach);
+    const body = !blocked && leaving && distance(member.at, leaving.at) <= member.reach ? leaving
+      : nearest(member, fallen.filter(foe => foe !== leaving), member.reach);
     if (!body) return move;
     if (move.kind === "place") return { ...move, by: body.id };
     const foe = view.others.find(other => other.id === move.focus);
@@ -356,7 +356,9 @@ function clearLevel(host: TeamHost): PartyPlan {
       if (view.look) look(view, standing, leader);
       for (const member of standing) {
         const mind = memory(member.id);
-        const request = pastFallen(view, member, movement(view, member, leader, standing));
+        const close = mind.spot && distance(member.at, mind.spot) <= mind.spot.near;
+        const goal = movement(view, member, leader, standing);
+        const request = close ? goal : pastFallen(view, member, goal);
         const move = throughDoors(mind, member, request, view, level);
         if (mind.corner || state.mode === "exit") {
           orders.set(member.id, { move, face: null, firm: true });
@@ -369,14 +371,12 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         // Keep walking into the opening when no blow has started. Let a blow under way
         // finish even if it carries the fighter away from the original spot.
-        const striking = mind.spot && member.actions?.some(action => action.target.kind === "body");
-        const close = mind.spot && distance(member.at, mind.spot) <= mind.spot.near;
-        if (mind.spot && !close && !striking) {
+        if (mind.spot && !close && !member.actions?.some(action => action.target.kind === "body")) {
           orders.set(member.id, { move, face: facing, firm: true });
           continue;
         }
         orders.set(member.id, {
-          move: striking && close ? null : move, face: facing,
+          move, face: facing,
           ...(target?.fighting ? { foe: target.id, ...(battle && (!target.down || mind.spot) ? { firm: true } : {}),
             ...(mind.region && !target.down ? { region: mind.region } : {}) } : {}),
         });
