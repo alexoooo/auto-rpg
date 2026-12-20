@@ -16,6 +16,7 @@
  * body and of a lying one apart (`fitBringsBoth`).
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 import { followed } from "./value-fit.mjs";
 import { LINE } from "./record.mjs";
 import { forkedFirst } from "./spans.mjs";
@@ -144,12 +145,23 @@ export function fitBringsBoth(recorded, F, say = console.log, forked = []) {
   return { dealt: standing.dealt, taken: standing.taken, lying: { dealt: lying.dealt, taken: lying.taken }, fitted: standing.fitted + lying.fitted, held: standing.held + lying.held, forks: forked.length, recorded: beyond.length };
 }
 
-/** **What a measured bringing already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitBrings` says its own. */
+/**
+ * **What a measured bringing already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitBrings` says its own.
+ * It gives its `score` (`scoreOf`): its distance from the life each root's Option dealt and took,
+ * summed, against the Option's own price's, uncorrected; and the roots it read (`rows`).
+ */
 export function readBrings(value, roots, at, say = console.log) {
+  let model = 0, naive = 0, rows = 0;
   for (const down of [false, true]) {
     const trees = down ? value.lying : value, test = roots.flatMap((one, i) => one.held && one.down === down ? [i] : []);
     say(down ? "lying:" : "standing:");
     if (!trees) say("  none: it reads a lying body nothing");
     else sayReadings(roots, test, (field, k) => at(trees[field], roots[k].x), (line) => say(`  ${line}`));
+    rows += test.length;
+    for (const field of FIELDS) for (const k of test) {
+      const one = roots[k], read = trees ? Math.max(0, pricedRate(one, field) + at(trees[field], one.x)) * one.seconds : one.priced[field];
+      model += one.weight * Math.abs(read - one[field]); naive += one.weight * Math.abs(one.priced[field] - one[field]);
+    }
   }
+  return { score: scoreOf(model, naive), rows };
 }

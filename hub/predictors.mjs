@@ -36,7 +36,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     { lanes: Math.min(fits.length, defaultLanes()), create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url), { signal }) });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, carry: CARRY,
-    predictors: fits.map((fit, k) => ({ key: fit.key, asset: fit.asset, inPlace: read[k].read.inPlace, refit: read[k].read.fitted })) };
+    predictors: fits.map((fit, k) => ({ key: fit.key, asset: fit.asset, ...read[k].read })) };
   mkdirSync(dirname(READING), { recursive: true });
   writeFileSync(READING, JSON.stringify(reading, null, 1) + "\n");
   console.log(`\nwritten to ${READING}`);

@@ -28,6 +28,7 @@ import { pathToFileURL } from "node:url";
 import { savedBouts } from "../skills/strikes/bout-save.mjs";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 
 await import("../../tests/harness/preload-data.mjs");
 const { resolveCharacter } = await import("../../src/core/bodies/models.ts");
@@ -107,8 +108,20 @@ export function rowMomentsOf(row, sideBody, followed, drained) {
  * **What a measured pressure already made reads of `moments` held out** (`phases`, as the asset
  * keeps them; `at(trees, x)` reads one, `treesAt`): each phase's held-out mean squared error and R²
  * a horizon, said through `say` as `fitPressure` says its own, so the two are read on the same moments.
+ * It gives its `score` (`scoreOf`): its squared error over every held-out moment and horizon, each
+ * read by its phase's model or else `any`'s, against a constant's, each horizon's held-out mean; and
+ * the moments it read (`rows`).
  */
 export function readPressure(phases, moments, at, say = console.log) {
+  const held = moments.filter((one) => one.held), modelOf = (one) => phases[one.phase] ?? phases.any;
+  let model = 0, naive = 0;
+  PRESSURE_HORIZONS.forEach((_, k) => {
+    const mean = held.reduce((sum, one) => sum + one.lost[k], 0) / held.length;
+    for (const one of held) {
+      const made = modelOf(one), read = made ? at(made.models[k], pressureFeatures(one.striker, one.struck, one.range)) : mean;
+      model += (read - one.lost[k]) ** 2; naive += (mean - one.lost[k]) ** 2;
+    }
+  });
   for (const [phase, made] of Object.entries(phases)) {
     const rows = (phase === "any" ? moments : moments.filter((one) => one.phase === phase)).filter((one) => one.held);
     if (!rows.length) { say(`${phase}: none held out`); continue; }
@@ -118,6 +131,7 @@ export function readPressure(phases, moments, at, say = console.log) {
       return `${h} s ${mse(idx, pred, y).toExponential(2)} (${r2(idx, pred, y).toFixed(3)})`;
     }).join(", ")}`);
   }
+  return { score: scoreOf(model, naive), rows: held.length };
 }
 
 /**

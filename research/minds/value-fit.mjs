@@ -5,6 +5,7 @@
  * over that many seconds after a state, read as the fitted leaf reads one (`featuresOf`).
  */
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
+import { scoreOf } from "./score.mjs";
 
 /** The seconds after a state what followed is read over. */
 export const HORIZONS = Object.freeze([3, 8, 20]);
@@ -58,15 +59,21 @@ export async function fitValue(states, featureCount, say = console.log) {
 /**
  * **What a state value already made reads of `states` held out** (`models`, as an asset keeps
  * them; `at(trees, x)` reads one, `treesAt`): each horizon's R² for dealt, taken and 2 dealt less
- * taken, said through `say` as `fitValue` says its own, so the two are read on the same states.
+ * taken, said through `say` as `fitValue` says its own, so the two are read on the same states. It
+ * gives its `score` (`scoreOf`): its squared error of 2 dealt less taken, every horizon's summed,
+ * against a constant's, each horizon's held-out mean; and the states it read (`rows`).
  */
 export function readValue(models, states, at, say = console.log) {
   const test = states.flatMap((s, i) => s.held ? [i] : []);
+  let model = 0, naive = 0;
   for (const [k, h] of HORIZONS.entries()) {
     const dealtY = states.map((s) => s.after[k].dealt), takenY = states.map((s) => s.after[k].taken), dealt = states.map((s) => s.held ? at(models[k].dealt, s.x) : 0), taken = states.map((s) => s.held ? at(models[k].taken, s.x) : 0);
     const tradedY = dealtY.map((d, i) => 2 * d - takenY[i]), traded = dealt.map((d, i) => 2 * d - taken[i]);
     say(`over ${h} s, R² held out: dealt ${r2(test, dealt, dealtY).toFixed(3)}, taken ${r2(test, taken, takenY).toFixed(3)}; 2 dealt less taken ${r2(test, traded, tradedY).toFixed(3)}`);
+    const m = mean(test, tradedY);
+    for (const i of test) { model += (traded[i] - tradedY[i]) ** 2; naive += (m - tradedY[i]) ** 2; }
   }
+  return { score: scoreOf(model, naive), rows: test.length };
 }
 
 /** The mean of `y` over the states `idx`. */

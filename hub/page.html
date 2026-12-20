@@ -86,7 +86,7 @@
 <details class="part"><summary>The frontier's fighters <small id="frontier-said"></small></summary><div id="frontier"></div></details>
 <details class="part"><summary>What each part is worth <small id="parts-said"></small></summary><div id="parts"></div></details>
 <details class="part"><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
-<details class="part"><summary>Each predictor's error <small id="predictors-said"></small></summary><div id="predictors"></div></details>
+<details class="part" open><summary>Each predictor's error <small id="predictors-said"></small></summary><div id="predictors"></div></details>
 <details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
 <details class="part"><summary>Ratings over time</summary><div id="ratings"></div></details>
 <details class="part"><summary>Skill tasks in flight <small id="flight-said"></small></summary>
@@ -707,16 +707,40 @@ const searchShown = (s, nameOf) => {
 };
 
 /**
- * Each predictor's error on the hub's rated bouts (`GET /predictors`, `hub/predictors.mjs`): what the
- * asset in place reads of their held-out bouts beside what a refit of the rest reaches on the same.
+ * Each predictor's error on the hub's rated bouts (`GET /predictors`, `hub/predictors.mjs`): a bar a
+ * reading of its held-out rows, the data in place and a refit of the others, by its score over the
+ * naive predictor its fit names (0 no better, 1 nothing lost, below 0 worse; past -1 drawn to the
+ * edge and its value written); its lines folded beneath.
  */
 const predictorsShown = ({ running, reading }) => {
+  const scored = reading?.predictors.filter((one) => one.inPlace?.score !== undefined) ?? [];
   document.getElementById("predictors-said").textContent = [running ? `reading since ${timeText(running.since)}` : "",
-    reading ? `${reading.predictors.length} read ${timeText(reading.at)} on ${reading.pairings} pairings` : ""].filter(Boolean).join("; ");
+    reading ? `${scored.filter((one) => (one.refit.score ?? -Infinity) > (one.inPlace.score ?? -Infinity)).length} of ${reading.predictors.length} beaten by a refit, read ${timeText(reading.at)}` : ""]
+    .filter(Boolean).join("; ");
   if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded (AUTO_RPG_HUB_TRACE=1).");
+  if (!scored.length) return note("This reading has no scores: POST /predictors reads it again.");
+  const ROW = 26, BAR = 9, width = 640, left = 170, right = 16, height = scored.length * ROW + 30, low = -1, high = 1;
+  const x = (v) => left + (Math.min(high, Math.max(low, v)) - low) / (high - low) * (width - left - right);
+  const { add, done } = chart(width, height);
+  for (const v of [-1, -0.5, 0, 0.5, 1]) {
+    add("line", { x1: x(v), x2: x(v), y1: 4, y2: height - 22, stroke: v === 0 ? "#e8e1d2" : "#c9b59626", "stroke-width": v === 0 ? 1.2 : 1 });
+    add("text", { x: x(v), y: height - 8, "text-anchor": "middle" }, { text: v === 0 ? "0 naive" : String(v) });
+  }
+  scored.forEach((one, k) => {
+    const y = 8 + k * ROW;
+    add("text", { x: left - 8, y: y + BAR + 3, "text-anchor": "end" }, { text: one.key });
+    [["inPlace", "#8e9ec9", "in place"], ["refit", "#d9a45b", "a refit"]].forEach(([part, color, said], j) => {
+      const { score, rows } = one[part], top = y + j * (BAR + 1);
+      if (score === null) return add("text", { x: x(0) + 4, y: top + BAR - 1 }, { text: `${said}: none` });
+      const tip = `${one.key}, ${said}: ${score.toFixed(3)} over naive, ${rows} held-out rows`;
+      add("rect", { x: Math.min(x(0), x(score)), y: top, width: Math.max(1, Math.abs(x(score) - x(0))), height: BAR, fill: color }, { tip });
+      if (score < low) add("text", { x: x(low) + 3, y: top + BAR - 1 }, { text: score.toFixed(1), tip });
+    });
+  });
   const lines = (said) => el("div", {}, ...said.map((line) => el("div", { textContent: line })));
-  return el("div", {}, note(`${reading.pairings} pairings of rated bouts, read at ${reading.commit?.slice(0, 9) ?? "no commit"}; each held-out bout read by the asset in place and by a refit of the others.`),
-    table(["Predictor", "The asset in place, held out", "A refit, held out"], reading.predictors.map((one) => [one.key, lines(one.inPlace), lines(one.refit)])));
+  return done(note(`Blue: the data in place; amber: a refit of the other bouts. ${reading.pairings} pairings, read at ${reading.commit?.slice(0, 9) ?? "no commit"}.`),
+    el("details", { className: "refused" }, el("summary", { textContent: "Each fit's own lines" }),
+      table(["Predictor", "The data in place, held out", "A refit, held out"], reading.predictors.map((one) => [one.key, lines(one.inPlace.lines ?? one.inPlace), lines(one.refit.lines ?? one.refit)]))));
 };
 
 const ask = async (path) => (await fetch(path)).json();
