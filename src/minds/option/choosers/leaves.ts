@@ -5,7 +5,7 @@ import type { Tally } from "../contract/objective.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { fittedValue, offeredOf } from "../predictions/value/fitted-value.ts";
 import { dataOf, type DataKey } from "../../../core/data/store.ts";
-import type { SearchSpace } from "./space.ts";
+import type { Reach, SearchSpace } from "./space.ts";
 import { END_UNPRICED } from "./search.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 
@@ -24,19 +24,28 @@ interface LeafAt {
 
 /**
  * **A kind of leaf** (`TreeConfig.leaf`): its name on the page, the mind data it reads, and the
- * leaf it makes for a chooser's `body`, once a chooser.
+ * leaf it makes for a chooser's `body`, once a chooser, its tail reaching as far as `tail` says
+ * (`TailReach`).
  */
 interface LeafKind {
   readonly label: string;
   readonly reads: readonly DataKey[];
-  make(body: BodySpec): Leaf;
+  make(body: BodySpec, tail: TailReach): Leaf;
 }
 
 /**
- * **The tail**: the best of each Option on offer run again to the horizon or held, and of a walk
- * to each site (`SearchSpace.leaf`, whole).
+ * **How far a leaf's tail reaches** (`TreeConfig.tail`): `whole`, as well a walk to each site and
+ * what is on offer where it arrives; `arrived`, only what is on offer where the leaf is, as at a
+ * walk's arrival, for the tree's own lines walk to the sites.
  */
-const tailLeaf: Leaf = (search) => ({ worth: (at, from) => search.leaf(at, "whole", from), source: END_UNPRICED });
+export type TailReach = Extract<Reach, "whole" | "arrived">;
+
+/**
+ * **The tail** reaching as far as `reach` (`TailReach`): the best of each Option on offer run again
+ * to the horizon or held, and, reaching whole, of a walk to each site (`SearchSpace.leaf`).
+ */
+const tailLeaf = (reach: TailReach): Leaf => (search) =>
+  ({ worth: (at, from) => search.leaf(at, reach, from), source: END_UNPRICED });
 
 /**
  * **The kinds of leaf**: `tail`, the game's (`tailLeaf`); `fitted`, the path's price and a
@@ -46,16 +55,16 @@ const tailLeaf: Leaf = (search) => ({ worth: (at, from) => search.leaf(at, "whol
  * (`dataOf("fitted-value")`) as the chooser is made.
  */
 export const LEAVES = Object.freeze({
-  tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: () => tailLeaf }),
+  tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: (_body: BodySpec, tail: TailReach) => tailLeaf(tail) }),
   fitted: Object.freeze({
     label: "Fitted to what followed",
     reads: Object.freeze(["fitted-value"] as const),
-    make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly),
+    make: (body: BodySpec, tail: TailReach) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly, tailLeaf(tail)),
   }),
   "fitted-when": Object.freeze({
     label: "Fitted to what followed, by when it comes",
     reads: Object.freeze(["fitted-value"] as const),
-    make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen),
+    make: (body: BodySpec, tail: TailReach) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen, tailLeaf(tail)),
   }),
 } satisfies Readonly<Record<string, LeafKind>>);
 
@@ -64,15 +73,15 @@ export const LEAVES = Object.freeze({
  * life dealt and taken over the seconds the path leaves to the horizon added to the path's, as if
  * it ran there, each weighed by `weighing`;
  * the state read with the Options on offer as their models price one try, and the reach's grace
- * its own where its Option reckoned it, else the root's. The tail's where `value` has no reading
- * of the state, and through a search it has no reader for.
+ * its own where its Option reckoned it, else the root's. The tail's (`tailOf`) where `value` has no
+ * reading of the state, and through a search it has no reader for.
  */
-function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
+function predictedLeaf(value: ValuePredictor, weighing: Weighing, tailOf: Leaf): Leaf {
   return (search, root) => {
     // The root's grace is read at every search, one with no reader too: reading it counts the reach memory to now.
     const grace = graceAt(root);
     const valued = value.from(root);
-    const tail = tailLeaf(search, root);
+    const tail = tailOf(search, root);
     if (!valued) return tail;
     const read = valued.read;
     // A state's reading, by the seconds left, read once: a state is reached again by other lines (`SearchSpace`'s states, made once).
