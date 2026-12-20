@@ -233,7 +233,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       // Aim high against standing foes when the kit allows it, even during preparation
       // when the strike leaves the menu. Let the Mind approach fallen foes until progress stalls.
       const press = battle && foe && !mind.corner && (!foe.down || rethink);
-      mind.region = press && !foe.down ? member.kit?.flatMap(entry => entry.regions)
+      mind.region = press && !rethink ? member.kit?.flatMap(entry => entry.regions)
         .find(region => region.kind === "mark" && region.mark === "high") ?? null : null;
       mind.spot = press ? strikeSpot(member, foe, mind.region) : null;
     }
@@ -279,7 +279,12 @@ function clearLevel(host: TeamHost): PartyPlan {
     if (!body) return move;
     if (move.kind === "place") return { ...move, by: body.id };
     const foe = view.others.find(other => other.id === move.focus);
-    if (!foe || distance(member.at, foe.at) <= move.far) return move;
+    if (!foe) return move;
+    if (distance(member.at, foe.at) <= move.far) {
+      // Inside combat range the Mind takes the last step. Retry that step if it
+      // ran into a fallen body, rather than sending the already reached approach.
+      return blocked && request?.kind === "place" ? { ...request, by: body.id } : move;
+    }
     const at = onBearing(foe.at, bearingOf(foe.at, member.at), move.near);
     return { kind: "place", points: [at], near: move.far - move.near, by: body.id };
   };
