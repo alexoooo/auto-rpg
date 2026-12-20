@@ -134,7 +134,9 @@ export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCo
  * (found by its numbers, `nearestBody`): against a foe it was fitted on (`stateValueSource`), standing, or lying where it was
  * fitted lying, what its trees read a second of the state, the Option's price and what the Option
  * is where they read it (`OptionLifeCorrectionFit.options`) over the Option's seconds: the life
- * itself, or the price corrected by it (`reads`), none less than none. Null where no body it was
+ * itself, or the price corrected by it (`reads`), none less than none. An Option they were not
+ * fitted on (`readsOption`) keeps its price: the record has nothing of it, so the authored model
+ * is the baseline and the measured part goes on top only where measured. Null where no body it was
  * fitted on holds what this one holds.
  */
 export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodySpec): OptionLifeCorrection | null {
@@ -153,7 +155,7 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
       const open = option.open;
       // With no opposing strike in this posture there is no exchange to project
       // over a hold. Use the Option's own terms, including any blow in flight.
-      if (open && at.predictions.pressure.edge(at) === 0) return terms;
+      if (open && at.predictions.pressure.edge(at) === 0 || !readsOption(value, option, target)) return terms;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
       if (value.options) x.push(...placesOf(value)(option)(target));
@@ -168,6 +170,10 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
     };
   };
 }
+
+/** **Whether `value`'s trees read `option` at `target`**: they read every Option, or its name is among those they were fitted on. */
+export const readsOption = (value: OptionLifeCorrectionFit, option: Option, target: number): boolean =>
+  !value.options || placesOf(value)(option)(target)[0] >= 0;
 
 /**
  * **What an Option is, as `value`'s trees read it**: its name's place at each target among the

@@ -209,6 +209,26 @@ test("the option life correction is scored by its squared error as the game read
 });
 
 /**
+ * The life an Option brings is measured on top of its authored price: where the record has nothing
+ * of an Option, its price is the baseline (docs/approaches.md, "What Options bring"). Verify trees
+ * that read what the Option is read an Option they were fitted on, and leave its price to one they
+ * were not, in the game (`readsOption`) and as the fits score them (`readBrings`).
+ */
+test("an Option the life trees were not fitted on keeps its authored price, one they were is read by them", async () => {
+  const { readsOption } = await import("../src/minds/option/predictions/option-life-correction.ts");
+  const { readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
+  const value = { reads: "the life", options: ["jab to head"], kinds: ["strike"] };
+  const option = (name) => ({ kind: "strike", name: () => name });
+  assert.equal(readsOption(value, option("jab to head"), 0), true);
+  assert.equal(readsOption(value, option("kick to leg"), 0), false);
+  assert.equal(readsOption({ reads: "the price's error" }, option("kick to leg"), 0), true, "trees reading no names read every Option");
+  const root = (name) => ({ x: [0, name, 0], down: false, held: true, kind: "a", seconds: 2, weight: 1, dealt: 4, taken: 0, priced: { dealt: 2, taken: 0 } });
+  const read = (roots) => readBrings({ ...value, dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 2 : 0, () => {}).score;
+  assert.equal(read([root(0)]), 1, "the trees read 2 a second, 4 in all");
+  assert.equal(read([root(-1)]), 0, "its price, 2");
+});
+
+/**
  * A fitted asset holds at most a few KB (the owner: "at most the models should be a few KB"; "a
  * tree should be much less than 1KB"): each tree three levels deep in heap order, a split its
  * feature and its cut's place, so a split needs no child's place. Verify a forest packed so reads

@@ -5,7 +5,8 @@
  * with what the fit said, line by line, for the command to say in its fits' order, and what it read
  * (`read`: the asset in place's score and lines, the fit's, and, asked for `assets`, the fit and its
  * naive form as an asset holds them). A job with `curves` reads the fit's learning curves instead
- * (`curvesOf`, its `settings` and `counts`), and where given `rows` writes the rows the fit reads
+ * (`curvesOf`, its `settings` and `counts`) and what it reads of what it never saw (its `unseen`),
+ * and where given `rows` writes the rows the fit reads
  * (its `rows`) to that file, one JSON object a line.
  */
 import { closeSync, mkdirSync, openSync, writeSync } from "node:fs";
@@ -20,6 +21,7 @@ parentPort.on("message", async ({ matchups, carry, key, write, each = true, asse
     if (!curves) return parentPort.postMessage({ result: { lines, read: await fitOne(fit, record, { write, each, assets, say }) } });
     say(`\n${fit.name}, held-out score by trees:`);
     const read = await curvesOf(fit, record, curves.settings, curves.counts, say);
+    await fit.unseen?.(record, say);
     if (rows && fit.rows) {
       const all = fit.rows(record);
       mkdirSync(dirname(rows), { recursive: true });
