@@ -209,26 +209,25 @@ test("the option life correction is scored by its squared error as the game read
 });
 
 /**
- * The life an Option brings is measured on top of its authored price: where the record has nothing
- * of an Option, its price is the baseline (docs/approaches.md, "What Options bring"). Verify trees
- * that read what the Option is read an Option they were fitted on, and leave its price to one they
- * were not, in the game (`readsOption`) and as the fits score them (`readBrings`).
+ * The life an Option brings is read by what the Option is, its kind and its own numbers, so one the
+ * record never saw is priced as one like it, never left unread: an unseen kind reads its numbers
+ * with the kind at -1. Verify an Option of a kind the trees were fitted on, and one of a kind they
+ * were not, each get a finite reading from the trees, its kind placed as the asset lists it.
  */
-test("an Option the life trees were not fitted on keeps its authored price, one they were is read by them", async () => {
-  const { readsOption } = await import("../src/minds/option/predictions/option-life-correction.ts");
-  const { readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
-  const kinds = { reads: "the life", kinds: ["strike"] }, named = { ...kinds, options: ["jab to head"] };
+test("an Option the life trees never saw is read by its kind and its own numbers, an unseen kind at -1", async () => {
+  const { optionPlaces } = await import("../src/minds/option/predictions/option-life-correction.ts");
+  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const value = { reads: "the life", kinds: ["walk", "strike"] };
   const option = (kind, name) => ({ kind, name: () => name });
-  assert.equal(readsOption(kinds, option("strike", "kick to leg"), 0), true, "trees reading kinds read a new Option of a kind they know");
-  assert.equal(readsOption(kinds, option("walk", "walk to spot"), 0), false);
-  assert.equal(readsOption(named, option("strike", "jab to head"), 0), true);
-  assert.equal(readsOption(named, option("strike", "kick to leg"), 0), false);
-  assert.equal(readsOption({ reads: "the price's error" }, option("walk", "walk to spot"), 0), true, "trees reading no kinds read every Option");
-  const root = (kind, name) => ({ x: [0, 0, 0], kind, name, down: false, held: true, seconds: 2, weight: 1, dealt: 4, taken: 0, priced: { dealt: 2, taken: 0 } });
-  const read = (value, roots) => readBrings({ ...value, dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 2 : 0, () => {}).score;
-  assert.equal(read(named, [root("strike", "jab to head")]), 1, "the trees read 2 a second, 4 in all");
-  assert.equal(read(named, [root("strike", "kick to leg")]), 0, "its price, 2");
-  assert.equal(read(kinds, [root("walk", "walk to spot")]), 0, "its price, 2");
+  assert.deepEqual(optionPlaces(value)(option("strike", "kick never seen"))(0), [1]);
+  assert.deepEqual(optionPlaces(value)(option("cartwheel", "cartwheel"))(0), [-1]);
+  assert.deepEqual(optionPlaces({ ...value, options: ["jab"] })(option("strike", "jab"))(0), [1, 0]);
+  // Trees over [seconds, kind]: a strike reads more, an unseen kind as the least known.
+  const trees = { base: 0.01, trees: [[[1, 0.5, 1, 2], [0.001], [0.02]]] };
+  for (const kind of ["strike", "cartwheel"]) {
+    const read = treesAt(trees, [1.2, ...optionPlaces(value)(option(kind, "never seen"))(0)]);
+    assert.ok(Number.isFinite(read) && read > 0, `${kind} read ${read}`);
+  }
 });
 
 /**

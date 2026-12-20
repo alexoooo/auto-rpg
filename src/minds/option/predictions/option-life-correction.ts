@@ -135,9 +135,8 @@ export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCo
  * fitted lying, what its trees read a second of the state, the Option's price and what the Option
  * is where they read it (`OptionLifeCorrectionFit.kinds`) over the Option's seconds: the life
  * itself, or the price corrected by it (`reads`), none less than none. An Option they were not
- * fitted on (`readsOption`) keeps its price: the record has nothing of it, so the authored model
- * is the baseline and the measured part goes on top only where measured. Null where no body it was
- * fitted on holds what this one holds.
+ * fitted on is read by what it is: its own numbers, and its kind at -1 where they never saw it.
+ * Null where no body it was fitted on holds what this one holds.
  */
 export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodySpec): OptionLifeCorrection | null {
   if (!nearestBody(value.bodies, body)) return null;
@@ -155,10 +154,10 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
       const open = option.open;
       // With no opposing strike in this posture there is no exchange to project
       // over a hold. Use the Option's own terms, including any blow in flight.
-      if (open && at.predictions.pressure.edge(at) === 0 || !readsOption(value, option, target)) return terms;
+      if (open && at.predictions.pressure.edge(at) === 0) return terms;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
-      if (value.kinds) x.push(...placesOf(value)(option)(target));
+      if (value.kinds) x.push(...optionPlaces(value)(option)(target));
       const [dealt, taken] = predict(x);
       return {
         ...terms,
@@ -172,18 +171,11 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
 }
 
 /**
- * **Whether `value`'s trees read `option` at `target`**: they read every Option, or its kind (and
- * where they read names, its name) is among those they were fitted on.
- */
-export const readsOption = (value: OptionLifeCorrectionFit, option: Option, target: number): boolean =>
-  !value.kinds || placesOf(value)(option)(target).every((place) => place >= 0);
-
-/**
  * **What an Option is, as `value`'s trees read it**: its kind's place among the kinds they were
  * fitted on, and where they read names its name's at each target, -1 where not among them; found
  * once an Option and target.
  */
-const placesOf = remembered((value: OptionLifeCorrectionFit) => remembered((option: Option) =>
+export const optionPlaces = remembered((value: OptionLifeCorrectionFit) => remembered((option: Option) =>
   remembered((target: number): readonly number[] =>
     [value.kinds!.indexOf(option.kind), ...value.options ? [value.options.indexOf(option.name(target))] : []])));
 

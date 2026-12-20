@@ -189,7 +189,6 @@ export function fitsOf({ carry }) {
       say(`  ${label}, on the same roots:`);
       const { standing, lying } = lifeTrees(value), forked = forkedOf(record.matchups, (line) => forkedBringsOf(line, optionLifeFeatures, readingOf));
       const roots = identified(forkedFirst(record.brings, forked.rows, OPTION_LIFE_FEATURES.length, downOf).states, value);
-      // An Option the trees were not fitted on is read at its price (`readBrings`), as the game reads it.
       return readBrings({ ...standing, lying, reads: value.reads }, roots, treesAt, (line) => say(`  ${line}`));
     },
   }, {

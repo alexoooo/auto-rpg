@@ -1694,13 +1694,13 @@ Does not work, and why:
 
 Not yet tried:
 - **Forking the cover at states with a blow worth covering.**
-- **Trees reading what an Option brings itself and what the Option is, its authored price beneath
-  them.** Fitted on the life a second, the Option's own numbers (seconds, price, where it ends)
-  among the features and its kind as a place the asset lists, its name only where it reads clearly
-  better held out (`reads: "the life"`, `OptionLifeCorrectionFit.kinds`); an Option of a kind the
-  asset was never fitted on keeps its price (`readsOption`), as the record holds nothing of it, so
-  a new kind of Option, or a foe, is priced as authored and the measured part goes on top only
-  where measured. Not yet rated.
+- **Trees reading what an Option brings itself, by what the Option is.** Fitted on the life a
+  second, one fit a body pooled over every Option and foe, reading the Option's own numbers
+  (seconds, its price, where it ends) and its kind's place in the asset's `kinds`, its name only
+  where it reads clearly better held out (`reads: "the life"`, `OptionLifeCorrectionFit.kinds`).
+  No authored baseline beneath them: the price reads what an Option takes (correlation 0.77) but
+  not what it deals (-0.01), so it is one feature among the rest; an Option the record never saw
+  is read as those like it, an unseen kind at -1 (`optionPlaces`). Not yet rated.
 
 ### Walks
 

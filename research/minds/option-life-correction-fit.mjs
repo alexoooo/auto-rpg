@@ -182,13 +182,9 @@ function tradedOrder(roots, of) {
 export const identified = (roots, { kinds, options }) => kinds
   ? roots.map((one) => ({ ...one, x: [...one.x, kinds.indexOf(String(one.kind)), ...options ? [options.indexOf(String(one.name))] : []] })) : roots;
 
-/** Whether `value`'s trees were fitted on what `one`'s Option is: its kind, and its name where they read names. */
-export const fittedOn = (value, one) => !value.kinds || value.kinds.includes(String(one.kind)) && (!value.options || value.options.includes(String(one.name)));
-
 /**
  * **What a measured bringing already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitBrings` says its own.
- * Read as it reads (`reads`): the life itself, or the price's error; a root whose Option it was not
- * fitted on (`fittedOn`) at its price, as the game reads it. It gives its `score`
+ * Read as it reads (`reads`): the life itself, or the price's error. It gives its `score`
  * (`scoreOf`): its squared error against the life each root's Option dealt
  * and took, weighed by each root's `weight` and summed, against the Option's own price's,
  * uncorrected (the Mind reads it as what an Option brings on average); and the roots it read (`rows`).
@@ -199,8 +195,7 @@ export function readBrings(value, roots, at, say = console.log) {
     const trees = down ? value.lying : value, test = roots.flatMap((one, i) => one.held && one.down === down ? [i] : []);
     say(down ? "lying:" : "standing:");
     if (!trees) say("  none: it reads a lying body nothing");
-    const lifeOf = (field, one) => !fittedOn(value, one) ? one.priced[field]
-      : Math.max(0, (value.reads === "the life" ? 0 : pricedRate(one, field)) + at(trees[field], one.x)) * one.seconds;
+    const lifeOf = (field, one) => Math.max(0, (value.reads === "the life" ? 0 : pricedRate(one, field)) + at(trees[field], one.x)) * one.seconds;
     if (trees) sayReadings(roots, test, (field, k) => lifeOf(field, roots[k]), (line) => say(`  ${line}`));
     rows += test.length;
     for (const field of FIELDS) for (const k of test) {
