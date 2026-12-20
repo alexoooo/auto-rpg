@@ -38,7 +38,8 @@
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
- *   `verdict.md` and commits with its `look.json`; its strips are never committed. A no is left to
+ *   `verdict.md` and commits; what it counted (`look.json`, `actor.json`) and its strips stay in the
+ *   working copy, never committed (megabytes of readings a look, a learned actor's network among them). A no is left to
  *   the next change. A `verdict.md` written before the task (an earlier task's) is no verdict of
  *   its own: each task's look is judged in it.
  * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
@@ -360,7 +361,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
 
   /**
    * **A verdict written as `look`'s `verdict.md`** (`LOOKS_LINE`): its title, whether it looks like the motion, what its frames show, and who said
-   * so, with what was counted. The files to commit with the record: it and its `look.json`.
+   * so, with what was counted. The files to commit with the record: it alone (`lookFiles`).
    */
   const writeVerdict = (s, look, title, { by, looks, note, counted }) => {
     const file = `${look}/verdict.md`;
@@ -368,8 +369,11 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       note.trim(), "", `By ${by}, through the hub's task ${s.task.task} (counted: ${counts(counted)}).`].join("\n") + "\n");
     return lookFiles(look);
   };
-  /** The files of a look Git keeps (its strips it does not: `research/look.mjs` redraws them), committed with the fact the look was made for, so the hub leaves none behind for want of a verdict. */
-  const lookFiles = (look) => look ? ["look.json", "actor.json", "verdict.md"].map((name) => `${look}/${name}`).filter((file) => existsSync(join(root, file))) : [];
+  /**
+   * The files of a look Git keeps, committed with the fact the look was made for: its verdict alone. What it counted
+   * (`look.json`, `actor.json`, megabytes a look) and its strips stay in the working copy (`.gitignore`), which the hub reads.
+   */
+  const lookFiles = (look) => look ? [`${look}/verdict.md`].filter((file) => existsSync(join(root, file))) : [];
   /** The strips of a look kept (`research/looks/...`), by name. */
   const stripsOf = (look) => {
     const file = join(root, look, "look.json");

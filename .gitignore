@@ -28,6 +28,9 @@ public/assets/generated/
 # (scripts/fingerprint.mjs). `npm run clean` leaves them.
 .cache/fingerprint/
 
+# Predictor data versions set aside for comparison, not read by the game (hub/predictors.mjs).
+.cache/versions/
+
 # The forked record's bank of saved states and its forks, by matchup and commit (research/minds/bank.mjs, fork-bank.mjs).
 .cache/bank/
 
@@ -64,5 +67,10 @@ __pycache__/
 # Research runs: what a later run reads, each folder's README.md naming it (docs/recipes/skill.md, What to keep).
 /research/runs/
 
-# A look's strips: redrawn from the code at its hash by `npm run look`; its look.json and verdict.md are the record (research/look.mjs).
+# A look's strips and what it counted (look.json, actor.json, its traces): redrawn from the code at its hash by
+# `npm run look` (research/look.mjs), megabytes a look; its verdict.md alone is committed (hub/skill.mjs, `lookFiles`).
 /research/looks/**/*.png
+/research/looks/**/look.json
+/research/looks/**/actor.json
+/research/looks/**/trace.json
+/research/looks/**/actor-trace.json
