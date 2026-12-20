@@ -215,7 +215,9 @@ function clearLevel(host: TeamHost): PartyPlan {
       let seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
       if (battle && !rethink && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
       if (battle && stalled && seen.length > 1) seen = seen.filter(foe => foe.id !== current);
-      return { id: member.id, at: member.at, current, seen };
+      // Once surrounded, turn to the closest threat instead of chasing the previous foe.
+      const surrounded = battle && seen.filter(foe => !foe.down && distance(member.at, foe.at) <= member.reach).length > 1;
+      return { id: member.id, at: member.at, current: surrounded ? null : current, seen };
     }));
     for (const member of standing) {
       const foe = fit.includes(member)
