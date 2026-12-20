@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // a fighter is checked and described from the game's data, as the hub's server loads it
 import { fighterId } from "../hub/fighter.mjs";
-import { fielded, frontierSearch, movesOf } from "../hub/search.mjs";
+import { fielded, frontierSearch, movesOf, thompsonPick } from "../hub/search.mjs";
+import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, describe, developing, ERA, frontierOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
@@ -217,4 +218,21 @@ test("the frontier search moves the Mind's chooser to each other kind offered, a
   assert.match(describe(learned), /^Learned values|chooser learned/);
   assert.doesNotMatch(describe(learned), /leaf none|runs none/, "the tree's settings a learned chooser holds none of are no change of their own");
   assert.ok(!partsOf(learned).some((part) => part.startsWith("setting: chooser.leaf")), "nor a part of their own");
+});
+
+// H: Thompson sampling (the frontier plan's decision 6): a pick that played what is known to be bad, never tried what no fighter holds, or ignored compute would spend the bouts the part model saves.
+test("a round of Thompson sampling plays what may be best: a part known bad never, one unknown often, a cheap one where compute is priced", () => {
+  const values = [
+    { part: "skill: bad", held: 10, worth: -300, worthError: 10, cost: 1, costError: 0.01 },
+    { part: "skill: good", held: 10, worth: 50, worthError: 10, cost: 1, costError: 0.01 },
+    { part: "skill: dear", held: 10, worth: 200, worthError: 10, cost: 4, costError: 0.01 },
+  ];
+  const candidates = [["skill: bad"], ["skill: good"], ["skill: dear"], ["skill: new"], ["body: man"]].map((parts) => ({ parts }));
+  const known = new Set(["body: man", "skill: bad", "skill: good", "skill: dear"]);
+  const counts = [0, 0, 0, 0, 0];
+  for (let k = 0; k < 400; k++) counts[thompsonPick(candidates, values, known, randomStream(seedOf(1, `${k}`)))]++;
+  assert.equal(counts[0], 0, "known bad");
+  assert.ok(counts[3] > 40, `the unknown drawn widely: ${counts}`);
+  assert.ok(counts[1] > 20 && counts[2] > 20, `good and dear each where the price of compute favours it: ${counts}`);
+  assert.ok(counts[4] < counts[1], `a part every fighter holds is nothing: ${counts}`);
 });

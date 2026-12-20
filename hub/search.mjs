@@ -2,11 +2,13 @@
  * **The frontier search** (`POST /frontier/search`, the frontier plan's decision 5): the hub
  * proposing fighters to its own ratings workflow, in series, to find the frontier of a body holding
  * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
- * era's frontier of that body (`frontierOf`, `ERA`), the one whose changes are least played, so each
- * frontier fighter's are swept in turn; the fighter among those and its change drawn by the search's
- * seed, so a run is repeatable: a skill the body is offered added, one it holds dropped or swapped for another
- * variation of its skill, or one of its Option Mind's settings moved a step within its range
- * (`SETTINGS`). The first, where the frontier holds none of the body, is the body's character as the
+ * era's frontier of that body (`frontierOf`, `ERA`): a skill the body is offered added, one it holds
+ * dropped or swapped for another variation of its skill, one of its Option Mind's settings moved a
+ * step within its range (`SETTINGS`), or its chooser another kind. Of every such change not yet
+ * played, it plays the one a draw of the part model makes the best (`thompsonPick`, the plan's
+ * decision 6), drawn by the search's seed and its place, so a run is repeatable and a restart draws
+ * the same: what reads well is played near, what is unknown is drawn widely and so tried, and what
+ * is known to be bad is left. The first, where the frontier holds none of the body, is the body's character as the
  * game fields it (`fielded`). A configuration played on the era, or refused there, is not proposed
  * again; one the game refuses is recorded refused by the ratings workflow, as any is, and costs no
  * bout and no place in the budget. A fighter of the frontier is played once more against a fresh
@@ -24,7 +26,8 @@ import { defaultMind, skillsFor } from "../src/app/catalog.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, developing, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, fittedPool, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
 import { partOffered } from "../src/parts/fields.ts";
 import { fighterId } from "./fighter.mjs";
@@ -58,6 +61,53 @@ export const SETTINGS = Object.freeze([
   { path: "chooser.fit", choices: ["outcomes", "learner-states", null] },
   ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
+
+/**
+ * **How widely a part no fitted fighter holds is drawn**: its worth, Elo, the part model's prior
+ * (`PRIOR`, one log-odds); its compute, log, about a factor of 1.6 either way. Drawn this widely, a
+ * new skill, setting or chooser draws high often enough to be played, and then is known.
+ */
+export const NEW_PART = Object.freeze({ worth: 400 / Math.LN10, cost: 0.5 });
+/** The most Elo a round's draw sets against a unit of log compute (`thompsonPick`): from none, the strongest whatever its cost, to as much as the frontier gives for its cheapest fighters. */
+export const COMPUTE_PRICE = 500;
+
+/** A normal draw, mean 0 and spread 1, from `random` (Box and Muller). */
+function normal(random) {
+  return Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
+}
+
+/**
+ * **The candidate a round of Thompson sampling plays** (the frontier plan's decision 6): each
+ * part's worth and compute drawn once from what the part model reads of it (`values`, `PartValue`),
+ * a part held by no fitted fighter widely (`NEW_PART`) and one every fighter holds (in `known`, not
+ * in `values`) as nothing, and a price of compute drawn from none to `COMPUTE_PRICE`, so each round
+ * looks at another stretch of the frontier; the candidate whose parts sum the most, its worth less
+ * its compute at that price. `candidates` are `{ parts }`; `random` a stream (`next()`). Its index.
+ */
+export function thompsonPick(candidates, values, known, random) {
+  const price = random.next() * COMPUTE_PRICE;
+  const byPart = new Map(values.map((value) => [value.part, value]));
+  const drawn = new Map();
+  const drawOf = (part) => {
+    if (drawn.has(part)) return drawn.get(part);
+    const value = byPart.get(part);
+    const one = value
+      ? value.worth + value.worthError * normal(random) - price * (value.cost === null ? NEW_PART.cost * normal(random) : Math.log(value.cost) + value.costError * normal(random))
+      : known.has(part) ? 0 : NEW_PART.worth * normal(random) - price * NEW_PART.cost * normal(random);
+    drawn.set(part, one);
+    return one;
+  };
+  let best = 0;
+  let most = -Infinity;
+  candidates.forEach((candidate, k) => {
+    const sum = candidate.parts.reduce((total, part) => total + drawOf(part), 0);
+    if (sum > most) {
+      most = sum;
+      best = k;
+    }
+  });
+  return best;
+}
 
 /** Where the search keeps its state, from the repository's root. */
 export const SEARCH_FILE = ".tmp/hub/frontier-search.json";
@@ -190,8 +240,6 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(state, null, 1)); };
   /** Whether a configuration is of the search's body, physique and loadout. */
   const ours = (c) => c.body === state.body && !Object.keys(c.physique).length && c.loadout.join() === state.loadout.join();
-  /** The `k`th draw at the search's place: its log's length, so a play stopped by a restart is drawn the same again. */
-  const draw = (k) => randomStream(seedOf(state.seed, `${state.tried.length} ${k}`)).next();
   const played = () => state.tried.filter((one) => one.kind === "proposal" && !one.refused).length;
 
   /** What the search does next: play a frontier fighter again, propose one, or end, with why. */
@@ -211,17 +259,20 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const bases = ofKind.length ? ofKind : [{ fighter: id, configuration: seed }];
     // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
     // so its bouts would be played for nothing.
-    const unfinished = developing(all), open = bases.map((from) => {
-      const every = movesOf(from.configuration), moves = every.filter((move) => !tried.has(fighterId(move.configuration))
-        && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)));
-      return { from, moves, played: every.length - moves.length };
-    }).filter((one) => one.moves.length);
+    const unfinished = developing(all), seen = new Set(), open = bases.flatMap((from) => movesOf(from.configuration)
+      .filter((move) => !tried.has(fighterId(move.configuration))
+        && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)))
+      .flatMap((move) => {
+        const fighter = fighterId(move.configuration);
+        if (seen.has(fighter)) return [];
+        seen.add(fighter);
+        return [{ from, move, fighter, parts: partsOf(move.configuration) }];
+      }));
     if (!open.length) return { end: "every configuration one change from the frontier played on this era" };
-    // Proposed from the frontier fighter whose changes are least played, so every one's are swept in turn, not some
-    // left untried; among those as little played, one drawn.
-    const least = Math.min(...open.map((one) => one.played)), fewest = open.filter((one) => one.played === least);
-    const { from, moves } = fewest[Math.floor(draw(0) * fewest.length)], move = moves[Math.floor(draw(1) * moves.length)];
-    return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };
+    // Of every change from the frontier not yet played, the one a draw of the part model makes the best (`thompsonPick`).
+    const known = new Set([...fittedPool(all).fighters.values()].flatMap(partsOf));
+    const { from, move, fighter } = open[thompsonPick(open, partValuesOf(all), known, randomStream(seedOf(state.seed, `${state.tried.length} thompson`)))];
+    return { kind: "proposal", fighter, configuration: move.configuration, from: from.fighter, change: move.change };
   }
 
   /** Play `step` through the ratings workflow and log what it read: its rating, compute and place on the frontier. */
