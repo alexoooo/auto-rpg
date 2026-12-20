@@ -2,8 +2,9 @@
  * **The frontier search** (`POST /frontier/search`, the frontier plan's decision 5): the hub
  * proposing fighters to its own ratings workflow, in series, to find the frontier of a body holding
  * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
- * era's frontier of that body (`frontierOf`, `ERA`) drawn at random by the search's seed, so a run is
- * repeatable: a skill the body is offered added, one it holds dropped or swapped for another
+ * era's frontier of that body (`frontierOf`, `ERA`), the one whose changes are least played, so each
+ * frontier fighter's are swept in turn; the fighter among those and its change drawn by the search's
+ * seed, so a run is repeatable: a skill the body is offered added, one it holds dropped or swapped for another
  * variation of its skill, or one of its Option Mind's settings moved a step within its range
  * (`SETTINGS`). The first, where the frontier holds none of the body, is the body's character as the
  * game fields it (`fielded`). A configuration played on the era, or refused there, is not proposed
@@ -180,16 +181,19 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     // chooses among no skills or settings of the search's.
     const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind);
     const bases = ofKind.length ? ofKind : [{ fighter: id, configuration: seed }];
-    const start = Math.floor(draw(0) * bases.length), unfinished = developing(all);
-    for (let k = 0; k < bases.length; k++) {
-      // A fighter holding a variation being developed is not rated (`developing`): its bouts would be played for nothing.
-      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration))
+    // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
+    // so its bouts would be played for nothing.
+    const unfinished = developing(all), open = bases.map((from) => {
+      const every = movesOf(from.configuration), moves = every.filter((move) => !tried.has(fighterId(move.configuration))
         && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)));
-      if (!moves.length) continue;
-      const move = moves[Math.floor(draw(1) * moves.length)];
-      return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };
-    }
-    return { end: "every configuration one change from the frontier played on this era" };
+      return { from, moves, played: every.length - moves.length };
+    }).filter((one) => one.moves.length);
+    if (!open.length) return { end: "every configuration one change from the frontier played on this era" };
+    // Proposed from the frontier fighter whose changes are least played, so every one's are swept in turn, not some
+    // left untried; among those as little played, one drawn.
+    const least = Math.min(...open.map((one) => one.played)), fewest = open.filter((one) => one.played === least);
+    const { from, moves } = fewest[Math.floor(draw(0) * fewest.length)], move = moves[Math.floor(draw(1) * moves.length)];
+    return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };
   }
 
   /** Play `step` through the ratings workflow and log what it read: its rating, compute and place on the frontier. */
