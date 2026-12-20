@@ -29,11 +29,12 @@ const SIGHT_METRES = 12;
  * - exploring, the leader waits while another stands farther than `apart` from it, until each is
  *   within `together`; the others follow it at `trail`; its way is remembered a point every
  *   `crumb`, the last `crumbs` of them;
+ * - after `rethink` without a wound in a battle, try another attack or a closer target;
  * - a leader whose legs have been out of its navigator's hands (down, or getting up) for `down`
  *   gives the lead to the next member standing.
  */
 const POLICY = Object.freeze({ engage: 8, forget: 10, odds: 1, stall: 20, retreats: 2, clear: 12, hurt: 0.35, upon: 2.5,
-  apart: 6, together: 3.5, trail: 3, crumb: 2, crumbs: 32, down: 3 });
+  apart: 6, together: 3.5, trail: 3, crumb: 2, crumbs: 32, down: 3, rethink: 5 });
 
 /** What the party is doing: exploring, fighting, drawing back, pushing past its foes or leaving. */
 type Mode = "explore" | "fight" | "retreat" | "push" | "exit";
@@ -208,10 +209,11 @@ function clearLevel(host: TeamHost): PartyPlan {
     }
     // Fighting, the members fit to fight are spread over the foes they see; any other strikes only a foe upon it.
     const fit = state.mode === "fight" ? standing.filter(member => battle || member.vitality >= POLICY.hurt) : [];
+    const rethink = battle && view.time - state.since >= POLICY.rethink;
     const given = spread(fit.map(member => {
       const current = memory(member.id).target;
       let seen = foes.filter(foe => level.sees(member.at, foe.at, SIGHT_METRES));
-      if (battle && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
+      if (battle && !rethink && seen.some(foe => !foe.down)) seen = seen.filter(foe => !foe.down);
       if (battle && stalled && seen.length > 1) seen = seen.filter(foe => foe.id !== current);
       return { id: member.id, at: member.at, current, seen };
     }));
@@ -230,8 +232,8 @@ function clearLevel(host: TeamHost): PartyPlan {
       }
       // Aim high against standing foes when the kit allows it, even during preparation
       // when the strike leaves the menu. Leave the footwork around a fallen foe to the Mind.
-      const press = battle && foe && !mind.corner && !foe.down;
-      mind.region = press ? member.kit?.flatMap(entry => entry.regions)
+      const press = battle && foe && !mind.corner && (!foe.down || rethink);
+      mind.region = press && !rethink ? member.kit?.flatMap(entry => entry.regions)
         .find(region => region.kind === "mark" && region.mark === "high") ?? null : null;
       mind.spot = press ? strikeSpot(member, foe, mind.region) : null;
     }
@@ -362,9 +364,15 @@ function clearLevel(host: TeamHost): PartyPlan {
         const fighting = state.mode === "fight" && (battle || member.vitality >= POLICY.hurt);
         const facing = mind.spot ? { x: sin(mind.spot.face), z: cos(mind.spot.face) }
           : target && fighting ? direction(member.at, target.at) : null;
+        // A combat approach can yield to the Mind's footwork. When that walk failed,
+        // put the step clear first and resume striking on arrival.
+        if (move?.kind === "place" && move.by && move.by !== mind.target && member.navigation?.status !== "arrived") {
+          orders.set(member.id, { move, face: facing, firm: true });
+          continue;
+        }
         orders.set(member.id, {
           move, face: facing,
-          ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}),
+          ...(target?.fighting ? { foe: target.id, ...(battle && (!target.down || mind.spot) ? { firm: true } : {}),
             ...(mind.region && !target.down ? { region: mind.region } : {}) } : {}),
         });
       }
