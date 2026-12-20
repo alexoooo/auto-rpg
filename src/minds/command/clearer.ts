@@ -217,10 +217,10 @@ function clearLevel(host: TeamHost): PartyPlan {
         : nearest(member, view.others.filter(other => worthFighting(other, state.down, view.time)), POLICY.upon);
       const mind = memory(member.id);
       mind.target = foe?.id ?? null;
-      // A visible foe can be behind solid cover. Walk the first bend before asking the
-      // Mind to choose a strike position, so combat footwork cannot replace the detour.
+      // Check the line of attack as delivery does. Only the walk around cover needs
+      // the body's full clearance. A fighter can strike past a corner it cannot walk through.
       mind.corner = null;
-      if (battle && foe && !level.passes(member.at, foe.at, member.radius)) {
+      if (battle && foe && !level.passes(member.at, foe.at, 0)) {
         const path = level.route(member.at, foe.at, member.radius);
         if (path.length > 1) mind.corner = path[0]!;
       }

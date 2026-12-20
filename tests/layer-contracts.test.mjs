@@ -355,6 +355,10 @@ test("the Level-clearer walks around solid cover before resuming a ground attack
   assert.ok(level.passes(corner, foe.at, hero.radius));
   hero.at = corner;
   assert.equal(decide().foe, foe.id);
+  hero.at = { x: 11.44, z: 5.93 };
+  foe.at = { x: 11.194, z: 7.19 };
+  assert.ok(level.passes(hero.at, foe.at, 0) && !level.passes(hero.at, foe.at, hero.radius));
+  assert.equal(decide().foe, foe.id, "the fighter can strike past the edge without walking into its target");
 });
 
 /**
