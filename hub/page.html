@@ -70,6 +70,7 @@
   details.part > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
   #frontier td:nth-child(4) { white-space: normal; min-width: 30em; }
   #frontier tbody tr { cursor: pointer; }
+  #axis { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 12px; }
   #frontier tbody tr.picked { background: #2a2228; }
   details.fold > summary { cursor: pointer; font: 400 16px Georgia, serif; color: var(--head); }
   details.fold > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
@@ -81,7 +82,7 @@
     <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
     <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
   </select> the frontier <small id="shown"></small></label></header>
-<section><h2>The frontier</h2><div id="scatter"></div></section>
+<section><h2>The frontier <label id="axis">compute <select><option value="log" selected>logarithmic</option><option value="linear">linear</option></select></label></h2><div id="scatter"></div></section>
 <details class="part"><summary>The frontier's fighters <small id="frontier-said"></small></summary><div id="frontier"></div></details>
 <details class="part"><summary>What each part is worth <small id="parts-said"></small></summary><div id="parts"></div></details>
 <details class="part"><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
@@ -628,9 +629,11 @@ const scatterChart = (ratings, compute, intervals, front, nameOf, colorOf) => {
   const width = 1000, height = 360, { add, done } = chart(width, height);
   const cs = rated.map((r) => compute[r.fighter].times);
   const lows = rated.map((r) => intervals[r.fighter]?.[0] ?? r.elo), highs = rated.map((r) => intervals[r.fighter]?.[1] ?? r.elo);
-  // Compute on a log axis: a part multiplies a fighter's, and the dearest would squeeze the rest to one side.
-  const c0 = Math.min(...cs) / 1.1, c1 = Math.max(...cs) * 1.1, [e0, e1] = [Math.min(...lows) - 20, Math.max(...highs) + 20];
-  const x = (c) => PAD.left + Math.log(c / c0) / Math.log(c1 / c0) * (width - PAD.left - PAD.right);
+  // Compute on a log axis unless asked linear (#axis): a part multiplies a fighter's, and on a linear one the dearest squeeze the rest to one side.
+  const log = document.querySelector("#axis select").value === "log";
+  const c0 = log ? Math.min(...cs) / 1.1 : 0, c1 = Math.max(...cs) * 1.1, [e0, e1] = [Math.min(...lows) - 20, Math.max(...highs) + 20];
+  const along = (c) => log ? Math.log(c / c0) / Math.log(c1 / c0) : c / c1;
+  const x = (c) => PAD.left + along(c) * (width - PAD.left - PAD.right);
   const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
   // What the no-op costs here, ms a second, where every fighter shown has the same one.
   const noops = [...new Set(rated.map((r) => compute[r.fighter].ms === null ? null : (compute[r.fighter].ms / compute[r.fighter].times).toFixed(6)))];
@@ -640,7 +643,7 @@ const scatterChart = (ratings, compute, intervals, front, nameOf, colorOf) => {
     add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
     add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
   }
-  for (const c of [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32].filter((one) => one >= c0 && one <= c1)) {
+  for (const c of (log ? [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32] : [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30]).filter((one) => one >= c0 && one <= c1 && (log || c1 < 13 || one % 5 === 0))) {
     add("line", { x1: x(c), x2: x(c), y1: PAD.top, y2: height - PAD.bottom, stroke: "#c9b59618" });
     add("text", { x: x(c), y: height - 6, "text-anchor": "middle" }, { text: both(c, noop === null ? null : c * noop) });
   }
@@ -752,6 +755,7 @@ const draw = () => {
 };
 document.getElementById("refresh").addEventListener("click", () => void refresh());
 document.querySelector("#near select").addEventListener("change", draw);
+document.querySelector("#axis select").addEventListener("change", draw);
 document.querySelector("#span select").addEventListener("change", () => document.getElementById("flight").replaceChildren(inFlight(tasks)));
 await refresh();
 /** Every 10 s while the page is seen: what is in flight read again and drawn in place, the rest left as it is. */
