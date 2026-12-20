@@ -786,7 +786,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.lighting?.refreshFog(run.explored);
     if (run.map.battle) {
       const defeated = run.enemies.filter(enemy => !enemy.alive).length;
-      need("seed-label").textContent = `SEED ${page.seed} · Defeat all foes · ${defeated}/${run.enemies.length}`;
+      const goal = defeated < run.enemies.length ? "Defeat all foes" : run.status === "won" ? "Escaped" : "Door open · Walk through";
+      need("seed-label").textContent = `SEED ${page.seed} · ${goal} · ${defeated}/${run.enemies.length}`;
     }
     need<HTMLProgressElement>("hero-hp").value = run.hero.vitality;
     need("hp-label").textContent = `${Math.ceil(run.hero.vitality * 100)}% life`;

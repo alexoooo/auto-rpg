@@ -336,7 +336,8 @@ keeps its memory in `state`, and gives each member orders (`TeamDecision`). A pe
 (`commands.ts`) reaches it at once. `COMMANDERS` registers the kinds. The party Commander
 (`partyCommander`) handles selection, steering and orders. The Level-clearer gives the remaining
 members a plan (`PartyPlan`) and takes each fighter back as its order ends or is cancelled.
-In an expedition it can bypass a fight on the way to the exit. In a battle it must defeat every foe.
+In an expedition it can bypass a fight on the way to the exit. In a battle it defeats every foe
+to open the exit door, then walks through it to finish the level.
 
 ## One world step
 

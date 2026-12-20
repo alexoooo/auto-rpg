@@ -67,8 +67,8 @@ function strikeSpot(member: MemberView, foe: SensedBody): Spot | null {
  * near joins the fight. It takes on a fight it can win (`POLICY.odds`), its members spread over the
  * foes (`spread`), a hurt member pulling back, until the fight stalls; it draws back the way it
  * came from one it cannot, a few times; and otherwise it pushes on past its foes, striking what is
- * upon it. In a battle there is no escape, so it presses the enemies still on their feet and
- * changes opponents if the fight stalls. The party takes members under direct orders out of
+ * upon it. In a battle it presses the enemies still on their feet, finishes fallen foes and
+ * heads through the exit when it opens. The party takes members under direct orders out of
  * this team until they are free.
  */
 function clearLevel(host: TeamHost): PartyPlan {
@@ -212,7 +212,9 @@ function clearLevel(host: TeamHost): PartyPlan {
         : nearest(member, view.others.filter(other => worthFighting(other, state.down, view.time)), POLICY.upon);
       const mind = memory(member.id);
       mind.target = foe?.id ?? null;
-      mind.spot = battle && foe ? strikeSpot(member, foe) : null;
+      // Let the Mind carry out a ground attack as it does a player's target lock, including
+      // its own approach around the fallen body. A forced stance can pin it outside the kick.
+      mind.spot = battle && foe && !foe.down ? strikeSpot(member, foe) : null;
     }
   };
 
@@ -246,7 +248,11 @@ function clearLevel(host: TeamHost): PartyPlan {
     const mind = memory(member.id);
     const back = state.rally ? placeMovement(state.rally, ARRIVAL.post) : null;
     switch (state.mode) {
-      case "explore": case "push": return member === leader ? explore(view, leader, standing) : approach(leader.id, POLICY.trail);
+      case "explore": case "push": {
+        if (member !== leader) return approach(leader.id, POLICY.trail);
+        const exit = battle && level.exit();
+        return exit ? placeMovement(exit, ARRIVAL.point) : explore(view, leader, standing);
+      }
       case "retreat": return back;
       case "fight": {
         if (member.vitality < POLICY.hurt && back) return back;
@@ -279,7 +285,7 @@ function clearLevel(host: TeamHost): PartyPlan {
   const task = (member: string): string => {
     const leads = state.leader === member;
     switch (state.mode) {
-      case "explore": return leads ? state.waiting ? "regrouping" : "exploring" : "following";
+      case "explore": return leads ? battle && level.exit() ? "exiting" : state.waiting ? "regrouping" : "exploring" : "following";
       case "fight": return state.members[member]?.target ? "fighting" : "closing in";
       case "retreat": return "drawing back";
       case "push": return leads ? "pushing on" : "following";
@@ -318,7 +324,7 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         orders.set(member.id, {
           move, face: facing,
-          ...(target?.fighting ? { foe: target.id, ...(battle ? { firm: true } : {}) } : {}),
+          ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}) } : {}),
         });
       }
       return orders;

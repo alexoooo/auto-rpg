@@ -5,6 +5,7 @@ import type { TorchPlacement } from "./dressing.ts";
 
 /** The Rootbound Crypt's single encounter, shared by setup and the run. */
 export const REFERENCE_BATTLE: DungeonBattle = deepFreeze({
+  exitDoor: 0,
   loadout: EMPTY_LOADOUT,
   party: { kind: "clearer" },
   enemy: { model: "skeleton", attributes: { hp: 1 } },
@@ -19,7 +20,7 @@ export function referenceChamber(seed = 271828): DungeonMap {
   room(8,2,10,4);
   room(8,14,10,18);
   return {seed,size,floor,battle:REFERENCE_BATTLE,rooms:[{id:0,min:{x:4,z:5},max:{x:15,z:13},centre:{x:9,z:9}}],
-    doors:[{id:0,point:{x:9,z:14},axis:"z",open:false}],start:{x:9,z:5.5},exit:{x:9,z:17.5},
+    doors:[{id:0,point:{x:9,z:14},axis:"z",open:false}],start:{x:9,z:5.5},exit:{x:9,z:15.5},
     spawns:[{x:5.5,z:10.5},{x:12.5,z:10.5},{x:12,z:8.5}],
     obstacles:[{id:"reference.sarcophagus",x:12.8,z:6.6,width:2.5,depth:1.15,height:1.1,blocksSight:false}]};
 }

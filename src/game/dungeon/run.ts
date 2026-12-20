@@ -21,7 +21,7 @@ import { cryptModel } from "./actors.ts";
 import { createWorld, type World } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { isBody } from "../../core/bodies/read-body.ts";
-import { canSee, cellKey, clearSegment, distance, explorationGoal, findPath, reveal, routeLength, sightIndex, walkable,
+import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, knownExit, reveal, routeLength, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
@@ -72,8 +72,8 @@ import type { GameContext } from "../context.ts";
  *   nothing driving it, until the party or a walker comes near again; and the dead, once they
  *   have lain long enough for their fall to end, are fixed where they lie while nobody walks near.
  *
- * The run is lost when the whole party is out. An expedition is won at the exit, a battle when
- * the last enemy is out. Only wounds put a fighter out.
+ * The run is lost when the whole party is out and won at the exit. In a battle the last enemy's
+ * defeat opens the way out. Only wounds put a fighter out.
  */
 
 /** The map a run of `options` plays: its layout, or the encounter level its seed generates. */
@@ -174,9 +174,7 @@ const AHEAD_METRES = 2;
 const HOME_METRES = 0.5;
 /** Who sees whom is read every `perceive`, s, and at once after a party member's plan is reset. */
 const RUN_TIMING = Object.freeze({ perceive: 0.2 });
-/** How near the exit a standing party member wins the run, m. */
-const EXIT_METRES = 1.1;
-/** A win by the exit or by clearing a battle, or the loss of the party. */
+/** A win by the exit or the loss of the party. */
 export type RunStatus = "playing" | "won" | "dead";
 
 export interface DungeonRunOptions {
@@ -596,7 +594,10 @@ export class DungeonRun {
       this.given.clear();
       return;
     }
-    this.level.openNearby(this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()));
+    this.level.updateDoors({
+      actors: this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()),
+      enemiesAlive: this.enemies.some(enemy => enemy.alive),
+    });
     const party = this.team.decide(this.partyView(this.clock >= this.nextPerception));
     if (party.looked) this.nextPerception = this.clock + RUN_TIMING.perceive;
     for (const [id, orders] of party.orders) this.given.set(id, orders);
@@ -604,9 +605,7 @@ export class DungeonRun {
     // A recovering party member keeps the run alive; reaching the exit requires an upright body.
     const alive = this.party.filter(member => member.alive);
     if (!alive.length) this.status = "dead";
-    else if (this.map.battle) {
-      if (this.enemies.every(enemy => !enemy.alive)) this.status = "won";
-    } else if (alive.some(member => !member.fighter?.body.down && distance(member.feet(), this.map.exit) < EXIT_METRES)) {
+    else if (alive.some(member => !member.fighter?.body.down && atExit(this.map, member.feet()))) {
       this.status = "won";
     }
   }
@@ -638,7 +637,7 @@ export class DungeonRun {
       frontier: (from, radius) => explorationGoal(map, from, this.explored, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
-      exit: () => !map.battle && this.explored.has(cellKey(map, map.exit)) ? { x: map.exit.x, z: map.exit.z } : null,
+      exit: () => knownExit(map, this.explored),
       route: (from, to, radius) => {
         if (asked !== this.clock) {
           routes.clear();
