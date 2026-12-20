@@ -232,7 +232,7 @@ export function partyCommander(host: TeamHost, { picks, automatic }: { picks: bo
       }
       // Pursue the last observed position, never a hidden moving body.
       if (fighting && mind.lastSeen && distance(at, mind.lastSeen) > ARRIVAL.lastSeen &&
-        level.reaches(at, mind.lastSeen, member.radius)) {
+        level.route(at, mind.lastSeen, member.radius).length > 0) {
           mind.target = null;
           return;
         }

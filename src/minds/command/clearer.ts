@@ -43,6 +43,7 @@ type Mode = "explore" | "fight" | "retreat" | "push" | "exit";
  */
 interface Memory {
   target: string | null;
+  corner: GroundPoint | null;
   spot: Spot | null;
   opening: Opening | null;
   down: number | null;
@@ -98,7 +99,9 @@ function clearLevel(host: TeamHost): PartyPlan {
     /** When each foe lying down went down, by id (`lyingSince`). */
     down: {} as Record<string, number>,
   };
-  const memory = (id: string): Memory => state.members[id] ??= { target: null, spot: null, opening: null, down: null };
+  const memory = (id: string): Memory => state.members[id] ??= {
+    target: null, corner: null, spot: null, opening: null, down: null,
+  };
 
   /**
    * The foes in the fight: those worth fighting (`worthFighting`) seen, last seen within `engage`
@@ -214,9 +217,16 @@ function clearLevel(host: TeamHost): PartyPlan {
         : nearest(member, view.others.filter(other => worthFighting(other, state.down, view.time)), POLICY.upon);
       const mind = memory(member.id);
       mind.target = foe?.id ?? null;
+      // A visible foe can be behind solid cover. Walk the first bend before asking the
+      // Mind to choose a strike position, so combat footwork cannot replace the detour.
+      mind.corner = null;
+      if (battle && foe && !level.passes(member.at, foe.at, member.radius)) {
+        const path = level.route(member.at, foe.at, member.radius);
+        if (path.length > 1) mind.corner = path[0]!;
+      }
       // Let the Mind carry out a ground attack as it does a player's target lock, including
       // its own approach around the fallen body. A forced stance can pin it outside the kick.
-      mind.spot = battle && foe && !foe.down ? strikeSpot(member, foe) : null;
+      mind.spot = battle && foe && !mind.corner && !foe.down ? strikeSpot(member, foe) : null;
     }
   };
 
@@ -264,6 +274,7 @@ function clearLevel(host: TeamHost): PartyPlan {
       case "retreat": return back;
       case "fight": {
         if (member.vitality < POLICY.hurt && back) return back;
+        if (mind.corner) return placeMovement(mind.corner);
         if (mind.target && mind.spot) {
           const { route, near, by } = mind.spot;
           return { kind: "place", points: (route ?? [mind.spot]).map(({ x, z }) => ({ x, z })), near, by: by ?? mind.target };
@@ -295,7 +306,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     switch (state.mode) {
       case "explore": return leads ? state.waiting ? "regrouping" : "exploring" : "following";
       case "exit": return "exiting";
-      case "fight": return state.members[member]?.target ? "fighting" : "closing in";
+      case "fight": return state.members[member]?.target && !state.members[member]?.corner ? "fighting" : "closing in";
       case "retreat": return "drawing back";
       case "push": return leads ? "pushing on" : "following";
       default: {
@@ -326,6 +337,10 @@ function clearLevel(host: TeamHost): PartyPlan {
       for (const member of standing) {
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(view, member, leader, standing), view, level);
+        if (mind.corner || state.mode === "exit") {
+          orders.set(member.id, { move, face: null, firm: true });
+          continue;
+        }
         const target = mind.target === null ? null : view.others.find(other => other.id === mind.target) ?? null;
         // Fighting fit, a member faces its foe; otherwise it faces the way it goes and strikes what is upon it.
         const fighting = state.mode === "fight" && (battle || member.vitality >= POLICY.hurt);
@@ -333,7 +348,6 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         orders.set(member.id, {
           move, face: facing,
-          ...(state.mode === "exit" ? { firm: true } : {}),
           ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}) } : {}),
         });
       }

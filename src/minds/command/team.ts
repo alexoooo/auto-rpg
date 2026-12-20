@@ -149,8 +149,8 @@ export interface TeamLevel {
   fits(at: GroundPoint, radius: number): boolean;
   /** Whether a body of `radius` passes straight from `from` to `to`, closed doors in the way. */
   passes(from: GroundPoint, to: GroundPoint, radius: number): boolean;
-  /** Whether a body of `radius` has a route from `from` to `to`, doors opened on the way. */
-  reaches(from: GroundPoint, to: GroundPoint, radius: number): boolean;
+  /** Corners and destination for a body of `radius`, doors opened on the way. Empty when there is no route. */
+  route(from: GroundPoint, to: GroundPoint, radius: number): readonly GroundPoint[];
   /**
    * The nearest place on the edge of what the team has explored that a body of `radius` reaches
    * from `from`, or the exit once seen; null when none.
@@ -164,8 +164,6 @@ export interface TeamLevel {
   open(door: number): boolean;
   /** Where to walk toward an open exit from here, or null until the way out is known. */
   exit(from: GroundPoint, radius: number): GroundPoint | null;
-  /** The length of the route a body of `radius` walks from `from` to `to`, doors opened on the way, m; null where there is none. */
-  route(from: GroundPoint, to: GroundPoint, radius: number): number | null;
 }
 
 /** What a Commander's maker is given in place of the world: the level as its adapter answers it. */

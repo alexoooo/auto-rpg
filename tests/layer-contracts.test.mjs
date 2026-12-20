@@ -30,7 +30,7 @@ import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
 import { exitGoal } from "../src/game/dungeon/door-approach.ts";
-import { atExit, clearSegment } from "../src/game/dungeon/map.ts";
+import { atExit, clearSegment, findPath } from "../src/game/dungeon/map.ts";
 
 /**
  * Same-topology worlds accepted incompatible snapshots, contradicting their public gravity and
@@ -283,7 +283,7 @@ test("a changed destination retains a planned route while locomotion is unavaila
  */
 test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
   const map = referenceChamber();
-  const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, frontier: () => null,
+  const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, passes: () => true, frontier: () => null,
     exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
   const team = CLEARER.create({ level }, CLEARER.defaults);
   const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, reach: 1.8, radius: .35, navigation: null };
@@ -329,6 +329,32 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   fallen.fighting = false;
   dungeonSolids(map).updateDoors({ actors: [hero.at], enemiesAlive: false });
   assert.deepEqual(decide().move.points, [map.exit]);
+});
+
+/**
+ * On seed 858824858 the Warrior tried to line up a kick through the sarcophagus. The
+ * navigator alone could find a path, but a strike could replace that walk before the turn.
+ */
+test("the Level-clearer walks around solid cover before resuming a ground attack", () => {
+  const map = referenceChamber(858824858);
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null,
+    passes: (a, b, radius) => clearSegment(map, a, b, radius, true),
+    route: (a, b, radius) => findPath(map, a, b, radius) };
+  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const hero = { id: "hero", at: { x: 12.63, z: 4.87 }, fighting: true, vitality: 1, reach: 1.8, radius: .35, navigation: null };
+  const foe = { id: "enemy-0", at: { x: 10.93, z: 7.08 }, fighting: true, down: true };
+  const view = { time: 0, look: true, members: [hero], others: [foe], lead: null };
+  const decide = () => team.decide(view).orders.get(hero.id);
+  assert.equal(level.passes(hero.at, foe.at, 0), false, "the sarcophagus must block the direct approach");
+  const walk = decide();
+  assert.equal(walk.foe, undefined);
+  assert.equal(walk.firm, true);
+  assert.equal(walk.move.kind, "place");
+  const corner = walk.move.points[0];
+  assert.ok(level.passes(hero.at, corner, hero.radius));
+  assert.ok(level.passes(corner, foe.at, hero.radius));
+  hero.at = corner;
+  assert.equal(decide().foe, foe.id);
 });
 
 /**

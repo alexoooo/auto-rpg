@@ -19,8 +19,8 @@ import { type ArenaSeat as Side, otherSeat as otherSide } from "./seat.ts";
 const OPEN_GROUND: TeamLevel = Object.freeze<TeamLevel>({
   objective: "battle",
   sees: (from, to, metres) => hypot(to.x - from.x, to.z - from.z) <= metres,
-  look: () => {}, fits: () => true, passes: () => true, reaches: () => true, frontier: () => null, doorway: () => null, open: () => true,
-  exit: () => null, route: (from, to) => hypot(to.x - from.x, to.z - from.z),
+  look: () => {}, fits: () => true, passes: () => true, route: (_, to) => [to], frontier: () => null,
+  doorway: () => null, open: () => true, exit: () => null,
 });
 
 /** **One side of a bout led as a team of one** (`teamOfOne`): its Commander, and what the person leading it gives. */

@@ -21,7 +21,7 @@ import { cryptModel } from "./actors.ts";
 import { createWorld, type World } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { isBody } from "../../core/bodies/read-body.ts";
-import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, reveal, routeLength, sightIndex, walkable,
+import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, reveal, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
@@ -612,18 +612,12 @@ export class DungeonRun {
 
   /**
    * The ground as a team of the run knows it (`TeamLevel`): the map's, its doors as they stand, its
-   * exit once the party has seen its cell; `look` is what the team's look reveals. A route's length
-   * is kept for the step it was asked at, so a decision that asks one again is answered without a
-   * search.
+   * routes and exit. `look` is what the team's look reveals.
    */
   private ground(look: TeamLevel["look"]): TeamLevel {
     const map = this.map;
-    const routes = new Map<string, number | null>();
-    let asked = -1;
     this.world.onLoad(() => {
       this.senses.show();
-      routes.clear();
-      asked = -1;
       this.seeing = null;
       this.level.refresh();
     });
@@ -633,21 +627,11 @@ export class DungeonRun {
       look,
       fits: (at, radius) => walkable(map, at, radius, true),
       passes: (from, to, radius) => clearSegment(map, from, to, radius, true),
-      reaches: (from, to, radius) => findPath(map, from, to, radius).length > 0,
+      route: (from, to, radius) => findPath(map, from, to, radius),
       frontier: (from, radius) => explorationGoal(map, from, this.explored, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
       exit: (from, radius) => exitGoal(map, this.explored, from, radius),
-      route: (from, to, radius) => {
-        if (asked !== this.clock) {
-          routes.clear();
-          asked = this.clock;
-        }
-        const key = `${from.x} ${from.z} ${to.x} ${to.z} ${radius}`;
-        let metres = routes.get(key);
-        if (metres === undefined) routes.set(key, metres = routeLength(map, from, to, radius));
-        return metres;
-      },
     };
   }
 
