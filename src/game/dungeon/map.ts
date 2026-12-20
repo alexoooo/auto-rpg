@@ -1,4 +1,6 @@
 import { hypot } from "../../core/math/real.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
+import type { CommanderConfig } from "../../minds/command/kind.ts";
 
 export interface Point {
   x: number;
@@ -26,7 +28,15 @@ export interface DungeonObstacle {
   height: number;
   blocksSight: boolean
 }
+/** A single battle can also be won by clearing the room. Its fighters start with the same equipment. */
+export interface DungeonBattle {
+  readonly loadout: Loadout;
+  readonly party: CommanderConfig;
+  readonly enemy: BodyModel;
+}
+
 export interface DungeonMap {
+  readonly battle?: DungeonBattle;
   obstacles?: readonly DungeonObstacle[];
   seed: number;
   size: number;
@@ -36,7 +46,7 @@ export interface DungeonMap {
   start: Point;
   exit: Point;
   spawns: Point[];
-  /** Optional authored/generated encounter metadata; point-only maps retain skeleton enemies. */
+  /** Per-spawn models where the level fields more than one kind of foe. */
   encounters?: readonly { readonly room: number; readonly model: BodyModel; readonly point: Point }[];
 }
 export const distance = (a: Point, b: Point): number => hypot(a.x - b.x, a.z - b.z);

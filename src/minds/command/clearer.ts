@@ -1,4 +1,5 @@
 import { commanderEntry } from "./kind.ts";
+import { partyCommander } from "./party.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
 import {
@@ -51,8 +52,7 @@ interface Memory {
  * near joins the fight. It takes on a fight it can win (`POLICY.odds`), its members spread over the
  * foes (`spread`), a hurt member pulling back, until the fight stalls; it draws back the way it
  * came from one it cannot, a few times; and otherwise it pushes on past its foes, striking what is
- * upon it. It knows what its members sense, the level its host answers and its memory; nobody
- * leads it, and it hears no command.
+ * upon it. The party takes members under direct orders out of this team until they are free.
  */
 function clearerCommander(host: TeamHost): Commander {
   const { level } = host;
@@ -131,7 +131,6 @@ function clearerCommander(host: TeamHost): Commander {
 
   /** What the team reads at a look: the foes it sees, the fight, what it does about it, and whom each member fights. */
   const look = (view: TeamView, standing: readonly MemberView[], leader: MemberView) => {
-    level.look(standing.map(member => member.at));
     for (const other of view.others) {
       const known = state.known[other.id];
       if (!other.fighting) {
@@ -260,7 +259,7 @@ function clearerCommander(host: TeamHost): Commander {
 
   return {
     state,
-    // Nobody leads a level-clearer.
+    // The party handles the person's commands.
     hear() {},
     decide(view: TeamView): TeamDecision {
       lyingSince(state.down, view);
@@ -272,11 +271,10 @@ function clearerCommander(host: TeamHost): Commander {
         else mind.down ??= view.time;
       }
       const leader = leaderOf(view, standing);
-      if (leader && leader.id !== state.leader) {
-        state.leader = leader.id;
+      if ((leader?.id ?? null) !== state.leader) {
+        state.leader = leader?.id ?? null;
         state.goal = null;
       }
-      // With nobody standing the run is lost, and what the party last saw stands.
       if (view.look && leader) look(view, standing, leader);
       for (const member of view.members) {
         if (!leader || !standing.includes(member)) {
@@ -300,8 +298,8 @@ function clearerCommander(host: TeamHost): Commander {
   };
 }
 
-/** **A level-clearer** (`clearerCommander`): a party clearing a level by itself. */
+/** A level-clearer leads every party member free of a person's orders. */
 export const CLEARER = commanderEntry<{ readonly kind: "clearer" }>({
-  label: "Level-clearer (AI)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true }, faults: () => [],
-  create: (host: TeamHost) => clearerCommander(host),
+  label: "Level-clearer (AI + your orders)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true }, faults: () => [],
+  create: host => partyCommander(host, { picks: true, automatic: clearerCommander(host) }),
 });

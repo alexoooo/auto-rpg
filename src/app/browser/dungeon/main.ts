@@ -36,7 +36,7 @@ import { handsOf } from "../render/strike-hands.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
 import {
-  prepareDungeonCharacters, runMap, runParticipants, type RunStatus,
+  prepareDungeonCharacters, runMap, runParticipants,
 } from "../../../game/dungeon/run.ts";
 import { RunView, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
@@ -64,13 +64,13 @@ import { commanderOf } from "../../../minds/command/commander.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
 /** The pause panel's title for the run's status. */
-function pauseTitle(status: RunStatus): string {
-  switch (status) {
+function pauseTitle(run: RunView): string {
+  switch (run.status) {
     case "playing": return "Paused";
-    case "won": return "Escaped";
+    case "won": return run.map.battle && run.enemies.every(enemy => !enemy.alive) ? "Crypt cleared" : "Escaped";
     case "dead": return "Defeat";
     default: {
-      const never: never = status;
+      const never: never = run.status;
       throw new Error(`unknown run status ${JSON.stringify(never)}`);
     }
   }
@@ -84,7 +84,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, choice, players, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, choice, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -253,10 +253,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.controls?.reset();
     run.lead = { keys: null, walk: false };
     need("pause-panel").hidden = !value;
-    need("pause-title").textContent = pauseTitle(run.status);
+    need("pause-title").textContent = pauseTitle(run);
     need("run-time").hidden = run.status === "playing";
     need("run-time").textContent = `${Math.floor(run.clock)} s`;
     need("resume").hidden = run.status !== "playing";
+    need("pause-button").hidden = run.status !== "playing";
     need("pause-button").textContent = value ? "Resume · Esc" : "Pause · Esc";
   }
 
@@ -571,6 +572,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       seedInput.setCustomValidity("");
+      const { players } = setup;
       const roster = players.read();
       if (isRefused(roster)) {
         need("setup-error").hidden = false;
