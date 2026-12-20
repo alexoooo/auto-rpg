@@ -139,6 +139,8 @@ interface Lead {
  * pass, routes, the edge of what the team has explored and the doors on the way.
  */
 export interface TeamLevel {
+  /** What wins the level, known before the team sets out. */
+  readonly objective: "escape" | "battle";
   /** Whether `to` is seen from `from`, within `metres`. */
   sees(from: GroundPoint, to: GroundPoint, metres: number): boolean;
   /** The team looks from `places`: what it has explored grows by what they see. */
@@ -147,8 +149,8 @@ export interface TeamLevel {
   fits(at: GroundPoint, radius: number): boolean;
   /** Whether a body of `radius` passes straight from `from` to `to`, closed doors in the way. */
   passes(from: GroundPoint, to: GroundPoint, radius: number): boolean;
-  /** Whether a body of `radius` has a route from `from` to `to`, doors opened on the way. */
-  reaches(from: GroundPoint, to: GroundPoint, radius: number): boolean;
+  /** Corners and destination for a body of `radius`, doors opened on the way. Empty when there is no route. */
+  route(from: GroundPoint, to: GroundPoint, radius: number): readonly GroundPoint[];
   /**
    * The nearest place on the edge of what the team has explored that a body of `radius` reaches
    * from `from`, or the exit once seen; null when none.
@@ -160,10 +162,8 @@ export interface TeamLevel {
   doorway(from: GroundPoint, to: GroundPoint, radius: number): { readonly door: number; readonly point: GroundPoint } | null;
   /** Whether door `door` is open. */
   open(door: number): boolean;
-  /** The exit, once the team has seen its cell; null before, and where the level has none. */
-  exit(): GroundPoint | null;
-  /** The length of the route a body of `radius` walks from `from` to `to`, doors opened on the way, m; null where there is none. */
-  route(from: GroundPoint, to: GroundPoint, radius: number): number | null;
+  /** Where to walk toward an open exit from here, or null until the way out is known. */
+  exit(from: GroundPoint, radius: number): GroundPoint | null;
 }
 
 /** What a Commander's maker is given in place of the world: the level as its adapter answers it. */

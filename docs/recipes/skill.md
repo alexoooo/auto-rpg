@@ -476,7 +476,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   each fall with no touch in the preceding second across all bouts of the fighters holding the
   skill. The trial reports the count. The finish requires a reading for every bout and compares
   the unrounded mean with the limit. It also reports how many bouts had two or more such falls.
-- **Judge a new way up on the whole rise**. On an open task for a registered way up on its
+- **Judge a new way up on the whole rise**. Open the skill task with
+  `rising: { control, isolated: true }` to fix the comparison before the first look.
+  This needs no fighters on the frontier. On an open task for a registered way up on its
   own cell without other gates, the worker fixes the comparison with
   `POST /tasks/<id>/rises { by, control }`. Omit `control` for the old order or name the old
   technique to rank first. The candidate holds its variation and tries it ahead of that same

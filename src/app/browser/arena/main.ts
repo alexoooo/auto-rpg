@@ -388,6 +388,7 @@ class ArenaPage {
         mind: linkedMind(search, side).config,
       }, {
         entry,
+        base: {},
         leads: () => this.youPicker.value === side,
         warm: (keys) => this.world.warm(side, keys),
         preview: (name, character, appearance) => {

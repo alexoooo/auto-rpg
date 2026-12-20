@@ -87,9 +87,9 @@ optimum or evidence of a real animal's locomotion.
 ## Encounters
 
 Every model's place in the Crypt is a `CryptModel` (`cryptModel`, `src/game/dungeon/actors.ts`):
-its footprint's radius, how near its target it stands to fight and whether a fall ends its fight.
+its footprint's radius and how near its target it stands to fight.
 A quadruped's radius is the furthest its colliders reach from its centre in the floor's plane,
-tail included. No body's fall ends its fight: it stays in and gets up.
+tail included. Only wounds put a fighter out. A fallen body can get up for as long as it lives.
 
 Generated layouts alternate skeleton rooms and three-reptile packs (`ENCOUNTER_MODELS`,
 `populateEncounters`, `src/game/dungeon/encounters.ts`), the pack's spacing and door clearance

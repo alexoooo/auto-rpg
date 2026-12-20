@@ -36,7 +36,7 @@ import { handsOf } from "../render/strike-hands.ts";
 import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
 import {
-  prepareDungeonCharacters, runMap, runParticipants, type RunStatus,
+  prepareDungeonCharacters, runMap, runParticipants,
 } from "../../../game/dungeon/run.ts";
 import { RunView, type ViewActor } from "./run-view.ts";
 import { openWorld, readPlayback } from "../worker/client.ts";
@@ -64,13 +64,13 @@ import { commanderOf } from "../../../minds/command/commander.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 
 /** The pause panel's title for the run's status. */
-function pauseTitle(status: RunStatus): string {
-  switch (status) {
+function pauseTitle(run: RunView): string {
+  switch (run.status) {
     case "playing": return "Paused";
-    case "won": return "Escaped";
+    case "won": return run.map.battle ? "Crypt cleared" : "Escaped";
     case "dead": return "Defeat";
     default: {
-      const never: never = status;
+      const never: never = run.status;
       throw new Error(`unknown run status ${JSON.stringify(never)}`);
     }
   }
@@ -84,7 +84,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   const start = need<HTMLButtonElement>("start");
   const speed = new PlaybackSpeed();
   const partyList = need<HTMLOListElement>("party-list");
-  const { seedInput, choice, players, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
+  const { seedInput, choice, scenario, quality, partyCommander, enemyCommander, writeCommanders } = setup;
   // Every camera but Side: it stands level and close beside the hero, where a room's wall is in its way.
   const cameras = CAMERA_MODES.filter(mode => mode !== "side");
   let view = readViewSettings(location.search, { view: "world", camera: "isometric", projection: "orthographic" }, cameras);
@@ -253,10 +253,13 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     page.controls?.reset();
     run.lead = { keys: null, walk: false };
     need("pause-panel").hidden = !value;
-    need("pause-title").textContent = pauseTitle(run.status);
+    need("pause-title").textContent = pauseTitle(run);
     need("run-time").hidden = run.status === "playing";
     need("run-time").textContent = `${Math.floor(run.clock)} s`;
     need("resume").hidden = run.status !== "playing";
+    need("pause-button").hidden = run.status !== "playing";
+    need<HTMLButtonElement>("hold-order").disabled = value;
+    need<HTMLButtonElement>("cancel-order").disabled = value;
     need("pause-button").textContent = value ? "Resume · Esc" : "Pause · Esc";
   }
 
@@ -457,6 +460,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       throw new Error(`The dungeon's look added ${run.level.solids.length - solids} colliders; cosmetics carry none.`);
     }
     need("seed-label").textContent = `SEED ${seed}`;
+    need("party-lead").textContent = partyCommander.selectedOptions[0]!.textContent;
     need("hero-name").textContent = modelLabel(roster.hero);
     page.party!.partyRows();
     framing(page);
@@ -571,6 +575,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         return;
       }
       seedInput.setCustomValidity("");
+      const { players } = setup;
       const roster = players.read();
       if (isRefused(roster)) {
         need("setup-error").hidden = false;
@@ -606,6 +611,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("retry").addEventListener("click", () => void launch(page, page.seed), { signal });
     need("new-run").addEventListener("click", () => void launch(page, randomSeed()), { signal });
     need("help-button").addEventListener("click", () => toggleHelp(page), { signal });
+    for (const [id, kind] of [["hold-order", "hold"], ["cancel-order", "stop"]] as const) {
+      need(id).addEventListener("click", () => {
+        page.run?.command({ kind });
+        canvas.focus();
+      }, { signal });
+    }
     need("close-help").addEventListener("click", () => toggleHelp(page), { signal });
     return startRun;
   }
@@ -636,7 +647,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         button.setAttribute("aria-pressed", String(selected.has(member.id)));
         button.classList.toggle("fallen", !member.alive);
         button.querySelector("progress")!.value = member.vitality;
-        button.querySelector("small")!.textContent = member.alive ? `· ${member.news.task}` : "· fallen";
+        const task = member.alive ? run.status === "playing" ? member.news.task : "" : "fallen";
+        button.querySelector("small")!.textContent = task ? `· ${task}` : "";
       }
     };
     const selectMember = (id: string, selection: "alone" | "added") => {
@@ -772,18 +784,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     if (!run) return;
     run.present();
     page.lighting?.refreshFog(run.explored);
+    if (run.map.battle) {
+      const defeated = run.enemies.filter(enemy => !enemy.alive).length;
+      const goal = defeated < run.enemies.length ? "Defeat all foes" : run.status === "won" ? "Escaped" : "Door open · Walk through";
+      need("seed-label").textContent = `SEED ${page.seed} · ${goal} · ${defeated}/${run.enemies.length}`;
+    }
     need<HTMLProgressElement>("hero-hp").value = run.hero.vitality;
     need("hp-label").textContent = `${Math.ceil(run.hero.vitality * 100)}% life`;
     party.partyStatus();
     const target = run.targetOf(run.leader);
-    need("target-panel").hidden = !target || !target.alive;
+    need("target-panel").hidden = run.status !== "playing" || !target || !target.alive;
     if (target) {
       need("target-name").textContent = target.name.replaceAll("-", " ");
       need<HTMLProgressElement>("target-hp").value = target.vitality;
     }
     const notice = run.fault === null ? run.notice : `The run stopped: ${run.fault}`;
     need("notice").textContent = notice;
-    need("notice").hidden = !notice;
+    need("notice").hidden = run.status !== "playing" || !notice;
     drawRoutes(page);
     inspectMind(page, run);
   }

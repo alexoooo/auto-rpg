@@ -1,4 +1,8 @@
 import { hypot } from "../../core/math/real.ts";
+import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
+import type { BodyModel } from "../../core/bodies/models.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
+import type { CommanderConfig } from "../../minds/command/kind.ts";
 
 export interface Point {
   x: number;
@@ -26,7 +30,16 @@ export interface DungeonObstacle {
   height: number;
   blocksSight: boolean
 }
+/** Defeating every foe opens the battle's exit door. Its fighters start with the same equipment. */
+export interface DungeonBattle {
+  readonly exitDoor: number;
+  readonly loadout: Loadout;
+  readonly party: CommanderConfig;
+  readonly enemy: { readonly model: BodyModel; readonly attributes: AttributeOverrides };
+}
+
 export interface DungeonMap {
+  readonly battle?: DungeonBattle;
   obstacles?: readonly DungeonObstacle[];
   seed: number;
   size: number;
@@ -36,11 +49,27 @@ export interface DungeonMap {
   start: Point;
   exit: Point;
   spawns: Point[];
-  /** Optional authored/generated encounter metadata; point-only maps retain skeleton enemies. */
+  /** Per-spawn models where the level fields more than one kind of foe. */
   encounters?: readonly { readonly room: number; readonly model: BodyModel; readonly point: Point }[];
 }
 export const distance = (a: Point, b: Point): number => hypot(a.x - b.x, a.z - b.z);
 export const cellKey = (map: DungeonMap, p: Point): number => Math.round(p.z) * map.size + Math.round(p.x);
+
+/** The goal revealed by opening the battle gate, or by discovering an expedition's exit. */
+export function knownExit(map: DungeonMap, explored: ReadonlySet<number>): Point | null {
+  const known = map.battle ? map.doors[map.battle.exitDoor]!.open : explored.has(cellKey(map, map.exit));
+  return known ? { ...map.exit } : null;
+}
+
+/** A battle ends across the open doorway. An expedition ends within 1.1 m of its exit sigil. */
+export function atExit(map: DungeonMap, at: Point): boolean {
+  if (!map.battle) return distance(at, map.exit) < 1.1;
+  const door = map.doors[map.battle.exitDoor]!;
+  const { axis, point } = door;
+  const across = axis === "x" ? "z" : "x";
+  return door.open && Math.abs(at[across] - point[across]) <= doorHalf(door, across)
+    && (at[axis] - point[axis]) * (map.exit[axis] - point[axis]) > 0;
+}
 export function isFloor(map: DungeonMap, x: number, z: number): boolean {
   return x >= 0 && z >= 0 && x < map.size && z < map.size && map.floor[z * map.size + x] === 1;
 }
@@ -240,7 +269,8 @@ export function routeLength(map: DungeonMap, from: Point, to: Point, radius: num
 
 /** Frontier choice uses only explored cells and their immediate unknown neighbours. */
 export function explorationGoal(map: DungeonMap, from: Point, explored: Set<number>, radius: number): Point | null {
-  if (explored.has(cellKey(map, map.exit))) return { ...map.exit };
+  const exit = knownExit(map, explored);
+  if (exit) return exit;
   const candidates = [...explored].map(key => ({ x: key % map.size, z: Math.floor(key / map.size) }))
     .filter(p => distance(p, from) > 1 && walkable(map, p, radius) &&
       [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) =>
@@ -248,10 +278,10 @@ export function explorationGoal(map: DungeonMap, from: Point, explored: Set<numb
     .sort((a, b) => distance(a, from) - distance(b, from));
   for (const candidate of candidates) if (findPath(map, from, candidate, radius).length) return candidate;
   // A closed door's near edge is the last visible frontier. Approaching that known door opens it.
-  for (const d of map.doors.filter(d => !d.open).sort((a, b) => distance(a.point, from) - distance(b.point, from))) {
+  for (const d of map.doors.filter(d => !d.open && d.id !== map.battle?.exitDoor)
+    .sort((a, b) => distance(a.point, from) - distance(b.point, from))) {
     if ([...explored].some(key => distance({ x: key % map.size, z: Math.floor(key / map.size) }, d.point) < 2) &&
       findPath(map, from, d.point, radius).length) return { ...d.point };
   }
   return null;
 }
-import type { BodyModel } from "../../core/bodies/models.ts";

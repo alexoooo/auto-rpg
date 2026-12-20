@@ -953,12 +953,12 @@ The long form of every reading is the feet plan at `225b2b4da`
 ## Standing up
 
 **Where it stands.** Fighters rise from hands and knees on toes that bend and a sit-back: the
-Warrior stood 32 of 32, median 3.3 s, and none without toes (`13684ff1`). The Warrior, Rogue
-and Skeleton start with Rock up as their only stand-up skill. Knee spring and the six earlier
-stand-up skills remain selectable. Brace and Flatten start enabled, Land and Regain disabled.
+Warrior stood 32 of 32, median 3.3 s, and none without toes (`13684ff1`). The Warrior starts
+with Rock up, the Rogue and Skeleton with Knee spring. Each can select either or the earlier
+stand-up skills. Brace and Flatten start enabled, Land and Regain disabled.
 The Option Mind uses fitted predictions where available and its general estimate
-for Rock up and Knee spring (`WAYS`). The paired results below are for the Warrior.
-A reliable rise for the Rogue and a way off the side when pinned remain open.
+for Rock up and Knee spring (`WAYS`). The Rogue still struggles at 480 Hz. A way off the side
+when pinned remains open.
 
 **Works**
 
@@ -997,6 +997,24 @@ A reliable rise for the Rogue and a way off the side when pinned remain open.
   21.25 to 13.38 (four faster). The latter includes one Rock up that reached standing
   at 27.81 s but ran out of time during the subsequent hold and walk check. These are
   diagnostic starts, with no further attacks.
+- **Support the turn or the tuck before springing** (`cb1869ee1`). The Skeleton rolled back
+  onto its back repeatedly and stood from none of 88 training falls. It uses its calibrated
+  roll through the toe plant. The Rogue keeps the quick turn, takes support on hands and
+  knees and sits back before rising. Repeating the knee tuck then tipped her forward.
+  Both [the Rogue](../research/looks/woman/kip-up-kip-up/529ab96bc471/verdict.md) and
+  [the Skeleton](../research/looks/skeleton/kip-up-kip-up/529ab96bc471/verdict.md) can
+  look abrupt between kneeling and standing.
+  The hub compared each ascent alone, with Brace and Flatten, on the same empty-handed
+  held-out falls (`8e789a587aca`). Each pair below gives Rock up then Knee spring.
+  A failed stand costs 30 s and counts among those over 10 s.
+
+  | Body | Hz | Falls | Mean seconds | Over 10 s | Failed |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | Rogue | 120 | 84 | 16.79 → 13.88 | 64 → 33 | 13 → 11 |
+  | Rogue | 480 | 84 | 30.00 → 21.60 | 84 → 71 | 84 → 38 |
+  | Skeleton | 120 | 89 | 15.93 → 14.10 | 70 → 62 | 10 → 9 |
+  | Skeleton | 480 | 87 | 18.39 → 16.04 | 85 → 75 | 16 → 13 |
+
 - **Ground Options are priced by predictors fitted from forks of fights**, in the Option Mind; the
   planned climb.
 - **A roll that goes over the other side next time gets free of a foe lying beside the body more

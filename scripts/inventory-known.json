@@ -103,13 +103,15 @@
  "by hand: reading righting-routes (WAYS)": [
   "reptile, empty-handed, in front of man, empty-handed"
  ],
- "by hand: reading rock-up (WAYS)": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
+ "by hand: reading kip-up (WAYS)": [
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
   "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
+  "skeleton, holding sword, in front of man, empty-handed"
+ ],
+ "by hand: reading rock-up (WAYS)": [
+  "man, empty-handed, in front of man, empty-handed",
+  "man, holding sword, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",

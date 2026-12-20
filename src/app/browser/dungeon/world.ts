@@ -6,7 +6,7 @@ import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { cellKey, isFloor, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
+import { cellKey, isFloor, knownExit, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
 import { dungeonFog, type DungeonFog } from "./fog-plugin.ts";
 import { flatStone, type DungeonSurfaces } from "./stone.ts";
@@ -403,7 +403,7 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
     present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point) {
       fog.setHero(hero);
       fog.update(visible, explored, pitch, toward);
-      exit.isVisible = explored.has(cellKey(map, map.exit));
+      exit.isVisible = knownExit(map, explored) !== null;
       for (const { mesh, floor } of fittings) mesh.isVisible = explored.has(floor);
     },
     setHero(hero: Point) { fog.setHero(hero); },

@@ -1248,6 +1248,20 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     try { return { ...shown, ...standing(one) }; } catch (error) { return { ...shown, state: "waiting", why: String(error.message ?? error) }; }
   };
 
+  /** A paired rise needs two ways up on the same falls. It uses no fight panel. */
+  function risePlan(task, by, request) {
+    const { control = null, isolated = false, trials, confirm } = request;
+    const ways = exported(RISES, "ways", risingCode.worktreeKey());
+    if (!isBodyModel(task.body) || task.regression || task.bar || task.feet || task.maxUntouched !== undefined
+      || task.trade !== undefined || task.with?.length || task.variation.split("/")[0] !== task.cell || !ways.includes(task.cell))
+      return refuse(409, "Use a registered way up on its own cell without other gates");
+    if (trials !== undefined || typeof isolated !== "boolean" || isolated && !control)
+      return refuse(400, "First fix the comparison. An isolated pair needs a named control");
+    if (confirm || control !== null && (control === task.cell || !ways.includes(control)))
+      return refuse(400, "First fix the control, optionally naming another registered way up to rank first");
+    return answer(200, { type: "rising", task: task.task, at: now(), by, control, ...(isolated ? { isolated } : {}) });
+  }
+
   /** A held-out reading belongs to the measured, committed motion alone. */
   const riseRefusal = (s, code) => {
     if (code !== risingCode.codeKey() || repo.worktreeKey() !== codeKey()) return "Commit the code before confirming";
@@ -1381,7 +1395,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
      * drill it is judged on); held to `bar` where one is given (`Bar`), its `note` saying on whose
      * word, in their words: a bar is the owner's; judged on its `feet` where they are named (`SkillTask.feet`).
      */
-    open({ by, body, variation, cell, bar, maxUntouched, note, feet, regression }) {
+    open({ by, body, variation, cell, bar, maxUntouched, note, feet, regression, rising }) {
       if (![body, variation, cell].every((x) => typeof x === "string" && x) || !variation.includes("/"))
         return refuse(400, "a skill task needs { by, workflow: \"skill\", body, variation: \"skill/variation\", cell }: npm run look's arguments");
       const open = skillTasks(facts()).find((s) => !s.closed && s.task.body === body && s.task.variation === variation);
@@ -1401,16 +1415,22 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         return refuse(400, `a task judged on its feet names the readings it is judged on: { feet: [...] }, of ${Object.keys(FEET).join(", ")}`);
       const id = `${body}-${variation.replace("/", "-")}-${Date.now().toString(36)}`;
       // Its panel is read with it open: from here a fighter holding its variation is not rated (`developing`).
-      const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell }, panel = strongest([...facts(), opening], body, bar?.against);
-      if (!subjectsOf(facts(), { body, variation, panel, bar }).length)
+      const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell };
+      if (rising != null && (typeof rising !== "object" || Array.isArray(rising))) return refuse(400, "Give rising as an object");
+      const plan = rising && risePlan({ ...opening, bar, maxUntouched, feet, regression }, by, rising);
+      if (plan && plan.status !== 200) return plan;
+      const panel = plan ? [] : strongest([...facts(), opening], body, bar?.against);
+      if (!plan && !subjectsOf(facts(), { body, variation, panel, bar }).length)
         return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
       const task = { ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
         ...(maxUntouched !== undefined ? { maxUntouched } : {}), ...(bar || maxUntouched !== undefined ? { note: note.trim() } : {}) };
       const repair = regression && pinRegression(store, played, task, { ...regression, by, note }, now());
       if (repair?.error) return refuse(400, repair.error);
       record(task);
+      if (plan) record(plan.body);
       if (repair) record(repair);
-      commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell, judged on and against ${panel.join(", ")}`
+      commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell`
+        + (plan ? ", judged on paired rises" : `, judged on and against ${panel.join(", ")}`)
         + (feet ? `; judged on its feet (${feet.join(", ")}) and its fights` : "")
         + (maxUntouched !== undefined ? `; at most ${maxUntouched} falls with nothing touching per holder bout` : "")
         + (bar ? `; its bar, ${bar.against} beaten within ${bar.within} s in ${Math.round(bar.share * 100)}% of its bouts against it` : ""));
@@ -1438,7 +1458,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     /** First POST fixes the old ranking on a registered way up. Later POSTs play
      * the training twins or confirm once per code. A GET never starts work. */
     rises(id, request, contact = false) {
-      const s = stateOf(id), { rising, variation, cell } = s.task;
+      const s = stateOf(id), { rising } = s.task;
       const busy = queuedJob(`rises ${id}`) || running.get(id)?.includes("rises") === true;
       if (!request) {
         if (!rising) return refuse(409, "No paired rise task");
@@ -1452,7 +1472,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         return answer(200, { rising, busy, training: last(false), confirmation: last(true), trace,
           ...s.closed ? { met: s.facts.findLast(e => e.type === "closed").met } : riseGate(s) });
       }
-      const { by, confirm = false, control = null, isolated = false, hz } = request;
+      const { by, confirm = false, hz } = request;
       if (hz !== undefined && (!rising || confirm || contact && request.shoves === undefined || ![120, 480].includes(hz)))
         return refuse(400, "Choose 120 or 480 Hz for training, training traces or paired shoves only");
       let { trials } = request, source;
@@ -1489,21 +1509,15 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         const refused = refusedTo(s, by, "read");
         if (refused) return refused;
       }
-      const reader = contact ? contactCode : risingCode, code = reader.worktreeKey();
       if (!rising) {
-        const ways = exported(RISES, "ways", code);
-        if (s.task.regression || s.task.bar || s.task.feet || s.task.maxUntouched !== undefined || s.task.trade !== undefined
-          || s.task.with?.length || variation.split("/")[0] !== cell || !ways.includes(cell))
-          return refuse(409, "Use a registered way up on its own cell without other gates");
-        if (trials !== undefined || typeof isolated !== "boolean" || isolated && !control)
-          return refuse(400, "First fix the comparison. An isolated pair needs a named control");
-        if (confirm || control !== null && (control === cell || !ways.includes(control)))
-          return refuse(400, "First fix the control, optionally naming another registered way up to rank first");
-        const plan = { type: "rising", task: id, at: now(), by, control, ...(isolated ? { isolated } : {}) };
-        record(plan);
+        const plan = risePlan(s.task, by, request);
+        if (plan.status !== 200) return plan;
+        const { control, isolated } = plan.body;
+        record(plan.body);
         commitRecord(`${id}: judge the whole rise against ${isolated ? control + " alone" : control ? control + " first" : "the previous route"}`);
-        return answer(200, plan);
+        return plan;
       }
+      const reader = contact ? contactCode : risingCode, code = reader.worktreeKey();
       if (typeof confirm !== "boolean" || request.control !== undefined || request.isolated !== undefined)
         return refuse(400, "The comparison is fixed. Request a training run, a trace or confirmation");
       let trace;

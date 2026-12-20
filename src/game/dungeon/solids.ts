@@ -22,8 +22,8 @@ export interface DungeonLevel {
   readonly solids: readonly DungeonSolid[];
   /** Current detached collision geometry, replaced only when a door opens. */
   readonly sensedSolids: readonly SolidSense[];
-  /** Opens each closed door that one of `actors` stands near (`DOOR_OPEN_DISTANCE`). */
-  openNearby(actors: readonly Point[]): void;
+  /** Open ordinary doors by proximity and the exit gate only once its defenders are defeated. */
+  updateDoors(view: { actors: readonly Point[]; enemiesAlive: boolean }): void;
   /** Rebuild detached observations after the owning state is restored. */
   refresh(): void;
   /** Opens the doors of these ids, as a run in another world says it opened them. */
@@ -84,8 +84,9 @@ export function dungeonSolids(map: DungeonMap, physics?: PhysicsWorld, opened: (
   return {
     solids,
     get sensedSolids() { return sensed; },
-    openNearby(actors: readonly Point[]) {
-      open(map.doors.filter(door => actors.some(p => hypot(p.x - door.point.x, p.z - door.point.z) < DOOR_OPEN_DISTANCE)));
+    updateDoors({ actors, enemiesAlive }) {
+      open(map.doors.filter(door => door.id === map.battle?.exitDoor ? !enemiesAlive
+        : actors.some(p => hypot(p.x - door.point.x, p.z - door.point.z) < DOOR_OPEN_DISTANCE)));
     },
     refresh() { sensed = senseSolids(); },
     opened(ids: readonly number[]) { open(map.doors.filter(door => ids.includes(door.id))); },

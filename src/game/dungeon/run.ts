@@ -21,7 +21,7 @@ import { cryptModel } from "./actors.ts";
 import { createWorld, type World } from "../../core/world/world.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { isBody } from "../../core/bodies/read-body.ts";
-import { canSee, cellKey, clearSegment, distance, explorationGoal, findPath, reveal, routeLength, sightIndex, walkable,
+import { atExit, canSee, clearSegment, distance, explorationGoal, findPath, reveal, sightIndex, walkable,
   type DungeonMap, type Point, type SightIndex } from "./map.ts";
 import type { PlayerLead } from "../player-input.ts";
 import { dungeonSolids, type DungeonLevel } from "./solids.ts";
@@ -43,16 +43,15 @@ export const RUN_COMMANDERS: Readonly<Record<"party" | "enemies", CommanderConfi
 });
 import type { Commander, MemberReport, MemberView, SensedBody, TeamLevel, TeamView } from "../../minds/command/team.ts";
 import type { Command } from "../../minds/command/commands.ts";
-import { doorApproach } from "./door-approach.ts";
+import { doorApproach, exitGoal } from "./door-approach.ts";
 import type { GameContext } from "../context.ts";
 
 /**
  * **A crypt run**: the level's colliders are fixed boxes in a world
  * (`dungeonSolids`), and the party and the enemies are bodies (`src/core/`), each under a mind
  * that carries out its team's orders. Each side is a team under a Commander (`src/minds/command/`):
- * the party under the person's (`partyCommander`), whose commands reach it only as `Command`s
- * and live movement input (`PlayerLead`), unless the run is given another
- * (`DungeonRunOptions.party`: the `clearer` plays the party by itself); the enemies under a mob
+ * the party under the level's Commander, hearing `Command`s and live movement input (`PlayerLead`),
+ * unless the run is given another (`DungeonRunOptions.party`); the enemies under a mob
  * (`mobCommander`) unless given another (`DungeonRunOptions.enemies`). The run is their host: it answers for the map
  * (`TeamLevel`), asks the party's Commander and then the enemies' once a step, before every mind,
  * has the enemies look when the party looks, and gives each mind the orders its Commander gave.
@@ -73,7 +72,8 @@ import type { GameContext } from "../context.ts";
  *   nothing driving it, until the party or a walker comes near again; and the dead, once they
  *   have lain long enough for their fall to end, are fixed where they lie while nobody walks near.
  *
- * The run is lost when the whole party has fallen and won when a standing member reaches the exit.
+ * The run is lost when the whole party is out and won at the exit. In a battle the last enemy's
+ * defeat opens the way out. Only wounds put a fighter out.
  */
 
 /** The map a run of `options` plays: its layout, or the encounter level its seed generates. */
@@ -84,7 +84,11 @@ export function runMap(options: Pick<DungeonRunOptions, "seed" | "layout">): Dun
 }
 const heroOf = (options: Pick<DungeonRunOptions, "hero">): BodyModel => options.hero ?? "man";
 const enemyAt = (map: DungeonMap, options: Pick<DungeonRunOptions, "enemy">, i: number): BodyModel =>
-  options.enemy?.(i) ?? map.encounters?.[i]?.model ?? "skeleton";
+  options.enemy?.(i) ?? map.encounters?.[i]?.model ?? map.battle?.enemy.model ?? "skeleton";
+
+function equipped(map: DungeonMap, options: Pick<DungeonRunOptions, "loadout">, participant: Participant): Loadout {
+  return options.loadout?.(participant) ?? map.battle?.loadout ?? modelLoadout(participant.model);
+}
 /** The hero's id among a run's participants. */
 export const HERO_ID = "hero";
 /** The most companions a hero takes into a run, as the setup offers them. */
@@ -170,9 +174,7 @@ const AHEAD_METRES = 2;
 const HOME_METRES = 0.5;
 /** Who sees whom is read every `perceive`, s, and at once after a party member's plan is reset. */
 const RUN_TIMING = Object.freeze({ perceive: 0.2 });
-/** How near the exit a standing party member wins the run, m. */
-const EXIT_METRES = 1.1;
-/** A run goes on until its party has fallen or one of it stands at the exit. */
+/** A win by the exit or the loss of the party. */
 export type RunStatus = "playing" | "won" | "dead";
 
 export interface DungeonRunOptions {
@@ -181,7 +183,7 @@ export interface DungeonRunOptions {
   readonly attributes?: (participant: Participant) => AttributeOverrides | null;
   /** Each participant's skills in place of its character's (`Character.skills`); its character's where this gives none. */
   readonly skills?: (participant: Participant) => SkillChoices | null;
-  /** What each participant holds in each hand; its model's (`modelLoadout`) where this gives none. */
+  /** What each participant holds in each hand, otherwise the battle's equipment or the model's. */
   readonly loadout?: (participant: Participant) => Loadout | null;
   /** The level's seed (`generateLevel`), unless `layout` is given. */
   readonly seed: number;
@@ -197,7 +199,7 @@ export interface DungeonRunOptions {
   readonly onBlow?: (blow: LandedBlow) => void;
   /** The levels' rule; `LEVELS` unless given. */
   readonly levels?: LevelRule;
-  /** The party's Commander; the person's (`party`) unless given. */
+  /** The party's Commander, otherwise the battle's or the person's (`party`). */
   readonly party?: CommanderConfig;
   /** The enemies' Commander; a mob (`mob`) unless given. */
   readonly enemies?: CommanderConfig;
@@ -221,13 +223,15 @@ export function prepareDungeonCharacters(
   const specs = new Map<string, BodySpec>();
   for (const participant of runParticipants(map, options)) {
     const skills = options.skills?.(participant) ?? undefined;
+    const enemy = participant.side === "enemy" ? map.battle?.enemy : null;
+    const base = enemy?.model === participant.model ? enemy.attributes : {};
     const character = resolveCharacterChecked({
       model: participant.model,
-      attributes: options.attributes?.(participant) ?? {},
+      attributes: { ...base, ...options.attributes?.(participant) },
       ...(skills ? { skills } : {}),
     });
     if (isRefused(character)) return character;
-    const spec = withLoadoutChecked(character.spec, options.loadout?.(participant) ?? modelLoadout(participant.model));
+    const spec = withLoadoutChecked(character.spec, equipped(map, options, participant));
     if (isRefused(spec)) return spec;
     characters.set(participant.id, character);
     specs.set(participant.id, spec);
@@ -346,7 +350,8 @@ export class DungeonRun {
     this.state.senses = this.senses.state;
     this.level = this.lifetime.own(dungeonSolids(this.map, this.world.physics));
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
-    this.team = createCommander(context.commanders, { level: this.groundLevel }, options.party ?? RUN_COMMANDERS.party);
+    const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
+    this.team = createCommander(context.commanders, { level: this.groundLevel }, party);
     this.foes = createCommander(context.commanders, { level: this.ground(() => {}) }, options.enemies ?? RUN_COMMANDERS.enemies);
     this.state.team = this.team.state;
     this.state.foes = this.foes.state;
@@ -374,8 +379,7 @@ export class DungeonRun {
           const c = this.limp ? this.fighter.body.muscles.dynamics.root.segment.pose.position : this.fighter.body.physical.centre;
           return { x: c.x, z: c.z };
         },
-        get alive() { return this.fighter === null || this.fighter.pool.ending() === null &&
-          (!cryptModel(this.model).fallEndsFight || !this.fighter.body.down); },
+        get alive() { return this.fighter === null || this.fighter.pool.ending() === null; },
         get limp() { return !this.alive && this.fighter!.body.level !== "full"; },
         get fixed() { return this.fighter?.body.level === "fixed"; },
         get vitality() { return this.fighter?.pool.bar() ?? 1; },
@@ -424,7 +428,7 @@ export class DungeonRun {
   private build(actor: DungeonActor): void {
     actor.fighter = enlist(this.world, {
       id: actor.id, side: actor.side, spec: this.specOf(actor), at: [actor.home.x, 0, actor.home.z],
-      rules: this.rules, senses: this.senses, out: () => actor.fighter?.pool.ending() !== null && actor.fighter !== null,
+      rules: this.rules, senses: this.senses, out: () => !actor.alive,
       solids: () => this.level.sensedSolids,
       mind: this.mindOf(actor), catalog: this.context.catalog, name: `crypt ${actor.side}`, seed: seedOf(this.options.seed, actor.id),
       phase: phaseOf(this.actors.indexOf(actor)),
@@ -487,7 +491,7 @@ export class DungeonRun {
 
   /** `actor`'s mind: the one the run was given for it, else its body's in the Crypt, holding its loadout. */
   private mindOf(actor: DungeonActor): MindConfig {
-    return this.options.mind?.(actor) ?? this.context.defaultMind(actor.model, this.options.loadout?.(actor) ?? modelLoadout(actor.model));
+    return this.options.mind?.(actor) ?? this.context.defaultMind(actor.model, equipped(this.map, this.options, actor));
   }
 
   /**
@@ -590,7 +594,10 @@ export class DungeonRun {
       this.given.clear();
       return;
     }
-    this.level.openNearby(this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()));
+    this.level.updateDoors({
+      actors: this.actors.filter(a => a.fighter && a.alive).map(a => a.feet()),
+      enemiesAlive: this.enemies.some(enemy => enemy.alive),
+    });
     const party = this.team.decide(this.partyView(this.clock >= this.nextPerception));
     if (party.looked) this.nextPerception = this.clock + RUN_TIMING.perceive;
     for (const [id, orders] of party.orders) this.given.set(id, orders);
@@ -598,46 +605,33 @@ export class DungeonRun {
     // A recovering party member keeps the run alive; reaching the exit requires an upright body.
     const alive = this.party.filter(member => member.alive);
     if (!alive.length) this.status = "dead";
-    else if (alive.some(member => !member.fighter?.body.down && distance(member.feet(), this.map.exit) < EXIT_METRES)) this.status = "won";
+    else if (alive.some(member => !member.fighter?.body.down && atExit(this.map, member.feet()))) {
+      this.status = "won";
+    }
   }
 
   /**
    * The ground as a team of the run knows it (`TeamLevel`): the map's, its doors as they stand, its
-   * exit once the party has seen its cell; `look` is what the team's look reveals. A route's length
-   * is kept for the step it was asked at, so a decision that asks one again is answered without a
-   * search.
+   * routes and exit. `look` is what the team's look reveals.
    */
   private ground(look: TeamLevel["look"]): TeamLevel {
     const map = this.map;
-    const routes = new Map<string, number | null>();
-    let asked = -1;
     this.world.onLoad(() => {
       this.senses.show();
-      routes.clear();
-      asked = -1;
       this.seeing = null;
       this.level.refresh();
     });
     return {
+      objective: map.battle ? "battle" : "escape",
       sees: (from, to, metres) => canSee(map, from, to, metres, this.sightIndex()),
       look,
       fits: (at, radius) => walkable(map, at, radius, true),
       passes: (from, to, radius) => clearSegment(map, from, to, radius, true),
-      reaches: (from, to, radius) => findPath(map, from, to, radius).length > 0,
+      route: (from, to, radius) => findPath(map, from, to, radius),
       frontier: (from, radius) => explorationGoal(map, from, this.explored, radius),
       doorway: (from, to, radius) => doorApproach(map, this.level.sensedSolids, from, to, radius),
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
-      exit: () => this.explored.has(cellKey(map, map.exit)) ? { x: map.exit.x, z: map.exit.z } : null,
-      route: (from, to, radius) => {
-        if (asked !== this.clock) {
-          routes.clear();
-          asked = this.clock;
-        }
-        const key = `${from.x} ${from.z} ${to.x} ${to.z} ${radius}`;
-        let metres = routes.get(key);
-        if (metres === undefined) routes.set(key, metres = routeLength(map, from, to, radius));
-        return metres;
-      },
+      exit: (from, radius) => exitGoal(map, this.explored, from, radius),
     };
   }
 

@@ -26,9 +26,11 @@ import { locomotion } from "../src/skills/locomotion/shared/locomotion.ts";
 import { orderedIntent } from "../src/minds/ordered.ts";
 import { facesTravel } from "../src/skills/framework/intent.ts";
 import { releaseCombatApproach } from "../src/minds/command/delivery.ts";
+import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
-import { clearSegment } from "../src/game/dungeon/map.ts";
+import { exitGoal } from "../src/game/dungeon/door-approach.ts";
+import { atExit, clearSegment, findPath } from "../src/game/dungeon/map.ts";
 
 /**
  * Same-topology worlds accepted incompatible snapshots, contradicting their public gravity and
@@ -272,6 +274,119 @@ test("a changed destination retains a planned route while locomotion is unavaila
   assertClearRoute(route, { x: 0, z: 0 }, modelSpec("man"), solids);
 });
 
+
+/**
+ * The Level-clearer ignored commands, ran a solo fighter past every enemy to the exit and
+ * stopped targeting a living foe after a long fall. It also held a strike position where
+ * clicking the fallen skeleton would let the Warrior move in and finish it.
+ * A skill drill has neither a level objective nor a player interrupting a Commander's plan.
+ */
+test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
+  const map = referenceChamber();
+  const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, passes: () => true, frontier: () => null,
+    exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
+  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, reach: 1.8, radius: .35, navigation: null };
+  const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
+  const view = { time: 0, look: true, members: [hero], others, lead: null };
+  const decide = () => team.decide(view).orders.get(hero.id);
+  const fighting = decide();
+  assert.ok(others.some(foe => foe.id === fighting.foe), "must engage a skeleton despite the odds");
+  view.look = false;
+  team.hear({ kind: "hold" }, view);
+  assert.deepEqual(decide().move.points, [map.start]);
+  team.hear({ kind: "stop" }, view);
+  assert.deepEqual(decide(), fighting);
+  const destination = { x: 9, z: 7 };
+  team.hear({ kind: "go", destination }, view);
+  const moving = decide();
+  assert.deepEqual(moving.move.points, [destination]);
+  assert.equal(moving.foe, undefined);
+  hero.at = destination;
+  const resumed = decide();
+  assert.ok(others.some(foe => foe.id === resumed.foe));
+  const target = others.find(foe => foe.id !== resumed.foe);
+  team.hear({ kind: "attack", foe: target.id }, view);
+  assert.equal(decide().foe, target.id);
+  target.fighting = false;
+  view.look = true;
+  assert.deepEqual(decide(), resumed);
+  for (const foe of others) {
+    foe.fighting = foe.id === resumed.foe;
+    foe.down = foe.fighting;
+  }
+  const fallen = others.find(foe => foe.fighting);
+  fallen.at = { x: hero.at.x + 1, z: hero.at.z };
+  hero.menu = [{ foe: fallen.id, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
+  const finish = decide();
+  assert.equal(finish.foe, fallen.id);
+  team.hear({ kind: "attack", foe: fallen.id }, view);
+  assert.deepEqual(decide(), finish, "leave the same footwork as an explicit attack");
+  team.hear({ kind: "stop" }, view);
+  decide();
+  view.time += 60;
+  assert.equal(decide().foe, resumed.foe, "the last skeleton is still alive");
+  fallen.fighting = false;
+  dungeonSolids(map).updateDoors({ actors: [hero.at], enemiesAlive: false });
+  assert.deepEqual(decide().move.points, [map.exit]);
+});
+
+/**
+ * On seed 858824858 the Warrior tried to line up a kick through the sarcophagus. The
+ * navigator alone could find a path, but a strike could replace that walk before the turn.
+ */
+test("the Level-clearer walks around solid cover before resuming a ground attack", () => {
+  const map = referenceChamber(858824858);
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null,
+    passes: (a, b, radius) => clearSegment(map, a, b, radius, true),
+    route: (a, b, radius) => findPath(map, a, b, radius) };
+  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const hero = { id: "hero", at: { x: 12.63, z: 4.87 }, fighting: true, vitality: 1, reach: 1.8, radius: .35, navigation: null };
+  const foe = { id: "enemy-0", at: { x: 10.93, z: 7.08 }, fighting: true, down: true };
+  const view = { time: 0, look: true, members: [hero], others: [foe], lead: null };
+  const decide = () => team.decide(view).orders.get(hero.id);
+  assert.equal(level.passes(hero.at, foe.at, 0), false, "the sarcophagus must block the direct approach");
+  const walk = decide();
+  assert.equal(walk.foe, undefined);
+  assert.equal(walk.firm, true);
+  assert.equal(walk.move.kind, "place");
+  const corner = walk.move.points[0];
+  assert.ok(level.passes(hero.at, corner, hero.radius));
+  assert.ok(level.passes(corner, foe.at, hero.radius));
+  hero.at = corner;
+  assert.equal(decide().foe, foe.id);
+  hero.at = { x: 11.44, z: 5.93 };
+  foe.at = { x: 11.194, z: 7.19 };
+  assert.ok(level.passes(hero.at, foe.at, 0) && !level.passes(hero.at, foe.at, hero.radius));
+  assert.equal(decide().foe, foe.id, "the fighter can strike past the edge without walking into its target");
+});
+
+/**
+ * A nearby combatant opened Rootbound's door during the fight and the final blow ended the
+ * level inside the room. From beside the wall the Warrior then failed to find the way out.
+ * Combat drills have neither door colliders nor a crossing to check.
+ */
+test("the last kill opens the battle gate and only crossing it finishes the level", () => {
+  const map = referenceChamber();
+  const level = dungeonSolids(map);
+  const gate = map.doors[map.battle.exitDoor];
+  const before = { x: gate.point.x, z: gate.point.z - .5 };
+  const after = { x: gate.point.x, z: gate.point.z + .5 };
+  const closed = level.sensedSolids.length;
+  level.updateDoors({ actors: [before], enemiesAlive: true });
+  assert.equal(gate.open, false);
+  assert.equal(atExit(map, after), false);
+  level.updateDoors({ actors: [map.start], enemiesAlive: false });
+  assert.equal(gate.open, true);
+  assert.equal(level.sensedSolids.length, closed - 1);
+  assert.equal(atExit(map, before), false);
+  assert.equal(atExit(map, after), true);
+  const beside = { x: 12.42, z: 12.69 };
+  const step = exitGoal(map, new Set(), beside, .35);
+  assert.equal(clearSegment(map, beside, map.exit, .35, true), false, "the wall must cut off a direct walk");
+  assert.ok(clearSegment(map, beside, step, .35, true));
+  assert.deepEqual(exitGoal(map, new Set(), step, .35), map.exit);
+});
 
 /**
  * Rootbound's sarcophagus separated bodies already within melee range, but delivery dropped the

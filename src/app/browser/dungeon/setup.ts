@@ -6,7 +6,8 @@ import { need as find } from "../dom.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import type { ScreenContext } from "../ui/screen.ts";
 import { isSeed } from "../../../core/math/random.ts";
-import { MOST_COMPANIONS } from "../../../game/dungeon/run.ts";
+import { MOST_COMPANIONS, RUN_COMMANDERS } from "../../../game/dungeon/run.ts";
+import { REFERENCE_BATTLE } from "../../../game/dungeon/reference.ts";
 
 export type DungeonScenario = "generated" | "reference" | "random-crypt";
 
@@ -43,7 +44,7 @@ export interface DungeonSetup {
   readonly quality: HTMLSelectElement;
   readonly partyCommander: HTMLSelectElement;
   readonly enemyCommander: HTMLSelectElement;
-  /** `url` with each side's Commander, and none where it is the default (the picker's first). */
+  /** The link carries each Commander that differs from the level's default. */
   writeCommanders(url: URL): void;
 }
 
@@ -88,7 +89,16 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     .filter((value): value is BodyModel => HEROES.some(hero => hero === value))
     .slice(0, MOST_COMPANIONS);
   companionCount.querySelector<HTMLInputElement>(`input[value="${linkedCompanions.length}"]`)!.checked = true;
-  const players = new RunPlayers(need("run-players"), setupQuery);
+  const scenario = need<HTMLFieldSetElement>("dungeon-scene");
+  const quality = need<HTMLSelectElement>("dungeon-quality");
+  const requestedScene = setupQuery.get("scene");
+  const initialScene = requestedScene === "reference" || requestedScene === "random-crypt" ? requestedScene : "generated";
+  scenario.querySelector<HTMLInputElement>(`input[value="${initialScene}"]`)!.checked = true;
+  quality.value = setupQuery.get("quality") === "reduced" ? "reduced" : "high";
+  quality.parentElement!.hidden = !usesReferenceLook(initialScene);
+  const battle = () => choice(scenario) === "reference" ? REFERENCE_BATTLE : null;
+  const roster = need("run-players");
+  let players = new RunPlayers(roster, setupQuery, battle());
   const selectedHero = () => HEROES.find(model => model === choice(heroChoices))!;
   players.show(selectedHero(), linkedCompanions);
   const updateParty = () => {
@@ -100,27 +110,17 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
   heroChoices.addEventListener("change", updateParty);
   companionCount.addEventListener("change", updateParty);
 
-  const scenario = need<HTMLFieldSetElement>("dungeon-scene");
-  const quality = need<HTMLSelectElement>("dungeon-quality");
-  const requestedScene = new URLSearchParams(location.search).get("scene");
-  const initialScene = requestedScene === "reference" || requestedScene === "random-crypt" ? requestedScene : "generated";
-  scenario.querySelector<HTMLInputElement>(`input[value="${initialScene}"]`)!.checked = true;
-  quality.value = new URLSearchParams(location.search).get("quality") === "reduced" ? "reduced" : "high";
-  const chooseScenario = () => {
-    const reference = usesReferenceLook(scenarioOf(choice(scenario)));
-    quality.parentElement!.hidden = !reference;
-  };
-  scenario.addEventListener("change", chooseScenario);
-  chooseScenario();
-  // Each side's Commander, offered from every one that leads that side (`COMMANDERS`, `CommanderEntry.sides`), by kind as the
-  // address carries it (`?party=`, `?enemies=`): the first offered unless it names another, and a kind it cannot take is said.
+  // The link can override the level's Commander with any registered kind that leads that side.
   const partyCommander = need<HTMLSelectElement>("party-commander");
   const enemyCommander = need<HTMLSelectElement>("enemy-commander");
+  const defaults = () => ({ party: players.battle?.party ?? RUN_COMMANDERS.party, enemies: RUN_COMMANDERS.enemies });
   const unknownCommanders: string[] = [];
-  for (const [select, key, side] of [[partyCommander, "party", "party"], [enemyCommander, "enemies", "enemies"]] as const) {
+  const sides = [[partyCommander, "party"], [enemyCommander, "enemies"]] as const;
+  for (const [select, side] of sides) {
     select.replaceChildren(...Object.entries(COMMANDERS).filter(([, entry]) => (entry as CommanderEntry).sides.includes(side))
       .map(([kind, entry]) => Object.assign(document.createElement("option"), { value: kind, textContent: entry.label })));
-    const kind = setupQuery.get(key);
+    select.value = defaults()[side].kind;
+    const kind = setupQuery.get(side);
     if (kind === null) continue;
     if ([...select.options].some((option) => option.value === kind)) {
       select.value = kind;
@@ -130,10 +130,21 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${leader} does.`);
   }
   if (unknownCommanders.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unknownCommanders.join(" ") });
-  /** `url` with each side's Commander, and none where it is the default (the picker's first). */
+  // Keep a battle's edits when switching away and back, including a deliberate choice to lead it by hand.
+  const drafts = new Map<typeof players.battle, { players: RunPlayers; party: string }>();
+  scenario.addEventListener("change", () => {
+    quality.parentElement!.hidden = !usesReferenceLook(scenarioOf(choice(scenario)));
+    const next = battle();
+    if (next === players.battle) return;
+    drafts.set(players.battle, { players, party: partyCommander.value });
+    const draft = drafts.get(next);
+    players = draft?.players ?? new RunPlayers(roster, new URLSearchParams(), next);
+    partyCommander.value = draft?.party ?? defaults().party.kind;
+    updateParty();
+  });
   const writeCommanders = (url: URL) => {
-    for (const [select, key] of [[partyCommander, "party"], [enemyCommander, "enemies"]] as const) {
-      if (select.selectedIndex === 0) url.searchParams.delete(key);
+    for (const [select, key] of sides) {
+      if (select.value === defaults()[key].kind) url.searchParams.delete(key);
       else url.searchParams.set(key, select.value);
     }
   };
@@ -147,7 +158,7 @@ function dungeonSetup(context: ScreenContext): DungeonSetup {
     url.searchParams.set("quality", quality.value);
     context.remember(url.href);
   });
-  return { seedInput, choice, players, scenario, quality, partyCommander, enemyCommander, writeCommanders };
+  return { seedInput, choice, get players() { return players; }, scenario, quality, partyCommander, enemyCommander, writeCommanders };
 }
 
 /** The 3D runtime is acquired on Start and kept for this screen's retries. */

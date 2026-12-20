@@ -11,6 +11,7 @@ import { drawBody, drawCarried } from "../render/body-shapes.ts";
 import { dresserFor } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody } from "../render/puppet.ts";
+import { LifeBars } from "../render/life-bars.ts";
 import { warmScene } from "../render/ready.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
@@ -67,6 +68,8 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const flashes = damageFlashes(scene, new Map(link.roster.map(({ id, card }) => [id, ARENA_SIDES[card.side].colour])));
   context.own(flashes.dispose);
 
+  const unitBars = new LifeBars(scene);
+  context.own(() => unitBars.dispose());
   const bodies = link.roster.map(({ id, card }, k) => {
     const puppet = puppetBody(teamSpec(recipe[card.side]), scene);
     const hands = handsOf(puppet.configurations.state);
@@ -80,7 +83,9 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       carried.dispose();
       puppet.dispose();
     });
-    return { id, side: card.side, puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
+    const body = { id, side: card.side, puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };
+    unitBars.add({ puppet, centre: body.centre, colour: ARENA_SIDES[card.side].colour, life: () => body.out ? 0 : body.life });
+    return body;
   });
 
   // The camera frames each side's middle as the arena's frames each fighter.

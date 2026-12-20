@@ -76,6 +76,13 @@ export interface PartyConfig {
   readonly picks?: boolean;
 }
 
+/** The part of a party Commander that leads members between player orders. */
+export interface PartyPlan {
+  readonly state: object;
+  decide(view: TeamView): ReadonlyMap<string, Orders>;
+  report(member: string): Pick<MemberReport, "task" | "target">;
+}
+
 /**
  * **A person's party**: the leader (the team's first member) goes where its person steers; the
  * others follow it at `TRAIL_METRES` or hold where they were last sent. Each fights the foe its
@@ -87,16 +94,17 @@ export interface PartyConfig {
  * members selected were doing; the person's keys steer one member (`TeamView.lead`), and
  * the keys steering it drop any order but a foe's.
  *
- * It looks when its host's schedule says (`TeamView.look`) and at once after a member's plan is
- * reset.
+ * The whole party looks together. Where it has an automatic Commander, that Commander leads
+ * the members without a live order or steering, taking them back as each order ends.
  */
-function partyCommander(host: TeamHost, config: PartyConfig): Commander {
+export function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; automatic: PartyPlan | null }): Commander {
   const { level } = host;
-  const picks = config.picks ?? true;
   // Whom the person's commands go to (`selected`), by id: null, everybody, until the person selects.
   // When each foe lying down went down, by id (`lyingSince`).
   const state = { members: {} as Record<string, Memory>, leader: null as string | null, notice: "", selected: null as string[] | null,
-    down: {} as Record<string, number> };
+    down: {} as Record<string, number>,
+    // The last decision's automatic members, for their reports and a fresh look on handback.
+    assistance: automatic ? { commander: automatic.state, members: [] as string[] } : null };
   const memory = (id: string): Memory => state.members[id] ??= {
     target: null,
     lastSeen: null,
@@ -204,7 +212,7 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
    * Sent somewhere, its mind leaves the way only for a blow coming.
    */
   const picking = (view: TeamView, member: MemberView, order: TeamOrder): boolean =>
-    picks && (order.kind === "idle" || order.kind === "hold") && !(view.lead?.keys && member.id === steered(view).id);
+    picks && ((!automatic && order.kind === "idle") || order.kind === "hold") && !(view.lead?.keys && member.id === steered(view).id);
 
   /**
    * Which foe `member` fights: the one its order locks, or, where it is picking (`picking`), the
@@ -216,14 +224,15 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     const at = member.at;
     if (order.kind === "lock") {
       const locked = view.others.find(other => other.id === order.target);
-      if (locked?.fighting && level.sees(at, locked.at, PARTY_SIGHT.locked)) {
+      const fighting = locked?.fighting && (!automatic || worthFighting(locked, state.down, view.time));
+      if (fighting && level.sees(at, locked.at, PARTY_SIGHT.locked)) {
         mind.target = locked.id;
         mind.lastSeen = { x: locked.at.x, z: locked.at.z };
         return;
       }
       // Pursue the last observed position, never a hidden moving body.
-      if (locked?.fighting && mind.lastSeen && distance(at, mind.lastSeen) > ARRIVAL.lastSeen &&
-        level.reaches(at, mind.lastSeen, member.radius)) {
+      if (fighting && mind.lastSeen && distance(at, mind.lastSeen) > ARRIVAL.lastSeen &&
+        level.route(at, mind.lastSeen, member.radius).length > 0) {
           mind.target = null;
           return;
         }
@@ -270,8 +279,15 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     }
     if (order.kind === "hold") return placeMovement(order.at, ARRIVAL.post);
     if (mind.target) return approach(mind.target, member.reach);
+    if (order.kind === "regroup") {
+      if (leader.fighting && distance(member.at, leader.at) > TRAIL_METRES) return approach(leader.id, TRAIL_METRES);
+      mind.order = IDLE;
+      return null;
+    }
     if (order.kind === "follow") {
-      return view.members.find(other => other.id === order.member)?.fighting ? approach(order.member, TRAIL_METRES) : null;
+      if (view.members.find(other => other.id === order.member)?.fighting) return approach(order.member, TRAIL_METRES);
+      mind.order = IDLE;
+      return null;
     }
     if (order.kind === "lock" && mind.lastSeen) return placeMovement(mind.lastSeen, ARRIVAL.lastSeen);
     if (order.kind === "move") {
@@ -287,7 +303,7 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       }
       return placeMovement(order.destination, ARRIVAL.point);
     }
-    if (leads) return null;
+    if (leads || automatic) return null;
     if (mind.post) return placeMovement(mind.post, ARRIVAL.post);
     return leader.fighting ? approach(leader.id, TRAIL_METRES) : null;
   };
@@ -300,6 +316,7 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
       case "move": return "moving";
       case "force": return order.route.points.length ? "force-moving" : post ? "holding" : leads ? "standing" : "with you";
       case "hold": return "holding fast";
+      case "regroup": return "regrouping";
       case "follow": return "following";
       default: {
         const unknown: never = order;
@@ -363,11 +380,14 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
           return;
         case "stop":
           // The leader keeps no post: it stands where it is untold.
-          for (const member of members) ordered(member, IDLE, member.id === leader ? null : { x: member.at.x, z: member.at.z });
+          for (const member of members) {
+            const post = member.id === leader ? null : { x: member.at.x, z: member.at.z };
+            ordered(member, IDLE, post).facing = null;
+          }
           return;
         case "regroup":
           // The leader is nobody's to call back.
-          for (const member of members) if (member.id !== leader) ordered(member, IDLE).facing = null;
+          for (const member of members) if (member.id !== leader) ordered(member, automatic ? command : IDLE).facing = null;
           return;
         case "follow":
           for (const member of members) {
@@ -382,7 +402,7 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     },
     decide(view: TeamView): TeamDecision {
       state.leader ??= view.members[0]?.id ?? null;
-      lyingSince(state.down, view);
+      lyingSince(state.down, view, level);
       let replanned = false;
       for (const member of view.members) {
         const mind = memory(member.id);
@@ -419,6 +439,7 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
         if (order.kind === "force" && taken && !mind.end) mind.end = slot(order.route.points.at(-1)!, member.radius, taken);
       }
       const orders = new Map<string, Orders>();
+      const free: MemberView[] = [];
       const steer = steered(view).id;
       const lead = view.lead;
       for (const member of view.members) {
@@ -428,6 +449,21 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
         }
         const mind = memory(member.id);
         const move = throughDoors(mind, member, movement(view, member, mind), view, level);
+        const status = move && reportOf(member, move)?.status;
+        if (automatic && !(lead?.keys && member.id === steer)) {
+          // A turn is complete within half a key turn. A hold lasts until explicitly cancelled.
+          if (mind.facing && (member.heading === null ||
+            mind.facing.x * sin(member.heading) + mind.facing.z * cos(member.heading) >= cos(Math.PI / 8))) mind.facing = null;
+          if (mind.order.kind !== "hold" && (status === "stalled" || status === "unreachable")) {
+            mind.order = IDLE;
+            mind.opening = null;
+            mind.target = null;
+          }
+          if (mind.order.kind === "idle" && !mind.facing) {
+            free.push(member);
+            continue;
+          }
+        }
         const target = mind.target === null ? null : view.others.find(other => other.id === mind.target) ?? null;
         // A member fighting faces its foe.
         const face = target ? direction(member.at, target.at) : mind.facing;
@@ -442,9 +478,17 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
         });
         if (move?.kind === "place") {
           if (mind.opening) state.notice = "Approaching door";
-          else if (reportOf(member, move)?.status === "unreachable") state.notice = "Destination unreachable";
-          else if (reportOf(member, move)?.status === "stalled") state.notice = "Movement stalled";
+          else if (status === "unreachable") state.notice = "Destination unreachable";
+          else if (status === "stalled") state.notice = "Movement stalled";
         }
+      }
+      const assistance = state.assistance;
+      if (automatic && assistance) {
+        const returned = free.some(member => !assistance.members.includes(member.id));
+        assistance.members = free.map(member => member.id);
+        const plan = automatic.decide({ ...view, members: free, look: looked || returned, lead: null });
+        for (const [id, order] of plan) orders.set(id, order);
+        if (returned) state.notice = "";
       }
       return { orders, looked };
     },
@@ -452,9 +496,14 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     report(member: string): MemberReport {
       const mind = state.members[member];
       const order = mind?.order ?? IDLE;
-      return { target: mind?.target ?? null, task: task(order, { post: mind?.post ?? null, leads: member === state.leader }), drill: null,
-        forced: order.kind === "force",
-        selected: state.selected === null || state.selected.includes(member) };
+      const selected = state.selected === null || state.selected.includes(member);
+      if (automatic && state.assistance?.members.includes(member)) {
+        const { target, task } = automatic.report(member);
+        return { target, task: `AI · ${task}`, selected, forced: false, drill: null };
+      }
+      const doing = task(order, { post: mind?.post ?? null, leads: member === state.leader });
+      return { target: mind?.target ?? null, task: order.kind === "idle" && mind?.target ? "fighting" : doing, drill: null,
+        forced: order.kind === "force", selected };
     },
     get notice() { return state.notice; },
   };
@@ -464,5 +513,5 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
 export const PARTY = commanderEntry<PartyConfig>({
   label: "Led by you", sides: ["party"], defaults: { kind: "party" }, keys: { kind: true, picks: true },
   faults: (config) => config.picks === undefined || typeof config.picks === "boolean" ? [] : ["picks: true or false"],
-  create: (host, config) => partyCommander(host, config),
+  create: (host, config) => partyCommander(host, { picks: config.picks ?? true, automatic: null }),
 });

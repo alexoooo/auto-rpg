@@ -4,6 +4,7 @@ import type { Refused } from "../../../core/refusal.ts";
 import { appearanceFor } from "../../../game/appearance/appearance.ts";
 import { readAttributes } from "../../../game/attribute-link.ts";
 import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
+import type { DungeonBattle } from "../../../game/dungeon/map.ts";
 import { HERO_ID, MOST_COMPANIONS, partyIds } from "../../../game/dungeon/run.ts";
 import { modelLoadout } from "../../../game/model-loadouts.ts";
 import { readSkills } from "../../../game/skill-link.ts";
@@ -27,22 +28,25 @@ interface Slot {
 export class RunPlayers {
   private readonly slots = new Map<string, Slot>();
   private readonly query: URLSearchParams;
+  readonly battle: DungeonBattle | null;
   private readonly holder: HTMLElement;
   private readonly buttons = document.createElement("div");
   private party: Slot[] = [];
   private active: Slot[] = [];
   private selected = HERO_ID;
 
-  constructor(holder: HTMLElement, query: URLSearchParams) {
+  constructor(holder: HTMLElement, query: URLSearchParams, battle: DungeonBattle | null) {
     this.holder = holder;
     this.query = query;
+    this.battle = battle;
     this.buttons.className = "roster";
   }
 
   /** The portraits choose the hero. Each companion starts on the next hero in turn unless the link chose it. */
   show(hero: BodyModel, companions: readonly BodyModel[]): void {
     this.party = [hero, ...companions].map((model, i) => this.slot(PARTY[i]!, i === 0 ? "Hero" : `Companion ${i}`, model));
-    const enemies = ENCOUNTER_MODELS.map(model => this.slot(enemySlot(model), "Enemies", model));
+    const models = this.battle ? [this.battle.enemy.model] : ENCOUNTER_MODELS;
+    const enemies = models.map(model => this.slot(enemySlot(model), "Enemies", model));
     const leader = this.party[0]!;
     if (leader.player.model() !== hero) {
       leader.player.pickCharacter(modelCharacter(hero));
@@ -79,7 +83,7 @@ export class RunPlayers {
     const panel = playerPanel(label, (party ? HEROES : [model]).map(modelCharacter), modelCharacter(model));
     // The hero already has a character picker above the roster.
     if (id === HERO_ID) panel.characterField.hidden = true;
-    const loadout = readLoadout(query.get(`${id}.loadout`) ?? "") ?? modelLoadout(model);
+    const loadout = readLoadout(query.get(`${id}.loadout`) ?? "") ?? this.battle?.loadout ?? modelLoadout(model);
     const linked = query.get(`${id}.control`);
     const control = linked && Object.hasOwn(MINDS, linked) ? linked : defaultControl(model, loadout);
     const player = new PlayerSetup(panel, {
@@ -88,7 +92,10 @@ export class RunPlayers {
       skills: readSkills(query, id),
       loadout, control,
       mind: readMind(query.get(`${id}.mind`), MINDS) ?? MINDS[control]!.config,
-    }, { entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null });
+    }, {
+      entry: FIGHT_ENTRY, leads: () => party, warm: null, preview: null,
+      base: !party && this.battle ? this.battle.enemy.attributes : {},
+    });
     const button = document.createElement("button");
     const slot = { id, button, panel, player };
     panel.choices.id = `player-${id}`;
@@ -122,7 +129,8 @@ export class RunPlayers {
   write(query: URLSearchParams): void {
     query.set("hero", this.party[0]!.player.model());
     query.set("companions", this.companions.join(","));
-    for (const id of PARTY.slice(this.party.length)) {
+    for (const id of [...PARTY, ...ENCOUNTER_MODELS.map(enemySlot)]) {
+      if (this.active.some(slot => slot.id === id)) continue;
       for (const key of [...query.keys()]) if (key.startsWith(`${id}.`)) query.delete(key);
     }
     for (const { id, player } of this.active) {
