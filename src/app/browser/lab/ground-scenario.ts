@@ -13,9 +13,7 @@ import { groundShove, ROUND_FALLS, startGround, STAND_CHECK } from "../../../gam
 import { GROUND_POSTURES, groundPlacement, groundPostures } from "../../../game/lab/ground-starts.ts";
 import { TECHNIQUES } from "../../registration/techniques.ts";
 import { isWayUp, type TechniqueName, type TechniquePart } from "../../../skills/recovery/shared/technique.ts";
-import { deepFreeze } from "../../../core/state.ts";
-import { partLookup } from "../../catalog.ts";
-import { GAME } from "../../catalog.ts";
+import { defaultMind, GAME, partLookup } from "../../catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { ConfigFor } from "../../../parts/lookup.ts";
 import { recordHistory } from "./history.ts";
@@ -37,9 +35,6 @@ import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 /** Seconds of the run the page keeps to scrub back through. */
 const HISTORY_SECONDS = 35;
 
-/** The Lab's stock stand-up route, in the order offered to the mind: Rock up from lying, the sit-back from hands and knees. */
-const STAND_UP: readonly ConfigFor<"technique">[] = deepFreeze([{ kind: "rock-up" }, { kind: "sit-back" }]);
-
 /** What each way of getting up is called in the menu. */
 const RISES: Readonly<Record<GroundRise, string>> = { mind: "As its mind says", "stand-up": "Stand up, as the game" };
 
@@ -50,12 +45,13 @@ const rises = (mind: MindConfig, spec: BodySpec): boolean => recoveryOf(mind, sp
 /** The ways up `rise` names, or `drive`'s alone: the game's Stand up's, or `own`. */
 function techniquesBy(
   own: readonly ConfigFor<"technique">[],
-  rise: GroundRise,
-  drive: LabAddress["ground"]["drive"],
+  address: LabAddress,
+  spec: BodySpec,
 ): readonly ConfigFor<"technique">[] {
+  const { drive, rise } = address.ground;
   if (drive !== "mind") return [{ kind: drive }];
   switch (rise) {
-    case "stand-up": return STAND_UP;
+    case "stand-up": return recoveryOf(defaultMind(address.model, address), spec)?.techniques ?? [];
     case "mind": return own;
     default: {
       const never: never = rise;
@@ -132,7 +128,7 @@ export function groundScenario(scene: Scene, shell: LabShell): LabScenario {
     // A mind that names its ways up gets up by those the address chooses (`withWaysUp`); any other, as it says.
     mind: (chosen, next, spec) => {
       const recovery = recoveryOf(chosen, spec);
-      return recovery ? recovery.replace(techniquesBy(recovery.techniques, next.ground.rise, next.ground.drive)) : chosen;
+      return recovery ? recovery.replace(techniquesBy(recovery.techniques, next, spec)) : chosen;
     },
     placement(spec, next) {
       address = next;
