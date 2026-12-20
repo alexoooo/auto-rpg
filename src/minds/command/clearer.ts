@@ -2,7 +2,7 @@ import { commanderEntry } from "./kind.ts";
 import { partyCommander, type PartyPlan } from "./party.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import type { Region } from "../../skills/framework/action.ts";
-import type { MenuEntry, Spot } from "../../skills/framework/menu.ts";
+import { sameRegion, type Spot } from "../../skills/framework/menu.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { Orders } from "../orders.ts";
 import {
@@ -51,15 +51,15 @@ interface Memory {
   down: number | null;
 }
 
-/** Press a standing opponent with blows to the head or trunk when offered. Keep the legs
- * free to close the gap instead of starting a low strike on the way in. */
-function strikeAt(member: MemberView, foe: SensedBody): MenuEntry | null {
-  const choices = member.menu?.filter(entry => entry.foe === foe.id && (entry.spot || entry.readiness.kind === "ready")) ?? [];
-  const upper = choices.filter(({ region }) => region?.kind === "mark" && (region.mark === "high" || region.mark === "middle"));
-  let nearest: MenuEntry | null = null;
-  for (const entry of upper.length ? upper : choices) {
-    if (entry.readiness.kind === "ready") return entry;
-    if (entry.spot && (!nearest?.spot || distance(member.at, entry.spot) < distance(member.at, nearest.spot))) nearest = entry;
+/** Within combat range, close to the nearest position a strike offers unless a blow can already start. */
+function strikeSpot(member: MemberView, foe: SensedBody, region: Region | null): Spot | null {
+  if (distance(member.at, foe.at) > member.reach) return null;
+  let nearest: Spot | null = null;
+  for (const entry of member.menu ?? []) {
+    if (entry.foe !== foe.id || region && !sameRegion(entry.region, region)) continue;
+    if (entry.readiness.kind === "ready") return null;
+    const { spot } = entry;
+    if (spot && (!nearest || distance(member.at, spot) < distance(member.at, nearest))) nearest = spot;
   }
   return nearest;
 }
@@ -230,10 +230,11 @@ function clearLevel(host: TeamHost): PartyPlan {
       }
       // Let the Mind carry out a ground attack as it does a player's target lock, including
       // its own approach around the fallen body. A forced stance can pin it outside the kick.
-      const strike = battle && foe && !mind.corner && !foe.down && distance(member.at, foe.at) <= member.reach
-        ? strikeAt(member, foe) : null;
-      mind.region = strike?.region ?? null;
-      mind.spot = strike?.readiness.kind === "position" ? strike.spot ?? null : null;
+      // Keep the same aim through preparation, when the strike leaves the menu.
+      const press = battle && foe && !mind.corner && !foe.down;
+      mind.region = press ? member.kit?.flatMap(entry => entry.regions)
+        .find(region => region.kind === "mark" && region.mark === "high") ?? null : null;
+      mind.spot = press ? strikeSpot(member, foe, mind.region) : null;
     }
   };
 
