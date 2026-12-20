@@ -1,6 +1,6 @@
 import type { DataLoaders } from "../../../../core/data/store.ts";
 import { dataAsset } from "../../../../core/data/asset.ts";
-import { unpackedTrees } from "../value/boosted-trees.ts";
+import { unpackedTrees } from "../../../../core/data/heap-trees.ts";
 import type { PressureModel } from "../exchange/pressure-model.ts";
 import type { ObservedPressure } from "../exchange/observed.ts";
 import type { GroundTryOutcomeFit } from "../ground-try-outcome.ts";

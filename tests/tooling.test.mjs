@@ -151,17 +151,19 @@ test("the hub's recorded pairings past their group's budget are deleted, the ref
 });
 
 /**
- * A data version takes of each fit only what reads better than the asset in place, and better than
- * naive: a refit that loses to a constant would price the game worse than the constant does. Verify
- * a refit above both is taken, a naive form where the refit reads no better than naive and the
- * naive form beats the asset, and nothing where the asset reads best.
+ * A data version takes of each fit its compact refit where it reads better than naive, whatever the
+ * retired asset in place reads: a refit that loses to a constant would price the game worse than
+ * the constant does, so there its naive form is taken. Verify a refit above naive is taken even
+ * below the asset, a naive form where the refit reads no better, and the asset only where the fit
+ * makes no naive form.
  */
-test("a data version takes a refit above naive and the asset, a naive form where the refit is no better, else the asset", async () => {
+test("a data version takes a refit above naive, a naive form where the refit is no better, else the asset", async () => {
   const { chosen } = await import("../hub/predictors.mjs");
   assert.equal(chosen({ inPlace: { score: 0.1 }, refit: { score: 0.3 } }), "refit");
   assert.equal(chosen({ inPlace: { score: -9 }, refit: { score: -0.1 }, naive: { score: -0.01 } }), "naive");
   assert.equal(chosen({ inPlace: { score: -9 }, refit: { score: -0.1 } }), null);
-  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: 0.3 }, naive: { score: 0 } }), null);
+  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: 0.3 }, naive: { score: 0 } }), "refit");
+  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: -0.1 }, naive: { score: -0.2 } }), "naive");
   assert.equal(chosen({ inPlace: { score: null }, refit: { score: 0.2 } }), "refit");
 });
 
@@ -197,7 +199,8 @@ test("a data version is named by its assets, written under that name and listed 
  */
 test("a fitted asset keeps its trees in heap order, stops them where held out reads best, and is refused past its budget", async () => {
   const { BUDGET, heldOutBest, keyMeans, packed, sizeOf } = await import("../research/minds/compact.mjs");
-  const { heapTrees, treesAt, unpackedTrees } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const { heapTrees, unpackedTrees } = await import("../src/core/data/heap-trees.ts");
   const { fitOne } = await import("../research/minds/fits.mjs");
   const forest = { base: 0.123456, trees: [
     [[2, 1.50001, 1, 2], [0, 0.3, 3, 4], [1, -0.2, 5, 6], [0.1], [0.37], [-0.21], [2, 2.5, 7, 8], [0.05], [0.9]],

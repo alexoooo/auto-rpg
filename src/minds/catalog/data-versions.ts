@@ -4,7 +4,7 @@
  * A version is named by its assets' content (`versioned`, `versioned.ts`).
  */
 import { dataAsset } from "../../core/data/asset.ts";
-import { unpackedTrees } from "../option/predictions/value/boosted-trees.ts";
+import { unpackedTrees } from "../../core/data/heap-trees.ts";
 import type { DataLoaders } from "../../core/data/store.ts";
 
 export const VERSION_DATA = {

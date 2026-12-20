@@ -4,7 +4,7 @@
  * named by an argument, read by every fit of the measuring command (`fitsOf`, each in a worker,
  * `fit-worker.mjs`): what the asset in place reads of their held-out bouts beside what a refit of
  * the rest reaches on the same ones. It writes the reading to `READING` and says it. With `--write`
- * it makes a data version of what each fit reads better than the asset in place (`chosen`), its
+ * it makes a data version of each fit's compact refit, or its naive form (`chosen`), its
  * assets under `assets/minds/versions/<version>/` and a line each in the game's list of them
  * (`VERSIONS`, `writeVersion`); the assets in place are never written.
  *
@@ -34,15 +34,15 @@ const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
 export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
 
 /**
- * **What a data version takes of a fit** (`fitOne`'s reading): `refit` where the refit's score is
- * above none and above the asset in place's; `naive`, its naive predictor (a fit's `naive`, `fitsOf`),
- * where the refit reads no better than naive and the naive form better than the asset; else null,
- * the asset in place.
+ * **What a data version takes of a fit** (`fitOne`'s reading): `refit` where the refit reads better
+ * than naive (its score above none); else `naive`, its naive predictor (a fit's `naive`, `fitsOf`),
+ * where it makes one; else null, the asset in place. The assets in place are retired (the owner:
+ * "at most the models should be a few KB"), so a compact form is taken over one whatever it scores:
+ * the fights judge what a small loss held out costs.
  */
-export function chosen({ inPlace, refit, naive }) {
-  const over = (one) => typeof one?.score === "number" && one.score > (inPlace.score ?? -Infinity);
-  if (refit.score > 0 && over(refit)) return "refit";
-  return !(refit.score > 0) && over(naive) ? "naive" : null;
+export function chosen({ refit, naive }) {
+  if (refit.score > 0) return "refit";
+  return naive ? "naive" : null;
 }
 
 /** **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each `key@version`, in order. */
@@ -57,7 +57,7 @@ export function versionsText(stored) {
     " * never by hand: an asset a line pair, `key@version` and its file under `assets/minds/versions/`.",
     " * A version is named by its assets' content (`versioned`, `versioned.ts`).",
     " */",
-    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";", "import { unpackedTrees } from \"../option/predictions/value/boosted-trees.ts\";"] : [],
+    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";", "import { unpackedTrees } from \"../../core/data/heap-trees.ts\";"] : [],
     "import type { DataLoaders } from \"../../core/data/store.ts\";",
     "",
     "export const VERSION_DATA = {",
@@ -97,7 +97,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
   const version = assets.length ? writeVersion(assets) : null;
   if (write) console.log(version ? `\ndata version ${version}: ${fits.map((fit, k) => `${fit.key} ${taken[k] ?? "in place"}`).join(", ")}`
-    : "\nno data version: no fit reads better than the asset in place");
+    : "\nno data version: no fit makes a refit or a naive form");
   const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, carry: CARRY, version,
     predictors: fits.map((fit, k) => {
       const { assets: _, ...one } = read[k].read;

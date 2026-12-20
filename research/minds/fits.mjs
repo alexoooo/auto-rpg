@@ -20,7 +20,8 @@ import { fitPressure, PRESSURE_HORIZONS, pressureAsset, readPressure, rowMoments
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
 import { FEATURES, featuresOf, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
-import { treesAt, unpackedTrees } from "../../src/minds/option/predictions/value/boosted-trees.ts";
+import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
+import { unpackedTrees } from "../../src/core/data/heap-trees.ts";
 import { WALK_FEATURES, walkFeatures, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
 import { PRIOR_FEATURES, PRIOR_TARGETS, priorFeatures, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
