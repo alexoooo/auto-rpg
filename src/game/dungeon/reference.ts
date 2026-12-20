@@ -8,7 +8,7 @@ export const REFERENCE_BATTLE: DungeonBattle = deepFreeze({
   exitDoor: 0,
   loadout: EMPTY_LOADOUT,
   party: { kind: "clearer" },
-  enemy: { model: "skeleton", attributes: { hp: 1 } },
+  enemy: { model: "skeleton", attributes: { hp: 2 } },
 });
 
 /** Authored metre-space layout. Rendering and headless gameplay consume the same obstacles. */
