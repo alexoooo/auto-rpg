@@ -25,6 +25,8 @@ import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../sr
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, developing, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
+import { partOffered } from "../src/parts/fields.ts";
 import { fighterId } from "./fighter.mjs";
 
 /**
@@ -36,7 +38,9 @@ import { fighterId } from "./fighter.mjs";
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
- * it leaves (`ends`), and each prediction measured or left to its model (`predictions.*`).
+ * it leaves (`ends`), which fit a learned chooser reads (`fit`), and each prediction measured or left
+ * to its model (`predictions.*`). A `chooser.` setting moves only a chooser whose kind takes it
+ * (`ChooserPart.keys`); the chooser's kind itself is moved by `chooserMoves`.
  */
 export const SETTINGS = Object.freeze([
   { path: "chooser.objective.aggression", range: [3, 6], step: 1 },
@@ -51,6 +55,7 @@ export const SETTINGS = Object.freeze([
   { path: "chooser.leaf", choices: ["tail", "state-value", "state-value-by-when"] },
   { path: "chooser.tail", choices: ["arrived", null] },
   { path: "chooser.ends", choices: ["landed", null] },
+  { path: "chooser.fit", choices: ["outcomes", "learner-states", null] },
   ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
@@ -74,14 +79,35 @@ function setAt(config, path, value) {
 /** A setting's values in words: a number as written, one left out "none". */
 const said = (value) => value === undefined || value === null ? "none" : String(value);
 
-/** The values `setting` moves to from `mind`'s, one change each (`SETTINGS`); none where the object it is in is not there. */
+/** Whether `mind`'s chooser takes the `chooser.` setting at `path` (its kind's `keys`); every other setting is taken. */
+function takes(mind, path) {
+  const [first, key] = path.split(".");
+  return first !== "chooser" || !!CHOOSERS[mind.chooser?.kind]?.keys[key];
+}
+
+/**
+ * The values `setting` moves to from `mind`'s, one change each (`SETTINGS`); none where the object
+ * it is in is not there or its chooser does not take it.
+ */
 function movedValues(setting, mind) {
   const { held, value } = at(mind, setting.path);
-  if (!held) return [];
+  if (!held || !takes(mind, setting.path)) return [];
   if (setting.choices) return setting.choices.filter((one) => one !== (value ?? null));
   const [least, most] = setting.range, near = (x) => Math.round(x * 1e6) / 1e6;
   if (typeof value !== "number") return [least, most];
   return [near(value - setting.step), near(value + setting.step)].filter((x) => x >= least && x <= most);
+}
+
+/**
+ * **`mind` with each other chooser offered** (`CHOOSERS`, not `offered: false`), each with the change
+ * in words: the chooser's defaults, with the settings of `mind`'s chooser it takes kept.
+ */
+function chooserMoves(mind) {
+  const from = mind.chooser ?? {};
+  return Object.entries(CHOOSERS).filter(([kind, part]) => kind !== from.kind && partOffered(part)).map(([kind, part]) => {
+    const kept = Object.fromEntries(Object.entries(from).filter(([key]) => key !== "kind" && part.keys[key]));
+    return { change: `chooser ${said(from.kind)} → ${kind}`, mind: { ...mind, chooser: { ...kept, ...part.defaults } } };
+  });
 }
 
 /** The skills a body of `c`'s holding its loadout is offered, each `skill/variation`, by skill. */
@@ -90,7 +116,7 @@ const offersOf = (c) => skillsFor(modelHolding(c.body, { left: c.loadout[0], rig
 /**
  * **Every configuration one change from `c`**, each with the change in words: a skill its body is
  * offered (`skillsFor`) added, one it holds dropped or swapped for another variation of its skill;
- * a setting of its Mind moved (`SETTINGS`), its mind then named as a preset where it is one's
+ * a setting of its Mind moved (`SETTINGS`) or its chooser another kind (`chooserMoves`), its mind then named as a preset where it is one's
  * (`namedMind`). Skills the body is not offered, held by its character, are left as they are; its
  * skills are kept in one order (its character's, then its offers'), so two ways to one set are one fighter.
  */
@@ -106,11 +132,13 @@ export function movesOf(c) {
       ...others.map((other) => withSkills(c.skills.map((one) => one === name ? `${skill}/${other}` : one), `${name} → ${skill}/${other}`))];
   }));
   const mind = mindOf(c);
-  const settings = mind?.kind !== "option" ? [] : SETTINGS.flatMap((setting) => movedValues(setting, mind).map((value) => ({
+  if (mind?.kind !== "option") return skills;
+  const settings = SETTINGS.flatMap((setting) => movedValues(setting, mind).map((value) => ({
     change: `${setting.path} ${said(at(mind, setting.path).value)} → ${said(value)}`,
     configuration: { ...c, mind: namedMind(setAt(mind, setting.path, value)) },
   })));
-  return [...skills, ...settings];
+  const choosers = chooserMoves(mind).map(({ change, mind: moved }) => ({ change, configuration: { ...c, mind: namedMind(moved) } }));
+  return [...skills, ...settings, ...choosers];
 }
 
 /** **The body `body` holding `loadout` as the game fields it**: its character's skills and the Mind it plays unless told otherwise (`defaultMind`), named as its preset. */

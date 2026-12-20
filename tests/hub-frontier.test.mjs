@@ -141,7 +141,7 @@ test("the frontier search proposes only from fighters of the Mind the game field
     assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals: 6, seed: 3 }).status, 202);
     await search.settled();
     const proposed = search.shown().tried.filter((one) => one.kind === "proposal");
-    assert.equal(proposed.length, 6);
+    assert.equal(proposed.filter((one) => !one.refused).length, 6, "a refused proposal costs no place in the budget");
     assert.deepEqual(proposed.filter((one) => one.from === fighterId(noop)), []);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
@@ -199,4 +199,18 @@ test("a fighter written under the Mind's old setting names is read under today's
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// G: the chooser is a Mind's largest setting; a search that never moves its kind leaves every fighter on one way of choosing and the frontier blind to the others.
+test("the frontier search moves the Mind's chooser to each other kind offered, and moves a chooser's settings only where its kind takes them", () => {
+  const moves = movesOf(WARRIOR);
+  const kinds = moves.filter((m) => m.change.startsWith("chooser ")).map((m) => mindOf(m.configuration).chooser.kind).sort();
+  assert.deepEqual(kinds, ["learned", "valued"], "the drills' ranked chooser is not offered");
+  for (const m of moves.filter((one) => one.change.startsWith("chooser"))) assert.equal(boutRefusal(m.configuration), null, m.change);
+  const valued = moves.find((m) => mindOf(m.configuration).chooser.kind === "valued");
+  assert.deepEqual(mindOf(valued.configuration).chooser.objective, mindOf(WARRIOR).chooser.objective, "the settings both choosers take are kept");
+  assert.ok(!moves.some((m) => m.change.startsWith("chooser.fit")), "a tree chooser has no fit");
+  const learned = moves.find((m) => mindOf(m.configuration).chooser.kind === "learned").configuration;
+  const fits = movesOf(learned).filter((m) => m.change.startsWith("chooser."));
+  assert.deepEqual(fits.map((m) => m.change).sort(), ["chooser.fit none → learner-states", "chooser.fit none → outcomes"]);
 });
