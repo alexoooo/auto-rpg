@@ -275,7 +275,8 @@ test("a changed destination retains a planned route while locomotion is unavaila
 
 
 /**
- * The Level-clearer ignored commands, and ran a solo fighter past every enemy to the exit.
+ * The Level-clearer ignored commands, ran a solo fighter past every enemy to the exit and
+ * stopped targeting a living foe after a long fall.
  * A skill drill has neither a level objective nor a player interrupting a Commander's plan.
  */
 test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
@@ -307,6 +308,13 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   target.fighting = false;
   view.look = true;
   assert.deepEqual(decide(), resumed);
+  for (const foe of others) {
+    foe.fighting = foe.id === resumed.foe;
+    foe.down = foe.fighting;
+  }
+  assert.equal(decide().foe, resumed.foe);
+  view.time += 60;
+  assert.equal(decide().foe, resumed.foe, "the last skeleton is still alive");
 });
 
 /**

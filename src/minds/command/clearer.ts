@@ -1,5 +1,7 @@
 import { commanderEntry } from "./kind.ts";
 import { partyCommander, type PartyPlan } from "./party.ts";
+import { cos, sin } from "../../core/math/real.ts";
+import type { Spot } from "../../skills/framework/menu.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { Orders } from "../orders.ts";
 import {
@@ -41,8 +43,21 @@ type Mode = "explore" | "fight" | "retreat" | "push";
  */
 interface Memory {
   target: string | null;
+  spot: Spot | null;
   opening: Opening | null;
   down: number | null;
+}
+
+/** Within combat range, close to the nearest position a strike offers unless a blow can already start. */
+function strikeSpot(member: MemberView, foe: SensedBody): Spot | null {
+  if (distance(member.at, foe.at) > member.reach) return null;
+  let nearest: Spot | null = null;
+  for (const { foe: id, readiness, spot } of member.menu ?? []) {
+    if (id !== foe.id) continue;
+    if (readiness.kind === "ready") return null;
+    if (spot && (!nearest || distance(member.at, spot) < distance(member.at, nearest))) nearest = spot;
+  }
+  return nearest;
 }
 
 /**
@@ -83,7 +98,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     /** When each foe lying down went down, by id (`lyingSince`). */
     down: {} as Record<string, number>,
   };
-  const memory = (id: string): Memory => state.members[id] ??= { target: null, opening: null, down: null };
+  const memory = (id: string): Memory => state.members[id] ??= { target: null, spot: null, opening: null, down: null };
 
   /**
    * The foes in the fight: those worth fighting (`worthFighting`) seen, last seen within `engage`
@@ -195,7 +210,9 @@ function clearLevel(host: TeamHost): PartyPlan {
       const foe = fit.includes(member)
         ? given.get(member.id)
         : nearest(member, view.others.filter(other => worthFighting(other, state.down, view.time)), POLICY.upon);
-      memory(member.id).target = foe?.id ?? null;
+      const mind = memory(member.id);
+      mind.target = foe?.id ?? null;
+      mind.spot = battle && foe ? strikeSpot(member, foe) : null;
     }
   };
 
@@ -233,6 +250,10 @@ function clearLevel(host: TeamHost): PartyPlan {
       case "retreat": return back;
       case "fight": {
         if (member.vitality < POLICY.hurt && back) return back;
+        if (mind.target && mind.spot) {
+          const { route, near, by } = mind.spot;
+          return { kind: "place", points: (route ?? [mind.spot]).map(({ x, z }) => ({ x, z })), near, by: by ?? mind.target };
+        }
         if (mind.target) return approach(mind.target, member.reach);
         // One that sees no foe goes to where the nearest was last seen.
         let goal: GroundPoint | null = null;
@@ -293,7 +314,8 @@ function clearLevel(host: TeamHost): PartyPlan {
         const target = mind.target === null ? null : view.others.find(other => other.id === mind.target) ?? null;
         // Fighting fit, a member faces its foe; otherwise it faces the way it goes and strikes what is upon it.
         const fighting = state.mode === "fight" && (battle || member.vitality >= POLICY.hurt);
-        const facing = target && fighting ? direction(member.at, target.at) : null;
+        const facing = mind.spot ? { x: sin(mind.spot.face), z: cos(mind.spot.face) }
+          : target && fighting ? direction(member.at, target.at) : null;
         orders.set(member.id, {
           move, face: facing,
           ...(target?.fighting ? { foe: target.id, ...(battle ? { firm: true } : {}) } : {}),
