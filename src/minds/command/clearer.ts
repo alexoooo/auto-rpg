@@ -1,7 +1,7 @@
 import { commanderEntry } from "./kind.ts";
 import { partyCommander, type PartyPlan } from "./party.ts";
 import { cos, sin } from "../../core/math/real.ts";
-import type { Spot } from "../../skills/framework/menu.ts";
+import type { MenuEntry, Spot } from "../../skills/framework/menu.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { Orders } from "../orders.ts";
 import {
@@ -43,20 +43,22 @@ type Mode = "explore" | "fight" | "retreat" | "push" | "exit";
  */
 interface Memory {
   target: string | null;
+  skill: string | null;
   corner: GroundPoint | null;
   spot: Spot | null;
   opening: Opening | null;
   down: number | null;
 }
 
-/** Within combat range, close to the nearest position a strike offers unless a blow can already start. */
-function strikeSpot(member: MemberView, foe: SensedBody): Spot | null {
-  if (distance(member.at, foe.at) > member.reach) return null;
-  let nearest: Spot | null = null;
-  for (const { foe: id, readiness, spot } of member.menu ?? []) {
-    if (id !== foe.id) continue;
-    if (readiness.kind === "ready") return null;
-    if (spot && (!nearest || distance(member.at, spot) < distance(member.at, nearest))) nearest = spot;
+/** Press a standing opponent with blows to the head or trunk when offered. Keep the legs
+ * free to close the gap instead of starting a low strike on the way in. */
+function strikeAt(member: MemberView, foe: SensedBody): MenuEntry | null {
+  const choices = member.menu?.filter(entry => entry.foe === foe.id && (entry.spot || entry.readiness.kind === "ready")) ?? [];
+  const upper = choices.filter(({ region }) => region?.kind === "mark" && (region.mark === "high" || region.mark === "middle"));
+  let nearest: MenuEntry | null = null;
+  for (const entry of upper.length ? upper : choices) {
+    if (entry.readiness.kind === "ready") return entry;
+    if (entry.spot && (!nearest?.spot || distance(member.at, entry.spot) < distance(member.at, nearest.spot))) nearest = entry;
   }
   return nearest;
 }
@@ -79,7 +81,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     members: {} as Record<string, Memory>,
     mode: "explore" as Mode,
     /** Each foe in the fight seen, by id: where and when it was last seen. */
-    known: {} as Record<string, { at: GroundPoint; time: number }>,
+    known: {} as Record<string, { at: GroundPoint; time: number; life: number }>,
     /** The unexplored place, or the exit, the leader is making for. */
     goal: null as GroundPoint | null,
     /** The leader's way so far, a point every `POLICY.crumb`, newest last, kept while no foe was near. */
@@ -88,7 +90,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     rally: null as GroundPoint | null,
     /** How many times it has drawn back. */
     retreats: 0,
-    /** Since when its fight has gone on with no foe falling or change of opponents. */
+    /** Since when its fight has gone on with no foe falling (in a battle, taking damage). */
     since: 0,
     /** Whether its fight has stalled: it pushes on until no foe is near. */
     stalled: false,
@@ -100,7 +102,7 @@ function clearLevel(host: TeamHost): PartyPlan {
     down: {} as Record<string, number>,
   };
   const memory = (id: string): Memory => state.members[id] ??= {
-    target: null, corner: null, spot: null, opening: null, down: null,
+    target: null, skill: null, corner: null, spot: null, opening: null, down: null,
   };
 
   /**
@@ -163,7 +165,8 @@ function clearLevel(host: TeamHost): PartyPlan {
         continue;
       }
       if (standing.some(member => level.sees(member.at, other.at, SIGHT_METRES))) {
-        state.known[other.id] = { at: { x: other.at.x, z: other.at.z }, time: view.time };
+        if (battle && known && other.life < known.life) state.since = view.time;
+        state.known[other.id] = { at: { x: other.at.x, z: other.at.z }, time: view.time, life: other.life };
       } else if (known && view.time - known.time > POLICY.forget) delete state.known[other.id];
     }
     const foes = threat(view, standing);
@@ -226,7 +229,10 @@ function clearLevel(host: TeamHost): PartyPlan {
       }
       // Let the Mind carry out a ground attack as it does a player's target lock, including
       // its own approach around the fallen body. A forced stance can pin it outside the kick.
-      mind.spot = battle && foe && !mind.corner && !foe.down ? strikeSpot(member, foe) : null;
+      const strike = battle && foe && !mind.corner && !foe.down && distance(member.at, foe.at) <= member.reach
+        ? strikeAt(member, foe) : null;
+      mind.skill = strike?.skill ?? null;
+      mind.spot = strike?.readiness.kind === "position" ? strike.spot ?? null : null;
     }
   };
 
@@ -348,7 +354,8 @@ function clearLevel(host: TeamHost): PartyPlan {
           : target && fighting ? direction(member.at, target.at) : null;
         orders.set(member.id, {
           move, face: facing,
-          ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}) } : {}),
+          ...(target?.fighting ? { foe: target.id, ...(battle && !target.down ? { firm: true } : {}),
+            ...(mind.skill && !target.down ? { skill: mind.skill } : {}) } : {}),
         });
       }
       return orders;
