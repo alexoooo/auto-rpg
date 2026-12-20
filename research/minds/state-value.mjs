@@ -11,16 +11,16 @@
  * both sides (`option-standard`) or the Mind `<mind.json>` configures, and keeps in `<dir>` the Mind it played
  * (`mind.json`: its config, or "option-standard"), each tree search's root as read there
  * (`state-value-hook.mjs`), each bout's bodies, the Mind that played each side and what it read (`Played`), and its lives at each step either changes. `fit` reads them,
- * holds out the bouts `HELD` names, fits each horizon's dealt and taken on the rest and says each
- * one's held-out R², and that of 2 dealt less taken read from the two beside trees fitted to it
- * alone (not kept): what fitting them apart loses; `--write` puts the models in the game's asset
- * (`assets/minds/state-value.json`, or `assets/minds/<name>.json` with `--asset`) with where
- * they came from, the Minds that played its bouts (`Origin.minds`) and the bodies its bouts played (each row's `bodies`).
+ * holds out the bouts `HELD` names, and fits dealt and taken on the rest, every horizon in one of
+ * two forests (`fitValue`); `--write` puts them in the game's asset (`assets/minds/state-value.json`,
+ * or `assets/minds/<name>.json` with `--asset`) within its budget (`valueAsset`), with a line of
+ * where they came from and the bodies its bouts played (each row's `bodies`).
  */
 import { register } from "node:module";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { fitValue, followed, HORIZONS } from "./value-fit.mjs";
+import { fitValue, followed, HORIZONS, valueAsset } from "./value-fit.mjs";
+import { COMPACT, withinBudget } from "./compact.mjs";
 
 const SCRIPT = "research/minds/state-value.mjs";
 /** The asset `--asset <name>` names, the game's state value's where none. */
@@ -80,9 +80,8 @@ async function fitAll(dirs, out) {
   const { drainOf, GAME_ENDS } = await import("../../src/game/arena/end-rule.ts");
   // The tournament's bouts are played under the game's end rules.
   const drained = drainOf(GAME_ENDS);
-  const { playedOnce } = await import("../skills/profile-origin.mjs");
   const { bodyWords } = await import("../../src/skills/framework/profile/measured-body.ts");
-  const states = [], bouts = new Set(), bodies = new Map(), played = [];
+  const states = [], bouts = new Set(), bodies = new Map();
   for (const dir of dirs) for (const name of readdirSync(dir).filter((file) => /^states-.*\.jsonl$/.test(file)).sort())
     for (const line of readFileSync(`${dir}/${name}`, "utf8").split("\n")) {
       if (!line) continue;
@@ -90,16 +89,15 @@ async function fitAll(dirs, out) {
       if (!Array.isArray(row.bodies) || row.bodies.some((body) => typeof body !== "object")) throw new Error(`${bout}: no bodies kept as numbers; collect it again`);
       if (!Array.isArray(row.played)) throw new Error(`${bout}: the Minds that played it were not kept; collect it again`);
       bouts.add(bout); for (const body of row.bodies) bodies.set(bodyWords(body), body);
-      played.push(...row.played);
       for (const { side, t, reading } of roots)
         states.push({ x: featuresOf(reading), held: HELD(bout), weight: 1, after: HORIZONS.map((h) => followed(lives, end, side, t, h, drained)) });
     }
   console.log(`${states.length} states of ${bouts.size} bouts: ${states.filter((s) => !s.held).length} fitted, ${states.filter((s) => s.held).length} held out`);
-  const { models, fitted, held } = await fitValue(states, FEATURES.length);
+  const fit = await fitValue(states, FEATURES.length);
   if (!out) return;
   const commit = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim(), minds = [...new Set(dirs.map(mindOf))];
-  const origin = `${SCRIPT} fit at ${commit}: ${fitted} states of ${minds.join(" and ")} on both sides, in ${[...bouts].filter((b) => !HELD(b)).length} bouts (${dirs.join(", ")}), ${held} held out`;
-  writeFileSync(out, JSON.stringify({ origin, from: { minds: playedOnce(played) }, bodies: [...bodies.values()], features: FEATURES, horizons: HORIZONS, models }) + "\n");
+  const origin = `${SCRIPT} at ${commit}: ${fit.fitted} states fitted, ${fit.held} held out, of ${minds.length} Minds in ${bouts.size} bouts`;
+  writeFileSync(out, JSON.stringify(withinBudget(valueAsset(fit, origin, [...bodies.values()]), COMPACT.rounds)) + "\n");
   console.log(`wrote ${out}: ${origin}`);
 }
 

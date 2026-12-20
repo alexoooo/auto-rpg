@@ -5,7 +5,7 @@ import { hypot } from "../../../core/math/real.ts";
 import type { WalkArrivalTime } from "../contract/predictors.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
-import { validTrees, type Trees } from "./value/boosted-trees.ts";
+import { keyedForests, validKeyed, validTrees, type KeyedTrees, type Trees } from "./value/boosted-trees.ts";
 import { pairedTrees4 } from "./value/interval-trees.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { stateValueSource } from "./value/state-value.ts";
@@ -29,26 +29,50 @@ export const WALK_FEATURES = deepFreeze(["way", "along", "across", "closing"]);
  */
 export interface WalkArrivalTimeFit {
   readonly origin: string;
-  readonly from: Origin;
+  readonly from?: Origin;
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly gaits: Readonly<Record<string, GaitTimes>>;
+  /**
+   * Where a gait holds no trees of its own: one forest of the seconds, reading its place
+   * (`GaitTimes.key`) after the features (`KeyedTrees`).
+   */
+  readonly seconds?: KeyedTrees;
+  /** The speed, as `seconds` is kept. */
+  readonly speed?: KeyedTrees;
 }
 
 /**
  * **One gait's walk times** (`WalkArrivalTimeFit.gaits`): the span each feature was measured over
- * (`over`), and the trees that read a walk's seconds and the speed it arrives at.
+ * (`over`), and the trees that read a walk's seconds and the speed it arrives at, or its place in
+ * the asset's forests (`key`).
  */
 interface GaitTimes {
   /** Where a gait was measured apart from the rest (a fit that walked none of it kept it): its own origin. */
   readonly origin?: string;
   readonly over: readonly (readonly [number, number])[];
-  readonly seconds: Trees;
-  readonly speed: Trees;
+  readonly seconds?: Trees;
+  readonly speed?: Trees;
+  readonly key?: number;
 }
 
+/** A gait's walk times with its own trees (`GaitTimes`). */
+type GaitTrees = GaitTimes & { readonly seconds: Trees; readonly speed: Trees };
+
+/** **Each gait with its own trees** of `value`: its own, or the asset's forests read at its place (`keyedForests`), made once. */
+export const walkGaits = remembered((value: WalkArrivalTimeFit): Readonly<Record<string, GaitTrees>> =>
+  Object.fromEntries(Object.entries(value.gaits).map(([gait, one]) => [gait, {
+    ...one, seconds: one.seconds ?? keyedForests(value.seconds!)[one.key!]!, speed: one.speed ?? keyedForests(value.speed!)[one.key!]!,
+  }])));
+
+/** Whether `gait` is read: its own trees, or a place in the asset's `seconds` and `speed`. */
+const validGait = (gait: GaitTimes, value: WalkArrivalTimeFit): boolean => gait.seconds || gait.speed
+  ? validTrees(gait.seconds) && validTrees(gait.speed)
+  : [value.seconds, value.speed].every((one) => validKeyed(one, one?.keys.length ?? 0) && one!.feature === WALK_FEATURES.length
+    && one!.keys[gait.key!] !== undefined);
+
 /** A gait's immutable arrival model, prepared once across bodies that read the same asset. */
-const arrivalOf = remembered((gait: GaitTimes) => pairedTrees4(gait.seconds, gait.speed));
+const arrivalOf = remembered((gait: GaitTrees) => pairedTrees4(gait.seconds, gait.speed));
 
 /** Whether `value` is walk times over today's features (`WALK_FEATURES`). */
 export const validWalkArrivalTime = (value: unknown): value is WalkArrivalTimeFit => {
@@ -56,7 +80,7 @@ export const validWalkArrivalTime = (value: unknown): value is WalkArrivalTimeFi
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === WALK_FEATURES.length && v.features.every((name, i) => name === WALK_FEATURES[i])
     && !!v.gaits && typeof v.gaits === "object"
-    && Object.values(v.gaits).every((gait) => validTrees(gait?.seconds) && validTrees(gait?.speed)
+    && Object.values(v.gaits).every((gait) => !!gait && validGait(gait, v)
       && Array.isArray(gait.over) && gait.over.length === WALK_FEATURES.length
       && gait.over.every((span) => Array.isArray(span) && span.length === 2 && span[0]! <= span[1]!));
 };
@@ -94,7 +118,7 @@ export function walkArrivalTime(value: WalkArrivalTimeFit, body: BodySpec): Walk
   const sourceOf = stateValueSource(value.bodies, body);
   return (at, gait, spot) => {
     const focus = at.focus;
-    const model = value.gaits[gait];
+    const model = walkGaits(value)[gait];
     const source = model ? sourceOf(focus) : null;
     if (!focus || !model || !source) return null;
     // The walks were measured with both bodies standing. A walk where either is not, such as one

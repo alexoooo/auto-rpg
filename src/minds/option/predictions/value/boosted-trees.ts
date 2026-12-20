@@ -1,3 +1,5 @@
+import { remembered } from "../../../../core/remembered.ts";
+import type { Trees } from "../../../../core/data/heap-trees.ts";
 import { interval, leafMasks, WORD_BITS, type LeafMasks } from "./leaf-masks.ts";
 
 /**
@@ -6,13 +8,54 @@ import { interval, leafMasks, WORD_BITS, type LeafMasks } from "./leaf-masks.ts"
  * `[worth]` ends it, `[feature, threshold, below, above]` goes to the node at `below` where the
  * feature is at most the threshold, else at `above`.
  */
-export interface Trees {
-  readonly base: number;
-  readonly trees: readonly (readonly (readonly number[])[])[]
-}
+export type { Trees } from "../../../../core/data/heap-trees.ts";
 
 /** Whether `t` is boosted trees. */
 export const validTrees = (t: Trees | undefined): boolean => !!t && Number.isFinite(t.base) && Array.isArray(t.trees);
+
+/**
+ * **A forest read at each of several keys** (a horizon, a phase): one forest whose feature
+ * `feature` holds the key, so an asset keeps one forest where it would keep one a key; read at
+ * `keys`, each as a forest of its own (`keyedForests`).
+ */
+export interface KeyedTrees {
+  readonly feature: number;
+  readonly keys: readonly number[];
+  readonly forest: Trees;
+}
+
+/** Whether `v` is a keyed forest of `count` keys (`KeyedTrees`). */
+export const validKeyed = (v: KeyedTrees | undefined, count: number): boolean =>
+  !!v && Number.isInteger(v.feature) && Array.isArray(v.keys) && v.keys.length === count && validTrees(v.forest);
+
+/**
+ * **`model` with its feature `feature` fixed at `value`**: each split on it resolved where it falls,
+ * so each tree reads the other features as `model`'s does with the feature at `value`, its leaves
+ * summed in the same order to the same number.
+ */
+export function fixedAt(model: Trees, feature: number, value: number): Trees {
+  const tree = (nodes: Trees["trees"][number]) => {
+    const kept: (readonly number[])[] = [];
+    const copy = (at: number): number => {
+      let node = nodes[at]!;
+      while (node.length > 1 && node[0] === feature) node = nodes[value <= node[1]! ? node[2]! : node[3]!]!;
+      const place = kept.length;
+      kept.push(node);
+      if (node.length > 1) {
+        const below = copy(node[2]!);
+        kept[place] = [node[0]!, node[1]!, below, copy(node[3]!)];
+      }
+      return place;
+    };
+    copy(0);
+    return kept;
+  };
+  return { base: model.base, trees: model.trees.map(tree) };
+}
+
+/** **Each key's forest** of `model` (`KeyedTrees`), in the order of its keys, made once. */
+export const keyedForests = remembered((model: KeyedTrees): readonly Trees[] =>
+  model.keys.map((key) => fixedAt(model.forest, model.feature, key)));
 
 /** Nonnegative references name split nodes; the bitwise complement of a leaf's index names
  * that leaf. Both children and roots use the same reference, so a walk can stop on arrival. */

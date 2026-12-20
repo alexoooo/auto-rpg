@@ -7,6 +7,7 @@ import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
 import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
 import type { Terms } from "./terms.ts";
+import type { Option } from "./option.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 
@@ -107,7 +108,7 @@ export interface FallRate {
  * **What a body's Options bring, as measured**: prepare the damage prediction at one situation.
  * The reader gives each Option its measured damage and source. Null leaves its own terms in use.
  */
-export type OptionLifeCorrection = (at: Situation) => ((terms: Terms, open: boolean) => Terms) | null;
+export type OptionLifeCorrection = (at: Situation) => ((terms: Terms, option: Option, target: number) => Terms) | null;
 
 /**
  * **Where the foe goes, as measured** (`placing`, as a search reads it): from the body at `at`,

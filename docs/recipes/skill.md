@@ -50,8 +50,8 @@ Each step's output is the next step's input. A step that fails goes back to step
 
 - **`npm run look -- <body> <skill/variation>`** plays it on its drill and draws strips at each
   change of stage in `research/looks/<body>/<variation>/<code>/`. Read them against how a person
-  does the motion and write `verdict.md` beside them. Git keeps the verdict and `look.json`; the
-  command redraws the strips (`19f485bf7`).
+  does the motion and write `verdict.md` beside them; the hub keeps the verdict as a fact of its
+  record. Nothing of a look is committed: the command redraws the strips and what it counted.
 - **A skill is developed on its fights, and on their first runs before them.** Its curriculum
   (the task's `curriculum`) is its cell, its first runs in fights and its fights, cheapest first.
   Its cell is what its look plays and draws: its strips are how the motion is seen, and its

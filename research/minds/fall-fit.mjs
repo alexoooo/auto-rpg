@@ -13,13 +13,14 @@
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT } from "./compact.mjs";
 
 /** The kinds of Option a try is read of: those whose model prices a fall as a clinch does. */
 const KINDS = Object.freeze(["walk", "hold"]);
 /** How long before a fall a blow taken makes it the blow's, s. */
 const STRUCK = 0.5;
 /** The trees: as many, as deep, at least so many tries a leaf, so shrunk, each on a share of the tries and of the features. */
-const TREES = Object.freeze({ rounds: 200, rate: .05, depth: 4, minLeaf: 300, lambda: 10, subsample: .5, colsample: .8 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 300, lambda: 10, subsample: .5, colsample: .8 });
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
 const AT = Object.freeze({ option: 0, target: 1, kind: 2, seconds: 4, x: 10, z: 11 });
 
@@ -99,7 +100,7 @@ function readOf(tries, ks, rateOf) {
  * all, at the clinch's guess (`clinch`, its rate within its distance, none beyond: `apart` the
  * feature's place) and at the trees'. Gives the trees, and the counts.
  */
-export function fitFalls(tries, F, { apart, clinch }, say = console.log) {
+export function fitFalls(tries, F, { apart, clinch }, say = console.log, grow = {}) {
   const n = tries.length, X = new Float64Array(n * F);
   tries.forEach((one, i) => X.set(one.x, i * F));
   const train = [], test = [];
@@ -112,7 +113,7 @@ export function fitFalls(tries, F, { apart, clinch }, say = console.log) {
   say(`  held out, the clinch (${clinch.falls} a second within ${clinch.within} m): ${readOf(tries, test, (k) => tries[k].x[apart] < clinch.within ? clinch.falls : 0).text}`);
   const edges = binsOf(X, n, F), B = binned(X, n, F, edges);
   const gradients = (z, g, h) => { for (const i of train) { const one = tries[i], mu = Math.exp(z[i]) * one.seconds; g[i] = one.weight * (mu - (one.fell ? 1 : 0)); h[i] = Math.max(one.weight * mu, 1e-6); } };
-  const model = boost(B, F, edges, n, train, gradients, { ...TREES, base }, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(tries, test, (k) => Math.exp(z[k])).text}`); });
+  const model = boost(B, F, edges, n, train, gradients, { ...TREES, ...grow, base }, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(tries, test, (k) => Math.exp(z[k])).text}`); });
   return { rate: { base, trees: model.trees }, fitted: train.length, held: test.length };
 }
 

@@ -6,7 +6,7 @@ import type { Origin } from "../../../../skills/framework/profile/profile.ts";
 import { measuredFrom, type Source } from "../../../../skills/framework/profile/source.ts";
 import type { FoePhase } from "../../../../skills/perception/threat.ts";
 import { remembered } from "../../../../core/remembered.ts";
-import { treesAt, validTrees, type Trees } from "../value/boosted-trees.ts";
+import { fixedAt, keyedForests, treesAt, validKeyed, validTrees, type KeyedTrees, type Trees } from "../value/boosted-trees.ts";
 import { losses, observedFeatures, type ObservedPressure } from "./observed.ts";
 
 /** What the foe can be doing as the struck body senses it (`FoePhase`), each a model of its own. */
@@ -35,13 +35,37 @@ export interface PressureModel {
   readonly horizons: readonly number[];
   readonly features: readonly string[];
   readonly phases: Readonly<Record<string, PhasePressure>>;
+  /**
+   * Where a phase holds no trees of its own: one forest of the life lost, reading the phase's place
+   * (`PhasePressure.key`) at the feature after the moment's and the horizon after that (`KeyedTrees`).
+   */
+  readonly lost?: KeyedTrees;
 }
 
-/** **One phase's pressure** (`PressureModel.phases`): the ranges its moments were at, m, and its trees a horizon. */
+/**
+ * **One phase's pressure** (`PressureModel.phases`): the ranges its moments were at, m, and its trees
+ * a horizon, or its place in the model's one forest (`PressureModel.lost`).
+ */
 interface PhasePressure {
   readonly ranges: readonly [number, number];
-  readonly models: readonly Trees[];
+  readonly models?: readonly Trees[];
+  readonly key?: number;
 }
+
+/**
+ * **Each phase's trees a horizon** of `model`: its own, or the model's forest read at its place and
+ * each horizon (`keyedForests`), made once.
+ */
+export const phaseTrees = remembered((model: PressureModel): Readonly<Record<string, readonly Trees[]>> =>
+  Object.fromEntries(Object.entries(model.phases).map(([phase, one]) => [phase, one.models
+    ?? keyedForests({ ...model.lost!, forest: fixedAt(model.lost!.forest, PRESSURE_FEATURES.length, one.key!) })])));
+
+/** Whether `one` is a phase's trees at `horizons`: each horizon's, or a place in `lost`, keyed by them. */
+const validPhaseTrees = (one: PhasePressure, lost: KeyedTrees | undefined, horizons: readonly number[]): boolean => {
+  if (one.models) return Array.isArray(one.models) && one.models.length === horizons.length && one.models.every(validTrees);
+  return Number.isInteger(one.key) && validKeyed(lost, horizons.length) && lost!.feature === PRESSURE_FEATURES.length + 1
+    && lost!.keys.every((key, k) => key === horizons[k]);
+};
 
 /**
  * **Whether `value` is a measured pressure** (`PressureModel`) read by today's features, its
@@ -57,7 +81,7 @@ export function validPressureModel(value: unknown): value is PressureModel {
     && Object.entries(model.phases).every(([phase, one]) => (phase === "any" || PHASES.includes(phase as FoePhase))
       && !!one && Array.isArray(one.ranges) && one.ranges.length === 2
       && Number.isFinite(one.ranges[0]) && Number.isFinite(one.ranges[1]) && one.ranges[0] <= one.ranges[1]
-      && Array.isArray(one.models) && one.models.length === model.horizons!.length && one.models.every((trees) => validTrees(trees)));
+      && validPhaseTrees(one, model.lost, model.horizons!));
 }
 
 /** **A moment as a phase's model reads it** (`PRESSURE_FEATURES`): the range, m, and the two bodies' stature, m, and mass, kg. */
@@ -138,7 +162,7 @@ export function pressureCurve(
   if (seen && at >= seen.ranges[0] && at <= seen.ranges[1]) {
     const x = pressureFeatures(pressure.striker, pressure.struck, at);
     const ys: number[] = [];
-    for (const [k, trees] of seen.models.entries()) ys.push(Math.max(treesAt(trees, x), k === 0 ? 0 : ys[k - 1]!));
+    for (const [k, trees] of phaseTrees(model)[phase ?? "any"]!.entries()) ys.push(Math.max(treesAt(trees, x), k === 0 ? 0 : ys[k - 1]!));
     curve = curveThrough(model.horizons, ys);
   }
   curves.set(key, curve);

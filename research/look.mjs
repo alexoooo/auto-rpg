@@ -351,7 +351,9 @@ async function main() {
   const shapes = struck.map((one) => one.shape).filter(Boolean), shape = shaping && shapes.length ? shapeAgainst(cell.skill, meanShape(shapes)) : null;
   // Its feet over the trials that count (`feetOver`): each reading's mean and error.
   const feet = feetOver(Object.values(rungs).flatMap((rung) => Object.values(rung.feet ?? {})));
-  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning, alone, ...(draws > 1 ? { draws } : {}), ...(drawSet ? { drawSet } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
+  // Its tuning without a learned network's weights: `code` hashes them (`lookCode`), and a copy is megabytes a look.
+  const { network: _weights, ...tuned } = tuning ?? {};
+  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning: tuning && tuned, alone, ...(draws > 1 ? { draws } : {}), ...(drawSet ? { drawSet } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
     ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), ...(shape ? { shape } : {}), feet, rungs, strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");

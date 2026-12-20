@@ -22,7 +22,7 @@ interface TriedFrom {
  */
 export interface GroundTryOutcomeFit {
   readonly origin: string;
-  readonly from: Origin;
+  readonly from?: Origin;
   readonly bodies: readonly MeasuredBody[];
   readonly ways: Readonly<Record<string, Readonly<Record<string, TriedFrom>>>>;
 }

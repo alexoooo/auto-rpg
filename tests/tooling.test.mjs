@@ -151,17 +151,19 @@ test("the hub's recorded pairings past their group's budget are deleted, the ref
 });
 
 /**
- * A data version takes of each fit only what reads better than the asset in place, and better than
- * naive: a refit that loses to a constant would price the game worse than the constant does. Verify
- * a refit above both is taken, a naive form where the refit reads no better than naive and the
- * naive form beats the asset, and nothing where the asset reads best.
+ * A data version takes of each fit its compact refit where it reads better than naive, whatever the
+ * retired asset in place reads: a refit that loses to a constant would price the game worse than
+ * the constant does, so there its naive form is taken. Verify a refit above naive is taken even
+ * below the asset, a naive form where the refit reads no better, and the asset only where the fit
+ * makes no naive form.
  */
-test("a data version takes a refit above naive and the asset, a naive form where the refit is no better, else the asset", async () => {
+test("a data version takes a refit above naive, a naive form where the refit is no better, else the asset", async () => {
   const { chosen } = await import("../hub/predictors.mjs");
   assert.equal(chosen({ inPlace: { score: 0.1 }, refit: { score: 0.3 } }), "refit");
   assert.equal(chosen({ inPlace: { score: -9 }, refit: { score: -0.1 }, naive: { score: -0.01 } }), "naive");
   assert.equal(chosen({ inPlace: { score: -9 }, refit: { score: -0.1 } }), null);
-  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: 0.3 }, naive: { score: 0 } }), null);
+  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: 0.3 }, naive: { score: 0 } }), "refit");
+  assert.equal(chosen({ inPlace: { score: 0.4 }, refit: { score: -0.1 }, naive: { score: -0.2 } }), "naive");
   assert.equal(chosen({ inPlace: { score: null }, refit: { score: 0.2 } }), "refit");
 });
 
@@ -185,6 +187,92 @@ test("a data version is named by its assets, written under that name and listed 
     const held = [...readFileSync(VERSIONS, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
     assert.equal(readFileSync(VERSIONS, "utf8"), versionsText(held));
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/**
+ * The option life correction is read by the Mind as what an Option brings on average, so it is
+ * scored by squared error (the loss it is fitted by), not distance, and read as the game reads it:
+ * the life its trees read, or the priced rate and their correction, none less than none, over the
+ * Option's seconds. Verify the score of each is its weighted squared error against the price's,
+ * clamped at none.
+ */
+test("the option life correction is scored by its squared error as the game reads it, life or correction, clamped at none", async () => {
+  const { readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
+  const root = (dealt, priced, weight) => ({ x: [0], down: false, held: true, kind: "a", seconds: 2, weight, dealt, taken: 0, priced: { dealt: priced, taken: 0 } });
+  const roots = [root(4, 2, 1), root(0, 2, 3)];
+  const { score } = readBrings({ dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
+  // Corrected: dealt (1 + 1) * 2 = 4 and 4; taken max(0, 0 - 5) * 2 = 0 and 0. Priced: 2 and 2, taken 0.
+  assert.equal(score, 1 - (1 * 0 ** 2 + 3 * 4 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
+  // Read as the life itself: dealt max(0, 1) * 2 = 2 and 2, taken max(0, -5) * 2 = 0.
+  const life = readBrings({ reads: "the life", dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
+  assert.equal(life.score, 1 - (1 * 2 ** 2 + 3 * 2 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
+});
+
+/**
+ * The life an Option brings is read by what the Option is, its kind and its own numbers, so one the
+ * record never saw is priced as one like it, never left unread: an unseen kind reads its numbers
+ * with the kind at -1. Verify an Option of a kind the trees were fitted on, and one of a kind they
+ * were not, each get a finite reading from the trees, its kind placed as the asset lists it.
+ */
+test("an Option the life trees never saw is read by its kind and its own numbers, an unseen kind at -1", async () => {
+  const { optionPlaces } = await import("../src/minds/option/predictions/option-life-correction.ts");
+  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const value = { reads: "the life", kinds: ["walk", "strike"] };
+  const option = (kind, name) => ({ kind, name: () => name });
+  assert.deepEqual(optionPlaces(value)(option("strike", "kick never seen"))(0), [1]);
+  assert.deepEqual(optionPlaces(value)(option("cartwheel", "cartwheel"))(0), [-1]);
+  assert.deepEqual(optionPlaces({ ...value, options: ["jab"] })(option("strike", "jab"))(0), [1, 0]);
+  // Trees over [seconds, kind]: a strike reads more, an unseen kind as the least known.
+  const trees = { base: 0.01, trees: [[[1, 0.5, 1, 2], [0.001], [0.02]]] };
+  for (const kind of ["strike", "cartwheel"]) {
+    const read = treesAt(trees, [1.2, ...optionPlaces(value)(option(kind, "never seen"))(0)]);
+    assert.ok(Number.isFinite(read) && read > 0, `${kind} read ${read}`);
+  }
+});
+
+/**
+ * A fitted asset holds at most a few KB (the owner: "at most the models should be a few KB"; "a
+ * tree should be much less than 1KB"): each tree three levels deep in heap order as bytes, a split
+ * a byte of its feature and one of its cut's place, a leaf 16 bits, 30 bytes a tree. Verify a
+ * forest packed so reads what it read within its leaves' grain, at features on both sides of every
+ * cut and with a leaf above the deepest level, and one kept in heap order as numbers reads so too;
+ * a fit keeps the count of trees that reads best held out within the budget; and a fit whose asset
+ * is past the budget is refused.
+ */
+test("a fitted asset keeps its trees in heap order as bytes, stops them where held out reads best, and is refused past its budget", async () => {
+  const { BUDGET, heldOutBest, keyMeans, packed, sizeOf } = await import("../research/minds/compact.mjs");
+  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const { heapTrees, unpackedTrees } = await import("../src/core/data/heap-trees.ts");
+  const { fitOne } = await import("../research/minds/fits.mjs");
+  const forest = { base: 0.123456, trees: [
+    [[2, 1.50001, 1, 2], [0, 0.3, 3, 4], [1, -0.2, 5, 6], [0.1], [0.37], [-0.21], [2, 2.5, 7, 8], [0.05], [0.9]],
+    [[0, 0.1, 1, 2], [0.0111111], [-0.3]],
+  ] };
+  const near = { base: 0.123, trees: forest.trees };
+  const bytes = packed(forest), grain = 2 * bytes.scale;
+  assert.equal(Buffer.from(bytes.bytes, "base64").length, 2 * 30, "a tree three levels deep is 30 bytes");
+  for (const a of [-1, 0.1, 0.2, 0.3, 1]) for (const b of [-1, -0.2, 0, 2]) for (const c of [0, 1.5, 2, 2.5, 3]) {
+    assert.ok(Math.abs(treesAt(unpackedTrees(bytes), [a, b, c]) - treesAt(near, [a, b, c])) <= grain, `at ${a}, ${b}, ${c}`);
+  }
+  const heap = { base: 0.5, depth: 1, cuts: [[1]], heap: [0, 0, 0.25, 0.75] };
+  assert.deepEqual([0, 2].map((a) => treesAt(heapTrees(heap), [a])), [0.75, 1.25]);
+  assert.deepEqual(unpackedTrees({ keep: [1, 2], forest: bytes }).keep, [1, 2]);
+  const plain = { a: [1, { b: 2 }] };
+  assert.equal(unpackedTrees(plain), plain, "a value with no forest in heap order is given as it is");
+  const means = unpackedTrees(keyMeans(4, [0, 1, 2], [0.5, 1.5, 2.5]));
+  [0, 1, 2].forEach((key) => assert.ok(Math.abs(treesAt(means, [0, 0, 0, 0, key]) - [0.5, 1.5, 2.5][key]) < 1e-4));
+  const big = { base: 0, trees: Array(400).fill(forest.trees[0]) }, make = (count) => ({ origin: "o", rate: packed(big, count) });
+  const treesOf = (asset) => Buffer.from(asset.rate.bytes, "base64").length / 30;
+  const best = heldOutBest(make, 400, (asset) => -Math.abs(treesOf(asset) - 12));
+  assert.equal(best.count, 10, "read at counts five apart, the nearest the best");
+  const most = heldOutBest(make, 400, treesOf);
+  assert.ok(sizeOf(most.asset) <= BUDGET && most.count >= 80, `${most.count} trees of 30 bytes within the budget`);
+  assert.throws(() => heldOutBest(() => ({ origin: "o".repeat(BUDGET) }), 3, () => 0), /past the/);
+  const fit = (asset) => ({ key: "probe", name: "a probe", asset: "assets/minds/no-such-probe.json",
+    fit: () => ({ make: () => asset }), inPlace: () => ({ score: 0.5, rows: 1 }) });
+  const quiet = { write: false, each: false, say: () => {} };
+  await assert.rejects(fitOne(fit({ origin: "o".repeat(BUDGET) }), { matchups: [] }, quiet), /past the/);
+  assert.equal((await fitOne(fit({ origin: "o" }), { matchups: [] }, quiet)).refit.score, 0.5);
 });
 
 /**

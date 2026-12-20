@@ -16,19 +16,19 @@
  * ended otherwise is none, as is one within `UNSETTLED` s of either side's fall. Bouts are
  * empty-handed (a record's `held` `empty`); others are refused.
  *
- * The model is boosted trees a phase and a horizon (`fitPressure`): a phase's of its moments, and
- * `any` of all of them (the foe doing anything), so the Mind reads either; a phase of fewer than
- * `FEWEST` moments is not fitted, and the Mind prices it by its strikes' rate. One bout in five is
- * held out by a hash of its key, and each phase's error a horizon on them is said. `--write` puts the
- * model in the game's asset.
+ * The model is a forest a phase, reading the horizon as a feature (`fitPressure`): a phase's of its
+ * moments, and `any` of all of them (the foe doing anything), so the Mind reads either; a phase of
+ * fewer than `FEWEST` moments is not fitted, and the Mind prices it by its strikes' rate. One bout
+ * in five is held out by a hash of its key. `--write` puts the model in the game's asset, within
+ * its budget (`pressureAsset`).
  */
 import { readdirSync, statSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { savedBouts } from "../skills/strikes/bout-save.mjs";
 import { playedOnce } from "../skills/profile-origin.mjs";
-import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT, keyed, keyedSquared, nearAll, withinBudget } from "./compact.mjs";
 
 await import("../../tests/harness/preload-data.mjs");
 const { resolveCharacter } = await import("../../src/core/bodies/models.ts");
@@ -43,7 +43,7 @@ const UNSETTLED = 3;
 /** The fewest moments a phase is fitted from. */
 const FEWEST = 200;
 /** The trees: as many, as deep, at least so many moments a leaf, so shrunk, each on a share of the moments, each feature cut in up to so many bins. */
-const TREES = Object.freeze({ rounds: 300, rate: .03, depth: 4, minLeaf: 100, lambda: 50, subsample: .5, colsample: 1, bins: 255 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 100, lambda: 50, subsample: .5, colsample: 1, bins: 255 });
 
 /** Whether a bout is held out of the fit: one in five, by a hash of its key. */
 export function heldOut(key) { let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 5 === 0; }
@@ -135,29 +135,42 @@ export function readPressure(phases, moments, at, say = console.log) {
 }
 
 /**
- * **Fit each phase** of `moments` (`momentsOf`) of at least `FEWEST`, and `any` of them all: boosted
- * trees a horizon for the life lost by then. Says each one's held-out mean squared error and R²
- * through `say`. Gives each phase's ranges and trees, and how many moments were fitted and held out.
+ * **Fit every phase at once** of `moments` (`momentsOf`): each phase of at least `FEWEST`, and
+ * `any`, of them all (a moment counted under its phase and again under `any`), its place among
+ * them a feature after the moment's (`PRESSURE_FEATURES`), and the horizon after that
+ * (`keyedSquared`): one forest of the life lost by each horizon. Gives each phase's ranges and
+ * place, the forest, and how many moments were fitted and held out.
  */
-export async function fitPressure(moments, say = console.log, trees = TREES) {
-  const phases = {}, kinds = [...new Set(moments.map((one) => one.phase))].sort();
-  for (const phase of [...kinds, "any"]) {
-    const rows = phase === "any" ? moments : moments.filter((one) => one.phase === phase);
-    if (rows.length < FEWEST) { say(`${phase}: ${rows.length} moments, fewer than ${FEWEST}: not fitted`); continue; }
-    const F = PRESSURE_FEATURES.length, n = rows.length, X = new Float64Array(n * F), weight = new Float64Array(n).fill(1);
-    rows.forEach((one, i) => X.set(pressureFeatures(one.striker, one.struck, one.range), i * F));
-    const train = [], test = [];
-    rows.forEach((one, i) => (one.held ? test : train).push(i));
-    if (train.length === 0 || test.length === 0) { say(`${phase}: ${train.length} moments fitted and ${test.length} held out: not fitted`); continue; }
-    const edges = binsOf(X, n, F, trees.bins), B = binned(X, n, F, edges);
-    const ys = PRESSURE_HORIZONS.map((_, k) => Float64Array.from(rows, (one) => one.lost[k]));
-    const fits = await weightedSquaredEach(B, F, edges, n, train, weight, ys, trees);
-    say(`${phase}: ${train.length} moments fitted, ${test.length} held out; held out, a horizon, mean squared error (R²): ${PRESSURE_HORIZONS.map((h, k) => `${h} s ${mse(test, fits[k].pred, ys[k]).toExponential(2)} (${r2(test, fits[k].pred, ys[k]).toFixed(2)})`).join(", ")}`);
-    const ranges = rows.reduce(([low, high], one) => [Math.min(low, round(one.range)), Math.max(high, round(one.range))], [Infinity, -Infinity]);
-    phases[phase] = { ranges, models: fits.map(({ base, trees }) => ({ base, trees })) };
-  }
-  return { phases, fitted: moments.filter((one) => !one.held).length, held: moments.filter((one) => one.held).length };
+export async function fitPressure(moments, say = console.log, grow = {}) {
+  const F = PRESSURE_FEATURES.length, kinds = [...new Set(moments.map((one) => one.phase))].sort();
+  const fitted = kinds.filter((phase) => {
+    const n = moments.filter((one) => one.phase === phase).length;
+    if (n < FEWEST) say(`${phase}: ${n} moments, fewer than ${FEWEST}: not fitted`);
+    return n >= FEWEST;
+  });
+  const names = [...fitted, "any"], rows = moments.flatMap((one) => [...fitted.includes(one.phase) ? [{ ...one, as: one.phase }] : [], { ...one, as: "any" }]);
+  const X = new Float64Array(rows.length * (F + 1));
+  rows.forEach((one, i) => { X.set(pressureFeatures(one.striker, one.struck, one.range), i * (F + 1)); X[i * (F + 1) + F] = names.indexOf(one.as); });
+  const train = rows.flatMap((one, i) => one.held ? [] : [i]);
+  if (!train.length || train.length === rows.length) throw new Error(`the pressure's fit needs moments both fitted and held out: ${train.length} of ${rows.length}`);
+  const [lost] = await keyedSquared(X, F + 1, train, PRESSURE_HORIZONS, [(k, i) => rows[i].lost[k]], () => 1, { ...TREES, ...grow });
+  const phases = Object.fromEntries(names.map((phase, key) => {
+    const of = rows.filter((one) => one.as === phase);
+    return [phase, { ranges: of.reduce(([low, high], one) => [Math.min(low, round(one.range)), Math.max(high, round(one.range))], [Infinity, -Infinity]), key }];
+  }));
+  say(`${moments.filter((one) => !one.held).length} moments fitted, ${moments.filter((one) => one.held).length} held out, of ${names.join(", ")}: one forest`);
+  return { phases, lost, fitted: moments.filter((one) => !one.held).length, held: moments.filter((one) => one.held).length };
 }
+
+/**
+ * **The measured pressure's asset of `count` trees** (`PressureModel`) of a fit (`fitPressure`'s),
+ * with its `origin` and the `bodies` its bouts played: each phase's ranges and place, and the
+ * forest, keyed by the horizons after the phase (`keyed`).
+ */
+export const pressureAsset = ({ phases, lost }, origin, bodies) => (count) => ({
+  origin, bodies: nearAll(bodies), horizons: PRESSURE_HORIZONS, features: PRESSURE_FEATURES, phases,
+  lost: keyed(lost, PRESSURE_FEATURES.length + 1, PRESSURE_HORIZONS, count),
+});
 
 const round = (x) => Number(x.toFixed(3));
 /** The mean squared error of `pred` against `y` over the rows `idx`. */
@@ -168,15 +181,15 @@ function r2(idx, pred, y) { let m = 0; for (const i of idx) m += y[i]; m /= idx.
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const write = process.argv.includes("--write"), paths = process.argv.slice(2).filter((arg) => arg !== "--write");
   if (!paths.length) throw new Error("usage: pressure-fit.mjs <bout record or directory>... [--write]");
-  const { moments, minds, bouts } = momentsOf(filesOf(paths));
+  const { moments, bouts } = momentsOf(filesOf(paths));
   const bodies = [...new Map(moments.flatMap((one) => [one.striker, one.struck]).map((body) => [JSON.stringify(body), body])).values()];
   const boutsSaid = [...bouts].map(([pair, n]) => `${n} of ${pair}`).join(", ");
   console.log(`${moments.length} moments from bouts ${boutsSaid}, the bodies ${bodies.map((body) => `${body.stature} m, ${body.mass} kg`).join("; ")}`);
-  const { phases, fitted, held } = await fitPressure(moments);
+  const fit = await fitPressure(moments);
   const commit = execSync("git rev-parse --short HEAD").toString().trim();
-  const origin = `${SCRIPT} at ${commit}: ${fitted} moments fitted, ${held} held out, of empty-handed bouts (strike-bouts.mjs --save) ${boutsSaid}`;
+  const origin = `${SCRIPT} at ${commit}: ${fit.fitted} moments fitted, ${fit.held} held out, of ${bouts.size} pairs' empty-handed bouts`;
   if (write) {
-    writeFileSync(OUT, `${JSON.stringify({ origin, from: { minds }, bodies, horizons: PRESSURE_HORIZONS, features: PRESSURE_FEATURES, phases })}\n`);
+    writeFileSync(OUT, `${JSON.stringify(withinBudget(pressureAsset(fit, origin, bodies), COMPACT.rounds))}\n`);
     console.log(`wrote ${OUT}`);
   } else console.log(`not written (--write writes ${OUT})`);
 }

@@ -4,7 +4,7 @@
  * named by an argument, read by every fit of the measuring command (`fitsOf`, each in a worker,
  * `fit-worker.mjs`): what the asset in place reads of their held-out bouts beside what a refit of
  * the rest reaches on the same ones. It writes the reading to `READING` and says it. With `--write`
- * it makes a data version of what each fit reads better than the asset in place (`chosen`), its
+ * it makes a data version of each fit's compact refit, or its naive form (`chosen`), its
  * assets under `assets/minds/versions/<version>/` and a line each in the game's list of them
  * (`VERSIONS`, `writeVersion`); the assets in place are never written.
  *
@@ -30,26 +30,46 @@ export const READING = join(ROOT, ".cache/hub/predictors.json");
 /** How long the Warrior's default Mind carries the foe on where his going is not measured, s: what a measured going is read against. */
 const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
 
+/**
+ * **The learning curves' trees** (`--curves`): each depth and rate grown to the most of `counts`,
+ * and each fit's trees as grown before the budget (6574cfa0d), unbounded, beside them; each read
+ * at `counts`. Their rows are written under `ROWS`, a fit a file.
+ */
+export const CURVES = Object.freeze({
+  settings: [2, 3, 4].flatMap((depth) => [.1, .2, .3].map((rate) => ({ depth, rate, rounds: 160 }))),
+  unbounded: { "option-life-correction": { depth: 5, rate: .05, rounds: 300 }, "search-order-prior": { depth: 5, rate: .1, rounds: 200 },
+    "fall-rate": { depth: 4, rate: .05, rounds: 200 }, "foe-movement": { depth: 5, rate: .075, rounds: 200 },
+    "state-value": { depth: 4, rate: .03, rounds: 300 }, "walk-arrival-time": { depth: 4, rate: .05, rounds: 200 },
+    "foe-pressure": { depth: 4, rate: .03, rounds: 300 } },
+  counts: [5, 10, 20, 40, 80, 160],
+});
+
+/** The heap a curves worker holds, MB: its fit's rows, a dozen fits of them and the rows written. */
+const CURVES_HEAP = 24_576;
+
+/** Where the curves write each fit's rows (`--curves`). */
+export const ROWS = join(ROOT, ".cache/rows");
+
 /** The game's list of data versions (`VERSION_DATA`), written whole each time a version is made. */
 export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
 
 /**
- * **What a data version takes of a fit** (`fitOne`'s reading): `refit` where the refit's score is
- * above none and above the asset in place's; `naive`, its naive predictor (`fitsOf`'s `naive`),
- * where the refit reads no better than naive and the naive form better than the asset; else null,
- * the asset in place.
+ * **What a data version takes of a fit** (`fitOne`'s reading): `refit` where the refit reads better
+ * than naive (its score above none); else `naive`, its naive predictor (a fit's `naive`, `fitsOf`),
+ * where it makes one; else null, the asset in place. The assets in place are retired (the owner:
+ * "at most the models should be a few KB"), so a compact form is taken over one whatever it scores:
+ * the fights judge what a small loss held out costs.
  */
-export function chosen({ inPlace, refit, naive }) {
-  const over = (one) => typeof one?.score === "number" && one.score > (inPlace.score ?? -Infinity);
-  if (refit.score > 0 && over(refit)) return "refit";
-  return !(refit.score > 0) && over(naive) ? "naive" : null;
+export function chosen({ refit, naive }) {
+  if (refit.score > 0) return "refit";
+  return naive ? "naive" : null;
 }
 
 /** **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each `key@version`, in order. */
 export function versionsText(stored) {
   const lines = stored.flatMap((one) => {
     const [key, version] = one.split("@");
-    return [`  "${one}": () =>`, `    dataAsset(new URL("../../../assets/minds/versions/${version}/${key}.json", import.meta.url)),`];
+    return [`  "${one}": () =>`, `    dataAsset(new URL("../../../assets/minds/versions/${version}/${key}.json", import.meta.url)).then(unpackedTrees),`];
   });
   return [
     "/**",
@@ -57,7 +77,7 @@ export function versionsText(stored) {
     " * never by hand: an asset a line pair, `key@version` and its file under `assets/minds/versions/`.",
     " * A version is named by its assets' content (`versioned`, `versioned.ts`).",
     " */",
-    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";"] : [],
+    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";", "import { unpackedTrees } from \"../../core/data/heap-trees.ts\";"] : [],
     "import type { DataLoaders } from \"../../core/data/store.ts\";",
     "",
     "export const VERSION_DATA = {",
@@ -83,6 +103,23 @@ export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   return version;
 }
 
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
+  const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
+  const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
+  console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts; no budget`);
+  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, rows: join(ROWS, `${key}.jsonl`), curves: { counts: CURVES.counts,
+    settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
+  // One fit at a time, each with the heap its rows and a dozen fits of them take (a million roots and more).
+  const read = await workerJobs(jobs, { lanes: 1, create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url),
+    { signal, resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
+  for (const { lines } of read) for (const line of lines) console.log(line);
+  const path = join(dirname(READING), "curves.json");
+  writeFileSync(path, JSON.stringify({ at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length,
+    curves: keys.map((key, k) => ({ key, read: read[k].read })) }, null, 1) + "\n");
+  console.log(`\nwritten to ${path}`);
+  process.exit(0);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const write = process.argv.includes("--write"), from = new Date().toISOString();
   const named = new Set(process.argv.slice(2).filter((one) => one !== "--write"));
@@ -97,7 +134,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
   const version = assets.length ? writeVersion(assets) : null;
   if (write) console.log(version ? `\ndata version ${version}: ${fits.map((fit, k) => `${fit.key} ${taken[k] ?? "in place"}`).join(", ")}`
-    : "\nno data version: no fit reads better than the asset in place");
+    : "\nno data version: no fit makes a refit or a naive form");
   const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, carry: CARRY, version,
     predictors: fits.map((fit, k) => {
       const { assets: _, ...one } = read[k].read;

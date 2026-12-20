@@ -8,7 +8,7 @@ import { remembered } from "../../../../core/remembered.ts";
 import type { Situation } from "../../contract/situation.ts";
 import { POSITIONS } from "../../../../control/ground-reading.ts";
 import type { Terms } from "../../contract/terms.ts";
-import { sharedTrees, validTrees, type Trees } from "./boosted-trees.ts";
+import { keyedForests, sharedTrees, validKeyed, validTrees, type KeyedTrees, type Trees } from "./boosted-trees.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { Origin, CarriageNumbers } from "../../../../skills/framework/profile/profile.ts";
 
@@ -211,8 +211,26 @@ export interface StateValueFit {
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly horizons: readonly number[];
-  readonly models: readonly { readonly dealt: Trees; readonly taken: Trees }[];
+  /**
+   * Its trees: each horizon's dealt and taken, or one forest of each reading the horizon as a
+   * feature (`KeyedTrees`), read at each horizon (`stateValueModels`).
+   */
+  readonly models: readonly HorizonTrees[] | { readonly dealt: KeyedTrees; readonly taken: KeyedTrees };
 }
+
+/** One horizon's trees of the life dealt and the life taken. */
+interface HorizonTrees {
+  readonly dealt: Trees;
+  readonly taken: Trees;
+}
+
+/** **Each horizon's trees** of `value` (`StateValueFit.models`), its keyed forests read at each horizon (`keyedForests`), made once. */
+export const stateValueModels = remembered((value: StateValueFit): readonly HorizonTrees[] => {
+  const { models } = value;
+  if (!("dealt" in models)) return models;
+  const taken = keyedForests(models.taken);
+  return keyedForests(models.dealt).map((dealt, k) => ({ dealt, taken: taken[k]! }));
+});
 
 /**
  * **Whether a model fitted on `bodies`' bouts reads a search** for a body of `own` against
@@ -242,12 +260,20 @@ const validFitted = (value: unknown): value is StateValueFit => {
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === FEATURES.length && v.features.every((name, i) => name === FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
-    && Array.isArray(v.models) && v.models.length === v.horizons.length
-    && v.models.every((m) => validTrees(m?.dealt) && validTrees(m?.taken));
+    && validModels(v.models, v.horizons);
+};
+
+/** Whether `models` are a state value's trees at `horizons`: each horizon's, or forests keyed by them (`StateValueFit.models`). */
+const validModels = (models: StateValueFit["models"] | undefined, horizons: readonly number[]): boolean => {
+  if (!models || typeof models !== "object") return false;
+  if ("dealt" in models) {
+    return [models.dealt, models.taken].every((one) => validKeyed(one, horizons.length) && one.keys.every((key, k) => key === horizons[k]));
+  }
+  return models.length === horizons.length && models.every((m) => validTrees(m?.dealt) && validTrees(m?.taken));
 };
 
 /** The split tests shared by a state value's frozen horizon models. */
-const horizonTrees = remembered((value: StateValueFit) => sharedTrees(value.models.flatMap(m => [m.dealt, m.taken])));
+const horizonTrees = remembered((value: StateValueFit) => sharedTrees(stateValueModels(value).flatMap(m => [m.dealt, m.taken])));
 
 /** **Each horizon's dealt and taken at features `x`**, by its place in `value`'s horizons, each read once. */
 function horizonsAt(value: StateValueFit, x: readonly number[], from: number, end: number): (k: number) => Followed {

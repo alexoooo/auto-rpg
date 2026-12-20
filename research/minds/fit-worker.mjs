@@ -4,16 +4,32 @@
  * (`statesOf`), run whole (`fitOne`; each matchup read alone too unless `each` is false). It answers
  * with what the fit said, line by line, for the command to say in its fits' order, and what it read
  * (`read`: the asset in place's score and lines, the fit's, and, asked for `assets`, the fit and its
- * naive form as an asset holds them).
+ * naive form as an asset holds them). A job with `curves` reads the fit's learning curves instead
+ * (`curvesOf`, its `settings` and `counts`) and what it reads by what an Option is (its `identity`),
+ * and where given `rows` writes the rows the fit reads
+ * (its `rows`) to that file, one JSON object a line.
  */
+import { closeSync, mkdirSync, openSync, writeSync } from "node:fs";
+import { dirname } from "node:path";
 import { parentPort } from "node:worker_threads";
 
 await import("../../tests/harness/preload-data.mjs");
-const { fitOne, fitsOf, statesOf } = await import("./fits.mjs");
-parentPort.on("message", async ({ matchups, carry, key, write, each = true, assets = false }) => {
+const { curvesOf, fitOne, fitsOf, statesOf } = await import("./fits.mjs");
+parentPort.on("message", async ({ matchups, carry, key, write, each = true, assets = false, curves, rows }) => {
   try {
-    const fit = fitsOf({ carry }).find((one) => one.key === key), lines = [];
-    const read = await fitOne(fit, await statesOf(matchups, [key]), { write, each, assets, say: (line) => lines.push(line) });
+    const fit = fitsOf({ carry }).find((one) => one.key === key), lines = [], say = (line) => lines.push(line), record = await statesOf(matchups, [key]);
+    if (!curves) return parentPort.postMessage({ result: { lines, read: await fitOne(fit, record, { write, each, assets, say }) } });
+    say(`\n${fit.name}, held-out score by trees:`);
+    const read = await curvesOf(fit, record, curves.settings, curves.counts, say);
+    await fit.identity?.(record, say);
+    if (rows && fit.rows) {
+      const all = fit.rows(record);
+      mkdirSync(dirname(rows), { recursive: true });
+      const file = openSync(rows, "w");
+      for (let at = 0; at < all.length; at += 10_000) writeSync(file, all.slice(at, at + 10_000).map((one) => JSON.stringify(one) + "\n").join(""));
+      closeSync(file);
+      say(`  ${all.length} rows written to ${rows}`);
+    }
     parentPort.postMessage({ result: { lines, read } });
   } catch (error) { parentPort.postMessage({ error: error?.stack ?? String(error) }); }
 });

@@ -38,7 +38,8 @@
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
- *   `verdict.md` and commits with its `look.json`; its strips are never committed. A no is left to
+ *   `verdict.md` beside it and records as a fact; the look (its verdict, what it counted and its strips) stays in the
+ *   working copy, never committed: Git holds code. A no is left to
  *   the next change. A `verdict.md` written before the task (an earlier task's) is no verdict of
  *   its own: each task's look is judged in it.
  * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
@@ -360,16 +361,13 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
 
   /**
    * **A verdict written as `look`'s `verdict.md`** (`LOOKS_LINE`): its title, whether it looks like the motion, what its frames show, and who said
-   * so, with what was counted. The files to commit with the record: it and its `look.json`.
+   * so, with what was counted; never committed, the hub's record holding the verdict as a fact.
    */
   const writeVerdict = (s, look, title, { by, looks, note, counted }) => {
     const file = `${look}/verdict.md`;
     writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${title}`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
       note.trim(), "", `By ${by}, through the hub's task ${s.task.task} (counted: ${counts(counted)}).`].join("\n") + "\n");
-    return lookFiles(look);
   };
-  /** The files of a look Git keeps (its strips it does not: `research/look.mjs` redraws them), committed with the fact the look was made for, so the hub leaves none behind for want of a verdict. */
-  const lookFiles = (look) => look ? ["look.json", "actor.json", "verdict.md"].map((name) => `${look}/${name}`).filter((file) => existsSync(join(root, file))) : [];
   /** The strips of a look kept (`research/looks/...`), by name. */
   const stripsOf = (look) => {
     const file = join(root, look, "look.json");
@@ -907,7 +905,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         ...(measuring?.length ? { measuring } : {}) };
     record(fact);
     if (!change) {
-      commitRecord(`${id} measured${measuring?.length ? ` again, the measuring changed (${measuring.join(", ")})` : ""}: ${counts(fact)}`, lookFiles(fact.look));
+      commitRecord(`${id} measured${measuring?.length ? ` again, the measuring changed (${measuring.join(", ")})` : ""}: ${counts(fact)}`);
       return void carryKept(id);
     }
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
@@ -920,8 +918,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const said = change.by === "search" && !s.verdicts.has(fact.look) ? s.facts.findLast((f) => f.type === "verdict" && f.candidate) : null;
     const carried = said ? { by: "search", looks: said.looks, note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried, ...shownBy(fact.look) });
-    commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}${judgedBy(drill, feetOn(footing))}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`,
-      carried ? writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact }) : lookFiles(fact.look));
+    if (carried) writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact });
+    commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}${judgedBy(drill, feetOn(footing))}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`);
     carryKept(id);
   }
 
@@ -953,7 +951,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   }
 
   /** End task `id`'s search with `fact` (`tuned`), committed. */
-  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, search: searchRun(stateOf(id)), out, ...fact }); commitRecord(`${id}: its search ${said}`, lookFiles(fact.look)); };
+  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, search: searchRun(stateOf(id)), out, ...fact }); commitRecord(`${id}: its search ${said}`); };
   /** The search task state `s` is running, or whose best it holds: the one its tune named (a best held from before a tune named one is its variation's first). */
   const searchRun = (s) => s.tuning?.search ?? s.candidate?.search ?? searchOf(s.task.variation);
 
@@ -992,10 +990,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const { measured } = s.kept.at(-1), look = measured.look, first = firstOn(s, look), has = s.verdicts.get(look);
     if (!first || first.look === look || has?.looks === first.looks) return false;
     const note = carriedNote(first, has);
-    const files = writeVerdict(s, look, look.split("/").at(-1), { by: "hub", looks: first.looks, note, counted: measured });
+    writeVerdict(s, look, look.split("/").at(-1), { by: "hub", looks: first.looks, note, counted: measured });
     record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks,
       ...(pairedTask(s.task) && first.motion ? { motion: true } : {}), note, ...shownBy(look) });
-    commitRecord(`${id}: its look shows the strips of ${first.look.split("/").at(-1)}, said ${first.looks ? "" : "not "}to look like the motion`, files);
+    commitRecord(`${id}: its look shows the strips of ${first.look.split("/").at(-1)}, said ${first.looks ? "" : "not "}to look like the motion`);
     return true;
   }
 
@@ -1017,9 +1015,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const { look: looked, lookCode: code, counted } = s.candidate, first = firstOn(s, looked);
     if (!first || first.look === looked || s.approved === first.looks) return false;
     const note = carriedNote(first, s.approved === null ? null : s.verdicts.get(looked)), looks = first.looks;
-    const files = writeVerdict(s, looked, `${code}, its search's best`, { by: "hub", looks, note, counted });
+    writeVerdict(s, looked, `${code}, its search's best`, { by: "hub", looks, note, counted });
     record({ type: "verdict", at: now(), by: "hub", task: id, look: looked, looks, note, candidate: true, ...shownBy(looked) });
-    commitRecord(`${id}: its search's best shows the strips of ${first.look.split("/").at(-1)}, said ${looks ? "" : "not "}to look like the motion: to be written`, files);
+    commitRecord(`${id}: its search's best shows the strips of ${first.look.split("/").at(-1)}, said ${looks ? "" : "not "}to look like the motion: to be written`);
     queueJob(id, "write", writeBest);
     return true;
   }
@@ -1610,26 +1608,27 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         const measured = s.facts.findLast((f) => f.type === "measured" && f.look && (f.look === look || f.look.split("/").at(-1) === look));
         if (!measured) return refuse(400, `look: one of the looks ${id} measured, by its id or its folder, not ${look}`);
         const named = measured.look;
-        const files = writeVerdict(s, named, named.split("/").at(-1), { by, looks, note, counted: measured });
+        writeVerdict(s, named, named.split("/").at(-1), { by, looks, note, counted: measured });
         record({ type: "verdict", at: now(), by, task: id, look: named, looks, ...rough, note: note.trim(), ...shownBy(named) });
-        commitRecord(`${id}: ${named.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
+        commitRecord(`${id}: ${named.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`);
         return answered(id);
       }
       const step = stepAt(s, codeKey());
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept, or on a look it measured, named by its id: { look }`);
       if (step === "look" && s.candidate) {
-        const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
+        const { look: looked, lookCode: code, counted } = s.candidate;
+        writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
         record({ type: "verdict", at: now(), by, task: id, look: looked, looks, ...rough, note: note.trim(), candidate: true, ...shownBy(looked) });
-        commitRecord(`${id}: its search's best ${looks ? "looks" : "does not look"} like the motion, to be written`, files);
+        commitRecord(`${id}: its search's best ${looks ? "looks" : "does not look"} like the motion, to be written`);
         holders.delete(id);
         queueJob(id, "write", writeBest);
         return answered(id);
       }
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
       const { measured } = s.kept.at(-1);
-      const files = writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
+      writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
       record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, ...rough, note: note.trim(), ...shownBy(measured.look) });
-      commitRecord(`${id}: ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
+      commitRecord(`${id}: ${looks ? "looks like the motion" : "does not look like the motion"}`);
       holders.delete(id);
       return answered(id);
     },

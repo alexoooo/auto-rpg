@@ -1,7 +1,0 @@
-# man's kip-up/kip-up at 2ef917b93c50
-
-Looks like the motion: yes
-
-The knee spring reads clearly in 2 and 3. The legs open, the body rolls belly down, both hands brace as the knees pull under the hips, then the chest comes upright and the feet catch the rise into guard. In 0 a wide leg kick leads to a similar compact tuck and rise, with the hands harder to see end-on. The jump from upright kneeling to standing is abrupt in these samples. In 1 the legs kick high behind the body twice while the weight stays on the upper body. It folds back down and never shows a foot catch or rise.
-
-By plant-reader, through the hub's task man-kip-up-kip-up-mxupvp31 (counted: 26/32 passed, 0 down, value 6.578; feet falls 0, stubs 0.438, ownStubs 0.219, crossed 0.969, outside 0.063, toward 0.125, aim 0.126, lift 5.147, least 1.806, middle 6.547, start 0.516, startSteps 0.823, unreached 0.094, firstLift 0.105, stopSteps 3, stopSettled 1, stopDistance 0.39, unstood 0.281, twist 58.933, backward 0.088, held 0.245, paceOff 0.277, miss 0.103, rise 4.788, stanceKnee 25.009, kneeMost 34.584, ankle 0.137, push 51.063, brake 49.281, stopSeconds 1.56, stopSpeed 1.164, stopLost -0.46, stopSlow 0.775, stopNever 0.25, stopDown 0.281, covered1 0.271, covered2 0.93, covered3 1.52, fastLandings 0.031, landKnee 41.2, landKneeLow 41.19, landStraight 0, takeoffHeight 0.011, landDown 0.434, landSlide 0.022, landCentre 0.977, landSink 0.082, flight 0).

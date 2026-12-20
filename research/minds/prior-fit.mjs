@@ -8,9 +8,10 @@
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many Options a leaf, so shrunk, each on a share of the Options and of the features. */
-const TREES = Object.freeze({ rounds: 200, rate: .1, depth: 5, minLeaf: 200, lambda: 1, subsample: .5, colsample: .8, base: 0 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 200, lambda: 1, subsample: .5, colsample: .8, base: 0 });
 /** The bands of how many Options were on offer a reading is said by: each up to its number. */
 const BANDS = Object.freeze([4, 10, 20, 30, Infinity]);
 /** The temperatures a softmax of the price is tried at. */
@@ -83,9 +84,11 @@ const sayRead = (say, label, read) => { say(`${label}: ${read.text}`); for (cons
 /**
  * **Fit each target** to `rows` (`priorRootsOf`, each with `held` and `weight`; `F` features a
  * line, the price's at `price`): says each one's held-out nats for uniform chances, a softmax of
- * the price and the trees, by how many were on offer. Gives the trees by target, and the counts.
+ * the price and the trees, by how many were on offer. Gives the trees by target, and the counts;
+ * `grow` over the trees' own (`TREES`).
  */
-export function fitPrior(rows, F, price, targets, say = console.log) {
+export function fitPrior(rows, F, price, targets, say = console.log, grow = {}) {
+  const trees = { ...TREES, ...grow };
   const laid = laidOut(rows, F, targets), { X, n, roots, start, weight, held } = laid, edges = binsOf(X, n, F), B = binned(X, n, F, edges), made = {};
   let fitted = 0, kept = 0;
   for (const target of targets) {
@@ -105,9 +108,9 @@ export function fitPrior(rows, F, price, targets, say = console.log) {
     const p = new Float64Array(n), gradients = (z, g, h) => {
       for (const r of train) { softmax(z, p, start, r); const w = weight[r]; for (let i = start[r]; i < start[r + 1]; i++) { g[i] = w * (p[i] - y[i]); h[i] = w * Math.max(p[i] * (1 - p[i]), 1e-6); } }
     };
-    const model = boost(B, F, edges, n, trainLines, gradients, TREES, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(z, test, laid, y).text}`); });
+    const model = boost(B, F, edges, n, trainLines, gradients, trees, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(z, test, laid, y).text}`); });
     sayRead(say, "  held out, the trees", readOf(model.pred, test, laid, y));
-    made[target] = { base: TREES.base, trees: model.trees };
+    made[target] = { base: trees.base, trees: model.trees };
     fitted += train.length; kept += test.length;
   }
   return { targets: made, fitted, held: kept };

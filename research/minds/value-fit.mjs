@@ -4,13 +4,14 @@
  * for each of `HORIZONS` s, boosted regression trees for the life a body dealt and the life it took
  * over that many seconds after a state, read as the fitted leaf reads one (`featuresOf`).
  */
-import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
+import { COMPACT, keyed, keyedSquared, nearAll } from "./compact.mjs";
+import { FEATURES } from "../../src/minds/option/predictions/value/state-value.ts";
 
 /** The seconds after a state what followed is read over. */
 export const HORIZONS = Object.freeze([3, 8, 20]);
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states and of the features. */
-const TREES = Object.freeze({ rounds: 300, rate: .03, depth: 4, minLeaf: 400, lambda: 50, subsample: .5, colsample: .7 });
+const TREES = Object.freeze({ ...COMPACT, minLeaf: 400, lambda: 50, subsample: .5, colsample: .7 });
 
 /**
  * What `side` dealt and took by blows over `h` s from `t` (to the bout's `end`), by its lives at
@@ -27,34 +28,32 @@ export function followed(lives, end, side, t, h, drained) {
 }
 
 /**
- * **Fit each horizon** to `states`, each `{ x, held, weight, after }`: its features (`featuresOf`),
- * whether it is held out of the fit, how much it counts (1 for a row of the newest play), and what
- * followed it over each horizon (`followed`). Says each horizon's held-out R² through `say`, and
- * that of 2 dealt less taken read from the two beside trees fitted to it alone (not kept): what
- * fitting them apart loses. Every horizon's trees are fitted at once (`weightedSquaredEach`). Gives
- * the models as the asset keeps them, and the counts.
+ * **Fit every horizon at once** to `states`, each `{ x, held, weight, after }`: its features
+ * (`featuresOf`), whether it is held out of the fit, how much it counts (1 for a row of the newest
+ * play), and what followed it over each horizon (`followed`). One forest of the life dealt and one
+ * of the life taken, each reading the horizon as a feature after the state's (`keyedSquared`).
+ * Gives the two forests and the counts.
  */
-export async function fitValue(states, featureCount, say = console.log) {
-  const F = featureCount, n = states.length, X = new Float64Array(n * F), weight = Float64Array.from(states, (s) => s.weight);
+export async function fitValue(states, featureCount, say = console.log, grow = {}) {
+  const F = featureCount, n = states.length, X = new Float64Array(n * F);
   states.forEach((s, i) => X.set(s.x, i * F));
   const train = [], test = [];
   states.forEach((s, i) => (s.held ? test : train).push(i));
   if (train.length === 0 || test.length === 0) throw new Error(`a fit needs states both fitted and held out: ${train.length} and ${test.length}`);
-  const edges = binsOf(X, n, F), B = binned(X, n, F, edges), models = [];
-  // Each horizon's dealt, taken, and 2 dealt less taken fitted alone: every one's trees at once.
-  const ys = HORIZONS.flatMap((_, k) => {
-    const dealtY = Float64Array.from(states, (s) => s.after[k].dealt), takenY = Float64Array.from(states, (s) => s.after[k].taken);
-    return [dealtY, takenY, Float64Array.from(dealtY, (d, i) => 2 * d - takenY[i])];
-  });
-  const fits = await weightedSquaredEach(B, F, edges, n, train, weight, ys, TREES);
-  for (const [k, h] of HORIZONS.entries()) {
-    const [dealtY, takenY, tradedY] = ys.slice(k * 3, k * 3 + 3), [dealt, taken, alone] = fits.slice(k * 3, k * 3 + 3);
-    const traded = Float64Array.from(dealt.pred, (d, i) => 2 * d - taken.pred[i]);
-    say(`over ${h} s, R² held out (fitted): dealt ${r2(test, dealt.pred, dealtY).toFixed(3)} (${r2(train, dealt.pred, dealtY).toFixed(3)}), taken ${r2(test, taken.pred, takenY).toFixed(3)} (${r2(train, taken.pred, takenY).toFixed(3)}); 2 dealt less taken from the two ${r2(test, traded, tradedY).toFixed(3)}, fitted alone ${r2(test, alone.pred, tradedY).toFixed(3)}`);
-    models.push({ dealt: { base: dealt.base, trees: dealt.trees }, taken: { base: taken.base, trees: taken.trees } });
-  }
-  return { models, fitted: train.length, held: test.length };
+  const outputs = ["dealt", "taken"].map((field) => (k, i) => states[i].after[k][field]);
+  const [dealt, taken] = await keyedSquared(X, F, train, HORIZONS, outputs, (_, i) => states[i].weight, { ...TREES, ...grow });
+  say(`${train.length} states fitted, ${test.length} held out: a forest of the life dealt and one of the life taken, over ${HORIZONS.join(", ")} s`);
+  return { dealt, taken, fitted: train.length, held: test.length };
 }
+
+/**
+ * **The state value's asset of `count` trees a forest** (`StateValueFit`) of a fit (`fitValue`'s
+ * forests), with its `origin` and the `bodies` its bouts played.
+ */
+export const valueAsset = ({ dealt, taken }, origin, bodies) => (count) => ({
+  origin, bodies: nearAll(bodies), features: FEATURES, horizons: HORIZONS,
+  models: { dealt: keyed(dealt, FEATURES.length, HORIZONS, count), taken: keyed(taken, FEATURES.length, HORIZONS, count) },
+});
 
 /**
  * **What a state value already made reads of `states` held out** (`models`, as an asset keeps

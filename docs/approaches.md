@@ -1001,8 +1001,8 @@ when pinned remains open.
   onto its back repeatedly and stood from none of 88 training falls. It uses its calibrated
   roll through the toe plant. The Rogue keeps the quick turn, takes support on hands and
   knees and sits back before rising. Repeating the knee tuck then tipped her forward.
-  Both [the Rogue](../research/looks/woman/kip-up-kip-up/529ab96bc471/verdict.md) and
-  [the Skeleton](../research/looks/skeleton/kip-up-kip-up/529ab96bc471/verdict.md) can
+  Both the Rogue (look `529ab96bc471`) and
+  the Skeleton (look `529ab96bc471`) can
   look abrupt between kneeling and standing.
   The hub compared each ascent alone, with Brace and Flatten, on the same empty-handed
   held-out falls (`8e789a587aca`). Each pair below gives Rock up then Knee spring.
@@ -1026,7 +1026,7 @@ when pinned remains open.
 - **A direct kick from the back into a squat never caught the feet** (`c9208db5e`, 0/32 on
   the motion drill). Knee spring uses the lifted legs to turn instead. It can still kick
   twice without lifting the chest and can jump abruptly from kneeling to standing
-  ([independent look](../research/looks/man/kip-up-kip-up/4075a77adeee/verdict.md)).
+  (independent look (look `4075a77adeee`)).
 - **A continuous rise still needs support.** Going straight from the push to the toes
   (`4e52aeb62`) let the hips sink again. Keep the stage on hands and knees.
 - **A roll can loop even well clear of the other fighter.** With the Warrior on the right at
@@ -1211,7 +1211,7 @@ offer needs no particular segment in it, and only the game awards damage.
 - **Drive past the crossing from the supporting sole** (`a7d82ee07`).
   Keep the launch estimate while transferring weight (`1844f165e`).
   With no lumbar counterstroke another action can use the trunk
-  (`2eadb8b2f`). The [reader](../research/looks/man/low-kick-swing/ae09da70f86e/verdict.md)
+  (`2eadb8b2f`). The reader (look `ae09da70f86e`)
   saw two clean swings, a backward fall and one approach alone.
   At 120 Hz the final drill landed three of six standing and six of
   six lying, with no falls.
@@ -1694,6 +1694,13 @@ Does not work, and why:
 
 Not yet tried:
 - **Forking the cover at states with a blow worth covering.**
+- **Trees reading what an Option brings itself, by what the Option is.** Fitted on the life a
+  second, one fit a body pooled over every Option and foe, reading the Option's own numbers
+  (seconds, its price, where it ends) and its kind's place in the asset's `kinds`, its name only
+  where it reads clearly better held out (`reads: "the life"`, `OptionLifeCorrectionFit.kinds`).
+  No authored baseline beneath them: the price reads what an Option takes (correlation 0.77) but
+  not what it deals (-0.01), so it is one feature among the rest; an Option the record never saw
+  is read as those like it, an unseen kind at -1 (`optionPlaces`). Not yet rated.
 
 ### Walks
 
