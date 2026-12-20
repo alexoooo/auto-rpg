@@ -21,28 +21,39 @@ import { computeOf, fittedPool, leavesOf } from "./ratings.ts";
 /** Elo a unit of log-odds. */
 const ELO = 400 / Math.LN10;
 /**
- * The prior's weight on each part's worth, in log-odds, and on its cost, in log compute: a part no
- * fighter tells apart stays near nothing rather than taking any value. Compute is read to a few per
- * cent, a bout's outcome is one of three, so the cost's prior is the lighter by as much.
+ * The prior's weight on each part's worth, in log-odds: a part no fighter tells apart stays near
+ * nothing rather than taking any value.
  */
-const PRIOR = 1, COST_PRIOR = 0.01;
+const PRIOR = 1;
+/**
+ * The prior's weight on each part's cost, in log compute: compute is read to a few per cent, a
+ * bout's outcome is one of three, so it is the lighter by as much.
+ */
+const COST_PRIOR = 0.01;
+
+/** The settings of `c`'s Mind set otherwise than its body's default Mind, each a part; none where its Mind is of another kind. */
+function settingsOf(c: Configuration): string[] {
+  const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
+  const mind = mindOf(c);
+  const base = defaultMind(c.body as BodyModel, loadout);
+  if (!mind || mind.kind !== base.kind) return [];
+  const from = leavesOf(base);
+  const to = leavesOf(mind);
+  const settings: string[] = [];
+  for (const path of new Set([...from.keys(), ...to.keys()])) {
+    if (canonicalText(from.get(path)) === canonicalText(to.get(path))) continue;
+    settings.push(`setting: ${path} ${to.has(path) ? canonicalText(to.get(path)) : "none"}`);
+  }
+  return settings;
+}
 
 /** The parts of configuration `c`, each a name: `kind: what`. */
 export function partsOf(c: Configuration): string[] {
-  const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
-  const mind = mindOf(c), base = defaultMind(c.body as BodyModel, loadout);
-  const settings: string[] = [];
-  if (mind && mind.kind === base.kind) {
-    const from = leavesOf(base), to = leavesOf(mind);
-    for (const path of new Set([...from.keys(), ...to.keys()])) {
-      if (canonicalText(from.get(path)) !== canonicalText(to.get(path))) settings.push(`setting: ${path} ${to.has(path) ? canonicalText(to.get(path)) : "none"}`);
-    }
-  }
   return [
     `body: ${c.body}`, `holding: ${c.loadout.join(" and ")}`,
     ...Object.entries(c.physique).map(([key, value]) => `physique: ${key} ${value}`),
     ...Object.entries(c.attributes).map(([key, value]) => `attribute: ${key} ${value}`),
-    `mind: ${mind?.kind ?? String(c.mind)}`, ...settings, ...c.skills.map((skill) => `skill: ${skill}`),
+    `mind: ${mindOf(c)?.kind ?? String(c.mind)}`, ...settingsOf(c), ...c.skills.map((skill) => `skill: ${skill}`),
   ];
 }
 
@@ -61,8 +72,85 @@ export interface PartValue {
 
 /** `A` (n by n, rows end to end) solved against each unit vector: the diagonal of its inverse. */
 function inverseDiagonal(A: Float64Array, n: number): number[] {
-  const work = linearWork(n), e = new Float64Array(n), x = new Float64Array(n);
-  return Array.from({ length: n }, (_, k) => { e.fill(0); e[k] = 1; solveLinearTo(work, A, e, n, x); return x[k]!; });
+  const work = linearWork(n);
+  const unit = new Float64Array(n);
+  const x = new Float64Array(n);
+  return Array.from({ length: n }, (_, k) => {
+    unit.fill(0);
+    unit[k] = 1;
+    solveLinearTo(work, A, unit, n, x);
+    return x[k]!;
+  });
+}
+
+/** A pairing's games as the parts its two fighters differ in (`[part, +1 | -1]`), its wins, a draw half of one, and its games. */
+interface Pairing {
+  readonly differ: readonly (readonly [number, number])[];
+  readonly wins: number;
+  readonly total: number;
+}
+
+/** Each part's worth, log-odds, and its variance: Newton's method on the pairings' likelihood with the prior. */
+function fitWorth(pairings: readonly Pairing[], n: number): { worth: Float64Array; variance: number[] } {
+  const worth = new Float64Array(n);
+  const curvature = new Float64Array(n * n);
+  const slope = new Float64Array(n);
+  const step = new Float64Array(n);
+  const work = linearWork(n);
+  const read = () => {
+    curvature.fill(0);
+    for (let k = 0; k < n; k++) {
+      curvature[k * n + k] = PRIOR;
+      slope[k] = -PRIOR * worth[k]!;
+    }
+    for (const { differ, wins, total } of pairings) {
+      const p = 1 / (1 + Math.exp(-differ.reduce((sum, [k, v]) => sum + v * worth[k]!, 0)));
+      const weight = total * p * (1 - p);
+      for (const [k, v] of differ) {
+        slope[k] += v * (wins - total * p);
+        for (const [l, u] of differ) curvature[k * n + l] += weight * v * u;
+      }
+    }
+  };
+  for (let iteration = 0; iteration < 50; iteration++) {
+    read();
+    solveLinearTo(work, curvature, slope, n, step);
+    let most = 0;
+    for (let k = 0; k < n; k++) {
+      worth[k] += step[k]!;
+      most = Math.max(most, Math.abs(step[k]!));
+    }
+    if (most < 1e-9) break;
+  }
+  read();
+  return { worth, variance: inverseDiagonal(curvature, n) };
+}
+
+/**
+ * Each part's cost, log compute, and its variance, `rows` each fighter's parts with its log compute:
+ * least squares with a constant free of the prior; null with fewer than two fighters read.
+ */
+function fitCost(
+  rows: readonly { parts: readonly number[]; target: number }[], n: number,
+): { cost: Float64Array; variance: number[] } | null {
+  if (rows.length < 2) return null;
+  const m = n + 1;
+  const normal = new Float64Array(m * m);
+  const right = new Float64Array(m);
+  const cost = new Float64Array(m);
+  for (let k = 0; k < n; k++) normal[k * m + k] = COST_PRIOR;
+  for (const { parts, target } of rows) {
+    const row = [...parts, n];
+    for (const k of row) {
+      right[k] += target;
+      for (const l of row) normal[k * m + l] += 1;
+    }
+  }
+  solveLinearTo(linearWork(m), normal, right, m, cost);
+  let residual = 0;
+  for (const { parts, target } of rows) residual += (target - [...parts, n].reduce((sum, k) => sum + cost[k]!, 0)) ** 2;
+  const spread = residual / Math.max(1, rows.length - 1);
+  return { cost, variance: inverseDiagonal(normal, m).map((v) => v * spread) };
 }
 
 /**
@@ -74,62 +162,34 @@ export function partValuesOf(events: readonly HubEvent[]): PartValue[] {
   const { fighters, games } = fittedPool(events);
   const held = new Map<string, string[]>([...fighters].map(([id, c]) => [id, partsOf(c)]));
   const count = new Map<string, number>();
-  for (const parts of held.values()) for (const part of parts) count.set(part, (count.get(part) ?? 0) + 1);
-  const names = [...count.keys()].filter((part) => count.get(part)! < fighters.size).sort(), n = names.length;
-  if (n === 0) return [];
+  for (const parts of held.values()) {
+    for (const part of parts) count.set(part, (count.get(part) ?? 0) + 1);
+  }
+  const names = [...count.keys()].filter((part) => count.get(part)! < fighters.size).sort();
+  if (names.length === 0) return [];
   const index = new Map(names.map((part, k) => [part, k]));
   const rowOf = (id: string) => held.get(id)!.flatMap((part) => index.has(part) ? [index.get(part)!] : []);
 
-  // Strength: each pairing's games as one difference of parts, its wins and its whole.
-  const pairs = games.filter((g) => held.has(g.a) && held.has(g.b)).map((g) => {
-    const d = new Map<number, number>();
-    for (const k of rowOf(g.a)) d.set(k, (d.get(k) ?? 0) + 1);
-    for (const k of rowOf(g.b)) d.set(k, (d.get(k) ?? 0) - 1);
-    return { d: [...d].filter(([, v]) => v !== 0), wins: g.won + g.drawn / 2, total: g.won + g.drawn + g.lost };
+  const pairings = games.filter((game) => held.has(game.a) && held.has(game.b)).map((game): Pairing => {
+    const differ = new Map<number, number>();
+    for (const k of rowOf(game.a)) differ.set(k, (differ.get(k) ?? 0) + 1);
+    for (const k of rowOf(game.b)) differ.set(k, (differ.get(k) ?? 0) - 1);
+    const total = game.won + game.drawn + game.lost;
+    return { differ: [...differ].filter(([, v]) => v !== 0), wins: game.won + game.drawn / 2, total };
   });
-  const w = new Float64Array(n), H = new Float64Array(n * n), g = new Float64Array(n), step = new Float64Array(n), work = linearWork(n);
-  const curvature = () => {
-    H.fill(0); g.fill(0);
-    for (let k = 0; k < n; k++) { H[k * n + k] = PRIOR; g[k] = -PRIOR * w[k]!; }
-    for (const { d, wins, total } of pairs) {
-      const p = 1 / (1 + Math.exp(-d.reduce((sum, [k, v]) => sum + v * w[k]!, 0))), q = total * p * (1 - p);
-      for (const [k, v] of d) {
-        g[k] += v * (wins - total * p);
-        for (const [l, u] of d) H[k * n + l] += q * v * u;
-      }
-    }
-  };
-  for (let iteration = 0; iteration < 50; iteration++) {
-    curvature();
-    solveLinearTo(work, H, g, n, step);
-    let most = 0;
-    for (let k = 0; k < n; k++) { w[k] += step[k]!; most = Math.max(most, Math.abs(step[k]!)); }
-    if (most < 1e-9) break;
-  }
-  curvature();
-  const worthVariance = inverseDiagonal(H, n);
+  const strength = fitWorth(pairings, names.length);
 
-  // Cost: log compute a line in the parts and a constant, the constant free of the prior.
-  const compute = computeOf(events), read = [...fighters.keys()].filter((id) => compute.has(id) && compute.get(id)! > 0);
-  const m = n + 1, A = new Float64Array(m * m), y = new Float64Array(m), b = new Float64Array(m);
-  for (let k = 0; k < n; k++) A[k * m + k] = COST_PRIOR;
-  for (const id of read) {
-    const row = [...rowOf(id), n], target = Math.log(compute.get(id)!);
-    for (const k of row) { y[k] += target; for (const l of row) A[k * m + l] += 1; }
-  }
-  let costVariance: number[] | null = null;
-  if (read.length > 1) {
-    solveLinearTo(linearWork(m), A, y, m, b);
-    let residual = 0;
-    for (const id of read) residual += (Math.log(compute.get(id)!) - [...rowOf(id), n].reduce((sum, k) => sum + b[k]!, 0)) ** 2;
-    const sigma2 = residual / Math.max(1, read.length - 1);
-    costVariance = inverseDiagonal(A, m).map((v) => v * sigma2);
-  }
+  const compute = computeOf(events);
+  const read = [...fighters.keys()].filter((id) => compute.has(id) && compute.get(id)! > 0);
+  const costs = fitCost(read.map((id) => ({ parts: rowOf(id), target: Math.log(compute.get(id)!) })), names.length);
   const costed = new Set(read.flatMap(rowOf));
-  return names.map((part, k) => ({
-    part, held: count.get(part)!,
-    worth: Math.round(w[k]! * ELO), worthError: Math.round(Math.sqrt(worthVariance[k]!) * ELO),
-    cost: costVariance && costed.has(k) ? Math.round(Math.exp(b[k]!) * 100) / 100 : null,
-    costError: costVariance && costed.has(k) ? Math.round(Math.sqrt(costVariance[k]!) * 100) / 100 : null,
-  })).sort((a, b) => b.worth - a.worth);
+  return names.map((part, k) => {
+    const cost = costs && costed.has(k) ? costs : null;
+    return {
+      part, held: count.get(part)!,
+      worth: Math.round(strength.worth[k]! * ELO), worthError: Math.round(Math.sqrt(strength.variance[k]!) * ELO),
+      cost: cost ? Math.round(Math.exp(cost.cost[k]!) * 100) / 100 : null,
+      costError: cost ? Math.round(Math.sqrt(cost.variance[k]!) * 100) / 100 : null,
+    };
+  }).sort((a, b) => b.worth - a.worth);
 }
