@@ -1,5 +1,5 @@
 /**
- * **The walk times' fit** (`WalkTimes`, `src/minds/option/predictions/walk-times.ts`), for the
+ * **The walk times' fit** (`WalkArrivalTimeFit`, `src/minds/option/predictions/walk-arrival-time.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each walk to a strike's window a side took
  * with both bodies standing, read from its roots (`walksOf`), and for each gait boosted regression
  * trees for the seconds from each of its states to its arrival and the speed along its way it

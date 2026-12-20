@@ -1,5 +1,5 @@
 /**
- * The load hook `research/minds/fitted-value.mjs` registers: it hands each tree search's root, as
+ * The load hook `research/minds/state-value.mjs` registers: it hands each tree search's root, as
  * the search reads it, and the states it reads (`SearchSpace`), to `globalThis.__searchRoot`. It changes
  * no result: the search goes on as it would.
  */
@@ -11,6 +11,6 @@ export async function load(url, context, next) {
   const out = await next(url, context);
   if (!url.endsWith("/src/minds/option/choosers/tree-search.ts")) return out;
   const text = textOf(out.source);
-  if (!AT.test(text)) throw new Error("the tree search no longer makes its states where the fitted value's hook looks");
+  if (!AT.test(text)) throw new Error("the tree search no longer makes its states where the state value's hook looks");
   return { ...out, source: text.replace(AT, (made) => `${made} globalThis.__searchRoot?.(root, at);`) };
 }

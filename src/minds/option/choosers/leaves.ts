@@ -3,7 +3,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Tally } from "../contract/objective.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { fittedValue, offeredOf } from "../predictions/value/fitted-value.ts";
+import { stateValue, offeredOf } from "../predictions/value/state-value.ts";
 import { dataOf, type DataKey } from "../../../core/data/store.ts";
 import type { Reach, SearchSpace } from "./space.ts";
 import { END_UNPRICED } from "./search.ts";
@@ -48,23 +48,23 @@ const tailLeaf = (reach: TailReach): Leaf => (search) =>
   ({ worth: (at, from) => search.leaf(at, reach, from), source: END_UNPRICED });
 
 /**
- * **The kinds of leaf**: `tail`, the game's (`tailLeaf`); `fitted`, the path's price and a
- * value fitted to what followed the states bouts reached (`predictedLeaf` of `fittedValue`),
- * what follows weighed as traded evenly to the horizon (`evenly`); `fitted-when`, that value
- * weighed by when it says the life comes (`byWhen`). The fitted kinds read their data
- * (`dataOf("fitted-value")`) as the chooser is made.
+ * **The kinds of leaf**: `tail`, the game's (`tailLeaf`); `state-value`, the path's price and the
+ * state value, fitted to what followed the states bouts reached (`predictedLeaf` of `stateValue`),
+ * what follows weighed as traded evenly to the horizon (`evenly`); `state-value-by-when`, that
+ * value weighed by when it says the life comes (`byWhen`). The state-value kinds read their data
+ * (`dataOf("state-value")`) as the chooser is made.
  */
 export const LEAVES = Object.freeze({
   tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: (_body: BodySpec, tail: TailReach) => tailLeaf(tail) }),
-  fitted: Object.freeze({
-    label: "Fitted to what followed",
-    reads: Object.freeze(["fitted-value"] as const),
-    make: (body: BodySpec, tail: TailReach) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly, tailLeaf(tail)),
+  "state-value": Object.freeze({
+    label: "State value",
+    reads: Object.freeze(["state-value"] as const),
+    make: (body: BodySpec, tail: TailReach) => predictedLeaf(stateValue(dataOf("state-value"), body), evenly, tailLeaf(tail)),
   }),
-  "fitted-when": Object.freeze({
-    label: "Fitted to what followed, by when it comes",
-    reads: Object.freeze(["fitted-value"] as const),
-    make: (body: BodySpec, tail: TailReach) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen, tailLeaf(tail)),
+  "state-value-by-when": Object.freeze({
+    label: "State value, by when it comes",
+    reads: Object.freeze(["state-value"] as const),
+    make: (body: BodySpec, tail: TailReach) => predictedLeaf(stateValue(dataOf("state-value"), body), byWhen, tailLeaf(tail)),
   }),
 } satisfies Readonly<Record<string, LeafKind>>);
 

@@ -277,7 +277,7 @@ the folder, and the fifth the skills' own:
 | --- | --- |
 | `contract/` | the interfaces above, the roles a Mind's parts have (`parts.ts`), and how often a chooser rethinks unless its config says (`RETHINK`) |
 | `situation/` | what reads the body's situation each decision (`reader.ts`, `percepts.ts`), the state an Option is imagined to leave (`imagined.ts`), and what the reader remembers of reach and of rising |
-| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), how a walk is priced as starting (`walk-start.ts`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
+| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), how a walk is priced as starting (`walk-start.ts`), the state value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
 | `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`), and what Options share: readiness, outcomes, limbs |
 | `choosers/` | the four chooser parts (`parts.ts`), the one policy over a search's prices (`Selection`, `select-set.ts`, made by `chooser.ts`), the searches (`SearchSpace`, `space.ts`), the leaves, the objectives |
 | `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `plan.ts` (what a Mind is built from on one body, `OptionMindPlan`), `build.ts` (what makes the running Mind from a plan) |
@@ -302,7 +302,7 @@ memory and what checks them.
   (`Terms.from`, a line's `foe` and `end`; an offer's six in the Mind's report,
   `OfferTerms.from`). A measured row can name what it was measured from (`Origin`: its body's and
   its skill's digests, and each Mind that played its trials with what that Mind read, `Played`).
-  A field is absent where the row's tool did not write it: the measured pressure and the fitted value
+  A field is absent where the row's tool did not write it: the measured pressure and the state value
   name only Minds.
 - **The chooser** (`CHOOSERS`): the tree chooser prices each Option by a Monte Carlo tree search
   over the models (`treeSearch`) and is the application's default; the valued chooser searches one

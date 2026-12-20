@@ -6,7 +6,8 @@ import { workerJobPool, workerJobs } from "../research/worker-jobs.mjs";
 import { lanePool } from "../scripts/lanes.mjs";
 import { Worker } from "node:worker_threads";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -119,4 +120,45 @@ test("a record's lines are read from its bytes, each whole", async () => {
     writeFileSync(file, '{"a":1}\n\n{"b":"côté — 足"}\n{"c":[2,3]}');
     assert.deepEqual([...jsonLinesOf(file)], [{ a: 1 }, { b: "côté — 足" }, { c: [2, 3] }]);
   } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+/**
+ * The hub's rated bouts write their decisions to the fight record, some 30 MB a rating, so it prunes
+ * them by a budget for each body and loadout. Verify a group past its budget loses the pairings of a
+ * fighter the game refuses first, then the oldest, and that another group and the measuring
+ * command's matchups are left as they are.
+ */
+test("the hub's recorded pairings past their group's budget are deleted, the refused first, then the oldest", async () => {
+  const { pruneRecord } = await import("../research/minds/record.mjs");
+  const record = mkdtempSync(join(tmpdir(), "record-"));
+  const matchup = (name, key, bytes, age) => {
+    const file = join(record, name, "machine.jsonl.gz");
+    mkdirSync(join(record, name));
+    writeFileSync(file, Buffer.concat([gzipSync(`{"key":"${key}"}\n`), Buffer.alloc(bytes)]));
+    utimesSync(file, age, age);
+  };
+  try {
+    matchup("a_v_b", "hub/0/a v b", 1000, 100);
+    matchup("a_v_c", "hub/0/a v c", 1000, 200);
+    matchup("a_v_d", "hub/0/a v d", 1000, 300);
+    matchup("a_v_old", "hub/0/a v old", 1000, 400);
+    matchup("e_v_f", "hub/0/e v f", 1000, 50);
+    matchup("measured", "measuring/0/option-tuned/man/empty,empty v option-tuned/man/empty,empty", 5000, 10);
+    const deleted = await pruneRecord({ protocol: "hub", record, budget: 2500, groupOf: (ids) => ids.includes("e") ? "other" : "man", doomed: (ids) => ids.includes("old") });
+    assert.deepEqual(deleted.sort(), ["a_v_b", "a_v_old"]);
+    assert.deepEqual(readdirSync(record).sort(), ["a_v_c", "a_v_d", "e_v_f", "measured"]);
+  } finally { rmSync(record, { recursive: true, force: true }); }
+});
+
+/**
+ * A root's Option on offer that one of its lines holds the same of is written as that line's place,
+ * which cut a fight-record row by about a tenth. Verify every fit reads it back as the Option it was:
+ * a place read as its line's kind to taken, an Option written whole read as written.
+ */
+test("a root's Option on offer kept as its line's place is read as the Option", async () => {
+  const { readingOf } = await import("../research/minds/record.mjs");
+  const lines = [[0, 0, "strike", 0, 0.4, 0.1, 0.02, 0.05, 3, 0.2, null, null, 0.1, 0.02], [1, 2, "walk", 1, 1.5, 0, 0.01, -0.01, 1, 0, 1.2, -0.3, 0, 0.01]];
+  const read = readingOf({ reading: { offered: [1, ["guard", 0, 0.8, 0, 0], 0] }, lines });
+  assert.deepEqual(read.offered, [{ kind: "walk", open: true, duration: 1.5, dealt: 0, taken: 0.01 }, { kind: "guard", open: false, duration: 0.8, dealt: 0, taken: 0 },
+    { kind: "strike", open: false, duration: 0.4, dealt: 0.1, taken: 0.02 }]);
 });

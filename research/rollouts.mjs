@@ -36,8 +36,8 @@ export function poseDigest(builts) {
  * let go past them, since a thread may fork the states of many bouts.
  */
 const bouts = new Map(), KEPT = 4;
-function boutOf(recipe, engine, switchCosts) {
-  const key = `${engine} ${JSON.stringify(recipe)} ${JSON.stringify(switchCosts)}`, kept = bouts.get(key) ?? builtWith(switchCosts, () => buildBout(recipe, { engine }));
+function boutOf(recipe, engine, switchCost) {
+  const key = `${engine} ${JSON.stringify(recipe)} ${JSON.stringify(switchCost)}`, kept = bouts.get(key) ?? builtWith(switchCost, () => buildBout(recipe, { engine }));
   bouts.delete(key);
   bouts.set(key, kept);
   if (bouts.size > KEPT) {
@@ -48,10 +48,10 @@ function boutOf(recipe, engine, switchCosts) {
   return kept;
 }
 
-/** `build`'s bout, its Minds reading `switchCosts` in place of the asset where given (`minds/switch-costs-hook.mjs`). */
-async function builtWith(switchCosts, build) {
-  if (switchCosts && !globalThis.__switchCostsHook) throw new Error("a fork with switch costs of its own needs research/minds/switch-costs-hook.mjs registered before the Mind's code loads");
-  globalThis.__switchCosts = switchCosts ?? undefined;
+/** `build`'s bout, its Minds reading `switchCost` in place of the asset where given (`minds/switch-cost-hook.mjs`). */
+async function builtWith(switchCost, build) {
+  if (switchCost && !globalThis.__switchCostsHook) throw new Error("a fork with switch costs of its own needs research/minds/switch-cost-hook.mjs registered before the Mind's code loads");
+  globalThis.__switchCosts = switchCost ?? undefined;
   try { return await build(); } finally { globalThis.__switchCosts = undefined; }
 }
 
@@ -74,7 +74,7 @@ const placeOf = (now) => ({ x: now.where.x, z: now.where.z, face: now.where.face
   vx: now.velocity.x, vz: now.velocity.z, range: now.range, apart: now.apart, phase: now.phase,
   ...(now.focus ? { foe: { x: now.focus.centre.x, z: now.focus.centre.z, vx: now.focus.velocity.x, vz: now.focus.velocity.z } } : {}) });
 
-/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes (and its own model's, `own`, where `brings` corrected them), and each way it ends with its chance, its leaves flat. Null for none. */
+/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes (and its own model's, `own`, where `optionLifeCorrection` corrected them), and each way it ends with its chance, its leaves flat. Null for none. */
 const termsOf = (terms) => terms && {
   duration: terms.duration, dealt: terms.dealt, taken: terms.taken, ...(terms.own ? { own: { dealt: terms.own.dealt, taken: terms.own.taken } } : {}),
   outcomes: terms.outcomes.map(({ chance, leaves: { where, around, posture, velocity, grace, phase } }) => ({
@@ -116,7 +116,7 @@ const termsOf = (terms) => terms && {
  * and `chose` says what was on offer there (`offered`, each choice whose claims are free as
  * [its place, its target, its name], the best first; `worths`, each one's value as the selection
  * compared them; `terms`, each one's first step as that decision's search priced it: whether it is
- * open, its seconds, the life it deals and takes, and its own model's where `brings` corrected them
+ * open, its seconds, the life it deals and takes, and its own model's where `optionLifeCorrection` corrected them
  * (`own`), null where that search did not run or did not price it). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
@@ -127,7 +127,7 @@ const termsOf = (terms) => terms && {
  *   search asked it (`modelAt`; an open one asked over `until` s): its kind, whether it is open,
  *   its seconds, the life it deals and takes, and each way it ends with its chance (`Terms`);
  *   as the search's first step priced it (`searched`, an open one held to the horizon), with its
- *   own model's dealt and taken where `brings` corrected them (`own`); and the decision's state as
+ *   own model's dealt and taken where `optionLifeCorrection` corrected them (`own`); and the decision's state as
  *   the record keeps a root's (`reading`, `rootReading`); null where that decision's search did
  *   not run;
  * - `run`: what it did, measured, with nothing estimated: the seconds from that decision to the
@@ -147,9 +147,9 @@ const termsOf = (terms) => terms && {
  * A run ends at a decision, so its seconds are the Mind's: it sees an Option over at its next
  * look (`OptionMindConfig.rate`), and an open one's `until` at its next decision.
  *
- * With `switchCosts` (`SwitchCosts`), each Mind that prices letting a running Option go as
- * measured (`switches` measured) reads them in place of the asset; that needs the switch costs'
- * hook (`minds/switch-costs-hook.mjs`) registered before the Mind's code loads. With `tally` (a
+ * With `switchCost` (`SwitchCostFit`), each Mind that prices letting a running Option go as
+ * measured (`switchCost` measured) reads them in place of the asset; that needs the switch costs'
+ * hook (`minds/switch-cost-hook.mjs`) registered before the Mind's code loads. With `tally` (a
  * side), the row also holds each choice that side's Mind began from the fork on (`begun`: when, s,
  * its Option's kind, its name and its target, as `option-fork-hook.mjs` gives its set; one begun
  * afresh where it ran before and was over counts). With `blows`, the row also holds each wound a
@@ -178,10 +178,10 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, blows = false, impacts = false, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCost = null, tally = null, blows = false, impacts = false, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
-  const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
+  const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCost) : builtWith(switchCost, () => buildBout(recipe, { engine })));
   // A fork reports its decisions to no one outside it: an outer watcher is set aside until it is over.
   const before = HOOKED.map((name) => globalThis[name]);
   for (const name of HOOKED) globalThis[name] = undefined;

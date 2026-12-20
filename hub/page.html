@@ -68,8 +68,9 @@
   details.part { margin-bottom: 18px; max-width: 1100px; }
   details.part > summary { cursor: pointer; margin-bottom: 8px; font: 400 20px Georgia, serif; color: var(--head); }
   details.part > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
-  #frontier td:nth-child(3) { white-space: normal; min-width: 30em; }
+  #frontier td:nth-child(4) { white-space: normal; min-width: 30em; }
   #frontier tbody tr { cursor: pointer; }
+  #axis { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 12px; }
   #frontier tbody tr.picked { background: #2a2228; }
   details.fold > summary { cursor: pointer; font: 400 16px Georgia, serif; color: var(--head); }
   details.fold > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
@@ -81,9 +82,11 @@
     <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
     <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
   </select> the frontier <small id="shown"></small></label></header>
-<section><h2>The frontier</h2><div id="frontier"></div></section>
-<section><h2>Rating against compute</h2><div id="scatter"></div></section>
-<details class="part" open><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
+<section><h2>The frontier <label id="axis">compute <select><option value="log" selected>logarithmic</option><option value="linear">linear</option></select></label></h2><div id="scatter"></div></section>
+<details class="part"><summary>The frontier's fighters <small id="frontier-said"></small></summary><div id="frontier"></div></details>
+<details class="part"><summary>What each part is worth <small id="parts-said"></small></summary><div id="parts"></div></details>
+<details class="part"><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
+<details class="part"><summary>Each predictor's error <small id="predictors-said"></small></summary><div id="predictors"></div></details>
 <details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
 <details class="part"><summary>Ratings over time</summary><div id="ratings"></div></details>
 <details class="part"><summary>Skill tasks in flight <small id="flight-said"></small></summary>
@@ -613,19 +616,24 @@ const ratingsChart = (ratings, nameOf, colorOf) => {
 };
 
 /**
- * Each fighter's rating against its compute, every rating it was given a point: its latest at full
- * strength, the older ones fainter the older they are. Compute is its CPU time a second of fight as
- * a multiple of the no-op mind's, from 0, and in ms on this machine (that multiple times what the
- * no-op costs here), on the axis where every fighter shown shares one body and so one no-op.
+ * **The frontier as a chart**: each fighter's latest rating against its compute, a bar through its
+ * 95% interval (`GET /ratings/intervals`), the frontier's fighters (`GET /frontier`) ringed and
+ * joined cheapest to dearest. Compute is its CPU time a second of fight as a multiple of the no-op
+ * mind's, from 0, and in ms on this machine (that multiple times what the no-op costs here), on the
+ * axis where every fighter shown shares one body and so one no-op.
  */
-const scatterChart = (ratings, compute, nameOf, colorOf) => {
-  const rated = ratings.filter((r) => compute[r.fighter] !== undefined);
+const scatterChart = (ratings, compute, intervals, front, nameOf, colorOf) => {
+  const latest = new Map([...ratings].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map((r) => [r.fighter, r]));
+  const rated = [...latest.values()].filter((r) => compute[r.fighter] !== undefined);
   if (rated.length === 0) return note("No fighter's compute is read yet.");
-  const width = 1000, height = 320, { add, done } = chart(width, height);
-  const cs = rated.map((r) => compute[r.fighter].times), elos = rated.map((r) => r.elo), times = rated.map((r) => Date.parse(r.at));
-  const c1 = Math.max(...cs) * 1.1, [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
-  const [t0, t1] = [Math.min(...times), Math.max(...times)];
-  const x = (c) => PAD.left + c / c1 * (width - PAD.left - PAD.right);
+  const width = 1000, height = 360, { add, done } = chart(width, height);
+  const cs = rated.map((r) => compute[r.fighter].times);
+  const lows = rated.map((r) => intervals[r.fighter]?.[0] ?? r.elo), highs = rated.map((r) => intervals[r.fighter]?.[1] ?? r.elo);
+  // Compute on a log axis unless asked linear (#axis): a part multiplies a fighter's, and on a linear one the dearest squeeze the rest to one side.
+  const log = document.querySelector("#axis select").value === "log";
+  const c0 = log ? Math.min(...cs) / 1.1 : 0, c1 = Math.max(...cs) * 1.1, [e0, e1] = [Math.min(...lows) - 20, Math.max(...highs) + 20];
+  const along = (c) => log ? Math.log(c / c0) / Math.log(c1 / c0) : c / c1;
+  const x = (c) => PAD.left + along(c) * (width - PAD.left - PAD.right);
   const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
   // What the no-op costs here, ms a second, where every fighter shown has the same one.
   const noops = [...new Set(rated.map((r) => compute[r.fighter].ms === null ? null : (compute[r.fighter].ms / compute[r.fighter].times).toFixed(6)))];
@@ -635,15 +643,35 @@ const scatterChart = (ratings, compute, nameOf, colorOf) => {
     add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
     add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
   }
-  for (const c of [0, c1 / 2, c1]) add("text", { x: x(c), y: height - 6, "text-anchor": c === 0 ? "start" : c === c1 ? "end" : "middle" }, { text: both(c, noop === null ? null : c * noop) });
-  const latest = new Map(rated.map((r) => [r.fighter, r]));
-  for (const r of [...rated].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    const age = t1 === t0 ? 0 : (t1 - Date.parse(r.at)) / (t1 - t0), opacity = latest.get(r.fighter) === r ? 1 : 0.6 - 0.45 * age, { times: c, ms } = compute[r.fighter];
-    add("circle", { cx: x(c), cy: y(r.elo), r: 6, fill: colorOf(r.fighter) },
-      { tip: `${nameOf(r.fighter)}\n${r.elo} at ${timeText(r.at)}\n${c.toFixed(2)}× the no-op mind${ms === null ? "" : `, ≈ ${ms.toFixed(0)} ms a second of fight here`}`, fighter: r.fighter, opacity });
+  for (const c of (log ? [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32] : [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30]).filter((one) => one >= c0 && one <= c1 && (log || c1 < 13 || one % 5 === 0))) {
+    add("line", { x1: x(c), x2: x(c), y1: PAD.top, y2: height - PAD.bottom, stroke: "#c9b59618" });
+    add("text", { x: x(c), y: height - 6, "text-anchor": "middle" }, { text: both(c, noop === null ? null : c * noop) });
   }
-  return done(note(`Rating up, compute right: CPU time a second of fight, × the no-op mind's${noop === null ? "" : `, and ≈ ms on this machine (the no-op: ${noop.toFixed(0)} ms)`}, from 0; each fighter's colour as above, its latest rating brightest.`));
+  const onFront = new Set(front.map((f) => f.fighter));
+  const line = front.filter((f) => compute[f.fighter] !== undefined).sort((a, b) => a.compute - b.compute);
+  add("polyline", { points: line.map((f) => `${x(compute[f.fighter].times)},${y(f.rating)}`).join(" "), fill: "none", stroke: "#e8e1d2", "stroke-width": 1.5 }, { opacity: 0.5 });
+  for (const r of rated) {
+    const { times: c, ms } = compute[r.fighter], color = colorOf(r.fighter), within = intervals[r.fighter], ringed = onFront.has(r.fighter);
+    const tip = `${nameOf(r.fighter)}\n${r.elo}${within ? ` (${within[0]}–${within[1]})` : ""}\n${c.toFixed(2)}× the no-op mind${ms === null ? "" : `, ≈ ${ms.toFixed(0)} ms a second of fight here`}`;
+    const opacity = ringed ? 1 : 0.45;
+    if (within) {
+      add("line", { x1: x(c), x2: x(c), y1: y(within[0]), y2: y(within[1]), stroke: color, "stroke-width": 2 }, { tip, fighter: r.fighter, opacity });
+      for (const e of within) add("line", { x1: x(c) - 4, x2: x(c) + 4, y1: y(e), y2: y(e), stroke: color, "stroke-width": 2 }, { tip, fighter: r.fighter, opacity });
+    }
+    add("circle", { cx: x(c), cy: y(r.elo), r: ringed ? 5 : 4, fill: color, ...(ringed ? { stroke: "#e8e1d2", "stroke-width": 1.5 } : {}) }, { tip, fighter: r.fighter, opacity });
+  }
+  return done(note("Rating against compute (× the no-op mind's); bars: 95% interval; ringed: the frontier."));
 };
+
+/**
+ * **What each part is worth** (`GET /parts`, src/app/hub/parts.ts): its worth in Elo and its compute
+ * as a factor, each with its standard error, fitted to every bout of the fighters holding it; the
+ * largest worth first.
+ */
+const partsShown = (parts) => parts.length === 0 ? note("No part told apart yet.") : el("div", {},
+  table(["Part", "Worth", "Compute", "Fighters holding it"], parts.map((p) => [p.part, `${p.worth >= 0 ? "+" : ""}${p.worth} ± ${p.worthError}`,
+    p.cost === null ? "not read" : `×${p.cost.toFixed(2)} ± ${p.costError.toFixed(2)}`, String(p.held)])),
+  note("Each part's worth: what holding it adds to a fighter's rating, fitted to every bout at once; its compute: the factor it multiplies a fighter's by. ± one standard error: a worth is told apart from none past about two of them."));
 
 /** How many of the frontier search's latest tries are shown unfolded. */
 const SEARCH_ROWS = 8;
@@ -652,12 +680,13 @@ const SEARCH_ROWS = 8;
  * **The frontier** (`GET /frontier`), cheapest first: each fighter's rating, its compute and what
  * it is; a row picks it in the chart beneath.
  */
-const frontierShown = (front, nameOf) => {
+const frontierShown = (front, intervals, nameOf) => {
   if (front.length === 0) return note("Nothing on the frontier yet.");
   const sorted = [...front].sort((a, b) => a.compute - b.compute);
-  const shown = table(["Rating", "Compute", "Fighter"], sorted.map((f) => [String(Math.round(f.rating)), `${f.compute.toFixed(2)}×`, nameOf(f.fighter)]));
+  const within = (f) => intervals[f.fighter] ? `${intervals[f.fighter][0]}–${intervals[f.fighter][1]}` : "";
+  const shown = table(["Rating", "95% interval", "Compute", "Fighter"], sorted.map((f) => [String(Math.round(f.rating)), within(f), `${f.compute.toFixed(2)}×`, nameOf(f.fighter)]));
   shown.querySelectorAll("tbody tr").forEach((row, k) => { row.dataset.fighter = sorted[k].fighter; row.addEventListener("click", () => pick(row.dataset.fighter)); });
-  return el("div", {}, shown, note("Cheapest first; no fighter is both stronger and cheaper than one of these. Compute: CPU time a second of fight, × the no-op mind's."));
+  return el("div", {}, shown, note("Cheapest first; no fighter is both stronger and cheaper than one of these. Compute: CPU time a second of fight, × the no-op mind's. The interval: where the rating may lie for want of bouts, by refits to its pairings drawn again."));
 };
 
 /**
@@ -677,16 +706,28 @@ const searchShown = (s, nameOf) => {
     rows.length > SEARCH_ROWS ? el("details", { className: "refused" }, el("summary", { textContent: `${rows.length - SEARCH_ROWS} earlier` }), table(head, rows.slice(SEARCH_ROWS))) : null);
 };
 
+/**
+ * Each predictor's error on the hub's rated bouts (`GET /predictors`, `hub/predictors.mjs`): what the
+ * asset in place reads of their held-out bouts beside what a refit of the rest reaches on the same.
+ */
+const predictorsShown = ({ running, reading }) => {
+  document.getElementById("predictors-said").textContent = running ? `reading since ${timeText(running.since)}` : reading ? `read ${timeText(reading.at)}` : "";
+  if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded (AUTO_RPG_HUB_TRACE=1).");
+  const lines = (said) => el("div", {}, ...said.map((line) => el("div", { textContent: line })));
+  return el("div", {}, note(`${reading.pairings} pairings of rated bouts, read at ${reading.commit?.slice(0, 9) ?? "no commit"}; each held-out bout read by the asset in place and by a refit of the others.`),
+    table(["Predictor", "The asset in place, held out", "A refit, held out"], reading.predictors.map((one) => [one.key, lines(one.inPlace), lines(one.refit)])));
+};
+
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
-let tasks, ratings, names, compute, below, searching, front;
+let tasks, ratings, names, compute, below, searching, front, intervals, parts, predictors;
 // This hub's machine, named in the header: the tasks it works on are its own.
 const here = (await ask("/hub")).name;
 document.getElementById("here").textContent = `this machine: ${here}`;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  [tasks, ratings, names, compute, below, searching, front] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier")]);
+  [tasks, ratings, names, compute, below, searching, front, intervals, parts, predictors] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals"), ask("/parts"), ask("/predictors")]);
   draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
   const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
@@ -699,17 +740,22 @@ const draw = () => {
   // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most; the same whichever are shown.
   const colorOf = (fighter) => `hsl(${(all.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
   document.getElementById("shown").textContent = `${all.filter(near).length} of ${all.length} rated`;
-  document.getElementById("frontier").replaceChildren(frontierShown(front, nameOf));
+  document.getElementById("frontier").replaceChildren(frontierShown(front, intervals, nameOf));
+  document.getElementById("frontier-said").textContent = `${front.length}, cheapest first`;
+  document.getElementById("parts").replaceChildren(partsShown(parts));
+  document.getElementById("parts-said").textContent = `${parts.length} parts`;
   document.getElementById("flight").replaceChildren(inFlight(tasks));
   document.getElementById("search").replaceChildren(searchShown(searching, nameOf));
+  document.getElementById("predictors").replaceChildren(predictorsShown(predictors));
   document.getElementById("ratings").replaceChildren(ratingsChart(shown, nameOf, colorOf));
-  document.getElementById("scatter").replaceChildren(scatterChart(shown, compute, nameOf, colorOf));
+  document.getElementById("scatter").replaceChildren(scatterChart(shown, compute, intervals, front, nameOf, colorOf));
   document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, below, near, nameOf));
   document.getElementById("tasks").replaceChildren(allTasks(tasks));
   if (picked !== null) { const again = picked; picked = null; pick(again); }
 };
 document.getElementById("refresh").addEventListener("click", () => void refresh());
 document.querySelector("#near select").addEventListener("change", draw);
+document.querySelector("#axis select").addEventListener("change", draw);
 document.querySelector("#span select").addEventListener("change", () => document.getElementById("flight").replaceChildren(inFlight(tasks)));
 await refresh();
 /** Every 10 s while the page is seen: what is in flight read again and drawn in place, the rest left as it is. */

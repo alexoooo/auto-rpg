@@ -5,13 +5,13 @@ import { hypot } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
-import type { MeasuredBrings } from "../contract/predictors.ts";
+import type { OptionLifeCorrection } from "../contract/predictors.ts";
 import type { TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { moveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
-import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
+import { FEATURES, featuresOf, stateValueSource, readingAt, STATE_FEATURES, type Reading } from "./value/state-value.ts";
 
-/** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
+/** Where each of the state's features (`STATE_FEATURES`) is among the state value's. */
 const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
 
 /**
@@ -21,8 +21,8 @@ const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
  */
 const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
-/** **Everything a measured bringing reads**, by name, in `bringsFeatures`' order: what its asset is checked against. */
-export const BRINGS_FEATURES = deepFreeze([...STATE_FEATURES, ...BRINGS_LINE]);
+/** **Everything a measured bringing reads**, by name, in `optionLifeFeatures`' order: what its asset is checked against. */
+export const OPTION_LIFE_FEATURES = deepFreeze([...STATE_FEATURES, ...BRINGS_LINE]);
 
 /** An Option as a measured bringing reads it (`BRINGS_LINE`). */
 interface BringsLine {
@@ -33,8 +33,8 @@ interface BringsLine {
   readonly where: { readonly x: number; readonly z: number } | null;
 }
 
-/** **The state `r` and the Option `line` as numbers** (`BRINGS_FEATURES`). */
-export function bringsFeatures(r: Reading, line: BringsLine): number[] {
+/** **The state `r` and the Option `line` as numbers** (`OPTION_LIFE_FEATURES`). */
+export function optionLifeFeatures(r: Reading, line: BringsLine): number[] {
   return withLine(stateFeatures(r), r, line);
 }
 
@@ -53,15 +53,15 @@ function withLine(x: number[], r: Reading, line: BringsLine): number[] {
 }
 
 /**
- * **What a body's Options brought while they ran** (`assets/minds/brings.json`, fitted by
- * `research/minds/measure.mjs` from the fight record): boosted trees over `BRINGS_FEATURES` reading
+ * **What a body's Options brought while they ran** (`assets/minds/option-life-correction.json`, fitted by
+ * `research/minds/measure.mjs` from the fight record): boosted trees over `OPTION_LIFE_FEATURES` reading
  * how much more life a standing body dealt by blows, and took, each second the Option it ran ran,
  * than the Option's model priced (`reads`), from none where the record says nothing; and the same
  * of a lying body (`lying`), fitted apart, where it has them; the bodies its bouts played
  * (`MeasuredBody`) and where it came from. An Option the record never saw run keeps its model's
  * price, so a Mind that plays by it plays the Option, and the record then holds what it brought.
  */
-export interface Brings {
+export interface OptionLifeCorrectionFit {
   readonly origin: string;
   readonly from?: Origin;
   readonly bodies: readonly MeasuredBody[];
@@ -72,24 +72,24 @@ export interface Brings {
   readonly lying?: { readonly dealt: Trees; readonly taken: Trees };
 }
 
-/** Whether `value` is a measured bringing over today's `BRINGS_FEATURES`. */
-export const validBrings = (value: unknown): value is Brings => {
-  const v = value as Brings | null;
+/** Whether `value` is a measured bringing over today's `OPTION_LIFE_FEATURES`. */
+export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCorrectionFit => {
+  const v = value as OptionLifeCorrectionFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies) && v.reads === "the price's error"
-    && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length
-    && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
+    && Array.isArray(v.features) && v.features.length === OPTION_LIFE_FEATURES.length
+    && v.features.every((name, i) => name === OPTION_LIFE_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
 /**
- * **What a body's Options bring, as `value` measured it** (`MeasuredBrings`), for the body `body`
- * (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), standing, or lying where it was
+ * **What a body's Options bring, as `value` measured it** (`OptionLifeCorrection`), for the body `body`
+ * (found by its numbers, `nearestBody`): against a foe it was fitted on (`stateValueSource`), standing, or lying where it was
  * fitted lying, the Option's price and what its trees read a second of the state and that price
  * over the Option's seconds, none less than none. Null where no body it was fitted on holds what this one holds.
  */
-export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | null {
+export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodySpec): OptionLifeCorrection | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body);
+  const sourceOf = stateValueSource(value.bodies, body);
   return (at) => {
     const model = at.down ? value.lying : value;
     const source = sourceOf(at.focus);
@@ -117,7 +117,8 @@ export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | 
 }
 
 /** A worker can reuse the reader while the frozen damage models live, including on Replay. */
-const damageReader = remembered((model: Pick<Brings, "dealt" | "taken">) => moveTrees([model.dealt, model.taken], STATE_AT.length));
+const damageReader = remembered((model: Pick<OptionLifeCorrectionFit, "dealt" | "taken">) =>
+  moveTrees([model.dealt, model.taken], STATE_AT.length));
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
 const measuredFrom = remembered((sources: TermSources) =>

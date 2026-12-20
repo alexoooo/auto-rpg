@@ -1,6 +1,6 @@
 /**
  * **The measured pressure** (`PressureModel`, `src/minds/option/predictions/exchange/pressure-model.ts`;
- * `assets/minds/pressure.json`): what a foe's fighting took from a body in bouts, as one model of
+ * `assets/minds/foe-pressure.json`): what a foe's fighting took from a body in bouts, as one model of
  * every pair of bodies the bouts hold, so a pair never fought together is read from the bouts each
  * body fought.
  *
@@ -34,7 +34,7 @@ const { resolveCharacter } = await import("../../src/core/bodies/models.ts");
 const { measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
 const { PRESSURE_FEATURES, pressureFeatures } = await import("../../src/minds/option/predictions/exchange/pressure-model.ts");
 
-const OUT = "assets/minds/pressure.json", SCRIPT = "research/minds/pressure-fit.mjs";
+const OUT = "assets/minds/foe-pressure.json", SCRIPT = "research/minds/pressure-fit.mjs";
 /** The seconds after a moment the life a struck body lost is read by, rising; the asset keeps them for the game to read. */
 export const PRESSURE_HORIZONS = Object.freeze([.2, .5, .9, 1.65, 3, 6, 10, 20]);
 /** How long a fall unsettles a fight, s: a moment this soon after either side's is none. */

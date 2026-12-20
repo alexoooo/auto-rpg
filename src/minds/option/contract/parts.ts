@@ -6,7 +6,7 @@ import type { Chooser } from "./chooser.ts";
 import type { OptionContext } from "./context.ts";
 import type { Objective } from "./objective.ts";
 import type { Option } from "./option.ts";
-import type { ExchangePredictor, LetGo, MeasuredBrings, MeasuredGoes, Predictors } from "./predictors.ts";
+import type { ExchangePredictor, SwitchCost, OptionLifeCorrection, FoeMovement, Predictors } from "./predictors.ts";
 
 /**
  * **What a kind of chooser makes its chooser from** (`ChooserPart.make`): its config, the Options
@@ -23,9 +23,9 @@ export interface ChooserMaking<C extends PartConfig = PartConfig> {
   readonly body: BodySpec;
   readonly exchange: ExchangePredictor;
   readonly rethink: number;
-  readonly letGo: LetGo | null;
-  readonly brings: MeasuredBrings | null;
-  readonly goes: MeasuredGoes | null;
+  readonly letGo: SwitchCost | null;
+  readonly optionLifeCorrection: OptionLifeCorrection | null;
+  readonly foeMovement: FoeMovement | null;
 }
 
 /**

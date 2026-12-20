@@ -1,5 +1,5 @@
 /**
- * **Where foes went, fitted** (`Goes`, `src/minds/option/predictions/goes.ts`), for the measuring
+ * **Where foes went, fitted** (`FoeMovementFit`, `src/minds/option/predictions/foe-movement.ts`), for the measuring
  * command (`measure.mjs`): of a record's rows, each root of either side (`goesOf`) and where the
  * foe was, as that side saw him, at each of `GOES_HORIZONS` s on (at the side's own root nearest
  * then, within `NEAR` s), and boosted trees fitted to how far he had moved, along the line from
@@ -25,7 +25,7 @@ function rootAt(mine, t) {
 
 /**
  * **The roots of a record's `row`** that see a foe, each `{ x, velocity, to }`: its features
- * (`features`, the game's `goesFeatures`, of the root as `readingOf` gives it back), the foe's
+ * (`features`, the game's `foeMovementFeatures`, of the root as `readingOf` gives it back), the foe's
  * velocity along the line from the body to him and across it (`frame`), and how far he had moved
  * so, at each of `GOES_HORIZONS` s on (null where the side has no root then).
  */

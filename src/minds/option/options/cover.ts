@@ -6,7 +6,7 @@ import { STOPS } from "../predictions/by-hand.ts";
 import { blocked, READY, NOTHING, PLAIN_OPTION } from "./readiness.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Option } from "../contract/option.ts";
-import type { Falling } from "../contract/predictors.ts";
+import type { FallRate } from "../contract/predictors.ts";
 import { GUARDING, holding, PLAIN, type HoldingWay } from "./rest.ts";
 import { byHand, weaker } from "../../../skills/framework/profile/source.ts";
 import type { TakenFrom } from "../contract/terms.ts";
@@ -43,7 +43,7 @@ const COVERED: HoldingWay = Object.freeze({
  * runs as long as it is held (`Option.open`) and always yields. Its memory is the hand, read once a
  * step. None for a body without hands among `hands` (those its guard covers with, `GuardPart.covers`).
  */
-export function covers(spec: BodySpec, hands: readonly string[], falls: Falling): readonly Option[] {
+export function covers(spec: BodySpec, hands: readonly string[], falls: FallRate): readonly Option[] {
   const state = { read: -Infinity, hand: null as Side | null };
   /**
    * The blow at `now`, once a step: which hand covers it, or null where none does. The blow is

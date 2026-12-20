@@ -11,6 +11,8 @@ import type { Pair, Reach } from "./space.ts";
  */
 export interface Rerun {
   readonly horizon: number;
+  /** Whether a way a try leaves the body is priced where it lands (`Searched.lands`), not held there to the horizon. */
+  readonly lands: boolean;
   weight(side: "dealt" | "taken", from: number, span: number): number;
   modelAt(pair: Pair, at: Situation): Terms | null;
   child(at: Situation, leaves: Leaves, seconds: number): Situation;
@@ -24,7 +26,8 @@ export interface Rerun {
  * deals and takes, the tries as many as fit in the time left, and the orders it carries out once
  * (`Terms.orders`: an order carried out is carried out, and a try that leaves the state as it found
  * it carries out nothing more of it); each the chance of leaving compounding, the body leaving after
- * as many tries as it is expected to, then held where it went (`leaf`, an open Option). -Infinity
+ * as many tries as it is expected to, then held where it went (`leaf`, an open Option), or, where
+ * the search says so (`Rerun.lands`), priced there as it lands (`price`). -Infinity
  * where no outcome stays, or a try takes no time.
  */
 export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): number {
@@ -66,7 +69,7 @@ export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): nu
       const outcome = terms.outcomes[i]!;
       const end = search.child(at, outcome.leaves, duration);
       if (end === there || end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) continue;
-      worth += left * outcome.chance / (1 - stay) * search.leaf(end, "held", ran);
+      worth += left * outcome.chance / (1 - stay) * (search.lands ? search.price(ran, end) : search.leaf(end, "held", ran));
     }
   }
   return worth;

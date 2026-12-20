@@ -1145,7 +1145,7 @@ strike's asked height is carried by balance alone.
   *Shown.*
 - **Beyond 1.5 m between roots a 3 s fight reading reads the walk in, not the strike.** Two thirds
   of such forks touch nothing in 3 s; the head punch's reading comes from inside 0.87 m (game
-  `73cd53002`). The switch costs (`assets/minds/switch-costs.json`) are 0 for every kind. *Shown.*
+  `73cd53002`). The switch costs (`assets/minds/switch-cost.json`) are 0 for every kind. *Shown.*
 - **A strike's first runs in fights read a change as its fights do, at half the error in a quarter
   of the time.** Six changes measured both ways never disagreed (`0adeba08e` to `5511d7d0b`). A
   design of 26 settings only finds what to probe: three that summed to +0.0096 read +0.0007 ±
@@ -1460,7 +1460,7 @@ silent 10 points more where the bar allowed 8.
 empty-handed man, the shared settings (`option-standard`) for the rest, `option-aggressive` for the
 rat. It prices each Option from measured models (skill predictors fitted on forks of fights, what
 Options bring, walk times, falls, ground tries, the foe's pressure and where he goes), backs up the
-mean of its lines onto a fitted leaf, and is guided by the action prior at 10 runs. It beats the
+mean of its lines onto a fitted leaf, and is guided by the search-order prior at 10 runs. It beats the
 Mind before that measurement 0.851 on `warrior-drawn` (`5959a6019`), and the shared timings beat
 the old ones 0.653 (`f3743dea2`). Not working yet: with the back step on both sides the mirror
 stands off (16.6 % silent against 7.3 %, `76f63b6ec`); strikes are priced about 1.5 times what
@@ -1641,7 +1641,7 @@ Works:
   `matchupsIn`). A new body needs bouts against its mirror and one other; rat on man reads 4 to 7
   times off from 6 s on. *Shown.*
 - **Where the foe goes is read better from the state than from his velocity, and plays even.**
-  0.061 m off 0.5 s on against 0.083; 0.500 installed (`assets/minds/goes.json`). *Installed.*
+  0.061 m off 0.5 s on against 0.083; 0.500 installed (`assets/minds/foe-movement.json`). *Installed.*
 - **Two foes cost a little less than the sum of each, and the Mind prices two men so** (0.79,
   `16d74daf4`). *Shown.* Skeletons it prices about 20 times over, likely by the strikes' rate
   (*suspected*).
@@ -1666,19 +1666,19 @@ Not yet tried:
 
 Works:
 - **Every Option dealing and taking what the record's did while it ran, each its own line, beats
-  the game's Mind; either alone plays it even.** Trees from the state, never the kind (`brings`,
-  `assets/minds/brings.json`), read dealt where the price read none; both 0.581 (0.515 to 0.642),
+  the game's Mind; either alone plays it even.** Trees from the state, never the kind (`optionLifeCorrection`,
+  `assets/minds/option-life-correction.json`), read dealt where the price read none; both 0.581 (0.515 to 0.642),
   where one line for Options of one model had won 0.576 before it (`6565b9d93`). *Installed.*
 - **A lying body's Options on trees of their own play no worse and price far truer.** A way up
   priced to take 0.0206 a second against 0.0013 taken; 0.577 and 0.611. *Installed.*
 - **What an Option takes is priced right on the mean**, 0.0167 against 0.0148, though it reads
   little root to root (correlation 0.347). *Shown.*
 - **Falls and their landings measured read the record far better than the clinch and play even.**
-  Unstruck falls come from walking fast and the `run` gait; 0.496 and 0.486 (`falls`, `75a53e39e`).
+  Unstruck falls come from walking fast and the `run` gait; 0.496 and 0.486 (`fallRate`, `75a53e39e`).
   *Installed.*
 - **Tries on the ground priced as the record's are truer and play even with the guesses.** Ways up,
   regains, the brace and the roll back forked (2.46 s where the guess said 5) leave no guess
-  (`ground`, `56a63959b`, `f4ed97333`). *Installed.*
+  (`groundTryOutcome`, `56a63959b`, `f4ed97333`). *Installed.*
 - **The measured models beat the Mind before them on `warrior`**: 0.604, margin 0.114, and 0.510
   on `warrior-drawn` (`e2519b3aa`). *Read.*
 
@@ -1699,7 +1699,7 @@ Not yet tried:
 
 Works:
 - **A walk timed as the record's walks arrived beats its gait's braking rule.** Held out within
-  0.28 s against the mean's 0.52; won 0.614 (`walks`, `assets/minds/walk-times.json`); forks
+  0.28 s against the mean's 0.52; won 0.614 (`walkArrivalTime`, `assets/minds/walk-arrival-time.json`); forks
   beyond the record's span leave no walk timed by hand. *Installed.*
 - **Walk times are read only where both bodies stand, as they were measured** (`67f110d23`).
   Elsewhere by gait: re-picks fell from 16 a fork to 9. *Shown.*
@@ -1719,15 +1719,15 @@ Does not work, and why:
 Not yet tried:
 - **A second round of the truer models**, fitted from a Mind level with the game's.
 
-### The leaf and the fitted value
+### The leaf and the state value
 
 Works:
-- **The fitted value read by blows, its postures apart, reads truer and fights no worse; it is the
+- **The state value read by blows, its postures apart, reads truer and fights no worse; it is the
   game's.** R² at 20 s 0.322 against 0.207; 0.500 against 0.484 (`df9f674d6`). *Shown.*
 - **Refitted on `option-tuned`'s own play it read him truer and fought better**: 0.606 against
   0.566 (`91054ef50`). *Counted.*
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**
-  (`fitted-when`): 0.575. *Shown.*
+  (`state-value-by-when`): 0.575. *Shown.*
 
 Does not work, and why:
 - **A reading truer held out is not by that a better guide to choosing.** Refitted on the newest
@@ -1755,7 +1755,7 @@ Works:
   `e5eacbb22`. Off him it knocked out none; the rat's best line at aggression 5 takes 0.395 of the
   Warrior's life by 60 s. *Shown.*
 - **A prior that reads no Option's kind ranks what the selection takes far better than the price**
-  (`ActionPrior`, `assets/minds/action-prior.json`): 1.803 nats against 2.509. *Shown.*
+  (`SearchOrderPriorFit`, `assets/minds/search-order-prior.json`): 1.803 nats against 2.509. *Shown.*
 - **PUCT guided by that prior beats the game's Mind and plays as well on 10 runs as on 50.** 0.619,
   margin 0.115; at 10 runs with 10 Options or more on offer the search is a one-step read.
   *Installed.*
@@ -1880,7 +1880,7 @@ Not yet tried:
   - *The others' model*: the Mind's own choosing in the foe's place, for a foe of any body (it
     was built for a foe of the same body as the reply search, since removed; a foe moved by
     his Options weighted by the prior would be placed worse than `carry` places him, above);
-    a body deciding by the action prior alone.
+    a body deciding by the search-order prior alone.
   - *One log*: a drill's trial writing the row a bout's decision writes (the fight record's),
     one builder of the strikes' and the sways' tables from those rows, and drawn against
     chosen as a weight on rows.

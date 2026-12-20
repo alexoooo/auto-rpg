@@ -16,7 +16,7 @@ import { learnedValues } from "./learned.ts";
 import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
 import { pricedLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
-import { actionPrior, type PriorTarget } from "../predictions/action-prior.ts";
+import { searchOrderPrior, type PriorTarget } from "../predictions/search-order-prior.ts";
 import { dataOf } from "../../../core/data/store.ts";
 
 /**
@@ -150,10 +150,12 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true },
   fits: anyBody,
   faults: (config: ValuedConfig) => [...depthFaults(config.depth), ...searchFaults(config)],
-  make: ({ config, options, seed, parts, exchange, rethink, letGo, brings, goes }) => {
+  make: ({ config, options, seed, parts, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
-    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, brings, goes };
+    const searched = {
+      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, optionLifeCorrection, foeMovement,
+    };
     return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: {} });
   },
@@ -179,12 +181,13 @@ const EXPLORATION = handSet({
 /**
  * **The tree chooser's config**: its runs a search (`RUNS` unless given), how far it explores
  * (`EXPLORATION` unless given), what its leaves are worth (`LEAVES`, the tail unless given), how
- * far their tail reaches (`tail`, `TailReach`; whole unless given), whether it keeps its work
- * (`keeps`, s: what its last search found past each Option's first step at its root, `liftOf`, as
- * evidence of as many runs as it stood on, fading by half each so long; none kept unless given),
- * how much a state is worth its best line against the mean of its lines (`best`, its best alone
- * unless given), whether a prior guides its runs (`prior`, PUCT; none unless given), and what every
- * search is given (`SearchConfig`).
+ * far their tail reaches (`tail`, `TailReach`; whole unless given), and whether a run-again's ends
+ * are priced where they land (`ends`; held unless given), whether it keeps its work (`keeps`, s:
+ * what its last search found past each Option's first step at its root, `liftOf`, as evidence of as
+ * many runs as it stood on, fading by half each so long; none kept unless given), how much a state
+ * is worth its best line against the mean of its lines (`best`, its best alone unless given),
+ * whether a prior guides its runs (`prior`, PUCT; none unless given), and what every search is
+ * given (`SearchConfig`).
  */
 interface TreeConfig extends SearchConfig {
   readonly kind: "tree";
@@ -192,6 +195,7 @@ interface TreeConfig extends SearchConfig {
   readonly exploration?: number;
   readonly leaf?: LeafName;
   readonly tail?: TailReach;
+  readonly ends?: "landed";
   readonly keeps?: number;
   readonly best?: number;
   readonly prior?: PriorTarget
@@ -242,8 +246,15 @@ const TAIL_FIELD = optionalChoice<TreeConfig, "tail">("tail", "A leaf's tail", "
   [["arrived", "Only what is on offer where it is"]]);
 
 /**
+ * Where a leaf's tail prices a way an Option run again leaves the body (`TreeConfig.ends`,
+ * `Searched.lands`): held there to the horizon, written as none, or where it lands (`landed`).
+ */
+const ENDS_FIELD = optionalChoice<TreeConfig, "ends">("ends", "A run-again's ends", "Held to the horizon", () =>
+  [["landed", "Priced where they land"]]);
+
+/**
  * What guides the tree's runs (`prior`, `treeSearch`): their worths alone (UCT, none), or as well
- * what the body does at each state, learned (PUCT, `actionPrior`), fitted to the Option the
+ * what the body does at each state, learned (PUCT, `searchOrderPrior`), fitted to the Option the
  * selection took (`took`).
  */
 const PRIOR_FIELD = optionalChoice<TreeConfig, "prior">("prior", "Runs are guided by", "Their worths alone", () =>
@@ -260,18 +271,18 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   fields: [
     ...searchFields<TreeConfig>(),
     ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [],
-    TAIL_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, PRIOR_FIELD,
+    TAIL_FIELD, ENDS_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, PRIOR_FIELD,
   ],
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "tree" },
-  reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["action-prior"] as const : []],
+  reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["search-order-prior"] as const : []],
   keys: {
-    kind: true, runs: true, exploration: true, leaf: true, tail: true, keeps: true, best: true, prior: true,
+    kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, keeps: true, best: true, prior: true,
     horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true,
   },
   fits: anyBody,
   faults: searchFaults,
-  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, brings, goes }) => {
+  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
     const runs = config.runs ?? RUNS;
@@ -279,9 +290,11 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     const stream = randomStream(seed);
     const warm = config.keeps === undefined ? null : warmStart(options, config.keeps);
     const searched = {
-      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, brings, goes, runs, exploration,
+      options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, optionLifeCorrection, foeMovement,
+      lands: config.ends === "landed",
+      runs, exploration,
       best: config.best ?? 1, stream, leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole"), start: warm?.start ?? COLD,
-      prior: config.prior ? actionPrior(dataOf("action-prior"), config.prior, body) : null,
+      prior: config.prior ? searchOrderPrior(dataOf("search-order-prior"), config.prior, body) : null,
     };
     return chooser({
       options,

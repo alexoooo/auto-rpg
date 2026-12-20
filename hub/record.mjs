@@ -5,11 +5,15 @@
  * reader asks for them as often as it likes and parses nothing. A fact's bouts (a `tried`'s, a
  * `lapses`') are megabytes a reading and read by few: they are kept apart, a row of `bouts` named
  * by their fact, and read only when asked for (`boutsOf`). It is one file on one disk, so the hub
- * copies it beside itself (`copy`), the newest `COPIES` kept.
+ * copies it beside itself (`copy`), the newest `COPIES` kept. A fact written before a Mind's
+ * settings were renamed is read under today's names (`renamedRecord`), its fighters' ids and its
+ * bouts' with it; the file keeps it as written.
  */
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
+import { renamedIds, renamedRecord } from "../src/app/hub/facts.ts";
+import { fighterId } from "./fighter.mjs";
 
 /** Where the hub keeps its record, from the repository's root. */
 export const RECORD = ".cache/hub/record.sqlite";
@@ -30,7 +34,7 @@ const frozen = (value) => {
  * The record at `path` (`RECORD` under the repository's root, or a test's own), made where there
  * is none: `facts()`, every fact in the order written, the same frozen array until one is appended;
  * `record(...facts)`, append them, each fact's `bouts` kept apart; `boutsOf(fact)`, a fact's bouts
- * as written, or null where it kept none; `copy()`, a copy of it as it stands (SQLite's own
+ * as written (their opponents under today's ids), or null where it kept none; `copy()`, a copy of it as it stands (SQLite's own
  * backup) in `copies/` beside it, named by when, the older past `COPIES` deleted: its path.
  */
 export function openRecord(path) {
@@ -51,7 +55,9 @@ export function openRecord(path) {
     held.push(fact);
   };
   const kept = new Set(db.prepare("SELECT fact FROM bouts").all().map(({ fact }) => fact));
-  for (const { seq, fact } of db.prepare("SELECT seq, fact FROM facts ORDER BY seq").all()) hold(seq, JSON.parse(fact), kept.has(seq));
+  const rows = db.prepare("SELECT seq, fact FROM facts ORDER BY seq").all();
+  const { value: written, ids } = renamedRecord(rows.map(({ fact }) => JSON.parse(fact)), fighterId);
+  rows.forEach(({ seq }, k) => hold(seq, written[k], kept.has(seq)));
   let facts = Object.freeze([...held]);
   return {
     facts: () => facts,
@@ -72,7 +78,7 @@ export function openRecord(path) {
     },
     boutsOf(fact) {
       const seq = rowOf.get(fact);
-      return seq !== undefined && withBouts.has(seq) ? JSON.parse(readBouts.get(seq).bouts) : null;
+      return seq !== undefined && withBouts.has(seq) ? renamedIds(JSON.parse(readBouts.get(seq).bouts), ids) : null;
     },
     async copy() {
       const dir = join(dirname(resolve(path)), "copies"), name = basename(path, ".sqlite");

@@ -1,5 +1,5 @@
 /**
- * **The falls' fit** (`Falls`, `src/minds/option/predictions/falls.ts`), for the measuring command
+ * **The falls' fit** (`FallRateFit`, `src/minds/option/predictions/fall-rate.ts`), for the measuring command
  * (`measure.mjs`): of a record's rows, each try of an Option that walks or holds (`fallTriesOf`),
  * and the rate a body falls unstruck while one runs, fitted to them by boosted trees on a Poisson
  * loss over each try's seconds (`fitFalls`); and of every fall, the posture it came to rest in

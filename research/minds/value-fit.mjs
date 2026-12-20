@@ -1,6 +1,6 @@
 /**
- * **The fitted value's fit** (`FittedValue`, `src/minds/option/predictions/value/fitted-value.ts`),
- * shared by the tools that fit it (`research/minds/fitted-value.mjs`, `research/minds/measure.mjs`):
+ * **The state value's fit** (`StateValueFit`, `src/minds/option/predictions/value/state-value.ts`),
+ * shared by the tools that fit it (`research/minds/state-value.mjs`, `research/minds/measure.mjs`):
  * for each of `HORIZONS` s, boosted regression trees for the life a body dealt and the life it took
  * over that many seconds after a state, read as the fitted leaf reads one (`featuresOf`).
  */
@@ -56,7 +56,7 @@ export async function fitValue(states, featureCount, say = console.log) {
 }
 
 /**
- * **What a fitted value already made reads of `states` held out** (`models`, as an asset keeps
+ * **What a state value already made reads of `states` held out** (`models`, as an asset keeps
  * them; `at(trees, x)` reads one, `treesAt`): each horizon's R² for dealt, taken and 2 dealt less
  * taken, said through `say` as `fitValue` says its own, so the two are read on the same states.
  */

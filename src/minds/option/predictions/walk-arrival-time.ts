@@ -2,13 +2,13 @@ import { deepFreeze } from "../../../core/state.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { hypot } from "../../../core/math/real.ts";
-import type { Arrivals } from "../contract/predictors.ts";
+import type { WalkArrivalTime } from "../contract/predictors.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { validTrees, type Trees } from "./value/boosted-trees.ts";
 import { pairedTrees4 } from "./value/interval-trees.ts";
 import { remembered } from "../../../core/remembered.ts";
-import { fittedSource } from "./value/fitted-value.ts";
+import { stateValueSource } from "./value/state-value.ts";
 
 /**
  * **What a walk's arrival is read from** (`walkFeatures`), by name, in order: the way to its spot,
@@ -18,7 +18,7 @@ import { fittedSource } from "./value/fitted-value.ts";
 export const WALK_FEATURES = deepFreeze(["way", "along", "across", "closing"]);
 
 /**
- * **How long the record's walks took to arrive** (`assets/minds/walk-times.json`, fitted by the
+ * **How long the record's walks took to arrive** (`assets/minds/walk-arrival-time.json`, fitted by the
  * measuring command, `research/minds/walk-fit.mjs`): for each gait, as its walk Option names it
  * (its label, in lower case: "run", "quick start"), boosted regression trees over `WALK_FEATURES`
  * for the seconds from a state of a walk to a strike's window to its arrival there (`seconds`, its
@@ -27,7 +27,7 @@ export const WALK_FEATURES = deepFreeze(["way", "along", "across", "closing"]);
  * cover (`over`, the least and the most), outside which they read nothing; and the bodies those
  * bouts played.
  */
-export interface WalkTimes {
+export interface WalkArrivalTimeFit {
   readonly origin: string;
   readonly from: Origin;
   readonly bodies: readonly MeasuredBody[];
@@ -36,7 +36,7 @@ export interface WalkTimes {
 }
 
 /**
- * **One gait's walk times** (`WalkTimes.gaits`): the span each feature was measured over
+ * **One gait's walk times** (`WalkArrivalTimeFit.gaits`): the span each feature was measured over
  * (`over`), and the trees that read a walk's seconds and the speed it arrives at.
  */
 interface GaitTimes {
@@ -51,8 +51,8 @@ interface GaitTimes {
 const arrivalOf = remembered((gait: GaitTimes) => pairedTrees4(gait.seconds, gait.speed));
 
 /** Whether `value` is walk times over today's features (`WALK_FEATURES`). */
-export const validWalkTimes = (value: unknown): value is WalkTimes => {
-  const v = value as WalkTimes | null;
+export const validWalkArrivalTime = (value: unknown): value is WalkArrivalTimeFit => {
+  const v = value as WalkArrivalTimeFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === WALK_FEATURES.length && v.features.every((name, i) => name === WALK_FEATURES[i])
     && !!v.gaits && typeof v.gaits === "object"
@@ -83,15 +83,15 @@ export function walkFeatures(where: GroundPoint, velocity: GroundPoint, foe: Gro
 }
 
 /**
- * **Walk times as a walk asks them** (`Arrivals`), for the body `body` (found by its numbers, `nearestBody`), none where no body
+ * **Walk times as a walk asks them** (`WalkArrivalTime`), for the body `body` (found by its numbers, `nearestBody`), none where no body
  * they were fitted on holds what this one holds: read where both bodies stand, as in every walk
  * they were fitted on, where its focus is read as a body they were fitted on too (`fittedOn`), its
  * gait was fitted and the state is within the span its states cover (`over`), the seconds and
  * speed no less than none.
  */
-export function walkArrivals(value: WalkTimes, body: BodySpec): Arrivals | null {
+export function walkArrivalTime(value: WalkArrivalTimeFit, body: BodySpec): WalkArrivalTime | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body);
+  const sourceOf = stateValueSource(value.bodies, body);
   return (at, gait, spot) => {
     const focus = at.focus;
     const model = value.gaits[gait];

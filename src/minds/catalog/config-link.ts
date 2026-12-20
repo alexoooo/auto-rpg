@@ -1,6 +1,7 @@
 import type { Catalog, EntryRule } from "./catalog.ts";
 import type { MindConfig } from "./config.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
+import { renamedMind } from "./renamed.ts";
 
 /** A mind a link carries, as a panel shows it: its config and what is wrong with it (`mindFaults`). */
 export interface LinkedMind {
@@ -32,14 +33,17 @@ export function mindLinks(catalog: Catalog) {
     return refused === null ? faults : [`the mind cannot play this body: ${refused}`];
   }
 
-  /** The tree rooted in a mind that `text` holds as JSON, with any research `tuning` dropped; null for text that is none. */
+  /**
+   * The tree rooted in a mind that `text` holds as JSON, its settings named as today (`renamedMind`)
+   * and any research `tuning` dropped; null for text that is none.
+   */
   function treeOf(text: string | null): MindConfig | null {
     if (text === null) return null;
     let value: unknown;
     try { value = JSON.parse(text); } catch { return null; }
     const kind = (value as { kind?: unknown } | null)?.kind;
     if (!isKind(kind) || partOf({ kind }).role !== "mind") return null;
-    return withoutTuning(value as MindConfig);
+    return withoutTuning(renamedMind(value as MindConfig));
   }
 
   /**

@@ -4,16 +4,16 @@ import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/fra
 import { hypot } from "../../../core/math/real.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { remembered } from "../../../core/remembered.ts";
-import type { MeasuredGoes } from "../contract/predictors.ts";
+import type { FoeMovement } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
-import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
+import { FEATURES, featuresOf, stateValueSource, readingAt, STATE_FEATURES, type Reading } from "./value/state-value.ts";
 
 /** **No move**: none along x or z. */
 const NONE = Object.freeze({ x: 0, z: 0 });
 
-/** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
+/** Where each of the state's features (`STATE_FEATURES`) is among the state value's. */
 const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
 
 /**
@@ -22,8 +22,8 @@ const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
  */
 const GOES_MOTION = deepFreeze(["foeAlong", "foeAcross", "ownAlong", "ownAcross"]);
 
-/** **Everything a measured foe's going reads**, by name, in `goesFeatures`' order: what its asset is checked against. */
-export const GOES_FEATURES = deepFreeze([...STATE_FEATURES, ...GOES_MOTION]);
+/** **Everything a measured foe's going reads**, by name, in `foeMovementFeatures`' order: what its asset is checked against. */
+export const FOE_MOVEMENT_FEATURES = deepFreeze([...STATE_FEATURES, ...GOES_MOTION]);
 
 /**
  * **The line from the body to the foe** (`frameOf`): its unit along (`ux`, `uz`), and a motion
@@ -48,20 +48,20 @@ export function frameOf(r: Reading): LineFrame {
   return { ux, uz, into: (x, z) => [x * ux + z * uz, x * uz - z * ux] };
 }
 
-/** **The state `r` as numbers** (`GOES_FEATURES`). */
-export function goesFeatures(r: Reading): number[] {
+/** **The state `r` as numbers** (`FOE_MOVEMENT_FEATURES`). */
+export function foeMovementFeatures(r: Reading): number[] {
   const state = featuresOf(r);
   const { into } = frameOf(r);
   return [...STATE_AT.map((i) => state[i]!), ...into(r.foeVelocity[0], r.foeVelocity[1]), ...into(r.velocity[0], r.velocity[1])];
 }
 
 /**
- * **Where foes went** (`assets/minds/goes.json`, fitted by `research/minds/measure.mjs` from the
- * fight record): boosted trees over `GOES_FEATURES` reading how far the foe had moved over the
+ * **Where foes went** (`assets/minds/foe-movement.json`, fitted by `research/minds/measure.mjs` from the
+ * fight record): boosted trees over `FOE_MOVEMENT_FEATURES` reading how far the foe had moved over the
  * ground at each of `horizons` s on, along the line from the body to him and across it; the
  * bodies its bouts played (`MeasuredBody`) and where it came from.
  */
-export interface Goes {
+export interface FoeMovementFit {
   readonly origin: string;
   readonly from?: Origin;
   readonly bodies: readonly MeasuredBody[];
@@ -71,32 +71,33 @@ export interface Goes {
   readonly across: readonly Trees[];
 }
 
-/** Whether `value` is a measured foe's going over today's `GOES_FEATURES`, its horizons rising, along and across fitted at each. */
-export const validGoes = (value: unknown): value is Goes => {
-  const v = value as Goes | null;
+/** Whether `value` is a measured foe's going over today's `FOE_MOVEMENT_FEATURES`, its horizons rising, along and across fitted at each. */
+export const validFoeMovement = (value: unknown): value is FoeMovementFit => {
+  const v = value as FoeMovementFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
-    && Array.isArray(v.features) && v.features.length === GOES_FEATURES.length && v.features.every((name, i) => name === GOES_FEATURES[i])
+    && Array.isArray(v.features) && v.features.length === FOE_MOVEMENT_FEATURES.length
+    && v.features.every((name, i) => name === FOE_MOVEMENT_FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
     && Array.isArray(v.along) && v.along.length === v.horizons.length && v.along.every(validTrees)
     && Array.isArray(v.across) && v.across.length === v.horizons.length && v.across.every(validTrees);
 };
 
 /**
- * **Where the foe goes, as `value` measured it** (`MeasuredGoes`), for the body `body` (found by its numbers, `nearestBody`):
- * against a foe it was fitted on (`fittedSource`), how far its trees read him moved at each of
+ * **Where the foe goes, as `value` measured it** (`FoeMovement`), for the body `body` (found by its numbers, `nearestBody`):
+ * against a foe it was fitted on (`stateValueSource`), how far its trees read him moved at each of
  * its horizons, along the line from the body to him and across it, read off at the seconds asked
  * along straight lines between them (from none at none), and as far as the last past it. Null where
  * no body it was fitted on holds what this one holds.
  */
-export function measuredGoes(value: Goes, body: BodySpec): MeasuredGoes | null {
+export function foeMovement(value: FoeMovementFit, body: BodySpec): FoeMovement | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body);
+  const sourceOf = stateValueSource(value.bodies, body);
   const horizons = value.horizons;
   return {
     from: remembered((at: Situation) => {
       const reading = sourceOf(at.focus) && readingAt(at, graceAt(at), []);
       if (!reading) return null;
-      const x = goesFeatures(reading);
+      const x = foeMovementFeatures(reading);
       const { ux, uz } = frameOf(reading);
       const moved = horizons.map((_, k) => {
         const a = treesAt(value.along[k]!, x);

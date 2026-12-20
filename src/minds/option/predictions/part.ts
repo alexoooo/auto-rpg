@@ -13,12 +13,12 @@ import { validPredictors } from "../../../skills/framework/predictor/predictor.t
 import { choice, optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
 import { WALK_STARTS } from "./walk-start.ts";
-import { validWalkTimes, walkArrivals } from "./walk-times.ts";
-import { groundTries, validGroundTries } from "./ground-tries.ts";
-import { switchCosts, validSwitchCosts } from "./switch-costs.ts";
-import { falling, validFalls } from "./falls.ts";
-import { measuredBrings, validBrings } from "./brings.ts";
-import { measuredGoes, validGoes } from "./goes.ts";
+import { validWalkArrivalTime, walkArrivalTime } from "./walk-arrival-time.ts";
+import { groundTryOutcome, validGroundTryOutcome } from "./ground-try-outcome.ts";
+import { switchCost, validSwitchCost } from "./switch-cost.ts";
+import { fallRate, validFallRate } from "./fall-rate.ts";
+import { optionLifeCorrection, validOptionLifeCorrection } from "./option-life-correction.ts";
+import { foeMovement, validFoeMovement } from "./foe-movement.ts";
 
 /**
  * A skill's predictor prices the body's own acts. The default reads the foe's movement,
@@ -30,14 +30,14 @@ import { measuredGoes, validGoes } from "./goes.ts";
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
  * its guard (`back`, the default) or until its exit, where its Option ends (`exit`, `STRIKES_TO`).
  * A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
- * (`measured`, `walkArrivals`), where they measured its gait for its body and foe. A try on the
+ * (`measured`, `walkArrivalTime`), where they measured its gait for its body and foe. A try on the
  * ground is priced by its drill's predictor, else its guess (the default), or by what the record's
- * tries did (`measured`, `groundTries`), where they measured its Option begun where the body
+ * tries did (`measured`, `groundTryOutcome`), where they measured its Option begun where the body
  * lies, for its body and foe. Letting a running Option go costs nothing, its target kept a while
  * instead (`Deciding.keep`, the default), or what forks measured it cost (`measured`,
- * `switchCosts`), where they measured its kind for its body. Where the foe goes while an Option
+ * `switchCost`), where they measured its kind for its body. Where the foe goes while an Option
  * runs is his motion carried on for the seconds its chooser sets (`Searched.carry`, the default),
- * or where the record's foes went from such a state (`measured`, `measuredGoes`), where they
+ * or where the record's foes went from such a state (`measured`, `foeMovement`), where they
  * measured its body and foe.
  */
 interface MeasuredConfig {
@@ -46,21 +46,21 @@ interface MeasuredConfig {
   readonly walkStart?: Exclude<WalkStart, "speed">;
   readonly sways?: "own";
   readonly strikesTo?: "exit";
-  readonly walks?: "measured";
-  readonly ground?: "measured";
-  readonly switches?: "measured";
-  readonly falls?: "measured";
-  readonly brings?: "measured";
-  readonly goes?: "measured";
+  readonly walkArrivalTime?: "measured";
+  readonly groundTryOutcome?: "measured";
+  readonly switchCost?: "measured";
+  readonly fallRate?: "measured";
+  readonly optionLifeCorrection?: "measured";
+  readonly foeMovement?: "measured";
 }
 
 const DEFAULT_PRESSURE = "observed";
 
 /** One choice determines both the asset to load and which estimates the exchange can use. */
 const PRESSURES = {
-  observed: { data: "observed-pressure", catalogue: false },
-  independent: { data: "pressure", catalogue: false },
-  catalogue: { data: "pressure", catalogue: true },
+  observed: { data: "observed-foe-pressure", catalogue: false },
+  independent: { data: "foe-pressure", catalogue: false },
+  catalogue: { data: "foe-pressure", catalogue: true },
   rate: { data: null, catalogue: true },
 } as const;
 
@@ -85,8 +85,8 @@ const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo
 export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>({
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" },
   keys: {
-    kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walks: true,
-    ground: true, switches: true, falls: true, brings: true, goes: true,
+    kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walkArrivalTime: true,
+    groundTryOutcome: true, switchCost: true, fallRate: true, optionLifeCorrection: true, foeMovement: true,
   },
   fields: [
     choice<MeasuredConfig, "pressure">(
@@ -108,29 +108,29 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "strikesTo", "A strike is priced until", "Its limb is back",
       () => [["exit", "Its exit"]],
     ),
-    optionalChoice<MeasuredConfig, "walks">(
-      "walks", "A walk is timed by", "Its gait's reckoning",
-      () => [["measured", "What walks measured"]],
+    optionalChoice<MeasuredConfig, "walkArrivalTime">(
+      "walkArrivalTime", "Walk arrival time", "Its gait's reckoning",
+      () => [["measured", "Measured: what walks took to arrive"]],
     ),
-    optionalChoice<MeasuredConfig, "ground">(
-      "ground", "A try on the ground is priced by", "Its drill's predictor, else a guess",
-      () => [["measured", "What the record's tries did"]],
+    optionalChoice<MeasuredConfig, "groundTryOutcome">(
+      "groundTryOutcome", "Ground try outcome", "Its drill's predictor, else a guess",
+      () => [["measured", "Measured: what the record's tries on the ground did"]],
     ),
-    optionalChoice<MeasuredConfig, "switches">(
-      "switches", "Letting a running Option go costs", "Nothing: its target is kept a while",
-      () => [["measured", "What forks measured"]],
+    optionalChoice<MeasuredConfig, "switchCost">(
+      "switchCost", "Switch cost", "None: its target is kept a while",
+      () => [["measured", "Measured: what letting a running Option go cost in forks"]],
     ),
-    optionalChoice<MeasuredConfig, "falls">(
-      "falls", "A body holding or walking falls", "As a clinch makes it",
-      () => [["measured", "As the record's holds and walks fell"]],
+    optionalChoice<MeasuredConfig, "fallRate">(
+      "fallRate", "Fall rate while holding or walking", "As a clinch makes it",
+      () => [["measured", "Measured: as the record's holds and walks fell"]],
     ),
-    optionalChoice<MeasuredConfig, "brings">(
-      "brings", "What an Option deals and takes is read", "As its model prices it",
-      () => [["measured", "As its model prices it, corrected by what the record's dealt and took while one ran"]],
+    optionalChoice<MeasuredConfig, "optionLifeCorrection">(
+      "optionLifeCorrection", "Option life correction", "None: its model's price alone",
+      () => [["measured", "Measured: the record's life dealt and taken a second over the model's price"]],
     ),
-    optionalChoice<MeasuredConfig, "goes">(
-      "goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds",
-      () => [["measured", "As the record's foes went"]],
+    optionalChoice<MeasuredConfig, "foeMovement">(
+      "foeMovement", "Foe movement", "Carried on for the chooser's seconds",
+      () => [["measured", "Measured: as the record's foes went"]],
     ),
   ],
   fits: anyBody,
@@ -138,12 +138,12 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   reads: config => [
     "strike-predictors", "step-predictors", "edge-predictors",
     ...pressureData(config.pressure),
-    ...config.walks === "measured" ? ["walk-times"] as const : [],
-    ...config.ground === "measured" ? ["ground-tries"] as const : [],
-    ...config.switches === "measured" ? ["switch-costs"] as const : [],
-    ...config.falls === "measured" ? ["falls"] as const : [],
-    ...config.brings === "measured" ? ["brings"] as const : [],
-    ...config.goes === "measured" ? ["goes"] as const : [],
+    ...config.walkArrivalTime === "measured" ? ["walk-arrival-time"] as const : [],
+    ...config.groundTryOutcome === "measured" ? ["ground-try-outcome"] as const : [],
+    ...config.switchCost === "measured" ? ["switch-cost"] as const : [],
+    ...config.fallRate === "measured" ? ["fall-rate"] as const : [],
+    ...config.optionLifeCorrection === "measured" ? ["option-life-correction"] as const : [],
+    ...config.foeMovement === "measured" ? ["foe-movement"] as const : [],
   ],
   make: (config, body) => {
     const strikes = predictorsOf("strike-predictors");
@@ -152,12 +152,18 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     return {
       outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure)),
       walkStart: config.walkStart ?? "speed",
-      walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals, body) : null,
-      groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries, body) : null,
-      switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts, body) : null,
-      falling: config.falls === "measured" ? measured("falls", validFalls, falling, body) : null,
-      measuredBrings: config.brings === "measured" ? measured("brings", validBrings, measuredBrings, body) : null,
-      measuredGoes: config.goes === "measured" ? measured("goes", validGoes, measuredGoes, body) : null,
+      walkArrivalTime: config.walkArrivalTime === "measured"
+        ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body) : null,
+      groundTryOutcome: config.groundTryOutcome === "measured"
+        ? measured("ground-try-outcome", validGroundTryOutcome, groundTryOutcome, body) : null,
+      switchCost: config.switchCost === "measured"
+        ? measured("switch-cost", validSwitchCost, switchCost, body) : null,
+      fallRate: config.fallRate === "measured"
+        ? measured("fall-rate", validFallRate, fallRate, body) : null,
+      optionLifeCorrection: config.optionLifeCorrection === "measured"
+        ? measured("option-life-correction", validOptionLifeCorrection, optionLifeCorrection, body) : null,
+      foeMovement: config.foeMovement === "measured"
+        ? measured("foe-movement", validFoeMovement, foeMovement, body) : null,
       guesses: BY_HAND,
     };
   },
@@ -172,7 +178,7 @@ function predictorsOf(key: "strike-predictors" | "step-predictors" | "edge-predi
 
 /** Only the legacy exchange infers the foe's repertoire from the observer's catalogue. */
 export function measuredExchange(
-  mode: MeasuredConfig["pressure"], strikes: DataOf["strike-predictors"], pressure: DataOf["pressure" | "observed-pressure"] | null,
+  mode: MeasuredConfig["pressure"], strikes: DataOf["strike-predictors"], pressure: DataOf["foe-pressure" | "observed-foe-pressure"] | null,
 ) {
   const { catalogue } = PRESSURES[mode ?? DEFAULT_PRESSURE];
   const guesses = catalogue ? BY_HAND : UNFAMILIAR;
@@ -201,7 +207,7 @@ function measuredPressure(mode: MeasuredConfig["pressure"]) {
   const { data } = PRESSURES[mode ?? DEFAULT_PRESSURE];
   if (!data) return null;
   const model = dataOf(data);
-  const valid = data === "observed-pressure" ? validObservedPressure : validPressureModel;
+  const valid = data === "observed-foe-pressure" ? validObservedPressure : validPressureModel;
   if (!valid(model)) throw new Error(`${data}: invalid pressure model`);
   return model;
 }
@@ -213,7 +219,8 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
   make: () => ({
     outcomes: predicted({}),
     exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }),
-    walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, falling: null, measuredBrings: null, measuredGoes: null,
+    walkStart: "speed", walkArrivalTime: null, groundTryOutcome: null, switchCost: null, fallRate: null, optionLifeCorrection: null,
+    foeMovement: null,
     guesses: BY_HAND,
   }),
 });

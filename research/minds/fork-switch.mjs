@@ -8,7 +8,7 @@
  * (`keep` 0), so neither is refused for the keep it replaces; past the held choice's exit each
  * is the Mind's own. With `--same-place`, the rival is one at a target of the same name as the
  * running choice's (another way to the same place: a walk's gait), and a state with none is not
- * forked. `switch-costs.mjs` fits what the selection's values missed from the rows.
+ * forked. `switch-cost.mjs` fits what the selection's values missed from the rows.
  *
  *   node research/minds/fork-switch.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--same-place] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
  *

@@ -47,45 +47,45 @@ export interface Predictors {
   readonly walkStart: WalkStart;
   /**
    * When the body's walks arrive, found by its numbers (`nearestBody`), where a walk is timed by
-   * what walks measured (`walkArrivals`); null where its gait's reckoning times it, or none of the
+   * what walks measured (`walkArrivalTime`); null where its gait's reckoning times it, or none of the
    * body's walks were measured.
    */
-  readonly walkArrivals: Arrivals | null;
+  readonly walkArrivalTime: WalkArrivalTime | null;
   /**
    * What the body's tries on the ground did, found by its numbers (`nearestBody`), where they are
-   * priced by what the record's tries did (`groundTries`); null where profiles and guesses price
+   * priced by what the record's tries did (`groundTryOutcome`); null where profiles and guesses price
    * them, or none of the body's tries were measured.
    */
-  readonly groundTries: MeasuredTries | null;
+  readonly groundTryOutcome: GroundTryOutcome | null;
   /**
    * What letting a running Option go costs the body, found by its numbers (`nearestBody`), where
-   * it is priced so (`switchCosts`); null where the selection keeps a target a while instead
+   * it is priced so (`switchCost`); null where the selection keeps a target a while instead
    * (`Deciding.keep`), or none of the body's were measured.
    */
-  readonly switchCosts: LetGo | null;
+  readonly switchCost: SwitchCost | null;
   /**
-   * How the body falls, found by its numbers (`nearestBody`), where that is measured (`falling`);
+   * How the body falls, found by its numbers (`nearestBody`), where that is measured (`fallRate`);
    * null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls
    * were measured.
    */
-  readonly falling: Falling | null;
+  readonly fallRate: FallRate | null;
   /**
    * What the body's Options deal and take, found by its numbers (`nearestBody`), where its
-   * model's price is corrected by what the record's brought (`measuredBrings`); null where each
+   * model's price is corrected by what the record's brought (`optionLifeCorrection`); null where each
    * Option's model prices it alone, or none of the body's were measured.
    */
-  readonly measuredBrings: MeasuredBrings | null;
+  readonly optionLifeCorrection: OptionLifeCorrection | null;
   /**
    * Where the body's foe goes meanwhile, found by the body's numbers (`nearestBody`), where that
-   * is read as the record's foes went (`measuredGoes`); null where a search carries him on as he
+   * is read as the record's foes went (`foeMovement`); null where a search carries him on as he
    * moves (`Searched.carry`), or none of the body's foes were measured.
    */
-  readonly measuredGoes: MeasuredGoes | null;
+  readonly foeMovement: FoeMovement | null;
   /** What it guesses where nothing is measured. */
   readonly guesses: Guesses;
 }
 
-/** **Where a fall leaves a body** (`Falling.lands`): lying in `posture` in the share `share` of its falls. */
+/** **Where a fall leaves a body** (`FallRate.lands`): lying in `posture` in the share `share` of its falls. */
 export interface Landing {
   readonly posture: Position;
   readonly share: number;
@@ -97,7 +97,7 @@ export interface Landing {
  * Option that leaves it at `end` (where it stands, where none), and where that chance comes from;
  * and where any fall of the body at `at` leaves it, the shares summing to one.
  */
-export interface Falling {
+export interface FallRate {
   chance(at: Situation, seconds: number, end: GroundPoint | null): number;
   source(at: Situation): Source;
   lands(at: Situation): readonly Landing[];
@@ -107,14 +107,14 @@ export interface Falling {
  * **What a body's Options bring, as measured**: prepare the damage prediction at one situation.
  * The reader gives each Option its measured damage and source. Null leaves its own terms in use.
  */
-export type MeasuredBrings = (at: Situation) => ((terms: Terms, open: boolean) => Terms) | null;
+export type OptionLifeCorrection = (at: Situation) => ((terms: Terms, open: boolean) => Terms) | null;
 
 /**
  * **Where the foe goes, as measured** (`placing`, as a search reads it): from the body at `at`,
  * how far the foe has moved over the ground `seconds` s on, m, as a function of the seconds; and
  * where that comes from. Each null where nothing measured reads it, where he is carried on as he moves.
  */
-export interface MeasuredGoes {
+export interface FoeMovement {
   from(at: Situation): ((seconds: number) => { readonly x: number; readonly z: number }) | null;
   source(at: Situation): Source | null;
 }
@@ -131,7 +131,7 @@ export type Rival = "any" | "same place";
  * Option is of `kind`, run at its target `ran` s, for a rival of `rival`'s sort; null for a kind
  * nothing measured so.
  */
-export type LetGo = (kind: string, ran: number, rival: Rival) => number | null;
+export type SwitchCost = (kind: string, ran: number, rival: Rival) => number | null;
 
 /**
  * **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it
@@ -147,7 +147,7 @@ export interface Arrival {
  * **When a walk arrives** (`Walker.arrival`): of the body at `at` walking by the gait its walk
  * Option names `gait` to `spot`; null where nothing measured reads it there.
  */
-export type Arrivals = (at: Situation, gait: string, spot: GroundPoint) => Arrival | null;
+export type WalkArrivalTime = (at: Situation, gait: string, spot: GroundPoint) => Arrival | null;
 
 /**
  * **A try on the ground as measured**: its seconds; the share of tries that ended where it goes
@@ -161,7 +161,7 @@ interface MeasuredTry {
 }
 
 /** **What a body's tries on the ground were measured to do** (`OptionContext.tries`). */
-export interface MeasuredTries {
+export interface GroundTryOutcome {
   /** A try of the Option named `name` begun lying in `from`, going to `to`, of the body at `at`; null where nothing measured reads it. */
   of(at: Situation, name: string, from: string, to: string): MeasuredTry | null;
   /** Where what it reads of the Option named `name` comes from for the body at `at`; null where nothing measured is read of it. */

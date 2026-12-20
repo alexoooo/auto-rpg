@@ -2,29 +2,29 @@ import type { DataLoaders } from "../../../../core/data/store.ts";
 import { dataAsset } from "../../../../core/data/asset.ts";
 import type { PressureModel } from "../exchange/pressure-model.ts";
 import type { ObservedPressure } from "../exchange/observed.ts";
-import type { GroundTries } from "../ground-tries.ts";
-import type { SwitchCosts } from "../switch-costs.ts";
-import type { Falls } from "../falls.ts";
-import type { Brings } from "../brings.ts";
-import type { Goes } from "../goes.ts";
-import type { WalkTimes } from "../walk-times.ts";
-import type { FittedValue } from "../value/fitted-value.ts";
-import type { ActionPrior } from "../action-prior.ts";
+import type { GroundTryOutcomeFit } from "../ground-try-outcome.ts";
+import type { SwitchCostFit } from "../switch-cost.ts";
+import type { FallRateFit } from "../fall-rate.ts";
+import type { OptionLifeCorrectionFit } from "../option-life-correction.ts";
+import type { FoeMovementFit } from "../foe-movement.ts";
+import type { WalkArrivalTimeFit } from "../walk-arrival-time.ts";
+import type { StateValueFit } from "../value/state-value.ts";
+import type { SearchOrderPriorFit } from "../search-order-prior.ts";
 import type { OptionValues } from "../../contract/chooser.ts";
 
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
-    "pressure": PressureModel;
-    "observed-pressure": ObservedPressure;
-    "ground-tries": GroundTries;
-    "switch-costs": SwitchCosts;
-    "falls": Falls;
-    "brings": Brings;
-    "goes": Goes;
-    "walk-times": WalkTimes;
-    "fitted-value": FittedValue;
-    "action-prior": ActionPrior;
+    "foe-pressure": PressureModel;
+    "observed-foe-pressure": ObservedPressure;
+    "ground-try-outcome": GroundTryOutcomeFit;
+    "switch-cost": SwitchCostFit;
+    "fall-rate": FallRateFit;
+    "option-life-correction": OptionLifeCorrectionFit;
+    "foe-movement": FoeMovementFit;
+    "walk-arrival-time": WalkArrivalTimeFit;
+    "state-value": StateValueFit;
+    "search-order-prior": SearchOrderPriorFit;
     "learned-chooser": OptionValues;
     "outcome-chooser": OptionValues;
     "learner-state-chooser": OptionValues;
@@ -37,53 +37,63 @@ declare module "../../../../core/data/store.ts" {
  * body's (no `identity`).
  */
 export const PRESSURE_DATA = {
-  "pressure": () => dataAsset(new URL("../../../../../assets/minds/pressure.json", import.meta.url)),
-  "observed-pressure": () => dataAsset(new URL("../../../../../assets/minds/observed-pressure.json", import.meta.url)),
-} satisfies DataLoaders;
-
-/** What the record's tries on the ground did (`GroundTries`), read by a try on the ground priced by them: every body's (no `identity`). */
-export const GROUND_TRIES_DATA = {
-  "ground-tries": () => dataAsset(new URL("../../../../../assets/minds/ground-tries.json", import.meta.url)),
-} satisfies DataLoaders;
-
-/** What letting a running Option go costs (`SwitchCosts`), read by a selection that prices it so: every body's (no `identity`). */
-export const SWITCH_COSTS_DATA = {
-  "switch-costs": () => dataAsset(new URL("../../../../../assets/minds/switch-costs.json", import.meta.url)),
-} satisfies DataLoaders;
-
-/** How often a body fell while it held or walked (`Falls`), read by a Mind whose falls are measured: every body's (no `identity`). */
-export const FALLS_DATA = {
-  "falls": () => dataAsset(new URL("../../../../../assets/minds/falls.json", import.meta.url)),
+  "foe-pressure": () => dataAsset(new URL("../../../../../assets/minds/foe-pressure.json", import.meta.url)),
+  "observed-foe-pressure": () => dataAsset(new URL("../../../../../assets/minds/observed-foe-pressure.json", import.meta.url)),
 } satisfies DataLoaders;
 
 /**
- * What a body's Options dealt and took while they ran (`Brings`), read by a Mind whose Options'
- * bringing is measured: every body's (no `identity`).
+ * What the record's tries on the ground did (`GroundTryOutcomeFit`), read by a try on the ground
+ * priced by them: every body's (no `identity`).
  */
-export const BRINGS_DATA = {
-  "brings": () => dataAsset(new URL("../../../../../assets/minds/brings.json", import.meta.url)),
+export const GROUND_TRY_OUTCOME_DATA = {
+  "ground-try-outcome": () => dataAsset(new URL("../../../../../assets/minds/ground-try-outcome.json", import.meta.url)),
 } satisfies DataLoaders;
 
-/** Where foes went (`Goes`), read by a search whose foe goes as measured: every body's (no `identity`). */
-export const GOES_DATA = {
-  "goes": () => dataAsset(new URL("../../../../../assets/minds/goes.json", import.meta.url)),
+/** What letting a running Option go costs (`SwitchCostFit`), read by a selection that prices it so: every body's (no `identity`). */
+export const SWITCH_COST_DATA = {
+  "switch-cost": () => dataAsset(new URL("../../../../../assets/minds/switch-cost.json", import.meta.url)),
 } satisfies DataLoaders;
 
-/** How long walks took to arrive (`WalkTimes`), read by a walk timed by what walks measured: every body's (no `identity`). */
-export const WALK_TIMES_DATA = {
-  "walk-times": () => dataAsset(new URL("../../../../../assets/minds/walk-times.json", import.meta.url)),
+/**
+ * How often a body fell while it held or walked (`FallRateFit`), read by a Mind whose fall rate is
+ * measured: every body's (no `identity`).
+ */
+export const FALL_RATE_DATA = {
+  "fall-rate": () => dataAsset(new URL("../../../../../assets/minds/fall-rate.json", import.meta.url)),
 } satisfies DataLoaders;
 
-/** What followed the states bouts reached (`FittedValue`), read by the tree chooser's fitted leaf: every body's (no `identity`). */
-export const FITTED_VALUE_DATA = {
-  "fitted-value": () => dataAsset(new URL("../../../../../assets/minds/fitted-value.json", import.meta.url)),
+/**
+ * What a body's Options dealt and took a second while they ran over their models' price
+ * (`OptionLifeCorrectionFit`), read by a Mind whose option life correction is measured: every
+ * body's (no `identity`).
+ */
+export const OPTION_LIFE_CORRECTION_DATA = {
+  "option-life-correction": () => dataAsset(new URL("../../../../../assets/minds/option-life-correction.json", import.meta.url)),
+} satisfies DataLoaders;
+
+/** Where foes went (`FoeMovementFit`), read by a search whose foe movement is measured: every body's (no `identity`). */
+export const FOE_MOVEMENT_DATA = {
+  "foe-movement": () => dataAsset(new URL("../../../../../assets/minds/foe-movement.json", import.meta.url)),
+} satisfies DataLoaders;
+
+/** How long walks took to arrive (`WalkArrivalTimeFit`), read by a walk whose arrival time is measured: every body's (no `identity`). */
+export const WALK_ARRIVAL_TIME_DATA = {
+  "walk-arrival-time": () => dataAsset(new URL("../../../../../assets/minds/walk-arrival-time.json", import.meta.url)),
+} satisfies DataLoaders;
+
+/**
+ * What followed the states bouts reached (`StateValueFit`), read by the tree chooser's state-value
+ * leaves: every body's (no `identity`).
+ */
+export const STATE_VALUE_DATA = {
+  "state-value": () => dataAsset(new URL("../../../../../assets/minds/state-value.json", import.meta.url)),
 } satisfies DataLoaders;
 
 
 
 /** Fits of the search's choices. The prior guides a search and the learned chooser prices its own offers. */
 export const CHOICE_DATA = {
-  "action-prior": () => dataAsset(new URL("../../../../../assets/minds/action-prior.json", import.meta.url)),
+  "search-order-prior": () => dataAsset(new URL("../../../../../assets/minds/search-order-prior.json", import.meta.url)),
   "learned-chooser": () => dataAsset(new URL("../../../../../assets/minds/learned-chooser.json", import.meta.url)),
   "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.json", import.meta.url)),
   "learner-state-chooser": () => dataAsset(new URL("../../../../../assets/minds/learner-state-chooser.json", import.meta.url)),

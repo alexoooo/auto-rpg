@@ -1,5 +1,5 @@
 /**
- * **The measured bringing's fit** (`Brings`, `src/minds/option/predictions/brings.ts`), for the
+ * **The measured bringing's fit** (`OptionLifeCorrectionFit`, `src/minds/option/predictions/option-life-correction.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each root where a body, standing or
  * lying, ran an Option it weighed (`bringsOf`), and boosted trees fitted to how much more life it
  * dealt by blows, and took, each second that Option ran on from there, than its model priced, read
@@ -24,7 +24,7 @@ import { forkedFirst } from "./spans.mjs";
 const TREES = Object.freeze({ rounds: 300, rate: .05, depth: 5, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
 const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
-/** The line's own price of `field` (`Terms.own`), not `brings`' output; a line played before it was kept holds only the search's price, already `brings`' since `6637a887c`. */
+/** The line's own price of `field` (`Terms.own`), not `optionLifeCorrection`' output; a line played before it was kept holds only the search's price, already `optionLifeCorrection`' since `6637a887c`. */
 const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken] ?? line[AT[field]];
 /** What is fitted: each a field of `followed` and the line's price of it. */
 const FIELDS = Object.freeze(["dealt", "taken"]);
@@ -34,7 +34,7 @@ const pricedRate = (one, field) => one.priced[field] / one.seconds;
 /**
  * **The roots of a record's `row`** where a body, standing or lying, ran an Option it weighed, each
  * `{ x, down, seconds, dealt, taken, priced: { dealt, taken }, kind }`: its features (`features`, the
- * game's `bringsFeatures`, of the root as `readingOf` gives it back), whether the body lay, the
+ * game's `optionLifeFeatures`, of the root as `readingOf` gives it back), whether the body lay, the
  * seconds the Option ran on from it, the life dealt and taken meanwhile (`drained` the end rules' drain), its model's price
  * of those over as long, and its kind (to say the readings by, never read).
  */
@@ -62,10 +62,10 @@ export function bringsOf(row, features, readingOf, drained) {
 
 /**
  * **The forks of a bank state** (`runsOf`'s state of `fork-bank.mjs`'s rows), each as `bringsOf`
- * gives a record's root, by `features` (`bringsFeatures`) of its state as `readingOf` gives it
+ * gives a record's root, by `features` (`optionLifeFeatures`) of its state as `readingOf` gives it
  * back: each fork that took its Option where its decision's search ran, read as that search's
  * first step priced it (an open one held to the horizon, its own model's dealt and taken before
- * `brings`), over the seconds it ran, no longer than its price's; and the life dealt and taken
+ * `optionLifeCorrection`), over the seconds it ran, no longer than its price's; and the life dealt and taken
  * meanwhile, the bars' (the drain not in it).
  */
 export function forkedBringsOf(line, features, readingOf) {

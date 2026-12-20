@@ -152,11 +152,13 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
+import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { gameCommit } from "../research/minds/record.mjs";
+import { gameCommit, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
+import { READING as PREDICTORS } from "./predictors.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -183,6 +185,13 @@ if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The game a bout's link opens. */
 const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
+/**
+ * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record
+ * (`hub/play.mjs`'s `trace`), each body and loadout's rows then pruned to their budget
+ * (`pruneTraced`): `AUTO_RPG_HUB_TRACE=1`; unset or `0`, they record nothing.
+ */
+const TRACE = (process.env.AUTO_RPG_HUB_TRACE ?? "0") !== "0";
+if (!["0", "1"].includes(process.env.AUTO_RPG_HUB_TRACE ?? "0")) throw new Error(`AUTO_RPG_HUB_TRACE is 1 or 0, not ${process.env.AUTO_RPG_HUB_TRACE}`);
 const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
@@ -220,7 +229,7 @@ const once = (read) => {
   return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
 };
 const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
-const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier);
+const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
 const { describe, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
@@ -249,10 +258,10 @@ const shown = () => ({ ...task, results: results() });
 
 /**
  * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
- * moved by `dither` m: its answer, or `{ failed }`.
+ * moved by `dither` m, their decisions recorded where `trace` is given: its answer, or `{ failed }`.
  */
-const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined) =>
-  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}) }, tree, signal);
+const bouts = (configuration, opponents, starts = null, tree = ROOT, dither = 0, signal = undefined, trace = null) =>
+  ranScript("hub/play.mjs", { fighter: configuration, opponents, ...(starts ? { starts } : {}), ...(dither ? { dither } : {}), ...(trace ? { trace } : {}) }, tree, signal);
 /** The code `hub/play.mjs` plays a fighter's bouts on (`POST /lapses`). */
 const played = repository(ROOT, ["hub/play.mjs"]);
 
@@ -335,7 +344,8 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   if (played) return { fighter: id, games: played.games, bouts: keptBouts(played), same: true };
   // With no opponent the first valid proposal has its compute alone. It must enter the
   // pool for the second proposal to have anyone to play.
-  const playedNow = await bouts(configuration, opponents);
+  const traced = TRACE && opponents.length > 0, playedNow = await bouts(configuration, opponents, null, ROOT, 0, undefined, traced ? { fighter: id } : null);
+  if (traced) await pruneTraced();
   const answer = playedNow.compute === undefined ? playedNow : { ...playedNow, games: {}, bouts: [] };
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
@@ -376,6 +386,24 @@ async function searchPlays(configuration, opponents, by) {
 
 /** The frontier search (`POST /frontier/search`), its state kept across the hub's restarts. */
 const search = frontierSearch({ file: resolve(ROOT, SEARCH_FILE), facts, plays: searchPlays, now });
+
+/** The group of the fight record a pairing of the fighters `ids` is pruned and read in: its bodies and loadouts (`fighters`, by id); none for a fighter not known. */
+function recordGroup(fighters, ids) {
+  const configurations = ids.map((id) => fighters.get(id));
+  return configurations.every(Boolean) ? [...new Set(configurations.map((c) => JSON.stringify([c.body, c.loadout])))].sort().join(" v ") : null;
+}
+
+/**
+ * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
+ * budget for one, the matchups of a fighter the game refuses on this code (a deleted skill or Mind)
+ * first, then the oldest. A matchup of two bodies or loadouts is a group of its own.
+ */
+async function pruneTraced() {
+  const { fighters } = pool(facts()), groupOf = (ids) => recordGroup(fighters, ids);
+  const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, boutRefusal(fighters.get(id)) !== null).get(id);
+  const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
+  if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
+}
 
 /** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/finish.mjs`): its id, games and bouts, or why it has none. */
 async function fight(proposal) {
@@ -609,7 +637,7 @@ async function drawStrip(asked, out) {
 }
 
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
-const FITS = Object.freeze(["value", "walks", "ground", "prior", "falls", "brings", "goes"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
+const FITS = Object.freeze(["state-value", "walk-arrival-time", "ground-try-outcome", "search-order-prior", "fall-rate", "option-life-correction", "foe-movement"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
 
 /**
  * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In
@@ -721,6 +749,8 @@ createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB });
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
+    if (request.method === "GET" && path === "/parts") return send(response, 200, partValues(facts()));
+    if (request.method === "GET" && path === "/ratings/intervals") return send(response, 200, Object.fromEntries(ratingIntervals(facts())));
     if (request.method === "GET" && path === "/compute") {
       const { fighters } = pool(ofEra(facts()));
       if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }
@@ -760,6 +790,8 @@ createServer(async (request, response) => {
       return send(response, listed.status, listed.body);
     }
     if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
+    if (request.method === "GET" && path === "/predictors")
+      return send(response, 200, { running: logged.running("predictors"), reading: existsSync(PREDICTORS) ? JSON.parse(readFileSync(PREDICTORS, "utf8")) : null });
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
       const body = await bodyOf(request);
@@ -793,6 +825,17 @@ createServer(async (request, response) => {
         await log.play(["research/skills/opportunities.mjs", JSON.stringify(asked)], ROOT);
       });
       return send(response, 202, { queued, then: "GET /opportunities" });
+    }
+    if (request.method === "POST" && path === "/predictors") {
+      const { by, body, loadout, hours = BUDGET_HOURS } = await bodyOf(request);
+      if (!named(by)) return send(response, 400, WHO);
+      if (typeof body !== "string" || !Array.isArray(loadout) || !(hours > 0 && hours <= BUDGET_HOURS))
+        return send(response, 400, { error: `{ by, body, loadout, hours }: the body and loadout whose rated bouts' rows are read, hours up to ${BUDGET_HOURS}` });
+      const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
+      const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
+      if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
+      const queued = logged.start("predictors", { by, body, loadout, pairings: names.length }, hours, (log) => log.play(["hub/predictors.mjs", ...names], ROOT));
+      return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {
       const body = measures, { entrants, fits, forks, hours = BUDGET_HOURS } = body;

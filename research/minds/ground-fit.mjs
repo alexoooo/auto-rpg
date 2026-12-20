@@ -1,5 +1,5 @@
 /**
- * **The ground tries' fit** (`GroundTries`, `src/minds/option/predictions/ground-tries.ts`), for the
+ * **The ground tries' fit** (`GroundTryOutcomeFit`, `src/minds/option/predictions/ground-try-outcome.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each try of a way up, a regain or a
  * brace a side took (`triesOf`), and for each Option and the posture it was begun lying in, what its tries did
  * (`fitTries`): their seconds at the mean and the share of them that ended in each posture, as a
