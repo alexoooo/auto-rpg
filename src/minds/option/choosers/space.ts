@@ -88,6 +88,11 @@ export interface Searched {
    * carrying him on (`placing`); none unless given.
    */
   readonly goes?: MeasuredGoes | null;
+  /**
+   * Whether an Option run again from a leaf (`again`) prices a way it leaves the body where it
+   * lands, not as held there to the horizon; not unless given.
+   */
+  readonly lands?: boolean;
 }
 
 /**
@@ -118,6 +123,7 @@ type PathWork = { -readonly [K in keyof Path]: Path[K] };
  */
 export class SearchSpace implements Rerun {
   readonly horizon: number;
+  readonly lands: boolean;
   private readonly root: Situation;
   private readonly options: readonly Option[];
   private readonly objective: Objective;
@@ -156,8 +162,11 @@ export class SearchSpace implements Rerun {
    */
   private readonly scores = new Map<Situation, Scored[]>();
 
-  constructor(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null, goes = null }: Searched) {
+  constructor(root: Situation, {
+    options, objective, obedience, horizon, exchange, carry, brings = null, goes = null, lands = false,
+  }: Searched) {
     this.root = root;
+    this.lands = lands;
     this.options = options;
     this.objective = objective;
     this.obedience = obedience;
