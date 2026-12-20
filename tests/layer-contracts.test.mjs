@@ -341,6 +341,30 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
 });
 
 /**
+ * In the two-Warrior party on 858824858, ordering just the leader to hold made the
+ * companion abandon its assigned foe between looks. A duel has no second member.
+ */
+test("a selected member's hold leaves the companion's assignment alone", () => {
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
+  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const members = ["hero", "ally"].map((id, i) => ({
+    id, at: { x: -i, z: 0 }, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null,
+  }));
+  const others = [1, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false, life: 1 }));
+  const view = { members, others, time: 0, look: true, lead: null };
+  const first = team.decide(view).orders;
+  assert.deepEqual(first, new Map([["hero", { foe: "1", face: null }], ["ally", { foe: "3", face: null }]]));
+  view.look = false;
+  team.hear({ kind: "select", members: ["hero"] }, view);
+  team.hear({ kind: "hold" }, view);
+  const holding = team.decide(view).orders;
+  assert.deepEqual(holding.get("hero").move.points, [members[0].at]);
+  assert.deepEqual(holding.get("ally"), first.get("ally"));
+  team.hear({ kind: "stop" }, view);
+  assert.deepEqual(team.decide(view).orders, first);
+});
+
+/**
  * The Commander ordered combat footwork across the sarcophagus on 858824858. The
  * enemy Mob also prescribed a ring of attack positions. A duel cannot expose both
  * the obstruction and several attackers, or distinguish their orders from the Mind's.

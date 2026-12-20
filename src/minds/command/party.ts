@@ -496,7 +496,8 @@ function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; 
       if (automatic && assistance) {
         const returned = free.some(member => !assistance.members.includes(member.id));
         assistance.members = free.map(member => member.id);
-        const plan = automatic.decide({ ...view, members: free, look: looked || returned, lead: null });
+        // A fresh player order only replans its recipients. Handback needs a fresh team assignment.
+        const plan = automatic.decide({ ...view, members: free, look: view.look || returned, lead: null });
         for (const [id, order] of plan.orders) orders.set(id, order);
         if (returned) state.notice = "";
       }
