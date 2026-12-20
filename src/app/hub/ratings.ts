@@ -146,9 +146,9 @@ function leavesOf(config: unknown, at = ""): Map<string, unknown> {
 }
 
 /**
- * **A mind in words**: its preset's label; a mind of its own, its body's default preset's
- * (`defaultMind`) and each setting it sets otherwise, by the setting's name (its path's last
- * word, its part's where that is the part's kind), "none" where it leaves one out.
+ * **A mind in words**: its preset's label; a mind of its own, each setting it sets otherwise than
+ * its body's default preset (`defaultMind`), by the setting's name (its path's last word, its
+ * part's where that is the part's kind), "none" where it leaves one out.
  */
 function mindLabel(c: Configuration, loadout: Loadout): string {
   if (typeof c.mind === "string") return MINDS[c.mind]?.label ?? c.mind;
@@ -167,7 +167,8 @@ function mindLabel(c: Configuration, loadout: Loadout): string {
   };
   const paths = [...new Set([...from.keys(), ...to.keys()])];
   const changed = paths.filter((path) => canonicalText(from.get(path)) !== canonicalText(to.get(path)));
-  return [`${label}, own`, ...changed.map((path) => `${named(path)} ${valued(path)}`)].join(", ");
+  // Its settings that differ from the body's default Mind, which every Mind of a config is read against; none, that Mind's name.
+  return changed.length ? changed.map((path) => `${named(path)} ${valued(path)}`).join(", ") : label;
 }
 
 /**
@@ -194,7 +195,8 @@ export function describe(c: Configuration, { body = true } = {}): string {
     ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
     ...set(c.physique),
     ...set(c.attributes),
-    ...c.skills.filter((s) => !usual.includes(s)).map((s) => `+ ${named(s)}`),
+    // A skill its holding is not offered (a weapon's, in empty hands) is never used, and says nothing.
+    ...c.skills.filter((s) => offered.has(s) && !usual.includes(s)).map((s) => `+ ${named(s)}`),
     ...usual.filter((s) => !c.skills.includes(s)).map((s) => `− ${named(s)}`),
   ].join(" · ");
 }

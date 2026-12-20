@@ -23,7 +23,7 @@ import { defaultMind, skillsFor } from "../src/app/catalog.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, frontierOf, ofEra, PANEL_SIZE, panelOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { fighterId } from "./fighter.mjs";
 
 /**
@@ -34,7 +34,8 @@ import { fighterId } from "./fighter.mjs";
  * and initiative of its objective, how much a state's best line counts against their mean (`best`),
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
- * runs (`prior`), its kind of leaf, and each prediction measured or left to its model (`predictions.*`).
+ * runs (`prior`), its kind of leaf and how far its tail reaches (`tail`), and each prediction
+ * measured or left to its model (`predictions.*`).
  */
 export const SETTINGS = Object.freeze([
   { path: "chooser.objective.aggression", range: [3, 6], step: 1 },
@@ -43,10 +44,11 @@ export const SETTINGS = Object.freeze([
   { path: "chooser.runs", range: [5, 50], step: 5 },
   { path: "chooser.carry", range: [0.25, 0.75], step: 0.25 },
   { path: "chooser.keeps", range: [0.25, 0.75], step: 0.25 },
-  { path: "rethink", range: [0.05, 0.2], step: 0.05 },
+  { path: "rethink", range: [0.05, 0.4], step: 0.05 },
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
   { path: "chooser.leaf", choices: ["tail", "fitted", "fitted-when"] },
+  { path: "chooser.tail", choices: ["arrived", null] },
   ...["brings", "goes", "falls", "ground", "walks", "switches"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
@@ -174,9 +176,11 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
     // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter.
     const bases = front.length ? front : [{ fighter: id, configuration: seed }];
-    const start = Math.floor(draw(0) * bases.length);
+    const start = Math.floor(draw(0) * bases.length), unfinished = developing(all);
     for (let k = 0; k < bases.length; k++) {
-      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration)));
+      // A fighter holding a variation being developed is not rated (`developing`): its bouts would be played for nothing.
+      const from = bases[(start + k) % bases.length], moves = movesOf(from.configuration).filter((move) => !tried.has(fighterId(move.configuration))
+        && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)));
       if (!moves.length) continue;
       const move = moves[Math.floor(draw(1) * moves.length)];
       return { kind: "proposal", fighter: fighterId(move.configuration), configuration: move.configuration, from: from.fighter, change: move.change };

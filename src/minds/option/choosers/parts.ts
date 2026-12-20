@@ -13,7 +13,7 @@ import { OBEDIENCE, STEADY } from "./obedience.ts";
 import type { Holding } from "./select-set.ts";
 import { chooser, searching } from "./chooser.ts";
 import { learnedValues } from "./learned.ts";
-import { LEAVES, type LeafName } from "./leaves.ts";
+import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
 import { pricedLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
 import { actionPrior, type PriorTarget } from "../predictions/action-prior.ts";
@@ -178,19 +178,20 @@ const EXPLORATION = handSet({
 
 /**
  * **The tree chooser's config**: its runs a search (`RUNS` unless given), how far it explores
- * (`EXPLORATION` unless given), what its leaves are worth (`LEAVES`, the tail unless
- * given), whether it keeps its work (`keeps`, s: what its last search found past each Option's
- * first step at its root, `liftOf`, as evidence of as many runs as it stood on, fading by half
- * each so long; none kept unless given),
+ * (`EXPLORATION` unless given), what its leaves are worth (`LEAVES`, the tail unless given), how
+ * far their tail reaches (`tail`, `TailReach`; whole unless given), whether it keeps its work
+ * (`keeps`, s: what its last search found past each Option's first step at its root, `liftOf`, as
+ * evidence of as many runs as it stood on, fading by half each so long; none kept unless given),
  * how much a state is worth its best line against the mean of its lines (`best`, its best alone
- * unless given), whether a prior guides
- * its runs (`prior`, PUCT; none unless given), and what every search is given (`SearchConfig`).
+ * unless given), whether a prior guides its runs (`prior`, PUCT; none unless given), and what every
+ * search is given (`SearchConfig`).
  */
 interface TreeConfig extends SearchConfig {
   readonly kind: "tree";
   readonly runs?: number;
   readonly exploration?: number;
   readonly leaf?: LeafName;
+  readonly tail?: TailReach;
   readonly keeps?: number;
   readonly best?: number;
   readonly prior?: PriorTarget
@@ -234,6 +235,13 @@ const LEAF_FIELD = choice<TreeConfig, "leaf">("leaf", "Leaf", () => {
 }, { preset: "tail" });
 
 /**
+ * How far the tree's leaves' tail reaches (`TreeConfig.tail`, `TailReach`): whole, as well walking
+ * to each site, written as none.
+ */
+const TAIL_FIELD = optionalChoice<TreeConfig, "tail">("tail", "A leaf's tail", "Walks on to each site", () =>
+  [["arrived", "Only what is on offer where it is"]]);
+
+/**
  * What guides the tree's runs (`prior`, `treeSearch`): their worths alone (UCT, none), or as well
  * what the body does at each state, learned (PUCT, `actionPrior`), fitted to the Option the
  * selection took (`took`).
@@ -252,13 +260,13 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   fields: [
     ...searchFields<TreeConfig>(),
     ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [],
-    RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, PRIOR_FIELD,
+    TAIL_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, PRIOR_FIELD,
   ],
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "tree" },
   reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["action-prior"] as const : []],
   keys: {
-    kind: true, runs: true, exploration: true, leaf: true, keeps: true, best: true, prior: true,
+    kind: true, runs: true, exploration: true, leaf: true, tail: true, keeps: true, best: true, prior: true,
     horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true,
   },
   fits: anyBody,
@@ -272,7 +280,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     const warm = config.keeps === undefined ? null : warmStart(options, config.keeps);
     const searched = {
       options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, brings, goes, runs, exploration,
-      best: config.best ?? 1, stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), start: warm?.start ?? COLD,
+      best: config.best ?? 1, stream, leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole"), start: warm?.start ?? COLD,
       prior: config.prior ? actionPrior(dataOf("action-prior"), config.prior, body) : null,
     };
     return chooser({
