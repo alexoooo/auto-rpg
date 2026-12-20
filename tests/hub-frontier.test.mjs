@@ -8,7 +8,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { fielded, frontierSearch, movesOf } from "../hub/search.mjs";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, describe, developing, ERA, frontierOf, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, describe, developing, ERA, frontierOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
 
@@ -48,6 +48,10 @@ test("ratings, compute and the frontier are fitted over the era's plays, the fig
   ];
   assert.deepEqual([...ratingsOf(facts).keys()].sort(), ["new", "next"]);
   assert.equal(ratingsOf(facts).get("new"), ratingsOf(facts).get("next"));
+  // Each rating's interval holds it, over the same fighters.
+  const intervals = ratingIntervalsOf(facts);
+  assert.deepEqual([...intervals.keys()].sort(), ["new", "next"]);
+  for (const [fighter, [low, high]] of intervals) assert.ok(low <= ratingsOf(facts).get(fighter) && ratingsOf(facts).get(fighter) <= high, fighter);
   assert.deepEqual(Object.fromEntries(computeOf(facts)), { new: 2, next: 3 });
   assert.deepEqual(frontierOf(facts).map((e) => e.fighter), ["new"]);
   assert.deepEqual([...pool(facts).fighters.keys()].sort(), ["new", "next", "old"]);

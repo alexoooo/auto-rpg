@@ -220,7 +220,7 @@ const once = (read) => {
   return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
 };
 const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
-const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier);
+const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf);
 const { describe, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
@@ -721,6 +721,7 @@ createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB });
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
+    if (request.method === "GET" && path === "/ratings/intervals") return send(response, 200, Object.fromEntries(ratingIntervals(facts())));
     if (request.method === "GET" && path === "/compute") {
       const { fighters } = pool(ofEra(facts()));
       if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }

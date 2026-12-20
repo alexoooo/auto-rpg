@@ -3,7 +3,7 @@
  * bouts, the ratings fitted to them and their history, each fighter's compute, the frontier of
  * rating against compute, and the fighters a submission or a skill task plays.
  */
-import { bradleyTerry } from "../../evaluation/rating.ts";
+import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
@@ -96,15 +96,31 @@ function fielded(events: readonly HubEvent[]): Tried[] {
   }));
 }
 
-/** Each fighter's rating, fitted to every bout between the record's fighters (`fielded`; `bradleyTerry`, mean 1000), by id. */
-export function ratingsOf(events: readonly HubEvent[]): Map<string, number> {
+/** The record's fighters (`fielded`) by name, and each of their bouts as a game by index: a win 1, a draw a half, a loss 0. */
+function gamesOf(events: readonly HubEvent[]): { names: string[]; scored: { i: number; j: number; score: number }[] } {
   const { fighters, games } = pool(fielded(events));
   const names = [...fighters.keys()];
   const index = new Map(names.map((name, i) => [name, i]));
   const scored = games.flatMap((g) => ([[1, g.won], [0.5, g.drawn], [0, g.lost]] as const)
     .flatMap(([score, count]) => Array.from({ length: count }, () => ({ i: index.get(g.a)!, j: index.get(g.b)!, score }))));
+  return { names, scored };
+}
+
+/** Each fighter's rating, fitted to every bout between the record's fighters (`fielded`; `bradleyTerry`, mean 1000), by id. */
+export function ratingsOf(events: readonly HubEvent[]): Map<string, number> {
+  const { names, scored } = gamesOf(events);
   const elos = names.length ? bradleyTerry(names.length, scored, { mean: 1000 }) : [];
   return new Map(names.map((name, i) => [name, Math.round(elos[i]!)]));
+}
+
+/**
+ * Each fighter's 95 % interval of its rating (`ratingIntervals`: refits to its pairings drawn again),
+ * fitted as `ratingsOf` fits, by id: how far a rating may be from where it stands for want of bouts.
+ */
+export function ratingIntervalsOf(events: readonly HubEvent[]): Map<string, readonly [number, number]> {
+  const { names, scored } = gamesOf(events);
+  const intervals = names.length ? ratingIntervals(names.length, scored, { mean: 1000 }) : [];
+  return new Map(names.map((name, i) => [name, [Math.round(intervals[i]![0]), Math.round(intervals[i]![1])] as const]));
 }
 
 /**

@@ -68,7 +68,7 @@
   details.part { margin-bottom: 18px; max-width: 1100px; }
   details.part > summary { cursor: pointer; margin-bottom: 8px; font: 400 20px Georgia, serif; color: var(--head); }
   details.part > summary small { font: 13px system-ui, sans-serif; color: var(--dim); margin-left: 8px; }
-  #frontier td:nth-child(3) { white-space: normal; min-width: 30em; }
+  #frontier td:nth-child(4) { white-space: normal; min-width: 30em; }
   #frontier tbody tr { cursor: pointer; }
   #frontier tbody tr.picked { background: #2a2228; }
   details.fold > summary { cursor: pointer; font: 400 16px Georgia, serif; color: var(--head); }
@@ -652,12 +652,13 @@ const SEARCH_ROWS = 8;
  * **The frontier** (`GET /frontier`), cheapest first: each fighter's rating, its compute and what
  * it is; a row picks it in the chart beneath.
  */
-const frontierShown = (front, nameOf) => {
+const frontierShown = (front, intervals, nameOf) => {
   if (front.length === 0) return note("Nothing on the frontier yet.");
   const sorted = [...front].sort((a, b) => a.compute - b.compute);
-  const shown = table(["Rating", "Compute", "Fighter"], sorted.map((f) => [String(Math.round(f.rating)), `${f.compute.toFixed(2)}×`, nameOf(f.fighter)]));
+  const within = (f) => intervals[f.fighter] ? `${intervals[f.fighter][0]}–${intervals[f.fighter][1]}` : "";
+  const shown = table(["Rating", "95% interval", "Compute", "Fighter"], sorted.map((f) => [String(Math.round(f.rating)), within(f), `${f.compute.toFixed(2)}×`, nameOf(f.fighter)]));
   shown.querySelectorAll("tbody tr").forEach((row, k) => { row.dataset.fighter = sorted[k].fighter; row.addEventListener("click", () => pick(row.dataset.fighter)); });
-  return el("div", {}, shown, note("Cheapest first; no fighter is both stronger and cheaper than one of these. Compute: CPU time a second of fight, × the no-op mind's."));
+  return el("div", {}, shown, note("Cheapest first; no fighter is both stronger and cheaper than one of these. Compute: CPU time a second of fight, × the no-op mind's. The interval: where the rating may lie for want of bouts, by refits to its pairings drawn again."));
 };
 
 /**
@@ -680,13 +681,13 @@ const searchShown = (s, nameOf) => {
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
-let tasks, ratings, names, compute, below, searching, front;
+let tasks, ratings, names, compute, below, searching, front, intervals;
 // This hub's machine, named in the header: the tasks it works on are its own.
 const here = (await ask("/hub")).name;
 document.getElementById("here").textContent = `this machine: ${here}`;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  [tasks, ratings, names, compute, below, searching, front] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier")]);
+  [tasks, ratings, names, compute, below, searching, front, intervals] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals")]);
   draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
   const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
@@ -699,7 +700,7 @@ const draw = () => {
   // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most; the same whichever are shown.
   const colorOf = (fighter) => `hsl(${(all.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
   document.getElementById("shown").textContent = `${all.filter(near).length} of ${all.length} rated`;
-  document.getElementById("frontier").replaceChildren(frontierShown(front, nameOf));
+  document.getElementById("frontier").replaceChildren(frontierShown(front, intervals, nameOf));
   document.getElementById("flight").replaceChildren(inFlight(tasks));
   document.getElementById("search").replaceChildren(searchShown(searching, nameOf));
   document.getElementById("ratings").replaceChildren(ratingsChart(shown, nameOf, colorOf));

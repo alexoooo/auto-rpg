@@ -34,8 +34,8 @@ import { fighterId } from "./fighter.mjs";
  * and initiative of its objective, how much a state's best line counts against their mean (`best`),
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
- * runs (`prior`), its kind of leaf and how far its tail reaches (`tail`), and each prediction
- * measured or left to its model (`predictions.*`).
+ * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
+ * it leaves (`ends`), and each prediction measured or left to its model (`predictions.*`).
  */
 export const SETTINGS = Object.freeze([
   { path: "chooser.objective.aggression", range: [3, 6], step: 1 },
@@ -49,6 +49,7 @@ export const SETTINGS = Object.freeze([
   { path: "chooser.prior", choices: ["took", null] },
   { path: "chooser.leaf", choices: ["tail", "fitted", "fitted-when"] },
   { path: "chooser.tail", choices: ["arrived", null] },
+  { path: "chooser.ends", choices: ["landed", null] },
   ...["brings", "goes", "falls", "ground", "walks", "switches"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
