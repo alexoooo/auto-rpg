@@ -200,9 +200,9 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The game a bout's link opens. */
 const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
 /**
- * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record
- * (`hub/play.mjs`'s `trace`), each body and loadout's rows then pruned to their budget
- * (`pruneTraced`): unless `AUTO_RPG_HUB_TRACE=0` (`hubTraces`).
+ * Whether a rating's bouts (`tryFighter`), and the main tree's read for their lapses (`readLapses`),
+ * record their decisions into the fight record (`hub/play.mjs`'s `trace`), each body and loadout's
+ * rows then pruned to their budget (`pruneTraced`): unless `AUTO_RPG_HUB_TRACE=0` (`hubTraces`).
  */
 const TRACE = hubTraces(process.env.AUTO_RPG_HUB_TRACE);
 const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
@@ -581,15 +581,16 @@ function setsOf(set = null) {
 /** Fighter `id`'s bouts of `bouts` against `opponent`, those that kept their lapses: against itself, from the left alone (`lapsesOf`). */
 const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left));
 
-/** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
+/** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them, the main tree's with their decisions as a rating's are. */
 async function readLapses(asked, configurations) {
   const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
   asked.playing = now();
   try {
     if (signal.aborted) return;
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
-    const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted();
-    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal));
+    const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted(), traced = TRACE && !tree;
+    const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal, traced ? { fighter } : null));
+    if (traced) await pruneTraced();
     if (signal.aborted) return console.error(`${fighter}'s lapses were stopped (DELETE /lapses/${fighter}): nothing of them kept`);
     if (moved) return console.error(`${fighter}'s lapses were not read: the working tree's code changed while they were played`);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);

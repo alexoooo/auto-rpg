@@ -86,7 +86,7 @@ export const readingOf = ({ reading, lines }) => ({
     .map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })),
 });
 
-/** A bout's key: its protocol, its condition's place and its entrants by side. */
+/** A bout's key: its protocol, its condition (its place in the tournament's, the hub's gap, m) and its entrants by side. */
 export const keyOf = (protocol, index, left, right, explore = 0) => `${protocol}/${index}/${left} v ${right}${explore > 0 ? ` exploring ${explore}` : ""}`;
 
 /** A matchup's name as a folder's: its two entrants in order, as a file name may hold them. */

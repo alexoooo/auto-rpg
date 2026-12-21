@@ -72,7 +72,7 @@ async function bout({ a, b, gap, timed = false, traced = null }) {
 /**
  * Where a traced play's rows go: `append(row, index, gap)` appends a bout's `row` (`traceDecisions`),
  * its place `index` in the play and its `gap`, m, to the fight record (`research/minds/record.mjs`),
- * in its matchup's folder, keyed as the hub's bout it is (`hub`, its place, its sides), with the
+ * in its matchup's folder, keyed as the hub's bout it is (`hub`, its gap, its sides), with the
  * commit it was played on and whether a build input differed from it; each side names its fighter,
  * and the Mind that played it with a digest of the data it read. Its rows are leaner than the
  * measuring command's: each line's `runs` and `worth`, which no fit reads, are null, and its
@@ -88,7 +88,7 @@ async function tracedRecord(explore = 0) {
   return {
     append(row, index, gap) {
       const names = [row.sides.left.entrant, row.sides.right.entrant], folder = folderOf(names);
-      appendRow(folder, { key: keyOf("hub", index, ...names, explore), protocol: "hub", index, condition: { gap }, ...explore > 0 ? { explore } : {}, ...row,
+      appendRow(folder, { key: keyOf("hub", gap, ...names, explore), protocol: "hub", index, condition: { gap }, ...explore > 0 ? { explore } : {}, ...row,
         roots: row.roots.map(lean), commit, changed }, 3);
       folders.add(folder);
     },
