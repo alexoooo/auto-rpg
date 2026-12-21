@@ -238,10 +238,10 @@ test("an Option the life trees never saw is read by its kind and its own numbers
  * cut and with a leaf above the deepest level, and one kept in heap order as numbers reads so too;
  * a fit keeps the count of trees that reads best held out within the budget; a fit whose asset is
  * past the budget with no tree is refused; and an asset with no trees at all (a table, the ground's
- * tries) is kept whole, the budget being how many trees an asset holds.
+ * tries) is kept whole within a budget of its own, and refused past it.
  */
 test("a fitted asset keeps its trees in heap order as bytes, stops them where held out reads best, and is refused past its budget", async () => {
-  const { BUDGET, heldOutBest, keyMeans, packed, sizeOf } = await import("../research/minds/compact.mjs");
+  const { BUDGET, heldOutBest, keyMeans, packed, sizeOf, TABLE_BUDGET } = await import("../research/minds/compact.mjs");
   const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
   const { heapTrees, unpackedTrees } = await import("../src/core/data/heap-trees.ts");
   const { fitOne } = await import("../research/minds/fits.mjs");
@@ -270,6 +270,7 @@ test("a fitted asset keeps its trees in heap order as bytes, stops them where he
   assert.ok(sizeOf(most.asset) <= BUDGET && most.count >= 80, `${most.count} trees of 30 bytes within the budget`);
   assert.throws(() => heldOutBest((count) => ({ origin: "o".repeat(BUDGET), rate: packed(big, count) }), 3, () => 0), /past the/);
   assert.equal(heldOutBest(() => ({ origin: "o".repeat(BUDGET) }), 3, () => 0).count, 0, "a table is kept whole");
+  assert.throws(() => heldOutBest(() => ({ origin: "o".repeat(TABLE_BUDGET) }), 3, () => 0), /past the/);
   const fit = (asset) => ({ key: "probe", name: "a probe", asset: "assets/minds/no-such-probe.json",
     fit: () => ({ make: () => asset }), inPlace: () => ({ score: 0.5, rows: 1 }) });
   const quiet = { write: false, each: false, say: () => {} };

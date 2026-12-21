@@ -10,8 +10,14 @@
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { NO_FEATURE } from "../../src/core/data/heap-trees.ts";
 
-/** The most bytes of JSON a fitted asset holds, as written. */
+/** The most bytes of JSON a fitted asset of trees holds, as written. */
 export const BUDGET = 4096;
+
+/**
+ * The most bytes of JSON a fitted asset with no trees holds (a table, the ground's tries): a model
+ * is a few KB (the owner), and a table grows with the record where nothing bounds it.
+ */
+export const TABLE_BUDGET = 8192;
 
 /**
  * **How a fit's trees grow**: three levels, so a tree holds at most fifteen nodes; a rate high enough
@@ -126,11 +132,14 @@ export const STEP = 5;
  * **The asset of the best held-out score** among `make(count)` for counts `STEP` apart from none to
  * the most the budget holds, and that most (`mostWithin`), each read by `scoreOf`: the rounds a
  * fit's forests stop at. Where `make` holds no trees (a table, the ground's tries), its one asset,
- * which the budget does not bound: the budget is how many trees an asset holds. The asset, its count
- * of trees and its score.
+ * refused past `TABLE_BUDGET`. The asset, its count of trees and its score.
  */
 export function heldOutBest(make, most, scoreOf) {
-  if (sizeOf(make(most)) === sizeOf(make(0))) return { asset: make(0), count: 0, score: scoreOf(make(0)) ?? -Infinity };
+  const none = make(0), size = sizeOf(none);
+  if (sizeOf(make(most)) === size) {
+    if (size > TABLE_BUDGET) throw new Error(`a table of ${size} bytes, past the ${TABLE_BUDGET} an asset with no trees holds`);
+    return { asset: none, count: 0, score: scoreOf(none) ?? -Infinity };
+  }
   const top = mostWithin(make, most);
   const counts = [...new Set([...Array.from({ length: Math.floor(top / STEP) + 1 }, (_, k) => k * STEP), top])];
   let best = null;
