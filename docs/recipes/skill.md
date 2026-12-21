@@ -30,7 +30,8 @@ Each step's output is the next step's input. A step that fails goes back to step
   as completed. A timed push or path runs inside one stage, from the state that began it. A clock
   tuned from a ready stance fails from any other: the straight punch throws its arm 0.14 s into its
   turn, and straight after the other hand, its trunk still turned away, 49% never touch the foe
-  against 20% of fresh ones. So a strike's drill also starts straight after another strike.
+  against 20% of fresh ones. So a strike's fights are read apart for strikes begun fresh and
+  straight after another.
 - **A skill says where it leaves its body** (`AsSkill.ends`, `src/parts/parts.ts`): standing, or
   the ground position a skill done on the ground ends in (`1f0b04d3e`).
 - **A step and a strike are each a skill**, met by the Mind and the Move, never a strike made again

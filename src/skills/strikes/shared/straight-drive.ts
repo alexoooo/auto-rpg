@@ -109,6 +109,7 @@ export interface StraightDrive {
   /** The moving stroke's timing and speeds, where its record sets them (`MOVING_THROW`'s `Stroke`); no other throw reads them. */
   readonly nearer?: number;
   readonly turning?: number;
+  readonly turned?: number;
   readonly speed?: number;
   readonly ahead?: number;
   readonly armSpeed?: number;
@@ -124,7 +125,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -140,7 +141,8 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning"] as const).every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
+    && (["nearer", "turning", "turned"] as const)
+      .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
@@ -206,7 +208,7 @@ interface Limb {
    */
   readonly goals: readonly TrunkGoal[];
   /** The trunk's turning channels, the chest's and then the waist's, each of those it has; and the elbow's. */
-  readonly turns: readonly string[];
+  readonly turns: readonly TrunkTurn[];
   readonly elbow: ReadonlySet<string>;
   /** The angles the solve works in, by chain joint. */
   readonly angles: number[][];
@@ -300,8 +302,8 @@ export interface Throw {
   begin(): void;
   /** Whether a touch of the striking hand on `met` is its touch: what its commit's `touched` counts from. */
   touches(met: ContactTarget | undefined): boolean;
-  /** Whether its commit is over, `since` s in and touched `touched` s ago (null before). */
-  done(since: number, touched: number | null): boolean;
+  /** How its commit has ended, `since` s in and touched `touched` s ago (null before); null while it goes on. */
+  ending(since: number, touched: number | null): ActionEnding | null;
   /** Its posture as `hand` throws, `since` s into its commit and touched `touched` s ago (null before), its pushes added to `pushes`. */
   drive(view: BodyView, hand: Side, since: number, touched: number | null, pushes: MusclePush[]): Pose;
   /**
@@ -338,11 +340,18 @@ export interface StrokeReach {
    * the chest's rise where it has one (`StraightDrive.turn`, `lean`, `rise`).
    */
   readonly trunk: readonly Goal[];
-  /** The trunk's turning channels, the chest's and then the waist's, each of those it has; and the elbow's, among the arm's. */
-  readonly turns: readonly string[];
+  /** The trunk's turning channels, the chest's and then the waist's, of those it has; and the elbow's, among the arm's. */
+  readonly turns: readonly TrunkTurn[];
   readonly elbow: ReadonlySet<string>;
   /** The arm's angles the reach asks. */
   readonly pose: readonly Goal[];
+}
+
+/** A turning channel of the trunk's and how far it goes each way, rad. */
+export interface TrunkTurn {
+  readonly channel: string;
+  readonly min: number;
+  readonly max: number;
 }
 
 /** A channel and the angle it is driven to, rad. */
@@ -409,7 +418,9 @@ function limbOf(built: Body["built"], hand: Side, settings: StraightDrive, face:
   if (settings.rise !== undefined) goal("thoracic", /^thoracic flexion$/, -settings.rise);
   const turns = ["thoracic", "lumbar"].flatMap((joint) => {
     const found = freedomOf(joint, /rotation/);
-    return found ? [channelName(chain[found.j]!, found.k)] : [];
+    if (!found) return [];
+    const { min, max } = chain[found.j]!.dofs[found.k]!.spec;
+    return [{ channel: channelName(chain[found.j]!, found.k), min: min.value, max: max.value }];
   });
   const elbow: ReadonlySet<string> = new Set(effector.free.filter((f) => /^elbow/.test(f.name)).map((f) => f.name));
   // The arm's length is read with the elbow at its least and every other freedom of the arm at the reference pose.
@@ -816,7 +827,7 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
     begin() {},
     touches: () => true,
     drive: (view, hand, since, _touched, pushes) => technique.drive(view, hand, since, pushes),
-    done: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest,
+    ending: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest ? { kind: "completed" } : null,
     effectors: () => null,
     legs(view, hand, phase, lower, heading) {
       const sense = technique.sense[hand];
@@ -1017,7 +1028,8 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         const touching = (feedback?.impulse ?? 0) > 0 && throws.touches(feedback?.contact?.target);
         if (touching && !motion.touching && motion.touched === null) motion.touched = view.time;
         motion.touching = touching;
-        if (throws.done(live.time, motion.touched === null ? null : view.time - motion.touched)) release({ kind: "completed" });
+        const ending = throws.ending(live.time, motion.touched === null ? null : view.time - motion.touched);
+        if (ending) release(ending);
       } else if (live.time >= settings.recover) {
         const ending = live.ending;
         state.live = null;

@@ -11,14 +11,17 @@ import { guardRestOf } from "../../../guard/shared/guard.ts";
 /** What `moving`'s stroke is given each step (`drive`). */
 interface StrokeAt {
   readonly view: BodyView;
+  /** How long after the fire it is, s; and the stroke's own time then (`MOVING_THROW`). */
   readonly since: number;
+  time(since: number): number;
   readonly touched: number | null;
   readonly guard: Pose;
   /**
    * What the stroke keeps from step to step of one commit: whether its arm is thrown at once
-   * (`Stroke.nearer`), null until its first step says.
+   * (`Stroke.nearer`), null until its first step says; and when it was thrown, s after the fire,
+   * null until it is.
    */
-  readonly kept: { near: boolean | null };
+  readonly kept: { near: boolean | null; thrown: number | null };
   /** How far past the target the fist is steered toward, m (`StraightDrive.through`, its record's). */
   readonly through: number;
   /** How long after the arm is thrown its elbow is, s (`StraightDrive.elbow`, its record's). */
@@ -62,19 +65,26 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
   };
   // The other hand's guard, where it holds it: where the guard's posture puts it before the head.
   const rests = guarded ? { left: guardRestOf(body.built.spec, "hand.right"), right: guardRestOf(body.built.spec, "hand.left") } : null;
-  const state: StrokeAt["kept"] = { near: null };
+  const state: StrokeAt["kept"] = { near: null, thrown: null };
   const stroke = strokeOf(settings);
+  // The stroke's own time `since` s after the fire: where the trunk's turn throws the arm, that is `turning` whenever it comes.
+  const time = (since: number): number => state.near || stroke.turned === null ? since
+    : state.thrown === null ? Math.min(since, stroke.turning) : stroke.turning + since - state.thrown;
   return {
     state,
     holds: sides,
     leaves: borne,
     quiet: () => true,
-    begin() { state.near = null; },
+    begin() {
+      state.near = null;
+      state.thrown = null;
+    },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
       const posture = drive({
         view,
         since,
+        time,
         touched,
         guard,
         kept: state,
@@ -83,10 +93,14 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
         stroke,
         reach: (out, trunk) => technique.reach(view, hand, { out, trunk }),
       }, pushes);
-      if (settings.steered) technique.steer(view, hand, since, pushes);
+      if (settings.steered) technique.steer(view, hand, time(since), pushes);
       return posture;
     },
-    done: (since, touched) => touched !== null ? touched >= settings.follow : since >= settings.longest,
+    ending(since, touched) {
+      if (touched !== null ? touched >= settings.follow : time(since) >= settings.longest) return { kind: "completed" };
+      const waits = state.near === false && state.thrown === null;
+      return waits && since >= TURN_LIMIT ? { kind: "stalled", reason: "its trunk did not turn" } : null;
+    },
     effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
     legs: () => null,
   };
@@ -100,6 +114,11 @@ interface Stroke {
    */
   readonly nearer: number;
   readonly turning: number;
+  /**
+   * How far short of its stop the trunk's turn may be as the arm is thrown, rad, its channels'
+   * together; null, thrown by the clock (`turning`).
+   */
+  readonly turned: number | null;
   /** The fist's speed along the line it is steered toward, m/s, and how far ahead of it, s, its pose is solved. */
   readonly speed: number;
   readonly ahead: number;
@@ -108,11 +127,12 @@ interface Stroke {
   readonly trunkSpeed: number;
 }
 /** The stroke's own timing and speeds, where its record sets none (`Stroke`). */
-const STROKE: Stroke = Object.freeze({ nearer: 0.03, turning: 0.14, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20 });
+const STROKE: Stroke = Object.freeze({ nearer: 0.03, turning: 0.14, turned: null, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20 });
 /** The stroke of a record's `settings`: each it sets, else the stroke's own (`STROKE`). */
 const strokeOf = (settings: Partial<Stroke>): Stroke => ({
   nearer: settings.nearer ?? STROKE.nearer,
   turning: settings.turning ?? STROKE.turning,
+  turned: settings.turned ?? STROKE.turned,
   speed: settings.speed ?? STROKE.speed,
   ahead: settings.ahead ?? STROKE.ahead,
   armSpeed: settings.armSpeed ?? STROKE.armSpeed,
@@ -122,6 +142,8 @@ const strokeOf = (settings: Partial<Stroke>): Stroke => ({
 const TURN = 1;
 /** Within this of its goal a trunk freedom is held there, rad. */
 const NEAR = 0.02;
+/** The longest the arm waits for the trunk to turn, s after the fire; past it the punch gives up. */
+const TURN_LIMIT = 0.5;
 
 /**
  * **`moving`'s stroke**: a punch that meets its target fast and held. Read on a target that stands,
@@ -133,7 +155,9 @@ const NEAR = 0.02;
  *   shoulder forward, and leans to the drive's lean, from the fire and on through the touch.
  * - **The arm**, at the fire, is thrown at once where the straight arm already reaches the target
  *   (the target no further from the shoulder than the arm less `nearer`); else it is held while
- *   the trunk brings the shoulder in, and thrown `turning` s after the fire, the turn done. An
+ *   the trunk brings the shoulder in, and thrown `turning` s after the fire, the turn done from a
+ *   ready stance; or with `turned`, once the turn is that near its stop, however it stood at the
+ *   fire, and given up where `TURN_LIMIT` s do not bring it there. An
  *   arm thrown while the trunk still turns stalls the turn and pushes the shoulder back (the turn's
  *   muscles are weaker than the throw), and its fist ends short.
  * - **Thrown**, the fist is steered along the line from the shoulder to the target: each step the
@@ -147,7 +171,7 @@ const NEAR = 0.02;
  * - **Held**: from the fist's first touch of the body (a guard it drives through), the arm is held
  *   where it is at full strength, speed nought, for its record's `follow` s, a strut with the
  *   turning trunk behind it.
- * - **Done** `follow` s after its first touch, or its record's `longest` s after the fire with none.
+ * - **Done** `follow` s after its first touch, or its record's `longest` s of the stroke's own time with none.
  * - **Its joints** as its reach names them (`StrokeReach`): the trunk's turns, chest and waist, and
  *   the elbow.
  *
@@ -161,13 +185,17 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
   const reached = at.reach((apart, along) => Math.min(apart + at.through, Math.max(0, along) + stroke.speed * stroke.ahead), "standing");
   const pose = reached.pose;
   const trunk: Goal[] = [];
+  let left = 0;
   for (const goal of reached.trunk) {
-    if (!reached.turns.includes(goal.channel)) {
+    if (!reached.turns.some(({ channel }) => channel === goal.channel)) {
       trunk.push(goal);
       continue;
     }
     const sense = Math.sign(goal.angle) || 1;
-    for (const channel of reached.turns) trunk.push({ channel, angle: sense * TURN });
+    for (const { channel, min, max } of reached.turns) {
+      trunk.push({ channel, angle: sense * TURN });
+      left += Math.max(0, sense * ((sense > 0 ? max : min) - (view.angles[channel] ?? 0)));
+    }
   }
   const hold = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
   const toward = (goal: Goal, speed: number) => {
@@ -185,11 +213,12 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     return posture;
   }
   kept.near ??= reached.apart <= reached.arm - stroke.nearer;
-  if (!kept.near && at.since < stroke.turning) {
+  if (stroke.turned === null ? at.since >= stroke.turning : left <= stroke.turned) kept.thrown ??= at.since;
+  if (!kept.near && kept.thrown === null) {
     for (const goal of pose) hold(goal.channel);
     return posture;
   }
-  const opened = at.since >= (kept.near ? 0 : stroke.turning) + at.elbow;
+  const opened = at.time(at.since) >= (kept.near ? 0 : stroke.turning) + at.elbow;
   for (const goal of pose) {
     if (reached.elbow.has(goal.channel) && !opened) hold(goal.channel);
     else if (reached.elbow.has(goal.channel)) {

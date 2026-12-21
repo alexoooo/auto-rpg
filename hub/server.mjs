@@ -120,7 +120,9 @@
  * With `forks` (true, or how many states), the matchup is banked first (`bank.mjs`: its bouts played
  * into the record, every tenth decision saved) and forked (`fork-bank.mjs`: each save's own pick held
  * to its end under four nudges, that many states of them where a number; the bouts' first decisions
- * forked whole), the forks the walks, ground and brings fits read held to their end. It is
+ * forked whole), the forks the walks, ground and brings fits read held to their end. With `only`
+ * (`"low-kick"`), the forks alone, of the Options whose names begin so, wherever on offer and
+ * whatever the Mind took: what a skill brings where the Mind would not have it to its end. It is
  * the hub's one job at a time like any other, ended past `hours` (`BUDGET_HOURS` unless given)
  * and picked up where it stopped when asked again; it answers at once with its log, under
  * `.tmp/measures/`. `GET /measures`, the one running now, or none. What a Mind reads of a body
@@ -941,19 +943,20 @@ createServer(async (request, response) => {
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {
-      const body = measures, { entrants, fits, forks, hours = BUDGET_HOURS } = body;
+      const body = measures, { entrants, fits, forks, only, hours = BUDGET_HOURS } = body;
       if (!named(body.by)) return send(response, 400, WHO);
       if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS)
-        || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0))
-        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}) };
-      // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole.
-      const banked = [["research/minds/bank.mjs", ...entrants, "--every", "10"], ["research/minds/fork-bank.mjs", ...entrants, "--pick", ...(forks === true ? [] : ["--states", String(forks)])],
-        ["research/minds/fork-bank.mjs", ...entrants, "--before", "0", "--nudge", "0", "--nudges", "1"]];
+        || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0)
+        || only !== undefined && !(forks && typeof only === "string" && /^[a-z][a-z/. -]*$/.test(only)))
+        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, hours up to ${BUDGET_HOURS}` });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}) };
+      // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole; or, with `only`, the Options so named alone, wherever on offer.
+      const states = forks === true ? [] : ["--states", String(forks)], bank = ["research/minds/bank.mjs", ...entrants, "--every", "10"], fork = ["research/minds/fork-bank.mjs", ...entrants];
+      const banked = [bank, ...(only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
       const queued = logged.start("measures", asked, hours, async (log) => {
         for (const args of forks ? banked : []) if (await log.play(args, ROOT) !== 0) return;
-        await log.play(measureArgs(asked), ROOT);
+        if (!only) await log.play(measureArgs(asked), ROOT);
       });
       return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
