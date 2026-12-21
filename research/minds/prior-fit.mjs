@@ -6,7 +6,7 @@
  * Its readings are the nats a root held out, against uniform chances and against a softmax of the
  * price (its temperature fitted), by how many Options were on offer.
  */
-import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { binned, binsOf, boost, sharedArray } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
 import { COMPACT } from "./compact.mjs";
 
@@ -39,13 +39,18 @@ export function priorRootsOf(row, features, readingOf) {
     const picked = (root.chose ?? root.ran) ? root.lines.findIndex((line) => line[AT.option] === (root.chose ?? root.ran)[0] && line[AT.target] === (root.chose ?? root.ran)[1]) : -1;
     for (let k = 0; k < lines.length; k++) took.push(picked < 0 ? NaN : k === picked ? 1 : 0);
   }
-  return { x: Float64Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) } };
+  return { x: Float32Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) } };
 }
 
-/** `rows`' roots (`priorRootsOf`, each with `held` and `weight`) laid out as one: features, roots' starts, weights, held, and each target's shares. */
-function laidOut(rows, F, targets) {
+/**
+ * **`rows`' roots (`priorRootsOf`, each with `held` and `weight`) laid out as one**, typed and
+ * shared between threads, so one fit's rows serve many at once: every line's `F` features (`X`,
+ * binned once, `B` by `edges`), roots' starts, weights, held, and each of `targets`' shares.
+ */
+export function priorLaid(rows, F, targets) {
   let n = 0, roots = 0; for (const row of rows) { n += row.x.length / F; roots += row.sizes.length; }
-  const X = new Float64Array(n * F), start = new Int32Array(roots + 1), weight = new Float64Array(roots), held = new Uint8Array(roots), share = Object.fromEntries(targets.map((t) => [t, new Float32Array(n)]));
+  const X = sharedArray(Float32Array, n * F), start = sharedArray(Int32Array, roots + 1), weight = sharedArray(Float64Array, roots), held = sharedArray(Uint8Array, roots);
+  const share = Object.fromEntries(targets.map((t) => [t, sharedArray(Float32Array, n)]));
   let i = 0, g = 0;
   for (const row of rows) {
     X.set(row.x, i * F);
@@ -53,7 +58,8 @@ function laidOut(rows, F, targets) {
     for (const size of row.sizes) { start[g] = i; weight[g] = row.weight; held[g] = row.held ? 1 : 0; i += size; g++; }
   }
   start[roots] = i;
-  return { X, n, roots, start, weight, held, share };
+  const edges = binsOf(X, n, F);
+  return { X, F, n, roots, start, weight, held, share, edges, B: binned(X, n, F, edges) };
 }
 
 /** Write the softmax of `z` over root `g`'s lines into `p`. */
@@ -82,14 +88,13 @@ function readOf(z, gs, { start, weight }, y) {
 const sayRead = (say, label, read) => { say(`${label}: ${read.text}`); for (const band of read.bands) say(`    ${band}`); };
 
 /**
- * **Fit each target** to `rows` (`priorRootsOf`, each with `held` and `weight`; `F` features a
- * line, the price's at `price`): says each one's held-out nats for uniform chances, a softmax of
- * the price and the trees, by how many were on offer. Gives the trees by target, and the counts;
- * `grow` over the trees' own (`TREES`).
+ * **Fit each target** to the roots `laid` (`priorLaid`; the price's feature at `price`), its passes
+ * on `threads` threads: says each one's held-out nats for uniform chances, a softmax of the price
+ * and the trees, by how many were on offer. Gives the trees by target, and the counts; `grow` over
+ * the trees' own (`TREES`).
  */
-export function fitPrior(rows, F, price, targets, say = console.log, grow = {}) {
-  const trees = { ...TREES, ...grow };
-  const laid = laidOut(rows, F, targets), { X, n, roots, start, weight, held } = laid, edges = binsOf(X, n, F), B = binned(X, n, F, edges), made = {};
+export function fitPrior(laid, price, targets, say = console.log, grow = {}, threads = undefined) {
+  const trees = { ...TREES, ...grow }, { X, F, n, roots, start, weight, held, edges, B } = laid, made = {};
   let fitted = 0, kept = 0;
   for (const target of targets) {
     const y = laid.share[target], train = [], test = [], trainLines = [];
@@ -102,13 +107,13 @@ export function fitPrior(rows, F, price, targets, say = console.log, grow = {}) 
     let floor = 0, mass = 0; for (const g of test) { for (let i = start[g]; i < start[g + 1]; i++) if (y[i] > 0) floor -= weight[g] * y[i] * Math.log(y[i]); mass += weight[g]; }
     say(`  held out, the shares' own entropy ${(floor / mass).toFixed(3)} nats`);
     sayRead(say, "  held out, uniform", readOf(new Float64Array(n), test, laid, y));
-    const priced = (t) => Float64Array.from({ length: n }, (_, i) => t * X[i * F + price]);
+    const scaled = new Float64Array(n), priced = (t) => { for (let i = 0; i < n; i++) scaled[i] = t * X[i * F + price]; return scaled; };
     const temperature = TEMPERATURES.reduce((best, t) => { const nats = readOf(priced(t), train, laid, y).nats; return nats < best.nats ? { t, nats } : best; }, { t: 0, nats: Infinity }).t;
     sayRead(say, `  held out, the price times ${temperature}`, readOf(priced(temperature), test, laid, y));
     const p = new Float64Array(n), gradients = (z, g, h) => {
       for (const r of train) { softmax(z, p, start, r); const w = weight[r]; for (let i = start[r]; i < start[r + 1]; i++) { g[i] = w * (p[i] - y[i]); h[i] = w * Math.max(p[i] * (1 - p[i]), 1e-6); } }
     };
-    const model = boost(B, F, edges, n, trainLines, gradients, trees, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(z, test, laid, y).text}`); });
+    const model = boost(B, F, edges, n, trainLines, gradients, trees, (round, z) => { if ((round + 1) % 50 === 0) say(`  the trees at ${round + 1} rounds, held out ${readOf(z, test, laid, y).text}`); }, { threads });
     sayRead(say, "  held out, the trees", readOf(model.pred, test, laid, y));
     made[target] = { base: trees.base, trees: model.trees };
     fitted += train.length; kept += test.length;
@@ -117,12 +122,13 @@ export function fitPrior(rows, F, price, targets, say = console.log, grow = {}) 
 }
 
 /**
- * **What a prior already made reads of `rows` held out** (`targets` as an asset keeps them; `at(trees, x)` reads one, `treesAt`), said as `fitPrior` says its own.
+ * **What a prior already made reads of the roots `laid` held out** (`priorLaid`; `made` its trees
+ * by target, as an asset keeps them; `at(trees, x)` reads one, `treesAt`), said as `fitPrior` says its own.
  * It gives its `score` (`scoreOf`): its nats a root, every target's summed, against a uniform
  * prior's; and the roots it read (`rows`).
  */
-export function readPrior(made, rows, F, targets, at, say = console.log) {
-  const laid = laidOut(rows, F, targets), { X, n, roots, start, held } = laid;
+export function readPrior(made, laid, targets, at, say = console.log) {
+  const { X, F, n, roots, start, held } = laid;
   let model = 0, naive = 0, read = 0;
   for (const target of targets) {
     const y = laid.share[target], test = [], z = new Float64Array(n);

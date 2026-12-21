@@ -827,19 +827,19 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/predictors") {
-      const { by, body, loadout, write = false, curves, hours = BUDGET_HOURS } = await bodyOf(request);
+      const { by, body, loadout, write = false, curves, rows = false, hours = BUDGET_HOURS } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       const curvesAsked = curves === undefined || Array.isArray(curves) && curves.length > 0 && curves.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key));
-      if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || !(hours > 0 && hours <= BUDGET_HOURS)) {
+      if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || typeof rows !== "boolean" || !(hours > 0 && hours <= BUDGET_HOURS)) {
         const asked = "the body and loadout whose rated bouts' rows are read; write, whether a data version is made of the refits;"
-          + " curves, the fits whose learning curves are read instead, their rows written to .cache/rows/";
-        return send(response, 400, { error: `{ by, body, loadout, write, curves, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
+          + " curves, the fits whose learning curves are read instead; rows, whether the curves write their rows to .cache/rows/";
+        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
       }
       const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
-      const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves } : {}, pairings: names.length }, hours,
-        (log) => log.play(["hub/predictors.mjs", ...curves ? ["--curves", curves.join(",")] : write ? ["--write"] : [], ...names], ROOT));
+      const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, pairings: names.length }, hours,
+        (log) => log.play(["hub/predictors.mjs", ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT));
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {

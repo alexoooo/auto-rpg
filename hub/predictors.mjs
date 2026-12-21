@@ -8,7 +8,11 @@
  * assets under `assets/minds/versions/<version>/` and a line each in the game's list of them
  * (`VERSIONS`, `writeVersion`); the assets in place are never written.
  *
+ * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`), their rows
+ * written under `ROWS` with `--rows`.
+ *
  *   node hub/predictors.mjs [--write] <matchup folder>...
+ *   node hub/predictors.mjs --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,7 +37,7 @@ const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
 /**
  * **The learning curves' trees** (`--curves`): each depth and rate grown to the most of `counts`,
  * and each fit's trees as grown before the budget (6574cfa0d), unbounded, beside them; each read
- * at `counts`. Their rows are written under `ROWS`, a fit a file.
+ * at `counts`. Their rows are written under `ROWS`, a fit a file, where asked (`--rows`).
  */
 export const CURVES = Object.freeze({
   settings: [2, 3, 4].flatMap((depth) => [.1, .2, .3].map((rate) => ({ depth, rate, rounds: 160 }))),
@@ -107,9 +111,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
   const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
   console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts; no budget`);
-  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, rows: join(ROWS, `${key}.jsonl`), curves: { counts: CURVES.counts,
+  const rows = named.delete("--rows");
+  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
-  // One fit at a time, each with the heap its rows and a dozen fits of them take (a million roots and more).
+  // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
   const read = await workerJobs(jobs, { lanes: 1, create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url),
     { signal, resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
   for (const { lines } of read) for (const line of lines) console.log(line);

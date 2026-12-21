@@ -180,7 +180,15 @@ export const keyed = (model, F, keys, count) => ({ feature: F, keys, forest: pac
 
 /**
  * **A fitted asset's origin**, one short line: what made it, how many of `what` it was fitted to and
- * held out, and how many matchups of the record, on which protocols, at the newest commit.
+ * held out, and how many matchups of the record, on which protocols, at the newest commit (`about`, `aboutOf`).
  */
-export const originOf = (record, what, fitted, held) =>
-  `${fitted} ${what} fitted, ${held} held out, of ${record.matchups.length} matchups (${record.protocols.join(", ")}) to ${record.commits.at(-1)?.slice(0, 9) ?? "no commit"}`;
+export const originOf = (about, what, fitted, held) =>
+  `${fitted} ${what} fitted, ${held} held out, of ${about.matchups} matchups (${about.protocols.join(", ")}) to ${about.commit?.slice(0, 9) ?? "no commit"}`;
+
+/**
+ * **What an asset says of the record it is fitted to** (`statesOf`'s `record`): how many
+ * matchups, their protocols, the last commit (`originOf`) and the bodies its bouts played, each
+ * as numbers; plain, so a worker making assets needs no record.
+ */
+export const aboutOf = (record) =>
+  ({ matchups: record.matchups.length, protocols: record.protocols, commit: record.commits.at(-1) ?? null, bodies: nearAll([...record.bodies.values()]) });
