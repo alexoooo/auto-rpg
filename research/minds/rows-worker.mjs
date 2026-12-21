@@ -7,7 +7,7 @@ import { parentPort } from "node:worker_threads";
 
 await import("../../tests/harness/preload-data.mjs");
 const { matchupRows } = await import("./fits.mjs");
-parentPort.on("message", async ({ matchup, asked }) => {
-  try { parentPort.postMessage({ result: await matchupRows(matchup, asked) }); }
+parentPort.on("message", async ({ matchup, asked, before }) => {
+  try { parentPort.postMessage({ result: await matchupRows(matchup, asked, before) }); }
   catch (error) { parentPort.postMessage({ error: error?.stack ?? String(error) }); }
 });

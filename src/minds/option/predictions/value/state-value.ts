@@ -99,7 +99,9 @@ export function readingAt(at: Situation, grace: number, offered: readonly Offere
     incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
     tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
-    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target), foeShape: shapeOf(at.foeShape),
+    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target),
+    // Read only where asked (a body's features, the record), so a Mind reading the man's pays nothing for it.
+    get foeShape() { return shapeOf(at.foeShape); },
     foeDown: focus.down, focusIncoming: !!at.incoming && Number.isFinite(at.contact),
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
     at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
@@ -196,14 +198,18 @@ const READS = deepFreeze([...FEATURES, ...BODY_READ]);
 /** Where each of `set`'s features is among `READS`. */
 const placesOf = remembered((set: readonly string[]): readonly number[] => set.map((name) => READS.indexOf(name)));
 
+/** Whether `set` names any of what a body of any build is read by (`BODY_READ`). */
+const readsBody = remembered((set: readonly string[]): boolean => placesOf(set).some((k) => k >= FEATURES.length));
+
 /**
  * **A reading as the numbers `set` names** (`FEATURES`, or `BODY_FEATURES`, or a part of either):
- * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`).
+ * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`), read
+ * only for a set that names it (`readsBody`): a reading recorded before it had none.
  */
 export function featuresOf(r: Reading, set: readonly string[] = FEATURES): number[] {
   const numbers = numbersOf(r);
   if (set === FEATURES) return numbers;
-  numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0);
+  if (readsBody(set)) numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0);
   return placesOf(set).map((k) => numbers[k]!);
 }
 

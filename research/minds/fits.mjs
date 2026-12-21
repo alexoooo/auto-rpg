@@ -307,7 +307,7 @@ export async function fitOne(fit, record, { write, say, each = true, assets = fa
   // Its trees stop where they read best held out, as many as the budget holds at most (`heldOutBest`).
   const best = heldOutBest((count) => kept(fitted.make(count)), COMPACT.rounds, (asset) => fit.inPlace(unpackedTrees(asset), record, () => {})?.score);
   const made = best.asset, size = sizeOf(made), madeRead = unpackedTrees(made);
-  if (size > BUDGET) throw new Error(`${fit.key}: the fit takes ${size} bytes, past the ${BUDGET} an asset holds (compact.mjs)`);
+  if (best.count > 0 && size > BUDGET) throw new Error(`${fit.key}: the fit takes ${size} bytes, past the ${BUDGET} an asset holds (compact.mjs)`);
   // The refit read as the asset in place is, on the same held-out rows, for its score beside the asset's.
   const refit = fit.inPlace(madeRead, record, into("refit"), `the fit as written (${best.count} trees a forest, ${size} bytes)`) ?? { score: null, rows: 0 };
   const plain = fitted.naive ? kept(fitted.naive) : null;
@@ -393,12 +393,19 @@ const only = (record, name) => ({ ...record, matchups: record.matchups.filter((o
  * the bouts, the Minds that played and how many roots the rows hold; and the forks of each matchup's
  * bank each fit reads (`FORKED`). A matchup marked `newest` gives the rows of its newest play alone
  * (`playOf`). Each matchup is read in a worker of its own (`matchupRows`), as many at once as the
- * machine has lanes.
+ * machine has lanes, each said through `say` as it is read; only rows recorded by `before` (an ISO
+ * time) where given, so a refit read again reads the same rows while bouts are recorded.
  */
-export async function statesOf(named, asked) {
+export async function statesOf(named, asked, say = () => {}, before = undefined) {
   const matchups = await Promise.all(named.map(newestOf));
-  const read = await workerJobs(matchups.map((matchup) => ({ matchup, asked })),
-    { lanes: Math.max(1, Math.min(matchups.length, defaultLanes())), create: () => new Worker(new URL("./rows-worker.mjs", import.meta.url)) });
+  let done = 0;
+  const read = await workerJobs(matchups.map((matchup) => ({ matchup, asked, before })),
+    { lanes: Math.max(1, Math.min(matchups.length, defaultLanes())), create: () => new Worker(new URL("./rows-worker.mjs", import.meta.url)),
+      result: (answer, job) => {
+        say(`  read ${job.matchup.name} (${++done} of ${matchups.length}): ${answer.result.rows.length} rows`);
+        return answer.result;
+      } });
+  say(`  ${read.reduce((sum, one) => sum + one.rows.length, 0)} rows of ${matchups.length} matchups read; gathering them`);
   const rows = read.flatMap((one) => one.rows), forked = Object.fromEntries(FORKED.map((kind) => [kind, read.flatMap((one) => one[kind])]));
   const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], goes = [], pressure = [], bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0, roots = 0;
@@ -432,13 +439,13 @@ const FORKED = Object.freeze(["forkedWalks", "forkedTries", "forkedBrings"]);
 
 /**
  * **What the fits read of one matchup** (`statesOf`, each matchup in a worker of its own,
- * `rows-worker.mjs`): of each of its rows, what each fit `asked` reads; and the forks of its bank
- * each reads (`forkedOf`, `FORKED`).
+ * `rows-worker.mjs`): of each of its rows (recorded by `before`, where given), what each fit
+ * `asked` reads; and the forks of its bank each reads (`forkedOf`, `FORKED`).
  */
-export async function matchupRows(matchup, asked) {
+export async function matchupRows(matchup, asked, before) {
   const rows = [];
   for await (const row of rowsIn(join(RECORD, matchup.name))) {
-    if (matchup.newest && playOf(row) !== matchup.play || !shapedRow(row)) continue;
+    if (matchup.newest && playOf(row) !== matchup.play || !shapedRow(row) || before !== undefined && !(row.date <= before)) continue;
     const states = asked.includes("state-value") ? row.roots.map((root) => ({ x: featuresOf(readingOf(root), stateSet()), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) })) : [];
     const falls = asked.includes("fall-rate");
     rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length, states,
