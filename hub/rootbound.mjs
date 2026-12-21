@@ -10,6 +10,7 @@ import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { tracing } from "./rootbound-trace.mjs";
 
 const DIAGNOSIS = [858824858, 13, 177013];
 const RESERVED = [1874131591, 406861439, 3164527817];
@@ -28,7 +29,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover }) {
+async function dungeon({ seed, cover, trace }) {
   const layout = referenceChamber(seed);
   // Isolate the sight line across the sarcophagus with a stationary opponent.
   if (cover) {
@@ -40,6 +41,7 @@ async function dungeon({ seed, cover }) {
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
+    const record = trace && tracing({ fighter: hero.fighter, world: run.world, key: trace, other: "skeleton" });
     const life = enemies.map(e => e.vitality), gaps = [], observations = [];
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     const interval = end => {
@@ -48,6 +50,7 @@ async function dungeon({ seed, cover }) {
     };
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
+      record?.step(hero.target?.id, [hero.vitality, ...enemies.map(e => e.vitality)]);
       const time = run.clock;
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
@@ -67,6 +70,7 @@ async function dungeon({ seed, cover }) {
     }
     if (killed === null) interval(run.clock);
     return { observations, result: {
+      trace: record?.finish(run.blows),
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
@@ -76,27 +80,29 @@ async function dungeon({ seed, cover }) {
 }
 
 /** The same open Arena fight with the Warrior left free or given just the opponent's id. */
-async function arena({ right, gap, command }) {
+async function arena({ right, gap, command, trace }) {
   const { duel, world, dispose } = await buildBout({ left: "man", right, gap,
     loadouts: { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT },
     ...command && { commanders: { left: TARGET } } });
   try {
     const observations = [];
+    const record = trace && tracing({ fighter: duel.duelists.left, world, key: trace, other: right });
     while (!duel.verdict) {
       world.step();
+      record?.step("right", [duel.life("left"), duel.life("right")]);
       if (duel.clock >= observations.length) observations.push(observation(duel.duelists.left, duel.clock, "right"));
     }
     const { winner, time, ending } = duel.verdict;
-    return { observations, result: { winner, time, ending, life: [duel.life("left"), duel.life("right")] } };
+    return { observations, result: { winner, time, ending, life: [duel.life("left"), duel.life("right")], trace: record?.finish(duel.blows) } };
   } finally { dispose(); }
 }
 
 if (isMainThread) {
   const set = process.argv[2];
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
-    [false, true].map(command => ({ right, gap, command }))))
-    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true }]
-    : (set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed }));
+    [false, true].map(command => ({ right, gap, command, trace: right + gap + command }))))
+    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true, trace: "cover" }]
+    : (set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed, trace: String(seed) }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
     message: (job, id) => ({ job, id }),
