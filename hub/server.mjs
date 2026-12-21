@@ -35,10 +35,11 @@
  * stays in the record, named, its bouts played again by id (`GET /fighters`, `/bouts`, `/lapses`).
  *
  * **The frontier search** (`hub/search.mjs`): `POST /frontier/search { by, body, loadout, proposals,
- * seed }` has the hub propose fighters to this task itself, in series, each one change from a fighter
+ * seed, from }` has the hub propose fighters to this task itself, in series, each one change from a fighter
  * of the era's frontier of that body and loadout drawn by `seed` (0 where none is given), the first
  * the body as the game fields it, each a fighter of the frontier played once more against a fresh
- * panel before it is proposed from, until `proposals` are played. `GET /frontier/search` is what it
+ * panel before it is proposed from, until `proposals` are played; with `from`, a fighter's id, from
+ * that one and what it finds from it. `GET /frontier/search` is what it
  * does (`playing`), what it tried and what each read (`tried`: its change, rating, compute, whether
  * it joined the frontier, or why the game refused it), and why it ended (`ended`);
  * `DELETE /frontier/search { by }` stops it after the fighter in play. A restart stops it; `POST
@@ -159,14 +160,14 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
-import { VERSIONS, versionOf } from "./versions.mjs";
+import { isLocal, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -413,12 +414,13 @@ function recordGroup(fighters, ids) {
 
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
- * budget for one, the matchups of a fighter the game refuses on this code (a deleted skill or Mind)
+ * budget for one, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
  * first, then the oldest. A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {
   const { fighters } = pool(facts()), groupOf = (ids) => recordGroup(fighters, ids);
-  const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, boutRefusal(fighters.get(id)) !== null).get(id);
+  const unplayable = (c) => boutRefusal(c) !== null && !isLocal(mindOf(c)?.data);
+  const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, unplayable(fighters.get(id))).get(id);
   const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
   if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
 }

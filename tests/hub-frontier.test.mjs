@@ -186,6 +186,27 @@ test("the frontier search proposes only from fighters of the Mind the game field
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
+// D2: asked to search from a fighter, one that proposed from the rest of the frontier would spend a night's bouts away from the base chosen, and each frontier fighter's second play before them.
+test("a search asked from a fighter proposes from it and what it finds, and plays no other again", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
+  try {
+    const facts = [], clock = clockOf(), ask = { by: "test", body: "man", loadout: ["empty", "empty"], seed: 5 };
+    const searched = async (file, asked) => {
+      const search = frontierSearch({ file: join(folder, file), facts: () => facts, plays: madeWorkflow(facts, clock), now: clock }), answer = search.start({ ...ask, ...asked });
+      await search.settled();
+      return { ...answer, tried: search.shown().tried ?? [] };
+    };
+    await searched("whole.json", { proposals: 12 });
+    const on = new Set(frontierOf(facts).map((e) => e.fighter)), from = facts.find((e) => e.type === "tried" && e.games && !on.has(e.fighter)).fighter;
+    const { tried } = await searched("from.json", { proposals: 8, from }), found = new Set([from, ...tried.filter((one) => one.joined).map((one) => one.fighter)]);
+    const proposed = tried.filter((one) => one.kind === "proposal");
+    assert.equal(proposed.filter((one) => !one.refused).length, 8);
+    assert.equal(proposed[0].from, from, "from the fighter named, though it is not on the frontier");
+    assert.deepEqual(tried.filter((one) => !found.has(one.kind === "again" ? one.fighter : one.from)), []);
+    assert.equal((await searched("unknown.json", { proposals: 8, from: "option-000000" })).status, 400);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
 // E: the part-value model (the frontier plan's step 1): a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
 test("each part's worth is fitted from every bout of the fighters holding it, its cost from their compute", async () => {
   const clock = clockOf(), facts = [], skill = "kip-up/kip-up";

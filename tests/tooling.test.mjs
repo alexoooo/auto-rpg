@@ -204,7 +204,7 @@ test("a data version is named by its assets, written under that name and listed 
  * every listed one, by a thread that asks for the local ones and by no other.
  */
 test("a local data version is kept out of the game's list, and read only by a thread that asks for it", async () => {
-  const { listLocal, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
+  const { isLocal, listLocal, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   const game = "../src/minds/catalog/data-versions.ts";
   try {
@@ -212,6 +212,8 @@ test("a local data version is kept out of the game's list, and read only by a th
     const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, null);
     const part = versionOf([`fall-rate@${whole}`], root, null);
     assert.equal(readFileSync(list, "utf8"), versionsText([]), "the list is as it was");
+    // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike.
+    assert.deepEqual([whole, "00000000", undefined].map((version) => isLocal(version, root)), [true, false, false]);
     assert.throws(() => versionOf([`fall-rate@${whole}`], root, list), /no asset fall-rate@/, "a listed version takes no local asset");
     const listed = Object.keys((await import(game)).VERSION_DATA), hook = listLocal(root);
     try {

@@ -34,6 +34,9 @@ export function localAssets(root = ROOT) {
     .flatMap((file) => /^[a-z-]+\.json$/.test(file) ? [`${file.slice(0, -".json".length)}@${version}`] : []));
 }
 
+/** Whether data version `version` is a local one under `root`: the game refuses a fighter on it, and the hub plays it. */
+export const isLocal = (version, root = ROOT) => localAssets(root).some((one) => one.endsWith(`@${version}`));
+
 /**
  * **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each
  * `key@version`, in order; then `local`, the local versions' under `root` (`listLocal`).
