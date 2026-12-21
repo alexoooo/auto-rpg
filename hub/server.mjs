@@ -697,13 +697,11 @@ createServer(async (request, response) => {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
-    if (path === "/tasks/rootbound" || path === "/tasks/navigation") {
-      const task = path.split("/")[2];
-      const sets = task === "navigation" ? ["screen","arena","dungeon","check","further","cover"]
-        : ["diagnosis", "reserved", "additional", "arena", "cover", "single"];
+    if (path === "/tasks/rootbound") {
+      const sets = ["diagnosis", "reserved", "additional", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
-        id: task, sets, running: logged.running(task),
-        steps: [task === "navigation" ? "POST /tasks/navigation { by, set }" : "POST /tasks/rootbound { by, set, mind? } with an optional Warrior Mind config.",
+        id: "rootbound", sets, running: logged.running("rootbound"),
+        steps: ["POST /tasks/rootbound { by, set, mind? } with an optional Warrior Mind config.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
@@ -714,10 +712,10 @@ createServer(async (request, response) => {
         const refusal = checkout.refusal();
         if (refusal) return send(response, 409, { error: refusal });
         const commit = checkout.commit();
-        const job = logged.start(task, { by, set, commit }, BUDGET_HOURS, async log => {
+        const job = logged.start("rootbound", { by, set, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
           log.say(JSON.stringify({ commit, set, mind }));
-          await log.play([`hub/${task}.mjs`, set, JSON.stringify(mind ?? null)], ROOT);
+          await log.play(["hub/rootbound.mjs", set, JSON.stringify(mind ?? null)], ROOT);
         });
         return send(response, 202, job);
       }

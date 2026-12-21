@@ -15,10 +15,25 @@ The root runs at least once per edge even when that exceeds the configured run c
 
 Step 14 of the earlier plan (`3a09065b5`) identified this product. Sharing a model
 (`6565b9d93`) survived. Combining navigator branches was installed (`a426848b3`) and later
-disabled (`6637a887c`). Earlier ways of choosing a gait within a walk lost or saved little
+disabled (`6637a887c`) and removed (`36e81d0f2`). Earlier ways of choosing a gait within a walk lost or saved little
 because they still priced every way (`353b7a1bc`, `36e81d0f2`). See the
 [fight results](../approaches.md#walks). The unresolved question is how much work can be
 avoided while retaining the quality of the choices.
+
+## What the navigator comparison settled
+
+The [matched Warrior searches](../approaches.md#walks) isolate a cost of changing the
+offered set. The fitted leaf reads the number of offers. It can value the same pose
+differently when another navigator supplies a second copy of every walk. The historical
+loss alone gives no reason to require Local for combat. Restricting `walk-to` leaves
+`Follow orders` free to use either navigator, including on the way to the exit.
+
+Next compare one Visibility walk per gait and site with the same search using a state
+value fitted on distinct walks. Count a walk once per shared model and target in both
+training and play. Inspect the [search prior](../../src/minds/option/predictions/search-order-prior.ts)
+separately. Keep the current data and search available as controls. Check explicit orders,
+saved configurations, other bodies and obstacle courses before retiring a navigator.
+Measure the remaining gait and site costs independently.
 
 ## Work through the hub
 

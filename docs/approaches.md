@@ -1756,7 +1756,26 @@ Does not work, and why:
   0.307): the walk's speed holds it.
 - **A walk's gait chosen inside its line does not beat the gait searched as a branch.** At a glance
   0.437, as the prior's likeliest 0.498; both removed. *Shown.*
-- **A walk by one navigator does not beat a walk by either**: 0.405, margin -0.003. *Shown.*
+- **Removing a walk branch changes what the Mind thinks a position is worth.** Visibility
+  alone scored 0.405, margin −0.003, on the older `option-lean` (`93c1b09cf`). That test
+  changed both the routing choices and the search. In the hub on the tuned empty-handed Warrior
+  (`5799bdb81`, Node, rapier-coordinate, 120 Hz, one step delay), making Local use Visibility's
+  detours, or routing both choices through one Visibility navigator, preserved every sampled
+  centre and outcome. The controls covered eight open Warrior fights, one Skeleton fight,
+  three Rootbound seeds and a sarcophagus. On all 90 failed Local searches Visibility also
+  failed. With only Visibility on `walk-to`, the Warrior won 11 of 20 against stock over ten
+  gaps with sides exchanged, 19 fights ending by drain. It exited three of six Rootbound runs
+  against stock's zero. All six had stalls. Disabling Local for the
+  Warrior's whole kit also cleared three, gaining 177013 and losing 1874131591, and left
+  a 171.5 s gap on 406861439 (`0aebca9a5`, `8570c5cf0`). These panels establish no
+  general strength advantage.
+- **The fitted leaf counts the duplicate walks.** In the first ten seconds of the eight Warrior
+  controls, 830 of 832 searches reproduced every price and the random stream word on replay
+  (`0aebca9a5`). On those same roots dropping Local walks changed the highest-priced line
+  27 times, ignoring the navigator label. In 24 of those the line followed the walk count
+  shown to the [state value](../src/minds/option/predictions/value/state-value.ts) whichever
+  branches were searched. The other three followed the search. Walk edges per root halved
+  from 18.94 to 9.47, actual walk model calls barely moved from 302 to 300. *Shown.*
 
 Not yet tried:
 - **A second round of the truer models**, fitted from a Mind level with the game's.
