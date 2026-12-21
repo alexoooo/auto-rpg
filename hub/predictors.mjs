@@ -56,7 +56,7 @@ export const CURVES = Object.freeze({
   counts: [5, 10, 20, 40, 80, 160],
 });
 
-/** The heap a curves worker or a refit holds, MB: its fit's rows, a dozen fits of them and the rows written; or every fit's rows at once. */
+/** The heap a curves worker or a refit holds, MB: a fit's rows, a dozen fits of them and the rows written. */
 const CURVES_HEAP = 24_576;
 
 /**
@@ -174,7 +174,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fits = fitsOf({ carry: CARRY });
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts recorded by ${begun.before}`
     + (goesOn ? `, going on with the refit begun then (${REFIT})` : ""));
-  // The record read once for every fit, on the machine's lanes (`statesOf`), each fit then run in turn on its threads (`boost`).
+  // Each fit in turn, reading the record on the machine's lanes (`statesOf`) and growing its trees on its threads (`boost`).
   const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
     before: begun.before, kept: REFIT }],
     { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });

@@ -5,10 +5,11 @@
  * with what the fit said, line by line, for the command to say in its fits' order (each line also
  * told as it is said, `{ progress }`, so a stall shows), and what it read
  * (`read`: the asset in place's score and lines, the fit's, and, asked for `assets`, the fit and its
- * naive form as an asset holds them). A job with `keys` in place of `key` reads the record once for
- * all those fits (by `before`, where given, `statesOf`) and runs each in turn on it, answering what
- * each read in their order (`reads`); given `kept`, a folder, each fit's reading is written there as
- * it ends and one found there is taken, not fitted again, so a refit stopped part way goes on. A
+ * naive form as an asset holds them). A job with `keys` in place of `key` runs those fits in turn,
+ * each reading the record for itself alone (by `before`, where given, `statesOf`; every fit's rows at
+ * once held 31 GB by half the hub's matchups), answering what each read in their order (`reads`);
+ * given `kept`, a folder, each fit's reading is written there as it ends and one found there is
+ * taken, not fitted again, so a refit stopped part way goes on. A
  * job with `curves` reads the fit's learning curves instead
  * (`curvesOf`, its `settings` and `counts`) and what it reads by what an Option is (its `identity`),
  * and where given `rows` writes the rows the fit reads
@@ -27,10 +28,11 @@ parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true
       const keptOf = (one) => kept && join(kept, `${one}.json`), found = (one) => kept && existsSync(keptOf(one));
       const left = keys.filter((one) => !found(one));
       if (left.length < keys.length) say(`\nkept from this refit before: ${keys.filter(found).join(", ")}`);
-      say(`\nreading ${matchups.length} matchups once for ${left.join(", ")}${before ? `, their rows recorded by ${before}` : ""}`);
-      const record = left.length ? await statesOf(matchups, left, say, before) : null, reads = [];
+      const reads = [];
       for (const one of keys) {
         if (found(one)) { reads.push(JSON.parse(readFileSync(keptOf(one), "utf8"))); continue; }
+        say(`\n${one}: reading ${matchups.length} matchups${before ? `, their rows recorded by ${before}` : ""}`);
+        const record = await statesOf(matchups, [one], say, before);
         const read = await fitOne(fits.find((fit) => fit.key === one), record, { write, each, assets, say });
         if (kept) { mkdirSync(kept, { recursive: true }); writeFileSync(keptOf(one), JSON.stringify(read)); }
         reads.push(read);
