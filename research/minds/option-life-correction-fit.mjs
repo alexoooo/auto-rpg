@@ -168,21 +168,25 @@ function sayReadings(laid, test, life, say) {
  * at none. A standing body and a lying one are fitted together, the trees reading which at
  * `lying`. Says, of the roots held out, each field's price and the trees' reading against what
  * followed. Gives the trees of each field, what they read an Option by (`kinds`, `options`),
- * `lying` and the counts; `grow` over the trees' own (`TREES`).
+ * `lying` and the counts; `grow` over the trees' own (`TREES`). With `grow.byTime`, each root's
+ * rate is weighed by its weight times its seconds, not their square: by its share of the time a
+ * line of the search fills (`stepInto` adds each Option's life over its seconds to the horizon), so
+ * a short Option's rate counts as much a second as a long one's.
  */
 export function fitBrings(laid, say = console.log, grow = {}, threads = undefined) {
   const { n, F, B, edges, held, weight, seconds, life } = laid, train = [], test = [];
   for (let i = 0; i < n; i++) (held[i] ? test : train).push(i);
   if (!train.length || !test.length) throw new Error(`the bringing's fit needs roots both fitted and held out: ${train.length} and ${test.length}`);
-  const made = {}, read = {};
+  const made = {}, read = {}, by = (i) => grow.byTime ? weight[i] * seconds[i] : weight[i] * seconds[i] * seconds[i];
   for (const field of FIELDS) {
     const y = life[field];
     let sum = 0, mass = 0;
-    for (const i of train) { sum += weight[i] * seconds[i] * y[i]; mass += weight[i] * seconds[i] * seconds[i]; }
-    const trees = { ...TREES, ...grow, base: mass > 0 ? sum / mass : 0 };
+    // The base, the rate so weighed: weight times seconds (by time) or its square, each of the life over its seconds.
+    for (const i of train) { sum += (grow.byTime ? weight[i] : weight[i] * seconds[i]) * y[i]; mass += by(i); }
+    const { byTime: _, ...grown } = grow, trees = { ...TREES, ...grown, base: mass > 0 ? sum / mass : 0 };
     const gradients = (z, g, h) => {
       for (const i of train) {
-        const w = weight[i] * seconds[i] * seconds[i], on = z[i] > 0 || y[i] > 0;
+        const w = by(i), on = z[i] > 0 || y[i] > 0;
         g[i] = on ? w * (Math.max(0, z[i]) - y[i] / seconds[i]) : 0; h[i] = on ? w : 0;
       }
     };
