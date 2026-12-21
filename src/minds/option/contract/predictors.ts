@@ -6,7 +6,7 @@ import type { Expected, ProfileReading } from "../../../skills/framework/profile
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
 import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
-import type { Terms } from "./terms.ts";
+import type { Leaves, Terms } from "./terms.ts";
 import type { Option } from "./option.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
@@ -84,6 +84,21 @@ export interface Predictors {
   readonly foeMovement: FoeMovement | null;
   /** What it guesses where nothing is measured. */
   readonly guesses: Guesses;
+}
+
+/** What the strike of `skill` (`Measured.skill`) with `limb` brings, as fitted; null for one no fit is of. */
+export type StrikeOutcomes = (skill: string, limb: string) => StrikeOutcome | null;
+
+/** **What a strike brings, whole, as fitted to what followed it**: from the state the strike starts in. */
+export interface StrikeOutcome {
+  /** How long it holds its limb, s, and the life dealt and taken meanwhile; null against a foe it was not fitted on. */
+  brings(at: Situation): { readonly seconds: number; readonly dealt: number; readonly taken: number } | null;
+  /** Where it leaves the body with the share `rest` of it to go, and its velocity there. */
+  leaves(at: Situation, rest: number): Leaves;
+  /** The share of such strikes that ended with the body down. */
+  readonly down: number;
+  /** Where its answers come from at `at`; null where it has none. */
+  source(at: Situation): Source | null;
 }
 
 /** **Where a fall leaves a body** (`FallRate.lands`): lying in `posture` in the share `share` of its falls. */

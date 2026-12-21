@@ -29,6 +29,8 @@ export interface Leaves {
   readonly carriage?: CarriageNumbers;
   /** What the focus is doing as it leaves it (`FoePhase`), where its trials say; as at the decision where none do. */
   readonly phase?: FoePhase;
+  /** The limb it struck with, where what it brings was fitted whole (`Situation.struck`). */
+  readonly struck?: string;
 }
 
 /** **One way an Option ends**: where it leaves the body (`Leaves`), and the chance it ends so. */

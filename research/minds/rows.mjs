@@ -17,6 +17,7 @@ import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
 import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_LINES, priorFeatures } from "../../src/minds/option/predictions/search-order-prior.ts";
 import { fallFeatures } from "../../src/minds/option/predictions/fall-rate.ts";
 import { optionLifeFeatures } from "../../src/minds/option/predictions/option-life-correction.ts";
+import { beforeOf, STRIKE_OUTCOMES, strikeStance, strikeState } from "../../src/minds/option/predictions/strike-outcome.ts";
 import { frameOf, foeMovementFeatures } from "../../src/minds/option/predictions/foe-movement.ts";
 
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
@@ -47,7 +48,7 @@ export const priorSet = () => process.env.AUTO_RPG_PRIOR_SET === "lines" ? PRIOR
   : stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
 
 /** What `statesOf` reads of each row, each item of it marked with whether its bout is held out, its weight and its matchup's folder. */
-export const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "pressure"]);
+export const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "strikes", "pressure"]);
 
 /** The forks of a matchup's bank each fit reads (`matchupRows`): its walks', its tries' on the ground and its Options' runs'. */
 export const FORKED = Object.freeze(["forkedWalks", "forkedTries", "forkedBrings"]);
@@ -68,6 +69,7 @@ export async function matchupRows(matchup, asked, before, { skip = {}, forks = t
       walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? [priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, priorSet()), readingOf)].filter(Boolean) : [],
       falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row).map((posture) => ({ posture })) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, (r, line) => optionLifeFeatures(r, line, stateSet()), readingOf, drained) : [],
       goes: asked.includes("foe-movement") ? goesOf(row, (r) => foeMovementFeatures(r, stateSet()), frameOf, readingOf) : [],
+      strikes: Object.values(STRIKE_OUTCOMES).some((key) => asked.includes(key)) ? strikesOf(row, readingOf, drained) : [],
       pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] };
     // Each kind's items as columns (`columnsOf`), not as objects: a fifth to a seventh of the memory.
     rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length,
@@ -379,6 +381,54 @@ export function goesOf(row, features, frame, readingOf) {
     }
   }
   return roots;
+}
+
+// What strikes brought (`strike-fit.mjs`).
+
+/** How soon after a strike ended another counts as begun straight after it, and how near its end a root must be to say how it left the body, s. */
+const STRAIGHT_AFTER = 0.15, AT_END = 0.12;
+
+/** The fitted strike an Option's name in the record is of (`STRIKE_OUTCOMES`), and its limb; null for another. */
+const struckBy = (name) => {
+  const [skill, limb] = name.split(" "), key = Object.keys(STRIKE_OUTCOMES).find((one) => one === skill || one.startsWith(`${skill}/`));
+  return key && limb ? { skill: key, limb } : null;
+};
+
+/**
+ * **The strikes of a record's `row` carried through**, each as its Option was begun: `{ skill, x,
+ * before, seconds, dealt, taken, down, moved, left }`: its features (`STRIKE_FEATURES`), what the
+ * side did just before (`beforeOf`), how long it ran, the life dealt and taken meanwhile, whether it
+ * ended with the body down, and how far it left the body and at what velocity, along the way to the
+ * foe and across it to the striking side. One its own Mind let go before it committed is not read,
+ * nor one the bout's end cut: what they brought says nothing of the strike. One stopped, stalled
+ * or missed is.
+ */
+export function strikesOf(row, readingOf, drained) {
+  const strikes = [];
+  for (const side of ["left", "right"]) {
+    const mine = row.roots.filter((root) => root.side === side);
+    mine.forEach((root, i) => {
+      const is = root.ran && root.until !== undefined && root.reading.striker ? struckBy(row.options[root.ran[0]]) : null;
+      const stance = root.reading.striker;
+      if (!is || root.reading.down || stance.live.some(([limb]) => limb === is.limb)) return;
+      const same = (pair) => !!pair && pair[0] === root.ran[0] && pair[1] === root.ran[1], later = mine.slice(i + 1);
+      const phaseAt = (one) => one.reading.striker.live.find(([limb]) => limb === is.limb)?.[2];
+      let until = root.until;
+      for (const one of later) { if (one.t > until + 1e-9) break; if (same(one.ran) && phaseAt(one)) until = Math.max(until, one.until); }
+      const next = later.find((one) => one.t >= until - 1e-9);
+      if (!next) return;
+      const last = next.reading.striker.last, struck = last?.[1] === is.limb && next.t - last[0] >= root.t - 1e-6;
+      const committed = struck || later.some((one) => one.t <= until + 1e-9 && (phaseAt(one) ?? "prepare") !== "prepare");
+      if (!committed && next.lines.some(same)) return;
+      const reading = readingOf(root), { into } = frameOf(reading), hand = is.limb.endsWith(".left") ? -1 : 1, close = next.t <= until + AT_END;
+      const over = (x, z) => { const [along, across] = into(x, z); return [along, hand * across]; };
+      const prior = stance.last && stance.last[0] <= STRAIGHT_AFTER ? stance.last[1] : null;
+      strikes.push({ skill: is.skill, x: [...strikeState(reading, is.limb), ...strikeStance(stance, is.limb)], before: beforeOf(prior, is.limb), seconds: until - root.t,
+        ...followed(row.lives, row.end, side, root.t, until - root.t, drained), down: next.reading.down,
+        moved: close ? over(next.reading.at[0] - reading.at[0], next.reading.at[1] - reading.at[1]) : null, left: close ? over(...next.reading.velocity) : null });
+    });
+  }
+  return strikes;
 }
 
 // The measured pressure's (`pressure-fit.mjs`).

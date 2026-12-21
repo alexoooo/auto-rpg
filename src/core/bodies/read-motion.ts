@@ -15,8 +15,12 @@ export function turnOfToRef(segment: ReadSegment, out: Quaternion): Quaternion {
  * The way `segment` faces about up since its reference pose, rad: its left-to-right axis, which
  * says it however far forward it is pitched, turned from x to (cos h, 0, -sin h).
  */
-export function headingOf(segment: ReadSegment): number {
-  const across = scratch.across.set(1, 0, 0).applyRotationQuaternionToRef(turnOfToRef(segment, scratch.b), scratch.across);
+export const headingOf = (segment: ReadSegment): number => headingFrom(segment.rest, segment.pose.rotation);
+
+/** The way a segment turned to `rotation` faces about up since its reference pose's turn `rest` (`headingOf`), rad. */
+export function headingFrom(rest: Readonly<Pick<Quaternion, "x" | "y" | "z" | "w">>, rotation: Quaternion): number {
+  Quaternion.InverseToRef(scratch.b.set(rest.x, rest.y, rest.z, rest.w), scratch.a);
+  const across = scratch.across.set(1, 0, 0).applyRotationQuaternionToRef(rotation.multiplyToRef(scratch.a, scratch.b), scratch.across);
   return atan2(-across.z, across.x);
 }
 

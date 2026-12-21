@@ -170,6 +170,7 @@ import "../tests/harness/preload-data.mjs";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
+import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
@@ -676,7 +677,7 @@ async function drawStrip(asked, out) {
 }
 
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
-const FITS = Object.freeze(["state-value", "walk-arrival-time", "ground-try-outcome", "search-order-prior", "fall-rate", "option-life-correction", "foe-movement"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
+const FITS = Object.freeze(["state-value", "walk-arrival-time", "ground-try-outcome", "search-order-prior", "fall-rate", "option-life-correction", "foe-movement", ...Object.values(STRIKE_OUTCOMES)]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
 
 /**
  * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In

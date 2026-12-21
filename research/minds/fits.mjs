@@ -22,6 +22,7 @@ import { fitPrior, priorLaid, readPrior } from "./prior-fit.mjs";
 import { fitFalls, fitLandings, readFalls } from "./fall-fit.mjs";
 import { CLIP, downOf, fitBrings, lifeLaid, lifeLists, readBrings } from "./option-life-correction-fit.mjs";
 import { fitGoes, readGoes } from "./foe-movement-fit.mjs";
+import { fitStrikes, OUTPUTS, readStrikes } from "./strike-fit.mjs";
 import { fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
 import { stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
@@ -32,6 +33,7 @@ import { WALK_FEATURES, walkGaits } from "../../src/minds/option/predictions/wal
 import { PRIOR_TARGETS, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
 import { FALL_FEATURES, validFallRate } from "../../src/minds/option/predictions/fall-rate.ts";
 import { LIFE_LINES, lifeFeaturesOf, lifeTrees, lineLifeFeaturesOf, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
+import { STRIKE_FEATURES, STRIKE_OUTCOMES, validStrikeOutcome } from "../../src/minds/option/predictions/strike-outcome.ts";
 import { goingFeaturesOf, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
@@ -230,7 +232,23 @@ export function fitsOf({ carry }) {
       say(`  ${label}, on the same roots:`);
       return readGoes({ ...value, ...foeGoings(value) }, record.goes, carry, treesAt, (line) => say(`  ${line}`));
     },
-  }, {
+  }, ...Object.entries(STRIKE_OUTCOMES).map(([skill, key]) => ({
+    key,
+    name: `what ${skill} brings (assets/minds/${key}.json)`,
+    asset: `assets/minds/${key}.json`,
+    async fit(record, say, grow) {
+      const made = await fitStrikes(record.strikes.filter((one) => one.skill === skill), (line) => say(`  ${line}`), grow);
+      const origin = originOf(aboutOf(record), "strikes", made.fitted, made.held), bodies = aboutOf(record).bodies;
+      const { starts, moved, left, down } = nearAll(made);
+      return { make: (count) => ({ origin, bodies, features: STRIKE_FEATURES,
+        ...Object.fromEntries(OUTPUTS.map((name) => [name, packed(made.forests[name], count)])), starts, moved, left, down }) };
+    },
+    inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
+      if (!validStrikeOutcome(value)) return say("  the asset in place reads other features");
+      say(`  ${label}, on the same strikes:`);
+      return readStrikes(value, record.strikes.filter((one) => one.skill === skill), treesAt, (line) => say(`  ${line}`));
+    },
+  })), {
     key: "foe-pressure",
     name: "the foe pressure (assets/minds/foe-pressure.json)",
     asset: "assets/minds/foe-pressure.json",
