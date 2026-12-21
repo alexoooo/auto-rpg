@@ -446,3 +446,43 @@ test("the search-order prior reads each Option beside the others on offer where 
   assert.ok(validSearchOrderPrior({ ...asset, features: PRIOR_LINES }));
   assert.ok(!validSearchOrderPrior({ ...asset, features: ["price"] }));
 });
+
+/**
+ * A Mind fitted on the man reads its foe the man's way: the foe's posture by the man's names, its
+ * carriage by two feet, its blows by the man's limbs, and its grace by a reaction no one sees. A
+ * body of any build is read instead by how the foe stands and moves as seen (`bodyShape`): its
+ * centre's lift over its lowest segment, its tilt, its spread along and across the line to the
+ * body, and the fastest a segment closes. Verify the shape of a sensed body of two segments, the
+ * numbers a reading gives each set, and that an asset naming the body's set is read.
+ */
+test("a state is read by a body of any build's features where its asset names them", async () => {
+  const sv = await import("../src/minds/option/predictions/value/state-value.ts");
+  const { bodyShape } = await import("../src/skills/perception/body-shape.ts");
+  const { validFoeMovement, goingFeaturesOf } = await import("../src/minds/option/predictions/foe-movement.ts");
+  const { validSearchOrderPrior, PRIOR_BODY_FEATURES } = await import("../src/minds/option/predictions/search-order-prior.ts");
+  const { readFileSync } = await import("node:fs");
+  const v = (x, y, z) => ({ x, y, z });
+  const segment = (centre, velocity) => ({ position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 }, centre, velocity, spin: v(0, 0, 0) });
+  const body = { centre: v(0, 1, 0), spec: { stature: { value: 2 }, marks: { base: "hips" } },
+    segments: new Map([["hips", segment(v(0, 1, 0), v(0, 0, 0))], ["fist", segment(v(0.5, 0.2, 0.3), v(3, 0, 0))]]) };
+  const shape = bodyShape(body, 4, 0);
+  const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, `${x} against ${y}`);
+  near(shape.lift, 0.4); near(shape.tilt, 1); near(shape.along, 0.25); near(shape.across, 0.15); near(shape.closing, 3 * 3.5 / Math.hypot(3.5, 0.3));
+  near(shape.reach, Math.hypot(3.5, 0.3));
+  const reading = { range: 1, apart: 1, down: false, posture: "standing", foePosture: "standing", phase: "clear", incoming: true, ward: false,
+    contact: 5, rising: false, tumbled: 0, regained: 0, around: 0, lead: 0, lateness: 0, life: 1, foeLife: 1, grace: 5,
+    carriage: [0, 0, 0], foeCarriage: [0, 0, 0], foeShape: [0.4, 1, 0.25, 0.15, 3, 2], foeDown: true, focusIncoming: false,
+    velocity: [0, 0], foeVelocity: [0, 0], at: [0, 0], foeAt: [1, 0], offered: [] };
+  const named = (set) => Object.fromEntries(set.map((name, k) => [name, sv.featuresOf(reading, set)[k]]));
+  const man = named(sv.FEATURES);
+  const any = named(sv.BODY_FEATURES);
+  assert.equal(sv.featuresOf(reading).length, sv.FEATURES.length);
+  assert.deepEqual([man.incoming, man.grace, "foeDown" in man], [1, 5, false]);
+  assert.deepEqual([any.foeDown, any.foeLift, any.foeClosing, any.foeReach, any.focusIncoming, any.range], [1, 0.4, 3, 2, 0, 1]);
+  assert.ok(!["foePosture", "phase", "striking", "incoming", "ward", "contact", "foeStagger", "grace"].some((name) => name in any));
+  const asset = (name) => JSON.parse(readFileSync(`assets/minds/${name}.json`, "utf8"));
+  const going = asset("foe-movement");
+  assert.ok(validFoeMovement(going) && validFoeMovement({ ...going, features: goingFeaturesOf(sv.BODY_FEATURES) }));
+  assert.ok(!validFoeMovement({ ...going, features: sv.BODY_FEATURES }));
+  assert.ok(validSearchOrderPrior({ ...asset("search-order-prior"), features: PRIOR_BODY_FEATURES }));
+});

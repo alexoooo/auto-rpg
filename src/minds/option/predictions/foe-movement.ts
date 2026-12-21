@@ -8,13 +8,10 @@ import type { FoeMovement } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { keyedForests, treesAt, validKeyed, validTrees, type KeyedTrees, type Trees } from "./value/boosted-trees.ts";
-import { FEATURES, featuresOf, stateValueSource, readingAt, STATE_FEATURES, type Reading } from "./value/state-value.ts";
+import { FEATURES, featuresOf, stateOnly, stateSetOf, stateValueSource, readingAt, type Reading } from "./value/state-value.ts";
 
 /** **No move**: none along x or z. */
 const NONE = Object.freeze({ x: 0, z: 0 });
-
-/** Where each of the state's features (`STATE_FEATURES`) is among the state value's. */
-const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
 
 /**
  * What a measured foe's going reads past the state: the foe's velocity and the body's, along the
@@ -22,8 +19,12 @@ const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
  */
 const GOES_MOTION = deepFreeze(["foeAlong", "foeAcross", "ownAlong", "ownAcross"]);
 
-/** **Everything a measured foe's going reads**, by name, in `foeMovementFeatures`' order: what its asset is checked against. */
-export const FOE_MOVEMENT_FEATURES = deepFreeze([...STATE_FEATURES, ...GOES_MOTION]);
+/** **Everything a measured foe's going reads of the state feature set `set`** (`stateSetOf`), by name, in `foeMovementFeatures`' order. */
+export const goingFeaturesOf = remembered((set: readonly string[]): readonly string[] =>
+  deepFreeze([...stateOnly(set), ...GOES_MOTION]));
+
+/** **Everything a measured foe's going reads of the man's state** (`goingFeaturesOf`). */
+export const FOE_MOVEMENT_FEATURES = goingFeaturesOf(FEATURES);
 
 /**
  * **The line from the body to the foe** (`frameOf`): its unit along (`ux`, `uz`), and a motion
@@ -48,11 +49,10 @@ export function frameOf(r: Reading): LineFrame {
   return { ux, uz, into: (x, z) => [x * ux + z * uz, x * uz - z * ux] };
 }
 
-/** **The state `r` as numbers** (`FOE_MOVEMENT_FEATURES`). */
-export function foeMovementFeatures(r: Reading): number[] {
-  const state = featuresOf(r);
+/** **The state `r` as numbers** (`goingFeaturesOf` the state feature set `set`). */
+export function foeMovementFeatures(r: Reading, set: readonly string[] = FEATURES): number[] {
   const { into } = frameOf(r);
-  return [...STATE_AT.map((i) => state[i]!), ...into(r.foeVelocity[0], r.foeVelocity[1]), ...into(r.velocity[0], r.velocity[1])];
+  return [...featuresOf(r, stateOnly(set)), ...into(r.foeVelocity[0], r.foeVelocity[1]), ...into(r.velocity[0], r.velocity[1])];
 }
 
 /**
@@ -86,12 +86,11 @@ const validGoing = (trees: readonly Trees[] | KeyedTrees | undefined, horizons: 
   return trees.length === horizons.length && trees.every(validTrees);
 };
 
-/** Whether `value` is a measured foe's going over today's `FOE_MOVEMENT_FEATURES`, its horizons rising, along and across fitted at each. */
+/** Whether `value` is a measured foe's going over a feature set of today's (`goingFeaturesOf`), its horizons rising, each fitted. */
 export const validFoeMovement = (value: unknown): value is FoeMovementFit => {
   const v = value as FoeMovementFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
-    && Array.isArray(v.features) && v.features.length === FOE_MOVEMENT_FEATURES.length
-    && v.features.every((name, i) => name === FOE_MOVEMENT_FEATURES[i])
+    && stateSetOf(v.features, goingFeaturesOf) !== null
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
     && validGoing(v.along, v.horizons) && validGoing(v.across, v.horizons);
 };
@@ -108,11 +107,12 @@ export function foeMovement(value: FoeMovementFit, body: BodySpec): FoeMovement 
   const sourceOf = stateValueSource(value.bodies, body);
   const horizons = value.horizons;
   const { along, across } = foeGoings(value);
+  const set = stateSetOf(value.features, goingFeaturesOf)!;
   return {
     from: remembered((at: Situation) => {
       const reading = sourceOf(at.focus) && readingAt(at, graceAt(at), []);
       if (!reading) return null;
-      const x = foeMovementFeatures(reading);
+      const x = foeMovementFeatures(reading, set);
       const { ux, uz } = frameOf(reading);
       const moved = horizons.map((_, k) => {
         const a = treesAt(along[k]!, x);

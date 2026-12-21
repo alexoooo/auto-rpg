@@ -10,10 +10,7 @@ import type { Option } from "../contract/option.ts";
 import type { TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { keyedForests, moveTrees, validKeyed, validTrees, type KeyedTrees, type Trees } from "./value/boosted-trees.ts";
-import { FEATURES, featuresOf, stateValueSource, readingAt, STATE_FEATURES, type Reading } from "./value/state-value.ts";
-
-/** Where each of the state's features (`STATE_FEATURES`) is among the state value's. */
-const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
+import { FEATURES, featuresOf, stateOnly, stateSetOf, stateValueSource, readingAt, type Reading } from "./value/state-value.ts";
 
 /**
  * What it reads of the Option, as its model prices it: its seconds, the life it deals and takes
@@ -22,8 +19,12 @@ const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
  */
 const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
-/** **Everything a measured bringing reads**, by name, in `optionLifeFeatures`' order: what its asset is checked against. */
-export const OPTION_LIFE_FEATURES = deepFreeze([...STATE_FEATURES, ...BRINGS_LINE]);
+/** **Everything a measured bringing reads of the state feature set `set`** (`stateSetOf`), by name, in `optionLifeFeatures`' order. */
+export const lifeFeaturesOf = remembered((set: readonly string[]): readonly string[] =>
+  deepFreeze([...stateOnly(set), ...BRINGS_LINE]));
+
+/** **Everything a measured bringing reads of the man's state** (`lifeFeaturesOf`). */
+export const OPTION_LIFE_FEATURES = lifeFeaturesOf(FEATURES);
 
 /** An Option as a measured bringing reads it (`BRINGS_LINE`). */
 interface BringsLine {
@@ -34,20 +35,15 @@ interface BringsLine {
   readonly where: { readonly x: number; readonly z: number } | null;
 }
 
-/** **The state `r` and the Option `line` as numbers** (`OPTION_LIFE_FEATURES`). */
-export function optionLifeFeatures(r: Reading, line: BringsLine): number[] {
-  return withLine(stateFeatures(r), r, line);
+/** **The state `r` and the Option `line` as numbers** (`lifeFeaturesOf` the state feature set `set`). */
+export function optionLifeFeatures(r: Reading, line: BringsLine, set: readonly string[] = FEATURES): number[] {
+  return withLine(featuresOf(r, stateOnly(set)), r, line, stateOnly(set).length);
 }
 
-function stateFeatures(r: Reading): number[] {
-  const state = featuresOf(r);
-  return STATE_AT.map((i) => state[i]!);
-}
-
-/** Replace the move-specific suffix of one situation's feature vector. */
-function withLine(x: number[], r: Reading, line: BringsLine): number[] {
+/** `x`, the state's `state` features, with the Option `line`'s after them in place of any there (`BRINGS_LINE`). */
+function withLine(x: number[], r: Reading, line: BringsLine, state: number): number[] {
   const end = line.where;
-  x.length = STATE_AT.length;
+  x.length = state;
   x.push(line.seconds, line.dealt, line.taken, line.open ? 1 : 0,
     end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1);
   return x;
@@ -118,14 +114,13 @@ const validLife = (trees: Trees | KeyedTrees | undefined, width: number): boolea
 const validNames = (names: readonly string[] | undefined): boolean =>
   Array.isArray(names) && names.every((name) => typeof name === "string");
 
-/** Whether `value` is a measured bringing over today's `OPTION_LIFE_FEATURES`. */
+/** Whether `value` is a measured bringing over a feature set of today's (`lifeFeaturesOf`, `stateSetOf`). */
 export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCorrectionFit => {
   const v = value as OptionLifeCorrectionFit | null;
-  const width = OPTION_LIFE_FEATURES.length + (v?.kinds ? 1 : 0) + (v?.options ? 1 : 0);
+  const width = (v?.features?.length ?? 0) + (v?.kinds ? 1 : 0) + (v?.options ? 1 : 0);
   return !!v && typeof v === "object" && validBodies(v.bodies) && (v.reads === "the price's error" || v.reads === "the life")
     && (v.kinds === undefined || validNames(v.kinds)) && (v.options === undefined || !!v.kinds && validNames(v.options))
-    && Array.isArray(v.features) && v.features.length === OPTION_LIFE_FEATURES.length
-    && v.features.every((name, i) => name === OPTION_LIFE_FEATURES[i]) && validLife(v.dealt, width) && validLife(v.taken, width)
+    && stateSetOf(v.features, lifeFeaturesOf) !== null && validLife(v.dealt, width) && validLife(v.taken, width)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
@@ -141,14 +136,15 @@ export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCo
 export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodySpec): OptionLifeCorrection | null {
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = stateValueSource(value.bodies, body);
+  const state = stateOnly(stateSetOf(value.features, lifeFeaturesOf)!);
   return (at) => {
     const model = at.down ? lifeTrees(value).lying : lifeTrees(value).standing;
     const source = sourceOf(at.focus);
     if (!model || !source) return null;
     const reading = readingAt(at, graceAt(at), []);
     if (!reading) return null;
-    const features = stateFeatures(reading);
-    const predict = damageReader(model);
+    const features = featuresOf(reading, state);
+    const predict = damageReader(model)(state.length);
     const life = value.reads === "the life";
     return (terms, option, target) => {
       const open = option.open;
@@ -156,7 +152,7 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
       // over a hold. Use the Option's own terms, including any blow in flight.
       if (open && at.predictions.pressure.edge(at) === 0) return terms;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
-      const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
+      const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where }, state.length);
       if (value.kinds) x.push(...optionPlaces(value)(option)(target));
       const [dealt, taken] = predict(x);
       return {
@@ -179,9 +175,9 @@ export const optionPlaces = remembered((value: OptionLifeCorrectionFit) => remem
   remembered((target: number): readonly number[] =>
     [value.kinds!.indexOf(option.kind), ...value.options ? [value.options.indexOf(option.name(target))] : []])));
 
-/** A worker can reuse the reader while the frozen damage models live, including on Replay. */
-const damageReader = remembered((model: LifeTrees) =>
-  moveTrees([model.dealt, model.taken], STATE_AT.length));
+/** A worker can reuse the reader while the frozen damage models live, including on Replay; its first `shared` features the state's. */
+const damageReader = remembered((model: LifeTrees) => remembered((shared: number) =>
+  moveTrees([model.dealt, model.taken], shared)));
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
 const measuredFrom = remembered((sources: TermSources) =>

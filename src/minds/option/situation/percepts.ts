@@ -8,6 +8,7 @@ import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Sight } from "../../decider.ts";
 import { foePhase, sensedPosture } from "../../../skills/perception/threat.ts";
 import { carriagesOf } from "../../../skills/perception/carriage-numbers.ts";
+import { bodyShape } from "../../../skills/perception/body-shape.ts";
 import { carriageOf } from "../../../skills/locomotion/move/gaits.ts";
 import type { RiseMemory } from "./rise-memory.ts";
 import type { ExchangePredictor } from "../contract/predictors.ts";
@@ -125,6 +126,7 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
   phase: { read: ({ focus, blow }) => foePhase(focus, blow) },
   foePosture: { read: ({ focus }) => focus ? sensedPosture(focus) : "standing" },
   carriages: { read: ({ focus, spec, sight }) => focus ? seenCarriages(spec, sight.view, focus) : NO_CARRIAGES },
+  foeShape: { read: ({ focus, sight }) => focus ? bodyShape(focus, sight.view.legs.centre.x, sight.view.legs.centre.z) : null },
   contact: { read: ({ focus, blow }) => focus && blow?.foe.id === focus.id ? blow.seconds : Infinity },
 });
 
@@ -252,6 +254,7 @@ class SensedSituation implements Situation {
   private phaseRead: Percepts["phase"] | Unread = UNREAD;
   private foePostureRead: Percepts["foePosture"] | Unread = UNREAD;
   private carriagesRead: Percepts["carriages"] | Unread = UNREAD;
+  private foeShapeRead: Percepts["foeShape"] | Unread = UNREAD;
   private contactRead: Percepts["contact"] | Unread = UNREAD;
 
   constructor(seen: ReaderSeen, exchange: ExchangePredictor, cues: AskedCues) {
@@ -369,6 +372,10 @@ class SensedSituation implements Situation {
 
   get carriages(): Percepts["carriages"] {
     return this.carriagesRead === UNREAD ? this.carriagesRead = PERCEPTS.carriages.read(this.seen) : this.carriagesRead;
+  }
+
+  get foeShape(): Percepts["foeShape"] {
+    return this.foeShapeRead === UNREAD ? this.foeShapeRead = PERCEPTS.foeShape.read(this.seen) : this.foeShapeRead;
   }
 
   get contact(): Percepts["contact"] {
