@@ -17,7 +17,7 @@
  *   node hub/predictors.mjs [--features <man|body>] [--prior lines] --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
@@ -66,6 +66,14 @@ const CURVES_HEAP = 24_576;
  * lanes play below normal priority).
  */
 const fitWorker = (options = {}) => new Worker(new URL("../research/minds/fit-worker.mjs", import.meta.url), options);
+
+/**
+ * **Where a refit keeps each fit's reading as it ends** (`fit-worker.mjs`'s `kept`), with what it
+ * began on (`BEGUN`): its commit, its matchups, the time its rows were recorded by and its feature
+ * sets. A refit begun again on the same commit and sets reads those matchups' rows by that time and
+ * takes each reading kept, so one stopped part way goes on; a refit that ends clears it.
+ */
+const REFIT = join(dirname(READING), "refit"), BEGUN = join(REFIT, "begun.json");
 
 /** Where the curves write each fit's rows (`--curves`). */
 export const ROWS = join(ROOT, ".cache/rows");
@@ -151,13 +159,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const write = process.argv.includes("--write"), from = new Date().toISOString();
-  const named = new Set(process.argv.slice(2).filter((one) => one !== "--write"));
-  const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
+  const named = new Set(process.argv.slice(2).filter((one) => one !== "--write")), hub = await matchupsWhere((_, protocol) => protocol === "hub");
+  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null };
+  const was = existsSync(BEGUN) ? JSON.parse(readFileSync(BEGUN, "utf8")) : null;
+  const goesOn = was && was.commit === commitOf() && JSON.stringify(was.sets) === JSON.stringify(sets) && was.names.every((name) => hub.some((one) => one.name === name));
+  const begun = goesOn ? was : { commit: commitOf(), names: hub.filter((one) => named.has(one.name)).map((one) => one.name), before: from, sets };
+  if (!goesOn) {
+    rmSync(REFIT, { recursive: true, force: true });
+    mkdirSync(REFIT, { recursive: true });
+    writeFileSync(BEGUN, JSON.stringify(begun, null, 1) + "\n");
+  }
+  const matchups = hub.filter((one) => begun.names.includes(one.name));
   if (!matchups.length) throw new Error(`none of the ${named.size} matchups named is the hub's in the record`);
   const fits = fitsOf({ carry: CARRY });
-  console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts`);
+  console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts recorded by ${begun.before}`
+    + (goesOn ? `, going on with the refit begun then (${REFIT})` : ""));
   // The record read once for every fit, on the machine's lanes (`statesOf`), each fit then run in turn on its threads (`boost`).
-  const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write }],
+  const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
+    before: begun.before, kept: REFIT }],
     { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
   const read = reads.map((one) => ({ read: one }));
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
@@ -172,6 +191,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }) };
   mkdirSync(dirname(READING), { recursive: true });
   writeFileSync(READING, JSON.stringify(reading, null, 1) + "\n");
+  rmSync(REFIT, { recursive: true, force: true });
   console.log(`\nwritten to ${READING}`);
   process.exit(0);
 }
