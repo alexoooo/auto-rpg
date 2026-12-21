@@ -353,3 +353,14 @@ test("the search-order prior fitted from its laid-out lines reads the line taken
   const asset = readPrior(unpackedTrees({ took: packed(made.targets.took) }), laid, ["took"], treesAt, () => {}).score;
   assert.ok(trees > 0.9 && Math.abs(asset - trees) < 1e-3, `the trees read ${trees}, the asset ${asset}`);
 });
+
+/**
+ * The predictors read the rows the hub's rating bouts record, and a hub started without the switch
+ * once recorded none, so its refits read stale bouts. Verify the hub traces unless told `0`, and
+ * refuses any other word.
+ */
+test("the hub's rating bouts record their rows unless AUTO_RPG_HUB_TRACE is 0", async () => {
+  const { hubTraces } = await import("../research/minds/record.mjs");
+  assert.deepEqual([hubTraces(undefined), hubTraces("1"), hubTraces("0")], [true, true, false]);
+  assert.throws(() => hubTraces("yes"), /1 or 0/);
+});

@@ -157,7 +157,7 @@ import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { gameCommit, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
+import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
@@ -188,10 +188,9 @@ const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
 /**
  * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record
  * (`hub/play.mjs`'s `trace`), each body and loadout's rows then pruned to their budget
- * (`pruneTraced`): `AUTO_RPG_HUB_TRACE=1`; unset or `0`, they record nothing.
+ * (`pruneTraced`): unless `AUTO_RPG_HUB_TRACE=0` (`hubTraces`).
  */
-const TRACE = (process.env.AUTO_RPG_HUB_TRACE ?? "0") !== "0";
-if (!["0", "1"].includes(process.env.AUTO_RPG_HUB_TRACE ?? "0")) throw new Error(`AUTO_RPG_HUB_TRACE is 1 or 0, not ${process.env.AUTO_RPG_HUB_TRACE}`);
+const TRACE = hubTraces(process.env.AUTO_RPG_HUB_TRACE);
 const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
@@ -840,7 +839,7 @@ createServer(async (request, response) => {
       if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
-      if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
+      if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them unless AUTO_RPG_HUB_TRACE=0` });
       const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, ...features ? { features } : {},
         pairings: names.length }, hours,
         (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),

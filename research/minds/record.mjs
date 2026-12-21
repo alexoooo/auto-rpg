@@ -375,6 +375,16 @@ export async function keep(folder) {
 export const GROUP_BUDGET = 512 * 2 ** 20;
 
 /**
+ * **Whether the hub's rating bouts record their rows into the fight record** (`hub/play.mjs`'s
+ * `trace`), as `value` (`AUTO_RPG_HUB_TRACE`) says: they do unless it is `0`, so the predictors
+ * always have the newest bouts to read; an error where it is neither `0` nor `1`.
+ */
+export function hubTraces(value) {
+  if (value !== undefined && value !== "0" && value !== "1") throw new Error(`AUTO_RPG_HUB_TRACE is 1 or 0, not ${value}`);
+  return value !== "0";
+}
+
+/**
  * **Prune the matchups whose rows a play of `protocol` wrote** (the hub's, `hub/play.mjs`), each
  * group of them to `budget` bytes: a matchup's group is `groupOf(ids)`, its entrants' ids as its
  * first row's key names them (none where it gives null, which is left as it is). Of a group past
