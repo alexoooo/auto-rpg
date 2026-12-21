@@ -421,3 +421,28 @@ test("a keyed forest fixed at each key reads what the forest reads at that key, 
   }
   assert.deepEqual(fixedAt({ base: 1, trees: [[[0.5]]] }, 0, 3), { base: 1, trees: [[[0.5]]] });
 });
+
+/**
+ * The search-order prior may read each Option beside the others on offer (`PRIOR_LINES`): in a
+ * softmax over the Options, what each reads the same cancels, so the state's features act only
+ * through splits with each Option's. An asset names the features it was fitted on, and the game
+ * reads it by them. Verify two Options' numbers, less the most and less the mean on offer, their
+ * place by price and how many are on offer; and that an asset naming either set is a prior, and
+ * one naming neither is not.
+ */
+test("the search-order prior reads each Option beside the others on offer where its asset names those features", async () => {
+  const { PRIOR_FEATURES, PRIOR_LINES, priorFeatures, validSearchOrderPrior } = await import("../src/minds/option/predictions/search-order-prior.ts");
+  const { readFileSync } = await import("node:fs");
+  const reading = { at: [0, 0], foeAt: [3, 0] };
+  const lines = [{ open: false, seconds: 2, dealt: 0.2, taken: 0.1, price: 0.1, where: { x: 1, z: 0 } },
+    { open: true, seconds: 1, dealt: 0, taken: 0.3, price: -0.3, where: null }];
+  const [a, b] = priorFeatures(reading, lines, PRIOR_LINES).map((row) => Object.fromEntries(PRIOR_LINES.map((name, k) => [name, row[k]])));
+  const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-12, `${x} against ${y}`);
+  near(a.price, 0.1); near(a.priceLessMost, 0); near(a.priceLessMean, 0.2); near(b.priceLessMost, -0.4);
+  near(a.moved, 1); near(a.endApart, 2); near(b.moved, -1); near(b.movedLessMean, -1); near(a.dealtRate, 0.1);
+  assert.deepEqual([a.priceRank, b.priceRank, a.offers], [0, 1, 2]);
+  const asset = JSON.parse(readFileSync("assets/minds/search-order-prior.json", "utf8"));
+  assert.ok(validSearchOrderPrior(asset) && asset.features.length === PRIOR_FEATURES.length);
+  assert.ok(validSearchOrderPrior({ ...asset, features: PRIOR_LINES }));
+  assert.ok(!validSearchOrderPrior({ ...asset, features: ["price"] }));
+});

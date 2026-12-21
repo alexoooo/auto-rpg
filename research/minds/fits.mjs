@@ -40,6 +40,12 @@ import { aboutOf, BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** What the tournament's bouts drained of each side's life by a clock: they are played under the game's end rules. */
 const drained = drainOf(GAME_ENDS);
+/**
+ * **The features the prior is fitted on** (`priorFeatures`): the state's beside each Option's
+ * (`PRIOR_FEATURES`), or each Option's beside the others' on offer (`PRIOR_LINES`), the asset
+ * naming them; the game reads either.
+ */
+const PRIOR_SET = PRIOR_FEATURES;
 
 /**
  * **What is fitted from the record**: each its name, the asset the game reads it from, how it is
@@ -118,9 +124,9 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/search-order-prior.json",
     laid: (record) => priorRoots(record),
     fitLaid(laid, about, say, grow, threads) {
-      const { targets, fitted, held } = fitPrior(laid, PRIOR_FEATURES.indexOf("price"), PRIOR_TARGETS, (line) => say(`  ${line}`), grow, threads);
+      const { targets, fitted, held } = fitPrior(laid, PRIOR_SET.indexOf("price"), PRIOR_TARGETS, (line) => say(`  ${line}`), grow, threads);
       const origin = originOf(about, "roots", fitted, held);
-      return { make: (count) => ({ origin, bodies: about.bodies, features: PRIOR_FEATURES,
+      return { make: (count) => ({ origin, bodies: about.bodies, features: PRIOR_SET,
         targets: Object.fromEntries(Object.entries(targets).map(([target, trees]) => [target, packed(trees, count)])) }) };
     },
     fit(record, say, grow) {
@@ -128,14 +134,14 @@ export function fitsOf({ carry }) {
     },
     // Each root: its lines' features, the line taken (null where none was), its weight and whether held out.
     rows(record) {
-      const F = PRIOR_FEATURES.length;
+      const F = PRIOR_SET.length;
       return record.priors.flatMap((row) => {
         let at = 0;
         return [...row.sizes].map((size) => {
           const lines = Array.from({ length: size }, (_, k) => [...row.x.subarray((at + k) * F, (at + k + 1) * F)].map((one) => Number(one.toPrecision(7))));
           const took = [...row.targets.took.subarray(at, at + size)], picked = took.indexOf(1);
           at += size;
-          return { features: PRIOR_FEATURES, lines, took: Number.isNaN(took[0]) ? null : picked, weight: row.weight, held: row.held };
+          return { features: PRIOR_SET, lines, took: Number.isNaN(took[0]) ? null : picked, weight: row.weight, held: row.held };
         });
       });
     },
@@ -263,7 +269,7 @@ const lifeRoots = perRecord((record) => {
 const lifeLaids = perRecord(() => new Map());
 
 /** **`record`'s roots as the prior reads them** (`priorLaid`). */
-const priorRoots = perRecord((record) => priorLaid(record.priors, PRIOR_FEATURES.length, PRIOR_TARGETS));
+const priorRoots = perRecord((record) => priorLaid(record.priors, PRIOR_SET.length, PRIOR_TARGETS));
 
 /**
  * **One fit run whole**: `fit` (one of `fitsOf`'s) fitted to `record` (`statesOf`), after what the
@@ -422,7 +428,7 @@ export async function matchupRows(matchup, asked) {
     const states = asked.includes("state-value") ? row.roots.map((root) => ({ x: featuresOf(readingOf(root)), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) })) : [];
     const falls = asked.includes("fall-rate");
     rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length, states,
-      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? priorRootsOf(row, priorFeatures, readingOf) : null,
+      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, PRIOR_SET), readingOf) : null,
       falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, optionLifeFeatures, readingOf, drained) : [],
       goes: asked.includes("foe-movement") ? goesOf(row, foeMovementFeatures, frameOf, readingOf) : [],
       pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] });
