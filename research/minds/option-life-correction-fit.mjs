@@ -38,7 +38,8 @@ export const CLIP = 10;
  * features, then what its Option is (its kind's place among `kinds`, and where `options` its
  * name's, -1 where not among them; nothing where `kinds` is none), then whether its body lay, 1, or
  * stood, 0 (at `lying`), `F` a root in `X`, binned once (`B` by `edges`); and its seconds, the life
- * it dealt and took (`life`), its price of those (`priced`), its weight, whether held out (the
+ * it dealt and took (`life`), its price of those (`priced`), its weight, whether its play explored
+ * (`explored`), whether held out (the
  * Options named in `without` held out whole, `whole`), whether its body lay (`down`), and its
  * kind's place among `kindNames`, to say the readings by. A root of a play that explored weighs
  * its weight over the chance its Option was taken, that factor no more than `clip` (`CLIP`).
@@ -47,6 +48,7 @@ export function lifeLaid(roots, { kinds, options } = {}, without = new Set(), cl
   const n = roots.length, own = roots[0]?.x.length ?? 0, F = own + (kinds ? options ? 2 : 1 : 0) + 1, lying = F - 1;
   const kindNames = [...new Set(roots.map((one) => String(one.kind)))], X = sharedArray(Float32Array, n * F), kind = sharedArray(Int32Array, n);
   const seconds = sharedArray(Float64Array, n), weight = sharedArray(Float64Array, n), held = sharedArray(Uint8Array, n), whole = sharedArray(Uint8Array, n);
+  const explored = sharedArray(Uint8Array, n);
   const down = sharedArray(Uint8Array, n), life = {}, priced = {};
   for (const field of FIELDS) { life[field] = sharedArray(Float64Array, n); priced[field] = sharedArray(Float64Array, n); }
   roots.forEach((one, i) => {
@@ -56,6 +58,7 @@ export function lifeLaid(roots, { kinds, options } = {}, without = new Set(), cl
     X[i * F + lying] = one.down ? 1 : 0;
     whole[i] = without.has(String(one.name)) ? 1 : 0;
     held[i] = one.held || whole[i] ? 1 : 0;
+    explored[i] = one.p !== undefined ? 1 : 0;
     down[i] = one.down ? 1 : 0;
     kind[i] = kindNames.indexOf(String(one.kind));
     seconds[i] = one.seconds;
@@ -64,7 +67,7 @@ export function lifeLaid(roots, { kinds, options } = {}, without = new Set(), cl
     for (const field of FIELDS) { life[field][i] = one[field]; priced[field][i] = one.priced[field]; }
   });
   const edges = binsOf(X, n, F);
-  return { n, F, lying, X, B: binned(X, n, F, edges), edges, seconds, weight, held, whole, down, kind, kindNames, life, priced,
+  return { n, F, lying, X, B: binned(X, n, F, edges), edges, seconds, weight, held, whole, explored, down, kind, kindNames, life, priced,
     lists: { kinds, ...options ? { options } : {} } };
 }
 
@@ -164,8 +167,8 @@ export function fitBrings(laid, say = console.log, grow = {}, threads = undefine
  * it read (`rows`).
  */
 export function readBrings(value, laid, at, say = console.log, keep = () => true) {
-  const { n, F, X, held, down, seconds, weight, life, priced } = laid;
-  let model = 0, naive = 0, rows = 0, modelByTime = 0, naiveByTime = 0;
+  const { n, F, X, held, down, seconds, weight, life, priced, explored } = laid;
+  let model = 0, naive = 0, rows = 0, modelByTime = 0, naiveByTime = 0, ratedByTime = 0, ratedNaive = 0, rated = 0, exploring = 0;
   for (const lies of [0, 1]) {
     const trees = lies ? value.lying : value, test = [];
     for (let k = 0; k < n; k++) if (held[k] && down[k] === lies && keep(k)) test.push(k);
@@ -181,9 +184,15 @@ export function readBrings(value, laid, at, say = console.log, keep = () => true
     for (const field of FIELDS) for (const k of test) {
       model += weight[k] * (read[field][k] - life[field][k]) ** 2; naive += weight[k] * (priced[field][k] - life[field][k]) ** 2;
       modelByTime += weight[k] * (read[field][k] - life[field][k]) ** 2 / seconds[k]; naiveByTime += weight[k] * (priced[field][k] - life[field][k]) ** 2 / seconds[k];
+      // The roots of plays that took the Mind's picks alone, as each is weighed in them: the same roots, however an explored one is weighed.
+      if (!explored?.[k]) { ratedByTime += weight[k] * (read[field][k] - life[field][k]) ** 2 / seconds[k]; ratedNaive += weight[k] * (priced[field][k] - life[field][k]) ** 2 / seconds[k]; }
     }
+    for (const k of test) if (explored?.[k]) exploring++; else rated++;
   }
   const byTime = scoreOf(modelByTime, naiveByTime);
   say(`by time (each rate's squared error weighed by its seconds, as a line of the search adds it): ${byTime?.toFixed(3) ?? "none"}`);
-  return { score: scoreOf(model, naive), rows, byTime };
+  // Where some roots held out are of exploring plays, the same of the others alone: what the Mind meets, whatever an explored root weighs.
+  const ratedTime = exploring > 0 ? scoreOf(ratedByTime, ratedNaive) : byTime;
+  if (exploring > 0) say(`by time, of the ${rated} roots of plays that explored none (${exploring} of plays that did left out): ${ratedTime?.toFixed(3) ?? "none"}`);
+  return { score: scoreOf(model, naive), rows, byTime, ratedByTime: ratedTime };
 }
