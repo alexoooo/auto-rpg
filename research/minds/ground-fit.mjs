@@ -1,7 +1,7 @@
 /**
  * **The ground tries' fit** (`GroundTryOutcomeFit`, `src/minds/option/predictions/ground-try-outcome.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each try of a way up, a regain or a
- * brace a side took (`triesOf`), and for each Option and the posture it was begun lying in, what its tries did
+ * brace a side took (`triesOf`, `rows.mjs`), and for each Option and the posture it was begun lying in, what its tries did
  * (`fitTries`): their seconds at the mean and the share of them that ended in each posture, as a
  * ground Option's model asks them (`groundWay`).
  *
@@ -19,45 +19,8 @@
  */
 import { scoreOf } from "./score.mjs";
 
-/** The kinds of Option whose tries are read, and whether each goes on where it is taken again. */
-const KINDS = Object.freeze({ "way up": false, regain: true, brace: true });
-
 /** The least tries an Option's posture is fitted from, fitted and held out alike: fewer read nothing, so its profile or guess prices it. */
 const LEAST = 20;
-
-/**
- * **The ground tries of a record's `row`**, each `{ name, from, seconds, end }`: its Option's name,
- * the posture it was begun lying in, its seconds and the posture it ended in.
- */
-export function triesOf(row) {
-  const tries = [];
-  for (const side of ["left", "right"]) {
-    let open = null;
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      const name = root.ran ? row.options[root.ran[0]] : null;
-      if (open && name !== null && !(name === open.name && open.goesOn)) {
-        tries.push({ name: open.name, from: open.from, seconds: root.t - open.t + open.regained, end: root.reading.posture });
-        open = null;
-      }
-      if (open || name === null) continue;
-      const line = root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]), kind = line?.[2];
-      if (kind in KINDS) open = { name, from: root.reading.posture, t: root.t, regained: root.reading.regained ?? 0, goesOn: KINDS[kind] };
-    }
-  }
-  return tries;
-}
-
-/**
- * **The ground tries of a bank's forks** (`fork-bank.mjs`'s `runs.jsonl`, a state's `line`), each
- * `{ name, from, seconds, end }` as `triesOf`'s: each fork of a way up taken and run to its end
- * (`rollout`'s `run`), begun lying as its run's start reads the body, ending as its end does. A way
- * up is committed, so its run is a try as the record counts one; a regain's or a brace's is not
- * read, its run not counting what it had held. One cut at the fork's cap or the bout's end is not
- * read.
- */
-export const forkedTriesOf = (line) => line.forks.filter((fork) => fork.chose?.taken && fork.predicted?.kind === "way up" && fork.run?.to && fork.run.ended !== "cap" && fork.run.ended !== "verdict")
-  .map((fork) => ({ name: fork.name, from: fork.run.from.posture, seconds: fork.run.seconds, end: fork.run.to.posture }));
 
 /** What `tries` did, by weight (`weight`): their seconds at the mean and the share ending in each posture, the likeliest first. */
 function summed(tries) {

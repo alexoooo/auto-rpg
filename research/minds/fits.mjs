@@ -10,58 +10,34 @@ import { Worker } from "node:worker_threads";
 import { workerJobPool, workerJobs } from "../worker-jobs.mjs";
 import { defaultThreads } from "./boosted-trees.mjs";
 import { defaultLanes } from "../../scripts/lanes.mjs";
-import { bankFor, playOf, readingOf, RECORD, rowsIn, weightsOf } from "./record.mjs";
+import { bankFor, playOf, RECORD, rowsIn, weightsOf } from "./record.mjs";
 import { codeOf, keptFile, keptRows } from "./rows-cache.mjs";
-import { columnsOf, joinColumns, rowsOf, sameColumn, withColumns } from "./columns.mjs";
-import { fitValue, followed, HORIZONS, readValue, valueAsset } from "./value-fit.mjs";
-import { fitWalks, forkedWalksOf, gaitOf, readWalks, walksOf } from "./walk-fit.mjs";
+import { joinColumns, rowsOf, sameColumn, withColumns } from "./columns.mjs";
+import { FORKED, HELD, HORIZONS, ITEMS, PRESSURE_HORIZONS, priorSet, stateSet } from "./rows.mjs";
+import { fitValue, readValue, valueAsset } from "./value-fit.mjs";
+import { fitWalks, gaitOf, readWalks } from "./walk-fit.mjs";
 import { forkedFirst } from "./spans.mjs";
-import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
-import { runsOf } from "./runs.mjs";
-import { fitPrior, priorLaid, priorRootsOf, readPrior } from "./prior-fit.mjs";
-import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
-import { bringsOf, downOf, fitBrings, forkedBringsOf, lifeLaid, lifeLists, readBrings } from "./option-life-correction-fit.mjs";
-import { fitGoes, goesOf, readGoes } from "./foe-movement-fit.mjs";
-import { fitPressure, PRESSURE_HORIZONS, pressureAsset, readPressure, rowMomentsOf } from "./pressure-fit.mjs";
+import { fitTries, readTries } from "./ground-fit.mjs";
+import { fitPrior, priorLaid, readPrior } from "./prior-fit.mjs";
+import { fitFalls, fitLandings, readFalls } from "./fall-fit.mjs";
+import { downOf, fitBrings, lifeLaid, lifeLists, readBrings } from "./option-life-correction-fit.mjs";
+import { fitGoes, readGoes } from "./foe-movement-fit.mjs";
+import { fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
-import { BODY_FEATURES, FEATURES, featuresOf, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
+import { stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
 import { unpackedTrees } from "../../src/core/data/heap-trees.ts";
-import { WALK_FEATURES, walkFeatures, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
-import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
-import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_LINES, PRIOR_TARGETS, priorFeatures, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
-import { FALL_FEATURES, fallFeatures, validFallRate } from "../../src/minds/option/predictions/fall-rate.ts";
-import { LIFE_LINES, lifeFeaturesOf, lifeTrees, lineLifeFeaturesOf, optionLifeFeatures, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
-import { foeGoings, frameOf, foeMovementFeatures, goingFeaturesOf, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
+import { WALK_FEATURES, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
+import { PRIOR_TARGETS, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
+import { FALL_FEATURES, validFallRate } from "../../src/minds/option/predictions/fall-rate.ts";
+import { LIFE_LINES, lifeFeaturesOf, lifeTrees, lineLifeFeaturesOf, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
+import { goingFeaturesOf, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
-import { scoreOf } from "./score.mjs";
 import { aboutOf, BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, originOf, packed, sizeOf } from "./compact.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-/** What the tournament's bouts drained of each side's life by a clock: they are played under the game's end rules. */
-const drained = drainOf(GAME_ENDS);
-/**
- * **The state feature set the fits read** (`stateSetOf`), as `AUTO_RPG_STATE_SET` names it: the
- * man's (`FEATURES`, "man", and where unnamed), or a body's of any build (`BODY_FEATURES`, "body").
- * Named either way, only the rows recorded with a body's readings (`shapedRow`) are read, so the two
- * are read held out on the same rows. Read where asked: a worker is made with the env its maker has.
- */
-const named = () => process.env.AUTO_RPG_STATE_SET;
-const stateSet = () => named() === "body" ? BODY_FEATURES : FEATURES;
-
-/** Whether `row` is read by the fits: any row, or with a state set named only one recorded with a body's readings (`Reading.foeShape`). */
-const shapedRow = (row) => named() === undefined || row.roots.some((root) => root.reading?.foeShape !== undefined);
-
-/**
- * **The features the prior is fitted on** (`priorFeatures`): each Option's beside the others' on
- * offer (`PRIOR_LINES`) where `AUTO_RPG_PRIOR_SET` is "lines", else the state's beside each
- * Option's (`PRIOR_FEATURES` or `PRIOR_BODY_FEATURES` by `stateSet`); the asset names them and the
- * game reads any.
- */
-const priorSet = () => process.env.AUTO_RPG_PRIOR_SET === "lines" ? PRIOR_LINES
-  : stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
 
 /**
  * **What is fitted from the record**: each its name, the asset the game reads it from, how it is
@@ -383,9 +359,6 @@ export async function curveOf(fit, record, grow, counts, { laid, about, threads 
 /** The line an asset's reading begins with, naming it (`inPlace`'s `label`): said, not read. */
 const HEADING = /, on the same \w+:$/;
 
-/** What `statesOf` reads of each row, each item of it marked with whether its bout is held out, its weight and its matchup's folder. */
-const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "pressure"]);
-
 /** What `statesOf` reads, each item of it marked with its matchup's folder. */
 const READ = Object.freeze([...ITEMS, "forkedWalks", "forkedTries", "forkedBrings"]);
 
@@ -465,35 +438,6 @@ function bankStamp(matchup) {
   }
 }
 
-/** The forks of a matchup's bank each fit reads (`matchupRows`): its walks', its tries' on the ground and its Options' runs'. */
-const FORKED = Object.freeze(["forkedWalks", "forkedTries", "forkedBrings"]);
-
-/**
- * **What the fits read of one matchup** (`statesOf`, each matchup in a worker of its own,
- * `rows-worker.mjs`): of each of its rows (recorded by `before`, where given; of each file, past
- * the lines `skip` gives it, `keptRows`), what each fit `asked` reads, and how many lines of each file
- * it read (`counts`); and, where `forks`, the forks of its bank each reads (`forkedOf`, `FORKED`).
- */
-export async function matchupRows(matchup, asked, before, { skip = {}, forks = true } = {}) {
-  const rows = [], counts = {};
-  for await (const row of rowsIn(join(RECORD, matchup.name), { skip, counts })) {
-    if (matchup.newest && playOf(row) !== matchup.play || !shapedRow(row) || before !== undefined && !(row.date <= before)) continue;
-    const states = asked.includes("state-value") ? row.roots.map((root) => ({ x: featuresOf(readingOf(root), stateSet()), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) })) : [];
-    const falls = asked.includes("fall-rate");
-    const items = { states,
-      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? [priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, priorSet()), readingOf)].filter(Boolean) : [],
-      falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row).map((posture) => ({ posture })) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, (r, line) => optionLifeFeatures(r, line, stateSet()), readingOf, drained) : [],
-      goes: asked.includes("foe-movement") ? goesOf(row, (r) => foeMovementFeatures(r, stateSet()), frameOf, readingOf) : [],
-      pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] };
-    // Each kind's items as columns (`columnsOf`), not as objects: a fifth to a seventh of the memory.
-    rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length,
-      ...Object.fromEntries(ITEMS.map((kind) => [kind, columnsOf(items[kind])])) });
-  }
-  const forked = (fit, read) => columnsOf(forks && asked.includes(fit) ? forkedOf([matchup], read).rows : []);
-  return { rows, counts, forkedWalks: forked("walk-arrival-time", (line) => forkedWalksOf(line, walkFeatures)), forkedTries: forked("ground-try-outcome", forkedTriesOf),
-    forkedBrings: forked("option-life-correction", (line) => forkedBringsOf(line, (r, l) => optionLifeFeatures(r, l, stateSet()), readingOf)) };
-}
-
 /**
  * `matchup` as the fits read it: where it is marked `newest`, with the game its newest play was played
  * on (`playOf`; null where a build input differed), so only that play's rows are read and only a
@@ -506,24 +450,3 @@ async function newestOf(matchup) {
   const [game] = last ? JSON.parse(last.play) : [null];
   return { ...matchup, play: last?.play ?? null, game: game?.endsWith(" changed") ? null : game };
 }
-
-/**
- * **What `read` finds in the newest bank's forks of each of `matchups`** (`forkedTriesOf`, `forkedWalksOf`), of
- * the bank's own Options on every game it was forked on (`runsOf`, `fork-bank.mjs`'s settings),
- * under its nudges and under none (a bout's first decision as it stood, `--before`), each held out
- * as its bout is (`HELD`) and marked with its matchup; none of a matchup with no bank or no forks. Of
- * one read at its newest play alone (`newest`), only the bank made on that play's game, forked on it.
- */
-function forkedOf(matchups, read) {
-  const found = matchups.filter((matchup) => !matchup.newest || matchup.game).flatMap((matchup) => {
-    let byNudge;
-    const of = matchup.newest ? { bank: matchup.game, game: matchup.game } : { game: "every" };
-    try { byNudge = [.5, 0].map((nudge) => runsOf(matchup.ids, of, { cap: 6, until: 3, nudge })); } catch { return []; }
-    const rows = byNudge.flatMap((states) => [...states.values()].flatMap((line) => read(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1, matchup: matchup.name }))));
-    return [{ rows, bank: byNudge[0].bank, game: byNudge[0].game }];
-  });
-  return { rows: found.flatMap((one) => one.rows), bank: found.map((one) => one.bank).join(" and "), game: [...new Set(found.map((one) => one.game))].join(" and ") };
-}
-
-/** The bouts held out of a fit: one condition in five, by a hash of its protocol and place, both side orders together. */
-function HELD(bout) { let h = 0; for (const c of bout) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 5 === 0; }

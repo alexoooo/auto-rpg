@@ -1,6 +1,6 @@
 /**
  * **The falls' fit** (`FallRateFit`, `src/minds/option/predictions/fall-rate.ts`), for the measuring command
- * (`measure.mjs`): of a record's rows, each try of an Option that walks or holds (`fallTriesOf`),
+ * (`measure.mjs`): of a record's rows, each try of an Option that walks or holds (`fallTriesOf`, `rows.mjs`),
  * and the rate a body falls unstruck while one runs, fitted to them by boosted trees on a Poisson
  * loss over each try's seconds (`fitFalls`); and of every fall, the posture it came to rest in
  * (`landingsOf`), with the share of them in each (`fitLandings`).
@@ -15,63 +15,8 @@ import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
 import { COMPACT } from "./compact.mjs";
 
-/** The kinds of Option a try is read of: those whose model prices a fall as a clinch does. */
-const KINDS = Object.freeze(["walk", "hold"]);
-/** How long before a fall a blow taken makes it the blow's, s. */
-const STRUCK = 0.5;
 /** The trees: as many, as deep, at least so many tries a leaf, so shrunk, each on a share of the tries and of the features. */
 const TREES = Object.freeze({ ...COMPACT, minLeaf: 300, lambda: 10, subsample: .5, colsample: .8 });
-/** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
-const AT = Object.freeze({ option: 0, target: 1, kind: 2, seconds: 4, x: 10, z: 11 });
-
-/**
- * **The tries of a record's `row`** (`KINDS`), each `{ x, seconds, fell }`: its features as it was
- * begun (`features`, the game's `fallFeatures`, of the root as `readingOf` gives it back), its
- * seconds, and whether it ended in a fall unstruck.
- */
-export function fallTriesOf(row, features, readingOf) {
-  const tries = [];
-  const lifeAt = (side, t) => { let life = 1; for (const [c, l, r] of row.lives) { if (c > t) break; life = side === "left" ? l : r; } return life; };
-  for (const side of ["left", "right"]) {
-    let open = null;
-    const close = (root, fell) => { tries.push({ x: open.x, seconds: root.t - open.t, fell: fell && !(lifeAt(side, root.t) < lifeAt(side, root.t - STRUCK)) }); open = null; };
-    let last = null;
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      last = root;
-      if (open && root.reading.down) { close(root, true); continue; }
-      if (open && root.ran && !(root.ran[0] === open.option && root.ran[1] === open.target)) close(root, false);
-      if (open || !root.ran || root.reading.down) continue;
-      const line = root.lines.find((l) => l[AT.option] === root.ran[0] && l[AT.target] === root.ran[1]);
-      if (!line || !KINDS.includes(line[AT.kind])) continue;
-      const end = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] };
-      open = { option: root.ran[0], target: root.ran[1], t: root.t, x: features(readingOf(root), line[AT.seconds], end) };
-    }
-    if (open && last) close({ t: row.end }, false);
-  }
-  return tries.filter((one) => one.seconds > 0);
-}
-
-/**
- * **Where the falls of a record's `row` came to rest**, the posture of each: a fall is a root that
- * reads the body down after one of its side that read it up, and it rests at the first root of its
- * side after that reads it down in a posture other than tumbling (`between`). A fall the body stood
- * up from before resting, or the bout's end cut, is not read.
- */
-export function landingsOf(row) {
-  const landings = [];
-  for (const side of ["left", "right"]) {
-    let up = false, falling = false;
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      const down = root.reading.down;
-      if (down && up) falling = true;
-      if (falling && (!down || root.reading.posture !== "between")) { if (down) landings.push(root.reading.posture); falling = false; }
-      up = !down;
-    }
-  }
-  return landings;
-}
 
 /** **The share of `landings` (each `{ posture, held, weight }`) fitted that rested in each posture**, the likeliest first, said beside those held out. */
 export function fitLandings(landings, say = console.log) {

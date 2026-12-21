@@ -5,29 +5,35 @@
  * (`columnsOf`) and as V8 writes values (`node:v8`'s `serialize`), so read back to the bit. A matchup's rows only grow: a file of
  * them that grew is read only past the lines kept, one replaced or shrunk (pruned, `keep`) is read
  * again whole, and its bank's forks again where its bank changed. They are kept by the code that
- * reads them (`codeOf`): nothing is kept while it differs from what Git holds.
+ * reads them (`codeOf`): each file the rows' worker loads, as it stands.
  */
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deserialize, serialize } from "node:v8";
 import { filesIn } from "./record.mjs";
+import { closureOf, filesAt } from "../../scripts/closure.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /** Where the fits' rows are kept, a folder a key (`keptFile`). */
 export const ROWS_KEPT = join(ROOT, ".cache/hub/features");
 
+/** The module that reads a matchup's rows (`matchupRows`), in a worker: what it loads is what the rows are read by. */
+export const ROWS_READ = "research/minds/rows-worker.mjs";
+
 /**
- * **The code the fits read rows by**, as Git holds it: the trees of `src/` and `research/minds/` at
- * HEAD; null where either has a change Git does not hold, so nothing is kept of it.
+ * **The code the fits read rows by**: each file `entry` loads (`closureOf`: the modules, data and
+ * workers it reads, followed), as it stands at `root`, by its path and content. A change to how a
+ * fit is fitted, a report or the hub, committed or not, keeps it; one to what a row is read as,
+ * here or in the game's features, moves it. Null where the closure cannot be read.
  */
-export function codeOf(root = ROOT) {
+export function codeOf(root = ROOT, entry = ROWS_READ) {
   try {
-    if (execFileSync("git", ["status", "--porcelain", "--", "src", "research/minds"], { cwd: root, encoding: "utf8" }).trim()) return null;
-    return execFileSync("git", ["rev-parse", "HEAD:src", "HEAD:research/minds"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).join("+");
+    const hash = createHash("sha256");
+    for (const file of [...closureOf([entry], filesAt(root))].sort()) hash.update(`${file}\0`).update(readFileSync(join(root, file))).update("\0");
+    return hash.digest("hex").slice(0, 16);
   } catch {
     return null;
   }

@@ -29,6 +29,7 @@ import { savedBouts } from "../skills/strikes/bout-save.mjs";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { scoreOf } from "./score.mjs";
 import { COMPACT, keyed, keyedSquared, nearAll, withinBudget } from "./compact.mjs";
+import { PRESSURE_HORIZONS, UNSETTLED } from "./rows.mjs";
 
 await import("../../tests/harness/preload-data.mjs");
 const { resolveCharacter } = await import("../../src/core/bodies/models.ts");
@@ -36,10 +37,6 @@ const { measuredBody } = await import("../../src/skills/framework/profile/measur
 const { PRESSURE_FEATURES, pressureFeatures } = await import("../../src/minds/option/predictions/exchange/pressure-model.ts");
 
 const OUT = "assets/minds/foe-pressure.json", SCRIPT = "research/minds/pressure-fit.mjs";
-/** The seconds after a moment the life a struck body lost is read by, rising; the asset keeps them for the game to read. */
-export const PRESSURE_HORIZONS = Object.freeze([.2, .5, .9, 1.65, 3, 6, 10, 20]);
-/** How long a fall unsettles a fight, s: a moment this soon after either side's is none. */
-const UNSETTLED = 3;
 /** The fewest moments a phase is fitted from. */
 const FEWEST = 200;
 /** The trees: as many, as deep, at least so many moments a leaf, so shrunk, each on a share of the moments, each feature cut in up to so many bins. */
@@ -79,29 +76,6 @@ export function momentsOf(files) {
     }
   }
   return { moments, minds: playedOnce(minds), bouts };
-}
-
-/**
- * **The moments of a fight-record row** (`record.mjs`; a hub's rated bout, `hub/play.mjs`), as
- * `momentsOf` reads a saved bout's: each root a moment of its side, the foe's phase as the side
- * read it (`reading.phase`), `range` the two apart centre to centre (`reading.apart`), the two
- * bodies as the row measured them (`sideBody`), and the life the side lost by each horizon after,
- * less what the end rules drained (`followed`, `drained`). As there, a moment past whose last
- * horizon the bout ended otherwise than by a life spent is none, as is one within `UNSETTLED` s of
- * either side's fall: the first root after a standing one that reads its body down.
- */
-export function rowMomentsOf(row, sideBody, followed, drained) {
-  const ended = row.lives.some(([, left, right]) => left <= 0 || right <= 0), falls = [];
-  const was = { left: "standing", right: "standing" };
-  for (const root of row.roots) {
-    if (was[root.side] === "standing" && root.reading.posture !== "standing") falls.push(root.t);
-    was[root.side] = root.reading.posture;
-  }
-  return row.roots.flatMap(({ side, t, reading }) => {
-    if (!ended && t + PRESSURE_HORIZONS.at(-1) > row.end || falls.some((at) => t >= at && t - at < UNSETTLED) || !reading.phase) return [];
-    const struck = sideBody(row.sides[side]), striker = sideBody(row.sides[side === "left" ? "right" : "left"]);
-    return [{ striker, struck, range: reading.apart, phase: reading.phase, lost: PRESSURE_HORIZONS.map((h) => followed(row.lives, row.end, side, t, h, drained).taken) }];
-  });
 }
 
 /**

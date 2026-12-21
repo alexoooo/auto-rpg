@@ -1,6 +1,6 @@
 /**
  * **Where foes went, fitted** (`FoeMovementFit`, `src/minds/option/predictions/foe-movement.ts`), for the measuring
- * command (`measure.mjs`): of a record's rows, each root of either side (`goesOf`) and where the
+ * command (`measure.mjs`): of a record's rows, each root of either side (`goesOf`, `rows.mjs`) and where the
  * foe was, as that side saw him, at each of `GOES_HORIZONS` s on (at the side's own root nearest
  * then, within `NEAR` s), and boosted trees fitted to how far he had moved, along the line from
  * the body to him and across it, read from the state (`fitGoes`). Held out, it says each against
@@ -9,41 +9,10 @@
  */
 import { scoreOf } from "./score.mjs";
 import { COMPACT, keyedSquared } from "./compact.mjs";
+import { GOES_HORIZONS } from "./rows.mjs";
 
-/** The seconds on a foe's place is fitted at, and how near a root must be to that time to stand for it, s. */
-export const GOES_HORIZONS = Object.freeze([0.25, 0.5, 1, 2, 3]);
-const NEAR = 0.06;
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
 const TREES = Object.freeze({ ...COMPACT, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
-
-/** The root of `mine` (by time) nearest `t`, within `NEAR` s; none where none is. */
-function rootAt(mine, t) {
-  let lo = 0, hi = mine.length - 1;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (mine[m].t < t) lo = m + 1; else hi = m; }
-  const best = [mine[lo - 1], mine[lo]].filter(Boolean).reduce((x, y) => Math.abs(y.t - t) < Math.abs(x.t - t) ? y : x);
-  return Math.abs(best.t - t) <= NEAR ? best : null;
-}
-
-/**
- * **The roots of a record's `row`** that see a foe, each `{ x, velocity, to }`: its features
- * (`features`, the game's `foeMovementFeatures`, of the root as `readingOf` gives it back), the foe's
- * velocity along the line from the body to him and across it (`frame`), and how far he had moved
- * so, at each of `GOES_HORIZONS` s on (null where the side has no root then).
- */
-export function goesOf(row, features, frame, readingOf) {
-  const roots = [];
-  for (const side of ["left", "right"]) {
-    const mine = row.roots.filter((root) => root.side === side);
-    for (const root of mine) {
-      const reading = readingOf(root);
-      if (!reading.foeAt) continue;
-      const { into } = frame(reading);
-      const to = GOES_HORIZONS.map((h) => { const then = rootAt(mine, root.t + h); return then?.reading.foeAt ? into(then.reading.foeAt[0] - reading.foeAt[0], then.reading.foeAt[1] - reading.foeAt[1]) : null; });
-      roots.push({ x: features(reading), velocity: into(reading.foeVelocity[0], reading.foeVelocity[1]), to });
-    }
-  }
-  return roots;
-}
 
 /** Each error's median, mean and 90th percentile, m, in words. */
 function errorsOf(errors) {

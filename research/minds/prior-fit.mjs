@@ -4,7 +4,8 @@
  * (`PRIOR_TARGETS`), boosted trees scoring each Option a search weighed at a root (`priorFeatures`,
  * which read no Option's kind), fitted so the softmax of a root's scores is its target's shares.
  * Its readings are the nats a root held out, against uniform chances and against a softmax of the
- * price (its temperature fitted), by how many Options were on offer.
+ * price (its temperature fitted), by how many Options were on offer. A row's roots are read as
+ * `priorRootsOf` reads them (`rows.mjs`).
  */
 import { binned, binsOf, boost, sharedArray } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
@@ -16,31 +17,6 @@ const TREES = Object.freeze({ ...COMPACT, minLeaf: 200, lambda: 1, subsample: .5
 const BANDS = Object.freeze([4, 10, 20, 30, Infinity]);
 /** The temperatures a softmax of the price is tried at. */
 const TEMPERATURES = Object.freeze([0.3, 1, 3, 10, 30, 100, 300, 1000]);
-
-/** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
-const AT = Object.freeze({ option: 0, target: 1, open: 3, seconds: 4, dealt: 5, taken: 6, price: 7, runs: 8, x: 10, z: 11 });
-
-/**
- * **A row's roots as the prior is fitted to them**: each root that weighed two Options or more, its
- * lines' features one run (`x`, `features` the game's `priorFeatures`, `readingOf` the record's), how
- * many it weighed (`sizes`), and each line's share of each target (`targets`, by `PRIOR_TARGETS`'
- * name): the line the selection took, the Mind's own pick where an exploring play drew another
- * (`chose`); a root whose target says nothing (the selection took none of its lines) has it NaN
- * throughout.
- */
-export function priorRootsOf(row, features, readingOf) {
-  const x = [], sizes = [], took = [];
-  for (const root of row.roots) {
-    if (root.lines.length < 2) continue;
-    const lines = root.lines.map((line) => ({ open: line[AT.open] === 1, seconds: line[AT.seconds], dealt: line[AT.dealt], taken: line[AT.taken], price: line[AT.price],
-      where: line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] } }));
-    for (const one of features(readingOf(root), lines)) x.push(...one);
-    sizes.push(lines.length);
-    const picked = (root.chose ?? root.ran) ? root.lines.findIndex((line) => line[AT.option] === (root.chose ?? root.ran)[0] && line[AT.target] === (root.chose ?? root.ran)[1]) : -1;
-    for (let k = 0; k < lines.length; k++) took.push(picked < 0 ? NaN : k === picked ? 1 : 0);
-  }
-  return { x: Float32Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) } };
-}
 
 /**
  * **The most bytes a block of a prior's lines holds** (`priorLaid`): a shared array posted to a

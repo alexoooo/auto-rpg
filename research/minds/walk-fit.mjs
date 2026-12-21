@@ -1,7 +1,7 @@
 /**
  * **The walk times' fit** (`WalkArrivalTimeFit`, `src/minds/option/predictions/walk-arrival-time.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each walk to a strike's window a side took
- * with both bodies standing, read from its roots (`walksOf`), and for each gait boosted regression
+ * with both bodies standing, read from its roots (`walksOf`, `rows.mjs`), and for each gait boosted regression
  * trees for the seconds from each of its states to its arrival and the speed along its way it
  * arrived at (`fitWalks`), as a walk's model asks them (`walkFeatures`).
  *
@@ -21,58 +21,6 @@ import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states. */
 const TREES = Object.freeze({ ...COMPACT, minLeaf: 40, lambda: 10, subsample: .7, colsample: 1 });
-
-/** A walk Option's name read: its gait (its label, in lower case) and the strike whose window it goes to; null for another Option. */
-const walkOf = (name) => { const m = /^(.*?) to (.*?)'s window/.exec(name ?? ""); return m ? { gait: m[1], strike: m[2] } : null; };
-
-/**
- * **The walks' states of a record's `row`**, each `{ gait, x, seconds, speed }` (`WALK_FEATURES`'
- * `x`), by `features(where, velocity, foe, spot)` (`walkFeatures`).
- */
-export function walksOf(row, features) {
-  const states = [];
-  for (const side of ["left", "right"]) {
-    let walk = null;
-    const close = (end, arrived) => {
-      if (arrived) for (const s of walk.states) {
-        const [vx, vz] = end.reading.velocity;
-        states.push({ gait: s.gait, x: s.x, seconds: end.t - s.t, speed: Math.max(0, vx * s.ux + vz * s.uz) });
-      }
-      walk = null;
-    };
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      const name = root.ran ? row.options[root.ran[0]] : walk?.name, going = walkOf(name);
-      if (walk && going?.strike !== walk.strike) close(root, !going && !!name && name.startsWith(walk.strike));
-      if (!going || !root.ran) continue;
-      walk ??= { strike: going.strike, name, states: [] };
-      const reading = root.reading, line = root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]);
-      if (reading.posture !== "standing" || reading.foePosture !== "standing" || !line || line[10] == null) continue;
-      const [x, z] = reading.at, [vx, vz] = reading.velocity, [fx, fz] = reading.foeVelocity;
-      const read = features({ x, z }, { x: vx, z: vz }, { x: fx, z: fz }, { x: line[10], z: line[11] });
-      walk.states.push({ t: root.t, gait: going.gait, ...read });
-    }
-  }
-  return states;
-}
-
-/**
- * **The walks of a bank state's forks** (`runsOf`'s state of `fork-bank.mjs`'s rows), each
- * `{ gait, x, seconds, speed }` as `walksOf` gives a record's, by `features` (`walkFeatures`): each
- * fork that took a walk to a strike's window standing and arrived (its Option over, no site left to
- * walk to: the window reached with the limb ready), read from where it was forked: the way from
- * there to the spot its model left it at (its likeliest end's place, as a record's line keeps it),
- * the body's and the foe's velocities there; its seconds, and its speed along that way as it
- * arrived. The foe's posture is not read at a fork's start.
- */
-export function forkedWalksOf(line, features) {
-  return line.forks.flatMap((fork) => {
-    const going = walkOf(fork.name), run = fork.run, spot = fork.predicted?.outcomes.reduce((a, b) => b.chance > a.chance ? b : a);
-    if (!going || !fork.chose?.taken || !run?.to || spot?.x == null || run.from?.posture !== "standing" || run.why?.entry !== "no site to walk to") return [];
-    const { x, z, vx, vz, foe } = run.from, read = features({ x, z }, { x: vx, z: vz }, { x: foe.vx, z: foe.vz }, { x: spot.x, z: spot.z });
-    return [{ gait: going.gait, x: read.x, seconds: run.seconds, speed: Math.max(0, run.to.vx * read.ux + run.to.vz * read.uz) }];
-  });
-}
 
 
 /**

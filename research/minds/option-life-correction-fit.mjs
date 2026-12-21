@@ -1,7 +1,7 @@
 /**
  * **The measured bringing's fit** (`OptionLifeCorrectionFit`, `src/minds/option/predictions/option-life-correction.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each root where a body, standing or
- * lying, ran an Option it weighed (`bringsOf`), and boosted trees fitted to how much life it dealt
+ * lying, ran an Option it weighed (`bringsOf`, `rows.mjs`), and boosted trees fitted to how much life it dealt
  * by blows, and took, each second that Option ran on from there, read from the state, the Option's
  * own numbers (its price among them) and its kind (`fitBrings`).
  *
@@ -16,70 +16,12 @@
  */
 import { binned, binsOf, boost, sharedArray } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
-import { followed } from "./value-fit.mjs";
-import { LINE } from "./record.mjs";
 import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
 const TREES = Object.freeze({ ...COMPACT, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
-/** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
-const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
-/** The line's own price of `field` (`Terms.own`), not `optionLifeCorrection`' output; a line played before it was kept holds only the search's price, already `optionLifeCorrection`' since `6637a887c`. */
-const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken] ?? line[AT[field]];
 /** What is fitted: each a field of `followed` and the line's price of it. */
 const FIELDS = Object.freeze(["dealt", "taken"]);
-/**
- * **The roots of a record's `row`** where a body, standing or lying, ran an Option it weighed, each
- * `{ x, down, seconds, dealt, taken, priced: { dealt, taken }, kind, p }`: its features (`features`, the
- * game's `optionLifeFeatures`, of the root as `readingOf` gives it back), whether the body lay, the
- * seconds the Option ran on from it, the life dealt and taken meanwhile (`drained` the end rules' drain), its model's price
- * of those over as long, its kind (to say the readings by, never read), and where its play explored, the chance it
- * took the Option (`p`, `trace.mjs`).
- */
-export function bringsOf(row, features, readingOf, drained) {
-  const roots = [];
-  for (const side of ["left", "right"]) {
-    const mine = row.roots.filter((root) => root.side === side);
-    for (let i = 0; i < mine.length; i++) {
-      const root = mine[i];
-      if (!root.ran || root.until === undefined) continue;
-      const line = root.lines.find((l) => l[AT.option] === root.ran[0] && l[AT.target] === root.ran[1]);
-      if (!line || !(line[AT.seconds] > 0)) continue;
-      let until = Math.min(root.until, row.end);
-      for (let j = i + 1; j < mine.length && mine[j].t < until; j++) if (mine[j].reading.down !== root.reading.down) { until = mine[j].t; break; }
-      const seconds = Math.min(line[AT.seconds], until - root.t);
-      if (!(seconds > 0)) continue;
-      const where = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] }, share = seconds / line[AT.seconds];
-      const after = followed(row.lives, row.end, side, root.t, seconds, drained);
-      roots.push({ x: features(readingOf(root), { seconds: line[AT.seconds], dealt: own(line, "dealt"), taken: own(line, "taken"), open: line[AT.open] === 1, where }),
-        down: root.reading.down, seconds, dealt: after.dealt, taken: after.taken, priced: { dealt: own(line, "dealt") * share, taken: own(line, "taken") * share }, kind: line[AT.kind],
-        name: row.options[root.ran[0]], ...root.p !== undefined ? { p: root.p } : {} });
-    }
-  }
-  return roots;
-}
-
-/**
- * **The forks of a bank state** (`runsOf`'s state of `fork-bank.mjs`'s rows), each as `bringsOf`
- * gives a record's root, by `features` (`optionLifeFeatures`) of its state as `readingOf` gives it
- * back: each fork that took its Option where its decision's search ran, read as that search's
- * first step priced it (an open one held to the horizon, its own model's dealt and taken before
- * `optionLifeCorrection`), over the seconds it ran, no longer than its price's; and the life dealt and taken
- * meanwhile, the bars' (the drain not in it).
- */
-export function forkedBringsOf(line, features, readingOf) {
-  return line.forks.flatMap((fork) => {
-    const predicted = fork.predicted, searched = predicted?.searched, run = fork.run;
-    if (!fork.chose?.taken || !predicted?.reading || !searched || !run || !(searched.duration > 0)) return [];
-    const seconds = Math.min(run.seconds, searched.duration);
-    if (!(seconds > 0)) return [];
-    const dealt = searched.own?.dealt ?? searched.dealt, taken = searched.own?.taken ?? searched.taken, share = seconds / searched.duration;
-    const end = searched.outcomes.reduce((a, b) => b.chance > a.chance ? b : a), where = end?.x == null ? null : { x: end.x, z: end.z }, reading = readingOf({ reading: predicted.reading });
-    return [{ x: features(reading, { seconds: searched.duration, dealt, taken, open: predicted.open, where }), down: reading.down, seconds,
-      dealt: run.dealt, taken: run.taken, priced: { dealt: dealt * share, taken: taken * share }, kind: predicted.kind, name: fork.name }];
-  });
-}
-
 /** Whether a root (`bringsOf`) is a lying body's, the group `forkedFirst` reads it by. */
 export const downOf = (one) => one.down;
 

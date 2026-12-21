@@ -292,7 +292,7 @@ test("a fitted asset keeps its trees in heap order as bytes, stops them where he
  * side lost by each horizon, and none within the unsettled seconds after a fall or with no phase.
  */
 test("a record row's roots are the foe pressure's moments, a fall's unsettled ones and the unsensed left out", async () => {
-  const { rowMomentsOf, PRESSURE_HORIZONS } = await import("../research/minds/pressure-fit.mjs");
+  const { rowMomentsOf, PRESSURE_HORIZONS } = await import("../research/minds/rows.mjs");
   const root = (side, t, posture, phase) => ({ side, t, reading: { posture, phase, apart: 1.5 } });
   const row = { end: 40, lives: [[0, 1, 1], [5, 0.8, 1], [12, 0.7, 1], [30, 0, 1]], sides: { left: { body: "small" }, right: { body: "big" } },
     roots: [root("left", 1, "standing", "striking"), root("right", 1, "standing", "idle"), root("left", 2, "standing", null), root("left", 20, "lying", "striking"), root("left", 21, "lying", "striking")] };
@@ -428,6 +428,37 @@ test("a matchup's rows as the fits read them are kept, read on where its files g
 });
 
 /**
+ * The rows kept were keyed by the trees of src/ and research/minds/ at HEAD, so every commit to a
+ * fit, however far from how a row is read, read every matchup again (3 to 4 minutes), and nothing
+ * was kept while either had a change Git did not hold. Verify they are keyed by the files the rows'
+ * worker loads alone, by their content: one it loads moves the key, one it does not keeps it
+ * (committed or not), and in the repository that worker loads the game's features and how a row
+ * is read (`rows.mjs`) but no fit, no boosting and no hub.
+ */
+test("the rows kept are keyed by what the rows' worker loads, and by nothing else", async () => {
+  const { codeOf, ROWS_READ } = await import("../research/minds/rows-cache.mjs");
+  const { closureOf, filesAt } = await import("../scripts/closure.mjs");
+  const root = mkdtempSync(join(tmpdir(), "rows-code-"));
+  try {
+    writeFileSync(join(root, "entry.mjs"), 'import { a } from "./read.mjs";\nexport const b = a;\n');
+    writeFileSync(join(root, "read.mjs"), "export const a = 1;\n");
+    writeFileSync(join(root, "fit.mjs"), "export const c = 1;\n");
+    const first = codeOf(root, "entry.mjs");
+    assert.match(first, /^[0-9a-f]{16}$/);
+    writeFileSync(join(root, "fit.mjs"), "export const c = 2;\n");
+    assert.equal(codeOf(root, "entry.mjs"), first, "a module the worker does not load");
+    writeFileSync(join(root, "read.mjs"), "export const a = 2;\n");
+    assert.notEqual(codeOf(root, "entry.mjs"), first, "a module it loads");
+    assert.equal(codeOf(root, "none.mjs"), null);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+  const loaded = closureOf([ROWS_READ], filesAt(fileURLToPath(new URL("..", import.meta.url))));
+  for (const file of ["research/minds/rows.mjs", "src/minds/option/predictions/option-life-correction.ts", "src/minds/option/predictions/value/state-value.ts"])
+    assert.ok(loaded.has(file), `${file} is read by`);
+  for (const file of ["research/minds/fits.mjs", "research/minds/option-life-correction-fit.mjs", "research/minds/boosted-trees.mjs", "research/minds/compact.mjs", "hub/server.mjs"])
+    assert.ok(!loaded.has(file), `${file} is no part of how a row is read`);
+});
+
+/**
  * Millions of the fits' items as objects held 1.4 KB each, their columns 0.2 to 0.4 KB (a state
  * value's state). Verify items of every sort the fits read (numbers with -0 and NaN, flags, names,
  * lists of numbers and of objects, typed arrays, keys missing, null and undefined, a list of unlike
@@ -471,7 +502,8 @@ test("the fits' items held as columns come back to the bit", async () => {
  * the bit, and so read the same score held out.
  */
 test("the state value fitted to its states as columns equals it fitted to them as objects", async () => {
-  const { fitValue, readValue, HORIZONS } = await import("../research/minds/value-fit.mjs");
+  const { fitValue, readValue } = await import("../research/minds/value-fit.mjs");
+  const { HORIZONS } = await import("../research/minds/rows.mjs");
   const { columnsOf, rowsOf } = await import("../research/minds/columns.mjs");
   const F = 4, states = Array.from({ length: 3000 }, (_, i) => {
     const x = Array.from({ length: F }, (_, f) => Math.sin(i * 1.7 + f * 3.1));
