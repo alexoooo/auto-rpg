@@ -96,6 +96,19 @@ export function chosen({ refit, naive }) {
 }
 
 /** **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each `key@version`, in order. */
+/**
+ * **A data version of the assets `keys` of the version `from`** (`writeVersion`): a fit's refit read
+ * alone beside the assets in place, or a version with one fit's back in place, so a version that
+ * plays worse or better is read a fit at a time.
+ */
+export function versionOf(from, keys, root = ROOT, list = VERSIONS) {
+  const folder = join(root, "assets/minds/versions", String(from));
+  if (!/^[0-9a-f]{8}$/.test(from) || !existsSync(folder)) throw new Error(`no data version ${from}`);
+  const missing = keys.filter((key) => typeof key !== "string" || !/^[a-z-]+$/.test(key) || !existsSync(join(folder, `${key}.json`)));
+  if (!keys.length || missing.length) throw new Error(`${from} holds no ${missing.join(", ") || "key named"}`);
+  return writeVersion(keys.map((key) => [key, JSON.parse(readFileSync(join(folder, `${key}.json`), "utf8"))]), root, list);
+}
+
 export function versionsText(stored) {
   const lines = stored.flatMap((one) => {
     const [key, version] = one.split("@");

@@ -158,7 +158,7 @@ import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
-import { READING as PREDICTORS } from "./predictors.mjs";
+import { READING as PREDICTORS, versionOf } from "./predictors.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -846,6 +846,13 @@ createServer(async (request, response) => {
         await log.play(["research/skills/opportunities.mjs", JSON.stringify(asked)], ROOT);
       });
       return send(response, 202, { queued, then: "GET /opportunities" });
+    }
+    if (request.method === "POST" && path === "/predictors/version") {
+      const { by, from, keys } = await bodyOf(request);
+      if (!named(by)) return send(response, 400, WHO);
+      if (!Array.isArray(keys)) return send(response, 400, { error: "{ by, from, keys }: from, a data version; keys, the predictors of it the new version holds" });
+      try { return send(response, 201, { version: versionOf(from, keys), then: "commit it while GET /measures is null; a Mind reads it as its data" }); }
+      catch (error) { return send(response, 400, { error: error.message }); }
     }
     if (request.method === "POST" && path === "/predictors") {
       const { by, body, loadout, write = false, curves, rows = false, features, prior, before, hours = BUDGET_HOURS } = await bodyOf(request);
