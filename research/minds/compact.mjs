@@ -18,7 +18,7 @@ export const BUDGET = 4096;
  * that tens of trees learn what hundreds at a slower one would; at most `rounds`, of which a fit
  * keeps the first that read best held out within the budget (`heldOutBest`).
  */
-export const COMPACT = Object.freeze({ depth: 3, rate: .2, rounds: 60 });
+export const COMPACT = Object.freeze({ depth: 3, rate: .3, rounds: 60 });
 
 /** The bytes `asset` takes written (`fitOne` writes it so, a newline after). */
 export const sizeOf = (asset) => Buffer.byteLength(JSON.stringify(asset)) + 1;
