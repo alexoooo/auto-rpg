@@ -279,7 +279,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         if (own) {
           const pair = own.space.pairAt(choice, target);
           predicted = { kind: choice.kind, open, ...termsOf(open ? choice.model(own.root, target, { until: measure.until }) : own.space.modelAt(pair, own.root)),
-            searched: termsOf(own.space.termsOf(pair, own.root, 0)), reading: rootReading(own.root, own.space) };
+            searched: termsOf(own.space.termsOf(pair, own.root, 0)), reading: rootReading(own.root, own.space, duel.duelists[option.side].body.built.spec) };
         }
       };
       // What the Option said of itself as the selection ended it, over or out of its entry.

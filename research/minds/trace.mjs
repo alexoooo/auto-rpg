@@ -40,8 +40,8 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
   const roots = [], lives = [], deciding = { left: [], right: [] }, options = new Map();
   const optionOf = (name) => options.get(name) ?? options.set(name, options.size).get(name);
   globalThis.__searchLines = (root, at, edges) => {
-    if (!duel) return;
-    const reading = rootReading(root, at);
+    if (!duel || !root.focus) return;
+    const reading = rootReading(root, at, duel.duelists[sideOf(root)].body.built.spec);
     if (!reading) return;
     const lines = edges.map(({ pair, step, runs, worth }) => {
       const where = likeliest(step.terms.outcomes)?.leaves.where ?? null;

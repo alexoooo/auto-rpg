@@ -40,7 +40,7 @@ function facingOf({ rotation, rest }) {
   return Math.atan2(-across.z, across.x);
 }
 
-/** The state of the body of `spec` that sees `sight` and strikes at `focus`. */
+/** The state of the body of `spec` whose Mind sees `sight` (`Sight`) and strikes at `focus`. */
 export function strikerState(spec, { view, report }, focus) {
   const { centre, velocity } = view.legs, dx = focus.centre.x - centre.x, dz = focus.centre.z - centre.z, far = Math.hypot(dx, dz) || 1;
   const x = dx / far, z = dz / far, line = Math.atan2(x, z);
