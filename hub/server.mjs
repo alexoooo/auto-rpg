@@ -849,16 +849,6 @@ createServer(async (request, response) => {
         { beside: true });
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
-    // A check, removed once read: each fighter's compute read beside the queue on a loaded machine, logged, never recorded.
-    if (request.method === "POST" && path === "/compute/check") {
-      const { by, fighters: ids } = await bodyOf(request), { fighters } = pool(facts());
-      if (!named(by)) return send(response, 400, WHO);
-      if (!Array.isArray(ids) || !ids.length || !ids.every((id) => fighters.has(id))) return send(response, 400, { error: "{ by, fighters }: fighters of the pool" });
-      const queued = logged.start("compute", { by, fighters: ids }, BUDGET_HOURS, async (log) => {
-        for (const id of ids) log.say(`${id} ${JSON.stringify(await bouts(fighters.get(id), []))}`);
-      }, { beside: true });
-      return send(response, 202, { reading: queued });
-    }
     if (request.method === "POST" && path === "/measures") {
       const body = measures, { entrants, fits, forks, hours = BUDGET_HOURS } = body;
       if (!named(body.by)) return send(response, 400, WHO);

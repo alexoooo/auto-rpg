@@ -172,6 +172,12 @@ its kind or running those tools.
   run) ran the 64 GB desktop out of memory, and the hub was killed. `AUTO_RPG_LANES` is the
   machine's lanes, shared by every run on it (`simulationWorker`, `scripts/lanes.mjs`): its
   workers are never more than that, whatever runs.
+- **A bout's thread CPU time is not its own on a loaded machine**: a fighter's compute, its mirror
+  bout's thread CPU time over the no-op Mind's (`process.threadCpuUsage`), read beside a refit
+  and the search's bouts (2026-12-21) was 1.2 to 2.3 times its quiet reading (reflex-dfbb15 2.72
+  against 1.36, option-c18162 5.90 against 3.01), where two quiet readings differ by a median
+  1.2%. Cores that share caches and a clock slow each other's threads, and the thread's time
+  counts it. Compute is read alone, in the ratings job.
 - **A bare `python` is the Microsoft Store stub**: it is not on `PATH`, and the stub can hang a
   command rather than fail. Python is `py`.
 - **A saved evaluation result is found again when only the foe's character changed**: a strike
