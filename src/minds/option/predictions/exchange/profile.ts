@@ -143,11 +143,11 @@ export class ProfileExchange implements ExchangePredictor {
     return Object.create(foe, { centre: { value: centre }, velocity: { value: { x: 0, y: 0, z: 0 } } }) as BodySense;
   }
 
-  /** What bouts measured of a standing focus's body fighting this one (`pairPressure`); null where the model reads neither body. */
+  /** What bouts measured of a focus not down by its own body's rule fighting this one (`pairPressure`); null where it reads neither. */
   private measuredAgainst(seen: Seen): PairPressure | null {
     const focus = seen.focus;
     const pressure = this.tables.pressure;
-    return pressure && focus && sensedPosture(focus) === "standing" ? pairPressure(pressure)(focus.spec)(seen.spec) : null;
+    return pressure && focus && !focus.down ? pairPressure(pressure)(focus.spec)(seen.spec) : null;
   }
 
   /**
