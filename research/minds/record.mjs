@@ -47,7 +47,7 @@ import { pipeline } from "node:stream";
 import { createGunzip, createGzip, gzipSync } from "node:zlib";
 import { hostname } from "node:os";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { simulationWorker } from "../../scripts/lanes.mjs";
 import { commitOf, uncommittedInputs } from "../../scripts/build-identity.mjs";
@@ -251,7 +251,7 @@ export function* jsonLinesOf(file) {
 }
 
 /** Every file of rows in `folder`, compressed (`.jsonl.gz`) or not (`.jsonl`), by name. */
-const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];
+export const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];
 
 /** How often a file of rows that cannot be read through is read again, and how long after, ms: a row may be being appended to it (`appendRow`). */
 const REREADS = Object.freeze({ times: 8, after: 250 });
@@ -330,9 +330,20 @@ export async function matchupsWhere(take) {
   return found;
 }
 
-/** Every row `folder` keeps, one at a time. */
-export async function* rowsIn(folder) {
-  for (const file of filesIn(folder)) for await (const line of linesOf(file)) if (line) yield JSON.parse(line);
+/**
+ * Every row `folder` keeps, one at a time: of each file, those past the first `skip` gives it (by
+ * its name), each counted in `counts` by its file's name as it is read.
+ */
+export async function* rowsIn(folder, { skip = {}, counts = {} } = {}) {
+  for (const file of filesIn(folder)) {
+    const name = basename(file), past = skip[name] ?? 0;
+    let seen = 0;
+    for await (const line of linesOf(file)) {
+      if (!line || ++seen <= past) continue;
+      counts[name] = (counts[name] ?? 0) + 1;
+      yield JSON.parse(line);
+    }
+  }
 }
 
 /**

@@ -367,3 +367,54 @@ test("the hub's rating bouts record their rows unless AUTO_RPG_HUB_TRACE is 0", 
   assert.deepEqual([hubTraces(undefined), hubTraces("1"), hubTraces("0")], [true, true, false]);
   assert.throws(() => hubTraces("yes"), /1 or 0/);
 });
+
+/**
+ * A refit read every matchup's rows again through the game's code, 2.5 to 3.5 minutes a fit; the
+ * rows only grow, so what the fits read of them is kept (`keptRows`) and read on from where it was.
+ * Verify the kept rows equal the rows read fresh to the bit (typed arrays, -0 and NaN among them):
+ * read whole, kept where nothing changed, read on past the lines kept where a file grew, read
+ * again whole where it shrank, the forks read again where the bank changed, and nothing kept with
+ * no file to keep it in.
+ */
+test("a matchup's rows as the fits read them are kept, read on where its files grew and again where they shrank", async () => {
+  const { keptRows } = await import("../research/minds/rows-cache.mjs");
+  const { rowsIn } = await import("../research/minds/record.mjs");
+  const { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+  const { gzipSync } = await import("node:zlib");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "kept-rows-")), folder = join(dir, "matchup"), file = join(dir, "kept", "matchup.v8");
+  try {
+    mkdirSync(folder);
+    const rowsFile = join(folder, "machine.jsonl.gz"), row = (i) => gzipSync(JSON.stringify({ i, x: [i / 3, -0, i] }) + "\n");
+    writeFileSync(rowsFile, Buffer.concat([0, 1, 2].map(row)));
+    let reads = 0, forkReads = 0;
+    const read = async ({ skip, forks }) => {
+      reads++;
+      const counts = {}, rows = [];
+      for await (const one of rowsIn(folder, { skip, counts })) rows.push({ i: one.i, x: Float32Array.from(one.x), nan: NaN, back: one.x });
+      if (forks) forkReads++;
+      return { rows, counts, forked: { forkedWalks: [{ n: forkReads }] } };
+    };
+    const fresh = async () => (await read({ skip: {}, forks: true })).rows;
+    const first = await keptRows({ file, folder, read });
+    assert.equal(first.read, 3);
+    assert.deepStrictEqual(first.rows, await fresh());
+    reads = 0;
+    const again = await keptRows({ file, folder, read });
+    assert.deepStrictEqual([again.read, reads], [0, 0], "nothing changed: nothing read");
+    assert.deepStrictEqual(again.rows, await fresh(), "kept to the bit");
+    appendFileSync(rowsFile, Buffer.concat([3, 4].map(row)));
+    const grown = await keptRows({ file, folder, read });
+    assert.equal(grown.read, 2, "only the rows appended are read");
+    assert.deepStrictEqual(grown.rows, await fresh());
+    const forks = (await keptRows({ file, folder, stamp: "a new bank", read })).forked.forkedWalks[0].n;
+    assert.ok(forks > 1, "a bank changed: its forks read again");
+    writeFileSync(rowsFile, row(7));
+    const shrunk = await keptRows({ file, folder, stamp: "a new bank", read });
+    assert.deepStrictEqual([shrunk.read, shrunk.rows.map((one) => one.i)], [1, [7]], "a file shrunk: read again whole");
+    assert.equal((await keptRows({ file: null, folder, read })).read, 1, "with no file, read every time");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
