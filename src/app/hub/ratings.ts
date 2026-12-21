@@ -371,19 +371,78 @@ export function barRefusal(events: readonly HubEvent[], against: string, variati
 }
 
 /**
- * **The fighters a submission `id` plays**, out of `front` (`frontierOf`, cheapest first), in the
- * frontier's order. Where the frontier holds `size` others or fewer, it plays all of them.
- * Otherwise it plays `size` of them drawn at random, with `id` as the seed: the same fighter
- * submitted again draws the same ones, and different fighters draw different ones, so over many
- * submissions every frontier fighter gets played. This keeps a submission's bouts fixed however
- * large the frontier grows. Another `seed` draws a fresh panel of the same fighter (the frontier
- * search's second play of one that joined, `hub/search.mjs`).
+ * **The fighters a submission `id` plays**, out of `front` (`frontierOf`, cheapest first, each
+ * with its rating), in the frontier's order. Where the frontier holds `size` others or fewer, it
+ * plays all of them. Otherwise, where its strength is guessed (`near`, a rating:
+ * `guessedRating`), it plays the `size - 1` others rated nearest it, whose bouts against it are
+ * the least sure and so say the most of it, and, `anchored`, the lowest-rated, the scale's anchor
+ * (a no-op fighter's): a panel drawn at random spent two or three of six on the no-op and reflex
+ * fighters a fighter of 1100 beats 20 to 2, and read it ±100. Unguessed, it plays `size` of them
+ * drawn at random. Ties and draws are by `id` as the seed: the same fighter submitted again draws
+ * the same ones, and different fighters draw different ones. This keeps a submission's bouts fixed
+ * however large the frontier grows. Another `seed` draws a fresh panel of the same fighter (the
+ * frontier search's second play of one that joined, `hub/search.mjs`).
  */
-export function panelOf(front: readonly FrontierFighter[], id: string, size = PANEL_SIZE, seed = 0): string[] {
-  const ids = front.map((e) => e.fighter).filter((fighter) => fighter !== id);
+export function panelOf(front: readonly Pick<FrontierFighter, "fighter" | "rating">[], id: string, size = PANEL_SIZE, seed = 0,
+  near: number | undefined = undefined, anchored = true): string[] {
+  const others = front.filter((e) => e.fighter !== id);
+  const ids = others.map((e) => e.fighter);
   const draw = randomStream(seedOf(seed, id));
-  while (ids.length > size) ids.splice(Math.floor(draw.next() * ids.length), 1);
-  return ids;
+  if (near === undefined || ids.length <= size) {
+    while (ids.length > size) ids.splice(Math.floor(draw.next() * ids.length), 1);
+    return ids;
+  }
+  const lowest = others.reduce((a, b) => b.rating < a.rating ? b : a).fighter;
+  const anchor = anchored ? [lowest] : [];
+  const nearest = others.filter((e) => !anchor.includes(e.fighter))
+    .map((e) => ({ fighter: e.fighter, gap: Math.abs(e.rating - near), tie: draw.next() }))
+    .sort((a, b) => a.gap - b.gap || a.tie - b.tie)
+    .slice(0, size - anchor.length)
+    .map((e) => e.fighter);
+  return ids.filter((fighter) => anchor.includes(fighter) || nearest.includes(fighter));
+}
+
+/** A configuration's settings as leaves, each its path and its value as text; a skill held, a leaf of its own. */
+function settingsOf(c: Configuration): Map<string, string> {
+  const leaves = new Map<string, string>();
+  const walk = (value: unknown, path: string): void => {
+    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+      for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`);
+    } else leaves.set(path, JSON.stringify(value));
+  };
+  walk({ ...c, skills: null }, "");
+  for (const skill of c.skills) leaves.set(`skill ${skill}`, "held");
+  return leaves;
+}
+
+/** How many settings `a` and `b` differ by (`settingsOf`): each leaf one holds and the other does not, or holds otherwise. */
+function settingsApart(a: Configuration, b: Configuration): number {
+  const x = settingsOf(a);
+  const y = settingsOf(b);
+  let apart = 0;
+  for (const key of new Set([...x.keys(), ...y.keys()])) if (x.get(key) !== y.get(key)) apart++;
+  return apart;
+}
+
+/**
+ * **How strong the fighter `id` of `configuration` is guessed to be** before it plays (`panelOf`'s
+ * `near`): its own rating where it is rated; else that of the rated fighter of its body whose
+ * configuration differs from it by the fewest settings (`settingsApart`: a proposal one change
+ * from a fighter, that fighter's), the higher-rated of those as near; none with none of its body.
+ */
+export function guessedRating(events: readonly HubEvent[], id: string, configuration: Configuration): number | undefined {
+  const ratings = ratingsOf(events);
+  const own = ratings.get(id);
+  if (own !== undefined) return own;
+  const { fighters } = pool(events);
+  let best: { apart: number; rating: number } | undefined;
+  for (const [fighter, rating] of ratings) {
+    const other = fighters.get(fighter);
+    if (!other || other.body !== configuration.body) continue;
+    const apart = settingsApart(other, configuration);
+    if (!best || apart < best.apart || apart === best.apart && rating > best.rating) best = { apart, rating };
+  }
+  return best?.rating;
 }
 
 /**

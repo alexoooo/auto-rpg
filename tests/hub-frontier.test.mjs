@@ -9,7 +9,7 @@ import { fielded, frontierSearch, movesOf, thompsonPick } from "../hub/search.mj
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, describe, developing, ERA, frontierOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
@@ -57,6 +57,24 @@ test("ratings, compute and the frontier are fitted over the era's plays, the fig
   assert.deepEqual(Object.fromEntries(computeOf(facts)), { new: 2, next: 3 });
   assert.deepEqual(frontierOf(facts).map((e) => e.fighter), ["new"]);
   assert.deepEqual([...pool(facts).fighters.keys()].sort(), ["new", "next", "old"]);
+});
+
+// D: a panel drawn at random spent two or three of six opponents on the no-op and reflex fighters a fighter of 1100 beats 20 to 2: one play read it ±100, and two versions of data 130 apart could not be told apart
+test("a fighter whose strength is guessed plays those rated nearest it beside the lowest-rated, the guess its own rating or its nearest configuration's", () => {
+  const front = [["noop", 650], ["reflex", 780], ["a", 1000], ["b", 1090], ["c", 1120], ["d", 1150], ["e", 1180], ["f", 1300]].map(([fighter, rating]) => ({ fighter, rating }));
+  assert.deepEqual(panelOf(front, "x", 4, 0, 1140), ["noop", "c", "d", "e"]);
+  assert.deepEqual(panelOf(front, "x", 4, 0, 1140, false), ["b", "c", "d", "e"]);
+  assert.equal(panelOf(front, "x", 4).length, 4, "unguessed, drawn at random as it was");
+  assert.deepEqual(panelOf(front.slice(0, 3), "x", 4, 0, 1140), ["noop", "reflex", "a"], "a frontier of no more than the panel, all of it");
+  const after = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString(), c = (skills) => ({ ...WARRIOR, skills });
+  const facts = [
+    { type: "tried", at: after(1), fighter: "one", configuration: c(["a"]), games: { two: [9, 0, 1] } },
+    { type: "tried", at: after(2), fighter: "two", configuration: c(["a", "b", "c"]), games: { one: [1, 0, 9] } },
+  ];
+  const ratings = ratingsOf(facts);
+  assert.equal(guessedRating(facts, "two", c(["a", "b", "c"])), ratings.get("two"), "rated, its own");
+  assert.equal(guessedRating(facts, "new", c(["a", "d"])), ratings.get("one"), "one setting from one, three from two");
+  assert.equal(guessedRating(facts, "new", { ...c(["a"]), body: "rat" }), undefined, "none of its body rated");
 });
 
 // B: a skill task left open at a measure on a variation the game's own character holds kept the Warrior as the game fields him, and every fighter one change from him, off the frontier: the search ended after one fighter.

@@ -235,7 +235,7 @@ const once = (read) => {
 };
 const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
 const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
-const { describe, panelOf } = ratings;
+const { describe, guessedRating, PANEL_SIZE, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 const now = () => new Date().toISOString();
@@ -326,10 +326,15 @@ async function measureBaselines() {
   } finally { baselining = false; }
 }
 
-/** The fighters a fighter of `configuration` is played against: the era's frontier's panel drawn by its id (`panelOf`), or with no frontier every other fighter played on the era; each with its configuration. */
+/**
+ * The fighters a fighter of `configuration` is played against: the era's frontier's panel (`panelOf`), those rated nearest
+ * its guessed strength (`guessedRating`) beside the scale's anchor, or with no frontier every other fighter played on the
+ * era; each with its configuration.
+ */
 function opponentsOf(configuration) {
   const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "");
-  return (front.length ? panelOf(front, id) : [...pool(ofEra(facts())).fighters.keys()].filter((f) => f !== id)).map((o) => ({ id: o, configuration: fighters.get(o) }));
+  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration)) : [...pool(ofEra(facts())).fighters.keys()].filter((f) => f !== id);
+  return panel.map((o) => ({ id: o, configuration: fighters.get(o) }));
 }
 
 /**

@@ -224,15 +224,16 @@ function metBy(facts, id) {
 
 /**
  * **A fresh panel for `id`** (`seed`, a draw of its own): up to `PANEL_SIZE` fighters of the era it
- * has not met, drawn from the frontier of every body (`panelOf`), filled where it holds too few from
- * the other fighters rated.
+ * has not met, from the frontier of every body, those rated nearest its own rating beside the
+ * scale's anchor (`panelOf`), filled where it holds too few from the other fighters rated, the
+ * nearest it.
  */
 export function freshPanel(facts, id, seed) {
-  const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter);
+  const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter), ratings = ratingsOf(facts), near = ratings.get(id);
   const front = frontierOf(facts, () => "").filter((e) => unmet(e.fighter)), on = new Set(front.map((e) => e.fighter));
-  const first = panelOf(front, id, PANEL_SIZE, seed);
-  const rest = [...ratingsOf(facts).keys()].filter((fighter) => unmet(fighter) && !on.has(fighter)).sort().map((fighter) => ({ fighter }));
-  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed)];
+  const first = panelOf(front, id, PANEL_SIZE, seed, near);
+  const rest = [...ratings].filter(([fighter]) => unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
+  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near, false)];
 }
 
 /** Why a search `asked` cannot start, or null. */
