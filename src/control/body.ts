@@ -140,9 +140,8 @@ export interface EffectorView {
 }
 
 export interface BodyView {
-  /** Every segment's current physical pose, world coordinates. */
-  readonly segments: Readonly<Record<string, { readonly position: Vector3; readonly rotation: Quaternion;
-    readonly rest: Readonly<Pick<Quaternion, "x" | "y" | "z" | "w">> }>>;
+  /** Every segment as it is now (`SegmentView`), by name. */
+  readonly segments: Readonly<Record<string, SegmentView>>;
   /**
    * Each effector's named points (`rigidPoints`: a hand's knuckles, the points of what it holds) and
    * turn, in the body frame where its goal is set, with its trusted detached touch when the body
@@ -203,6 +202,22 @@ export interface BodyView {
   readonly resumed: boolean;
   /** What the body reads once a step for all its callers (`StepReading`). */
   readonly reading: StepReading;
+}
+
+/**
+ * **A segment of the body's own as its view shows it**, world: its frame's origin and turn, and that
+ * turn at the reference pose; its rigid body's centre of mass, with what it holds, that centre's
+ * velocity and its spin, as another body's are sensed (`BodySense.segments`); and whether it is
+ * on the body (`attachment`), a part cut off being shown where it lies.
+ */
+export interface SegmentView {
+  readonly position: Vector3;
+  readonly rotation: Quaternion;
+  readonly rest: Readonly<Pick<Quaternion, "x" | "y" | "z" | "w">>;
+  readonly centre: Vector3;
+  readonly velocity: Vector3;
+  readonly spin: Vector3;
+  readonly attached: boolean;
 }
 
 /**

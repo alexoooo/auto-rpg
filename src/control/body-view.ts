@@ -2,9 +2,10 @@ import { rigidPoints } from "../core/bodies/build/rigid.ts";
 import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { OwnBody } from "../core/bodies/own-body.ts";
 import { NOTHING_SENSED, type Senses } from "../core/bodies/senses.ts";
-import type { ReadBody, ReadSegment } from "../core/bodies/read-body.ts";
+import { attachment, type ReadBody, type ReadSegment } from "../core/bodies/read-body.ts";
+import { centreOfToRef } from "../core/bodies/read-motion.ts";
 import { dot } from "../core/bodies/spec/vec.ts";
-import type { BodyView, EffectorView, PointMotion } from "./body.ts";
+import type { BodyView, EffectorView, PointMotion, SegmentView } from "./body.ts";
 import type { EffectorFeedback } from "./effector-feedback.ts";
 import { groundReading, type GroundReader } from "./ground-reading.ts";
 import { uprightness, type Uprightness } from "./ground.ts";
@@ -48,7 +49,7 @@ export class BodyViewReader {
   /** Its memory: every field the view shows that changes step to step, and the flags below. */
   readonly state: {
     readonly effectors: Record<string, EffectorView>;
-    readonly segments: Record<string, { position: Vector3; rotation: Quaternion }>;
+    readonly segments: Record<string, { -readonly [K in keyof SegmentView]: SegmentView[K] }>;
     time: number;
     /** The time the body's own time starts at (`BodyView.born`), or null before it has. */
     born: number | null;
@@ -69,6 +70,8 @@ export class BodyViewReader {
     felt: boolean;
   };
   private readonly built: ReadBody;
+  /** Whether a segment is on the body now (`SegmentView.attached`). */
+  private readonly attached: (segment: ReadSegment) => boolean;
   private readonly muscles: OwnBody["muscles"];
   private readonly motor: Carrying<"effectors">;
   private readonly balancing: Carrying<"balance"> | null;
@@ -110,12 +113,18 @@ export class BodyViewReader {
       rotation: new Quaternion(),
       ...(feedback ? { feedback: feedback[model.segment]! } : {}),
     }]));
-    const segments = Object.fromEntries([...built.segments.keys()].map((name) => {
-      return [name, { position: new Vector3(), rotation: new Quaternion() }];
-    }));
-    const observedSegments = Object.fromEntries([...built.segments].map(([name, segment]) => {
+    this.attached = attachment(built);
+    const segments = Object.fromEntries([...built.segments].map(([name, segment]) => {
       const rest = Object.freeze({ x: segment.rest.x, y: segment.rest.y, z: segment.rest.z, w: segment.rest.w });
-      return [name, { ...segments[name]!, rest }];
+      return [name, {
+        position: new Vector3(),
+        rotation: new Quaternion(),
+        rest,
+        centre: new Vector3(),
+        velocity: new Vector3(),
+        spin: new Vector3(),
+        attached: true,
+      }];
     }));
     const state: BodyViewReader["state"] = {
       effectors,
@@ -141,7 +150,7 @@ export class BodyViewReader {
     this.view = {
       configurations: built.configurations.state,
       effectors,
-      segments: observedSegments,
+      segments,
       get time() { return state.time; },
       get born() { return state.born ?? state.time; },
       get senses() { return step.senses; },
@@ -177,9 +186,14 @@ export class BodyViewReader {
     for (let i = 0; i < this.points.length; i++) this.points[i]!.update();
     rootFrameToRef(motor.root, state.root);
     for (const name in segments) {
-      const pose = built.segments.get(name)!.pose;
-      segments[name]!.position.copyFrom(pose.position);
-      segments[name]!.rotation.copyFrom(pose.rotation);
+      const segment = built.segments.get(name)!;
+      const shown = segments[name]!;
+      shown.position.copyFrom(segment.pose.position);
+      shown.rotation.copyFrom(segment.pose.rotation);
+      centreOfToRef(segment, shown.centre);
+      segment.body.linearVelocityToRef(shown.velocity);
+      segment.body.angularVelocityToRef(shown.spin);
+      shown.attached = this.attached(segment);
     }
     for (const segment in effectors) {
       const out = effectors[segment]!;

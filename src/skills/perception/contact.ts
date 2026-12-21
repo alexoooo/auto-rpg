@@ -102,9 +102,11 @@ interface Laid {
 /**
  * **What a body of `spec` is about to be touched by**, read from relative motion alone. Each of a
  * sensed body's segments is carried on along its velocity and its spin's, from where the senses
- * show it to now and on for `within` s; this body goes on as its centre of mass does. Of each
+ * show it to now and on for `within` s; this body goes on as its centre of mass does, its own limbs'
+ * swing left out, since its own blow would else be read as the touch most to be feared. Of each
  * segment the soonest touch is given, in the order the body is built; a segment that meets
- * nothing in that time is left out. It costs the two bodies' shapes, whatever either can do.
+ * nothing in that time is left out, and so is any part cut off either body. It costs the two
+ * bodies' shapes, whatever either can do.
  */
 export function contactReader(spec: BodySpec) {
   const flesh = partsOf(spec).flatMap(({ name, flesh: shapes }) => shapes.map((shape) => ({ name, shape })));
@@ -113,13 +115,13 @@ export function contactReader(spec: BodySpec) {
   const velocity = new Vector3();
   const lever = new Vector3();
 
-  /** Where this body's flesh lies as `view` shows it; a segment not shown lies nowhere. */
+  /** Where this body's flesh lies as `view` shows it; a segment not on the body lies nowhere. */
   const lay = (view: Pick<BodyView, "segments">): void => {
     for (let i = 0; i < flesh.length; i++) {
       const { name, shape } = flesh[i]!;
       const pose = view.segments[name];
       const at = 7 * i;
-      if (!pose) {
+      if (!pose?.attached) {
         laid.numbers.fill(NaN, at, at + 7);
         continue;
       }
