@@ -23,7 +23,6 @@ import { OPTION_PRESETS } from "../src/entrants/option/mind.ts";
 import { fitsOf } from "../research/minds/fits.mjs";
 import { matchupsWhere } from "../research/minds/record.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
-import { defaultLanes } from "../scripts/lanes.mjs";
 import { Worker } from "node:worker_threads";
 import { commitOf } from "../scripts/build-identity.mjs";
 
@@ -141,7 +140,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fits = fitsOf({ carry: CARRY });
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts`);
   const read = await workerJobs(fits.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: false, each: false, assets: write })),
-    { lanes: Math.min(fits.length, defaultLanes()), create: () => fitWorker() });
+    // One fit at a time: each reads the record on the machine's lanes and grows its trees on its threads (`statesOf`, `boost`).
+    { lanes: 1, create: () => fitWorker() });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
