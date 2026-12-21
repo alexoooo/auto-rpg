@@ -23,7 +23,8 @@ import { OPTION_PRESETS } from "../src/entrants/option/mind.ts";
 import { fitsOf } from "../research/minds/fits.mjs";
 import { matchupsWhere } from "../research/minds/record.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
-import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { defaultLanes } from "../scripts/lanes.mjs";
+import { Worker } from "node:worker_threads";
 import { commitOf } from "../scripts/build-identity.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -50,6 +51,14 @@ export const CURVES = Object.freeze({
 
 /** The heap a curves worker holds, MB: its fit's rows, a dozen fits of them and the rows written. */
 const CURVES_HEAP = 24_576;
+
+/**
+ * **A worker of the fits** (`fit-worker.mjs`, `options` its own): a thread, not a simulation's
+ * lane (`simulationWorker`). A fit plays no bout, and the frontier search's bouts hold every lane
+ * while it plays; so the fits run at once, beside them, before them in the machine's turn (the
+ * lanes play below normal priority).
+ */
+const fitWorker = (options = {}) => new Worker(new URL("../research/minds/fit-worker.mjs", import.meta.url), options);
 
 /** Where the curves write each fit's rows (`--curves`). */
 export const ROWS = join(ROOT, ".cache/rows");
@@ -115,8 +124,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
   // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
-  const read = await workerJobs(jobs, { lanes: 1, create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url),
-    { signal, resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
+  const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const path = join(dirname(READING), "curves.json");
   writeFileSync(path, JSON.stringify({ at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length,
@@ -133,7 +141,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fits = fitsOf({ carry: CARRY });
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts`);
   const read = await workerJobs(fits.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: false, each: false, assets: write })),
-    { lanes: Math.min(fits.length, defaultLanes()), create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url), { signal }) });
+    { lanes: Math.min(fits.length, defaultLanes()), create: () => fitWorker() });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
