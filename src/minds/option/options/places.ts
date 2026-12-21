@@ -22,7 +22,8 @@ import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
-import type { Walker } from "../contract/context.ts";
+import type { Walk, Walker } from "../contract/context.ts";
+import type { WalkConfig } from "./kinds.ts";
 
 /**
  * A gait as Option Mind's legs go by it: its name, its label, its legs' config, whether they turn
@@ -237,6 +238,28 @@ const THERE = blocked("at its site");
 const NO_PACE = blocked("no attainable walking pace");
 
 /**
+ * A failed approach still gives the distance from the focus at which the action could start.
+ * Ask the navigator for a clear place at that distance. Keep its route until it arrives, then
+ * use the action's current spot for the final placement and facing.
+ */
+function otherAngle(now: Situation, spot: Spot, face: number): Walk | null {
+  const focus = now.focus;
+  const navigation = now.sight.report.navigation;
+  if (!focus || !navigation) return null;
+  const request = navigation.request;
+  if (request?.kind === "range" && request.focus === focus.id && navigation.status === "moving") {
+    return { move: null, face, movement: request, pace: now.orders?.pace };
+  }
+  if (request?.kind !== "place" || navigation.status !== "unreachable" && navigation.status !== "stalled") return null;
+  const previous = request.points.at(-1);
+  if (!previous || request.by !== spot.by || hypot(previous.x - spot.x, previous.z - spot.z) > spot.near) return null;
+  const distance = hypot(spot.x - focus.centre.x, spot.z - focus.centre.z);
+  const near = Math.max(0, distance - spot.near);
+  const far = distance + spot.near;
+  return { move: null, face, movement: { kind: "range", focus: focus.id, near, far }, pace: now.orders?.pace };
+}
+
+/**
  * **Walk by `gait`**: one option a gait, meaning go to a place by that gait, its targets
  * (`Option.targets`, priced and chosen by the chooser) the sites its mind's options name (`Sites`,
  * `Option.sites`, which it reads as spots and knows nothing else of): on offer where the legs can
@@ -249,7 +272,14 @@ const NO_PACE = blocked("no attainable walking pace");
  * walking there (`Option.does`). Its memory is which site it runs at. Walks by one gait to the same
  * sites price alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
  */
-export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
+export function walkBy({ gait, sites: { all: sites, names }, walk, model, config }: {
+  gait: GaitOf;
+  sites: Sites;
+  walk: Walker;
+  model: Option["model"];
+  config: WalkConfig;
+}): Option {
+  const stopping = config.arrive === "stopping";
   const state = { at: 0 };
   const label = keyOf(gait.label);
   const away = awayAt(sites);
@@ -269,9 +299,10 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
     step: (now) => {
       const spot = away(now, state.at);
       const heading = now.sight.report.legs.heading;
-      const asked = spot
+      const alternative = config.blocked === "range" && spot ? otherAngle(now, spot, walk.facing(now)) : null;
+      const asked = alternative ?? (spot
         ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping, gait.turns)
-        : { move: null, face: walk.facing(now) };
+        : { move: null, face: walk.facing(now) });
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
   };

@@ -52,6 +52,8 @@ export interface WalkConfig {
   readonly gait?: GaitName;
   readonly navigation?: ConfigFor<"navigation"> | null;
   readonly arrive?: "stopping";
+  /** Where the requested spot cannot be reached, ask for the same distance from another direction. */
+  readonly blocked?: "range";
 }
 
 /**
@@ -69,9 +71,13 @@ const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
 
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
-  fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD],
+  fields: [
+    optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD,
+    optionalChoice<WalkConfig, "blocked">("blocked", "Blocked approach", "Retry the spot",
+      () => [["range", "Approach from another angle"]]),
+  ],
   slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, navigation: true, arrive: true }, fits: anyBody,
+  keys: { kind: true, gait: true, navigation: true, arrive: true, blocked: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
@@ -83,7 +89,7 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
     return given.parts.selected("navigation", given.spec)
       .filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
       .flatMap(navigation => gaits.map(({ gait, model }) =>
-        choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive === "stopping"), navigation, "navigation")));
+        choosingSkill(walkBy({ gait, sites: given.sites, walk: given.walk, model, config }), navigation, "navigation")));
   },
 });
 
