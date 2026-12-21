@@ -56,7 +56,7 @@ export const CURVES = Object.freeze({
   counts: [5, 10, 20, 40, 80, 160],
 });
 
-/** The heap a curves worker holds, MB: its fit's rows, a dozen fits of them and the rows written. */
+/** The heap a curves worker or a refit holds, MB: its fit's rows, a dozen fits of them and the rows written; or every fit's rows at once. */
 const CURVES_HEAP = 24_576;
 
 /**
@@ -156,9 +156,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!matchups.length) throw new Error(`none of the ${named.size} matchups named is the hub's in the record`);
   const fits = fitsOf({ carry: CARRY });
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts`);
-  const read = await workerJobs(fits.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: false, each: false, assets: write })),
-    // One fit at a time: each reads the record on the machine's lanes and grows its trees on its threads (`statesOf`, `boost`).
-    { lanes: 1, create: () => fitWorker(), progress: told });
+  // The record read once for every fit, on the machine's lanes (`statesOf`), each fit then run in turn on its threads (`boost`).
+  const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write }],
+    { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
+  const read = reads.map((one) => ({ read: one }));
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
   const version = assets.length ? writeVersion(assets) : null;
