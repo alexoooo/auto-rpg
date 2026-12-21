@@ -47,7 +47,8 @@ export const PRESSURE_DATA = {
  * priced by them: every body's (no `identity`).
  */
 export const GROUND_TRY_OUTCOME_DATA = {
-  "ground-try-outcome": () => dataAsset(new URL("../../../../../assets/minds/ground-try-outcome.json", import.meta.url)),
+  "ground-try-outcome": () =>
+    dataAsset(new URL("../../../../../assets/minds/ground-try-outcome.json", import.meta.url)).then(unpackedTrees),
 } satisfies DataLoaders;
 
 /** What letting a running Option go costs (`SwitchCostFit`), read by a selection that prices it so: every body's (no `identity`). */

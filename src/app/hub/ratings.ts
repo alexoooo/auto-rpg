@@ -5,11 +5,13 @@
  */
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
+import type { OptionMindConfig } from "../../minds/option/assembly/config.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, skillsFor } from "../catalog.ts";
 import {
-  boutRefusal, canonicalText, COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried,
+  boutRefusal, canonicalText, COMPUTE_METHOD, entrantOf, mindOf, type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
 /**
@@ -21,6 +23,36 @@ import {
  * it is the era of, and moved by a commit when the game is cleaned again.
  */
 export const ERA = "2026-12-19T18:10:00.000Z";
+
+/**
+ * **When the fitted data in place was last replaced** (`assets/minds/`): the plays and compute
+ * readings before it of a fighter that reads any of it (`readsInPlace`) are not of the fighter its
+ * id names now. Such a play still rates whom it met, under a name of its own (`asPlayed`), on no
+ * frontier. Moved by the commit that replaces the data, as `ERA` is by a cleanup.
+ */
+export const DATA_SINCE = "2026-12-21T22:40:00.000Z";
+
+/**
+ * The data version a fighter of `c` reads (`OptionMindConfig.data`): null for every asset in place,
+ * undefined for a Mind that reads no fitted data.
+ */
+function dataVersionOf(c: Configuration): string | null | undefined {
+  const mind = mindOf(c);
+  return mind?.kind === "option" ? (mind as OptionMindConfig).data ?? null : undefined;
+}
+
+/** Every key some data version refits (`DATA_VERSIONS`): the fitted data a Mind reads in place where its own version holds none of it. */
+const REFITTED = [...new Set(Object.values(DATA_VERSIONS).flat())];
+
+/** Whether a fighter of `c` reads any fitted data in place: on no data version, or on one that refits only some of it. */
+function readsInPlace(c: Configuration): boolean {
+  const version = dataVersionOf(c);
+  return version !== undefined && REFITTED.some((key) => versioned(key, version) === key);
+}
+
+/** The name the fighter `id` of `c`, played at `at`, is rated under: its id, or one apart where its data has been replaced since. */
+const asPlayed = (id: string, c: Configuration, at: string): string =>
+  at < DATA_SINCE && readsInPlace(c) ? `${id} on the data before ${DATA_SINCE}` : id;
 
 /** The facts of the era (`ERA`): its plays and its readings of compute; every fact of another kind as it stands. */
 export const ofEra = (events: readonly HubEvent[]): HubEvent[] =>
@@ -88,46 +120,55 @@ function stockHolds(body: string, variation: string): boolean {
 /**
  * The era's plays (`ofEra`) of the record's fighters, those holding no variation being developed
  * (`developing`), each without its bouts against the others: those of no play of the era (a skill's
- * finish played against a panel drawn before it) and those holding one.
+ * finish played against a panel drawn before it) and those holding one; each under the name it was
+ * played as (`asPlayed`).
  */
 function fielded(events: readonly HubEvent[]): Tried[] {
   const unfinished = developing(events);
   const all = played(ofEra(events));
   const holdsUnfinished = (c: Configuration) => c.skills.some((variation) => unfinished.has(`${c.body} ${variation}`));
   const kept = all.filter(({ configuration }) => !holdsUnfinished(configuration));
-  const fitted = new Set(kept.map((tried) => tried.fighter));
+  const fitted = new Map(kept.map((tried) => [tried.fighter, tried.configuration]));
   return kept.map((tried) => ({
     ...tried,
-    games: Object.fromEntries(Object.entries(tried.games!).filter(([opponent]) => fitted.has(opponent))),
+    fighter: asPlayed(tried.fighter, tried.configuration, tried.at),
+    games: Object.fromEntries(Object.entries(tried.games!).flatMap(([opponent, games]) => {
+      const configuration = fitted.get(opponent);
+      return configuration ? [[asPlayed(opponent, configuration, tried.at), games]] : [];
+    })),
   }));
 }
 
 /** The fighters the ratings are fitted to (`fielded`), by id, and their bouts between them (`pool`). */
 export const fittedPool = (events: readonly HubEvent[]) => pool(fielded(events));
 
-/** The record's fighters (`fielded`) by name, and each of their bouts as a game by index: a win 1, a draw a half, a loss 0. */
-function gamesOf(events: readonly HubEvent[]): { names: string[]; scored: { i: number; j: number; score: number }[] } {
-  const { fighters, games } = fittedPool(events);
-  const names = [...fighters.keys()];
+/** The fighters of `plays` (`fielded`), played or met, by name, and their bouts as games by index: a win 1, a draw a half, a loss 0. */
+function gamesOf(plays: readonly Tried[]): { names: string[]; scored: { i: number; j: number; score: number }[] } {
+  const { fighters, games } = pool(plays);
+  // An opponent is rated by the bouts it was met in: on data replaced since, or not yet played again on what replaced it.
+  const names = [...new Set([...fighters.keys(), ...games.flatMap(({ a, b }) => [a, b])])];
   const index = new Map(names.map((name, i) => [name, i]));
   const scored = games.flatMap((g) => ([[1, g.won], [0.5, g.drawn], [0, g.lost]] as const)
     .flatMap(([score, count]) => Array.from({ length: count }, () => ({ i: index.get(g.a)!, j: index.get(g.b)!, score }))));
   return { names, scored };
 }
 
-/** Each fighter's rating, fitted to every bout between the record's fighters (`fielded`; `bradleyTerry`, mean 1000), by id. */
-export function ratingsOf(events: readonly HubEvent[]): Map<string, number> {
-  const { names, scored } = gamesOf(events);
+/** Each fighter's rating as the bouts of `plays` (`fielded`) fit it (`bradleyTerry`, mean 1000), by name. */
+function eloOf(plays: readonly Tried[]): Map<string, number> {
+  const { names, scored } = gamesOf(plays);
   const elos = names.length ? bradleyTerry(names.length, scored, { mean: 1000 }) : [];
   return new Map(names.map((name, i) => [name, Math.round(elos[i]!)]));
 }
+
+/** Each fighter's rating, fitted to every bout between the record's fighters (`fielded`, `eloOf`), by the name it was played as. */
+export const ratingsOf = (events: readonly HubEvent[]): Map<string, number> => eloOf(fielded(events));
 
 /**
  * Each fighter's 95 % interval of its rating (`ratingIntervals`: refits to its pairings drawn again),
  * fitted as `ratingsOf` fits, by id: how far a rating may be from where it stands for want of bouts.
  */
 export function ratingIntervalsOf(events: readonly HubEvent[]): Map<string, readonly [number, number]> {
-  const { names, scored } = gamesOf(events);
+  const { names, scored } = gamesOf(fielded(events));
   const intervals = names.length ? ratingIntervals(names.length, scored, { mean: 1000 }) : [];
   return new Map(names.map((name, i) => [name, [Math.round(intervals[i]![0]), Math.round(intervals[i]![1])] as const]));
 }
@@ -143,23 +184,27 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
   const last = new Map<string, number>();
   for (let k = 0; k < tries.length; k++) {
     const tried = tries[k]!;
-    const elos = ratingsOf(tries.slice(0, k + 1));
+    const elos = eloOf(tries.slice(0, k + 1));
     for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) {
       points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
       last.set(fighter, elos.get(fighter)!);
     }
   }
-  const now = ratingsOf(tries);
+  const now = eloOf(tries);
   const at = tries.at(-1)?.at;
   for (const [fighter, elo] of now) if (last.get(fighter) !== elo) points.push({ fighter, at: at!, elo });
   return points;
 }
 
-/** Each fighter's compute, the mean of its readings of the era (`ofEra`) by `COMPUTE_METHOD`, by id. */
+/** Each fighter's compute, the mean of its readings of the era (`ofEra`) by `COMPUTE_METHOD`, by the name it was read as (`asPlayed`). */
 export function computeOf(events: readonly HubEvent[]): Map<string, number> {
   const readings = new Map<string, number[]>();
+  const { fighters } = pool(events);
   for (const e of ofEra(events)) {
-    if (e.type === "compute" && e.method === COMPUTE_METHOD) readings.set(e.fighter, [...readings.get(e.fighter) ?? [], e.compute]);
+    if (e.type !== "compute" || e.method !== COMPUTE_METHOD) continue;
+    const configuration = fighters.get(e.fighter);
+    const name = configuration ? asPlayed(e.fighter, configuration, e.at) : e.fighter;
+    readings.set(name, [...readings.get(name) ?? [], e.compute]);
   }
   return new Map([...readings].map(([fighter, all]) => [fighter, all.reduce((a, b) => a + b) / all.length]));
 }
@@ -253,11 +298,17 @@ export interface FrontierFighter {
 /** Each body, physique and loadout apart: the frontier's default `group`. */
 const sameBody = (c: Configuration) => JSON.stringify([c.body, c.physique, c.loadout]);
 
-/** Every fighter both rated and read, as the frontier holds one. */
+/** Whether the data version a fighter of `c` names is the game's: one on the hub's machine alone is on no frontier. */
+function onShippedData(c: Configuration): boolean {
+  const version = dataVersionOf(c);
+  return !version || version in DATA_VERSIONS;
+}
+
+/** Every fighter both rated and read, on the game's data as it is now (`asPlayed`, `onShippedData`), as the frontier holds one. */
 function rated(events: readonly HubEvent[]): FrontierFighter[] {
   const elo = ratingsOf(events);
   const cost = computeOf(events);
-  return [...pool(events).fighters].filter(([id]) => elo.has(id) && cost.has(id))
+  return [...pool(events).fighters].filter(([id, c]) => elo.has(id) && cost.has(id) && onShippedData(c))
     .map(([id, configuration]) => ({
       fighter: id,
       label: describe(configuration, { body: false }),
@@ -440,7 +491,7 @@ export function guessedRating(events: readonly HubEvent[], id: string, configura
   const ratings = ratingsOf(events);
   const own = ratings.get(id);
   if (own !== undefined) return own;
-  const { fighters } = pool(events);
+  const { fighters } = fittedPool(events);
   let best: { apart: number; rating: number } | undefined;
   for (const [fighter, rating] of ratings) {
     const other = fighters.get(fighter);

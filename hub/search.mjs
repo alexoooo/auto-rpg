@@ -214,14 +214,9 @@ export const fielded = (body, loadout) => ({
   mind: namedMind(defaultMind(body, { left: loadout[0], right: loadout[1] })),
 });
 
-/** The fighters `id` has met on the era of `facts`, either side of a play. */
+/** The fighters `id` has met among the rated of `facts`, on the data each reads now (`fittedPool`), either side of a play. */
 function metBy(facts, id) {
-  const met = new Set();
-  for (const e of ofEra(facts)) if (e.type === "tried" && e.games) {
-    if (e.fighter === id) for (const one of Object.keys(e.games)) met.add(one);
-    else if (e.games[id]) met.add(e.fighter);
-  }
-  return met;
+  return new Set(fittedPool(facts).games.flatMap(({ a, b }) => a === id ? [b] : b === id ? [a] : []));
 }
 
 /**
@@ -234,7 +229,9 @@ export function freshPanel(facts, id, seed) {
   const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter), ratings = ratingsOf(facts), near = ratings.get(id);
   const front = frontierOf(facts, () => "").filter((e) => unmet(e.fighter)), on = new Set(front.map((e) => e.fighter));
   const first = panelOf(front, id, PANEL_SIZE, seed, near);
-  const rest = [...ratings].filter(([fighter]) => unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
+  // A rating of a fighter as it stood on data replaced since (`DATA_SINCE`) names none that can be played.
+  const held = pool(facts).fighters;
+  const rest = [...ratings].filter(([fighter]) => held.has(fighter) && unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
   return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near, false)];
 }
 

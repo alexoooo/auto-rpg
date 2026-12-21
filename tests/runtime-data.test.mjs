@@ -10,6 +10,7 @@ import { sourced } from "../src/core/quantity.ts";
 import { Worker } from "node:worker_threads";
 import { replyBox } from "../src/app/apart/box.ts";
 import { waitPast } from "../src/app/apart/wire.ts";
+import { unpackedTrees } from "../src/core/data/heap-trees.ts";
 import { browserMindWorkers } from "../src/app/browser/worker/minds.ts";
 
 /**
@@ -441,8 +442,8 @@ test("the search-order prior reads each Option beside the others on offer where 
   near(a.price, 0.1); near(a.priceLessMost, 0); near(a.priceLessMean, 0.2); near(b.priceLessMost, -0.4);
   near(a.moved, 1); near(a.endApart, 2); near(b.moved, -1); near(b.movedLessMean, -1); near(a.dealtRate, 0.1);
   assert.deepEqual([a.priceRank, b.priceRank, a.offers], [0, 1, 2]);
-  const asset = JSON.parse(readFileSync("assets/minds/search-order-prior.json", "utf8"));
-  assert.ok(validSearchOrderPrior(asset) && asset.features.length === PRIOR_FEATURES.length);
+  const asset = unpackedTrees(JSON.parse(readFileSync("assets/minds/search-order-prior.json", "utf8")));
+  assert.ok(validSearchOrderPrior(asset) && validSearchOrderPrior({ ...asset, features: PRIOR_FEATURES }));
   assert.ok(validSearchOrderPrior({ ...asset, features: PRIOR_LINES }));
   assert.ok(!validSearchOrderPrior({ ...asset, features: ["price"] }));
 });
@@ -482,9 +483,28 @@ test("a state is read by a body of any build's features where its asset names th
   assert.deepEqual([man.incoming, man.grace, "foeDown" in man], [1, 5, false]);
   assert.deepEqual([any.foeDown, any.foeLift, any.foeClosing, any.foeReach, any.focusIncoming, any.range], [1, 0.4, 3, 2, 0, 1]);
   assert.ok(!["foePosture", "phase", "striking", "incoming", "ward", "contact", "foeStagger", "grace"].some((name) => name in any));
-  const asset = (name) => JSON.parse(readFileSync(`assets/minds/${name}.json`, "utf8"));
+  const asset = (name) => unpackedTrees(JSON.parse(readFileSync(`assets/minds/${name}.json`, "utf8")));
   const going = asset("foe-movement");
   assert.ok(validFoeMovement(going) && validFoeMovement({ ...going, features: goingFeaturesOf(sv.BODY_FEATURES) }));
   assert.ok(!validFoeMovement({ ...going, features: sv.BODY_FEATURES }));
   assert.ok(validSearchOrderPrior({ ...asset("search-order-prior"), features: PRIOR_BODY_FEATURES }));
+});
+
+/**
+ * The game carried 9.1 MB of fitted predictors in place, one of them 3.1 MB, when compact fits of
+ * the same rows played no worse: nothing counted their bytes, and a refit was free to grow them.
+ * Each is held to what a phone can carry, trees or a table, in place and in every version; those
+ * with no compact fit yet are named, and leave the list when they have one.
+ */
+test("a fitted predictor stays within its budget of bytes, in place and in every version", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const TREES = 4096, TABLE = 8192;
+  const unfitted = ["learned-chooser", "learner-state-chooser", "observed-foe-pressure", "outcome-chooser"].map((key) => `assets/minds/${key}.json`);
+  const inPlace = readdirSync("assets/minds").filter((name) => name.endsWith(".json")).map((name) => `assets/minds/${name}`);
+  const versions = readdirSync("assets/minds/versions").flatMap((version) =>
+    readdirSync(`assets/minds/versions/${version}`).map((name) => `assets/minds/versions/${version}/${name}`));
+  assert.ok(versions.length > 0, "the versions are read");
+  const over = [...inPlace, ...versions].filter((path) =>
+    statSync(path).size > (readFileSync(path, "utf8").includes('"bytes"') ? TREES : TABLE));
+  assert.deepEqual(over.sort(), unfitted);
 });

@@ -10,10 +10,13 @@ import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS } from "../src/app/catalog.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
+
+/** From when a play rates its fighter as it stands: the era, and the data in place since it was last replaced. */
+const SINCE = ERA > DATA_SINCE ? ERA : DATA_SINCE;
 
 const WARRIOR = fielded("man", ["empty", "empty"]);
 /** `config` with its keys in the reverse order, every object of it. */
@@ -38,7 +41,7 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
 
 // B: the era (decision 4): fitted over the whole record, fighters holding retired skills and Minds would stay rated and on the frontier.
 test("ratings, compute and the frontier are fitted over the era's plays, the fighters before it kept by id", () => {
-  const before = "2026-01-01T00:00:00.000Z", after = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString();
+  const before = "2026-01-01T00:00:00.000Z", after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString();
   const c = (skills) => ({ ...WARRIOR, skills });
   const facts = [
     { type: "tried", at: before, fighter: "old", configuration: c(["a"]), games: {} },
@@ -62,7 +65,7 @@ test("ratings, compute and the frontier are fitted over the era's plays, the fig
 
 // B2: a bout is fixed by its recipe, so a rematch against the same fighter is the same bouts: counted again, 132 of them moved ratings and intervals with no new evidence.
 test("two fighters' bouts count once, by their latest play, whichever of them was proposed", () => {
-  const at = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString();
+  const at = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString();
   const tried = (k, fighter, games) => ({ type: "tried", at: at(k), fighter, configuration: { ...WARRIOR, skills: [fighter] }, games });
   const facts = [tried(1, "a", {}), tried(2, "b", { a: [15, 1, 6] }), tried(3, "c", { a: [8, 0, 14], b: [4, 0, 18] }), tried(4, "d", { b: [12, 0, 10], c: [17, 0, 5] })];
   const read = (events) => ({ ratings: [...ratingsOf(events)], intervals: [...ratingIntervalsOf(events)], parts: partValuesOf(events) });
@@ -79,7 +82,7 @@ test("a fighter whose strength is guessed plays those rated nearest it beside th
   assert.deepEqual(panelOf(front, "x", 4, 0, 1140, false), ["b", "c", "d", "e"]);
   assert.equal(panelOf(front, "x", 4).length, 4, "unguessed, drawn at random as it was");
   assert.deepEqual(panelOf(front.slice(0, 3), "x", 4, 0, 1140), ["noop", "reflex", "a"], "a frontier of no more than the panel, all of it");
-  const after = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString(), c = (skills) => ({ ...WARRIOR, skills });
+  const after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString(), c = (skills) => ({ ...WARRIOR, skills });
   const facts = [
     { type: "tried", at: after(1), fighter: "one", configuration: c(["a"]), games: { two: [9, 0, 1] } },
     { type: "tried", at: after(2), fighter: "two", configuration: c(["a", "b", "c"]), games: { one: [1, 0, 9] } },
@@ -117,7 +120,7 @@ function madeWorkflow(facts, clock, hold = () => false) {
 }
 
 /** A clock from the era's start, a second a reading. */
-const clockOf = () => { let k = 0; return () => new Date(Date.parse(ERA) + 1000 * ++k).toISOString(); };
+const clockOf = () => { let k = 0; return () => new Date(Date.parse(SINCE) + 1000 * ++k).toISOString(); };
 
 // B3: the frontier's strongest fighter read a data version kept on the hub's machine alone, and the Arena listed it: picked, the game refused it.
 test("the Arena lists only the frontier fighters the game can play", () => {
@@ -235,7 +238,7 @@ test("a fighter written under the Mind's old setting names is read under today's
     predictions: Object.fromEntries(Object.entries(today.predictions).map(([key, value]) => [OLD[key] ?? key, value])) };
   assert.notDeepEqual(Object.keys(old.predictions).sort(), Object.keys(today.predictions).sort(), "the fixture names no setting by its old name");
   const was = (rate) => ({ ...WARRIOR, mind: { ...old, rate } }), now = (rate) => ({ ...WARRIOR, mind: { ...today, rate } });
-  const at = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString();
+  const at = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString();
   const bout = (opponent, outcome) => ({ opponent, gap: 4, left: true, outcome, ending: "knockout", time: 30 });
   const [a, b] = [was(20), was(30)];
   const dir = mkdtempSync(join(tmpdir(), "hub-renamed-"));
