@@ -835,11 +835,14 @@ createServer(async (request, response) => {
           + " curves, the fits whose learning curves are read instead; rows, whether the curves write their rows to .cache/rows/";
         return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
       }
+      if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
       const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, pairings: names.length }, hours,
-        (log) => log.play(["hub/predictors.mjs", ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT));
+        (log) => log.play(["hub/predictors.mjs", ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),
+        // It plays no bout and times nothing: beside the queue, so the search's bouts play on the threads its fits leave.
+        { beside: true });
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {

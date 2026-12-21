@@ -1,7 +1,8 @@
 /**
  * **The runs a route of the hub's starts and logs** (`LoggedRuns`). Each plays scripts of the
  * repository's that an agent's shell is refused, for whoever asks. A run is one job on the hub's
- * queue, so nothing else of the hub's plays beside it. What its scripts print goes to a log under
+ * queue, so nothing else of the hub's plays beside it; or, one that plays no bout and times
+ * nothing (a fit), started beside the queue, so the threads it leaves play the queue's bouts. What its scripts print goes to a log under
  * `.tmp/<kind>/`, and the hub ends it once its hours are spent. Nothing of it is written to the
  * hub's record: its log is its answer.
  */
@@ -103,13 +104,13 @@ export class LoggedRuns {
     this.now = now;
     /** The main checkout, as Git has it. */
     this.repo = repository(this.root, []);
-    /** The run playing now, as `{ kind, asked }`. Set as its job begins and null again as it ends. */
-    this.current = null;
+    /** The runs playing now, each as `{ kind, asked }`: added as its job begins, gone as it ends. */
+    this.playing = new Set();
   }
 
   /** The run of `kind` playing now, as it was asked, or null with none. */
   running(kind) {
-    return this.current?.kind === kind ? this.current.asked : null;
+    return [...this.playing].find((one) => one.kind === kind)?.asked ?? null;
   }
 
   /** Every checkout a run may play in: the main one, then each worktree of it. */
@@ -127,21 +128,23 @@ export class LoggedRuns {
   }
 
   /**
-   * Queues a run of `kind` as `asked`, ended once `hours` are spent. `work(log)` is what it
-   * does, given its log (`RunLog`). The answer is what was asked, with when (`since`) and where
-   * its log is (`log`, from the main checkout).
+   * Queues a run of `kind` as `asked`, ended once `hours` are spent, or where `beside` starts it
+   * at once beside the queue. `work(log)` is what it does, given its log (`RunLog`). The answer is
+   * what was asked, with when (`since`) and where its log is (`log`, from the main checkout).
    */
-  start(kind, asked, hours, work) {
+  start(kind, asked, hours, work, { beside = false } = {}) {
     const since = this.now();
     const name = createHash("sha1").update(JSON.stringify([kind, asked, since])).digest("hex").slice(0, 12);
     const queued = { ...asked, since, log: `.tmp/${kind}/${name}.log` };
-    this.queue(() => this.run(kind, queued, hours, work));
+    if (beside) this.run(kind, queued, hours, work).catch((error) => console.error(`a ${kind} run stopped: ${error.stack ?? error}`));
+    else this.queue(() => this.run(kind, queued, hours, work));
     return queued;
   }
 
-  /** Does the `work` of a queued run, as the one playing now while it lasts. */
+  /** Does the `work` of a run, among those playing now while it lasts. */
   async run(kind, asked, hours, work) {
-    this.current = { kind, asked };
+    const playing = { kind, asked };
+    this.playing.add(playing);
     const log = new RunLog({ file: resolve(this.root, asked.log), node: this.node, hours });
     try {
       await work(log);
@@ -150,7 +153,7 @@ export class LoggedRuns {
       throw error;
     } finally {
       await log.close();
-      this.current = null;
+      this.playing.delete(playing);
     }
   }
 }
