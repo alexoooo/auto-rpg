@@ -1,8 +1,8 @@
 /**
  * **The fits' rows of each matchup, kept** (`keptRows`, `statesOf`): what the fits read of a
  * matchup's rows (`matchupRows`, the game's code run over each recorded root) is kept under
- * `ROWS_KEPT`, one file a matchup and what is asked of it, as V8 writes values (`node:v8`'s
- * `serialize`), read back to the bit, typed arrays and all. A matchup's rows only grow: a file of
+ * `ROWS_KEPT`, one file a matchup and what is asked of it, each kind of its items as columns
+ * (`columnsOf`) and as V8 writes values (`node:v8`'s `serialize`), so read back to the bit. A matchup's rows only grow: a file of
  * them that grew is read only past the lines kept, one replaced or shrunk (pruned, `keep`) is read
  * again whole, and its bank's forks again where its bank changed. They are kept by the code that
  * reads them (`codeOf`): nothing is kept while it differs from what Git holds.

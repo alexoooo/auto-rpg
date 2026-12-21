@@ -42,7 +42,7 @@ parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true
     const fit = fitsOf({ carry }).find((one) => one.key === key), lines = [];
     const say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); };
     say(`\n${key}: reading ${matchups.length} matchups`);
-    const record = await statesOf(matchups, [key], say);
+    const record = await statesOf(matchups, [key], say, before);
     if (!curves) return parentPort.postMessage({ result: { lines, read: await fitOne(fit, record, { write, each, assets, say }) } });
     say(`\n${fit.name}, held-out score by trees:`);
     const read = await curvesOf(fit, record, curves.settings, curves.counts, say, { carry });

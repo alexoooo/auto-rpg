@@ -418,3 +418,61 @@ test("a matchup's rows as the fits read them are kept, read on where its files g
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/**
+ * Millions of the fits' items as objects held 1.4 KB each, their columns 0.2 to 0.4 KB (a state
+ * value's state). Verify items of every sort the fits read (numbers with -0 and NaN, flags, names,
+ * lists of numbers and of objects, typed arrays, keys missing, null and undefined, a list of unlike
+ * values) come back from their columns to the bit, whole, joined from parts with other keys, with a
+ * column more, through V8's writing, and through the array methods a fit reads them by.
+ */
+test("the fits' items held as columns come back to the bit", async () => {
+  const { columnsIn, columnsOf, joinColumns, keptColumns, rowsOf, sameColumn, valueAt, withColumns } = await import("../research/minds/columns.mjs");
+  const { serialize, deserialize } = await import("node:v8");
+  const items = [
+    { x: [1 / 3, -0, NaN], name: "jab", down: true, after: [{ dealt: 0.1, taken: 0 }, { dealt: 0.2, taken: null }], lines: Float32Array.of(1.5, 2), to: null },
+    { x: [2, 3, 4], name: "hook", down: false, after: [], lines: Float32Array.of(), to: { x: 1 }, only: "here", mixed: 1 },
+    { x: [], name: undefined, down: false, after: [{ dealt: 5, taken: 6 }], lines: Float32Array.of(7), to: undefined, mixed: "a" },
+  ];
+  const back = (column) => Array.from({ length: column.n }, (_, i) => valueAt(column, i));
+  assert.deepStrictEqual(back(columnsOf(items)), items);
+  assert.deepStrictEqual(back(deserialize(serialize(columnsOf(items)))), items, "through V8's writing");
+  const other = [{ x: [9], extra: "e", after: [{ dealt: 1, taken: 2 }] }];
+  assert.deepStrictEqual(back(joinColumns([columnsOf(items), columnsOf([]), columnsOf(other)])), [...items, ...other], "joined");
+  for (const value of [0.5, -0, true, "a", null, undefined]) assert.deepStrictEqual(sameColumn(value, 3), columnsOf([value, value, value]), String(value));
+  assert.deepStrictEqual(back(joinColumns([columnsOf([{ x: [] }]), columnsOf([{ x: [1] }])])), [{ x: [] }, { x: [1] }], "a part of empty lists joined");
+  const marked = withColumns(columnsOf(items), { held: columnsOf([true, false, true]), name: columnsOf(["a", "b", "c"]) });
+  assert.deepStrictEqual(back(marked), items.map((one, i) => ({ ...one, held: i !== 1, name: "abc"[i] })));
+  assert.deepStrictEqual(back(keptColumns(columnsOf(items), Uint8Array.of(1, 0, 1))), [items[0], items[2]], "those kept");
+  assert.deepStrictEqual(back(keptColumns(columnsOf(items), Uint8Array.of(0, 1, 0))), [items[1]]);
+  const rows = rowsOf(columnsOf(items));
+  assert.ok(Array.isArray(rows));
+  assert.deepStrictEqual([rows.length, rows[1], rows.at(-1), [...rows], rows.map((one) => one.name), rows.filter((one) => one.down)], [3, items[1], items[2], items, ["jab", "hook", undefined], [items[0]]]);
+  const seen = [];
+  rows.forEach((one, i) => seen.push(i));
+  assert.deepStrictEqual([seen, rows.slice(1).length, rows.flatMap((one) => one.x).length, rows.some((one) => one.to === null)], [[0, 1, 2], 2, 6, true]);
+  assert.equal(rows.reduce((sum, one) => sum + one.x.length, 0), 6);
+  const column = columnsOf(items);
+  assert.equal(columnsIn(rowsOf(column)), column, "a list read from columns gives them");
+  assert.throws(() => { rows[0] = 1; }, /read only/);
+});
+
+/**
+ * The fits read their items as columns (`rowsOf`) where they read objects. Verify the state value's
+ * forests fitted to states read from columns equal those fitted to the same states as objects, to
+ * the bit, and so read the same score held out.
+ */
+test("the state value fitted to its states as columns equals it fitted to them as objects", async () => {
+  const { fitValue, readValue, HORIZONS } = await import("../research/minds/value-fit.mjs");
+  const { columnsOf, rowsOf } = await import("../research/minds/columns.mjs");
+  const F = 4, states = Array.from({ length: 3000 }, (_, i) => {
+    const x = Array.from({ length: F }, (_, f) => Math.sin(i * 1.7 + f * 3.1));
+    return { x, after: HORIZONS.map((h) => ({ dealt: Math.max(0, x[0] + h / 20 + Math.cos(i) / 4), taken: Math.max(0, x[1] - x[2] / 2) })), held: i % 5 === 0, weight: 1 + (i % 3), matchup: "m" };
+  });
+  const quiet = () => {};
+  const grow = { trees: 6 };
+  const plain = await fitValue(states, F, quiet, grow), columned = await fitValue(rowsOf(columnsOf(states)), F, quiet, grow);
+  assert.deepStrictEqual(columned, plain);
+  const models = HORIZONS.map(() => ({ dealt: 1, taken: 2 })), at = (model, x) => model * x[0] - x[3];
+  assert.deepStrictEqual(readValue(models, rowsOf(columnsOf(states)), at, quiet), readValue(models, states, at, quiet), "read the same");
+});

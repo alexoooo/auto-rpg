@@ -12,9 +12,11 @@
  * written under `ROWS` with `--rows`. With `--features <man|body>` its fits read that state
  * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`);
  * with `--prior lines` the prior reads each Option beside the others on offer (`AUTO_RPG_PRIOR_SET`).
+ * With `--before <time>` (ISO) it reads only the rows recorded by then, so a refit is read again
+ * on the rows another read, a refit begun then and a code's against another's.
  *
- *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--write] <matchup folder>...
- *   node hub/predictors.mjs [--features <man|body>] [--prior lines] --curves <key,...> [--rows] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] [--write] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -141,12 +143,21 @@ for (const [flag, env, words] of [["--features", "AUTO_RPG_STATE_SET", ["man", "
   process.argv.splice(at, 2);
 }
 
+// The rows read, those recorded by the time `--before` gives, where given.
+const BEFORE = (() => {
+  const at = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf("--before") : -1;
+  if (at < 0) return undefined;
+  const [time] = process.argv.splice(at, 2).slice(1);
+  if (Number.isNaN(Date.parse(time))) throw new Error(`--before ${time}: an ISO time`);
+  return new Date(time).toISOString();
+})();
+
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
   const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
   const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
-  console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts; no budget`);
+  console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts${BEFORE ? `, their rows recorded by ${BEFORE}` : ""}; no budget`);
   const rows = named.delete("--rows");
-  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
+  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, before: BEFORE, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
   // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
   const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
@@ -158,7 +169,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const write = process.argv.includes("--write"), from = new Date().toISOString();
+  const write = process.argv.includes("--write"), from = BEFORE ?? new Date().toISOString();
   const named = new Set(process.argv.slice(2).filter((one) => one !== "--write")), hub = await matchupsWhere((_, protocol) => protocol === "hub");
   const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null };
   const was = existsSync(BEGUN) ? JSON.parse(readFileSync(BEGUN, "utf8")) : null;

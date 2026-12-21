@@ -12,6 +12,7 @@ import { defaultThreads } from "./boosted-trees.mjs";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 import { bankFor, playOf, readingOf, RECORD, rowsIn, weightsOf } from "./record.mjs";
 import { codeOf, keptFile, keptRows } from "./rows-cache.mjs";
+import { columnsOf, joinColumns, rowsOf, sameColumn, withColumns } from "./columns.mjs";
 import { fitValue, followed, HORIZONS, readValue, valueAsset } from "./value-fit.mjs";
 import { fitWalks, forkedWalksOf, gaitOf, readWalks, walksOf } from "./walk-fit.mjs";
 import { forkedFirst } from "./spans.mjs";
@@ -377,8 +378,11 @@ export async function curveOf(fit, record, grow, counts, { laid, about, threads 
 /** The line an asset's reading begins with, naming it (`inPlace`'s `label`): said, not read. */
 const HEADING = /, on the same \w+:$/;
 
+/** What `statesOf` reads of each row, each item of it marked with whether its bout is held out, its weight and its matchup's folder. */
+const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "pressure"]);
+
 /** What `statesOf` reads, each item of it marked with its matchup's folder. */
-const READ = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "pressure", "forkedWalks", "forkedTries", "forkedBrings"]);
+const READ = Object.freeze([...ITEMS, "forkedWalks", "forkedTries", "forkedBrings"]);
 
 /** `record` (`statesOf`) with only the matchup kept in the folder `name`. */
 const only = (record, name) => ({ ...record, matchups: record.matchups.filter((one) => one.name === name),
@@ -419,8 +423,8 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
     await pool.close();
   }
   say(`  ${read.reduce((sum, one) => sum + one.rows.length, 0)} rows of ${matchups.length} matchups read; gathering them`);
-  const rows = read.flatMap((one) => one.rows), forked = Object.fromEntries(FORKED.map((kind) => [kind, read.flatMap((one) => one[kind])]));
-  const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], goes = [], pressure = [], bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
+  const rows = read.flatMap((one) => one.rows), forked = Object.fromEntries(FORKED.map((kind) => [kind, rowsOf(joinColumns(read.map((one) => one[kind])))]));
+  const parts = Object.fromEntries(ITEMS.map((kind) => [kind, []])), bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0, roots = 0;
   // Each matchup's rows weighed among themselves: `weightsOf` halves a play for each newer play of its own matchup.
   const weights = new Map(matchups.flatMap(({ name }) => {
@@ -428,22 +432,19 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
     return of.map((row, i) => [row, weighed[i]]);
   }));
   for (const row of rows) {
-    const weight = weights.get(row), out = HELD(row.bout), mark = { held: out, weight, matchup: row.matchup };
+    const weight = weights.get(row), out = HELD(row.bout);
     for (const side of Object.values(row.sides)) { bodies.set(bodyWords(sideBody(side)), sideBody(side)); played.push(side.played); }
     bouts.add(row.key); protocols.add(row.bout.split("/")[0]); commits.add(`${row.commit}${row.changed ? " with build inputs changed" : ""}`);
     if (out) held++;
     roots += row.roots;
-    for (const state of row.states) states.push({ ...state, ...mark });
-    for (const state of row.walks) walks.push({ ...state, ...mark });
-    for (const one of row.tries) tries.push({ ...one, ...mark });
-    if (row.priors) priors.push({ ...row.priors, ...mark });
-    for (const one of row.falls) falls.push({ ...one, ...mark });
-    for (const posture of row.landings) landings.push({ posture, ...mark });
-    for (const one of row.brings) brings.push({ ...one, ...mark });
-    for (const one of row.goes) goes.push({ ...one, ...mark });
-    for (const one of row.pressure) pressure.push({ ...one, ...mark });
+    for (const kind of ITEMS) {
+      const { n } = row[kind];
+      if (n > 0) parts[kind].push(withColumns(row[kind], { held: sameColumn(out, n), weight: sameColumn(weight, n), matchup: sameColumn(row.matchup, n) }));
+    }
   }
-  return { matchups, states, walks, tries, priors, falls, landings, brings, goes, pressure, ...forked, bodies, bouts, held, roots, protocols: [...protocols].sort(),
+  // Each kind's items, every row's end to end, as columns read as a list (`rowsOf`).
+  const items = Object.fromEntries(ITEMS.map((kind) => [kind, rowsOf(joinColumns(parts[kind]))]));
+  return { matchups, ...items, ...forked, bodies, bouts, held, roots, protocols: [...protocols].sort(),
     played: playedOnce(played), commits: [...commits] };
 }
 
@@ -474,13 +475,16 @@ export async function matchupRows(matchup, asked, before, { skip = {}, forks = t
     if (matchup.newest && playOf(row) !== matchup.play || !shapedRow(row) || before !== undefined && !(row.date <= before)) continue;
     const states = asked.includes("state-value") ? row.roots.map((root) => ({ x: featuresOf(readingOf(root), stateSet()), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) })) : [];
     const falls = asked.includes("fall-rate");
-    rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length, states,
-      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, priorSet()), readingOf) : null,
-      falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, (r, line) => optionLifeFeatures(r, line, stateSet()), readingOf, drained) : [],
+    const items = { states,
+      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? [priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, priorSet()), readingOf)].filter(Boolean) : [],
+      falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row).map((posture) => ({ posture })) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, (r, line) => optionLifeFeatures(r, line, stateSet()), readingOf, drained) : [],
       goes: asked.includes("foe-movement") ? goesOf(row, (r) => foeMovementFeatures(r, stateSet()), frameOf, readingOf) : [],
-      pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] });
+      pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] };
+    // Each kind's items as columns (`columnsOf`), not as objects: a fifth to a seventh of the memory.
+    rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length,
+      ...Object.fromEntries(ITEMS.map((kind) => [kind, columnsOf(items[kind])])) });
   }
-  const forked = (fit, read) => forks && asked.includes(fit) ? forkedOf([matchup], read).rows : [];
+  const forked = (fit, read) => columnsOf(forks && asked.includes(fit) ? forkedOf([matchup], read).rows : []);
   return { rows, counts, forkedWalks: forked("walk-arrival-time", (line) => forkedWalksOf(line, walkFeatures)), forkedTries: forked("ground-try-outcome", forkedTriesOf),
     forkedBrings: forked("option-life-correction", (line) => forkedBringsOf(line, (r, l) => optionLifeFeatures(r, l, stateSet()), readingOf)) };
 }
