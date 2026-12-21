@@ -198,14 +198,18 @@ const READS = deepFreeze([...FEATURES, ...BODY_READ]);
 /** Where each of `set`'s features is among `READS`. */
 const placesOf = remembered((set: readonly string[]): readonly number[] => set.map((name) => READS.indexOf(name)));
 
+/** Whether `set` names any of what a body of any build is read by (`BODY_READ`). */
+const readsBody = remembered((set: readonly string[]): boolean => placesOf(set).some((k) => k >= FEATURES.length));
+
 /**
  * **A reading as the numbers `set` names** (`FEATURES`, or `BODY_FEATURES`, or a part of either):
- * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`).
+ * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`), read
+ * only for a set that names it (`readsBody`): a reading recorded before it had none.
  */
 export function featuresOf(r: Reading, set: readonly string[] = FEATURES): number[] {
   const numbers = numbersOf(r);
   if (set === FEATURES) return numbers;
-  numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0);
+  if (readsBody(set)) numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0);
   return placesOf(set).map((k) => numbers[k]!);
 }
 

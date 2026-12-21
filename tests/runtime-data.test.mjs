@@ -477,6 +477,8 @@ test("a state is read by a body of any build's features where its asset names th
   const man = named(sv.FEATURES);
   const any = named(sv.BODY_FEATURES);
   assert.equal(sv.featuresOf(reading).length, sv.FEATURES.length);
+  const { foeShape: _shape, ...before } = reading;
+  assert.equal(sv.featuresOf(before, sv.STATE_FEATURES).length, sv.STATE_FEATURES.length, "a reading recorded before the shape reads the man's");
   assert.deepEqual([man.incoming, man.grace, "foeDown" in man], [1, 5, false]);
   assert.deepEqual([any.foeDown, any.foeLift, any.foeClosing, any.foeReach, any.focusIncoming, any.range], [1, 0.4, 3, 2, 0, 1]);
   assert.ok(!["foePosture", "phase", "striking", "incoming", "ward", "contact", "foeStagger", "grace"].some((name) => name in any));
