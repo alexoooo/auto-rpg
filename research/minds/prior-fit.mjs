@@ -43,24 +43,41 @@ export function priorRootsOf(row, features, readingOf) {
 }
 
 /**
+ * **The most bytes a block of a prior's lines holds** (`priorLaid`): a shared array posted to a
+ * worker past 4 GB arrives cut short, its length taken modulo 2^32 bytes, and no error said (Node
+ * 24); the prior's lines, 23 million of 46 features, are past it, so they are kept in blocks.
+ */
+const BLOCK = 1 << 30;
+
+/**
  * **`rows`' roots (`priorRootsOf`, each with `held` and `weight`) laid out as one**, typed and
- * shared between threads, so one fit's rows serve many at once: every line's `F` features (`X`,
- * binned once, `B` by `edges`), roots' starts, weights, held, and each of `targets`' shares.
+ * shared between threads, so one fit's rows serve many at once: every line's `F` features in
+ * blocks of `per` lines (`X`, each under `BLOCK`; a line read by `lineOf`), binned once (`B` by
+ * `edges`), roots' starts, weights, held, and each of `targets`' shares.
  */
 export function priorLaid(rows, F, targets) {
   let n = 0, roots = 0; for (const row of rows) { n += row.x.length / F; roots += row.sizes.length; }
-  const X = sharedArray(Float32Array, n * F), start = sharedArray(Int32Array, roots + 1), weight = sharedArray(Float64Array, roots), held = sharedArray(Uint8Array, roots);
+  const per = Math.max(1, Math.floor(BLOCK / (F * Float32Array.BYTES_PER_ELEMENT)));
+  const X = Array.from({ length: Math.ceil(n / per) }, (_, b) => sharedArray(Float32Array, Math.min(per, n - b * per) * F));
+  const start = sharedArray(Int32Array, roots + 1), weight = sharedArray(Float64Array, roots), held = sharedArray(Uint8Array, roots);
   const share = Object.fromEntries(targets.map((t) => [t, sharedArray(Float32Array, n)]));
   let i = 0, g = 0;
   for (const row of rows) {
-    X.set(row.x, i * F);
+    for (let k = 0; k < row.x.length / F; k++) X[Math.floor((i + k) / per)].set(row.x.subarray(k * F, (k + 1) * F), ((i + k) % per) * F);
     for (const t of targets) share[t].set(row.targets[t], i);
     for (const size of row.sizes) { start[g] = i; weight[g] = row.weight; held[g] = row.held ? 1 : 0; i += size; g++; }
   }
   start[roots] = i;
-  const edges = binsOf(X, n, F);
-  return { X, F, n, roots, start, weight, held, share, edges, B: binned(X, n, F, edges) };
+  // Each feature's edges over a sample of the lines, as `binsOf` samples them; each block binned.
+  const step = Math.max(1, Math.floor(n / 200000)), m = Math.ceil(n / step), sample = new Float32Array(m * F);
+  for (let k = 0; k < m; k++) sample.set(lineOf({ X, per, F }, k * step), k * F);
+  const edges = binsOf(sample, m, F, 64, m), B = sharedArray(Uint8Array, n * F);
+  X.forEach((block, b) => B.set(binned(block, block.length / F, F, edges), b * per * F));
+  return { X, per, F, n, roots, start, weight, held, share, edges, B };
 }
+
+/** Line `i`'s features of a prior's lines laid out (`priorLaid`). */
+const lineOf = ({ X, per, F }, i) => X[Math.floor(i / per)].subarray((i % per) * F, (i % per + 1) * F);
 
 /** Write the softmax of `z` over root `g`'s lines into `p`. */
 function softmax(z, p, start, g) {
@@ -94,7 +111,7 @@ const sayRead = (say, label, read) => { say(`${label}: ${read.text}`); for (cons
  * the trees' own (`TREES`).
  */
 export function fitPrior(laid, price, targets, say = console.log, grow = {}, threads = undefined) {
-  const trees = { ...TREES, ...grow }, { X, F, n, roots, start, weight, held, edges, B } = laid, made = {};
+  const trees = { ...TREES, ...grow }, { F, n, roots, start, weight, held, edges, B } = laid, made = {};
   let fitted = 0, kept = 0;
   for (const target of targets) {
     const y = laid.share[target], train = [], test = [], trainLines = [];
@@ -107,7 +124,7 @@ export function fitPrior(laid, price, targets, say = console.log, grow = {}, thr
     let floor = 0, mass = 0; for (const g of test) { for (let i = start[g]; i < start[g + 1]; i++) if (y[i] > 0) floor -= weight[g] * y[i] * Math.log(y[i]); mass += weight[g]; }
     say(`  held out, the shares' own entropy ${(floor / mass).toFixed(3)} nats`);
     sayRead(say, "  held out, uniform", readOf(new Float64Array(n), test, laid, y));
-    const scaled = new Float64Array(n), priced = (t) => { for (let i = 0; i < n; i++) scaled[i] = t * X[i * F + price]; return scaled; };
+    const scaled = new Float64Array(n), priced = (t) => { for (let i = 0; i < n; i++) scaled[i] = t * lineOf(laid, i)[price]; return scaled; };
     const temperature = TEMPERATURES.reduce((best, t) => { const nats = readOf(priced(t), train, laid, y).nats; return nats < best.nats ? { t, nats } : best; }, { t: 0, nats: Infinity }).t;
     sayRead(say, `  held out, the price times ${temperature}`, readOf(priced(temperature), test, laid, y));
     const p = new Float64Array(n), gradients = (z, g, h) => {
@@ -128,11 +145,11 @@ export function fitPrior(laid, price, targets, say = console.log, grow = {}, thr
  * prior's; and the roots it read (`rows`).
  */
 export function readPrior(made, laid, targets, at, say = console.log) {
-  const { X, F, n, roots, start, held } = laid;
+  const { n, roots, start, held } = laid;
   let model = 0, naive = 0, read = 0;
   for (const target of targets) {
     const y = laid.share[target], test = [], z = new Float64Array(n);
-    for (let g = 0; g < roots; g++) if (held[g] && !Number.isNaN(y[start[g]])) { test.push(g); for (let i = start[g]; i < start[g + 1]; i++) z[i] = at(made[target], X.subarray(i * F, (i + 1) * F)); }
+    for (let g = 0; g < roots; g++) if (held[g] && !Number.isNaN(y[start[g]])) { test.push(g); for (let i = start[g]; i < start[g + 1]; i++) z[i] = at(made[target], lineOf(laid, i)); }
     const it = readOf(z, test, laid, y);
     sayRead(say, `${target}, held out`, it);
     model += it.nats; naive += readOf(new Float64Array(n), test, laid, y).nats; read = Math.max(read, test.length);

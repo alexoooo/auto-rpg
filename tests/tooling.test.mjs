@@ -323,3 +323,33 @@ test("the record's rows are read whole while a row is appended, and a row cut sh
     await assert.rejects(async () => { for await (const row of rowsIn(folder)) assert.ok(row); }, /host\.jsonl\.gz cannot be read through/);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
+
+/**
+ * The prior is fitted from its lines laid out in blocks (a shared array past 4 GB crosses to a
+ * worker cut short), and read as its asset keeps it, in bytes. Verify a prior fitted where the
+ * line taken is the one whose first feature is highest reads it held out, its trees and the asset
+ * made of them alike, and a line read back is the line laid out.
+ */
+test("the search-order prior fitted from its laid-out lines reads the line taken, as trees and as its asset", async () => {
+  const { priorLaid, fitPrior, readPrior } = await import("../research/minds/prior-fit.mjs");
+  const { packed } = await import("../research/minds/compact.mjs");
+  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const { unpackedTrees } = await import("../src/core/data/heap-trees.ts");
+  let seed = 1;
+  const draw = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, rows = [];
+  for (let r = 0; r < 400; r++) {
+    const x = [], took = [], sizes = [];
+    for (let g = 0; g < 20; g++) {
+      const best = Math.floor(draw() * 4);
+      for (let k = 0; k < 4; k++) { x.push(k === best ? 1 + draw() : draw(), draw()); took.push(k === best ? 1 : 0); }
+      sizes.push(4);
+    }
+    rows.push({ x: Float32Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) }, weight: 1, held: r % 4 === 0 });
+  }
+  const laid = priorLaid(rows, 2, ["took"]);
+  assert.deepEqual([...laid.X[0].subarray(0, 2)], [...rows[0].x.subarray(0, 2)]);
+  const made = fitPrior(laid, 1, ["took"], () => {}, { rounds: 20, depth: 3, rate: .3, minLeaf: 20 }, 1);
+  const trees = readPrior(made.targets, laid, ["took"], treesAt, () => {}).score;
+  const asset = readPrior(unpackedTrees({ took: packed(made.targets.took) }), laid, ["took"], treesAt, () => {}).score;
+  assert.ok(trees > 0.9 && Math.abs(asset - trees) < 1e-3, `the trees read ${trees}, the asset ${asset}`);
+});

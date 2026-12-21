@@ -318,7 +318,8 @@ export async function fitOne(fit, record, { write, say, each = true, assets = fa
 export async function curvesOf(fit, record, settings, counts, say, { carry } = {}) {
   let reads;
   if (fit.laid) {
-    const laid = fit.laid(record), about = aboutOf(record), lanes = Math.min(settings.length, defaultThreads());
+    const laid = fit.laid(record), about = aboutOf(record), lanes = Math.min(settings.length, defaultThreads()), most = largestArray(laid);
+    if (most >= 2 ** 32) throw new Error(`${fit.key}'s rows hold an array of ${most} bytes: one posted to a worker past 4 GB arrives cut short (Node 24)`);
     const threads = Math.max(1, Math.floor(defaultThreads() / lanes));
     reads = await workerJobs(settings.map((grow) => ({ key: fit.key, carry, laid, about, grow, counts, threads })),
       { lanes, create: () => new Worker(new URL("./curve-worker.mjs", import.meta.url)) });
@@ -333,6 +334,10 @@ export async function curvesOf(fit, record, settings, counts, say, { carry } = {
     return { grow, read };
   });
 }
+
+/** The bytes of the largest typed array in `value`, through its arrays and objects. */
+const largestArray = (value) => ArrayBuffer.isView(value) ? value.byteLength
+  : value && typeof value === "object" ? Math.max(0, ...Object.values(value).map(largestArray)) : 0;
 
 /**
  * **One setting's learning curve** (`curvesOf`): `fit` with its trees grown as `grow` asks, its
