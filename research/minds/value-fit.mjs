@@ -48,11 +48,11 @@ export async function fitValue(states, featureCount, say = console.log, grow = {
 
 /**
  * **The state value's asset of `count` trees a forest** (`StateValueFit`) of a fit (`fitValue`'s
- * forests), with its `origin` and the `bodies` its bouts played.
+ * forests), with its `origin`, the `bodies` its bouts played and the state `features` it read (`stateSetOf`).
  */
-export const valueAsset = ({ dealt, taken }, origin, bodies) => (count) => ({
-  origin, bodies: nearAll(bodies), features: FEATURES, horizons: HORIZONS,
-  models: { dealt: keyed(dealt, FEATURES.length, HORIZONS, count), taken: keyed(taken, FEATURES.length, HORIZONS, count) },
+export const valueAsset = ({ dealt, taken }, origin, bodies, features = FEATURES) => (count) => ({
+  origin, bodies: nearAll(bodies), features, horizons: HORIZONS,
+  models: { dealt: keyed(dealt, features.length, HORIZONS, count), taken: keyed(taken, features.length, HORIZONS, count) },
 });
 
 /**

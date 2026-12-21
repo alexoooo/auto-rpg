@@ -9,10 +9,11 @@
  * (`VERSIONS`, `writeVersion`); the assets in place are never written.
  *
  * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`), their rows
- * written under `ROWS` with `--rows`.
+ * written under `ROWS` with `--rows`. With `--features <man|body>` its fits read that state
+ * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`).
  *
- *   node hub/predictors.mjs [--write] <matchup folder>...
- *   node hub/predictors.mjs --curves <key,...> [--rows] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--write] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -113,6 +114,15 @@ export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   const held = existsSync(list) ? [...readFileSync(list, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]) : [];
   writeFileSync(list, versionsText([...held.filter((one) => !one.endsWith(`@${version}`)), ...texts.map(([key]) => `${key}@${version}`)]));
   return version;
+}
+
+// The state feature set the fits read (`--features`), each worker made with the env it is set in.
+const featuresAt = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf("--features") : -1;
+if (featuresAt >= 0) {
+  const set = process.argv[featuresAt + 1];
+  if (set !== "man" && set !== "body") throw new Error(`--features ${set}: man or body`);
+  process.env.AUTO_RPG_STATE_SET = set;
+  process.argv.splice(featuresAt, 2);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
