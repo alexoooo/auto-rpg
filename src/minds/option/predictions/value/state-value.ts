@@ -99,7 +99,9 @@ export function readingAt(at: Situation, grace: number, offered: readonly Offere
     incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
     tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
-    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target), foeShape: shapeOf(at.foeShape),
+    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target),
+    // Read only where asked (a body's features, the record), so a Mind reading the man's pays nothing for it.
+    get foeShape() { return shapeOf(at.foeShape); },
     foeDown: focus.down, focusIncoming: !!at.incoming && Number.isFinite(at.contact),
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
     at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
