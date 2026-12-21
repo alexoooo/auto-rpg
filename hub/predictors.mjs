@@ -10,10 +10,11 @@
  *
  * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`), their rows
  * written under `ROWS` with `--rows`. With `--features <man|body>` its fits read that state
- * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`).
+ * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`);
+ * with `--prior lines` the prior reads each Option beside the others on offer (`AUTO_RPG_PRIOR_SET`).
  *
- *   node hub/predictors.mjs [--features <man|body>] [--write] <matchup folder>...
- *   node hub/predictors.mjs [--features <man|body>] --curves <key,...> [--rows] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--write] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -116,13 +117,14 @@ export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   return version;
 }
 
-// The state feature set the fits read (`--features`), each worker made with the env it is set in.
-const featuresAt = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf("--features") : -1;
-if (featuresAt >= 0) {
-  const set = process.argv[featuresAt + 1];
-  if (set !== "man" && set !== "body") throw new Error(`--features ${set}: man or body`);
-  process.env.AUTO_RPG_STATE_SET = set;
-  process.argv.splice(featuresAt, 2);
+// The feature sets the fits read (`--features`, `--prior`), each worker made with the env they are set in.
+for (const [flag, env, words] of [["--features", "AUTO_RPG_STATE_SET", ["man", "body"]], ["--prior", "AUTO_RPG_PRIOR_SET", ["lines"]]]) {
+  const at = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf(flag) : -1;
+  if (at < 0) continue;
+  const set = process.argv[at + 1];
+  if (!words.includes(set)) throw new Error(`${flag} ${set}: ${words.join(" or ")}`);
+  process.env[env] = set;
+  process.argv.splice(at, 2);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {

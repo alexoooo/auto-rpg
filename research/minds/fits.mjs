@@ -28,7 +28,7 @@ import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.
 import { unpackedTrees } from "../../src/core/data/heap-trees.ts";
 import { WALK_FEATURES, walkFeatures, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
-import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_TARGETS, priorFeatures, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
+import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_LINES, PRIOR_TARGETS, priorFeatures, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
 import { FALL_FEATURES, fallFeatures, validFallRate } from "../../src/minds/option/predictions/fall-rate.ts";
 import { lifeFeaturesOf, lifeTrees, optionLifeFeatures, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
 import { foeGoings, frameOf, foeMovementFeatures, goingFeaturesOf, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
@@ -53,11 +53,13 @@ const stateSet = () => named() === "body" ? BODY_FEATURES : FEATURES;
 const shapedRow = (row) => named() === undefined || row.roots.some((root) => root.reading?.foeShape !== undefined);
 
 /**
- * **The features the prior is fitted on** (`priorFeatures`): the state's beside each Option's
- * (`PRIOR_FEATURES` or `PRIOR_BODY_FEATURES` by `stateSet`), or each Option's beside the others' on
- * offer (`PRIOR_LINES`), the asset naming them; the game reads any.
+ * **The features the prior is fitted on** (`priorFeatures`): each Option's beside the others' on
+ * offer (`PRIOR_LINES`) where `AUTO_RPG_PRIOR_SET` is "lines", else the state's beside each
+ * Option's (`PRIOR_FEATURES` or `PRIOR_BODY_FEATURES` by `stateSet`); the asset names them and the
+ * game reads any.
  */
-const priorSet = () => stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
+const priorSet = () => process.env.AUTO_RPG_PRIOR_SET === "lines" ? PRIOR_LINES
+  : stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
 
 /**
  * **What is fitted from the record**: each its name, the asset the game reads it from, how it is

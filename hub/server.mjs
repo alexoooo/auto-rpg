@@ -826,23 +826,25 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/predictors") {
-      const { by, body, loadout, write = false, curves, rows = false, features, hours = BUDGET_HOURS } = await bodyOf(request);
+      const { by, body, loadout, write = false, curves, rows = false, features, prior, hours = BUDGET_HOURS } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       const curvesAsked = curves === undefined || Array.isArray(curves) && curves.length > 0 && curves.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key));
       if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || typeof rows !== "boolean"
-        || !(features === undefined || features === "man" || features === "body") || !(hours > 0 && hours <= BUDGET_HOURS)) {
+        || !(features === undefined || features === "man" || features === "body") || !(prior === undefined || prior === "lines")
+        || !(hours > 0 && hours <= BUDGET_HOURS)) {
         const asked = "the body and loadout whose rated bouts' rows are read; write, whether a data version is made of the refits;"
           + " curves, the fits whose learning curves are read instead; rows, whether the curves write their rows to .cache/rows/;"
-          + " features, man or body, the state feature set the fits read on the rows recorded with a body's readings";
-        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
+          + " features, man or body, the state feature set the fits read on the rows recorded with a body's readings;"
+          + " prior, lines, the prior read of each Option beside the others on offer";
+        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, prior, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
       }
       if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
       if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them unless AUTO_RPG_HUB_TRACE=0` });
       const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, ...features ? { features } : {},
-        pairings: names.length }, hours,
-        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),
+        ...prior ? { prior } : {}, pairings: names.length }, hours,
+        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...prior ? ["--prior", prior] : [], ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),
         // It plays no bout and times nothing: beside the queue, so the search's bouts play on the threads its fits leave.
         { beside: true });
       return send(response, 202, { reading: queued, then: "GET /predictors" });
