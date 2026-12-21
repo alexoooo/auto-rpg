@@ -43,10 +43,10 @@
 import { appendFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { once } from "node:events";
 import { finished } from "node:stream/promises";
+import { pipeline } from "node:stream";
 import { createGunzip, createGzip, gzipSync } from "node:zlib";
 import { hostname } from "node:os";
 import { execFileSync } from "node:child_process";
-import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { simulationWorker } from "../../scripts/lanes.mjs";
@@ -253,10 +253,36 @@ export function* jsonLinesOf(file) {
 /** Every file of rows in `folder`, compressed (`.jsonl.gz`) or not (`.jsonl`), by name. */
 const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];
 
-/** Each line of `file`, as it is read: a compressed file's members one stream. A file it cannot read through fails naming it. */
+/** How often a file of rows that cannot be read through is read again, and how long after, ms: a row may be being appended to it (`appendRow`). */
+const REREADS = Object.freeze({ times: 8, after: 250 });
+
+/**
+ * **Each line of `file`, as it is read**: a compressed file's members one stream. A file is only
+ * ever appended to, a member a row (`appendRow`), so one that cannot be read through is read again
+ * a little after, from the line it had reached, where a bout's row was being appended to it as it
+ * was read (the fits read the record while the hub plays); one still not read through then fails
+ * naming it.
+ */
 async function* linesOf(file) {
-  const raw = createReadStream(file), input = file.endsWith(".gz") ? raw.pipe(createGunzip()) : raw;
-  try { yield* createInterface({ input, crlfDelay: Infinity }); } catch (error) { throw new Error(`the record's ${file} cannot be read through (${error.message}): a row was cut short`); }
+  let read = 0;
+  for (let time = 0; ; time++) {
+    const input = file.endsWith(".gz") ? pipeline(createReadStream(file), createGunzip(), () => {}) : createReadStream(file);
+    input.setEncoding("utf8");
+    let rest = "", line = 0;
+    try {
+      for await (const chunk of input) {
+        const lines = (rest + chunk).split("\n");
+        rest = lines.pop();
+        for (const text of lines) if (line++ >= read) { read++; yield text.replace(/\r$/, ""); }
+      }
+      if (rest && line >= read) yield rest.replace(/\r$/, "");
+      return;
+    } catch (error) {
+      input.destroy();
+      if (time >= REREADS.times) throw new Error(`the record's ${file} cannot be read through (${error.message}): a row was cut short`);
+      await new Promise((done) => setTimeout(done, REREADS.after));
+    }
+  }
 }
 
 /** A row's key, read from the start of its line, where it is written first (`rowText`). */
@@ -347,6 +373,16 @@ export async function keep(folder) {
 
 /** How many bytes the matchups of one group a play prunes may hold (`pruneRecord`): the hub's rows of a body and loadout. */
 export const GROUP_BUDGET = 512 * 2 ** 20;
+
+/**
+ * **Whether the hub's rating bouts record their rows into the fight record** (`hub/play.mjs`'s
+ * `trace`), as `value` (`AUTO_RPG_HUB_TRACE`) says: they do unless it is `0`, so the predictors
+ * always have the newest bouts to read; an error where it is neither `0` nor `1`.
+ */
+export function hubTraces(value) {
+  if (value !== undefined && value !== "0" && value !== "1") throw new Error(`AUTO_RPG_HUB_TRACE is 1 or 0, not ${value}`);
+  return value !== "0";
+}
 
 /**
  * **Prune the matchups whose rows a play of `protocol` wrote** (the hub's, `hub/play.mjs`), each

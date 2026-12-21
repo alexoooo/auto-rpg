@@ -70,7 +70,8 @@ const kept = await keysIn(folder), toPlay = flags.again ? jobs : jobs.filter((jo
 console.log(`${matchup} on ${flags.protocol}: ${jobs.length} bouts, ${jobs.filter((job) => kept.has(job.key)).length} in the record, ${toPlay.length} to play`);
 if (toPlay.length > 0) await playRecord(toPlay, { folder, lanes: flags.workers ? Number(flags.workers) : defaultLanes() });
 
-// Fit: each fit in a worker (`fit-worker.mjs`), as many at once as the machine spares, each one's lines printed in the fits' order.
+// Fit: each fit in a worker (`fit-worker.mjs`), one at a time, each reading the record on the machine's lanes and growing its
+// trees on its threads (`statesOf`, `boost`); fits at once each read it on every lane, 240 workers of the game, past the memory.
 // The matchup played first, then every other the record keeps of the same Minds; with --alone, its newest play and nothing else.
 const played = { ids: [a.id, b.id], name: basename(folder), ...flags.alone ? { said: `${matchup}'s newest play`, newest: true } : { said: matchup } };
 const matchups = flags.alone ? [played] : [played, ...(await matchupsIn(new Set([a.id, b.id].map((id) => id.split("/")[0])))).filter((one) => one.name !== played.name)];
@@ -79,6 +80,6 @@ console.log(`the record: ${record.roots} states of ${record.bouts.size} bouts of
 if (record.held === 0 || record.held === record.bouts.size) { console.log("nothing fitted: a fit needs bouts both fitted and held out"); process.exit(0); }
 const fitting = FITS.filter((fit) => asked.includes(fit.key));
 const said = await workerJobs(fitting.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: flags.write })),
-  { lanes: Math.min(fitting.length, flags.workers ? Number(flags.workers) : defaultLanes()), create: (signal) => simulationWorker(new URL("./fit-worker.mjs", import.meta.url), { signal }) });
+  { lanes: 1, create: (signal) => simulationWorker(new URL("./fit-worker.mjs", import.meta.url), { signal }) });
 for (const { lines } of said) for (const line of lines) console.log(line);
 process.exit(0);

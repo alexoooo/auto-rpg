@@ -11,6 +11,7 @@ import type { Terms } from "../../contract/terms.ts";
 import { keyedForests, sharedTrees, validKeyed, validTrees, type KeyedTrees, type Trees } from "./boosted-trees.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { Origin, CarriageNumbers } from "../../../../skills/framework/profile/profile.ts";
+import type { BodyShape } from "../../../../skills/perception/body-shape.ts";
 
 /**
  * **What a state is read as for a value fitted to what followed it** (`featuresOf`): how the two
@@ -42,6 +43,15 @@ export interface Reading {
   /** Its carriage's stagger, width and height (`CarriageNumbers`), and the focus's; zeros where unknown. */
   readonly carriage: readonly [number, number, number];
   readonly foeCarriage: readonly [number, number, number];
+  /**
+   * How the focus stands and moves toward the body, for a body of any build (`BodyShape`): its lift,
+   * tilt, spread along and across, the fastest its segments close and that segment's distance.
+   */
+  readonly foeShape: readonly [number, number, number, number, number, number];
+  /** Whether the focus is down by its own body's rule, as anyone who sees it lying sees (`BodySense.down`). */
+  readonly foeDown: boolean;
+  /** Whether a blow coming is the focus's (`Percepts.contact`), not another foe's. */
+  readonly focusIncoming: boolean;
   /** Over the ground: the body's velocity and the focus's, m/s; where each stands, m. */
   readonly velocity: readonly [number, number];
   readonly foeVelocity: readonly [number, number];
@@ -82,12 +92,15 @@ export function readingAt(at: Situation, grace: number, offered: readonly Offere
   const focus = at.focus;
   if (!focus) return null;
   const carriage = (s: CarriageNumbers | null | undefined) => s ? [s.stagger, s.width, s.height] as const : [0, 0, 0] as const;
+  const shapeOf = (s: BodyShape | null) =>
+    s ? [s.lift, s.tilt, s.along, s.across, s.closing, Math.min(s.reach, FARTHEST)] as const : [0, 1, 0, 0, 0, FARTHEST] as const;
   return {
     range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase,
     incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
     tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
-    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target),
+    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target), foeShape: shapeOf(at.foeShape),
+    foeDown: focus.down, focusIncoming: !!at.incoming && Number.isFinite(at.contact),
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
     at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
   };
@@ -130,10 +143,69 @@ const OFFER_FEATURES = deepFreeze([
 ]);
 
 /**
- * The features of `FEATURES` that read the state alone, not the Options on offer
- * (`OFFER_FEATURES`): what a measured bringing and a measured foe's going read of it.
+ * The features of `FEATURES` that read the focus the man's way: its posture by the man's names, its
+ * carriage by its two feet, what it does and when its blow lands by blows seen from the man's limbs,
+ * a ward and a blow from any foe, and the grace before its pressure by its reaction attribute,
+ * which no one sees.
  */
-export const STATE_FEATURES = deepFreeze(FEATURES.filter((name) => !OFFER_FEATURES.includes(name)));
+const MAN_READ = deepFreeze([
+  "foePosture", "phase", "striking", "incoming", "ward", "contact", "foeStagger", "foeWidth", "foeHeight", "grace",
+]);
+
+/**
+ * What a body of any build is read by in their place: whether the focus is down, how it stands and
+ * moves toward the body (`BodyShape`), and whether a blow coming is the focus's.
+ */
+const BODY_READ = deepFreeze([
+  "foeDown", "foeLift", "foeTilt", "foeSpreadAlong", "foeSpreadAcross", "foeClosing", "foeReach", "focusIncoming",
+]);
+
+/**
+ * **The features a state value reads of a body of any build** (`featuresOf`): `FEATURES` less
+ * those it reads the man's way (`MAN_READ`), with what it reads in their place (`BODY_READ`).
+ */
+export const BODY_FEATURES = deepFreeze([...FEATURES.filter((name) => !MAN_READ.includes(name)), ...BODY_READ]);
+
+/** **The feature sets a fitted asset may read a state by** (`stateSetOf`): the man's, and a body's of any build. */
+const STATE_SETS: readonly (readonly string[])[] = [FEATURES, BODY_FEATURES];
+
+/** Whether `a` and `b` name the same features in the same order. */
+const sameNames = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((name, i) => name === b[i]);
+
+/**
+ * **The state feature set (`STATE_SETS`) whose features, as `made` makes an asset's of it, are
+ * `features`**, or null: what a fitted asset says it reads.
+ */
+export function stateSetOf(features: unknown, made = (set: readonly string[]): readonly string[] => set): readonly string[] | null {
+  return Array.isArray(features) ? STATE_SETS.find((set) => sameNames(made(set), features)) ?? null : null;
+}
+
+/**
+ * The features of `set` that read the state alone, not the Options on offer (`OFFER_FEATURES`):
+ * what a measured bringing and a measured foe's going read of it.
+ */
+export const stateOnly = remembered((set: readonly string[]): readonly string[] =>
+  deepFreeze(set.filter((name) => !OFFER_FEATURES.includes(name))));
+
+/** The features of `FEATURES` that read the state alone (`stateOnly`). */
+export const STATE_FEATURES = stateOnly(FEATURES);
+
+/** Every feature `featuresOf` reads, by name, in its order: `FEATURES`, then `BODY_READ`. */
+const READS = deepFreeze([...FEATURES, ...BODY_READ]);
+
+/** Where each of `set`'s features is among `READS`. */
+const placesOf = remembered((set: readonly string[]): readonly number[] => set.map((name) => READS.indexOf(name)));
+
+/**
+ * **A reading as the numbers `set` names** (`FEATURES`, or `BODY_FEATURES`, or a part of either):
+ * `FEATURES` as `numbersOf` reads them, and what a body of any build is read by (`BODY_READ`).
+ */
+export function featuresOf(r: Reading, set: readonly string[] = FEATURES): number[] {
+  const numbers = numbersOf(r);
+  if (set === FEATURES) return numbers;
+  numbers.push(r.foeDown ? 1 : 0, ...r.foeShape, r.focusIncoming ? 1 : 0);
+  return placesOf(set).map((k) => numbers[k]!);
+}
 
 /**
  * **A reading as numbers** (`FEATURES`): the two's closing and crossing speeds along the line
@@ -141,7 +213,7 @@ export const STATE_FEATURES = deepFreeze(FEATURES.filter((name) => !OFFER_FEATUR
  * a second, of any and of strikes and walks, the strike that deals most, and the least and most a run
  * one takes; ranges past 8 m read as 8.
  */
-export function featuresOf(r: Reading): number[] {
+function numbersOf(r: Reading): number[] {
   const dx = r.foeAt[0] - r.at[0];
   const dz = r.foeAt[1] - r.at[1];
   const d = hypot(dx, dz) || 1;
@@ -254,11 +326,11 @@ export function stateValueSource(bodies: readonly MeasuredBody[], own: BodySpec)
   return (focus) => focus ? against(focus.spec) : null;
 }
 
-/** Whether `value` is a state value over today's `FEATURES`, its horizons rising and dealt and taken fitted at each. */
+/** Whether `value` is a state value over a feature set of today's (`stateSetOf`), its horizons rising, dealt and taken fitted at each. */
 const validFitted = (value: unknown): value is StateValueFit => {
   const v = value as StateValueFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
-    && Array.isArray(v.features) && v.features.length === FEATURES.length && v.features.every((name, i) => name === FEATURES[i])
+    && stateSetOf(v.features) !== null
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
     && validModels(v.models, v.horizons);
 };
@@ -331,9 +403,10 @@ function fittedBy(value: StateValueFit, x: readonly number[], seconds: number): 
  */
 export function stateValue(value: unknown, body: BodySpec): ValuePredictor {
   if (!validFitted(value)) throw new Error("state-value: not a value over today's features");
+  const set = stateSetOf(value.features)!;
   const read: ValueReader = (at, grace, offered, seconds) => {
     const reading = readingAt(at, grace, offered);
-    return reading ? fittedBy(value, featuresOf(reading), seconds) : null;
+    return reading ? fittedBy(value, featuresOf(reading, set), seconds) : null;
   };
   const sourceOf = stateValueSource(value.bodies, body);
   /** What it gives a search whose readings come from `source`; made once a source. */

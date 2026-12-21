@@ -717,7 +717,7 @@ const predictorsShown = ({ running, reading }) => {
   document.getElementById("predictors-said").textContent = [running ? `reading since ${timeText(running.since)}` : "",
     reading ? `${scored.filter((one) => (one.refit.score ?? -Infinity) > (one.inPlace.score ?? -Infinity)).length} of ${reading.predictors.length} beaten by a refit, read ${timeText(reading.at)}` : ""]
     .filter(Boolean).join("; ");
-  if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded (AUTO_RPG_HUB_TRACE=1).");
+  if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded.");
   if (!scored.length) return note("This reading has no scores: POST /predictors reads it again.");
   const ROW = 26, BAR = 9, width = 640, left = 170, right = 16, height = scored.length * ROW + 30, low = -1, high = 1;
   const x = (v) => left + (Math.min(high, Math.max(low, v)) - low) / (high - low) * (width - left - right);

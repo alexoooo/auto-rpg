@@ -18,9 +18,9 @@ export function binsOf(X, n, F, bins = 64, sample = 200000) {
   return edges;
 }
 
-/** Each row's bin of each feature: bin b where the value is at most edge b, the last above every edge. */
+/** Each row's bin of each feature: bin b where the value is at most edge b, the last above every edge; shared between threads. */
 export function binned(X, n, F, edges) {
-  const B = new Uint8Array(n * F);
+  const B = sharedArray(Uint8Array, n * F);
   for (let i = 0; i < n; i++) for (let f = 0; f < F; f++) {
     const e = edges[f], x = X[i * F + f]; let lo = 0, hi = e.length;
     while (lo < hi) { const m = (lo + hi) >> 1; if (x <= e[m]) hi = m; else lo = m + 1; }
@@ -64,7 +64,7 @@ export function pass(s, op, c) {
 }
 
 /** A typed array of `type` and `length` on shared memory, holding `from` where given. */
-const sharedArray = (type, length, from) => { const a = new type(new SharedArrayBuffer(length * type.BYTES_PER_ELEMENT)); if (from) a.set(from); return a; };
+export const sharedArray = (type, length, from) => { const a = new type(new SharedArrayBuffer(length * type.BYTES_PER_ELEMENT)); if (from) a.set(from); return a; };
 
 /**
  * **Boosted trees on a loss** over the rows `train` (binned `B`), from `base`: each round
@@ -136,7 +136,7 @@ export function boost(B, F, edges, n, train, gradients, { rounds, rate, depth, m
 }
 
 /** The threads a fit's passes run on unless told: the machine's, one left for the rest. */
-const defaultThreads = () => Math.max(1, availableParallelism() - 1);
+export const defaultThreads = () => Math.max(1, availableParallelism() - 1);
 
 /**
  * **What runs a level's pass** (`pass`) over `s`'s chunks: on this thread where `threads` is 1,

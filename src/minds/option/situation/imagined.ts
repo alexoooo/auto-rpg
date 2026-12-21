@@ -197,6 +197,7 @@ class ImaginedSituation implements Situation {
   get phase(): Percepts["phase"] { return this.phaseThere === AS_BEFORE ? this.parent.phase : this.phaseThere; }
   get foePosture(): Percepts["foePosture"] { return this.parent.foePosture; }
   get carriages(): Percepts["carriages"] { return this.carriagesThere === AS_BEFORE ? this.parent.carriages : this.carriagesThere; }
+  get foeShape(): Percepts["foeShape"] { return this.parent.foeShape; }
   get contact(): Percepts["contact"] { return this.parent.contact; }
 }
 

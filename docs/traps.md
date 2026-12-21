@@ -185,3 +185,9 @@ its kind or running those tools.
   says it (`0 cases to play, 1200 found`, then "4 of the 1200 rows found from other code played
   again: 3 read as kept", the one other a row the new code no longer plays). An A/B of code is
   read where its header says `0 found`, or with `--fresh`.
+- **A shared array posted to a worker past 4 GB arrives cut short, and nothing says so** (Node
+  24): a `Float32Array` of 1.1 billion numbers, 4.4 GB, arrived with 26 million, its length taken
+  modulo 2^32 bytes. The prior's lines laid out whole were past it, and every curve read 0.000:
+  the trees were fitted on their binned copy, under 4 GB, and read on lines cut short. Rows past
+  it are kept in blocks under 1 GB (`priorLaid`), and the curves refuse to post an array past it
+  (`curvesOf`).

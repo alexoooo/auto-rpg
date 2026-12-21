@@ -197,9 +197,9 @@ test("a data version is named by its assets, written under that name and listed 
  * clamped at none.
  */
 test("the option life correction is scored by its squared error as the game reads it, life or correction, clamped at none", async () => {
-  const { readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
+  const { lifeLaid, readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
   const root = (dealt, priced, weight) => ({ x: [0], down: false, held: true, kind: "a", seconds: 2, weight, dealt, taken: 0, priced: { dealt: priced, taken: 0 } });
-  const roots = [root(4, 2, 1), root(0, 2, 3)];
+  const roots = lifeLaid([root(4, 2, 1), root(0, 2, 3)]);
   const { score } = readBrings({ dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
   // Corrected: dealt (1 + 1) * 2 = 4 and 4; taken max(0, 0 - 5) * 2 = 0 and 0. Priced: 2 and 2, taken 0.
   assert.equal(score, 1 - (1 * 0 ** 2 + 3 * 4 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
@@ -302,4 +302,65 @@ test("a root's Option on offer kept as its line's place is read as the Option", 
   const read = readingOf({ reading: { offered: [1, ["guard", 0, 0.8, 0, 0], 0] }, lines });
   assert.deepEqual(read.offered, [{ kind: "walk", open: true, duration: 1.5, dealt: 0, taken: 0.01 }, { kind: "guard", open: false, duration: 0.8, dealt: 0, taken: 0 },
     { kind: "strike", open: false, duration: 0.4, dealt: 0.1, taken: 0.02 }]);
+});
+
+/**
+ * The fits read the record while the hub plays bouts that append rows to it, a gzip member a row,
+ * so a reader can meet a row half written; and one read stopped the predictors run that met it.
+ * Verify a file read as its last row is still being appended gives every row once, and one whose
+ * last row stays cut short fails naming the file.
+ */
+test("the record's rows are read whole while a row is appended, and a row cut short for good fails naming its file", async () => {
+  const { rowsIn } = await import("../research/minds/record.mjs");
+  const folder = mkdtempSync(join(tmpdir(), "rows-")), file = join(folder, "host.jsonl.gz");
+  const member = (key) => gzipSync(JSON.stringify({ key }) + "\n"), last = member("c");
+  try {
+    writeFileSync(file, Buffer.concat([member("a"), member("b"), last.subarray(0, last.length - 6)]));
+    const reading = (async () => { const keys = []; for await (const row of rowsIn(folder)) keys.push(row.key); return keys; })();
+    setTimeout(() => writeFileSync(file, Buffer.concat([member("a"), member("b"), last])), 100);
+    assert.deepEqual(await reading, ["a", "b", "c"]);
+    writeFileSync(file, Buffer.concat([member("a"), last.subarray(0, last.length - 6)]));
+    await assert.rejects(async () => { for await (const row of rowsIn(folder)) assert.ok(row); }, /host\.jsonl\.gz cannot be read through/);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+/**
+ * The prior is fitted from its lines laid out in blocks (a shared array past 4 GB crosses to a
+ * worker cut short), and read as its asset keeps it, in bytes. Verify a prior fitted where the
+ * line taken is the one whose first feature is highest reads it held out, its trees and the asset
+ * made of them alike, and a line read back is the line laid out.
+ */
+test("the search-order prior fitted from its laid-out lines reads the line taken, as trees and as its asset", async () => {
+  const { priorLaid, fitPrior, readPrior } = await import("../research/minds/prior-fit.mjs");
+  const { packed } = await import("../research/minds/compact.mjs");
+  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
+  const { unpackedTrees } = await import("../src/core/data/heap-trees.ts");
+  let seed = 1;
+  const draw = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, rows = [];
+  for (let r = 0; r < 400; r++) {
+    const x = [], took = [], sizes = [];
+    for (let g = 0; g < 20; g++) {
+      const best = Math.floor(draw() * 4);
+      for (let k = 0; k < 4; k++) { x.push(k === best ? 1 + draw() : draw(), draw()); took.push(k === best ? 1 : 0); }
+      sizes.push(4);
+    }
+    rows.push({ x: Float32Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) }, weight: 1, held: r % 4 === 0 });
+  }
+  const laid = priorLaid(rows, 2, ["took"]);
+  assert.deepEqual([...laid.X[0].subarray(0, 2)], [...rows[0].x.subarray(0, 2)]);
+  const made = fitPrior(laid, 1, ["took"], () => {}, { rounds: 20, depth: 3, rate: .3, minLeaf: 20 }, 1);
+  const trees = readPrior(made.targets, laid, ["took"], treesAt, () => {}).score;
+  const asset = readPrior(unpackedTrees({ took: packed(made.targets.took) }), laid, ["took"], treesAt, () => {}).score;
+  assert.ok(trees > 0.9 && Math.abs(asset - trees) < 1e-3, `the trees read ${trees}, the asset ${asset}`);
+});
+
+/**
+ * The predictors read the rows the hub's rating bouts record, and a hub started without the switch
+ * once recorded none, so its refits read stale bouts. Verify the hub traces unless told `0`, and
+ * refuses any other word.
+ */
+test("the hub's rating bouts record their rows unless AUTO_RPG_HUB_TRACE is 0", async () => {
+  const { hubTraces } = await import("../research/minds/record.mjs");
+  assert.deepEqual([hubTraces(undefined), hubTraces("1"), hubTraces("0")], [true, true, false]);
+  assert.throws(() => hubTraces("yes"), /1 or 0/);
 });

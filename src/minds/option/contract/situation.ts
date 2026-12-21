@@ -10,6 +10,7 @@ import type { CarriageNumbers, Carriages } from "../../../skills/framework/profi
 import type { Read, Source } from "../../../skills/framework/profile/source.ts";
 import type { LegsUnmet } from "../../../skills/framework/skill.ts";
 import type { Blow, FoePhase } from "../../../skills/perception/threat.ts";
+import type { BodyShape } from "../../../skills/perception/body-shape.ts";
 import type { Sight } from "../../decider.ts";
 import type { Orders } from "../../orders.ts";
 import type { Ground } from "./terms.ts";
@@ -119,6 +120,8 @@ export interface Percepts {
   readonly foePosture: Position;
   /** How the body and the focus stand toward each other, each in its carriage (`Carriages`); neither read with no focus. */
   readonly carriages: Carriages;
+  /** How the focus stands and moves toward the body, read so for a body of any build (`BodyShape`); null with no focus. */
+  readonly foeShape: BodyShape | null;
   /** The time to contact of the blow the focus strikes with, s; Infinity with none. */
   readonly contact: number;
 }

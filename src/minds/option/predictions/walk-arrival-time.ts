@@ -122,8 +122,8 @@ export function walkArrivalTime(value: WalkArrivalTimeFit, body: BodySpec): Walk
     const source = model ? sourceOf(focus) : null;
     if (!focus || !model || !source) return null;
     // The walks were measured with both bodies standing. A walk where either is not, such as one
-    // round a foe lying, is timed by its gait along its own way instead.
-    if (at.posture !== "standing" || at.foePosture !== "standing") return null;
+    // round a foe down by its own body's rule, is timed by its gait along its own way instead.
+    if (at.posture !== "standing" || focus.down) return null;
     const { x } = walkFeatures(at.where, at.velocity, focus.velocity, spot);
     if (!x.every((read, f) => read >= model.over[f]![0] && read <= model.over[f]![1])) return null;
     const [seconds, speed] = arrivalOf(model)(x);

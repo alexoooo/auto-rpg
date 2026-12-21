@@ -1,10 +1,9 @@
 /**
  * **The measured bringing's fit** (`OptionLifeCorrectionFit`, `src/minds/option/predictions/option-life-correction.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each root where a body, standing or
- * lying, ran an Option it weighed (`bringsOf`), and boosted trees fitted to how much more life it
- * dealt by blows, and took, each second that Option ran on from there, than its model priced, read
- * from the state and the Option's price (`fitBrings`): from none, so where the record says nothing
- * the price stands.
+ * lying, ran an Option it weighed (`bringsOf`), and boosted trees fitted to how much life it dealt
+ * by blows, and took, each second that Option ran on from there, read from the state, the Option's
+ * own numbers (its price among them) and its kind (`fitBrings`).
  *
  * A root reads its Option as its line does (`LINE`, `record.mjs`): its seconds, dealt, taken, open,
  * and where its likeliest end leaves the body. It ran on from the root until it left the
@@ -12,14 +11,13 @@
  * the first root of its side after it that reads the body down where it stood, or up where it lay,
  * and no longer than its seconds; a row played before the record kept `until` gives none; what
  * was dealt and taken meanwhile is `followed`'s, the drain aside. Each field's trees are fitted by
- * least squares on the rate less the price's, a root counting by its seconds; those of a standing
- * body and of a lying one apart (`fitBringsBoth`).
+ * squared error of the life, a root counting by its seconds; a standing body and a lying one
+ * together, the trees reading which (`lifeLaid`).
  */
-import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { binned, binsOf, boost, sharedArray } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
 import { followed } from "./value-fit.mjs";
 import { LINE } from "./record.mjs";
-import { forkedFirst } from "./spans.mjs";
 import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
@@ -30,9 +28,6 @@ const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
 const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken] ?? line[AT[field]];
 /** What is fitted: each a field of `followed` and the line's price of it. */
 const FIELDS = Object.freeze(["dealt", "taken"]);
-/** What root `one` (`bringsOf`) was priced to bring of `field` a second. */
-const pricedRate = (one, field) => one.priced[field] / one.seconds;
-
 /**
  * **The roots of a record's `row`** where a body, standing or lying, ran an Option it weighed, each
  * `{ x, down, seconds, dealt, taken, priced: { dealt, taken }, kind }`: its features (`features`, the
@@ -87,81 +82,48 @@ export function forkedBringsOf(line, features, readingOf) {
 /** Whether a root (`bringsOf`) is a lying body's, the group `forkedFirst` reads it by. */
 export const downOf = (one) => one.down;
 
-/** What a prediction `p(k)` of `field` reads of the roots `ks` of `roots`: its mean against theirs, its mean error and its correlation with what followed. */
-function readOf(roots, ks, field, p) {
-  let a = 0, b = 0, mass = 0;
-  for (const k of ks) { const w = roots[k].weight; a += w * p(k); b += w * roots[k][field]; mass += w; }
-  a /= mass; b /= mass;
-  let c = 0, pa = 0, pb = 0, e = 0;
-  for (const k of ks) { const w = roots[k].weight, dp = p(k) - a, dt = roots[k][field] - b; c += w * dp * dt; pa += w * dp * dp; pb += w * dt * dt; e += w * Math.abs(p(k) - roots[k][field]); }
-  return `${a.toFixed(4)} against ${b.toFixed(4)}, mean error ${(e / mass).toFixed(4)}, correlation ${(c / Math.sqrt(pa * pb)).toFixed(3)}`;
-}
-
-/** The kinds the readings are said by: every root's, then the commonest. */
-const kindsOf = (roots, ks) => { const n = new Map(); for (const k of ks) n.set(roots[k].kind, (n.get(roots[k].kind) ?? 0) + 1); return [null, ...[...n].filter(([, c]) => c >= 200).sort((x, y) => y[1] - x[1]).map(([kind]) => kind)]; };
-
-/** Say, of the roots held out of `roots`, each field's price and the life the trees read, `life(field, k)`, by kind. */
-function sayReadings(roots, test, life, say) {
-  for (const field of FIELDS) for (const kind of kindsOf(roots, test)) {
-    const ks = kind === null ? test : test.filter((k) => roots[k].kind === kind), name = `${field}, ${kind ?? "every kind"}`;
-    say(`  ${name}, as priced: ${readOf(roots, ks, field, (k) => roots[k].priced[field])}`);
-    say(`  ${"".padEnd(name.length)}  the trees: ${readOf(roots, ks, field, (k) => life(field, k))}`);
-  }
+/**
+ * **`roots` (`bringsOf`, `forkedBringsOf`, each with `held` and `weight`) laid out as the trees read
+ * them**, typed and shared between threads, so one fit's rows serve many at once: each root's
+ * features, then what its Option is (its kind's place among `kinds`, and where `options` its
+ * name's, -1 where not among them; nothing where `kinds` is none), then whether its body lay, 1, or
+ * stood, 0 (at `lying`), `F` a root in `X`, binned once (`B` by `edges`); and its seconds, the life
+ * it dealt and took (`life`), its price of those (`priced`), its weight, whether held out (the
+ * Options named in `without` held out whole, `whole`), whether its body lay (`down`), and its
+ * kind's place among `kindNames`, to say the readings by.
+ */
+export function lifeLaid(roots, { kinds, options } = {}, without = new Set()) {
+  const n = roots.length, own = roots[0]?.x.length ?? 0, F = own + (kinds ? options ? 2 : 1 : 0) + 1, lying = F - 1;
+  const kindNames = [...new Set(roots.map((one) => String(one.kind)))], X = sharedArray(Float32Array, n * F), kind = sharedArray(Int32Array, n);
+  const seconds = sharedArray(Float64Array, n), weight = sharedArray(Float64Array, n), held = sharedArray(Uint8Array, n), whole = sharedArray(Uint8Array, n);
+  const down = sharedArray(Uint8Array, n), life = {}, priced = {};
+  for (const field of FIELDS) { life[field] = sharedArray(Float64Array, n); priced[field] = sharedArray(Float64Array, n); }
+  roots.forEach((one, i) => {
+    X.set(one.x, i * F);
+    if (kinds) X[i * F + own] = kinds.indexOf(String(one.kind));
+    if (kinds && options) X[i * F + own + 1] = options.indexOf(String(one.name));
+    X[i * F + lying] = one.down ? 1 : 0;
+    whole[i] = without.has(String(one.name)) ? 1 : 0;
+    held[i] = one.held || whole[i] ? 1 : 0;
+    down[i] = one.down ? 1 : 0;
+    kind[i] = kindNames.indexOf(String(one.kind));
+    seconds[i] = one.seconds;
+    weight[i] = one.weight;
+    for (const field of FIELDS) { life[field][i] = one[field]; priced[field][i] = one.priced[field]; }
+  });
+  const edges = binsOf(X, n, F);
+  return { n, F, lying, X, B: binned(X, n, F, edges), edges, seconds, weight, held, whole, down, kind, kindNames, life, priced,
+    lists: { kinds, ...options ? { options } : {} } };
 }
 
 /**
- * **Fit the trees** to `roots` (`bringsOf`, each with `held` and `weight`; `F` features a root, the
- * Option's price among them), as the game reads them: each field's life over the Option's seconds
- * the trees' rate, none less than none, by squared error of that life against what followed, each
- * root weighed by its `weight` (`readBrings` scores so); the trees begin at the mean rate so
- * weighed. A root read at none whose life was none is fitted; one read at none whose life was more
- * is pulled up as though not held at none. Says, of the roots held out, each field's price and the
- * trees' reading against what followed. Gives the trees of each field, and the counts; `grow` over
- * the trees' own (`TREES`).
+ * **What the trees read an Option by** of `roots`, from those fitted (not held out, nor named in
+ * `without`): its kind, and where `names` its name, each in the order of the life it traded a
+ * second (`tradedOrder`).
  */
-export function fitBrings(roots, F, say = console.log, grow = {}) {
-  const n = roots.length, X = new Float64Array(n * F);
-  roots.forEach((one, i) => X.set(one.x, i * F));
-  const train = [], test = [];
-  roots.forEach((one, i) => (one.held ? test : train).push(i));
-  if (!train.length || !test.length) throw new Error(`the bringing's fit needs roots both fitted and held out: ${train.length} and ${test.length}`);
-  const edges = binsOf(X, n, F), B = binned(X, n, F, edges), made = {}, read = {};
-  for (const field of FIELDS) {
-    let life = 0, mass = 0;
-    for (const i of train) { const one = roots[i]; life += one.weight * one.seconds * one[field]; mass += one.weight * one.seconds * one.seconds; }
-    const trees = { ...TREES, ...grow, base: mass > 0 ? life / mass : 0 };
-    const gradients = (z, g, h) => {
-      for (const i of train) {
-        const one = roots[i], w = one.weight * one.seconds * one.seconds, on = z[i] > 0 || one[field] > 0;
-        g[i] = on ? w * (Math.max(0, z[i]) - one[field] / one.seconds) : 0; h[i] = on ? w : 0;
-      }
-    };
-    const model = boost(B, F, edges, n, train, gradients, trees, (round, z) => { if (round + 1 === trees.rounds) read[field] = Float64Array.from(z); });
-    made[field] = { base: trees.base, trees: model.trees };
-  }
-  say(`${train.length} roots fitted, ${test.length} held out; held out, over the seconds each Option ran on:`);
-  sayReadings(roots, test, (field, k) => Math.max(0, read[field][k]) * roots[k].seconds, say);
-  return { ...made, fitted: train.length, held: test.length };
-}
-
-/**
- * **Fit the trees of a standing body and a lying one together** (`fitBrings`), as the asset keeps
- * them: of `forked` (`forkedBringsOf`, as `recorded` are) and of `recorded` (`bringsOf`) those
- * beyond their span (`forkedFirst`), so an Option is read for what it brought held to its end, not
- * only while the Mind kept it. Each root reads its features (the Option's own numbers among them:
- * its seconds, its price, where it ends), then what the Option is (`identified`: its kind's place
- * among those fitted, and where `names` its name's too, each list in the order of the life each
- * traded a second, dealt less taken), then whether its body lay, 1, or stood, 0, at the feature
- * `lying`. The Options named in `without` are held out whole, none of their roots fitted nor their
- * names listed; `grow` over the trees' own. Gives the forests, the lists, `lying` and the counts.
- */
-export function fitBringsBoth(recorded, F, say = console.log, forked = [], { grow = {}, without = new Set(), names = false } = {}) {
-  const { states: all, beyond } = forkedFirst(recorded, forked, F, downOf), roots = all.map((one) => without.has(String(one.name)) ? { ...one, held: true } : one);
-  say(`${forked.length} forked roots, ${beyond.length} of the record's beyond their span`);
-  const fitted = roots.filter((one) => !one.held);
-  const lists = { kinds: tradedOrder(fitted, (one) => one.kind), ...names ? { options: tradedOrder(fitted, (one) => one.name) } : {} };
-  const lying = F + (names ? 2 : 1), both = fitBrings(identified(roots, lists).map((one) => ({ ...one, x: [...one.x, one.down ? 1 : 0] })), lying + 1, say, grow);
-  return { dealt: both.dealt, taken: both.taken, ...lists, lying, fitted: both.fitted, held: both.held, forks: forked.length, recorded: beyond.length };
+export function lifeLists(roots, { names = false, without = new Set() } = {}) {
+  const fitted = roots.filter((one) => !one.held && !without.has(String(one.name)));
+  return { kinds: tradedOrder(fitted, (one) => one.kind), ...names ? { options: tradedOrder(fitted, (one) => one.name) } : {} };
 }
 
 /** **Each of `roots`' `of`** (its name or kind), in the order of the life it traded a second (dealt less taken), weighed by `weight`, the least first. */
@@ -174,33 +136,91 @@ function tradedOrder(roots, of) {
   return [...sums].sort(([, a], [, b]) => a.life / a.mass - b.life / b.mass).map(([one]) => String(one));
 }
 
-/**
- * **`roots` with what each Option is after its features**: its kind's place among `kinds`, and
- * where `options` its name's among them, -1 where not among them; `roots` as they are where
- * `kinds` is none.
- */
-export const identified = (roots, { kinds, options }) => kinds
-  ? roots.map((one) => ({ ...one, x: [...one.x, kinds.indexOf(String(one.kind)), ...options ? [options.indexOf(String(one.name))] : []] })) : roots;
+/** What a prediction `p(k)` of `field` reads of the roots `ks` of `laid` (`lifeLaid`): its mean against theirs, its mean error and its correlation with what followed. */
+function readOf({ weight, life }, ks, field, p) {
+  const y = life[field];
+  let a = 0, b = 0, mass = 0;
+  for (const k of ks) { const w = weight[k]; a += w * p(k); b += w * y[k]; mass += w; }
+  a /= mass; b /= mass;
+  let c = 0, pa = 0, pb = 0, e = 0;
+  for (const k of ks) { const w = weight[k], dp = p(k) - a, dt = y[k] - b; c += w * dp * dt; pa += w * dp * dp; pb += w * dt * dt; e += w * Math.abs(p(k) - y[k]); }
+  return `${a.toFixed(4)} against ${b.toFixed(4)}, mean error ${(e / mass).toFixed(4)}, correlation ${(c / Math.sqrt(pa * pb)).toFixed(3)}`;
+}
+
+/** The kinds the readings are said by, by their place among `kindNames`: every root's (null), then the commonest. */
+const kindsOf = ({ kind }, ks) => { const n = new Map(); for (const k of ks) n.set(kind[k], (n.get(kind[k]) ?? 0) + 1); return [null, ...[...n].filter(([, c]) => c >= 200).sort((x, y) => y[1] - x[1]).map(([one]) => one)]; };
+
+/** Say, of the roots `test` of `laid` (`lifeLaid`), each field's price and the life the trees read, `life(field, k)`, by kind. */
+function sayReadings(laid, test, life, say) {
+  for (const field of FIELDS) for (const kind of kindsOf(laid, test)) {
+    const ks = kind === null ? test : test.filter((k) => laid.kind[k] === kind), name = `${field}, ${kind === null ? "every kind" : laid.kindNames[kind]}`;
+    say(`  ${name}, as priced: ${readOf(laid, ks, field, (k) => laid.priced[field][k])}`);
+    say(`  ${"".padEnd(name.length)}  the trees: ${readOf(laid, ks, field, (k) => life(field, k))}`);
+  }
+}
 
 /**
- * **What a measured bringing already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitBrings` says its own.
- * Read as it reads (`reads`): the life itself, or the price's error. It gives its `score`
- * (`scoreOf`): its squared error against the life each root's Option dealt
- * and took, weighed by each root's `weight` and summed, against the Option's own price's,
- * uncorrected (the Mind reads it as what an Option brings on average); and the roots it read (`rows`).
+ * **Fit the trees** to the roots `laid` (`lifeLaid`), as the game reads them: each field's life
+ * over the Option's seconds the trees' rate, none less than none, by squared error of that life
+ * against what followed, each root weighed by its `weight` (`readBrings` scores so); the trees
+ * begin at the mean rate so weighed, its passes on `threads` threads. A root read at none whose
+ * life was none is fitted; one read at none whose life was more is pulled up as though not held
+ * at none. A standing body and a lying one are fitted together, the trees reading which at
+ * `lying`. Says, of the roots held out, each field's price and the trees' reading against what
+ * followed. Gives the trees of each field, what they read an Option by (`kinds`, `options`),
+ * `lying` and the counts; `grow` over the trees' own (`TREES`).
  */
-export function readBrings(value, roots, at, say = console.log) {
+export function fitBrings(laid, say = console.log, grow = {}, threads = undefined) {
+  const { n, F, B, edges, held, weight, seconds, life } = laid, train = [], test = [];
+  for (let i = 0; i < n; i++) (held[i] ? test : train).push(i);
+  if (!train.length || !test.length) throw new Error(`the bringing's fit needs roots both fitted and held out: ${train.length} and ${test.length}`);
+  const made = {}, read = {};
+  for (const field of FIELDS) {
+    const y = life[field];
+    let sum = 0, mass = 0;
+    for (const i of train) { sum += weight[i] * seconds[i] * y[i]; mass += weight[i] * seconds[i] * seconds[i]; }
+    const trees = { ...TREES, ...grow, base: mass > 0 ? sum / mass : 0 };
+    const gradients = (z, g, h) => {
+      for (const i of train) {
+        const w = weight[i] * seconds[i] * seconds[i], on = z[i] > 0 || y[i] > 0;
+        g[i] = on ? w * (Math.max(0, z[i]) - y[i] / seconds[i]) : 0; h[i] = on ? w : 0;
+      }
+    };
+    const model = boost(B, F, edges, n, train, gradients, trees, undefined, { threads });
+    made[field] = { base: trees.base, trees: model.trees };
+    read[field] = model.pred;
+  }
+  say(`${train.length} roots fitted, ${test.length} held out; held out, over the seconds each Option ran on:`);
+  sayReadings(laid, test, (field, k) => Math.max(0, read[field][k]) * seconds[k], say);
+  return { ...made, ...laid.lists, lying: laid.lying, fitted: train.length, held: test.length };
+}
+
+/**
+ * **What a measured bringing already made reads of the roots `laid` held out** (`lifeLaid`, by
+ * what `value` reads an Option by; `value` as an asset keeps it; `at(trees, x)` reads one,
+ * `treesAt`), those `keep(k)` keeps, said as `fitBrings` says its own. Read as it reads (`reads`):
+ * the life itself, or the price's error. It gives its `score` (`scoreOf`): its squared error
+ * against the life each root's Option dealt and took, weighed by each root's `weight` and summed,
+ * against the Option's own price's, uncorrected (the Mind reads it as what an Option brings on
+ * average); and the roots it read (`rows`).
+ */
+export function readBrings(value, laid, at, say = console.log, keep = () => true) {
+  const { n, F, X, held, down, seconds, weight, life, priced } = laid;
   let model = 0, naive = 0, rows = 0;
-  for (const down of [false, true]) {
-    const trees = down ? value.lying : value, test = roots.flatMap((one, i) => one.held && one.down === down ? [i] : []);
-    say(down ? "lying:" : "standing:");
+  for (const lies of [0, 1]) {
+    const trees = lies ? value.lying : value, test = [];
+    for (let k = 0; k < n; k++) if (held[k] && down[k] === lies && keep(k)) test.push(k);
+    say(lies ? "lying:" : "standing:");
     if (!trees) say("  none: it reads a lying body nothing");
-    const lifeOf = (field, one) => Math.max(0, (value.reads === "the life" ? 0 : pricedRate(one, field)) + at(trees[field], one.x)) * one.seconds;
-    if (trees) sayReadings(roots, test, (field, k) => lifeOf(field, roots[k]), (line) => say(`  ${line}`));
+    const read = Object.fromEntries(FIELDS.map((field) => [field, new Float64Array(n)]));
+    for (const field of FIELDS) for (const k of test) {
+      read[field][k] = trees ? Math.max(0, (value.reads === "the life" ? 0 : priced[field][k] / seconds[k]) + at(trees[field], X.subarray(k * F, (k + 1) * F))) * seconds[k]
+        : priced[field][k];
+    }
+    if (trees) sayReadings(laid, test, (field, k) => read[field][k], (line) => say(`  ${line}`));
     rows += test.length;
     for (const field of FIELDS) for (const k of test) {
-      const one = roots[k], read = trees ? lifeOf(field, one) : one.priced[field];
-      model += one.weight * (read - one[field]) ** 2; naive += one.weight * (one.priced[field] - one[field]) ** 2;
+      model += weight[k] * (read[field][k] - life[field][k]) ** 2; naive += weight[k] * (priced[field][k] - life[field][k]) ** 2;
     }
   }
   return { score: scoreOf(model, naive), rows };

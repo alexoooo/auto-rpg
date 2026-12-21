@@ -157,7 +157,7 @@ import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { gameCommit, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
+import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
@@ -188,10 +188,9 @@ const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
 /**
  * Whether a rating's bouts (`tryFighter`) record their decisions into the fight record
  * (`hub/play.mjs`'s `trace`), each body and loadout's rows then pruned to their budget
- * (`pruneTraced`): `AUTO_RPG_HUB_TRACE=1`; unset or `0`, they record nothing.
+ * (`pruneTraced`): unless `AUTO_RPG_HUB_TRACE=0` (`hubTraces`).
  */
-const TRACE = (process.env.AUTO_RPG_HUB_TRACE ?? "0") !== "0";
-if (!["0", "1"].includes(process.env.AUTO_RPG_HUB_TRACE ?? "0")) throw new Error(`AUTO_RPG_HUB_TRACE is 1 or 0, not ${process.env.AUTO_RPG_HUB_TRACE}`);
+const TRACE = hubTraces(process.env.AUTO_RPG_HUB_TRACE);
 const PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
@@ -849,20 +848,38 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /opportunities" });
     }
     if (request.method === "POST" && path === "/predictors") {
-      const { by, body, loadout, write = false, curves, hours = BUDGET_HOURS } = await bodyOf(request);
+      const { by, body, loadout, write = false, curves, rows = false, features, prior, hours = BUDGET_HOURS } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       const curvesAsked = curves === undefined || Array.isArray(curves) && curves.length > 0 && curves.every((key) => typeof key === "string" && /^[a-z-]+$/.test(key));
-      if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || !(hours > 0 && hours <= BUDGET_HOURS)) {
+      if (typeof body !== "string" || !Array.isArray(loadout) || typeof write !== "boolean" || !curvesAsked || typeof rows !== "boolean"
+        || !(features === undefined || features === "man" || features === "body") || !(prior === undefined || prior === "lines")
+        || !(hours > 0 && hours <= BUDGET_HOURS)) {
         const asked = "the body and loadout whose rated bouts' rows are read; write, whether a data version is made of the refits;"
-          + " curves, the fits whose learning curves are read instead, their rows written to .cache/rows/";
-        return send(response, 400, { error: `{ by, body, loadout, write, curves, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
+          + " curves, the fits whose learning curves are read instead; rows, whether the curves write their rows to .cache/rows/;"
+          + " features, man or body, the state feature set the fits read on the rows recorded with a body's readings;"
+          + " prior, lines, the prior read of each Option beside the others on offer";
+        return send(response, 400, { error: `{ by, body, loadout, write, curves, rows, features, prior, hours }: ${asked}, hours up to ${BUDGET_HOURS}` });
       }
+      if (logged.running("predictors")) return send(response, 409, { error: "a predictors run plays now: GET /predictors" });
       const { fighters } = pool(facts()), group = JSON.stringify([body, loadout]);
       const names = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => recordGroup(fighters, one.ids) === group).map((one) => one.name);
-      if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them with AUTO_RPG_HUB_TRACE=1` });
-      const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves } : {}, pairings: names.length }, hours,
-        (log) => log.play(["hub/predictors.mjs", ...curves ? ["--curves", curves.join(",")] : write ? ["--write"] : [], ...names], ROOT));
+      if (!names.length) return send(response, 409, { error: `the record holds no rated bouts of ${body} with ${loadout.join(" and ")}: the hub records them unless AUTO_RPG_HUB_TRACE=0` });
+      const queued = logged.start("predictors", { by, body, loadout, write, ...curves ? { curves, rows } : {}, ...features ? { features } : {},
+        ...prior ? { prior } : {}, pairings: names.length }, hours,
+        (log) => log.play(["hub/predictors.mjs", ...features ? ["--features", features] : [], ...prior ? ["--prior", prior] : [], ...curves ? ["--curves", curves.join(","), ...rows ? ["--rows"] : []] : write ? ["--write"] : [], ...names], ROOT),
+        // It plays no bout and times nothing: beside the queue, so the search's bouts play on the threads its fits leave.
+        { beside: true });
       return send(response, 202, { reading: queued, then: "GET /predictors" });
+    }
+    // A check, removed once read: each fighter's compute read beside the queue on a loaded machine, logged, never recorded.
+    if (request.method === "POST" && path === "/compute/check") {
+      const { by, fighters: ids } = await bodyOf(request), { fighters } = pool(facts());
+      if (!named(by)) return send(response, 400, WHO);
+      if (!Array.isArray(ids) || !ids.length || !ids.every((id) => fighters.has(id))) return send(response, 400, { error: "{ by, fighters }: fighters of the pool" });
+      const queued = logged.start("compute", { by, fighters: ids }, BUDGET_HOURS, async (log) => {
+        for (const id of ids) log.say(`${id} ${JSON.stringify(await bouts(fighters.get(id), []))}`);
+      }, { beside: true });
+      return send(response, 202, { reading: queued });
     }
     if (request.method === "POST" && path === "/measures") {
       const body = measures, { entrants, fits, forks, hours = BUDGET_HOURS } = body;

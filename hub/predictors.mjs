@@ -8,7 +8,13 @@
  * assets under `assets/minds/versions/<version>/` and a line each in the game's list of them
  * (`VERSIONS`, `writeVersion`); the assets in place are never written.
  *
- *   node hub/predictors.mjs [--write] <matchup folder>...
+ * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`), their rows
+ * written under `ROWS` with `--rows`. With `--features <man|body>` its fits read that state
+ * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`);
+ * with `--prior lines` the prior reads each Option beside the others on offer (`AUTO_RPG_PRIOR_SET`).
+ *
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--write] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,7 +25,7 @@ import { OPTION_PRESETS } from "../src/entrants/option/mind.ts";
 import { fitsOf } from "../research/minds/fits.mjs";
 import { matchupsWhere } from "../research/minds/record.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
-import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { Worker } from "node:worker_threads";
 import { commitOf } from "../scripts/build-identity.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -33,7 +39,7 @@ const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
 /**
  * **The learning curves' trees** (`--curves`): each depth and rate grown to the most of `counts`,
  * and each fit's trees as grown before the budget (6574cfa0d), unbounded, beside them; each read
- * at `counts`. Their rows are written under `ROWS`, a fit a file.
+ * at `counts`. Their rows are written under `ROWS`, a fit a file, where asked (`--rows`).
  */
 export const CURVES = Object.freeze({
   settings: [2, 3, 4].flatMap((depth) => [.1, .2, .3].map((rate) => ({ depth, rate, rounds: 160 }))),
@@ -46,6 +52,14 @@ export const CURVES = Object.freeze({
 
 /** The heap a curves worker holds, MB: its fit's rows, a dozen fits of them and the rows written. */
 const CURVES_HEAP = 24_576;
+
+/**
+ * **A worker of the fits** (`fit-worker.mjs`, `options` its own): a thread, not a simulation's
+ * lane (`simulationWorker`). A fit plays no bout, and the frontier search's bouts hold every lane
+ * while it plays; so the fits run at once, beside them, before them in the machine's turn (the
+ * lanes play below normal priority).
+ */
+const fitWorker = (options = {}) => new Worker(new URL("../research/minds/fit-worker.mjs", import.meta.url), options);
 
 /** Where the curves write each fit's rows (`--curves`). */
 export const ROWS = join(ROOT, ".cache/rows");
@@ -103,15 +117,25 @@ export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   return version;
 }
 
+// The feature sets the fits read (`--features`, `--prior`), each worker made with the env they are set in.
+for (const [flag, env, words] of [["--features", "AUTO_RPG_STATE_SET", ["man", "body"]], ["--prior", "AUTO_RPG_PRIOR_SET", ["lines"]]]) {
+  const at = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf(flag) : -1;
+  if (at < 0) continue;
+  const set = process.argv[at + 1];
+  if (!words.includes(set)) throw new Error(`${flag} ${set}: ${words.join(" or ")}`);
+  process.env[env] = set;
+  process.argv.splice(at, 2);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
   const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
   const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
   console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts; no budget`);
-  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, rows: join(ROWS, `${key}.jsonl`), curves: { counts: CURVES.counts,
+  const rows = named.delete("--rows");
+  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
-  // One fit at a time, each with the heap its rows and a dozen fits of them take (a million roots and more).
-  const read = await workerJobs(jobs, { lanes: 1, create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url),
-    { signal, resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
+  // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
+  const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const path = join(dirname(READING), "curves.json");
   writeFileSync(path, JSON.stringify({ at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length,
@@ -128,7 +152,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fits = fitsOf({ carry: CARRY });
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts`);
   const read = await workerJobs(fits.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: false, each: false, assets: write })),
-    { lanes: Math.min(fits.length, defaultLanes()), create: (signal) => simulationWorker(new URL("../research/minds/fit-worker.mjs", import.meta.url), { signal }) });
+    // One fit at a time: each reads the record on the machine's lanes and grows its trees on its threads (`statesOf`, `boost`).
+    { lanes: 1, create: () => fitWorker() });
   for (const { lines } of read) for (const line of lines) console.log(line);
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
