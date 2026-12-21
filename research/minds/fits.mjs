@@ -299,13 +299,13 @@ const priorRoots = perRecord((record) => priorLaid(record.priors, priorSet().len
  * read on them as the asset in place is; where the fit makes a naive form (`naive`), its score too;
  * asked for `assets`, the refit and its naive form as an asset holds them (`keeps`).
  */
-export async function fitOne(fit, record, { write, say, each = true, assets = false }) {
+export async function fitOne(fit, record, { write, say, each = true, assets = false, grow = undefined }) {
   const lines = { inPlace: [], refit: [] }, into = (part) => (line) => { if (!HEADING.test(line)) lines[part].push(line.trim()); say(line); };
   say(`\n${fit.name}:`);
   const path = join(ROOT, fit.asset), was = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null, wasRead = unpackedTrees(was);
   const inPlace = (was && fit.inPlace(wasRead, record, into("inPlace"))) ?? { score: null, rows: 0 };
   say("  fitted to the record:");
-  const kept = (one) => was && fit.keeps ? fit.keeps(was, one) : one, fitted = await fit.fit(record, into("refit"));
+  const kept = (one) => was && fit.keeps ? fit.keeps(was, one) : one, fitted = await fit.fit(record, into("refit"), grow);
   // Its trees stop where they read best held out, as many as the budget holds at most (`heldOutBest`).
   const best = heldOutBest((count) => kept(fitted.make(count)), COMPACT.rounds, (asset) => fit.inPlace(unpackedTrees(asset), record, () => {})?.score);
   const made = best.asset, size = sizeOf(made), madeRead = unpackedTrees(made);

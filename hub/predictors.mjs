@@ -13,9 +13,11 @@
  * feature set, on the rows recorded with a body's readings only (`AUTO_RPG_STATE_SET`, `fits.mjs`);
  * with `--prior lines` the prior reads each Option beside the others on offer (`AUTO_RPG_PRIOR_SET`).
  * With `--before <time>` (ISO) it reads only the rows recorded by then, so a refit is read again
- * on the rows another read, a refit begun then and a code's against another's.
+ * on the rows another read, a refit begun then and a code's against another's. A refit with
+ * `--fits <keys>` refits those alone (its data version holds those alone); with `--grow <json>`
+ * each grows its trees so over its own (`TREES`; `{"lambdaPerRow":true}`, say, `boost`).
  *
- *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] [--write] <matchup folder>...
+ *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] [--fits <key,...>] [--grow <json>] [--write] <matchup folder>...
  *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] --curves <key,...> [--rows] <matchup folder>...
  */
 import { createHash } from "node:crypto";
@@ -157,13 +159,19 @@ for (const [flag, env, words] of [["--features", "AUTO_RPG_STATE_SET", ["man", "
 }
 
 // The rows read, those recorded by the time `--before` gives, where given.
-const BEFORE = (() => {
-  const at = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf("--before") : -1;
-  if (at < 0) return undefined;
-  const [time] = process.argv.splice(at, 2).slice(1);
+const BEFORE = flagged("--before", (time) => {
   if (Number.isNaN(Date.parse(time))) throw new Error(`--before ${time}: an ISO time`);
   return new Date(time).toISOString();
-})();
+});
+
+/** The value `flag` gives (`read` of its word), taken from the arguments; undefined where none. */
+function flagged(flag, read) {
+  const at = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.indexOf(flag) : -1;
+  return at < 0 ? undefined : read(process.argv.splice(at, 2)[1]);
+}
+
+// The fits a refit refits (`--fits`), and how each grows its trees over its own (`--grow`).
+const ONLY = flagged("--fits", (words) => words.split(",")), GROW = flagged("--grow", (json) => JSON.parse(json));
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
   const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
@@ -184,7 +192,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const write = process.argv.includes("--write"), from = BEFORE ?? new Date().toISOString();
   const named = new Set(process.argv.slice(2).filter((one) => one !== "--write")), hub = await matchupsWhere((_, protocol) => protocol === "hub");
-  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null };
+  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null, fits: ONLY ?? null, grow: GROW ?? null };
   const was = existsSync(BEGUN) ? JSON.parse(readFileSync(BEGUN, "utf8")) : null;
   const goesOn = was && was.commit === commitOf() && JSON.stringify(was.sets) === JSON.stringify(sets) && was.names.every((name) => hub.some((one) => one.name === name));
   const begun = goesOn ? was : { commit: commitOf(), names: hub.filter((one) => named.has(one.name)).map((one) => one.name), before: from, sets };
@@ -195,12 +203,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const matchups = hub.filter((one) => begun.names.includes(one.name));
   if (!matchups.length) throw new Error(`none of the ${named.size} matchups named is the hub's in the record`);
-  const fits = fitsOf({ carry: CARRY });
+  const fits = fitsOf({ carry: CARRY }).filter((fit) => !ONLY || ONLY.includes(fit.key));
+  if (ONLY && fits.length !== ONLY.length) throw new Error(`--fits ${ONLY.join(",")}: ${fitsOf({ carry: CARRY }).map((fit) => fit.key).join(", ")}`);
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts recorded by ${begun.before}`
     + (goesOn ? `, going on with the refit begun then (${REFIT})` : ""));
   // Each fit in turn, reading the record on the machine's lanes (`statesOf`) and growing its trees on its threads (`boost`).
   const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
-    before: begun.before, kept: REFIT }],
+    before: begun.before, kept: REFIT, grow: GROW }],
     { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
   const read = reads.map((one) => ({ read: one }));
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);

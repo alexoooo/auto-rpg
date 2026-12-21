@@ -71,13 +71,16 @@ export const sharedArray = (type, length, from) => { const a = new type(new Shar
  * `gradients(pred, g, h)` writes each fitted row's gradient and hessian at the trees' sum so far
  * (`pred`), and one tree grows level by level on a `subsample` of the rows and a `colsample` of the
  * features, split where the gain is most with at least `minLeaf` rows a side, its leaves the
- * Newton step shrunk by `lambda` and `rate`. Squared error's hessian is 1 (`squared`). Each tree
+ * Newton step shrunk by `lambda` and `rate`. Squared error's hessian is 1 (`squared`); where a
+ * row's hessian is its weight (a fit weighing rows by their seconds squared, say), `lambdaPerRow`
+ * counts `lambda` in rows, times the round's mean hessian, so it shrinks a leaf of short rows no more
+ * than one of long ones. Each tree
  * flat as the assets keep it (`Trees`), its root first and each level after the one above. The
  * draws are seeded, and each level's sums are taken by `CHUNKS` chunks of the rows added in order
  * on `threads` threads (`pass`): a fit of the same rows is the same, on any number of them.
  * `after(round, pred)`, where given, reads the sum after each round.
  */
-export function boost(B, F, edges, n, train, gradients, { rounds, rate, depth, minLeaf, lambda, subsample, colsample, base }, after, { threads = defaultThreads() } = {}) {
+export function boost(B, F, edges, n, train, gradients, { rounds, rate, depth, minLeaf, lambda: shrink, lambdaPerRow = false, subsample, colsample, base }, after, { threads = defaultThreads() } = {}) {
   const NB = Math.max(1, ...edges.map((e) => e.length + 1)), NODES = 2 ** depth;
   const s = { B: B.buffer instanceof SharedArrayBuffer ? B : sharedArray(Uint8Array, n * F, B), F, n, NB, NODES,
     g: sharedArray(Float64Array, n), h: sharedArray(Float64Array, n), pred: sharedArray(Float64Array, n).fill(base), at: sharedArray(Int32Array, n), mask: sharedArray(Uint8Array, n),
@@ -88,6 +91,8 @@ export function boost(B, F, edges, n, train, gradients, { rounds, rate, depth, m
   try {
     for (let round = 0; round < rounds; round++) {
       gradients(pred, g, h);
+      let lambda = shrink;
+      if (lambdaPerRow) { let sum = 0; for (const i of train) sum += h[i]; lambda = shrink * sum / train.length; }
       mask.fill(0); for (const i of train) if (draw() < subsample) mask[i] = 1;
       const cols = []; for (let f = 0; f < F; f++) if (draw() < colsample) cols.push(f);
       s.cols.set(cols); s.at.fill(0);

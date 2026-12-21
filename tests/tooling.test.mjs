@@ -480,3 +480,19 @@ test("the state value fitted to its states as columns equals it fitted to them a
   const models = HORIZONS.map(() => ({ dealt: 1, taken: 2 })), at = (model, x) => model * x[0] - x[3];
   assert.deepStrictEqual(readValue(models, rowsOf(columnsOf(states)), at, quiet), readValue(models, states, at, quiet), "read the same");
 });
+
+/**
+ * A fit whose rows' hessians are their weights (the option life correction's, its seconds squared)
+ * shrank the leaves of short Options toward its base by a fixed `lambda`, reading their life a
+ * third low. Verify `lambdaPerRow` counts `lambda` in rows: with every hessian the same (a power of
+ * two, so their mean is it exactly), the trees equal those grown with `lambda` times it, to the bit.
+ */
+test("a boost's lambda per row is its lambda times the rows' mean hessian", async () => {
+  const { binsOf, binned, boost } = await import("../research/minds/boosted-trees.mjs");
+  const n = 2048, F = 3, X = Float64Array.from({ length: n * F }, (_, k) => Math.sin(k * 0.37)), y = Float64Array.from({ length: n }, (_, i) => X[i * F] + X[i * F + 1] / 2);
+  const edges = binsOf(X, n, F), B = binned(X, n, F, edges), train = Array.from({ length: n }, (_, i) => i), c = 0.0625;
+  const gradients = (z, g, h) => { for (const i of train) { g[i] = c * (z[i] - y[i]); h[i] = c; } };
+  const grown = (options) => boost(B, F, edges, n, train, gradients, { rounds: 5, rate: .3, depth: 3, minLeaf: 20, subsample: 1, colsample: 1, base: 0, ...options }, undefined, { threads: 1 }).trees;
+  assert.deepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 * c }));
+  assert.notDeepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 }));
+});
