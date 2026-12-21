@@ -44,41 +44,44 @@ async function scene(job) {
     load: saved => loadWorld(world, saved, { root: run.state, senses: run.senses, kept: [] }), playing: () => run.status === "playing" };
 }
 
-function sample(rows, job) {
-  const groups = new Map();
-  const walks = [];
+function *sample(rows, job, original, decisions) {
+  if (job.right) {
+    for (const walk of ["direct","around"]) yield { step: 51, walk, foe: "right" };
+    return;
+  }
+  const { actor, world } = original;
   for (const row of rows) {
-    if (row.down) continue;
-    if (row.nav === "unreachable" && row.step >= job.walk * 120 && !walks.length) {
-      for (const walk of ["direct", "around"]) walks.push({ step: row.step + 1, walk, foe: row.focus });
+    if (!row.fresh) continue;
+    world.step(row.step - world.steps);
+    const stalled = row.time >= job.walk && !row.down;
+    const skills = actor.minded.skills;
+    const menu = skills.actions.menu().filter(e => e.skill === "low-kick");
+    const ready = menu.filter(e => e.readiness.kind === "ready");
+    const offers = row.offers.filter(([name]) => name.startsWith("low-kick "));
+    const chosen = row.requested.filter(([act]) => act === "low-kick");
+    if (ready.length || offers.length || chosen.length) {
+      decisions.push({ step: row.step, ready: ready.map(e=>[e.foe,e.limb]),
+        focus: row.focus, choice: row.choice, offers, chosen, other: row.offers,
+        holding: skills.report.actions.map(a=>[a.action,a.effector,a.phase]),
+        body: row.kicks.map(k=>[k.foe,k.limb,k.down,k.kind]), started: row.started });
     }
     for (const k of row.kicks) {
-      if (!row.fresh && !(k.down && k.kind === "ready")) continue;
-      if (!["ready","position"].includes(k.kind)) continue;
-      const chosen = row.requested.some(a => a[0] === "low-kick" && a[1] === k.limb && a[2] === k.foe);
-      const group = [k.down, k.reason ?? "ready", chosen, k.foe === row.focus, row.fresh].join("/");
-      if (!groups.has(group)) groups.set(group, []);
-      groups.get(group).push({ ...k, chosen, step: row.step, focus: row.focus, fresh: row.fresh });
+      const picked = chosen.some(a => a[1] === k.limb && a[2] === k.foe);
+      const offered = k.foe === row.focus && offers.some(([name]) => name === "low-kick " + k.limb);
+      if (stalled || offered && !picked) {
+        yield { ...k, chosen: picked, step: row.step, focus: row.focus, fresh: true, stalled, offered, choice: row.choice };
+      }
     }
+    if (stalled) break;
   }
-  const selected = [];
-  for (const group of groups.values()) {
-    const taken = [];
-    for (const item of group.sort((a,b) => a.closest - b.closest)) {
-      if (taken.length >= (job.right ? 1 : 2)) break;
-      if (taken.every(p => Math.abs(p.step - item.step) > 120)) taken.push(item);
-    }
-    selected.push(...taken);
-  }
-  return [...walks, ...selected].sort((a,b) => a.step - b.step);
 }
 
 /** Check the actual padded obstacle, limb bounds and physical outcomes separately. */
 function approach(skills, view, task) {
   const { selected, navigators } = skills.state.navigation;
   const { failure, goal, request } = navigators[selected];
-  if (!failure || !goal) return null;
-  const { radius, fallen, solids } = failure;
+  if (request?.kind !== "place" || !goal) return null;
+  const { radius, fallen, solids } = failure ?? { radius: 0, fallen: [], solids: [] };
   const from = view.legs.centre;
   const foe = view.senses.others.find(x => x.id === task.foe);
   if (!foe) return null;
@@ -89,7 +92,7 @@ function approach(skills, view, task) {
   const end = request.points.at(-1);
   const geometry = { goal, end, radius, from: [from.x,from.z], startInside: inside(from, all), goalInside: inside(goal, all),
     partsAtStart: inside(from, bounds), partsAtGoal: inside(goal, bounds), near: request.near };
-  if (task.walk === "direct") return { path: request.points, geometry };
+  if (task.walk === "direct") return { path: [...request.points], geometry };
   const c = foe.centre;
   const r = distance(c, end);
   const angle = Math.atan2(end.x - c.x, end.z - c.z);
@@ -191,9 +194,10 @@ function follow(test, task, frames) {
 
 async function play(job) {
   const { rows } = JSON.parse(gunzipSync(readFileSync(".tmp/rootbound/" + job.trace + ".json.gz")));
-  const starts = sample(rows,job);
   const frames = new Map(rows.map(row => [row.step,row]));
   const original = await scene(job);
+  const decisions = [];
+  const starts = sample(rows, job, original, decisions);
   const attempts = [];
   try {
     for (const task of starts) {
@@ -211,7 +215,7 @@ async function play(job) {
       attempts.push({ task, control, attempt });
     }
   } finally { original.dispose(); }
-  return { attempts };
+  return { attempts, decisions };
 }
 
 parentPort.on("message", async ({ job,id }) => {

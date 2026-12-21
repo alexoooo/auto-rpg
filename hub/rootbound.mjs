@@ -30,7 +30,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, trace, single, mind }) {
+async function dungeon({ seed, cover, trace, single, mind, follow, order }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -51,8 +51,24 @@ async function dungeon({ seed, cover, trace, single, mind }) {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
     };
-    while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
+    const changes = [];
+    let previous;
+    while (run.status === "playing" && run.clock < (order ? 10 : follow ? 215 : cover ? 20 : 180)) {
+      if (order && run.world.steps === 30) {
+        run.command(order === "hold" ? { kind: "hold" }
+          : order === "attack" ? { kind: "attack", foe: enemies[0].id }
+          : { kind: "go", destination: { x: 8, z: 6 } });
+      }
+      if (order === "hold" && run.world.steps === 510 || order === "attack" && run.world.steps === 150) {
+        run.command({ kind: "stop" });
+      }
       run.step();
+      if (order) {
+        const report = run.report(hero);
+        const key = JSON.stringify([report.task, report.target]);
+        if (key !== previous) changes.push({ time: run.clock, ...report, feet: hero.feet() });
+        previous = key;
+      }
       record?.step(hero.target?.id, [hero.vitality, ...enemies.map(e => e.vitality)]);
       const time = run.clock;
       if (enemies.some((e, i) => e.vitality < life[i])) {
@@ -73,7 +89,7 @@ async function dungeon({ seed, cover, trace, single, mind }) {
     }
     if (killed === null) interval(run.clock);
     return { observations, result: {
-      trace: record?.finish(run.blows),
+      changes: order ? changes : undefined, trace: record?.finish(run.blows),
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
@@ -105,23 +121,25 @@ if (isMainThread) {
   const set = process.argv[2];
   const mind = JSON.parse(process.argv[3] ?? "null");
   const fresh = [123457, 105921, 991172, 491053, 311591, 721041];
-  const jobs = set === "probe" ? [
-    { seed: DIAGNOSIS[0], cover: true, trace: "cover", walk: 2 },
-    { right: "man", gap: 3, trace: "man3false" },
-    { right: "skeleton", gap: 3, trace: "skeleton3false" },
+  const jobs = set === "probe" && mind ? [
+    { seed: DIAGNOSIS[0], follow: true },
+    { seed: RESERVED[1], follow: true, stock: true },
+    { seed: DIAGNOSIS[0], cover: true, stock: true },
+    ...["hold","go","attack"].map(order => ({ seed: DIAGNOSIS[0], order })),
+  ] : set === "probe" ? [
+    { right: "skeleton", gap: 3, trace: "skeleton3false", walk: 0 },
     ...DIAGNOSIS.map((seed,i) => ({ seed, trace: String(seed), walk: [105, 95, 55][i] })),
   ] : set === "single" ? DIAGNOSIS.map(seed => ({ seed, single: true }))
     : set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command, trace: right + gap + command }))))
     : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true, trace: "cover" }]
     : (set === "fresh" ? fresh : set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed, trace: String(seed) }));
-  if (mind && set === "probe") throw new Error("Probes replay only the original configurations");
   if (mind) for (const job of jobs) {
-    job.mind = mind;
+    if (!job.stock) job.mind = mind;
     delete job.trace;
   }
   await workerJobs(jobs, {
-    lanes: defaultLanes(), create: signal => simulationWorker(new URL(set === "probe" ? "./rootbound-fork.mjs" : import.meta.url,
+    lanes: defaultLanes(), create: signal => simulationWorker(new URL(set === "probe" && !mind ? "./rootbound-fork.mjs" : import.meta.url,
       import.meta.url), { signal }),
     message: (job, id) => ({ job, id }),
     result: ({ error, result, observations }, job) => {
