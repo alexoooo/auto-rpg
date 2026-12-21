@@ -20,7 +20,7 @@ import { forkedFirst } from "./spans.mjs";
 import { fitTries, readTries } from "./ground-fit.mjs";
 import { fitPrior, priorLaid, readPrior } from "./prior-fit.mjs";
 import { fitFalls, fitLandings, readFalls } from "./fall-fit.mjs";
-import { downOf, fitBrings, lifeLaid, lifeLists, readBrings } from "./option-life-correction-fit.mjs";
+import { CLIP, downOf, fitBrings, lifeLaid, lifeLists, readBrings } from "./option-life-correction-fit.mjs";
 import { fitGoes, readGoes } from "./foe-movement-fit.mjs";
 import { fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
@@ -165,13 +165,14 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/option-life-correction.json",
     // What the Option is read by its kind and its own numbers, by its name too where `names`, and
     // the Options named in `without` held out whole (`identity`); read by `lists` where given; of
-    // the Option, what `line` names (`LIFE_LINES`): its features those alone.
-    laid(record, { names = false, without = new Set(), lists, line = "priced" } = {}) {
-      const kept = lifeLaids(record), key = JSON.stringify([names, [...without], lists ?? null, line]);
+    // the Option, what `line` names (`LIFE_LINES`): its features those alone; an explored root's
+    // chance multiplying its weight no more than `clip` (`CLIP`).
+    laid(record, { names = false, without = new Set(), lists, line = "priced", clip = CLIP } = {}) {
+      const kept = lifeLaids(record), key = JSON.stringify([names, [...without], lists ?? null, line, clip]);
       if (!kept.has(key)) {
         const { states } = lifeRoots(record), all = lifeFeaturesOf(stateSet()), at = lineLifeFeaturesOf(line)(stateSet()).map((name) => all.indexOf(name));
         const roots = line === "priced" ? states : states.map((one) => ({ ...one, x: at.map((k) => one.x[k]) }));
-        kept.set(key, lifeLaid(roots, lists ?? lifeLists(roots, { names, without }), without));
+        kept.set(key, lifeLaid(roots, lists ?? lifeLists(roots, { names, without }), without, clip));
       }
       return kept.get(key);
     },
@@ -185,7 +186,8 @@ export function fitsOf({ carry }) {
       const { forks, beyond } = lifeRoots(record);
       say(`  ${forks} forked roots, ${beyond} of the record's beyond their span`);
       if (grow?.line !== undefined && !(grow.line in LIFE_LINES)) throw new Error(`grow.line ${grow.line}: ${Object.keys(LIFE_LINES).join(", ")}`);
-      return this.fitLaid(this.laid(record, { ...ways, line: grow?.line ?? "priced" }), aboutOf(record), say, grow);
+      if (grow?.clip !== undefined && !(grow.clip >= 1)) throw new Error(`grow.clip ${grow.clip}: the most an explored root's chance multiplies its weight, 1 or more`);
+      return this.fitLaid(this.laid(record, { ...ways, line: grow?.line ?? "priced", clip: grow?.clip ?? CLIP }), aboutOf(record), say, grow);
     },
     rows(record) {
       return lifeRoots(record).states.map((one) => ({ features: lifeFeaturesOf(stateSet()), x: [...one.x], name: one.name, kind: one.kind, down: one.down,

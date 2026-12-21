@@ -555,12 +555,16 @@ test("a measured bringing may read the Option's own numbers alone, none of its p
  * A rated bout takes only the Mind's picks, so the fits never saw the Options it rarely takes and
  * read them by extrapolation; a data bout explores (`POST /explore`), each root holding the chance
  * its Option was taken (`p`). Verify the bringing's fit weighs a root by its weight over that
- * chance, and one of a play that did not explore by its weight alone.
+ * chance, that factor clipped (`CLIP`: a draw at 0.033 would weigh 30 times a kept pick, so a few
+ * hundred draws would carry the fit), and one of a play that did not explore by its weight alone.
  */
-test("a root of a play that explored weighs its weight over the chance its Option was taken", async () => {
-  const { lifeLaid } = await import("../research/minds/option-life-correction-fit.mjs");
+test("a root of a play that explored weighs its weight over the chance its Option was taken, clipped", async () => {
+  const { CLIP, lifeLaid } = await import("../research/minds/option-life-correction-fit.mjs");
   const root = (weight, p) => ({ x: [0], down: false, held: false, kind: "a", seconds: 1, weight, dealt: 0, taken: 0, priced: { dealt: 0, taken: 0 }, ...p ? { p } : {} });
-  assert.deepEqual([...lifeLaid([root(0.5), root(0.5, 0.025), root(1, 0.92)]).weight], [0.5, 20, 1 / 0.92]);
+  const roots = [root(0.5), root(0.5, 0.025), root(1, 0.92), root(1, 0.2)];
+  assert.equal(CLIP, 10);
+  assert.deepEqual([...lifeLaid(roots).weight], [0.5, 5, 1 / 0.92, 5]);
+  assert.deepEqual([...lifeLaid(roots, {}, new Set(), Infinity).weight], [0.5, 20, 1 / 0.92, 5]);
 });
 
 /**

@@ -26,6 +26,13 @@ const FIELDS = Object.freeze(["dealt", "taken"]);
 export const downOf = (one) => one.down;
 
 /**
+ * **The most an explored root's chance multiplies its weight** (`lifeLaid`): a kind drawn at 0.1
+ * among three is taken at 0.033, 30 times a pick kept at 0.93, so a few hundred draws would carry
+ * a fit's variance; clipped, a draw weighs at most 10 times its play's weight. `grow.clip` sets it.
+ */
+export const CLIP = 10;
+
+/**
  * **`roots` (`bringsOf`, `forkedBringsOf`, each with `held` and `weight`) laid out as the trees read
  * them**, typed and shared between threads, so one fit's rows serve many at once: each root's
  * features, then what its Option is (its kind's place among `kinds`, and where `options` its
@@ -33,9 +40,10 @@ export const downOf = (one) => one.down;
  * stood, 0 (at `lying`), `F` a root in `X`, binned once (`B` by `edges`); and its seconds, the life
  * it dealt and took (`life`), its price of those (`priced`), its weight, whether held out (the
  * Options named in `without` held out whole, `whole`), whether its body lay (`down`), and its
- * kind's place among `kindNames`, to say the readings by.
+ * kind's place among `kindNames`, to say the readings by. A root of a play that explored weighs
+ * its weight over the chance its Option was taken, that factor no more than `clip` (`CLIP`).
  */
-export function lifeLaid(roots, { kinds, options } = {}, without = new Set()) {
+export function lifeLaid(roots, { kinds, options } = {}, without = new Set(), clip = CLIP) {
   const n = roots.length, own = roots[0]?.x.length ?? 0, F = own + (kinds ? options ? 2 : 1 : 0) + 1, lying = F - 1;
   const kindNames = [...new Set(roots.map((one) => String(one.kind)))], X = sharedArray(Float32Array, n * F), kind = sharedArray(Int32Array, n);
   const seconds = sharedArray(Float64Array, n), weight = sharedArray(Float64Array, n), held = sharedArray(Uint8Array, n), whole = sharedArray(Uint8Array, n);
@@ -52,7 +60,7 @@ export function lifeLaid(roots, { kinds, options } = {}, without = new Set()) {
     kind[i] = kindNames.indexOf(String(one.kind));
     seconds[i] = one.seconds;
     // A root of a play that explored weighs as the share of plays it stands for: its weight over the chance its Option was taken.
-    weight[i] = one.weight / (one.p ?? 1);
+    weight[i] = one.weight * Math.min(1 / (one.p ?? 1), clip);
     for (const field of FIELDS) { life[field][i] = one[field]; priced[field][i] = one.priced[field]; }
   });
   const edges = binsOf(X, n, F);
@@ -128,7 +136,7 @@ export function fitBrings(laid, say = console.log, grow = {}, threads = undefine
     let sum = 0, mass = 0;
     // The base, the rate so weighed: weight times seconds (by time) or its square, each of the life over its seconds.
     for (const i of train) { sum += (grow.byTime ? weight[i] : weight[i] * seconds[i]) * y[i]; mass += by(i); }
-    const { byTime: _, line: __, ...grown } = grow, trees = { ...TREES, ...grown, base: mass > 0 ? sum / mass : 0 };
+    const { byTime: _, line: __, clip: ___, ...grown } = grow, trees = { ...TREES, ...grown, base: mass > 0 ? sum / mass : 0 };
     const gradients = (z, g, h) => {
       for (const i of train) {
         const w = by(i), on = z[i] > 0 || y[i] > 0;
