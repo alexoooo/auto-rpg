@@ -872,10 +872,10 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /explore" });
     }
     if (request.method === "POST" && path === "/predictors/version") {
-      const { by, from, keys } = await bodyOf(request);
+      const { by, assets } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
-      if (!Array.isArray(keys)) return send(response, 400, { error: "{ by, from, keys }: from, a data version; keys, the predictors of it the new version holds" });
-      try { return send(response, 201, { version: versionOf(from, keys), then: "commit it while GET /measures is null; a Mind reads it as its data" }); }
+      if (!Array.isArray(assets)) return send(response, 400, { error: "{ by, assets }: the assets the new version holds, each key@version, one a key" });
+      try { return send(response, 201, { version: versionOf(assets), then: "commit it while GET /measures is null; a Mind reads it as its data" }); }
       catch (error) { return send(response, 400, { error: error.message }); }
     }
     if (request.method === "POST" && path === "/predictors") {

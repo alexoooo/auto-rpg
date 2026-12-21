@@ -52,4 +52,6 @@ export const VERSION_DATA = {
     dataAsset(new URL("../../../assets/minds/versions/830a9acf/state-value.json", import.meta.url)).then(unpackedTrees),
   "walk-arrival-time@830a9acf": () =>
     dataAsset(new URL("../../../assets/minds/versions/830a9acf/walk-arrival-time.json", import.meta.url)).then(unpackedTrees),
+  "option-life-correction@3640fcfd": () =>
+    dataAsset(new URL("../../../assets/minds/versions/3640fcfd/option-life-correction.json", import.meta.url)).then(unpackedTrees),
 } satisfies DataLoaders;

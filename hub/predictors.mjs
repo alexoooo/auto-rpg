@@ -99,16 +99,18 @@ export function chosen({ refit, naive }) {
 
 /** **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each `key@version`, in order. */
 /**
- * **A data version of the assets `keys` of the version `from`** (`writeVersion`): a fit's refit read
- * alone beside the assets in place, or a version with one fit's back in place, so a version that
- * plays worse or better is read a fit at a time.
+ * **A data version of the `assets` named, each `key@version`** (`writeVersion`), one a key: a fit's
+ * refit read alone beside the assets in place, a version with one fit's back in place, or fits of
+ * versions written apart played together, so a version that plays worse or better is read a fit
+ * at a time.
  */
-export function versionOf(from, keys, root = ROOT, list = VERSIONS) {
-  const folder = join(root, "assets/minds/versions", String(from));
-  if (!/^[0-9a-f]{8}$/.test(from) || !existsSync(folder)) throw new Error(`no data version ${from}`);
-  const missing = keys.filter((key) => typeof key !== "string" || !/^[a-z-]+$/.test(key) || !existsSync(join(folder, `${key}.json`)));
-  if (!keys.length || missing.length) throw new Error(`${from} holds no ${missing.join(", ") || "key named"}`);
-  return writeVersion(keys.map((key) => [key, JSON.parse(readFileSync(join(folder, `${key}.json`), "utf8"))]), root, list);
+export function versionOf(assets, root = ROOT, list = VERSIONS) {
+  const named = assets.map((one) => /^([a-z-]+)@([0-9a-f]{8})$/.exec(one) ?? one);
+  const missing = named.filter((one) => typeof one === "string" || !existsSync(join(root, "assets/minds/versions", one[2], `${one[1]}.json`)));
+  if (!named.length || missing.length) throw new Error(`no asset ${missing.map((one) => one[0] ?? one).join(", ") || "named"}`);
+  const keys = named.map((one) => one[1]), twice = keys.find((key, k) => keys.indexOf(key) !== k);
+  if (twice) throw new Error(`${twice} named twice`);
+  return writeVersion(named.map(([, key, from]) => [key, JSON.parse(readFileSync(join(root, "assets/minds/versions", from, `${key}.json`), "utf8"))]), root, list);
 }
 
 export function versionsText(stored) {
