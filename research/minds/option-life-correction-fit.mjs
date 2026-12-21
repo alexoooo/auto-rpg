@@ -206,11 +206,13 @@ export function fitBrings(laid, say = console.log, grow = {}, threads = undefine
  * the life itself, or the price's error. It gives its `score` (`scoreOf`): its squared error
  * against the life each root's Option dealt and took, weighed by each root's `weight` and summed,
  * against the Option's own price's, uncorrected (the Mind reads it as what an Option brings on
- * average); and the roots it read (`rows`).
+ * average); the same of each rate's error weighed by its weight times its seconds (`byTime`), the
+ * loss of the search's use (`stepInto`), which `fitBrings` fits with `grow.byTime`; and the roots
+ * it read (`rows`).
  */
 export function readBrings(value, laid, at, say = console.log, keep = () => true) {
   const { n, F, X, held, down, seconds, weight, life, priced } = laid;
-  let model = 0, naive = 0, rows = 0;
+  let model = 0, naive = 0, rows = 0, modelByTime = 0, naiveByTime = 0;
   for (const lies of [0, 1]) {
     const trees = lies ? value.lying : value, test = [];
     for (let k = 0; k < n; k++) if (held[k] && down[k] === lies && keep(k)) test.push(k);
@@ -225,7 +227,10 @@ export function readBrings(value, laid, at, say = console.log, keep = () => true
     rows += test.length;
     for (const field of FIELDS) for (const k of test) {
       model += weight[k] * (read[field][k] - life[field][k]) ** 2; naive += weight[k] * (priced[field][k] - life[field][k]) ** 2;
+      modelByTime += weight[k] * (read[field][k] - life[field][k]) ** 2 / seconds[k]; naiveByTime += weight[k] * (priced[field][k] - life[field][k]) ** 2 / seconds[k];
     }
   }
-  return { score: scoreOf(model, naive), rows };
+  const byTime = scoreOf(modelByTime, naiveByTime);
+  say(`by time (each rate's squared error weighed by its seconds, as a line of the search adds it): ${byTime?.toFixed(3) ?? "none"}`);
+  return { score: scoreOf(model, naive), rows, byTime };
 }
