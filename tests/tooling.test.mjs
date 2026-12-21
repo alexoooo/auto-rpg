@@ -220,6 +220,16 @@ test("a local data version is kept out of the game's list, and read only by a th
       assert.deepEqual(Object.keys(VERSION_DATA), [...listed, ...versions.flatMap(([version, keys]) => keys.map((key) => `${key}@${version}`))]);
       assert.deepEqual(await VERSION_DATA[`walk-arrival-time@${whole}`](), { a: 1 });
       assert.ok(await VERSION_DATA[listed[0]](), "a listed version's asset is read as before");
+      // As a traced bout's thread reads it, after the tracing hooks, which hand a module on as bytes: once, every listed version was lost there.
+      const at = (path) => JSON.stringify(new URL(path, import.meta.url).href);
+      const traced = await new Promise((done, fail) => {
+        const worker = new Worker(`import { parentPort } from "node:worker_threads";
+          await import(${at("../research/minds/trace-hooks.mjs")});
+          (await import(${at("../hub/versions.mjs")})).listLocal(${JSON.stringify(root)});
+          parentPort.postMessage(Object.keys((await import(${at(game)})).VERSION_DATA));`, { eval: true });
+        worker.once("message", (value) => { void worker.terminate(); done(value); }); worker.once("error", fail);
+      });
+      assert.deepEqual(traced, Object.keys(VERSION_DATA));
     } finally { hook.deregister(); }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

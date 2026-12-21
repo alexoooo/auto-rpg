@@ -113,7 +113,8 @@ export function listLocal(root = ROOT) {
   return registerHooks({ load(url, context, next) {
     const loaded = next(url, context);
     if (url.split("?")[0] !== list) return loaded;
-    const held = listedIn(String(loaded.source)), local = localAssets(root).filter((one) => !held.includes(one));
+    // Read from its file: another hook may hand the module on as bytes.
+    const held = listedIn(readFileSync(VERSIONS, "utf8")), local = localAssets(root).filter((one) => !held.includes(one));
     return local.length ? { ...loaded, source: versionsText(held, local, root) } : loaded;
   } });
 }
