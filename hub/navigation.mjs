@@ -14,7 +14,7 @@ if (isMainThread) {
     : set === "arena" ? pairs([1.25,2.5,3,5].flatMap(gap=>["left","right"].map(side=>({side,gap}))))
     : set === "dungeon" ? [...[858824858,13,177013].map(seed=>({seed,mode:"off"})),{side:"left",gap:3,mode:"off"}]
     : set === "check" ? pairs([1.5,2,2.75,3.5,4,4.5].flatMap(gap=>["left","right"].map(side=>({side,gap}))),["stock","single"])
-    : set === "further" ? pairs([1874131591,406861439,3164527817].map(seed=>({seed})),["stock","single"])
+    : set === "further" ? [...[1874131591,406861439,3164527817].map(seed=>({seed,mode:"off"})),{side:"right",gap:4.5,mode:"off"}]
     : set === "cover" ? pairs([{seed:858824858,cover:true,limit:30}, {gap:3,opponent:"skeleton"}])
     : [];
   await workerJobs(jobs, { lanes: set==="screen"?1:defaultLanes(), create: signal=>simulationWorker(new URL(import.meta.url),{signal}),
