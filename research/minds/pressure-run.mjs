@@ -40,19 +40,39 @@ function withFeet() {
   };
 }
 
-/** What the foe does to the observer: each of its actions aimed at a body, `[id, action, limb, [[from s, phase], ...], until s]`, and each of its touches that wounded the observer, `[s, struck, striking, share of its life]`. */
+/**
+ * How a hand's strike stands this step: `[s, the chest's turn and the waist's, rad, the way that brings
+ * its shoulder forward; from the shoulder and from the fist to the aim, m; the fist's speed to it, m/s]`.
+ */
+function handAt(now, { segments, angles, pointMotion }, hand, aim) {
+  const side = hand.slice("hand.".length), sense = side === "left" ? 1 : -1, fist = pointMotion[hand]?.knuckles;
+  const shoulder = segments[`upperArm.${side}`]?.position;
+  if (!fist || !shoulder || !aim) return null;
+  const far = at => Math.hypot(aim[0] - at.x, aim[1] - at.y, aim[2] - at.z), { position: at, velocity: v } = fist, d = far(at);
+  const speed = d ? (v.x * (aim[0] - at.x) + v.y * (aim[1] - at.y) + v.z * (aim[2] - at.z)) / d : 0;
+  return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed].map(one => +one.toFixed(3));
+}
+
+/**
+ * What the foe does to the observer: each of its actions aimed at a body, `[id, action, limb,
+ * [[from s, phase], ...], until s, how a hand's stood each step (`handAt`)]`, and each of its touches
+ * that wounded the observer, `[s, struck, striking, share of its life]`.
+ */
 function foeWatch(duel, me, them) {
   const strikes = new Map(), wounds = [];
   let read = duel.blows.length;
   return {
     take() {
       const now = duel.clock;
-      for (const { id, action, effector, target, phase } of them.minded?.report?.actions ?? []) {
+      const view = them.body.commanded?.view;
+      for (const { id, action, effector, target, phase, aim } of them.minded?.report?.actions ?? []) {
         if (target.kind !== "body") continue;
-        const strike = strikes.get(id) ?? [id, action, effector, [], now];
+        const strike = strikes.get(id) ?? [id, action, effector, [], now, []];
         strikes.set(id, strike);
         if (strike[3].at(-1)?.[1] !== phase) strike[3].push([now, phase]);
         strike[4] = now;
+        const stood = view && effector.startsWith("hand.") ? handAt(now, view, effector, aim) : null;
+        if (stood) strike[5].push(stood);
       }
       for (; read < duel.blows.length; read++) {
         const { time, sides } = duel.blows[read], mine = sides.find(one => one.fighter === me.id);
@@ -145,7 +165,8 @@ async function play({ pair, gap, left, save, replay, final }) {
     }
     const used = process.threadCpuUsage(cpu);
     const { winner, time, ending } = duel.verdict ?? { time: duel.clock, ending: "fork" };
-    const result = { pair, gap, left, ...finish(), contactUs: 1000 * contactMs / rows.length, moment, start, fallback: candidate ? fallback / rows.length : null,
+    const result = { pair, gap, left, ...finish(), contactUs: 1000 * contactMs / rows.length, moment, start,
+      fallback: candidate ? fallback / rows.length : null,
       seed: duel.recipe.seed ?? 0, time, ending, score: !winner ? .5 : winner === side ? 1 : 0,
       dealt: theirs - them.pool.bar(), taken: lives[0][1] - me.pool.bar(), falls, lostDown, quiet: Math.max(quiet, time - lastContact),
       ms: (used.user + used.system) / 1000 / (time - start) };
