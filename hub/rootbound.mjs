@@ -11,6 +11,7 @@ import { clearSegment } from "../src/game/dungeon/map.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 import { tracing } from "./rootbound-trace.mjs";
+import { defaultMind } from "../src/app/catalog.ts";
 
 const DIAGNOSIS = [858824858, 13, 177013];
 const RESERVED = [1874131591, 406861439, 3164527817];
@@ -29,14 +30,16 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, trace }) {
+async function dungeon({ seed, cover, trace, single, mind }) {
   const layout = referenceChamber(seed);
+  if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
   if (cover) {
     layout.start = { x: 12.8, z: 5.65 };
     layout.spawns = [{ x: 12.8, z: 7.55 }];
   }
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
+    ...mind && { mind: actor => actor.id === "hero" ? mind : null },
     ...cover && { enemies: { kind: "stand" }, party: TARGET } });
   if (run.refused) throw new Error(run.refused);
   try {
@@ -80,9 +83,10 @@ async function dungeon({ seed, cover, trace }) {
 }
 
 /** The same open Arena fight with the Warrior left free or given just the opponent's id. */
-async function arena({ right, gap, command, trace }) {
+async function arena({ right, gap, command, trace, mind }) {
   const { duel, world, dispose } = await buildBout({ left: "man", right, gap,
     loadouts: { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT },
+    ...mind && { minds: { left: mind, right: defaultMind(right, EMPTY_LOADOUT) } },
     ...command && { commanders: { left: TARGET } } });
   try {
     const observations = [];
@@ -99,12 +103,26 @@ async function arena({ right, gap, command, trace }) {
 
 if (isMainThread) {
   const set = process.argv[2];
-  const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
+  const mind = JSON.parse(process.argv[3] ?? "null");
+  const fresh = [123457, 105921, 991172, 491053, 311591, 721041];
+  const jobs = set === "probe" ? [
+    { seed: DIAGNOSIS[0], cover: true, trace: "cover", walk: 2 },
+    { right: "man", gap: 3, trace: "man3false" },
+    { right: "skeleton", gap: 3, trace: "skeleton3false" },
+    ...DIAGNOSIS.map((seed,i) => ({ seed, trace: String(seed), walk: [105, 95, 55][i] })),
+  ] : set === "single" ? DIAGNOSIS.map(seed => ({ seed, single: true }))
+    : set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command, trace: right + gap + command }))))
     : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true, trace: "cover" }]
-    : (set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed, trace: String(seed) }));
+    : (set === "fresh" ? fresh : set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed, trace: String(seed) }));
+  if (mind && set === "probe") throw new Error("Probes replay only the original configurations");
+  if (mind) for (const job of jobs) {
+    job.mind = mind;
+    delete job.trace;
+  }
   await workerJobs(jobs, {
-    lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
+    lanes: defaultLanes(), create: signal => simulationWorker(new URL(set === "probe" ? "./rootbound-fork.mjs" : import.meta.url,
+      import.meta.url), { signal }),
     message: (job, id) => ({ job, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
