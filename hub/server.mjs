@@ -25,8 +25,9 @@
  *   `PANEL_SIZE`, else against that many drawn with its id as the seed (`panelOf`), so a
  *   submission's bouts stay fixed as the frontier grows. Unless the game refuses it, it records what
  *   came of it. Back to `propose`; then it reads the fighter's compute. A fighter proposed again is
- *   a rematch: its bouts add to those it played before, its compute readings to its others; on the
- *   same game against the same opponents it is not played again, a bout being fixed by its recipe.
+ *   a rematch against fighters it has not met (`freshPanel`, `hub/search.mjs`), a bout being fixed
+ *   by its recipe: its bouts add to those it played before, its compute readings to its others. On
+ *   the same game against the same opponents it is not played again.
  *
  * **The era** (`ERA`, `src/app/hub/ratings.ts`): ratings (`GET /ratings`), compute (`GET /compute`),
  * the frontier (`GET /frontier`, `GET /frontier/below`, `hub/frontier.json`) and the panel a fighter
@@ -185,7 +186,7 @@ import { askReplay } from "./replays.mjs";
 import { errorLine } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
 import { scheduler } from "./schedule.mjs";
-import { frontierSearch, SEARCH_FILE } from "./search.mjs";
+import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -250,9 +251,9 @@ const INSTRUCTION = [
   "3. Pick a fighter: { \"body\", \"physique\": {}, \"attributes\": {}, \"loadout\": [left, right], \"skills\": [\"skill/variation\", ...], \"mind\": <a preset's id, or the Mind's config as the game's Mind editor builds it> }. "
     + "A Mind's config the same as a preset's is that preset's fighter. A new skill variation or kind of Mind enters the way the ones there do, pickable in the game, committed on main before it is proposed. "
     + "The hub proposes fighters itself too, one change at a time from the frontier (POST /frontier/search; GET /frontier/search says what it tried), taking this task for each as an agent does and waiting while an agent holds it. "
-    + "A fighter proposed again is a rematch, its bouts added to its others, where the game or its opponents changed since; a bout is fixed by its recipe, so on the same game against the same opponents it is not played again.",
+    + "A fighter proposed again is a rematch against fighters it has not met, its bouts added to its others; a bout is fixed by its recipe, so the same opponents again would say nothing more.",
   "4. POST /tasks/ratings/result { \"by\", \"commit\": <git rev-parse HEAD>, \"data\": { \"configuration\": <the fighter>, \"opponents\": <optional ids> } }. "
-    + "The hub checks it with the game, plays it against the frontier (or the pool's fighters `opponents` names: a rematch against a fresh panel, for a reading one play leaves wide), records what came of it and reads its compute.",
+    + "The hub checks it with the game, plays it against the frontier (or the pool's fighters `opponents` names: two fighters read on the same opponents, say), records what came of it and reads its compute.",
   "5. Read how it did from the hub, its numbers as it gives them, never from memory: this task's results, GET /ratings, GET /compute, GET /frontier.",
 ].join("\n");
 
@@ -372,9 +373,15 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   return { fighter: id, ...answer };
 }
 
-/** Play the fighter proposed, record what came of it, go back to `propose`, then read its compute: what came of it (`tryFighter`). */
+/**
+ * Play the fighter proposed, record what came of it, go back to `propose`, then read its compute:
+ * what came of it (`tryFighter`). One rated already plays, unless it names its opponents, fighters it
+ * has not met (`freshPanel`): its first panel again is the same bouts, which say nothing more of it.
+ */
 async function play() {
-  const { configuration } = task.proposal, tried = await tryFighter(task.proposal);
+  const { configuration, opponents } = task.proposal, id = fighterId(configuration);
+  const fresh = opponents || !ratingsOf(facts()).has(id) ? [] : freshPanel(facts(), id, 0);
+  const tried = await tryFighter(fresh.length ? { ...task.proposal, opponents: fresh } : task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
   if (tried.games && !tried.same && tried.compute === undefined) await measure(tried.fighter, configuration);
   return tried;

@@ -10,7 +10,7 @@ import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS } from "../src/app/catalog.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
-import { partsOf } from "../src/app/hub/parts.ts";
+import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
 
@@ -57,6 +57,18 @@ test("ratings, compute and the frontier are fitted over the era's plays, the fig
   assert.deepEqual(Object.fromEntries(computeOf(facts)), { new: 2, next: 3 });
   assert.deepEqual(frontierOf(facts).map((e) => e.fighter), ["new"]);
   assert.deepEqual([...pool(facts).fighters.keys()].sort(), ["new", "next", "old"]);
+});
+
+// B2: a bout is fixed by its recipe, so a rematch against the same fighter is the same bouts: counted again, 132 of them moved ratings and intervals with no new evidence.
+test("two fighters' bouts count once, by their latest play, whichever of them was proposed", () => {
+  const at = (k) => new Date(Date.parse(ERA) + k * 1000).toISOString();
+  const tried = (k, fighter, games) => ({ type: "tried", at: at(k), fighter, configuration: { ...WARRIOR, skills: [fighter] }, games });
+  const facts = [tried(1, "a", {}), tried(2, "b", { a: [15, 1, 6] }), tried(3, "c", { a: [8, 0, 14], b: [4, 0, 18] }), tried(4, "d", { b: [12, 0, 10], c: [17, 0, 5] })];
+  const read = (events) => ({ ratings: [...ratingsOf(events)], intervals: [...ratingIntervalsOf(events)], parts: partValuesOf(events) });
+  assert.deepEqual(read([...facts, tried(5, "b", { a: [15, 1, 6] })]), read(facts), "a rematch");
+  assert.deepEqual(read([...facts, tried(5, "a", { b: [6, 1, 15] })]), read(facts), "the same two, the other proposed");
+  const changed = [facts[0], tried(2, "b", { a: [3, 0, 19] }), ...facts.slice(2)];
+  assert.deepEqual(read([...facts, tried(5, "b", { a: [3, 0, 19] })]), read(changed), "on a changed game, the latest play's");
 });
 
 // D: a panel drawn at random spent two or three of six opponents on the no-op and reflex fighters a fighter of 1100 beats 20 to 2: one play read it ±100, and two versions of data 130 apart could not be told apart
@@ -168,7 +180,6 @@ test("the frontier search proposes only from fighters of the Mind the game field
 
 // E: the part-value model (the frontier plan's step 1): a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
 test("each part's worth is fitted from every bout of the fighters holding it, its cost from their compute", async () => {
-  const { partValuesOf } = await import("../src/app/hub/parts.ts");
   const clock = clockOf(), facts = [], skill = "kip-up/kip-up";
   // Eight fighters apart: holding the skill or not, the run and flatten held either way alike.
   const fighter = (k, holds) => ({ ...WARRIOR, skills: [...WARRIOR.skills.filter((s) => (s !== "run/run" || k % 2) && (s !== "flatten/flatten" || k % 4 < 2)), ...holds ? [skill] : []] });

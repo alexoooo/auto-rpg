@@ -29,17 +29,23 @@ export const ofEra = (events: readonly HubEvent[]): HubEvent[] =>
 /** The facts of fighters that played: a fighter the game refused has no games. */
 const played = (events: readonly HubEvent[]): Tried[] => events.filter((e): e is Tried => e.type === "tried" && e.games !== undefined);
 
-/** Every fighter played, by id, and every bout between two of them: of every era, as the record names them (`ofEra` for this one's). */
+/**
+ * Every fighter played, by id, and the bouts between each two of them: of every era, as the record
+ * names them (`ofEra` for this one's). Two fighters' bouts are those of their latest play, whichever
+ * of them was proposed: a play is every gap of the league's from both sides (`hub/play.mjs`), each
+ * bout fixed by its recipe, so another play of the two is the same bouts, or on a game changed
+ * since, the ones that say how they stand now.
+ */
 export function pool(events: readonly HubEvent[]) {
   const fighters = new Map<string, Configuration>();
-  const games: { a: string; b: string; won: number; drawn: number; lost: number }[] = [];
+  const games = new Map<string, { a: string; b: string; won: number; drawn: number; lost: number }>();
   for (const tried of played(events)) {
     fighters.set(tried.fighter, tried.configuration);
     for (const [opponent, [won, drawn, lost]] of Object.entries(tried.games!)) {
-      games.push({ a: tried.fighter, b: opponent, won, drawn, lost });
+      games.set([tried.fighter, opponent].sort().join(" "), { a: tried.fighter, b: opponent, won, drawn, lost });
     }
   }
-  return { fighters, games };
+  return { fighters, games: [...games.values()] };
 }
 
 /**
