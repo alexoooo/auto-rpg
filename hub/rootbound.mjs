@@ -8,6 +8,8 @@ import { DEFAULT_ENGINE, loadEngine } from "../src/core/physics/engines.ts";
 import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
+import { clearanceExit, footprints } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
@@ -28,19 +30,40 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover }) {
+/** Ask fresh visibility searches about the failed request, without moving any fighter. */
+function obstruction(hero, target) {
+  const { goal, request } = hero.navigation;
+  const { selected, navigators } = hero.skills.state.navigation;
+  const { from, radius, solids, fallen } = navigators[selected].failure;
+  if (!goal) return { request, from, radius };
+  const all = [...solids, ...fallen];
+  const prints = footprints(all, 1);
+  const overlaps = point => prints.filter(s => clearanceExit([point.x, 1, point.z], radius, [s])).map(s => s.name);
+  const path = (point, among) => navigationPath(from, point, among, radius);
+  const alternatives = hero.fighter.minded.report.menu.filter(e => e.foe === target.id && e.spot)
+    .map(({ skill, limb, spot }) => ({ skill, limb, x: spot.x, z: spot.z, by: spot.by, clear: path(spot, all).length > 0 }));
+  return { request, from, radius, goal, startInside: overlaps(from), goalInside: overlaps(goal),
+    full: path(goal, all), mapOnly: path(goal, solids), fallen, alternatives };
+}
+
+async function dungeon({ seed, cover, single }) {
   const layout = referenceChamber(seed);
   // Isolate the sight line across the sarcophagus with a stationary opponent.
   if (cover) {
-    layout.start = { x: 12.8, z: 5.65 };
-    layout.spawns = [{ x: 12.8, z: 7.55 }];
+    const x = cover === "open" ? 9 : 12.8;
+    layout.start = { x, z: 5.65 };
+    layout.spawns = [{ x, z: 7.55 }];
   }
+  if (single) layout.spawns = [layout.spawns[2]];
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
     ...cover && { enemies: { kind: "stand" }, party: TARGET } });
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
     const life = enemies.map(e => e.vitality), gaps = [], observations = [];
+    const damage = [];
+    const ended = new Map();
+    const steps = new Map();
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
@@ -49,7 +72,17 @@ async function dungeon({ seed, cover }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
+      const victim = hero.target ?? (cover ? enemies[0] : null);
+      const posture = victim?.fighter?.body.down ? "down" : "up";
+      const key = [posture, hero.navigation?.status, hero.fighter.minded.report.engagement?.phase].join("/");
+      steps.set(key, (steps.get(key) ?? 0) + 1);
+      for (const a of hero.skills.report.ledger) if (!ended.has(a.sequence)) {
+        const { sequence, began, ended: end, action, effector, ending, committed, contacts } = a;
+        ended.set(sequence, { began, end, action, effector, ending, committed, contact: contacts.lastTarget });
+      }
       if (enemies.some((e, i) => e.vitality < life[i])) {
+        damage.push({ time, posture, foe: victim?.id, life: enemies.map(e => e.vitality),
+          actions: hero.skills.report.actions.map(a => a.action) });
         interval(time);
         last = time;
         enemies.forEach((e, i) => { life[i] = e.vitality; });
@@ -62,11 +95,14 @@ async function dungeon({ seed, cover }) {
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
+          hero: hero.feet(), foe: target?.feet(),
+          failure: target && hero.navigation?.status === "unreachable" ? obstruction(hero, target) : null,
           blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life] });
       }
     }
     if (killed === null) interval(run.clock);
     return { observations, result: {
+      steps: Object.fromEntries(steps), damage, ended: [...ended.values()],
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
@@ -95,7 +131,8 @@ if (isMainThread) {
   const set = process.argv[2];
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
-    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true }]
+    : set === "cover" ? ["blocked", "open"].map(cover => ({ seed: DIAGNOSIS[0], cover }))
+    : set === "diagnosis" ? [...DIAGNOSIS.map(seed => ({ seed })), { seed: DIAGNOSIS[0], single: true }]
     : (set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
