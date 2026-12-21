@@ -86,8 +86,8 @@ optimum or evidence of a real animal's locomotion.
 
 ## Encounters
 
-Every model's place in the Crypt is a `CryptModel` (`cryptModel`, `src/game/dungeon/actors.ts`):
-its footprint's radius and how near its target it stands to fight.
+Each model's `CryptModel` (`cryptModel`, `src/game/dungeon/actors.ts`) gives its footprint's
+radius for placement and travel. Its Mind chooses fighting distance.
 A quadruped's radius is the furthest its colliders reach from its centre in the floor's plane,
 tail included. Only wounds put a fighter out. A fallen body can get up for as long as it lives.
 

@@ -5,23 +5,21 @@ import { frameOf } from "../../core/bodies/spec/body.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { shapeBounds } from "../../core/bodies/spec/shape-bounds.ts";
 
-/** How a model walks the Crypt and how closely it approaches a foe. */
+/** A model's footprint in the Crypt. */
 interface CryptModel {
   /** Its footprint's radius on the map, m: what its paths keep clear by and how far apart it is placed. */
   readonly radius: number;
-  /** How near its target it stands to fight, m. */
-  readonly attackMetres: number;
 }
 
-/** Every humanoid's footprint, spacing and recovery: `docs/reference/reptile.md#encounters`. */
-const HUMANOID: CryptModel = deepFreeze({ radius: .35, attackMetres: 1.8 });
+/** Every humanoid's footprint: `docs/reference/reptile.md#encounters`. */
+const HUMANOID: CryptModel = deepFreeze({ radius: .35 });
 
-/** A quadruped's collider footprint, bite spacing and continued recovery: `docs/reference/reptile.md#encounters`. */
+/** A quadruped's collider footprint: `docs/reference/reptile.md#encounters`. */
 function readQuadruped(model: BodyModel): CryptModel {
   const anatomy = modelSpec(model);
   const radius = Math.max(...anatomy.segments.flatMap(s =>
     lowsOf(s.shape, frameOf(s)).map(p => Math.sqrt(p.at[0] * p.at[0] + p.at[2] * p.at[2]) + p.radius)));
-  return deepFreeze({ radius, attackMetres: .52 });
+  return deepFreeze({ radius });
 }
 
 /** What the crypt needs of `model` (`CryptModel`). */
@@ -35,11 +33,7 @@ export function cryptModel(model: BodyModel, spec?: BodySpec): CryptModel {
       const z = Math.max(Math.abs(b.min[2]), Math.abs(b.max[2]));
       return Math.sqrt(x * x + z * z);
     }));
-    return {
-      ...own,
-      radius: own.radius * (footprint(spec) / footprint(base)),
-      attackMetres: own.attackMetres * (spec.stature.value / base.stature.value),
-    };
+    return { radius: own.radius * (footprint(spec) / footprint(base)) };
   }
   const read = Object.hasOwn(CRYPT_MODELS, model) ? CRYPT_MODELS[model] : undefined;
   if (!read) throw new Error(`unknown model ${String(model)}`);

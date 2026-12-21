@@ -330,14 +330,35 @@ presets, each kind scoped `<name>:`, listed in `ENTRANTS` (`src/app/entrants.ts`
 
 ## Command
 
-A **Commander** (`Commander`, `src/minds/command/team.ts`) stands to a team as a mind to a body: it
-reads the members' pooled view (`TeamView`) and the level as its host answers it (`TeamLevel`),
-keeps its memory in `state`, and gives each member orders (`TeamDecision`). A person's `Command`
-(`commands.ts`) reaches it at once. `COMMANDERS` registers the kinds. The party Commander
-(`partyCommander`) handles selection, steering and orders. The Level-clearer gives the remaining
-members a plan (`PartyPlan`) and takes each fighter back as its order ends or is cancelled.
-In an expedition it can bypass a fight on the way to the exit. In a battle it defeats every foe
-to open the exit door, then walks through it to finish the level.
+The two contracts in [team.ts](../src/minds/command/team.ts) share a clock, memory and reports.
+`COMMANDERS` registers both kinds for the Arena and Dungeon.
+
+- A **Commander** reads the team's positions, health, availability, progress and visible foes
+  (`TeamView`) and the level (`TeamLevel`). The Level-clearer, Mob and Independent assign each
+  active member one objective. It can engage a foe by ID, travel to a destination, hold a post
+  or follow a teammate. Travel serves exploration, regrouping, withdrawal, a last sighting or
+  the exit. A destination must never track a foe to position a fighter for a blow.
+- An **ExplicitCommander** reads the detailed reports and live input (`ExplicitTeamView`) and
+  issues [orders](../src/minds/orders.ts). The player's controls, Drill, Stand, Sway and Beats
+  use this contract. A plain attack names only the foe. The player can specify a skill, limb
+  or aim. A hold lasts until cancelled or replaced.
+
+[Delivery](../src/minds/command/delivery.ts) projects the narrow view for autonomous policies.
+An engagement becomes exactly `{ foe: id, face: null }`. Omitting `move` leaves footwork to the
+Mind. A null move would ask it to stop. The Mind chooses its skills, range, facing and timing,
+and its navigator finds a route. The Arena tape records the orders actually delivered.
+
+The [party](../src/minds/command/party.ts) gives player input priority per member. The
+Level-clearer leads the free members and takes each back as its order ends or is cancelled.
+An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
+An upright survivor must cross it to win.
+
+The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound` with `by` and `set`.
+`diagnosis` and `reserved` measure the stock solo battle on separate seeds. Keep `reserved`
+unseen during tuning. The log records damage gaps over ten seconds from the start through
+the last kill, gate opening and exit. A fight still active after 180 seconds is incomplete.
+`cover` isolates an obstructed opponent. `arena` pairs free combat and target assignment.
+Neither contributes to the stock clear count.
 
 ## One world step
 

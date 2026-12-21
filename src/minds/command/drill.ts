@@ -8,8 +8,8 @@ import type { ActionStatus, Readiness, Region, Window } from "../../skills/frame
 import { covers, skillOf, type KitEntry, type MenuEntry, type Spot } from "../../skills/framework/menu.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { hold, letGo, stillHeld, unheld } from "../../control/held.ts";
-import { commanderEntry, type CommanderConfig } from "./kind.ts";
-import type { Commander, MemberReport, MemberView, SensedBody, TeamDecision, TeamView } from "./team.ts";
+import { explicitEntry, type CommanderConfig } from "./kind.ts";
+import type { ExplicitCommander, MemberReport, ExplicitMemberView, SensedBody, TeamDecision, ExplicitTeamView } from "./team.ts";
 
 /**
  * **A drill Commander's config**: one skill with one limb at one region of the nearest foe, asked
@@ -117,7 +117,7 @@ const HELD_SPOT = Object.freeze({ moved: .3, rethink: 1 });
 type Choice = { readonly skill: string; readonly limb: string; readonly region: Region };
 
 /** **The drill Commander** (`DrillCommanderConfig`): it leads its team's first member. */
-function drillCommander(config: DrillCommanderConfig): Commander {
+function drillCommander(config: DrillCommanderConfig): ExplicitCommander {
   const state = {
     phase: (config.moment === undefined ? "settling" : "fighting") as DrillPhase, focus: null as string | null,
     /** Why its choice is refused or waits, as its readiness last said; "" where it is neither. */
@@ -148,9 +148,9 @@ function drillCommander(config: DrillCommanderConfig): Commander {
     /** How its member's walk into the window ends (`arrivedIn`), and since when its speed has stayed at most `SETTLED`. */
     arrival: windowArrival(),
   };
-  const aimed = (member: MemberView): ReadonlySet<string> =>
+  const aimed = (member: ExplicitMemberView): ReadonlySet<string> =>
     new Set((member.kit ?? []).filter((entry) => entry.regions.length > 0).map((entry) => entry.action));
-  const nearest = (member: MemberView, others: readonly SensedBody[]): SensedBody | null => {
+  const nearest = (member: ExplicitMemberView, others: readonly SensedBody[]): SensedBody | null => {
     let best: SensedBody | null = null;
     let apart = Infinity;
     for (const other of others) {
@@ -164,7 +164,7 @@ function drillCommander(config: DrillCommanderConfig): Commander {
     return best;
   };
   /** Whether its member has begun its `moment`th action aimed at a body, counting those it has not. */
-  const reached = (member: MemberView): boolean => {
+  const reached = (member: ExplicitMemberView): boolean => {
     const struck = aimed(member);
     for (const action of member.actions ?? []) {
       if (struck.has(action.action) && action.target.kind === "body" && !state.begun.includes(action.id)) state.begun.push(action.id);
@@ -175,7 +175,7 @@ function drillCommander(config: DrillCommanderConfig): Commander {
    * The menu's entry for its choice at `foe`, or, before it has one, the first that fits its config
    * and could start or be walked to (which it then keeps), else the first that fits.
    */
-  const ordered = (member: MemberView, foe: string): MenuEntry | null => {
+  const ordered = (member: ExplicitMemberView, foe: string): MenuEntry | null => {
     const fits = (entry: MenuEntry, want: Partial<Choice>) => entry.foe === foe && entry.region !== null
       && (want.skill === undefined || entry.skill === want.skill)
       && (want.limb === undefined || entry.limb === want.limb)
@@ -197,12 +197,12 @@ function drillCommander(config: DrillCommanderConfig): Commander {
     if (spot?.by === undefined || !window) return { move: null, face: heading(face) };
     return { move: { kind: "place", points: [{ x: spot.x, z: spot.z }], near: windowNear(window), by: spot.by }, face: heading(face) };
   };
-  const decided = (member: MemberView, orders: Orders | null): TeamDecision =>
+  const decided = (member: ExplicitMemberView, orders: Orders | null): TeamDecision =>
     ({ orders: new Map(orders ? [[member.id, { ...orders, firm: true as const }]] : []), looked: true });
   return {
     state,
     hear() {},
-    decide(view: TeamView): TeamDecision {
+    decide(view: ExplicitTeamView): TeamDecision {
       const member = view.members[0];
       if (!member) return { orders: new Map(), looked: false };
       const at = member.at;
@@ -358,7 +358,7 @@ const approachFine = (value: unknown): boolean => {
 const time = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /** **A drill** (`drillCommander`): one skill with one limb at one region of the nearest foe. It leads no side of a Crypt run. */
-export const DRILL = commanderEntry<DrillCommanderConfig>({
+export const DRILL = explicitEntry<DrillCommanderConfig>({
   label: "Drill", sides: [], defaults: { kind: "drill", after: .5, pace: 1 },
   keys: {
     kind: true, skill: true, limb: true, region: true, after: true, pace: true, walking: true, approach: true, letGo: true, moment: true,

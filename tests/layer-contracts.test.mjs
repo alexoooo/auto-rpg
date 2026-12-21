@@ -25,12 +25,13 @@ import { walker } from "../src/minds/option/options/walk.ts";
 import { locomotion } from "../src/skills/locomotion/shared/locomotion.ts";
 import { orderedIntent } from "../src/minds/ordered.ts";
 import { facesTravel } from "../src/skills/framework/intent.ts";
-import { releaseCombatApproach } from "../src/minds/command/delivery.ts";
+import { MOB } from "../src/minds/command/mob.ts";
+import { INDEPENDENT } from "../src/minds/command/independent.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
 import { exitGoal } from "../src/game/dungeon/door-approach.ts";
-import { atExit, clearSegment, findPath } from "../src/game/dungeon/map.ts";
+import { atExit, clearSegment } from "../src/game/dungeon/map.ts";
 
 /**
  * Same-topology worlds accepted incompatible snapshots, contradicting their public gravity and
@@ -278,7 +279,8 @@ test("a changed destination retains a planned route while locomotion is unavaila
 /**
  * The Level-clearer ignored commands, ran a solo fighter past every enemy to the exit and
  * stopped targeting a living foe after a long fall. It also held a strike position where
- * clicking the fallen skeleton would let the Warrior move in and finish it.
+ * clicking the fallen skeleton would let the Warrior move in and finish it. Against a
+ * standing foe it forced high strikes and replaced the Mind's choice of footing.
  * A skill drill has neither a level objective nor a player interrupting a Commander's plan.
  */
 test("a solo Level-clearer fights between orders and hands back on arrival or cancellation", () => {
@@ -286,7 +288,7 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   const level = { objective: "battle", look() {}, sees: () => true, fits: () => true, passes: () => true, frontier: () => null,
     exit: (at, radius) => exitGoal(map, new Set(), at, radius) };
   const team = CLEARER.create({ level }, CLEARER.defaults);
-  const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, reach: 1.8, radius: .35, navigation: null };
+  const hero = { id: "hero", at: map.start, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null };
   const others = map.spawns.map((at, i) => ({ id: String(i), at, fighting: true, down: false, life: 1 }));
   const view = { time: 0, look: true, members: [hero], others, lead: null };
   const decide = () => team.decide(view).orders.get(hero.id);
@@ -307,58 +309,104 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   assert.ok(others.some(foe => foe.id === resumed.foe));
   const target = others.find(foe => foe.id !== resumed.foe);
   team.hear({ kind: "attack", foe: target.id }, view);
-  assert.equal(decide().foe, target.id);
+  assert.deepEqual(decide(), { foe: target.id, face: null });
+  const choice = { skill: "straight-punch", limb: "hand.right", region: { kind: "mark", mark: "high" } };
+  team.hear({ kind: "attack", foe: target.id, ...choice }, view);
+  assert.deepEqual(decide(), { foe: target.id, face: null, ...choice });
   target.fighting = false;
+  assert.deepEqual(decide(), resumed, "hand back on defeat even between looks");
   view.look = true;
-  assert.deepEqual(decide(), resumed);
   for (const foe of others) {
     foe.fighting = foe.id === resumed.foe;
-    foe.down = foe.fighting;
   }
   const fallen = others.find(foe => foe.fighting);
   fallen.at = { x: hero.at.x + 1, z: hero.at.z };
-  hero.menu = [{ foe: fallen.id, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
+  const high = { kind: "mark", mark: "high" };
+  hero.kit = [{ regions: [high] }];
+  hero.menu = [{ foe: fallen.id, region: high, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
+  const engage = decide();
+  assert.deepEqual(engage, { foe: fallen.id, face: null });
+  fallen.down = true;
   const finish = decide();
-  assert.equal(finish.foe, fallen.id);
+  assert.deepEqual(finish, engage);
   team.hear({ kind: "attack", foe: fallen.id }, view);
   assert.deepEqual(decide(), finish, "leave the same footwork as an explicit attack");
   team.hear({ kind: "stop" }, view);
   decide();
   view.time += 60;
-  assert.equal(decide().foe, resumed.foe, "the last skeleton is still alive");
+  assert.deepEqual(decide(), finish, "the last skeleton is still alive");
   fallen.fighting = false;
   dungeonSolids(map).updateDoors({ actors: [hero.at], enemiesAlive: false });
   assert.deepEqual(decide().move.points, [map.exit]);
 });
 
 /**
- * On seed 858824858 the Warrior tried to line up a kick through the sarcophagus. The
- * navigator alone could find a path, but a strike could replace that walk before the turn.
+ * In the two-Warrior party on 858824858, ordering just the leader to hold made the
+ * companion abandon its assigned foe between looks. A duel has no second member.
  */
-test("the Level-clearer walks around solid cover before resuming a ground attack", () => {
-  const map = referenceChamber(858824858);
-  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null,
-    passes: (a, b, radius) => clearSegment(map, a, b, radius, true),
-    route: (a, b, radius) => findPath(map, a, b, radius) };
+test("a selected member's hold leaves the companion's assignment alone", () => {
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
   const team = CLEARER.create({ level }, CLEARER.defaults);
-  const hero = { id: "hero", at: { x: 12.63, z: 4.87 }, fighting: true, vitality: 1, reach: 1.8, radius: .35, navigation: null };
-  const foe = { id: "enemy-0", at: { x: 10.93, z: 7.08 }, fighting: true, down: true };
-  const view = { time: 0, look: true, members: [hero], others: [foe], lead: null };
+  const members = ["hero", "ally"].map((id, i) => ({
+    id, at: { x: -i, z: 0 }, fighting: true, fixed: false, vitality: 1, radius: .35, navigation: null,
+  }));
+  const others = [1, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false, life: 1 }));
+  const view = { members, others, time: 0, look: true, lead: null };
+  const first = team.decide(view).orders;
+  assert.deepEqual(first, new Map([["hero", { foe: "1", face: null }], ["ally", { foe: "3", face: null }]]));
+  view.look = false;
+  team.hear({ kind: "select", members: ["hero"] }, view);
+  team.hear({ kind: "hold" }, view);
+  const holding = team.decide(view).orders;
+  assert.deepEqual(holding.get("hero").move.points, [members[0].at]);
+  assert.deepEqual(holding.get("ally"), first.get("ally"));
+  team.hear({ kind: "stop" }, view);
+  assert.deepEqual(team.decide(view).orders, first);
+});
+
+/**
+ * The Commander ordered combat footwork across the sarcophagus on 858824858. The
+ * enemy Mob also prescribed a ring of attack positions. A duel cannot expose both
+ * the obstruction and several attackers, or distinguish their orders from the Mind's.
+ */
+test("autonomous engagement assigns only a foe even across cover and in a group", () => {
+  const map = referenceChamber(858824858);
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
+  const foe = { id: "foe", at: { x: 10.93, z: 7.08 }, fighting: true, down: true };
+  const members = [12.63, 13.5].map(x => ({ id: String(x), at: { x, z: 4.87 }, fighting: true, vitality: 1,
+    navigation: null, get menu() { assert.fail("an autonomous policy read the strike menu"); } }));
+  assert.equal(clearSegment(map, members[0].at, foe.at, 0, true), false, "the sarcophagus must block the direct approach");
+  const view = { time: 0, look: true, members, others: [foe], lead: null };
+  for (const entry of [CLEARER, MOB, INDEPENDENT]) {
+    const team = entry.create({ level }, entry.defaults);
+    for (const down of [false, true]) {
+      foe.down = down;
+      assert.deepEqual(team.decide(view).orders, new Map(members.map(m => [m.id, { foe: foe.id, face: null }])));
+    }
+  }
+});
+
+/**
+ * On 271828 the finisher stood between two defeated foes and kept retrying the same
+ * blocked exit. A duel has no next opponent or exit to reach past the first body.
+ */
+test("the Level-clearer tries the other fallen body's clearance if the first walk fails", () => {
+  const map = referenceChamber();
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => map.exit };
+  const team = CLEARER.create({ level }, CLEARER.defaults);
+  const hero = { id: "hero", at: { x: 12.4, z: 8.12 }, fighting: true, vitality: .88, radius: .35,
+    navigation: { status: "stopped", request: null } };
+  const others = [{ id: "left", at: { x: 11.26, z: 7.62 } }, { id: "right", at: { x: 13.28, z: 7.41 } }]
+    .map(body => ({ ...body, fighting: false, down: true, life: 0 }));
+  const view = { time: 0, look: true, members: [hero], others, lead: null };
   const decide = () => team.decide(view).orders.get(hero.id);
-  assert.equal(level.passes(hero.at, foe.at, 0), false, "the sarcophagus must block the direct approach");
-  const walk = decide();
-  assert.equal(walk.foe, undefined);
-  assert.equal(walk.firm, true);
-  assert.equal(walk.move.kind, "place");
-  const corner = walk.move.points[0];
-  assert.ok(level.passes(hero.at, corner, hero.radius));
-  assert.ok(level.passes(corner, foe.at, hero.radius));
-  hero.at = corner;
-  assert.equal(decide().foe, foe.id);
-  hero.at = { x: 11.44, z: 5.93 };
-  foe.at = { x: 11.194, z: 7.19 };
-  assert.ok(level.passes(hero.at, foe.at, 0) && !level.passes(hero.at, foe.at, hero.radius));
-  assert.equal(decide().foe, foe.id, "the fighter can strike past the edge without walking into its target");
+  const first = decide();
+  assert.equal(first.move.by, "right");
+  hero.navigation = { status: "unreachable", request: first.move };
+  const retry = decide();
+  assert.deepEqual(retry, { move: { ...first.move, points: [map.exit], by: "left" }, face: null, firm: true });
+  hero.navigation = { status: "moving", request: retry.move };
+  assert.deepEqual(decide(), retry);
 });
 
 /**
@@ -389,17 +437,15 @@ test("the last kill opens the battle gate and only crossing it finishes the leve
 });
 
 /**
- * Rootbound's sarcophagus separated bodies already within melee range, but delivery dropped the
- * approach and navigation reported arrival. Check that the order remains active and its route
- * reaches an unobstructed attack spot; open-ground skill drills do not exercise this handoff.
+ * The navigator reported arrival across Rootbound's sarcophagus while the target was
+ * still obstructed. Open-ground drills never have to route a range request around cover.
  */
-test("a combat approach stays routed until the target is unobstructed", () => {
+test("a range request stays routed until the target is unobstructed", () => {
   const map = referenceChamber(), solids = dungeonSolids(map).sensedSolids;
   const from = { x: 12.8, z: 5.65 }, target = { id: "hero", at: { x: 12.8, z: 7.44 } };
-  const move = { kind: "range", focus: target.id, near: 1.44, far: 1.8 }, orders = { foe: target.id, move, face: null };
+  const move = { kind: "range", focus: target.id, near: 1.44, far: 1.8 };
   const ground = { passes: (from, to, radius) => clearSegment(map, from, to, radius, true) };
   assert.equal(ground.passes(from, target.at, 0), false, "the sarcophagus must separate the bodies within melee range");
-  assert.equal(releaseCombatApproach(orders, from, target, ground), orders, "an obstructed approach must stay ordered");
   const navigation = VISIBILITY_NAVIGATION.make(modelSpec("skeleton"), VISIBILITY_NAVIGATION.defaults);
   const sight = { view: { time: 0, legs: { centre: new Vector3(from.x, 1, from.z), velocity: new Vector3(), support: new Vector3() },
     senses: { side: "enemy", solids, others: [{ id: target.id, side: "party", spec: modelSpec("man"),
@@ -411,7 +457,6 @@ test("a combat approach stays routed until the target is unobstructed", () => {
   assert.ok(route.length > 1, "the approach must go around the sarcophagus");
   assert.ok(ground.passes(route.at(-1), target.at, 0), "the chosen spot must expose the target");
   assertClearRoute(route, from, modelSpec("skeleton"), solids);
-  assert.deepEqual(releaseCombatApproach(orders, route.at(-1), target, ground), { foe: target.id, face: null });
 });
 
 /**

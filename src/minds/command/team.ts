@@ -8,31 +8,36 @@ import type { Prospect } from "../report.ts";
 import type { Command } from "./commands.ts";
 import type { DrillStatus } from "./drill.ts";
 
-/**
- * **A Commander** stands to a team as a Mind stands to a body: it knows what its members sense,
- * pooled (`TeamView`), what the level's adapter answers of the ground (`TeamLevel`) and its own
- * memory (`state`), and acts only by giving its members orders, which their Minds carry out. It
- * never holds the world, a body or an engine handle.
- *
- * Its host asks it once a step, after the senses and before every Mind (`decide`), and hands it a
- * leader's command the moment it is given (`hear`). What it remembers is plain data in `state`
- * (`src/core/state.ts`), so a fight forks by copying it. The host delivers its orders, releasing
- * reached combat approaches to the Mind; a tape of delivered orders plays the fight again with
- * no Commander.
- */
-export interface Commander {
+/** What each member is to accomplish. The fighter chooses how to engage a foe. */
+export type Objective = (
+  | { readonly kind: "engage"; readonly foe: string }
+  | { readonly kind: "travel"; readonly destination: GroundPoint }
+  | { readonly kind: "hold"; readonly post: GroundPoint }
+  | { readonly kind: "follow"; readonly member: string }
+) & { readonly [K in Exclude<keyof Orders, "foe">]?: never };
+
+/** Shared lifecycle. Each step the host asks after sensing and before the Minds decide. */
+interface Controller<View, Decision> {
   /** Its memory: plain data, saved and loaded whole. */
   readonly state: object;
-  /** A command from whoever leads the team, carried out at once on the members selected. */
-  hear(command: Command, view: TeamView): void;
-  /** This step's orders for its members, from what the team senses now. */
-  decide(view: TeamView): TeamDecision;
+  readonly decide: (view: View) => Decision;
   /** Whether it leaves `member` nothing to do at `time`: a body its fight may hold while it waits. */
   idle(member: string, time: number): boolean;
   /** What it says of `member`: whom it fights and what it is doing. */
   report(member: string): MemberReport;
   /** What it tells its leader of the team's movement, or "" when nothing. */
   readonly notice: string;
+}
+
+/** Autonomous policies receive team information and assign objectives. */
+export type Commander = Controller<TeamView, {
+  readonly objectives: ReadonlyMap<string, Objective>;
+  readonly looked: boolean;
+}> & { readonly sight: number };
+
+/** Player input, scripts and drills can address individual skills. Hosts record the orders delivered. */
+export interface ExplicitCommander extends Controller<ExplicitTeamView, TeamDecision> {
+  hear(command: Command, view: ExplicitTeamView): void;
 }
 
 /** A step's decision: each member's orders (a member not named keeps its last), and whether the team looked this step. */
@@ -57,10 +62,9 @@ export interface MemberReport {
 }
 
 /**
- * **What a team senses at a step**: its members, everybody any member senses, the leader's live
- * input, and whether the team's schedule has it look now (read who it sees).
+ * What a team senses at a step and whether its schedule calls for a fresh look.
  */
-export interface TeamView {
+export interface SharedView {
   /** Its clock, s. */
   readonly time: number;
   /** Its members in the fight's order, each once its body is built; the first is the leader. */
@@ -69,6 +73,16 @@ export interface TeamView {
   readonly others: readonly SensedBody[];
   /** Whether its host's schedule has it look this step. */
   readonly look: boolean;
+}
+
+/** Positions only on a look, only for visible foes. A defeat ends the assignment even between looks. */
+export interface TeamView extends SharedView {
+  readonly living: ReadonlySet<string>;
+}
+
+/** Detailed reports and live controls for explicit orders. */
+export interface ExplicitTeamView extends SharedView {
+  readonly members: readonly ExplicitMemberView[];
   /** What the person leading it points at and steers now; null for a team nobody leads. */
   readonly lead: Lead | null;
 }
@@ -86,11 +100,13 @@ export interface MemberView {
   readonly vitality: number;
   /** Its footprint's radius, m: what its routes keep clear by. */
   readonly radius: number;
-  /** How near its foe it stands to fight, m. */
-  readonly reach: number;
   /** Where it was placed: the post it keeps when nothing calls it away. */
   readonly home: GroundPoint;
-  /** Its Mind's navigation report, of whichever request it walks (`NavigationReport.request`); null where its Mind has none. */
+  /** Progress towards a team destination. */
+  readonly navigation: Pick<NavigationReport, "status" | "goal"> | null;
+}
+
+export interface ExplicitMemberView extends MemberView {
   readonly navigation: NavigationReport | null;
   /**
    * The limits of each gait its legs go by (`SkillsLegs.gaits`), which the speed rule reads

@@ -2,18 +2,18 @@ import { cos, hypot, sin } from "../../core/math/real.ts";
 import { placeMovement, sameMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import type { NavigationReport } from "../../skills/framework/navigation.ts";
 import type { TeamOrder } from "./commands.ts";
-import type { MemberView, SensedBody, TeamLevel, TeamView } from "./team.ts";
+import type { ExplicitMemberView, MemberView, SensedBody, SharedView, TeamLevel } from "./team.ts";
 
 /**
  * Arrival tolerances, m: how near counts as there for an ordered destination or where an enemy is
- * going, a companion's post, an exploration goal, the last place a target was seen.
+ * going, a companion's post, the last place a target was seen.
  */
-export const ARRIVAL = Object.freeze({ point: 0.4, post: 0.6, explored: 0.5, lastSeen: 0.5 });
+export const ARRIVAL = Object.freeze({ point: 0.4, post: 0.6, lastSeen: 0.5 });
 
 export const distance = (a: GroundPoint, b: GroundPoint): number => hypot(a.x - b.x, a.z - b.z);
 
 /** The point `metres` from `at` on `bearing`, radians from +z toward +x. */
-export const onBearing = (at: GroundPoint, bearing: number, metres: number): GroundPoint =>
+const onBearing = (at: GroundPoint, bearing: number, metres: number): GroundPoint =>
   ({ x: at.x + sin(bearing) * metres, z: at.z + cos(bearing) * metres });
 
 /**
@@ -23,7 +23,7 @@ export const onBearing = (at: GroundPoint, bearing: number, metres: number): Gro
 const PASS_OVER_DOWN = 30;
 
 /** Only an escaping team can pass over a fallen foe. In a battle every living foe remains a target. */
-export function lyingSince(since: Record<string, number>, view: TeamView, level: TeamLevel): void {
+export function lyingSince(since: Record<string, number>, view: SharedView, level: TeamLevel): void {
   if (level.objective === "battle") return;
   for (const other of view.others) {
     if (other.down) since[other.id] ??= view.time;
@@ -58,11 +58,13 @@ export const direction = (from: GroundPoint, to: GroundPoint): GroundPoint => {
   return { x: (to.x - from.x) / d, z: (to.z - from.z) / d };
 };
 
-/** A sensed opponent is approached to a band; no request routes through its centre. */
-export const approach = (focus: string, far: number): MovementRequest => ({ kind: "range", focus, near: far * .8, far });
+/** A follower keeps within the team's trailing distance of its leader. */
+export const TRAIL_METRES = 2.5;
+export const follow = (focus: string): MovementRequest =>
+  ({ kind: "range", focus, near: TRAIL_METRES * .8, far: TRAIL_METRES });
 
 /** `member`'s navigation report where it is of `request`, and else none: its Mind may have walked a request of its own since. */
-export function reportOf(member: MemberView, request: MovementRequest | null): NavigationReport | null {
+export function reportOf(member: ExplicitMemberView, request: MovementRequest | null): NavigationReport | null {
   const report = member.navigation;
   return report && sameMovement(report.request, request) ? report : null;
 }
@@ -75,7 +77,7 @@ export function arrived(member: MemberView, point: GroundPoint, near: number): b
 }
 
 /** Where a body of the view stands, member or sensed, by id. */
-function placeOf(view: TeamView, id: string): GroundPoint | null {
+function placeOf(view: SharedView, id: string): GroundPoint | null {
   return view.members.find(member => member.id === id)?.at ?? view.others.find(other => other.id === id)?.at ?? null;
 }
 
@@ -102,7 +104,7 @@ interface DoorMemory {
  * drawn route resumes from the point the door was met on the way to.
  */
 export function throughDoors(
-  memory: DoorMemory, member: MemberView, request: MovementRequest | null, view: TeamView, level: TeamLevel,
+  memory: DoorMemory, member: ExplicitMemberView, request: MovementRequest | null, view: SharedView, level: TeamLevel,
 ): MovementRequest | null {
   if (!request || request.kind === "direct") {
     memory.opening = null;
