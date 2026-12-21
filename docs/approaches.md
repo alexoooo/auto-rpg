@@ -1712,6 +1712,17 @@ Works:
   Elsewhere by gait: re-picks fell from 16 a fork to 9. *Shown.*
 
 Does not work, and why:
+- **A walk to a strike can keep winning after navigation refuses its destination.** The Mind
+  prices the walk to the spot or along the way beside the target (`walkTerms`). Only when asked
+  to go does navigation check that place against the room and the other fallen bodies. In the
+  hub's Rootbound runs (`8dcdb4a8a`, Node, rapier-coordinate, 120 Hz) each Warrior killed one of
+  three in 180 s. Against a standing target on seeds 858824858 and 177013, every second from
+  104 and 54 s respectively the chosen attack spot lay inside the dead skeleton's clearance. A fresh
+  route reached it with the room alone and failed with fallen bodies included. On seed 13 the
+  target lay down. From 59 to 180 s, 106 of 122 samples had an unreachable kick approach, 103
+  overlapping the dead skeleton's clearance. No strike began in any of these intervals. A lone
+  skeleton died to a kick on the ground, though a missed kick and a fall contributed to 23.49 s
+  without damage. *Shown.*
 - **Truer own-body models do not make the Mind play better.** 0.434, since each old error stood in
   for the foe walking in, which a line's states leave out; with `carry` and braking walks about 0.50,
   kept as correct (`30fc95f23`, `1c7e0a2df`). *Shown.*
