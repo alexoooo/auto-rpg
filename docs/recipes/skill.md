@@ -789,7 +789,9 @@ settings fixed. Changing the estimate itself is a Mind experiment. The hub descr
    of `train`, `test` or `final`. Each pairing plays both ways. The observer uses Option Mind.
    The other seat can use any compatible entrant. Each log's filename before `.log` is the run id.
 2. The [capture](../../research/minds/pressure-run.mjs) reads the delayed view every tenth of
-   a second, including between decisions. The life timeline labels future losses. The record
+   a second, including between decisions, with the foe's phase as each way of reading a blow says it
+   (`phase` at the head, `feet`, `body`), what the foe was in fact striking with and when, and the
+   touches that wounded the observer. The life timeline labels future losses. The record
    in `.cache/hub/pressure/` keeps the settings, code digest, fights and, for development tests,
    a save at the first close approach. Two views of one mirror count as one fight for uncertainty.
 3. Send `POST /measures` with `by`, `fits: ["pressure"]` and `records` listing training and test ids.

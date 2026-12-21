@@ -15,6 +15,7 @@ import { workerJobs } from "../worker-jobs.mjs";
 import { measuredBody } from "../../src/skills/framework/profile/measured-body.ts";
 import { foePhase, READINGS, threatReader } from "../../src/skills/perception/threat.ts";
 import { MEASURED_PREDICTIONS } from "../../src/minds/option/predictions/part.ts";
+import { lifeTaken } from "../../src/combat/blows.ts";
 import { startVelocity } from "../../src/skills/framework/profile/numbers.ts";
 
 const directory = ".cache/hub/pressure";
@@ -33,6 +34,30 @@ function withFeet() {
     if (!specs.has(spec)) specs.set(spec, { ...spec, ends: spec.ends?.filter(end => end.kind !== "foot") });
     const other = Object.create(focus, { spec: { value: specs.get(spec) } });
     return reader.blowOf({ head: view.head, legs: view.legs, senses: { ...view.senses, others: [other] } }, READINGS.predicted);
+  };
+}
+
+/** What the foe does to the observer: each of its actions aimed at a body, `[id, action, limb, [[from s, phase], ...], until s]`, and each of its touches that wounded the observer, `[s, struck, striking, share of its life]`. */
+function foeWatch(duel, me, them) {
+  const strikes = new Map(), wounds = [];
+  let read = duel.blows.length;
+  return {
+    take() {
+      const now = duel.clock;
+      for (const { id, action, effector, target, phase } of them.minded?.report?.actions ?? []) {
+        if (target.kind !== "body") continue;
+        const strike = strikes.get(id) ?? [id, action, effector, [], now];
+        strikes.set(id, strike);
+        if (strike[3].at(-1)?.[1] !== phase) strike[3].push([now, phase]);
+        strike[4] = now;
+      }
+      for (; read < duel.blows.length; read++) {
+        const { time, sides } = duel.blows[read], mine = sides.find(one => one.fighter === me.id);
+        const life = mine ? lifeTaken(mine) / me.pool.total : 0;
+        if (life > 0) wounds.push([time, mine.segment, sides.find(one => one !== mine)?.segment ?? null, life]);
+      }
+    },
+    seen: () => ({ strikes: [...strikes.values()], wounds }),
   };
 }
 
@@ -74,9 +99,10 @@ async function play({ pair, gap, left, save, replay, final }) {
     const theirs = them.pool.bar();
     let moment = null;
     let next = start, down = false, falls = 0, lostDown = 0, lastContact = start, quiet = 0, contacts = duel.blows.length;
-    const cpu = process.threadCpuUsage();
+    const cpu = process.threadCpuUsage(), foe = foeWatch(duel, me, them);
     while (!duel.verdict && (!replay || duel.clock < start + 3)) {
       world.step();
+      foe.take();
       const t = duel.clock, life = me.pool.bar(), view = me.body.commanded?.view;
       if (life !== lives.at(-1)[1]) {
         if (down) lostDown += lives.at(-1)[1] - life;
@@ -93,7 +119,7 @@ async function play({ pair, gap, left, save, replay, final }) {
       const focus = view.senses.others[0];
       if (!focus) continue;
       next += .1;
-      const blow = reader.blowOf(view, READINGS.predicted), feet = all(view, focus);
+      const blow = reader.blowOf(view, READINGS.predicted), feet = all(view, focus), body = reader.blowOf(view, READINGS.body);
       const sight = { view, report: { ledger: me.minded.report?.ended ?? [], actions: me.minded.report?.actions ?? [] } };
       const seen = { spec, hz: 120, rate: 10, delay: me.body.commanded.delay, rules: duel.rules, sight, focus, blow };
       const own = view.legs.centre, delta = { x: focus.centre.x - own.x, z: focus.centre.z - own.z };
@@ -108,7 +134,7 @@ async function play({ pair, gap, left, save, replay, final }) {
       const pressure = old.pressure(seen);
       const before = horizons.map(seconds => down ? old.down(seen)(posture).rate * seconds
         : pressure.dealt({ range, apart: range }, { apart: range, velocity, seconds, from: 0 }));
-      rows.push({ t, life, range, velocity, posture, phase: foePhase(focus, blow), feet: foePhase(focus, feet), before });
+      rows.push({ t, life, range, velocity, posture, phase: foePhase(focus, blow), feet: foePhase(focus, feet), body: foePhase(focus, body), before });
     }
     const used = process.threadCpuUsage(cpu);
     const { winner, time, ending } = duel.verdict ?? { time: duel.clock, ending: "fork" };
@@ -116,7 +142,7 @@ async function play({ pair, gap, left, save, replay, final }) {
       seed: duel.recipe.seed ?? 0, time, ending, score: !winner ? .5 : winner === side ? 1 : 0,
       dealt: theirs - them.pool.bar(), taken: lives[0][1] - me.pool.bar(), falls, lostDown, quiet: Math.max(quiet, time - lastContact),
       ms: (used.user + used.system) / 1000 / (time - start) };
-    return { result, striker: measuredBody(them.built.spec), struck: measuredBody(spec), rows, lives };
+    return { result, striker: measuredBody(them.built.spec), struck: measuredBody(spec), rows, lives, ...foe.seen() };
   } finally { dispose(); }
 }
 
