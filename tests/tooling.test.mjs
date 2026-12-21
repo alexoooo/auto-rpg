@@ -303,3 +303,23 @@ test("a root's Option on offer kept as its line's place is read as the Option", 
   assert.deepEqual(read.offered, [{ kind: "walk", open: true, duration: 1.5, dealt: 0, taken: 0.01 }, { kind: "guard", open: false, duration: 0.8, dealt: 0, taken: 0 },
     { kind: "strike", open: false, duration: 0.4, dealt: 0.1, taken: 0.02 }]);
 });
+
+/**
+ * The fits read the record while the hub plays bouts that append rows to it, a gzip member a row,
+ * so a reader can meet a row half written; and one read stopped the predictors run that met it.
+ * Verify a file read as its last row is still being appended gives every row once, and one whose
+ * last row stays cut short fails naming the file.
+ */
+test("the record's rows are read whole while a row is appended, and a row cut short for good fails naming its file", async () => {
+  const { rowsIn } = await import("../research/minds/record.mjs");
+  const folder = mkdtempSync(join(tmpdir(), "rows-")), file = join(folder, "host.jsonl.gz");
+  const member = (key) => gzipSync(JSON.stringify({ key }) + "\n"), last = member("c");
+  try {
+    writeFileSync(file, Buffer.concat([member("a"), member("b"), last.subarray(0, last.length - 6)]));
+    const reading = (async () => { const keys = []; for await (const row of rowsIn(folder)) keys.push(row.key); return keys; })();
+    setTimeout(() => writeFileSync(file, Buffer.concat([member("a"), member("b"), last])), 100);
+    assert.deepEqual(await reading, ["a", "b", "c"]);
+    writeFileSync(file, Buffer.concat([member("a"), last.subarray(0, last.length - 6)]));
+    await assert.rejects(async () => { for await (const row of rowsIn(folder)) assert.ok(row); }, /host\.jsonl\.gz cannot be read through/);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
