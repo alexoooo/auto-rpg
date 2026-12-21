@@ -24,6 +24,13 @@ Each step's output is the next step's input. A step that fails goes back to step
   and check it against [the approaches](../approaches.md).
 - **The simplest controller that can make it**: a schedule of timed pushes or timed paths over a
   posture, a gait, a footing (the stomp, `41c828d4`; the front kick, `42b7a9aac`).
+- **No stage starts on a clock** (the owner, 2026-12-21: "throwing on a timer sounds broken"). A
+  stage begins when the body is ready for it, read from the body: the trunk turned, the hand back,
+  the foot bearing. Time is only the limit at which it gives up, and it then ends saying so, never
+  as completed. A timed push or path runs inside one stage, from the state that began it. A clock
+  tuned from a ready stance fails from any other: the straight punch throws its arm 0.14 s into its
+  turn, and straight after the other hand, its trunk still turned away, 49% never touch the foe
+  against 20% of fresh ones. So a strike's drill also starts straight after another strike.
 - **A skill says where it leaves its body** (`AsSkill.ends`, `src/parts/parts.ts`): standing, or
   the ground position a skill done on the ground ends in (`1f0b04d3e`).
 - **A step and a strike are each a skill**, met by the Mind and the Move, never a strike made again
