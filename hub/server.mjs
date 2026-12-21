@@ -250,8 +250,8 @@ const INSTRUCTION = [
     + "A Mind's config the same as a preset's is that preset's fighter. A new skill variation or kind of Mind enters the way the ones there do, pickable in the game, committed on main before it is proposed. "
     + "The hub proposes fighters itself too, one change at a time from the frontier (POST /frontier/search; GET /frontier/search says what it tried), taking this task for each as an agent does and waiting while an agent holds it. "
     + "A fighter proposed again is a rematch, its bouts added to its others, where the game or its opponents changed since; a bout is fixed by its recipe, so on the same game against the same opponents it is not played again.",
-  "4. POST /tasks/ratings/result { \"by\", \"commit\": <git rev-parse HEAD>, \"data\": { \"configuration\": <the fighter> } }. "
-    + "The hub checks it with the game, plays it against the frontier, records what came of it and reads its compute.",
+  "4. POST /tasks/ratings/result { \"by\", \"commit\": <git rev-parse HEAD>, \"data\": { \"configuration\": <the fighter>, \"opponents\": <optional ids> } }. "
+    + "The hub checks it with the game, plays it against the frontier (or the pool's fighters `opponents` names: a rematch against a fresh panel, for a reading one play leaves wide), records what came of it and reads its compute.",
   "5. Read how it did from the hub, its numbers as it gives them, never from memory: this task's results, GET /ratings, GET /compute, GET /frontier.",
 ].join("\n");
 
@@ -1049,9 +1049,13 @@ createServer(async (request, response) => {
     }
     if (action === "result") {
       if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
-      const c = body.data?.configuration, wrong = !c ? ["configuration"] : configurationFaults(c);
+      const c = body.data?.configuration, wrong = !c ? ["configuration"] : configurationFaults(c), named = body.data?.opponents;
       if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
-      Object.assign(task, { step: "play", holder: { by: "hub", since: now() }, proposal: { configuration: { ...c, mind: namedMind(c.mind) }, by: body.by, commit: String(body.commit ?? "") } });
+      const { fighters } = pool(facts());
+      if (named !== undefined && !(Array.isArray(named) && named.length > 0 && named.every((id) => fighters.has(id))))
+        return send(response, 400, { error: "data.opponents, where given: the ids of fighters of the pool (GET /ratings) it plays in place of the frontier's panel" });
+      Object.assign(task, { step: "play", holder: { by: "hub", since: now() },
+        proposal: { configuration: { ...c, mind: namedMind(c.mind) }, by: body.by, commit: String(body.commit ?? ""), ...named ? { opponents: named } : {} } });
       run(play);
       return send(response, 200, shown());
     }
