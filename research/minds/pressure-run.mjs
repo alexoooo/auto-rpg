@@ -14,10 +14,13 @@ import { defaultLanes, simulationWorker } from "../../scripts/lanes.mjs";
 import { workerJobs } from "../worker-jobs.mjs";
 import { measuredBody } from "../../src/skills/framework/profile/measured-body.ts";
 import { foePhase, READINGS, threatReader } from "../../src/skills/perception/threat.ts";
+import { contactReader } from "../../src/skills/perception/contact.ts";
 import { MEASURED_PREDICTIONS } from "../../src/minds/option/predictions/part.ts";
 import { lifeTaken } from "../../src/combat/blows.ts";
 import { startVelocity } from "../../src/skills/framework/profile/numbers.ts";
 
+/** How far ahead a touch is looked for, s: past any blow's flight, so where a reading stops being of use is read from the record. */
+const AHEAD = 1;
 const directory = ".cache/hub/pressure";
 const horizons = [.5, 1.65, 3];
 const fighter = entrant => {
@@ -88,7 +91,8 @@ async function play({ pair, gap, left, save, replay, final }) {
     const side = left ? "left" : "right", me = duel.duelists[side], them = duel.duelists[left ? "right" : "left"];
     if (replay && duel.load(deserialize(gunzipSync(readFileSync(replay)))).length) throw new Error("Incompatible moment");
     const finish = meter(me);
-    const spec = me.built.spec, reader = threatReader(), all = withFeet();
+    const spec = me.built.spec, reader = threatReader(), all = withFeet(), touching = contactReader(spec);
+    let contactMs = 0;
     const old = MEASURED_PREDICTIONS.make({ kind: "measured", pressure: "catalogue" }, spec).exchange;
     const config = MINDS[a.mind].config;
     const predictions = config.predictions ?? { kind: "measured" };
@@ -120,6 +124,8 @@ async function play({ pair, gap, left, save, replay, final }) {
       if (!focus) continue;
       next += .1;
       const blow = reader.blowOf(view, READINGS.predicted), feet = all(view, focus), body = reader.blowOf(view, READINGS.body);
+      const asked = performance.now(), contacts = touching(view, focus, AHEAD);
+      contactMs += performance.now() - asked;
       const sight = { view, report: { ledger: me.minded.report?.ended ?? [], actions: me.minded.report?.actions ?? [] } };
       const seen = { spec, hz: 120, rate: 10, delay: me.body.commanded.delay, rules: duel.rules, sight, focus, blow };
       const own = view.legs.centre, delta = { x: focus.centre.x - own.x, z: focus.centre.z - own.z };
@@ -134,11 +140,12 @@ async function play({ pair, gap, left, save, replay, final }) {
       const pressure = old.pressure(seen);
       const before = horizons.map(seconds => down ? old.down(seen)(posture).rate * seconds
         : pressure.dealt({ range, apart: range }, { apart: range, velocity, seconds, from: 0 }));
-      rows.push({ t, life, range, velocity, posture, phase: foePhase(focus, blow), feet: foePhase(focus, feet), body: foePhase(focus, body), before });
+      rows.push({ t, life, range, velocity, posture, phase: foePhase(focus, blow), feet: foePhase(focus, feet), body: foePhase(focus, body), before,
+        contacts: contacts.map(({ part, onto, seconds, closing, kg }) => [part, onto, seconds, closing, kg]) });
     }
     const used = process.threadCpuUsage(cpu);
     const { winner, time, ending } = duel.verdict ?? { time: duel.clock, ending: "fork" };
-    const result = { pair, gap, left, ...finish(), moment, start, fallback: candidate ? fallback / rows.length : null,
+    const result = { pair, gap, left, ...finish(), contactUs: 1000 * contactMs / rows.length, moment, start, fallback: candidate ? fallback / rows.length : null,
       seed: duel.recipe.seed ?? 0, time, ending, score: !winner ? .5 : winner === side ? 1 : 0,
       dealt: theirs - them.pool.bar(), taken: lives[0][1] - me.pool.bar(), falls, lostDown, quiet: Math.max(quiet, time - lastContact),
       ms: (used.user + used.system) / 1000 / (time - start) };
