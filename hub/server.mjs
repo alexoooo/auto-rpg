@@ -71,7 +71,7 @@
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it,
  * a set read beside its three plays once they are kept, and where its code is not theirs, so said
  * (a play of the main tree's code is read with its own three, once they are kept);
- * `GET /lapses`, what is being played now; `DELETE /lapses/<fighter>` withdraws its plays asked and
+ * `GET /lapses`, what is asked, the one playing with when it began (`playing`); `DELETE /lapses/<fighter>` withdraws its plays asked and
  * waiting, and stops the one playing (its bouts are kept only once all are played, so a play stopped
  * keeps none), the answer saying which.
  * `GET /tasks/<id>/repeats?fighter=<id>&against=<id>&stage=<stage>` reads the latest saved
@@ -144,6 +144,11 @@
  * of it moved: its reading, how long it played, its fault or its digest. It refuses the main
  * checkout, and a worktree with a file changed and not committed or on no commit of main's. `GET /replays`, the one
  * running now, or none.
+ *
+ * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, or null for the
+ * ratings' bouts, compute readings, lapses and moments): a job plays the working tree, so an edit to
+ * a file it loads, committed or not, has it play two codes: lapses, moments and looks so played are
+ * thrown away, and a rated play is not. `GET /measures` and `GET /lapses` alone each miss the others.
  *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
@@ -569,6 +574,7 @@ const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent ==
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
 async function readLapses(asked, configurations) {
   const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
+  asked.playing = now();
   try {
     if (signal.aborted) return;
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
@@ -826,6 +832,7 @@ createServer(async (request, response) => {
       const answer = request.method === "POST" ? search.start(body) : request.method === "DELETE" ? search.stop(body.by) : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
+    if (request.method === "GET" && path === "/running") return send(response, 200, run.running());
     if (request.method === "GET" && path === "/probes") return send(response, 200, skills.probesListed());
     if (request.method === "POST" && (path === "/probes/pause" || path === "/probes/resume")) {
       const { by } = await bodyOf(request), listed = path === "/probes/pause" ? skills.pauseList(by) : skills.resumeList(by);
@@ -890,7 +897,7 @@ createServer(async (request, response) => {
       const { by, assets, local = false } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       if (!Array.isArray(assets) || typeof local !== "boolean") return send(response, 400, { error: "{ by, assets, local }: the assets the new version holds, each key@version, one a key; local, whether it is kept on this machine alone (hub/versions.mjs), its assets a local version's too" });
-      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /measures is null; a Mind reads it as its data";
+      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /running is empty; a Mind reads it as its data";
       try { return send(response, 201, { version: versionOf(assets, ROOT, local ? null : VERSIONS), then }); }
       catch (error) { return send(response, 400, { error: error.message }); }
     }

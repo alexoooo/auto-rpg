@@ -693,6 +693,22 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
   assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
 });
 
+// A commit made while GET /measures was null threw away ten minutes of lapses: nothing said they were playing.
+test("the queue says which jobs run now, and none once they end", async () => {
+  const run = scheduler(2), ends = [], job = () => new Promise((done) => ends.push(done)), said = () => run.running().map(({ task, pool }) => [task, pool]);
+  run(job, "a");
+  run(job, "a probe", "probes");
+  run(job);
+  assert.deepEqual(said(), [["a", "jobs"], ["a probe", "probes"]], "the job of no lane waits");
+  await new Promise((done) => setImmediate(done));
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(said(), [[null, "jobs"]]);
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(said(), []);
+});
+
 // A task's probe asked a minute after two sets of lapses waited an hour and a quarter behind them, and a set asked could not be withdrawn.
 test("a probe passes a job of no lane that waits, and a job withdrawn while it waits never runs", async () => {
   const run = scheduler(2), started = [], ends = [];

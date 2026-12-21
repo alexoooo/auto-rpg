@@ -16,9 +16,10 @@
  * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading.
  *
  * A job asked is withdrawn by what asking it gives back, while it waits (true; false, it has begun).
+ * `running()`, on what the scheduler gives, is the jobs that have begun and not ended.
  */
 export function scheduler(most, failed = (error) => console.error(`a job stopped: ${error.stack ?? error}`)) {
-  const waiting = [], busy = new Set(), pools = new Map();
+  const waiting = [], begun = new Set(), busy = new Set(), pools = new Map();
   let running = 0, alone = false;
   const inPool = (pool) => pools.get(pool) ?? 0;
   const next = () => {
@@ -37,8 +38,11 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       running++;
       pools.set(one.pool, inPool(one.pool) + 1);
       if (lone) alone = true; else busy.add(one.task);
+      const at = { task: one.task ?? null, pool: one.pool, since: new Date().toISOString() };
+      begun.add(at);
       Promise.resolve().then(one.job).catch(failed).finally(() => {
         running--;
+        begun.delete(at);
         pools.set(one.pool, inPool(one.pool) - 1);
         if (lone) alone = false; else busy.delete(one.task);
         next();
@@ -46,7 +50,7 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
     }
   };
   /** Run `job` in its turn: in the lane `task` where given, else alone; counted in `pool`. What withdraws it while it waits. */
-  return (job, task = undefined, pool = "jobs") => {
+  const ask = (job, task = undefined, pool = "jobs") => {
     const one = { job, task, pool };
     waiting.push(one);
     next();
@@ -58,4 +62,5 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       return true;
     };
   };
+  return Object.assign(ask, { running: () => [...begun] });
 }
