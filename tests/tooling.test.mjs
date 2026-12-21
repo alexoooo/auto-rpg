@@ -562,3 +562,20 @@ test("a root of a play that explored weighs its weight over the chance its Optio
   const root = (weight, p) => ({ x: [0], down: false, held: false, kind: "a", seconds: 1, weight, dealt: 0, taken: 0, priced: { dealt: 0, taken: 0 }, ...p ? { p } : {} });
   assert.deepEqual([...lifeLaid([root(0.5), root(0.5, 0.025), root(1, 0.92)]).weight], [0.5, 20, 1 / 0.92]);
 });
+
+/**
+ * The hub prunes its record past each group's budget, so refits by the same time read 2183, 2117,
+ * 2029 and 1941 rows within 40 minutes and could not be told apart by what they said. Verify the
+ * rows a reading read are named by their matchup, key and date in any order, a row read at another
+ * date or another row names others, and an asset's origin says the name.
+ */
+test("the rows a refit read are named, and its asset's origin says the name", async () => {
+  const { originOf, rowSetOf } = await import("../research/minds/compact.mjs");
+  const a = { matchup: "x_v_y", key: "hub/0/x v y", date: "2026-12-21T10:00:00.000Z" }, b = { matchup: "x_v_y", key: "hub/1/x v y", date: "2026-12-21T10:00:01.000Z" };
+  const named = rowSetOf([a, b]);
+  assert.match(named, /^[0-9a-f]{8}$/);
+  assert.equal(rowSetOf([b, a]), named);
+  assert.notEqual(rowSetOf([a, { ...b, date: "2026-12-21T11:00:00.000Z" }]), named);
+  assert.notEqual(rowSetOf([a]), named);
+  assert.equal(originOf({ matchups: 1, protocols: ["hub"], rows: named, commit: "0123456789ab" }, "roots", 9, 2), `9 roots fitted, 2 held out, of 1 matchups (hub), rows ${named} to 012345678`);
+});

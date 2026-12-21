@@ -35,7 +35,7 @@ import { LIFE_LINES, lifeFeaturesOf, lifeTrees, lineLifeFeaturesOf, validOptionL
 import { goingFeaturesOf, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
-import { aboutOf, BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, originOf, packed, sizeOf } from "./compact.mjs";
+import { aboutOf, BUDGET, COMPACT, heldOutBest, keyed, keyMeans, near, nearAll, originOf, packed, rowSetOf, sizeOf } from "./compact.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -400,8 +400,9 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
   } finally {
     await pool.close();
   }
-  say(`  ${read.reduce((sum, one) => sum + one.rows.length, 0)} rows of ${matchups.length} matchups read; gathering them`);
-  const rows = read.flatMap((one) => one.rows), forked = Object.fromEntries(FORKED.map((kind) => [kind, rowsOf(joinColumns(read.map((one) => one[kind])))]));
+  const rows = read.flatMap((one) => one.rows), rowSet = rowSetOf(rows);
+  say(`  ${rows.length} rows of ${matchups.length} matchups read (rows ${rowSet}); gathering them`);
+  const forked = Object.fromEntries(FORKED.map((kind) => [kind, rowsOf(joinColumns(read.map((one) => one[kind])))]));
   const parts = Object.fromEntries(ITEMS.map((kind) => [kind, []])), bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0, roots = 0;
   // Each matchup's rows weighed among themselves: `weightsOf` halves a play for each newer play of its own matchup.
@@ -422,7 +423,7 @@ export async function statesOf(named, asked, say = () => {}, before = undefined)
   }
   // Each kind's items, every row's end to end, as columns read as a list (`rowsOf`).
   const items = Object.fromEntries(ITEMS.map((kind) => [kind, rowsOf(joinColumns(parts[kind]))]));
-  return { matchups, ...items, ...forked, bodies, bouts, held, roots, protocols: [...protocols].sort(),
+  return { matchups, ...items, ...forked, bodies, bouts, rowSet, held, roots, protocols: [...protocols].sort(),
     played: playedOnce(played), commits: [...commits] };
 }
 
