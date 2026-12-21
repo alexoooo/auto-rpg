@@ -125,11 +125,13 @@ export const STEP = 5;
 /**
  * **The asset of the best held-out score** among `make(count)` for counts `STEP` apart from none to
  * the most the budget holds, and that most (`mostWithin`), each read by `scoreOf`: the rounds a
- * fit's forests stop at (none but the first where `make` holds no trees). The asset, its count of
- * trees and its score.
+ * fit's forests stop at. Where `make` holds no trees (a table, the ground's tries), its one asset,
+ * which the budget does not bound: the budget is how many trees an asset holds. The asset, its count
+ * of trees and its score.
  */
 export function heldOutBest(make, most, scoreOf) {
-  const top = mostWithin(make, sizeOf(make(most)) === sizeOf(make(0)) ? 0 : most);
+  if (sizeOf(make(most)) === sizeOf(make(0))) return { asset: make(0), count: 0, score: scoreOf(make(0)) ?? -Infinity };
+  const top = mostWithin(make, most);
   const counts = [...new Set([...Array.from({ length: Math.floor(top / STEP) + 1 }, (_, k) => k * STEP), top])];
   let best = null;
   for (const count of counts) {

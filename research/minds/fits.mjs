@@ -307,7 +307,7 @@ export async function fitOne(fit, record, { write, say, each = true, assets = fa
   // Its trees stop where they read best held out, as many as the budget holds at most (`heldOutBest`).
   const best = heldOutBest((count) => kept(fitted.make(count)), COMPACT.rounds, (asset) => fit.inPlace(unpackedTrees(asset), record, () => {})?.score);
   const made = best.asset, size = sizeOf(made), madeRead = unpackedTrees(made);
-  if (size > BUDGET) throw new Error(`${fit.key}: the fit takes ${size} bytes, past the ${BUDGET} an asset holds (compact.mjs)`);
+  if (best.count > 0 && size > BUDGET) throw new Error(`${fit.key}: the fit takes ${size} bytes, past the ${BUDGET} an asset holds (compact.mjs)`);
   // The refit read as the asset in place is, on the same held-out rows, for its score beside the asset's.
   const refit = fit.inPlace(madeRead, record, into("refit"), `the fit as written (${best.count} trees a forest, ${size} bytes)`) ?? { score: null, rows: 0 };
   const plain = fitted.naive ? kept(fitted.naive) : null;
