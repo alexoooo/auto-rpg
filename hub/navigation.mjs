@@ -10,14 +10,14 @@ if (isMainThread) {
   const set = process.argv[2];
   const modes = ["stock","twins","fixed","single"];
   const pairs = (cases, arms = modes) => cases.flatMap(c => arms.map(mode=>({...c,mode})));
-  const jobs = set === "screen" ? pairs([{gap:3,limit:14},{seed:858824858,limit:10,cover:true}])
+  const jobs = set === "screen" ? [1.25,2.5,3,5].flatMap(gap=>["left","right"].map(side=>({gap,side,mode:"stock",inspect:true,limit:10})))
     : set === "arena" ? pairs([1.25,2.5,3,5].flatMap(gap=>["left","right"].map(side=>({side,gap}))))
-    : set === "dungeon" ? pairs([858824858,13,177013].map(seed=>({seed})))
+    : set === "dungeon" ? [...[858824858,13,177013].map(seed=>({seed,mode:"off"})),{side:"left",gap:3,mode:"off"}]
     : set === "check" ? pairs([1.5,2,2.75,3.5,4,4.5].flatMap(gap=>["left","right"].map(side=>({side,gap}))),["stock","single"])
     : set === "further" ? pairs([1874131591,406861439,3164527817].map(seed=>({seed})),["stock","single"])
     : set === "cover" ? pairs([{seed:858824858,cover:true,limit:30}, {gap:3,opponent:"skeleton"}])
     : [];
-  await workerJobs(jobs, { lanes: defaultLanes(), create: signal=>simulationWorker(new URL(import.meta.url),{signal}),
+  await workerJobs(jobs, { lanes: set==="screen"?1:defaultLanes(), create: signal=>simulationWorker(new URL(import.meta.url),{signal}),
     message: (job,id)=>({job,id}), result: ({error,result},job)=>{
       if (error) throw new Error(error);
       console.log(JSON.stringify({...job,...result}));
@@ -28,6 +28,8 @@ if (isMainThread) {
   const { createDungeonRun } = await import("../src/app/node/game.ts");
   const { buildBout } = await import("../src/app/node/evaluation.ts");
   const { defaultMind, GAME } = await import("../src/app/catalog.ts");
+  const { characterNamed, modelCharacter } = await import("../src/core/bodies/models.ts");
+  const { randomStream } = await import("../src/core/math/random.ts");
   const { optionsOf } = await import("../src/minds/option/assembly/config.ts");
   const { DEFAULT_ENGINE, loadEngine } = await import("../src/core/physics/engines.ts");
   const { EMPTY_LOADOUT } = await import("../src/core/bodies/items/carried.ts");
@@ -38,6 +40,8 @@ if (isMainThread) {
   const hash = () => createHash("sha256");
   async function scene(job) {
     const mind = job.mode === "single" ? single : base;
+    const without = characterNamed(modelCharacter("man")).skills.filter(name=>!name.startsWith("local-navigation/"));
+    if (!without.some(x=>x.startsWith("visibility-navigation/"))) throw new Error("missing navigator");
     if (job.seed) {
       const layout = referenceChamber(job.seed);
       if (job.cover) {
@@ -45,6 +49,7 @@ if (isMainThread) {
         layout.spawns = [{x:12.8,z:7.55}];
       }
       const run = createDungeonRun({engine:await loadEngine(DEFAULT_ENGINE),layout,seed:job.seed,
+        ...job.mode==="off" && {skills:a=>a.id==="hero"?without:null},
         mind: a => a.id==="hero"?mind:null, ...job.cover && {enemies:{kind:"stand"}}});
       if(run.refused) throw new Error(run.refused);
       const door=layout.doors[0];
@@ -55,6 +60,7 @@ if (isMainThread) {
     const side = job.side??"left", other = side==="left"?"right":"left";
     const opponent=job.opponent??"man";
     const {duel,world,dispose}=await buildBout({[side]:"man",[other]:opponent,gap:job.gap,
+      ...job.mode==="off" && {skills:{[side]:without}},
       loadouts:{left:EMPTY_LOADOUT,right:EMPTY_LOADOUT},minds:{[side]:mind,[other]:defaultMind(opponent,EMPTY_LOADOUT)}});
     return {world,actor:duel.duelists[side],dispose, step:()=>world.step(),playing:()=>!duel.verdict,
       outcome:()=>duel.verdict,life:()=>[duel.life(side),duel.life(other)]};
@@ -62,9 +68,42 @@ if (isMainThread) {
   async function play(job) {
     const count={roots:0,edges:0,walkEdges:0,runs:0,reads:0,models:0,route:0,blockedLocal:0,detours:0,
       switches:0,local:0,visibility:0,unreachable:0,down:0,falls:0};
-    const digest=hash(), trace=[], decisions=[], latency=[];
+    const digest=hash(), trace=[], decisions=[], latency=[], paired=[];
     let start, ends, active=false, tested, tick=0, nav, prevDown=false;
     const meter=globalThis.meter={
+      replay(solve,root,params){
+        if(!this.live || !job.inspect)return solve(root,params);
+        const warm=params.start(root);
+        const start=()=>({kept:warm.kept,keep(){}});
+        const seed=params.stream.state.word;
+        const narrow=params.options.filter(o=>o.kind!=="walk"||!o.name(0).includes("(local-navigation/"));
+        const variants=["full","one","full-short","one-long"];
+        const record={tick};
+        const run=variant=>{
+          const options=variant.startsWith("one")?narrow:params.options;
+          const test={...params,options,start,stream:randomStream(seed)};
+          this.leaf=variant;
+          const original=count.models, reads=count.reads;
+          const then=performance.now();
+          const prices=solve(root,test);
+          const ms=performance.now()-then;
+          const summaries=prices.map(p=>[p.pair.option.name(p.pair.target).replaceAll("local-navigation","visibility-navigation"),p.worth]);
+          const best=summaries.reduce((p,x)=>p&&p[1]>=x[1]?p:x,null);
+          record[variant]={ms,read:count.reads-reads,calls:count.models-original,edges:prices.length,
+            walks:prices.filter(x=>x.pair.option.kind==="walk").length,best,word:test.stream.state.word};
+          if(variant==="full")record.control=prices.map(x=>x.worth);
+          this.leaf=null;
+        };
+        // Rotate through all four conditions to share the first read of the pose.
+        const offset=paired.length%variants.length;
+        for(let i=0;i<variants.length;i++)run(variants[(i+offset)%variants.length]);
+        const prices=solve(root,params);
+        record.matches=record.control.length===prices.length&&record.control.every((x,i)=>x===prices[i].worth)
+          &&record.full.word===params.stream.state.word;
+        delete record.control;
+        paired.push(record);
+        return prices;
+      },
       count,live:false,
       begin(skills){ this.live=skills===tested; if(this.live)start=performance.now(); },
       finish(chosen){if(this.live&&chosen.fresh){
@@ -128,7 +167,7 @@ if (isMainThread) {
       const cpu=process.threadCpuUsage(before);
       if(!killed)interval(test.world.time);
       const file=hash().update(JSON.stringify(job)).digest("hex").slice(0,14)+".json.gz";
-      writeFileSync(".tmp/navigation/"+file,gzipSync(JSON.stringify({job,base,single,decisions,trace}),{level:1}));
+      writeFileSync(".tmp/navigation/"+file,gzipSync(JSON.stringify({job,base,single,decisions,trace,paired}),{level:1}));
       latency.sort((a,b)=>a-b);
       return {file,hash:digest.digest("hex"),life,killed,door,outcome:test.outcome(),seconds:test.world.time,gaps,count,
         cpu:(cpu.user+cpu.system)/1e6,p50:latency[Math.floor(latency.length*.5)],p95:latency[Math.floor(latency.length*.95)]};

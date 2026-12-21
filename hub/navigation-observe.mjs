@@ -5,7 +5,18 @@ const edits = {
     ["this.report(chosen.at);", "this.report(chosen.at); globalThis.meter.finish(chosen);"],
   ],
   "src/minds/option/choosers/tree-search.ts": [
+    ["export function treeSearch(", "export function treeSearch(root, searched){return globalThis.meter.replay(solve,root,searched);} function solve("],
     ["const edges = top.edges!;", "const edges = top.edges!; globalThis.meter.tree(edges, runs, searched.options);"],
+  ],
+  "src/minds/option/choosers/leaves.ts": [
+    ["if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms));",
+      `if (terms) {
+        const walk = pair.option.kind==="walk";
+        const setting = globalThis.meter.leaf;
+        const line = offeredOf(pair.option.kind,pair.option.open,terms);
+        if (!(walk && setting==="full-short" && pair.option.name(0).includes("(local-navigation/"))) offered.push(line);
+        if (walk && setting==="one-long" && pair.option.name(0).includes("(visibility-navigation/")) offered.push(line);
+      }`],
   ],
   "src/minds/option/choosers/space.ts": [
     ["let row = this.models.get(at);", "if (globalThis.meter.live && pair.option.kind === 'walk') globalThis.meter.count.reads++; let row = this.models.get(at);"],
