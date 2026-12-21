@@ -32,7 +32,7 @@ import { WALK_FEATURES, walkFeatures, walkGaits } from "../../src/minds/option/p
 import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
 import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_LINES, PRIOR_TARGETS, priorFeatures, validSearchOrderPrior } from "../../src/minds/option/predictions/search-order-prior.ts";
 import { FALL_FEATURES, fallFeatures, validFallRate } from "../../src/minds/option/predictions/fall-rate.ts";
-import { lifeFeaturesOf, lifeTrees, optionLifeFeatures, unpricedLifeFeaturesOf, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
+import { LIFE_LINES, lifeFeaturesOf, lifeTrees, lineLifeFeaturesOf, optionLifeFeatures, validOptionLifeCorrection } from "../../src/minds/option/predictions/option-life-correction.ts";
 import { foeGoings, frameOf, foeMovementFeatures, goingFeaturesOf, validFoeMovement } from "../../src/minds/option/predictions/foe-movement.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
@@ -188,27 +188,28 @@ export function fitsOf({ carry }) {
     name: "the option life correction (assets/minds/option-life-correction.json)",
     asset: "assets/minds/option-life-correction.json",
     // What the Option is read by its kind and its own numbers, by its name too where `names`, and
-    // the Options named in `without` held out whole (`identity`); read by `lists` where given; with
-    // `unpriced`, none of its price (`unpricedLifeFeaturesOf`): its features those alone.
-    laid(record, { names = false, without = new Set(), lists, unpriced = false } = {}) {
-      const kept = lifeLaids(record), key = JSON.stringify([names, [...without], lists ?? null, unpriced]);
+    // the Options named in `without` held out whole (`identity`); read by `lists` where given; of
+    // the Option, what `line` names (`LIFE_LINES`): its features those alone.
+    laid(record, { names = false, without = new Set(), lists, line = "priced" } = {}) {
+      const kept = lifeLaids(record), key = JSON.stringify([names, [...without], lists ?? null, line]);
       if (!kept.has(key)) {
-        const { states } = lifeRoots(record), all = lifeFeaturesOf(stateSet()), at = unpricedLifeFeaturesOf(stateSet()).map((name) => all.indexOf(name));
-        const roots = unpriced ? states.map((one) => ({ ...one, x: at.map((k) => one.x[k]) })) : states;
+        const { states } = lifeRoots(record), all = lifeFeaturesOf(stateSet()), at = lineLifeFeaturesOf(line)(stateSet()).map((name) => all.indexOf(name));
+        const roots = line === "priced" ? states : states.map((one) => ({ ...one, x: at.map((k) => one.x[k]) }));
         kept.set(key, lifeLaid(roots, lists ?? lifeLists(roots, { names, without }), without));
       }
       return kept.get(key);
     },
     fitLaid(laid, about, say, grow, threads) {
       const fit = fitBrings(laid, (line) => say(`  ${line}`), grow, threads), origin = originOf(about, "roots", fit.fitted, fit.held), { options, kinds } = fit;
-      const features = (grow?.unpriced ? unpricedLifeFeaturesOf : lifeFeaturesOf)(stateSet());
+      const features = lineLifeFeaturesOf(grow?.line ?? "priced")(stateSet());
       return { make: (count) => ({ origin, bodies: about.bodies, features, reads: "the life", kinds, ...options ? { options } : {},
         dealt: keyed(fit.dealt, fit.lying, [0, 1], count), taken: keyed(fit.taken, fit.lying, [0, 1], count) }) };
     },
     fit(record, say, grow, ways) {
       const { forks, beyond } = lifeRoots(record);
       say(`  ${forks} forked roots, ${beyond} of the record's beyond their span`);
-      return this.fitLaid(this.laid(record, { ...ways, unpriced: grow?.unpriced === true }), aboutOf(record), say, grow);
+      if (grow?.line !== undefined && !(grow.line in LIFE_LINES)) throw new Error(`grow.line ${grow.line}: ${Object.keys(LIFE_LINES).join(", ")}`);
+      return this.fitLaid(this.laid(record, { ...ways, line: grow?.line ?? "priced" }), aboutOf(record), say, grow);
     },
     rows(record) {
       return lifeRoots(record).states.map((one) => ({ features: lifeFeaturesOf(stateSet()), x: [...one.x], name: one.name, kind: one.kind, down: one.down,
@@ -233,8 +234,8 @@ export function fitsOf({ carry }) {
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validOptionLifeCorrection(value)) return say("  the asset in place reads other features, or the bringing itself");
       say(`  ${label}, on the same roots:`);
-      const unpriced = JSON.stringify(value.features) === JSON.stringify(unpricedLifeFeaturesOf(stateSet()));
-      return this.readLaid(value, this.laid(record, { lists: { kinds: value.kinds, options: value.options }, unpriced }), say);
+      const line = Object.keys(LIFE_LINES).find((one) => JSON.stringify(value.features) === JSON.stringify(lineLifeFeaturesOf(one)(stateSet()))) ?? "priced";
+      return this.readLaid(value, this.laid(record, { lists: { kinds: value.kinds, options: value.options }, line }), say);
     },
   }, {
     key: "foe-movement",

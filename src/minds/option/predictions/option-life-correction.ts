@@ -20,28 +20,43 @@ import { FEATURES, featuresOf, stateOnly, stateSetOf, stateValueSource, readingA
 const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
 /**
- * What it reads of the Option with none of its price: the dealt and taken its model prices are
- * made by the other predictors, so a bringing fitted on them reads apart from the rows it was
- * fitted on once they are refitted; one that reads none of them does not.
+ * What a measured bringing may read of the Option, by name: all of it (`priced`); none of its
+ * price (`unpriced`), for the dealt and taken its model prices are made by the other predictors, so
+ * a bringing fitted on them reads apart from its rows once they are refitted; or what its author
+ * wrote alone (`authored`), for a walk's seconds are what walks measured (`walkArrivalTime`).
  */
-const UNPRICED_LINE = deepFreeze(["seconds", "open", "moved", "endApart"]);
+export const LIFE_LINES = deepFreeze({
+  priced: BRINGS_LINE,
+  unpriced: ["seconds", "open", "moved", "endApart"],
+  authored: ["open", "moved", "endApart"],
+});
+
+/** Which of the Option a measured bringing reads (`LIFE_LINES`). */
+export type LifeLine = keyof typeof LIFE_LINES;
 
 /** **Everything a measured bringing reads of the state feature set `set`** (`stateSetOf`), by name, in `optionLifeFeatures`' order. */
 export const lifeFeaturesOf = remembered((set: readonly string[]): readonly string[] =>
   deepFreeze([...stateOnly(set), ...BRINGS_LINE]));
 
-/** **Everything a measured bringing that reads no price reads of the state feature set `set`** (`UNPRICED_LINE`). */
-export const unpricedLifeFeaturesOf = remembered((set: readonly string[]): readonly string[] =>
-  deepFreeze([...stateOnly(set), ...UNPRICED_LINE]));
+/** **Everything a measured bringing reading `line` of the Option reads of the state feature set `set`** (`LIFE_LINES`). */
+export function lineLifeFeaturesOf(line: LifeLine): (set: readonly string[]) => readonly string[] {
+  return line === "priced" ? lifeFeaturesOf : LINE_FEATURES[line];
+}
+
+/** Each line but the priced's features of a set, made once. */
+const LINE_FEATURES = {
+  unpriced: remembered((set: readonly string[]): readonly string[] => deepFreeze([...stateOnly(set), ...LIFE_LINES.unpriced])),
+  authored: remembered((set: readonly string[]): readonly string[] => deepFreeze([...stateOnly(set), ...LIFE_LINES.authored])),
+};
 
 /**
- * **The state features and the Option's a measured bringing's `features` name** (`lifeFeaturesOf`
- * or `unpricedLifeFeaturesOf`), or null.
+ * **The state features and the Option's a measured bringing's `features` name** (`lineLifeFeaturesOf`
+ * of a line of `LIFE_LINES`), or null.
  */
 export function lifeReadsOf(features: unknown): { readonly state: readonly string[]; readonly line: readonly string[] } | null {
-  for (const [made, line] of [[lifeFeaturesOf, BRINGS_LINE], [unpricedLifeFeaturesOf, UNPRICED_LINE]] as const) {
-    const set = stateSetOf(features, made);
-    if (set) return { state: stateOnly(set), line };
+  for (const line of Object.keys(LIFE_LINES) as LifeLine[]) {
+    const set = stateSetOf(features, lineLifeFeaturesOf(line));
+    if (set) return { state: stateOnly(set), line: LIFE_LINES[line] };
   }
   return null;
 }
