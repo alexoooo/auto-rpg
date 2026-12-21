@@ -19,9 +19,32 @@ import { FEATURES, featuresOf, stateOnly, stateSetOf, stateValueSource, readingA
  */
 const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
+/**
+ * What it reads of the Option with none of its price: the dealt and taken its model prices are
+ * made by the other predictors, so a bringing fitted on them reads apart from the rows it was
+ * fitted on once they are refitted; one that reads none of them does not.
+ */
+const UNPRICED_LINE = deepFreeze(["seconds", "open", "moved", "endApart"]);
+
 /** **Everything a measured bringing reads of the state feature set `set`** (`stateSetOf`), by name, in `optionLifeFeatures`' order. */
 export const lifeFeaturesOf = remembered((set: readonly string[]): readonly string[] =>
   deepFreeze([...stateOnly(set), ...BRINGS_LINE]));
+
+/** **Everything a measured bringing that reads no price reads of the state feature set `set`** (`UNPRICED_LINE`). */
+export const unpricedLifeFeaturesOf = remembered((set: readonly string[]): readonly string[] =>
+  deepFreeze([...stateOnly(set), ...UNPRICED_LINE]));
+
+/**
+ * **The state features and the Option's a measured bringing's `features` name** (`lifeFeaturesOf`
+ * or `unpricedLifeFeaturesOf`), or null.
+ */
+export function lifeReadsOf(features: unknown): { readonly state: readonly string[]; readonly line: readonly string[] } | null {
+  for (const [made, line] of [[lifeFeaturesOf, BRINGS_LINE], [unpricedLifeFeaturesOf, UNPRICED_LINE]] as const) {
+    const set = stateSetOf(features, made);
+    if (set) return { state: stateOnly(set), line };
+  }
+  return null;
+}
 
 /** **Everything a measured bringing reads of the man's state** (`lifeFeaturesOf`). */
 export const OPTION_LIFE_FEATURES = lifeFeaturesOf(FEATURES);
@@ -40,12 +63,21 @@ export function optionLifeFeatures(r: Reading, line: BringsLine, set: readonly s
   return withLine(featuresOf(r, stateOnly(set)), r, line, stateOnly(set).length);
 }
 
-/** `x`, the state's `state` features, with the Option `line`'s after them in place of any there (`BRINGS_LINE`). */
-function withLine(x: number[], r: Reading, line: BringsLine, state: number): number[] {
+/** `x`, the state's `state` features, with the Option `line`'s after them in place of any there, those `names` names (`BRINGS_LINE`). */
+function withLine(x: number[], r: Reading, line: BringsLine, state: number, names: readonly string[] = BRINGS_LINE): number[] {
   const end = line.where;
   x.length = state;
-  x.push(line.seconds, line.dealt, line.taken, line.open ? 1 : 0,
-    end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1);
+  if (names === BRINGS_LINE) {
+    x.push(line.seconds, line.dealt, line.taken, line.open ? 1 : 0,
+      end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1);
+    return x;
+  }
+  const moved = end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1;
+  const endApart = end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1;
+  const values: Readonly<Record<string, number>> = {
+    seconds: line.seconds, dealt: line.dealt, taken: line.taken, open: line.open ? 1 : 0, moved, endApart,
+  };
+  for (const name of names) x.push(values[name]!);
   return x;
 }
 
@@ -120,7 +152,7 @@ export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCo
   const width = (v?.features?.length ?? 0) + (v?.kinds ? 1 : 0) + (v?.options ? 1 : 0);
   return !!v && typeof v === "object" && validBodies(v.bodies) && (v.reads === "the price's error" || v.reads === "the life")
     && (v.kinds === undefined || validNames(v.kinds)) && (v.options === undefined || !!v.kinds && validNames(v.options))
-    && stateSetOf(v.features, lifeFeaturesOf) !== null && validLife(v.dealt, width) && validLife(v.taken, width)
+    && lifeReadsOf(v.features) !== null && validLife(v.dealt, width) && validLife(v.taken, width)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
@@ -136,7 +168,7 @@ export const validOptionLifeCorrection = (value: unknown): value is OptionLifeCo
 export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodySpec): OptionLifeCorrection | null {
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = stateValueSource(value.bodies, body);
-  const state = stateOnly(stateSetOf(value.features, lifeFeaturesOf)!);
+  const { state, line: names } = lifeReadsOf(value.features)!;
   return (at) => {
     const model = at.down ? lifeTrees(value).lying : lifeTrees(value).standing;
     const source = sourceOf(at.focus);
@@ -152,7 +184,8 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
       // over a hold. Use the Option's own terms, including any blow in flight.
       if (open && at.predictions.pressure.edge(at) === 0) return terms;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
-      const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where }, state.length);
+      const priced = { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where };
+      const x = withLine(features, reading, priced, state.length, names);
       if (value.kinds) x.push(...optionPlaces(value)(option)(target));
       const [dealt, taken] = predict(x);
       return {

@@ -496,3 +496,19 @@ test("a boost's lambda per row is its lambda times the rows' mean hessian", asyn
   assert.deepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 * c }));
   assert.notDeepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 }));
 });
+
+/**
+ * A measured bringing fitted on the dealt and taken an Option's model prices reads apart from its
+ * rows once the predictors that make those prices are refitted (45b32095's: 1155 alone, 1183 the
+ * others alone, 1052 together). Verify a bringing may read the state and the Option's own numbers
+ * alone: its features name the state and the line without the price, the game takes it as a
+ * bringing of the same state set, and one with the price reads as it did.
+ */
+test("a measured bringing may read the Option's own numbers alone, none of its price", async () => {
+  const { lifeFeaturesOf, lifeReadsOf, unpricedLifeFeaturesOf } = await import("../src/minds/option/predictions/option-life-correction.ts");
+  const { FEATURES, stateOnly } = await import("../src/minds/option/predictions/value/state-value.ts");
+  const unpriced = lifeReadsOf(unpricedLifeFeaturesOf(FEATURES)), priced = lifeReadsOf(lifeFeaturesOf(FEATURES));
+  assert.deepEqual(unpriced, { state: stateOnly(FEATURES), line: ["seconds", "open", "moved", "endApart"] });
+  assert.deepEqual(priced.line, ["seconds", "dealt", "taken", "open", "moved", "endApart"]);
+  assert.equal(lifeReadsOf(["no", "such"]), null);
+});
