@@ -30,10 +30,11 @@ const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken]
 const FIELDS = Object.freeze(["dealt", "taken"]);
 /**
  * **The roots of a record's `row`** where a body, standing or lying, ran an Option it weighed, each
- * `{ x, down, seconds, dealt, taken, priced: { dealt, taken }, kind }`: its features (`features`, the
+ * `{ x, down, seconds, dealt, taken, priced: { dealt, taken }, kind, p }`: its features (`features`, the
  * game's `optionLifeFeatures`, of the root as `readingOf` gives it back), whether the body lay, the
  * seconds the Option ran on from it, the life dealt and taken meanwhile (`drained` the end rules' drain), its model's price
- * of those over as long, and its kind (to say the readings by, never read).
+ * of those over as long, its kind (to say the readings by, never read), and where its play explored, the chance it
+ * took the Option (`p`, `trace.mjs`).
  */
 export function bringsOf(row, features, readingOf, drained) {
   const roots = [];
@@ -52,7 +53,7 @@ export function bringsOf(row, features, readingOf, drained) {
       const after = followed(row.lives, row.end, side, root.t, seconds, drained);
       roots.push({ x: features(readingOf(root), { seconds: line[AT.seconds], dealt: own(line, "dealt"), taken: own(line, "taken"), open: line[AT.open] === 1, where }),
         down: root.reading.down, seconds, dealt: after.dealt, taken: after.taken, priced: { dealt: own(line, "dealt") * share, taken: own(line, "taken") * share }, kind: line[AT.kind],
-        name: row.options[root.ran[0]] });
+        name: row.options[root.ran[0]], ...root.p !== undefined ? { p: root.p } : {} });
     }
   }
   return roots;
@@ -108,7 +109,8 @@ export function lifeLaid(roots, { kinds, options } = {}, without = new Set()) {
     down[i] = one.down ? 1 : 0;
     kind[i] = kindNames.indexOf(String(one.kind));
     seconds[i] = one.seconds;
-    weight[i] = one.weight;
+    // A root of a play that explored weighs as the share of plays it stands for: its weight over the chance its Option was taken.
+    weight[i] = one.weight / (one.p ?? 1);
     for (const field of FIELDS) { life[field][i] = one[field]; priced[field][i] = one.priced[field]; }
   });
   const edges = binsOf(X, n, F);

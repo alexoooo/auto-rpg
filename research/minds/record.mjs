@@ -26,7 +26,9 @@
  *   place of the Mind's pick, `ran` is the one drawn and `chose` the Mind's; and until when that
  *   Option ran (`until`, s): the first decision whose set it was not in, or was begun again in, or
  *   the bout's end. Others may run beside it meanwhile. Absent in a row played before it was kept.
- * - `explore`: the share of decisions its play explored at (`record-worker.mjs`), absent where none. The selection may take one the search did not
+ * - `explore`: the share of decisions its play explored at (`record-worker.mjs`, `hub/play.mjs`), absent where none; each
+ *   root that took an Option then holds the chance its play took it (`p`): the Mind's pick unless a draw took another, a
+ *   kind's best drawn its kind's share of the draws, one held on 1. The selection may take one the search did not
  *   weigh. Where the foe went and how each body ended are read from the later roots of
  *   either side. What each Option did where the forked record forked a root's state is in its
  *   bank's `runs.jsonl` (`fork-bank.mjs`), found by the row's key, the side and `t`.

@@ -103,6 +103,12 @@
  * Absent a bank, keep six starts each way. Pass the bank commit printed in the log to reuse those starts.
  * Compare the named variation's readiness on the same swings. GET /opportunities reports the running job.
  *
+ * **Data bouts** (`POST /explore { by, body, loadout, share, hours }`): each fighter of the
+ * frontier of that body and loadout played against its panel as a rated play is (`opponentsOf`),
+ * its decisions and its opponents' explored at `share` (0.1 unless given; `hub/play.mjs`), into the
+ * fight record alone: the Options a rated bout never takes, with the chance each was taken, for
+ * the fits. Its games are no fighter's: nothing of it is rated. GET /explore is the run playing.
+ *
  * **The Mind's prices measured again** (`POST /measures { by, entrants, fits, write, again,
  * alone, hours }`, `research/minds/measure.mjs`): one matchup's bouts played into the fight record
  * (`entrants`, one for its mirror, each the tournament's `mind/body/left,right` with any
@@ -846,6 +852,24 @@ createServer(async (request, response) => {
         await log.play(["research/skills/opportunities.mjs", JSON.stringify(asked)], ROOT);
       });
       return send(response, 202, { queued, then: "GET /opportunities" });
+    }
+    if (request.method === "GET" && path === "/explore") return send(response, 200, { running: logged.running("explore") });
+    if (request.method === "POST" && path === "/explore") {
+      const { by, body, loadout = ["empty", "empty"], share = 0.1, hours = BUDGET_HOURS } = await bodyOf(request);
+      if (!named(by)) return send(response, 400, WHO);
+      if (typeof body !== "string" || !Array.isArray(loadout) || !(share > 0 && share < 1) || !(hours > 0 && hours <= BUDGET_HOURS))
+        return send(response, 400, { error: `{ by, body, loadout, share, hours }: the body and loadout whose frontier plays; share, of its decisions explored, above 0 and below 1; hours up to ${BUDGET_HOURS}` });
+      if (!TRACE) return send(response, 409, { error: "the hub records no bout: AUTO_RPG_HUB_TRACE=0" });
+      const front = frontierOf(facts()).filter((e) => e.configuration.body === body && e.configuration.loadout.join() === loadout.join());
+      if (!front.length) return send(response, 409, { error: `the frontier holds no fighter of ${body} with ${loadout.join(" and ")}` });
+      const queued = logged.start("explore", { by, body, loadout, share, fighters: front.map((e) => e.fighter) }, hours, async (log) => {
+        for (const { fighter, configuration } of front) {
+          const opponents = opponentsOf(configuration), answer = await bouts(configuration, opponents, null, ROOT, 0, undefined, { fighter, explore: share });
+          log.say(`${fighter} against ${opponents.map((o) => o.id).join(", ")}, exploring ${share}: ${answer.failed ?? answer.refused ?? `${answer.bouts?.length ?? 0} bouts recorded`}`);
+          await pruneTraced();
+        }
+      });
+      return send(response, 202, { queued, then: "GET /explore" });
     }
     if (request.method === "POST" && path === "/predictors/version") {
       const { by, from, keys } = await bodyOf(request);

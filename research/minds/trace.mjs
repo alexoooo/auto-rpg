@@ -71,24 +71,29 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
   // Option so drawn (`exploring`, with whether a set has begun it) taken again while it runs, null where it is not.
   const draws = explore > 0 ? randomStream(index + 1) : null, exploring = { left: null, right: null };
   const differs = (one, pick) => !pick || one[0] !== pick[0] || one[1] !== pick[1];
+  // Each gives the Option drawn, or null where the Mind's pick stands, and the chance the play took what it took (`p`):
+  // the Mind's pick, unless a draw took another kind's best; one drawn, its kind's share of the draws; one held on, 1.
   const explored = (side, offered, pick, choice, force) => {
     const kept = exploring[side] && offered.find(([i, target]) => i === exploring[side].index && target === exploring[side].target);
-    if (kept) return differs(kept, pick) && force(kept[0], kept[1]) ? kept : null;
+    if (kept) return differs(kept, pick) && force(kept[0], kept[1]) ? { drawn: kept, p: 1 } : { drawn: null, p: 1 };
     exploring[side] = null;
-    if (!draws || !pick || offered.length < 2 || !(draws.next() < explore)) return null;
-    const kinds = [...new Set(offered.map(([i]) => choice(i).kind))], kind = kinds[Math.floor(draws.next() * kinds.length)];
-    const drawn = offered.find(([i]) => choice(i).kind === kind);
-    if (!drawn || !differs(drawn, pick) || !force(drawn[0], drawn[1])) return null;
+    if (!draws || !pick || offered.length < 2) return { drawn: null, p: 1 };
+    const kinds = [...new Set(offered.map(([i]) => choice(i).kind))], first = (kind) => offered.find(([i]) => choice(i).kind === kind);
+    const best = first(choice(pick[0]).kind), stays = 1 - explore + (best && !differs(best, pick) ? explore / kinds.length : 0);
+    if (!(draws.next() < explore)) return { drawn: null, p: stays };
+    const drawn = first(kinds[Math.floor(draws.next() * kinds.length)]);
+    if (!drawn || !differs(drawn, pick) || !force(drawn[0], drawn[1])) return { drawn: null, p: stays };
     if (choice(drawn[0]).open !== true) exploring[side] = { index: drawn[0], target: drawn[1], key: `${optionOf(drawn[2])}/${drawn[1]}`, begun: false };
-    return drawn;
+    return { drawn, p: explore / kinds.length };
   };
   // The selection's pick, for the roots its side searched at this decision; a root searched at an earlier one took none.
   globalThis.__optionDecision = ({ side, time, offered, worths, pick: chose, running, choice, force }) => {
     if (!duel) return;
-    const drawn = explored(side, offered, chose, choice, force), pick = drawn ?? chose;
+    const { drawn, p } = explored(side, offered, chose, choice, force), pick = drawn ?? chose;
     for (const row of deciding[side]) if (row.t === duel.clock && pick) {
       row.ran = [optionOf(pick[2]), pick[1]];
       if (drawn) row.chose = [optionOf(chose[2]), chose[1]];
+      if (draws) row.p = p;
       begun[side].push(row);
     }
     deciding[side].length = 0;
