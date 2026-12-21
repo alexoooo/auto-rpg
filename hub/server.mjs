@@ -147,8 +147,8 @@
  *
  * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, or null for the
  * ratings' bouts, compute readings, lapses and moments): a job plays the working tree, so an edit to
- * a file it loads, committed or not, has it play two codes: lapses, moments and looks so played are
- * thrown away, and a rated play is not. `GET /measures` and `GET /lapses` alone each miss the others.
+ * a file it loads, committed or not, has it play two codes: lapses, moments, looks and rated plays so
+ * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others.
  *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
@@ -290,6 +290,15 @@ async function onOneCode(code, run) {
 }
 
 /**
+ * `bouts` of a fighter rated, or its compute, on one code (`onOneCode`): `{ failed, moved }` where the
+ * tree's code moved while they were played, so nothing of them is recorded as one code's.
+ */
+async function ratedBouts(...asked) {
+  const { answer, moved } = await onOneCode(played, () => bouts(...asked));
+  return moved ? { failed: "the working tree's code changed while they were played", moved } : answer;
+}
+
+/**
  * The worktree a call's `tree` names (`named`; none, null), a path from the main checkout, or why
  * it is refused: no worktree of this repository's, or one the hub does not play (`treeRefusal`).
  */
@@ -357,12 +366,12 @@ async function tryFighter({ configuration, by, commit: proposedAt, opponents: na
   const { fighters } = pool(facts()), id = fighterId(configuration), game = gameCommit(proposedAt || "HEAD");
   const opponents = named ? named.map((o) => ({ id: o, configuration: fighters.get(o) })) : opponentsOf(configuration);
   const key = (ids) => [...ids].sort().join(",");
-  const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.games && e.commit && gameCommit(e.commit) === game
+  const same = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.games && e.commit && gameCommit(e.commit) === game
     && key([...Object.keys(e.games), ...Object.keys(e.skipped ?? {})]) === key(opponents.map((o) => o.id)) && keptBouts(e));
-  if (played) return { fighter: id, games: played.games, bouts: keptBouts(played), same: true };
+  if (same) return { fighter: id, games: same.games, bouts: keptBouts(same), same: true };
   // With no opponent the first valid proposal has its compute alone. It must enter the
   // pool for the second proposal to have anyone to play.
-  const traced = TRACE && opponents.length > 0, playedNow = await bouts(configuration, opponents, null, ROOT, 0, undefined, traced ? { fighter: id } : null);
+  const traced = TRACE && opponents.length > 0, playedNow = await ratedBouts(configuration, opponents, null, ROOT, 0, undefined, traced ? { fighter: id } : null);
   if (traced) await pruneTraced();
   const answer = playedNow.compute === undefined ? playedNow : { ...playedNow, games: {}, bouts: [] };
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
@@ -400,12 +409,13 @@ const SEARCH_WAIT = 5000;
  * **A fighter the frontier search proposes** (`hub/search.mjs`), through the ratings task as an
  * agent's is: taken once it is at `propose` and no one holds it, played in the hub's turn (alone,
  * `run`), against `opponents` (ids) where named, else the frontier's panel; what came of it once its
- * compute is read.
+ * compute is read. Played again where the code moved under it (`ratedBouts`): a failed play ends the search.
  */
 async function searchPlays(configuration, opponents, by) {
   while (task.step !== "propose" || task.holder) await new Promise((done) => setTimeout(done, SEARCH_WAIT));
   Object.assign(task, { step: "play", holder: { by: "hub", since: now() }, proposal: { configuration, by, commit: head(), ...(opponents ? { opponents } : {}) } });
-  return new Promise((done, failed) => run(() => play().then(done, failed)));
+  const tried = await new Promise((done, failed) => run(() => play().then(done, failed)));
+  return tried.moved ? searchPlays(configuration, opponents, by) : tried;
 }
 
 /** The frontier search (`POST /frontier/search`), its state kept across the hub's restarts. */
@@ -439,14 +449,14 @@ async function fight(proposal) {
   if (proposal.starts && tried.games && Object.keys(tried.games).length) {
     const { fighters } = pool(facts());
     const opponents = Object.keys(tried.games).map(id => ({ id, configuration: fighters.get(id) }));
-    return { fighter: tried.fighter, ...await bouts(proposal.configuration, opponents, proposal.starts) };
+    return { fighter: tried.fighter, ...await ratedBouts(proposal.configuration, opponents, proposal.starts) };
   }
   return tried;
 }
 
 /** Read fighter `id`'s compute once more. */
 async function measure(id, configuration) {
-  const answer = await bouts(configuration, []);
+  const answer = await ratedBouts(configuration, []);
   if (answer.compute === undefined) return console.error(`${id}'s compute was not read: ${answer.failed ?? answer.refused}`);
   recordCompute(id, configuration, answer);
 }
