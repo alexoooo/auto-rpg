@@ -395,10 +395,16 @@ const only = (record, name) => ({ ...record, matchups: record.matchups.filter((o
  * (`playOf`). Each matchup is read in a worker of its own (`matchupRows`), as many at once as the
  * machine has lanes.
  */
-export async function statesOf(named, asked) {
+export async function statesOf(named, asked, say = () => {}) {
   const matchups = await Promise.all(named.map(newestOf));
+  let done = 0;
   const read = await workerJobs(matchups.map((matchup) => ({ matchup, asked })),
-    { lanes: Math.max(1, Math.min(matchups.length, defaultLanes())), create: () => new Worker(new URL("./rows-worker.mjs", import.meta.url)) });
+    { lanes: Math.max(1, Math.min(matchups.length, defaultLanes())), create: () => new Worker(new URL("./rows-worker.mjs", import.meta.url)),
+      result: (answer, job) => {
+        say(`  read ${job.matchup.name} (${++done} of ${matchups.length}): ${answer.result.rows.length} rows`);
+        return answer.result;
+      } });
+  say(`  ${read.reduce((sum, one) => sum + one.rows.length, 0)} rows of ${matchups.length} matchups read; gathering them`);
   const rows = read.flatMap((one) => one.rows), forked = Object.fromEntries(FORKED.map((kind) => [kind, read.flatMap((one) => one[kind])]));
   const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], goes = [], pressure = [], bodies = new Map(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0, roots = 0;

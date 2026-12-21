@@ -2,7 +2,8 @@
  * **The measuring command's fits, each in a worker** (`measure.mjs`, through `workerJobs`): a job is
  * the fit `key` (`fitsOf`), on the states of the record's `matchups` that fit alone reads
  * (`statesOf`), run whole (`fitOne`; each matchup read alone too unless `each` is false). It answers
- * with what the fit said, line by line, for the command to say in its fits' order, and what it read
+ * with what the fit said, line by line, for the command to say in its fits' order (each line also
+ * told as it is said, `{ progress }`, so a stall shows), and what it read
  * (`read`: the asset in place's score and lines, the fit's, and, asked for `assets`, the fit and its
  * naive form as an asset holds them). A job with `curves` reads the fit's learning curves instead
  * (`curvesOf`, its `settings` and `counts`) and what it reads by what an Option is (its `identity`),
@@ -17,7 +18,10 @@ await import("../../tests/harness/preload-data.mjs");
 const { curvesOf, fitOne, fitsOf, statesOf } = await import("./fits.mjs");
 parentPort.on("message", async ({ matchups, carry, key, write, each = true, assets = false, curves, rows }) => {
   try {
-    const fit = fitsOf({ carry }).find((one) => one.key === key), lines = [], say = (line) => lines.push(line), record = await statesOf(matchups, [key]);
+    const fit = fitsOf({ carry }).find((one) => one.key === key), lines = [];
+    const say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); };
+    say(`\n${key}: reading ${matchups.length} matchups`);
+    const record = await statesOf(matchups, [key], say);
     if (!curves) return parentPort.postMessage({ result: { lines, read: await fitOne(fit, record, { write, each, assets, say }) } });
     say(`\n${fit.name}, held-out score by trees:`);
     const read = await curvesOf(fit, record, curves.settings, curves.counts, say, { carry });

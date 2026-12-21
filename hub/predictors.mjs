@@ -30,6 +30,12 @@ import { commitOf } from "../scripts/build-identity.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
+/** **A fit's line said as it is said** (`fit-worker.mjs`'s `progress`), its time before it, Eastern: so a stall shows in the log. */
+const told = (line) => {
+  const at = new Date().toLocaleTimeString("en-CA", { timeZone: "America/Toronto", hour12: false });
+  console.log(line.startsWith("\n") ? `\n${at} ${line.slice(1)}` : `${at} ${line}`);
+};
+
 /** Where the last reading is kept, for `GET /predictors`. */
 export const READING = join(ROOT, ".cache/hub/predictors.json");
 
@@ -135,8 +141,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
   // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
-  const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }) });
-  for (const { lines } of read) for (const line of lines) console.log(line);
+  const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
   const path = join(dirname(READING), "curves.json");
   writeFileSync(path, JSON.stringify({ at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length,
     curves: keys.map((key, k) => ({ key, read: read[k].read })) }, null, 1) + "\n");
@@ -153,8 +158,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts`);
   const read = await workerJobs(fits.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: false, each: false, assets: write })),
     // One fit at a time: each reads the record on the machine's lanes and grows its trees on its threads (`statesOf`, `boost`).
-    { lanes: 1, create: () => fitWorker() });
-  for (const { lines } of read) for (const line of lines) console.log(line);
+    { lanes: 1, create: () => fitWorker(), progress: told });
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
   const assets = fits.flatMap((fit, k) => taken[k] ? [[fit.key, read[k].read.assets[taken[k]]]] : []);
   const version = assets.length ? writeVersion(assets) : null;

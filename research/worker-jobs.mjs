@@ -3,8 +3,9 @@
  * makes a worker, at once or as a promise (`simulationWorker` waits for a lane of the machine's), and
  * gives its wait up where `signal` aborts, as it does when the pool closes. The pool grows as workers
  * come, up to `lanes` and no more than its jobs need, running jobs on those it has while it waits.
+ * A worker may say how its job goes before it answers (`{ progress }`), each told to `progress`.
  */
-export function workerJobPool({ lanes, create, message = (job) => job, result = (answer) => answer.result, onError }) {
+export function workerJobPool({ lanes, create, message = (job) => job, result = (answer) => answer.result, onError, progress }) {
   if (!Number.isSafeInteger(lanes) || lanes < 1) throw new Error("worker lanes must be a positive integer");
   const workers = [], queue = [], coming = new Set(), closed = new AbortController();
   let closing = null, serial = 0, failed = false, failure;
@@ -32,6 +33,7 @@ export function workerJobPool({ lanes, create, message = (job) => job, result = 
       const entry = slot.current;
       try {
         if (!entry) throw new Error("research worker answered without a job");
+        if (answer && "progress" in answer) { progress?.(answer.progress, entry.job); return; }
         if (answer?.error) { onError?.(answer, entry.job); throw new Error(answer.error); }
         const value = result(answer, entry.job, entry.index);
         slot.current = null; entry.resolve(value); pump();
