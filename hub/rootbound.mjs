@@ -2,6 +2,7 @@
  * The Arena pairs and single-foe cover probe never count towards the stock Dungeon results. */
 import { isMainThread, parentPort } from "node:worker_threads";
 import "../tests/harness/preload-data.mjs";
+import { defaultMind } from "../src/app/catalog.ts";
 import { createDungeonRun } from "../src/app/node/game.ts";
 import { buildBout } from "../src/app/node/evaluation.ts";
 import { DEFAULT_ENGINE, loadEngine } from "../src/core/physics/engines.ts";
@@ -10,11 +11,10 @@ import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
-import { tracing } from "./rootbound-trace.mjs";
-import { defaultMind } from "../src/app/catalog.ts";
 
 const DIAGNOSIS = [858824858, 13, 177013];
 const RESERVED = [1874131591, 406861439, 3164527817];
+const ADDITIONAL = [123457, 105921, 991172, 491053, 311591, 721041];
 const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
 
@@ -30,7 +30,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, trace, single, mind, follow, order }) {
+async function dungeon({ seed, cover, single, mind }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -44,32 +44,14 @@ async function dungeon({ seed, cover, trace, single, mind, follow, order }) {
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
-    const record = trace && tracing({ fighter: hero.fighter, world: run.world, key: trace, other: "skeleton" });
     const life = enemies.map(e => e.vitality), gaps = [], observations = [];
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
     };
-    const changes = [];
-    let previous;
-    while (run.status === "playing" && run.clock < (order ? 10 : follow ? 215 : cover ? 20 : 180)) {
-      if (order && run.world.steps === 30) {
-        run.command(order === "hold" ? { kind: "hold" }
-          : order === "attack" ? { kind: "attack", foe: enemies[0].id }
-          : { kind: "go", destination: { x: 8, z: 6 } });
-      }
-      if (order === "hold" && run.world.steps === 510 || order === "attack" && run.world.steps === 150) {
-        run.command({ kind: "stop" });
-      }
+    while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
-      if (order) {
-        const report = run.report(hero);
-        const key = JSON.stringify([report.task, report.target]);
-        if (key !== previous) changes.push({ time: run.clock, ...report, feet: hero.feet() });
-        previous = key;
-      }
-      record?.step(hero.target?.id, [hero.vitality, ...enemies.map(e => e.vitality)]);
       const time = run.clock;
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
@@ -89,7 +71,6 @@ async function dungeon({ seed, cover, trace, single, mind, follow, order }) {
     }
     if (killed === null) interval(run.clock);
     return { observations, result: {
-      changes: order ? changes : undefined, trace: record?.finish(run.blows),
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
@@ -99,49 +80,33 @@ async function dungeon({ seed, cover, trace, single, mind, follow, order }) {
 }
 
 /** The same open Arena fight with the Warrior left free or given just the opponent's id. */
-async function arena({ right, gap, command, trace, mind }) {
+async function arena({ right, gap, command, mind }) {
   const { duel, world, dispose } = await buildBout({ left: "man", right, gap,
     loadouts: { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT },
     ...mind && { minds: { left: mind, right: defaultMind(right, EMPTY_LOADOUT) } },
     ...command && { commanders: { left: TARGET } } });
   try {
     const observations = [];
-    const record = trace && tracing({ fighter: duel.duelists.left, world, key: trace, other: right });
     while (!duel.verdict) {
       world.step();
-      record?.step("right", [duel.life("left"), duel.life("right")]);
       if (duel.clock >= observations.length) observations.push(observation(duel.duelists.left, duel.clock, "right"));
     }
     const { winner, time, ending } = duel.verdict;
-    return { observations, result: { winner, time, ending, life: [duel.life("left"), duel.life("right")], trace: record?.finish(duel.blows) } };
+    return { observations, result: { winner, time, ending, life: [duel.life("left"), duel.life("right")] } };
   } finally { dispose(); }
 }
 
 if (isMainThread) {
   const set = process.argv[2];
   const mind = JSON.parse(process.argv[3] ?? "null");
-  const fresh = [123457, 105921, 991172, 491053, 311591, 721041];
-  const jobs = set === "probe" && mind ? [
-    { seed: DIAGNOSIS[0], follow: true },
-    { seed: RESERVED[1], follow: true, stock: true },
-    { seed: DIAGNOSIS[0], cover: true, stock: true },
-    ...["hold","go","attack"].map(order => ({ seed: DIAGNOSIS[0], order })),
-  ] : set === "probe" ? [
-    { right: "skeleton", gap: 3, trace: "skeleton3false", walk: 0 },
-    ...DIAGNOSIS.map((seed,i) => ({ seed, trace: String(seed), walk: [105, 95, 55][i] })),
-  ] : set === "single" ? DIAGNOSIS.map(seed => ({ seed, single: true }))
-    : set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
-    [false, true].map(command => ({ right, gap, command, trace: right + gap + command }))))
-    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true, trace: "cover" }]
-    : (set === "fresh" ? fresh : set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed, trace: String(seed) }));
-  if (mind) for (const job of jobs) {
-    if (!job.stock) job.mind = mind;
-    delete job.trace;
-  }
+  const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
+    [false, true].map(command => ({ right, gap, command }))))
+    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true }]
+    : set === "single" ? DIAGNOSIS.map(seed => ({ seed, single: true }))
+    : (set === "additional" ? ADDITIONAL : set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed }));
   await workerJobs(jobs, {
-    lanes: defaultLanes(), create: signal => simulationWorker(new URL(set === "probe" && !mind ? "./rootbound-fork.mjs" : import.meta.url,
-      import.meta.url), { signal }),
-    message: (job, id) => ({ job, id }),
+    lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
+    message: (job, id) => ({ job: { ...job, mind }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
       for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));

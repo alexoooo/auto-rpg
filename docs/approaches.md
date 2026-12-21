@@ -1338,6 +1338,17 @@ These changes leave recovery when both fighters are down to the rise skills.
 
 ### The low kick at a lying foe
 
+- **A stalled Warrior rarely has a kick ready.** In three stock Rootbound fights
+  (`5726a5332`, `4f6d53800`, Node, rapier-coordinate at 120 Hz, one step of delay),
+  five windows against a lying foe spanned eleven foot readings. At fresh choices both
+  ready kicks against downed foes were offered and started. Of 54 ready feet against
+  standing foes, all reached the offers, 24 were asked for and 23 started. One lost
+  its window before delivery. Forcing the other 30 produced 16 wounds but less mean
+  outgoing damage in four seconds, 0.300 HP against 0.534. Two earlier kicks rejected
+  for uncertain transfer did wound a downed skeleton (`4863a857a`). At the three late
+  stalls both feet against both survivors launched 12 times without a foot wound.
+  See [the walk](#walks). *Shown.*
+
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The
 stomp was removed on the owner's word (2026-12-01: "the point of the low attack work is to replace
 the stomp which is not a real attack"). The retired low front kick (`low-kick/front`) aimed at
@@ -1722,7 +1733,20 @@ Does not work, and why:
   target lay down. From 59 to 180 s, 106 of 122 samples had an unreachable kick approach, 103
   overlapping the dead skeleton's clearance. No strike began in any of these intervals. A lone
   skeleton died to a kick on the ground, though a missed kick and a fall contributed to 23.49 s
-  without damage. *Shown.*
+  without damage. Of 351.54 s across the three final gaps, 309.41 s reported an unreachable
+  walk (`5726a5332`). On 858824858 and 177013 the walking margin overlapped the fallen
+  body's box at the start but cleared its individual limb bounds. With collisions intact,
+  steering toward the refused spot reached a usable kick on 13 and 177013 before reaching
+  the spot. On 177013 steering around also reached a kick and avoided the fall on the direct
+  line. Neither way reached a strike in six seconds on 858824858 (`4863a857a`). *Shown.*
+- **Asking for the same range around the foe after a failed approach helps some clears
+  but leaves stalls.** The walk Option's `blocked: "range"` (`9bc5fcc05`) uses the selected
+  navigator to find another angle. With the same tuned Warrior against three unarmed 2 HP
+  skeletons, the stock and alternate walk cleared 0 and 1 of 3 diagnosis runs, 0 and 2 of
+  3 reserved, 2 and 4 of 6 additional. Gaps over ten seconds fell from 42 to 35, yet the
+  only clear without one was stock on 491053. Its longest gap rose from 9.27 to 70.16 s.
+  Both won all three single-foe controls, each with stalls in two. The eight matched Arena
+  results were unchanged. The walk still prices the original place. *Selectable, off by default.*
 - **Truer own-body models do not make the Mind play better.** 0.434, since each old error stood in
   for the foe walking in, which a line's states leave out; with `carry` and braking walks about 0.50,
   kept as correct (`30fc95f23`, `1c7e0a2df`). *Shown.*

@@ -695,6 +695,26 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   bout, and the falls that follow it against any other second. Falls kept from bouts and
   replayed show a fault and over-draw it (6 of 20 for 4 in a hundred). `POST /sizes` counts it.
 
+### Rootbound comparisons
+
+The owner wants the solo Warrior to "reliably defeat all 3 without prolonged stalls".
+A stall is "Over 10 seconds without enemy damage". Use the [hub panels](../architecture.md)
+with no input, empty hands, the tuned Warrior against three standard skeletons with 2 HP,
+otherwise stock stats and no Dungeon life drain. Count damage every physics step from the
+start through the last kill, including the unfinished tail. Record each gap over ten seconds,
+kills, last death, door opening, crossing and outcome. Measure travel after the kill separately.
+The last death unlocks the door. Only walking through wins. Count losses and runs still
+playing at 180 seconds as failures. Check override, completion, cancellation and handback
+separately. A hold persists until released.
+
+Compare one setting at a time on the same committed build, both resolved configurations,
+opponents, seeds, engine, rate and command delay. Keep hashes of the loaded data too. A
+version may replace only some assets. If another task changes the predictors, rerun both
+sides, crossing the settings with both data sets to test an interaction. Check again on the
+defaults that will ship. Use unseen seeds after tuning. Keep probes out of ratings and
+training, and report the hub rating panel and era separately. Share the queue and lanes,
+keep refits out of timed comparisons and requeue jobs refused after a checkout change.
+
 ## Training
 
 How a skill's learned actor is trained: `research/run-train.py` (PPO) against

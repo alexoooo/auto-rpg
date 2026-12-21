@@ -698,10 +698,11 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
     if (path === "/tasks/rootbound") {
-      const sets = ["diagnosis", "reserved", "arena", "cover", "probe", "single", "fresh"];
+      const sets = ["diagnosis", "reserved", "additional", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set }", "Read the returned log for each case's observations and result."],
+        steps: ["POST /tasks/rootbound { by, set, mind? } with an optional Warrior Mind config.",
+          "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
         const { by, set, mind } = await bodyOf(request);
@@ -713,7 +714,7 @@ createServer(async (request, response) => {
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set }));
+          log.say(JSON.stringify({ commit, set, mind }));
           await log.play(["hub/rootbound.mjs", set, JSON.stringify(mind ?? null)], ROOT);
         });
         return send(response, 202, job);

@@ -40,16 +40,16 @@ avoided while retaining the quality of the choices.
    skill would leave the scaling problem open. Test the branch reduction separately from
    any new prediction or recovery behaviour.
 4. **Use the physical evidence.** Start with the
-   [Rootbound investigation](2026-12-21-rootbound.md#investigation-order), especially
+   [Rootbound findings](../approaches.md#walks), especially
    failed approaches and viable kicks from the current pose. Distinguish an untested route
    from one the navigator rejected. Check other angles and a way out when already inside
    a clearance margin. Feed failed execution back into the next decision and reconsider
    when the target or obstacles move. Test that valid strikes remain available without a
    walk. Use the same skills across rooms and bodies.
 5. **Compare quality and cost.** Hold the predictor data and opponents fixed under the
-   [parallel work protocol](2026-12-21-rootbound.md#parallel-work). Check matched Arena
+   [parallel work protocol](../recipes/skill.md#rootbound-comparisons). Check matched Arena
    results, damage margins, falls, missed opportunities, approach failures and the
-   [Dungeon criteria](2026-12-21-rootbound.md#verification). Inspect changes to search
+   [Dungeon criteria](../recipes/skill.md#rootbound-comparisons). Inspect changes to search
    priors and fitted predictors when the set of offers changes. If a refit helps, report
    its effect separately. Use the hub Mind or skill task for every change and experiment.
 
@@ -62,6 +62,8 @@ Report combat results and uncertainty alongside compute. A faster but weaker can
 stays a separate result. Preserve the existing configuration and compare against it
 before recommending any default change.
 
-The two plans can progress independently after the first kick reading. Record the
-findings in [the approaches](../approaches.md) and move any continuing shared procedure
-to the [recipe](../recipes/skill.md) before retiring either plan.
+The [kick reading](../approaches.md#the-low-kick-at-a-lying-foe) is complete. Include
+the two starts inside a fallen body's clearance on 858824858 and 177013, the downed
+target beside another body on 13, and the prolonged blocked approach on 491053 with
+the alternate angle. Check that the latter keeps the stock walk's usable approach.
+The scaling change can be judged independently of further work on these failures.

@@ -353,12 +353,12 @@ Level-clearer leads the free members and takes each back as its order ends or is
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
 
-The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound` with `by` and `set`.
-`diagnosis` and `reserved` measure the stock solo battle on separate seeds. Keep `reserved`
-unseen during tuning. The log records damage gaps over ten seconds from the start through
-the last kill, gate opening and exit. A fight still active after 180 seconds is incomplete.
-`cover` isolates an obstructed opponent. `arena` pairs free combat and target assignment.
-Neither contributes to the stock clear count.
+The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound` with `by`, `set`
+and an optional Warrior `mind` config. `diagnosis`, `reserved` and `additional` replay three
+fixed panels of the solo encounter. All three have been read. For a new claim of reliability
+use fresh seeds too. `single` keeps one active skeleton. `cover` isolates an obstructed
+stationary opponent. `arena` pairs free combat and target assignment. Keep these controls
+separate from clears. See the [comparison procedure](recipes/skill.md#rootbound-comparisons).
 
 ## One world step
 
