@@ -176,7 +176,7 @@ test("a data version takes a refit above naive, a naive form where the refit is 
  * one the run writes, so the run's next write moves only its own lines.
  */
 test("a data version is named by its assets, written under that name and listed after those before it", async () => {
-  const { versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/predictors.mjs");
+  const { versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   try {
     const first = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, list);
@@ -194,6 +194,33 @@ test("a data version is named by its assets, written under that name and listed 
     assert.throws(() => versionOf([`fall-rate@${first}`, `fall-rate@${second}`], root, list), /fall-rate named twice/);
     const held = [...readFileSync(VERSIONS, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
     assert.equal(readFileSync(VERSIONS, "utf8"), versionsText(held));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/**
+ * A data version too large to ship was rated once and then refused by every panel, since the game
+ * lists only committed ones. Verify a local version is written apart and leaves the game's list
+ * alone, may take a local version's assets where a listed one is refused them, and is read, after
+ * every listed one, by a thread that asks for the local ones and by no other.
+ */
+test("a local data version is kept out of the game's list, and read only by a thread that asks for it", async () => {
+  const { listLocal, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
+  const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
+  const game = "../src/minds/catalog/data-versions.ts";
+  try {
+    writeFileSync(list, versionsText([]));
+    const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, null);
+    const part = versionOf([`fall-rate@${whole}`], root, null);
+    assert.equal(readFileSync(list, "utf8"), versionsText([]), "the list is as it was");
+    assert.throws(() => versionOf([`fall-rate@${whole}`], root, list), /no asset fall-rate@/, "a listed version takes no local asset");
+    const listed = Object.keys((await import(game)).VERSION_DATA), hook = listLocal(root);
+    try {
+      const { VERSION_DATA } = await import(`${game}?local`);
+      const versions = [[part, ["fall-rate"]], [whole, ["fall-rate", "walk-arrival-time"]]].sort(([a], [b]) => a < b ? -1 : 1);
+      assert.deepEqual(Object.keys(VERSION_DATA), [...listed, ...versions.flatMap(([version, keys]) => keys.map((key) => `${key}@${version}`))]);
+      assert.deepEqual(await VERSION_DATA[`walk-arrival-time@${whole}`](), { a: 1 });
+      assert.ok(await VERSION_DATA[listed[0]](), "a listed version's asset is read as before");
+    } finally { hook.deregister(); }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

@@ -21,6 +21,9 @@
  * both sides', its rows keyed so and each root holding the chance its Option was taken (`p`);
  * its games are no fighter's.
  *
+ * A Mind on a data version kept on this machine alone (`listLocal`, `hub/versions.mjs`) plays as
+ * one on a listed version does; the game itself refuses it.
+ *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
  * skills, mind }`, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
  * from its link (`builtBout`, `hub/bout.mjs`), which carries a mind of its own whole, so the link plays it again.
@@ -30,6 +33,8 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 // A worker that traces its bouts reads their decisions by load hooks, registered before the game's code loads.
 const tracing = !isMainThread && workerData?.trace === true;
 if (tracing) await import("../research/minds/trace-hooks.mjs");
+// The data versions kept on this machine alone are played too, so the game's code loads after their hook.
+(await import("./versions.mjs")).listLocal();
 await import("../tests/harness/preload-data.mjs");
 const { boutRefusal } = await import("../src/app/hub/facts.ts");
 const { builtBout, gapsOf } = await import("./bout.mjs");

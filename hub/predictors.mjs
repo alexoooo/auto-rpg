@@ -6,7 +6,7 @@
  * the rest reaches on the same ones. It writes the reading to `READING` and says it. With `--write`
  * it makes a data version of each fit's compact refit, or its naive form (`chosen`), its
  * assets under `assets/minds/versions/<version>/` and a line each in the game's list of them
- * (`VERSIONS`, `writeVersion`); the assets in place are never written.
+ * (`writeVersion`, `versions.mjs`); the assets in place are never written.
  *
  * With `--curves <keys>` it reads those fits' learning curves instead (`CURVES`), their rows
  * written under `ROWS` with `--rows`. With `--features <man|body>` its fits read that state
@@ -20,7 +20,6 @@
  *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] [--fits <key,...>] [--grow <json>] [--write] <matchup folder>...
  *   node hub/predictors.mjs [--features <man|body>] [--prior lines] [--before <time>] --curves <key,...> [--rows] <matchup folder>...
  */
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +30,7 @@ import { matchupsWhere } from "../research/minds/record.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { Worker } from "node:worker_threads";
 import { commitOf } from "../scripts/build-identity.mjs";
+import { writeVersion } from "./versions.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -82,9 +82,6 @@ const REFIT = join(dirname(READING), "refit"), BEGUN = join(REFIT, "begun.json")
 /** Where the curves write each fit's rows (`--curves`). */
 export const ROWS = join(ROOT, ".cache/rows");
 
-/** The game's list of data versions (`VERSION_DATA`), written whole each time a version is made. */
-export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
-
 /**
  * **What a data version takes of a fit** (`fitOne`'s reading): `refit` where the refit reads better
  * than naive (its score above none); else `naive`, its naive predictor (a fit's `naive`, `fitsOf`),
@@ -95,59 +92,6 @@ export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
 export function chosen({ refit, naive }) {
   if (refit.score > 0) return "refit";
   return naive ? "naive" : null;
-}
-
-/** **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each `key@version`, in order. */
-/**
- * **A data version of the `assets` named, each `key@version`** (`writeVersion`), one a key: a fit's
- * refit read alone beside the assets in place, a version with one fit's back in place, or fits of
- * versions written apart played together, so a version that plays worse or better is read a fit
- * at a time.
- */
-export function versionOf(assets, root = ROOT, list = VERSIONS) {
-  const named = assets.map((one) => /^([a-z-]+)@([0-9a-f]{8})$/.exec(one) ?? one);
-  const missing = named.filter((one) => typeof one === "string" || !existsSync(join(root, "assets/minds/versions", one[2], `${one[1]}.json`)));
-  if (!named.length || missing.length) throw new Error(`no asset ${missing.map((one) => one[0] ?? one).join(", ") || "named"}`);
-  const keys = named.map((one) => one[1]), twice = keys.find((key, k) => keys.indexOf(key) !== k);
-  if (twice) throw new Error(`${twice} named twice`);
-  return writeVersion(named.map(([, key, from]) => [key, JSON.parse(readFileSync(join(root, "assets/minds/versions", from, `${key}.json`), "utf8"))]), root, list);
-}
-
-export function versionsText(stored) {
-  const lines = stored.flatMap((one) => {
-    const [key, version] = one.split("@");
-    return [`  "${one}": () =>`, `    dataAsset(new URL("../../../assets/minds/versions/${version}/${key}.json", import.meta.url)).then(unpackedTrees),`];
-  });
-  return [
-    "/**",
-    " * **Each data version's refits**, written by `hub/predictors.mjs` (`POST /predictors` with `write`),",
-    " * never by hand: an asset a line pair, `key@version` and its file under `assets/minds/versions/`.",
-    " * A version is named by its assets' content (`versioned`, `versioned.ts`).",
-    " */",
-    ...stored.length ? ["import { dataAsset } from \"../../core/data/asset.ts\";", "import { unpackedTrees } from \"../../core/data/heap-trees.ts\";"] : [],
-    "import type { DataLoaders } from \"../../core/data/store.ts\";",
-    "",
-    "export const VERSION_DATA = {",
-    ...lines,
-    "} satisfies DataLoaders;",
-    "",
-  ].join("\n");
-}
-
-/**
- * **A data version of `assets`** (`[key, asset]`, each as a fit made it): named by the first eight
- * hex digits of its assets' content, written under `assets/minds/versions/<version>/` and added to
- * the game's list (`VERSIONS`) after those it holds already. Its name.
- */
-export function writeVersion(assets, root = ROOT, list = VERSIONS) {
-  const texts = [...assets].sort(([a], [b]) => a.localeCompare(b)).map(([key, asset]) => [key, JSON.stringify(asset) + "\n"]);
-  const version = createHash("sha256").update(texts.map(([key, text]) => `${key}\n${text}`).join("")).digest("hex").slice(0, 8);
-  const folder = join(root, "assets/minds/versions", version);
-  mkdirSync(folder, { recursive: true });
-  for (const [key, text] of texts) writeFileSync(join(folder, `${key}.json`), text);
-  const held = existsSync(list) ? [...readFileSync(list, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]) : [];
-  writeFileSync(list, versionsText([...held.filter((one) => !one.endsWith(`@${version}`)), ...texts.map(([key]) => `${key}@${version}`)]));
-  return version;
 }
 
 // The feature sets the fits read (`--features`, `--prior`), each worker made with the env they are set in.

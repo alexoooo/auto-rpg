@@ -164,7 +164,8 @@ import { partValuesOf } from "../src/app/hub/parts.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
-import { READING as PREDICTORS, versionOf } from "./predictors.mjs";
+import { READING as PREDICTORS } from "./predictors.mjs";
+import { VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -877,10 +878,11 @@ createServer(async (request, response) => {
       return send(response, 202, { queued, then: "GET /explore" });
     }
     if (request.method === "POST" && path === "/predictors/version") {
-      const { by, assets } = await bodyOf(request);
+      const { by, assets, local = false } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
-      if (!Array.isArray(assets)) return send(response, 400, { error: "{ by, assets }: the assets the new version holds, each key@version, one a key" });
-      try { return send(response, 201, { version: versionOf(assets), then: "commit it while GET /measures is null; a Mind reads it as its data" }); }
+      if (!Array.isArray(assets) || typeof local !== "boolean") return send(response, 400, { error: "{ by, assets, local }: the assets the new version holds, each key@version, one a key; local, whether it is kept on this machine alone (hub/versions.mjs), its assets a local version's too" });
+      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /measures is null; a Mind reads it as its data";
+      try { return send(response, 201, { version: versionOf(assets, ROOT, local ? null : VERSIONS), then }); }
       catch (error) { return send(response, 400, { error: error.message }); }
     }
     if (request.method === "POST" && path === "/predictors") {
