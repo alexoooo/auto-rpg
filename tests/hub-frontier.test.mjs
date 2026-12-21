@@ -8,6 +8,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { fielded, frontierSearch, movesOf, thompsonPick } from "../hub/search.mjs";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS } from "../src/app/catalog.ts";
+import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
@@ -117,6 +118,13 @@ function madeWorkflow(facts, clock, hold = () => false) {
 
 /** A clock from the era's start, a second a reading. */
 const clockOf = () => { let k = 0; return () => new Date(Date.parse(ERA) + 1000 * ++k).toISOString(); };
+
+// B3: the frontier's strongest fighter read a data version kept on the hub's machine alone, and the Arena listed it: picked, the game refused it.
+test("the Arena lists only the frontier fighters the game can play", () => {
+  const listed = [WARRIOR, { ...WARRIOR, mind: { ...mindOf(WARRIOR), data: "00000000" } }, { ...WARRIOR, mind: "deleted-since" }, { ...WARRIOR, physique: { height: 2 } }]
+    .map((configuration) => ({ fighter: fighterId(configuration), label: "", rating: 0, compute: 1, configuration }));
+  assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }, listed).map((one) => one.fighter), [fighterId(WARRIOR)]);
+});
 
 // C: the frontier search (decision 5), played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.
 test("the frontier search proposes one change at a time from the frontier, plays a joined fighter again first, and goes on after a restart as it would have", async () => {
