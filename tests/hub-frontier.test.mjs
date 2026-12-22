@@ -10,7 +10,7 @@ import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS } from "../src/app/catalog.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
@@ -37,6 +37,16 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
   assert.doesNotMatch(describe(fighter), /\+ /, "the weapons' skills the fielded Warrior holds are none of an empty-handed one's changes");
   const search = boutSearch(fighter, WARRIOR, 4), recipe = recipeOf(search, arenaAttributes(search), "open");
   assert.deepEqual(recipe.minds, { left: own, right: MINDS[WARRIOR.mind].config });
+});
+
+// Observed 2026-12-22: with the data in place replaced, the hub read the compute of 97 fighters whose plays were all set aside, some 70 minutes, before it played one bout.
+test("the hub reads the compute of the fighters whose rating stands, and of none whose data was replaced since they played", () => {
+  assert.equal(mindOf(WARRIOR).data ?? null, null, "the fielded Warrior reads its data in place");
+  const at = (time, k) => new Date(Date.parse(time) + k * 1000).toISOString();
+  const tried = (time, fighter, games) => ({ type: "tried", at: time, fighter, configuration: WARRIOR, games });
+  const facts = [tried(at(ERA, 1), "replaced", {}), tried(at(SINCE, 1), "read", {}),
+    { type: "compute", at: at(SINCE, 2), fighter: "read", compute: 2, method: COMPUTE_METHOD }, tried(at(SINCE, 3), "unread", { read: [1, 1, 0] })];
+  assert.deepEqual(unread(facts).map(([id]) => id), ["unread"]);
 });
 
 // B: the era (decision 4): fitted over the whole record, fighters holding retired skills and Minds would stay rated and on the frontier.

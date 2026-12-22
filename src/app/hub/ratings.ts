@@ -209,6 +209,16 @@ export function computeOf(events: readonly HubEvent[]): Map<string, number> {
   return new Map([...readings].map(([fighter, all]) => [fighter, all.reduce((a, b) => a + b) / all.length]));
 }
 
+/**
+ * The fighters rated on the era whose compute has yet to be read, by id: those the frontier cannot place. One whose plays
+ * are all from before its data was replaced (`asPlayed`) has no rating of its own, so nothing asks its compute.
+ */
+export function unread(events: readonly HubEvent[]): [string, Configuration][] {
+  const rated = ratingsOf(events);
+  const read = computeOf(events);
+  return [...pool(ofEra(events)).fighters].filter(([id]) => rated.has(id) && !read.has(id));
+}
+
 /** Each setting of `config` by its dotted path, an array or a value a leaf. */
 export function leavesOf(config: unknown, at = ""): Map<string, unknown> {
   if (!config || typeof config !== "object" || Array.isArray(config)) return new Map([[at, config]]);

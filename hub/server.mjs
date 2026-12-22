@@ -19,7 +19,7 @@
  *   steps an agent takes) and reports a fighter, `{ configuration }` (a body, physique,
  *   attributes, loadout, skills and a mind, a preset's id or the Mind's config itself, one the same
  *   as a preset's named by its id, `namedMind`; see `hub/play.mjs`).
- * - `play`: the hub reads the compute of every fighter played on the era with none by `COMPUTE_METHOD`, then
+ * - `play`: the hub reads the compute of every fighter rated on the era with none by `COMPUTE_METHOD` (`unread`), then
  *   plays it against the frontier of all fighters, the fighters worth beating (with none yet,
  *   every fighter played on the era): against every other frontier fighter while there are at most
  *   `PANEL_SIZE`, else against that many drawn with its id as the seed (`panelOf`), so a
@@ -470,10 +470,9 @@ function recordCompute(id, configuration, answer) {
   commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind`);
 }
 
-/** Read the compute of every fighter played on the era with no reading of the era by `COMPUTE_METHOD`, one at a time. */
+/** Read the compute of every fighter rated on the era with no reading of it (`unread`), one at a time. */
 async function measureMissing() {
-  const read = computeOf(facts());
-  for (const [id, configuration] of pool(ofEra(facts())).fighters) if (!read.has(id)) await measure(id, configuration);
+  for (const [id, configuration] of ratings.unread(facts())) await measure(id, configuration);
 }
 
 /** Every bout `id` played, as the fighter or as an opponent, from its side, newest first, each with the Arena link that plays it again. */
