@@ -389,55 +389,52 @@ export function goesOf(row, features, frame, readingOf) {
 
 // What strikes brought (`strike-fit.mjs`).
 
-/** How soon after a strike ended another counts as begun straight after it, and how near its end a root must be to say how it left the body, s. */
-const STRAIGHT_AFTER = 0.15, AT_END = 0.12;
+/** How soon after a strike ended another counts as begun straight after it, s. */
+const STRAIGHT_AFTER = 0.15;
 
-/** The fitted strike an Option's name in the record is of (`STRIKE_OUTCOMES`), and its limb; null for another. */
-const struckBy = (name) => {
-  const [skill, limb] = name.split(" "), key = Object.keys(STRIKE_OUTCOMES).find((one) => one === skill || one.startsWith(`${skill}/`));
-  return key && limb ? { skill: key, limb } : null;
-};
+/** A strike's phases in the order it goes through them (`Phase`, `src/skills/framework/action.ts`). */
+const PHASES = Object.freeze(["prepare", "commit", "release"]);
+
+/** The fitted strike an action's name is of (`STRIKE_OUTCOMES`: a body holding one variation of a skill says the skill alone), or none. */
+const fittedAs = (action) => Object.keys(STRIKE_OUTCOMES).find((one) => one === action || one.startsWith(`${action}/`));
 
 /**
- * **The strikes of a record's `row` carried through**, each as its Option was begun: `{ skill, by, x,
- * before, seconds, dealt, taken, down, exit, left }`: the fighter that threw it, its features
- * (`STRIKE_FEATURES`), what the side did just before (`beforeOf`), how long it ran (a hand's to its
- * release, where the next strike takes the limb; a foot's until it is down and the body free, since
- * nothing else can strike before), the life dealt and taken meanwhile, whether it
+ * **The strikes of a record's `row` carried through**, each from the last root before it was live:
+ * `{ skill, by, x, before, seconds, dealt, taken, down, exit, left }`: the fighter that threw it, its
+ * features (`STRIKE_FEATURES`), what the side did just before (`beforeOf`), how long it ran (a hand's
+ * to its release, where the next strike takes the limb; a foot's until it is down and the body free,
+ * since nothing else can strike before), the life dealt and taken meanwhile, whether it
  * ended with the body down, where it left the two (`trialExit`), and at what velocity it left the
- * body, along the way to the foe and across it to the striking side. One that neither committed nor
+ * body, along the way to the foe and across it to the striking side. They are read from what each
+ * root's body was doing (`strikerState`'s `live`), not from the Option it took: a root names one,
+ * and a strike begun beside a walk is none's. One that neither committed nor
  * ended with the body down is not read, its own Mind having chosen again, nor one the bout's end
  * cut: what they brought says nothing of the strike. One stopped, stalled or missed since is.
  */
 export function strikesOf(row, readingOf, drained) {
   const strikes = [];
   for (const side of ["left", "right"]) {
-    const mine = row.roots.filter((root) => root.side === side);
-    mine.forEach((root, i) => {
-      const is = root.ran && root.until !== undefined && root.reading.striker ? struckBy(row.options[root.ran[0]]) : null;
-      const stance = root.reading.striker;
-      if (!is || root.reading.down || stance.live.some(([limb]) => limb === is.limb)) return;
-      const same = (pair) => !!pair && pair[0] === root.ran[0] && pair[1] === root.ran[1], later = mine.slice(i + 1);
-      const phaseAt = (one) => one.reading.striker.live.find(([limb]) => limb === is.limb)?.[2];
-      let until = root.until;
-      for (const one of later) { if (one.t > until + 1e-9) break; if (same(one.ran) && phaseAt(one)) until = Math.max(until, one.until); }
-      let next = later.find((one) => one.t >= until - 1e-9);
-      if (!next) return;
-      const last = next.reading.striker.last, struck = last?.[1] === is.limb && next.t - last[0] >= root.t - 1e-6;
-      const committed = struck || later.some((one) => one.t <= until + 1e-9 && (phaseAt(one) ?? "prepare") !== "prepare");
-      if (!committed && !next.reading.down) return;
-      if (is.limb.startsWith("foot.") && phaseAt(next)) {
-        next = later.find((one) => one.t > next.t && !phaseAt(one));
-        if (!next) return;
-        until = next.t;
-      }
-      const reading = readingOf(root), { into } = frameOf(reading), hand = is.limb.endsWith(".left") ? -1 : 1, close = next.t <= until + AT_END;
-      const over = (x, z) => { const [along, across] = into(x, z); return [along, hand * across]; };
-      const prior = stance.last && stance.last[0] <= STRAIGHT_AFTER ? stance.last[1] : null;
-      strikes.push({ skill: is.skill, by: row.sides[side].entrant, x: [...strikeState(reading, is.limb), ...strikeStance(stance, is.limb)], before: beforeOf(prior, is.limb), seconds: until - root.t,
-        ...followed(row.lives, row.end, side, root.t, until - root.t, drained), down: next.reading.down,
-        exit: close ? trialExit(next.reading, reading.apart) : null, left: close ? over(...next.reading.velocity) : null });
-    });
+    const mine = row.roots.filter((root) => root.side === side && root.reading.striker);
+    const liveAt = (root, limb) => root.reading.striker.live.find(([one]) => one === limb), rankOf = (one) => PHASES.indexOf(one[2]);
+    /** Whether `limb`'s strike at `mine[i]` is another than the one at the root before, or that root's had none. */
+    const begun = (i, limb) => {
+      const now = liveAt(mine[i], limb), then = liveAt(mine[i - 1], limb);
+      return !!now && (!then || then[1] !== now[1] || rankOf(now) < rankOf(then));
+    };
+    for (let i = 1; i < mine.length; i++) for (const [limb, action] of mine[i].reading.striker.live) {
+      const root = mine[i - 1], skill = fittedAs(action), foot = limb.startsWith("foot.");
+      if (!skill || root.reading.down || !begun(i, limb)) continue;
+      let over = i;
+      while (over < mine.length && (over === i || !begun(over, limb)) && liveAt(mine[over], limb) && (foot || liveAt(mine[over], limb)[2] !== "release")) over++;
+      if (over === mine.length) continue;
+      const next = mine[over], last = next.reading.striker.last, seconds = next.t - root.t;
+      const committed = !!liveAt(next, limb) || mine.slice(i, over).some((one) => rankOf(liveAt(one, limb)) > 0) || last?.[1] === limb && next.t - last[0] >= root.t - 1e-6;
+      if (!committed && !next.reading.down) continue;
+      const reading = readingOf(root), { into } = frameOf(reading), hand = limb.endsWith(".left") ? -1 : 1, [along, across] = into(...next.reading.velocity);
+      const stance = root.reading.striker, prior = stance.last && stance.last[0] <= STRAIGHT_AFTER ? stance.last[1] : null;
+      strikes.push({ skill, by: row.sides[side].entrant, x: [...strikeState(reading, limb), ...strikeStance(stance, limb)], before: beforeOf(prior, limb), seconds,
+        ...followed(row.lives, row.end, side, root.t, seconds, drained), down: next.reading.down, exit: trialExit(next.reading, reading.apart), left: [along, hand * across] });
+    }
   }
   return strikes;
 }
