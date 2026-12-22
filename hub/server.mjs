@@ -125,6 +125,8 @@
  * whatever the Mind took: what a skill brings where the Mind would not have it to its end. With `on`
  * (s, `forks` a number), every Option on offer at that many states where the first entrant's Mind
  * began one, each fork played on to that one clock beside the Mind left free, under `nudges` nudges;
+ * with `rival`, a fighter whose Mind differs in what it predicts with, only the two Options the two
+ * Minds take, at the states where they take different ones (`fork-bank.mjs`'s `--rival`);
  * its entrants may be fighters' ids. It is
  * the hub's one job at a time like any other, ended past `hours` (`BUDGET_HOURS` unless given)
  * and picked up where it stopped when asked again; it answers at once with its log, under
@@ -970,21 +972,22 @@ createServer(async (request, response) => {
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {
-      const body = measures, { fits, forks, only, on, nudges, hours = BUDGET_HOURS } = body, fighters = everPlayed();
+      const body = measures, { fits, forks, only, on, nudges, rival, hours = BUDGET_HOURS } = body, fighters = everPlayed();
       const entrants = body.entrants, whole = on !== undefined && Array.isArray(entrants) && entrants.every((one) => fighters.has(one));
       if (!named(body.by)) return send(response, 400, WHO);
       if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !whole && !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
         || on !== undefined && !(Number.isSafeInteger(forks) && forks > 0 && on > 0 && on <= 10 && only === undefined && fits === undefined)
         || nudges !== undefined && !(on !== undefined && Number.isSafeInteger(nudges) && nudges > 0)
+        || rival !== undefined && !(on !== undefined && fighters.has(rival))
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS)
         || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0)
         || only !== undefined && !(forks && typeof only === "string" && /^[a-z][a-z/. -]*$/.test(only)))
-        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}) };
+        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, on, nudges, rival, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, rival (with on) a fighter's id whose Mind is asked at each state too, only the states where the two take different Options forked, those two, hours up to ${BUDGET_HOURS}` });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}), ...(rival ? { rival } : {}) };
       // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole; or, with `only`, the Options so named alone, wherever on offer; or, with `on`, every Option of each state its first decided, on to one clock.
       const given = whole ? entrants.map((one) => argumentOf(entrantOf(fighters.get(one), one))) : entrants;
       const states = forks === true ? [] : ["--states", String(forks)], bank = ["research/minds/bank.mjs", ...given, "--every", "10"], fork = ["research/minds/fork-bank.mjs", ...given];
-      const banked = [bank, ...(on ? [[...fork, "--on", String(on), ...states, ...(nudges ? ["--nudges", String(nudges)] : [])]] : only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
+      const banked = [bank, ...(on ? [[...fork, "--on", String(on), ...states, ...(nudges ? ["--nudges", String(nudges)] : []), ...(rival ? ["--rival", argumentOf(entrantOf(fighters.get(rival), rival))] : [])]] : only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
       const queued = logged.start("measures", asked, hours, async (log) => {
         for (const args of forks ? banked : []) if (await log.play(args, ROOT) !== 0) return;
         if (!only && !on) await log.play(measureArgs(asked), ROOT);
