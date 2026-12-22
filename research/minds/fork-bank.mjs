@@ -68,7 +68,9 @@
  * those two forked, the state's own Mind playing on from the exit of each. So what one's
  * predictions choose is read against the other's where they choose, under the same nudges, and
  * nothing is forked where they agree. Its `--states` counts the states where they part, and its
- * lines say the rival (`rival`) and what each took (`took`: the state's Mind's, then the rival's).
+ * lines say the rival (`rival`), what each took (`took`: the state's Mind's, then the rival's) and
+ * what each had on offer, priced (`asked`, `pricedOf`), under its own seed and then under others
+ * (`SEEDS`): how much of a choice is the luck of which ends its search drew.
  *
  * With `--horizon` H (with `--skill`), a fork is not an Option's run but the fight from there,
  * whether holding the skill makes it better: at each state where one of the skill's Options is on
@@ -274,10 +276,15 @@ function rivalOf(save, state) {
   return { ...save.recipe, minds: { ...save.recipe.minds, [state.side]: rival.mind } };
 }
 
-/** **What the state's own Mind and the rival take at each of `batch`'s states**, each fresh from the save as it stood: their Options' keys, null one that took none. */
-async function tookAt(batch) {
-  const rows = await pool.run(batch.flatMap(({ state, save }) => [offersOf(state, save, save.recipe, state.side), offersOf(state, save, rivalOf(save, state), null)]));
-  return batch.map((_, s) => [rows[2 * s], rows[2 * s + 1]].map((row) => row.chose?.own ?? null));
+/** The seeds each Mind is asked under beside a rival: the bout's own, then so many past it. */
+const SEEDS = Object.freeze([0, 1, 2, 3, 4]);
+
+/** **What the state's own Mind and the rival have on offer and take at each of `batch`'s states** (`pricedOf`), each fresh from the save as it stood, a row a seed (`SEEDS`). */
+async function askedAt(batch) {
+  const jobs = batch.flatMap(({ state, save }) => [save.recipe, rivalOf(save, state)].flatMap((recipe) => SEEDS.map((past) =>
+    offersOf(state, save, past ? { ...recipe, seed: (recipe.seed ?? 0) + past >>> 0 } : recipe, state.side))));
+  const rows = await pool.run(jobs), of = (s, mind) => SEEDS.map((_, k) => rows[(2 * s + mind) * SEEDS.length + k]);
+  return batch.map((_, s) => [0, 1].map((mind) => ({ took: of(s, mind)[0].chose?.own ?? null, asked: of(s, mind).map(pricedOf) })));
 }
 
 /**
@@ -347,7 +354,7 @@ try {
       const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), first = done.get(state.file) ?? 0;
       return { state, save, recipe: recipeOf(save, state), trials: Array.from({ length: nudges - first }, (_, k) => first + k) };
     }), from = performance.now();
-    const skill = added ? await addedAt(batch) : null, took = rival ? await tookAt(batch) : null;
+    const skill = added ? await addedAt(batch) : null, asks = rival ? await askedAt(batch) : null, took = asks && asks.map((two) => two.map((one) => one.took));
     /** Whether the two Minds asked at the batch's `s`th state took different Options, both one: with no rival, every state is forked. */
     const parts = (s) => !took || took[s].every(Boolean) && took[s][0] !== took[s][1];
     // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
@@ -370,7 +377,7 @@ try {
       if (astray) { failed++; console.log(`${state.key} ${state.side} at ${state.t.toFixed(3)} s: ${astray} of ${forks.length} forks did not start on the bank's poses`); }
       for (const { row } of forks) { if (row.chose) row.chose.taken ? taken++ : refused++; if (row.run && !row.run.to) cut++; }
       appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, pick: state.pick, ...settings,
-        trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {}, ...took ? { took: took[s] } : {},
+        trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {}, ...took ? { took: took[s], asked: asks[s].map((one) => one.asked) } : {},
         forks: forks.filter(({ fork }) => !fork.warm && !fork.free && !fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)),
         ...horizon !== null || on !== null ? { free: forks.filter(({ fork }) => fork.free).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
         ...horizon !== null ? { without: forks.filter(({ fork }) => fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
