@@ -54,6 +54,14 @@
  * priced them at, without the selection that lets a choice go when its next look prefers another.
  * Its lines say it (`picked`), and are read beside the rest as `--only`'s are.
  *
+ * With `--on` H, each fork plays on past its Option's exit to H s from the state, the same clock
+ * for all, its Mind deciding as it always does from the exit, and keeps the two bars there (`end`)
+ * and each blow till then (`blows`) beside its run; and beside them, under each nudge, the state's
+ * Mind left free from the start (`free`), which every choice is read against: a held Option is not
+ * let go for a better one, as the Mind's own is. Of the first entrant's states where its Mind began
+ * an Option: one running on was chosen before. H stands in the cap's place, and its lines say it
+ * (`on`).
+ *
  * With `--horizon` H (with `--skill`), a fork is not an Option's run but the fight from there,
  * whether holding the skill makes it better: at each state where one of the skill's Options is on
  * offer, or at every state where the skill makes no Option (`optionless`: balance), the side's Mind holding the skill (`free`) and the bank's own Mind, not holding it
@@ -129,11 +137,11 @@ import { bankFor, gameChanged, gameCommit, gameOf, jsonLinesOf } from "./record.
 
 const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation> [--keep <skill/variation,...>]] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--total N] [--horizon H] [--moments <game>] [--points <file.json>] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  cap: { type: "string", default: "6" }, until: { type: "string", default: "3" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
+  cap: { type: "string", default: "6" }, on: { type: "string" }, until: { type: "string", default: "3" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
   bank: { type: "string" }, skill: { type: "string" }, keep: { type: "string", default: "" }, only: { type: "string" }, pick: { type: "boolean", default: false }, before: { type: "string" }, states: { type: "string" }, total: { type: "string" }, horizon: { type: "string" }, moments: { type: "string" }, points: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
-const cap = Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
+const on = flags.on === undefined ? null : Number(flags.on), cap = on ?? Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
 const horizon = flags.horizon === undefined ? null : Number(flags.horizon), moments = flags.moments ?? null;
 const lanes = flags.workers ? Number(flags.workers) : defaultLanes(), HZ = 120;
 
@@ -170,6 +178,7 @@ if (picked && added !== null) throw new Error("--pick forks the bank's own Optio
 const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill}(?:/${variation})?(?![a-z/-])`));
 /** Whether an Option is the skill added's, by its name (`says`), and whether it is of the added skill at all, whatever its variation. */
 const [ofAdded, ofKin] = added === null ? [() => false, () => false] : [says(...added.split("/")), says(added.split("/")[0], "[a-z-]+")];
+if (on !== null && (added !== null || only !== null || picked)) throw new Error("--on reads every Option on offer: without --skill, --only or --pick");
 if (horizon !== null && (added === null || only !== null)) throw new Error("--horizon reads a skill added in fights: --skill, without --only");
 if (moments !== null && horizon === null) throw new Error("--moments plays the moments of a fight reading: --skill and --horizon, as it was read");
 const points = flags.points === undefined ? null : JSON.parse(readFileSync(flags.points, "utf8"));
@@ -177,9 +186,9 @@ if (points !== null && (moments === null || !Array.isArray(points) || !points.le
 /** Whether `state`'s Option at place `i` and `target`, named `name`, is forked: one `--only` names, and with `--pick` the one its Mind took. */
 const matches = (name, state, i, target) => named(name) && (!picked || state.pick !== undefined && state.pick !== null && state.pick[0] === i && state.pick[1] === target);
 const keeping = keep.length ? { keep } : {}, keeps = (line) => (line.keep ?? []).join() === keep.join();
-const settings = horizon !== null ? { horizon, nudge, added, ...keeping, against: "without" } : { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...keeping, ...only === null ? {} : { only }, ...picked ? { picked } : {} };
+const settings = horizon !== null ? { horizon, nudge, added, ...keeping, against: "without" } : { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...keeping, ...only === null ? {} : { only }, ...picked ? { picked } : {}, ...on === null ? {} : { on } };
 if (added !== null && !/^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(added)) throw new Error(`--skill ${added}: a skill/variation`);
-const same = (line) => keeps(line) && (horizon !== null ? gameOf(line, commit) === game && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without" : gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked);
+const same = (line) => keeps(line) && (horizon !== null ? gameOf(line, commit) === game && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without" : gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked && (line.on ?? null) === on);
 // Each state's nudges forked so far, and under `--horizon` the states the skill was on offer at (`had`).
 const done = new Map(), had = new Set();
 if (existsSync(out)) for (const line of jsonLinesOf(out)) if (same(line)) {
@@ -190,7 +199,9 @@ if (existsSync(out)) for (const line of jsonLinesOf(out)) if (same(line)) {
 const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const before = flags.before === undefined ? Infinity : Number(flags.before);
 const wanted = Math.min(flags.states === undefined ? Infinity : Number(flags.states), flags.total === undefined ? Infinity : Math.max(0, Number(flags.total) - had.size));
-const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
+/** Whether `state`'s Mind began an Option there: took one that did not run on to it. */
+const begins = (state) => !!state.pick && !(state.running ?? []).some(([i, target]) => i === state.pick[0] && target === state.pick[1]);
+const todo = states.filter((state) => state.time <= before && (on === null || deciderOf(state) === entrants[0] && begins(state)) && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, horizon === null ? wanted : Infinity);
 if (moments === null) console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; ${horizon !== null ? `each the fight for ${horizon} s from its Option` : `each Option to its exit or ${cap} s, an open one held ${until} s`}, ${nudge} N s, on ${lanes} workers`);
 
@@ -235,7 +246,7 @@ const optionless = (recipe, side) => {
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
 const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round((horizon ?? cap) * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
-  nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, ...horizon === null ? { measure: { until } } : {} } });
+  nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, ...horizon === null ? { measure: { until, on: on !== null } } : {} }, ...on === null ? {} : { blows: true } });
 
 /** A fork of `state` from `save` under `recipe` to the first decision its side makes, none taken (`rollout`'s `option.offers`): its Mind fresh from the save, as a fight fork's is (`cold`, the side, where the recipe is the save's own). */
 const offersOf = (state, save, recipe, cold) => ({ recipe, save, fresh: true, ...cold === null ? {} : { cold }, from: state.from, steps: Math.round(cap * HZ),
@@ -260,7 +271,8 @@ async function addedAt(batch) {
 
 /** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it; with its picks, where the rollout kept them, each one's nearest pass to the foe's head (`passes`, `rollout`'s, one a pick). */
 const forkRow = ({ key, name, trial, without = false }, row, side) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
-  verdict: row.verdict, ...horizon === null ? { predicted: row.predicted, run: row.run } : { end: { own: row.bars[SIDES.indexOf(side)], foe: row.bars[1 - SIDES.indexOf(side)] },
+  verdict: row.verdict, ...horizon === null && row.run !== undefined ? { predicted: row.predicted, run: row.run } : {},
+  ...horizon === null && on === null ? {} : { end: { own: row.bars[SIDES.indexOf(side)], foe: row.bars[1 - SIDES.indexOf(side)] },
     ...row.begun ? { picks: row.begun.map(([time, kind, name]) => [+(time - row.from / HZ).toFixed(2), kind, name]) } : {}, ...row.passes ? { passes: row.passes } : {},
     ...row.begun && !without ? { began: row.begun.filter(([, , name]) => ofAdded(name)).length } : {}, blows: row.blows } });
 
@@ -314,7 +326,8 @@ try {
     const skill = added ? await addedAt(batch) : null;
     // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
     const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {
-      if (!skill) return state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
+      if (!skill) return [...state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) })),
+        ...on === null ? [] : [{ s, trial, name: null, free: true, job: { ...forkOf(state, save, recipe, trial, {}), option: null } }]];
       const own = skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) }));
       if (horizon !== null) return own.length || optionless(recipe, state.side) ? [{ s, trial, name: null, free: true, job: { ...forkOf(state, save, recipe, trial, {}), option: null, tally: state.side, blows: true } },
         { s, trial, name: null, without: true, job: { ...forkOf(state, save, save.recipe, trial, {}), option: null, fresh: true, cold: state.side, tally: state.side, blows: true } }] : [];
@@ -332,8 +345,8 @@ try {
       appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, pick: state.pick, ...settings,
         trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {},
         forks: forks.filter(({ fork }) => !fork.warm && !fork.free && !fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)),
-        ...horizon !== null ? { free: forks.filter(({ fork }) => fork.free).map(({ fork, row }) => forkRow(fork, row, state.side)),
-          without: forks.filter(({ fork }) => fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
+        ...horizon !== null || on !== null ? { free: forks.filter(({ fork }) => fork.free).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
+        ...horizon !== null ? { without: forks.filter(({ fork }) => fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
         ...skill ? { warm: forks.filter(({ fork }) => fork.warm).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {} }, round) + "\n");
       forked += forks.length; statesForked++; if (horizon !== null && forks.length) { read++; now.add(state.file); }
     });

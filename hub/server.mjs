@@ -122,7 +122,10 @@
  * to its end under four nudges, that many states of them where a number; the bouts' first decisions
  * forked whole), the forks the walks, ground and brings fits read held to their end. With `only`
  * (`"low-kick"`), the forks alone, of the Options whose names begin so, wherever on offer and
- * whatever the Mind took: what a skill brings where the Mind would not have it to its end. It is
+ * whatever the Mind took: what a skill brings where the Mind would not have it to its end. With `on`
+ * (s, `forks` a number), every Option on offer at that many states where the first entrant's Mind
+ * began one, each fork played on to that one clock beside the Mind left free, under `nudges` nudges;
+ * its entrants may be fighters' ids. It is
  * the hub's one job at a time like any other, ended past `hours` (`BUDGET_HOURS` unless given)
  * and picked up where it stopped when asked again; it answers at once with its log, under
  * `.tmp/measures/`. `GET /measures`, the one running now, or none. What a Mind reads of a body
@@ -168,7 +171,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
@@ -189,6 +192,7 @@ import { gapsOf } from "./bout.mjs";
 import { rowNames, sized, sizeFaults } from "./sizes.mjs";
 import { COPY_EVERY, openRecord, RECORD } from "./record.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
+import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
@@ -429,8 +433,8 @@ const search = frontierSearch({ file: resolve(ROOT, SEARCH_FILE), facts, plays: 
 /** Every fighter the hub played, by id, those only paired with others (`/lapses`) too, which no rating holds. */
 const everPlayed = () => new Map([...facts().flatMap((fact) => fact.type === "lapses" ? Object.entries(fact.configurations) : []), ...pool(facts()).fighters]);
 
-/** How the fighter of `configuration` sets each strike it holds, as one word: two of the same throw the same strikes. */
-const strikesAsSet = ({ mind }) => JSON.stringify((mind.options ?? []).filter(({ kind }) => kind.startsWith("strike-")).map(({ skill }) => skill));
+/** How the fighter of `configuration` sets each strike it holds and aims it, as one word: two of the same throw the same strikes at the same parts. */
+const strikesAsSet = ({ mind }) => JSON.stringify((mind.options ?? []).filter(({ kind }) => kind.startsWith("strike-")).map(({ skill, aim, regions }) => [skill, aim, regions]));
 
 /** The group of the fight record a pairing of the fighters `ids` is pruned and read in: its bodies and loadouts (`fighters`, by id); none for a fighter not known. */
 function recordGroup(fighters, ids) {
@@ -963,20 +967,24 @@ createServer(async (request, response) => {
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {
-      const body = measures, { entrants, fits, forks, only, hours = BUDGET_HOURS } = body;
+      const body = measures, { fits, forks, only, on, nudges, hours = BUDGET_HOURS } = body, fighters = everPlayed();
+      const entrants = body.entrants, whole = on !== undefined && Array.isArray(entrants) && entrants.every((one) => fighters.has(one));
       if (!named(body.by)) return send(response, 400, WHO);
-      if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
+      if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !whole && !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
+        || on !== undefined && !(Number.isSafeInteger(forks) && forks > 0 && on > 0 && on <= 10 && only === undefined && fits === undefined)
+        || nudges !== undefined && !(on !== undefined && Number.isSafeInteger(nudges) && nudges > 0)
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS)
         || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0)
         || only !== undefined && !(forks && typeof only === "string" && /^[a-z][a-z/. -]*$/.test(only)))
-        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}) };
-      // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole; or, with `only`, the Options so named alone, wherever on offer.
-      const states = forks === true ? [] : ["--states", String(forks)], bank = ["research/minds/bank.mjs", ...entrants, "--every", "10"], fork = ["research/minds/fork-bank.mjs", ...entrants];
-      const banked = [bank, ...(only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
+        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, hours up to ${BUDGET_HOURS}` });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}) };
+      // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole; or, with `only`, the Options so named alone, wherever on offer; or, with `on`, every Option of each state its first decided, on to one clock.
+      const given = whole ? entrants.map((one) => argumentOf(entrantOf(fighters.get(one), one))) : entrants;
+      const states = forks === true ? [] : ["--states", String(forks)], bank = ["research/minds/bank.mjs", ...given, "--every", "10"], fork = ["research/minds/fork-bank.mjs", ...given];
+      const banked = [bank, ...(on ? [[...fork, "--on", String(on), ...states, ...(nudges ? ["--nudges", String(nudges)] : [])]] : only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
       const queued = logged.start("measures", asked, hours, async (log) => {
         for (const args of forks ? banked : []) if (await log.play(args, ROOT) !== 0) return;
-        if (!only) await log.play(measureArgs(asked), ROOT);
+        if (!only && !on) await log.play(measureArgs(asked), ROOT);
       });
       return send(response, 202, { measuring: queued, then: "GET /measures" });
     }

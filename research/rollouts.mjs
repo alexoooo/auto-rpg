@@ -121,7 +121,8 @@ const termsOf = (terms) => terms && {
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
- * and at its exit left to the Mind (a strike kept there strikes again), and the fork is played until the Option's run ends and no further. That needs the move
+ * and at its exit left to the Mind (a strike kept there strikes again), and the fork is played until the Option's run ends and no
+ * further, or with `on` in it to the fork's end, its Mind deciding as it always does from there. That needs the move
  * prior's hook (`minds/move-prior-hook.mjs`) registered too. The row then also holds:
  * - `predicted`: what the Option's model said at the decision it was taken at, as that decision's
  *   search asked it (`modelAt`; an open one asked over `until` s): its kind, whether it is open,
@@ -324,7 +325,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       }
     };
     const trace = traceOf(builts), forkedAt = world.time, landed = duel.blows.length;
-    while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); if (watched.length) watch(); }
+    while (!duel.verdict && duel.steps < from + steps && !(measure && (chose?.taken === false || ended && !measure.on)) && !(option?.offers && chose)) { world.step(); trace.take(); if (watched.length) watch(); }
     if (measure && chose?.taken && !ended) finish(duel.verdict ? "verdict" : "cap", null);
     return {
       from, steps: duel.steps, at, digest: trace.digest(), end: poseDigest(builts), verdict: duel.verdict,
