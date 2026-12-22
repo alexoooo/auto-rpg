@@ -51,7 +51,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The most panels a strip has; a strip with more keeps each change of stage and spaces the rest in runs (`RUN`). */
 const PANELS = 14;
 /**
- * How much further along x each draw of a trial after its first starts, m (`LoneCase.nudge`, a cell's `lookDraws`): a play its
+ * How much further along x each draw of a trial after its first starts, m (`drawnFrom`, a cell's `lookDraws`): a play its
  * rounding decides, read over plays as far apart as nothing a body does can tell; its counts are over every draw, each
  * trial's values (`each`, `feet`) the mean of its draws', its strips its first draw's and its trace its first draw's or the one its trace names (`draws`); which
  * of its draws went down and what each counted is kept beside the means (`byDraw`). A later set of its draws (`--draw-set`)
