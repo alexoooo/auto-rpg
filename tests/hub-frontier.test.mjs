@@ -39,6 +39,12 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
   assert.deepEqual(recipe.minds, { left: own, right: MINDS[WARRIOR.mind].config });
 });
 
+// Observed 2026-12-22: one bout timed beside another run read a fighter at 9.5 times the no-op, some three times what its like read, and the mean put it off the frontier.
+test("a fighter's compute is the middle of every bout its readings timed, so one timed beside other work does not move it", () => {
+  const read = (compute, turns) => ({ type: "compute", at: new Date(Date.parse(SINCE) + 1000).toISOString(), fighter: "one", compute, ...turns ? { turns } : {}, method: COMPUTE_METHOD });
+  assert.equal(computeOf([read(9.5), read(3.6, [3.5, 3.7, 3.6])]).get("one"), 3.6 + (3.7 - 3.6) / 2);
+});
+
 // Observed 2026-12-22: with the data in place replaced, the hub read the compute of 97 fighters whose plays were all set aside, some 70 minutes, before it played one bout.
 test("the hub reads the compute of the fighters whose rating stands, and of none whose data was replaced since they played", () => {
   assert.equal(mindOf(WARRIOR).data ?? null, null, "the fielded Warrior reads its data in place");

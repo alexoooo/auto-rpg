@@ -466,8 +466,8 @@ async function measure(id, configuration) {
 
 function recordCompute(id, configuration, answer) {
   baselines.set(bodyKey(configuration), answer.noop);
-  record({ type: "compute", at: now(), fighter: id, compute: answer.compute, noop: answer.noop, method: COMPUTE_METHOD });
-  commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind`);
+  record({ type: "compute", at: now(), fighter: id, compute: answer.compute, turns: answer.turns, noop: answer.noop, method: COMPUTE_METHOD });
+  commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind (${answer.turns.map((turn) => turn.toFixed(2)).join(", ")})`);
 }
 
 /** Read the compute of every fighter rated on the era with no reading of it (`unread`), one at a time. */

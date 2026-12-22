@@ -501,6 +501,8 @@ interface ComputeReading {
   readonly at: string;
   readonly fighter: string;
   readonly compute: number;
+  /** What each bout of the reading read alone (`hub/play.mjs`); a reading without them is of one. */
+  readonly turns?: readonly number[];
   readonly noop?: number;
   readonly method: string;
 }

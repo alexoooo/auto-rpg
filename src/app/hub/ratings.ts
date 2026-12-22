@@ -3,6 +3,7 @@
  * bouts, the ratings fitted to them and their history, each fighter's compute, the frontier of
  * rating against compute, and the fighters a submission or a skill task plays.
  */
+import { median } from "../../evaluation/stats.ts";
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
@@ -196,7 +197,10 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
   return points;
 }
 
-/** Each fighter's compute, the mean of its readings of the era (`ofEra`) by `COMPUTE_METHOD`, by the name it was read as (`asPlayed`). */
+/**
+ * Each fighter's compute, by the name it was read as (`asPlayed`): the middle of all the bouts its readings of the era
+ * (`ofEra`) by `COMPUTE_METHOD` timed, so one timed beside other work does not move it.
+ */
 export function computeOf(events: readonly HubEvent[]): Map<string, number> {
   const readings = new Map<string, number[]>();
   const { fighters } = pool(events);
@@ -204,9 +208,9 @@ export function computeOf(events: readonly HubEvent[]): Map<string, number> {
     if (e.type !== "compute" || e.method !== COMPUTE_METHOD) continue;
     const configuration = fighters.get(e.fighter);
     const name = configuration ? asPlayed(e.fighter, configuration, e.at) : e.fighter;
-    readings.set(name, [...readings.get(name) ?? [], e.compute]);
+    readings.set(name, [...readings.get(name) ?? [], ...e.turns ?? [e.compute]]);
   }
-  return new Map([...readings].map(([fighter, all]) => [fighter, all.reduce((a, b) => a + b) / all.length]));
+  return new Map([...readings].map(([fighter, all]) => [fighter, median(all)]));
 }
 
 /**

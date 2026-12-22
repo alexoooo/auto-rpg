@@ -8,11 +8,11 @@
  * each moved by `dither` m where one is given (one play of several of the same code, `DITHERS`, `hub/lapses.mjs`: a replay of the same code
  * is the same bouts, so a play is one draw; each bout is still the Arena's from its link, which keeps the gap it started at, and the game ships nothing changed),
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
- * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time
- * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
- * bout, over that of the same bout with the no-op mind on both sides (`noop`), played right after
- * on the same thread, so a machine's speed falls out; and the two on this machine, ms a second of
- * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
+ * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, turns, ms, noop }`, its **compute**: the CPU time
+ * a thread spent stepping bouts of the fighter against itself, one from each of `MIRROR_GAPS`, a second of the
+ * bout, over that of the same bouts with the no-op mind on both sides (`noop`), each played right after its own
+ * on the same thread, so a machine's speed falls out; what each of the `turns` read alone, which says how
+ * closely the reading holds; and the two on this machine, ms a second of the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
  * Given `trace` (`{ fighter }`, the fighter's id), each bout's decisions are also read as it plays,
  * as the fight record keeps them (`traceDecisions`, `research/minds/trace.mjs`), and appended to it
@@ -43,8 +43,8 @@ const { workerJobs } = await import("../research/worker-jobs.mjs");
 const { defaultLanes, simulationWorker } = await import("../scripts/lanes.mjs");
 const { sidesOf, traceDecisions } = tracing ? await import("../research/minds/trace.mjs") : {};
 
-/** How far apart the fighter starts from itself in the bout its compute is read from, m. */
-const MIRROR_GAP = 4;
+/** How far apart the fighter starts from itself in each of the bouts its compute is read from, m: one bout read 2.9 to 3.5 for one fighter in one day. */
+const MIRROR_GAPS = [3, 4, 5];
 
 /**
  * One bout, `a` on the left and `b` on the right, `gap` m apart, as the Arena plays its link: `winner`,
@@ -110,8 +110,13 @@ if (!isMainThread) {
     console.log(JSON.stringify({ refused }));
   } else if (opponents.length === 0) {
     const noop = { ...fighter, mind: "noop" };
-    const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP, timed: true }), { ms: least } = await bout({ a: noop, b: noop, gap: MIRROR_GAP, timed: true });
-    console.log(JSON.stringify({ compute: ms / least, ms: ms / 2, noop: least / 2 }));
+    const turns = [];
+    for (const gap of MIRROR_GAPS) {
+      const { ms } = await bout({ a: fighter, b: fighter, gap, timed: true }), { ms: least } = await bout({ a: noop, b: noop, gap, timed: true });
+      turns.push({ ms, least });
+    }
+    const mean = (key) => turns.reduce((sum, turn) => sum + turn[key], 0) / turns.length, ms = mean("ms"), least = mean("least");
+    console.log(JSON.stringify({ compute: ms / least, turns: turns.map((turn) => turn.ms / turn.least), ms: ms / 2, noop: least / 2 }));
   } else {
     const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = boutRefusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
