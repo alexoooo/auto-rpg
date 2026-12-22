@@ -357,13 +357,14 @@ test("a fitted asset keeps its trees in heap order as bytes, stops them where he
  */
 test("a record row's roots are the foe pressure's moments, a fall's unsettled ones and the unsensed left out", async () => {
   const { rowMomentsOf, PRESSURE_HORIZONS } = await import("../research/minds/rows.mjs");
-  const root = (side, t, posture, phase) => ({ side, t, reading: { posture, phase, apart: 1.5 } });
+  const root = (side, t, posture, phase) => ({ side, t, reading: { posture, phase, apart: 1.5, at: [0, 0], foeAt: [1.5, 0], velocity: [0.5, 0], foeVelocity: [-1, 0.25] } });
   const row = { end: 40, lives: [[0, 1, 1], [5, 0.8, 1], [12, 0.7, 1], [30, 0, 1]], sides: { left: { body: "small" }, right: { body: "big" } },
     roots: [root("left", 1, "standing", "striking"), root("right", 1, "standing", "idle"), root("left", 2, "standing", null), root("left", 20, "lying", "striking"), root("left", 21, "lying", "striking")] };
   const followed = (lives, end, side, t, h) => { const at = (w) => lives.findLast(([c]) => c <= w); return { taken: side === "left" ? at(t)[1] - at(Math.min(t + h, end))[1] : 0 }; };
   const moments = rowMomentsOf(row, (side) => side.body, followed, () => 0);
   assert.deepEqual(moments.map((one) => [one.striker, one.struck, one.phase]), [["big", "small", "striking"], ["small", "big", "idle"]]);
   assert.equal(moments[0].lost[PRESSURE_HORIZONS.indexOf(10)], 0.19999999999999996);
+  assert.deepEqual(moments[0].velocity, [1.5, 0.25], "closing at both bodies' speeds, crossing at the foe's");
 });
 
 /**

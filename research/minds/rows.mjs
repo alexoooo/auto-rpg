@@ -19,7 +19,7 @@ import { fallFeatures } from "../../src/minds/option/predictions/fall-rate.ts";
 import { optionLifeFeatures } from "../../src/minds/option/predictions/option-life-correction.ts";
 import { beforeOf, STRIKE_OUTCOMES, strikeStance, strikeState } from "../../src/minds/option/predictions/strike-outcome.ts";
 import { frameOf, foeMovementFeatures } from "../../src/minds/option/predictions/foe-movement.ts";
-import { trialExit } from "../../src/skills/framework/profile/numbers.ts";
+import { startVelocity, trialExit } from "../../src/skills/framework/profile/numbers.ts";
 
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
 const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
@@ -440,11 +440,11 @@ export const PRESSURE_HORIZONS = Object.freeze([.2, .5, .9, 1.65, 3, 6, 10, 20])
 export const UNSETTLED = 3;
 
 /**
- * **The moments of a fight-record row** (`record.mjs`; a hub's rated bout, `hub/play.mjs`), as
- * `momentsOf` reads a saved bout's: each root a moment of its side, the foe's phase as the side
- * read it (`reading.phase`), `range` the two apart centre to centre (`reading.apart`), the two
- * bodies as the row measured them (`sideBody`), and the life the side lost by each horizon after,
- * less what the end rules drained (`followed`, `drained`). As there, a moment past whose last
+ * **The moments of a fight-record row** (`record.mjs`; a hub's rated bout, `hub/play.mjs`): each
+ * root a moment of its side, the foe's phase as the side read it (`reading.phase`), `range` the two
+ * apart centre to centre (`reading.apart`), `velocity` the side's against the foe's, toward it and
+ * across (`startVelocity`), the two bodies as the row measured them (`sideBody`), and the life the
+ * side lost by each horizon after, less what the end rules drained (`followed`, `drained`). A moment past whose last
  * horizon the bout ended otherwise than by a life spent is none, as is one within `UNSETTLED` s of
  * either side's fall: the first root after a standing one that reads its body down.
  */
@@ -458,6 +458,8 @@ export function rowMomentsOf(row, sideBody, followed, drained) {
   return row.roots.flatMap(({ side, t, reading }) => {
     if (!ended && t + PRESSURE_HORIZONS.at(-1) > row.end || falls.some((at) => t >= at && t - at < UNSETTLED) || !reading.phase) return [];
     const struck = sideBody(row.sides[side]), striker = sideBody(row.sides[side === "left" ? "right" : "left"]);
-    return [{ striker, struck, range: reading.apart, phase: reading.phase, lost: PRESSURE_HORIZONS.map((h) => followed(row.lives, row.end, side, t, h, drained).taken) }];
+    const velocity = startVelocity({ x: reading.foeAt[0] - reading.at[0], z: reading.foeAt[1] - reading.at[1] },
+      { x: reading.velocity[0] - reading.foeVelocity[0], z: reading.velocity[1] - reading.foeVelocity[1] });
+    return [{ striker, struck, range: reading.apart, velocity, phase: reading.phase, lost: PRESSURE_HORIZONS.map((h) => followed(row.lives, row.end, side, t, h, drained).taken) }];
   });
 }

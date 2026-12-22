@@ -49,8 +49,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * states held out (`inPlace`, `label` naming the asset read: the asset in place unless given). A
  * fit is one model of every matchup it is given, each body reading it against any foe among its
  * bodies (`fittedOn`), so a new body needs bouts against its mirror and one other, never against
- * every body. The goings are read against a search that carries the foe `carry` s on. One marked
- * `unasked: false` is fitted only where it is named (`measure`'s `--fits`). A fit, its trees grown
+ * every body. The goings are read against a search that carries the foe `carry` s on. A fit, its trees grown
  * as `grow` asks over its own, gives the asset of so many trees (`make(count)`) up to its `rounds`
  * (`COMPACT`'s where it names none), and where it makes
  * one the asset of its naive predictor, the one its score is read over (`scoreOf`), for a data
@@ -256,8 +255,6 @@ export function fitsOf({ carry }) {
     key: "foe-pressure",
     name: "the foe pressure (assets/minds/foe-pressure.json)",
     asset: "assets/minds/foe-pressure.json",
-    // Fitted from the record only where asked: its asset is fitted from strike bouts' saves (`pressure-fit.mjs`).
-    unasked: false,
     async fit(record, say, grow) {
       const fit = await fitPressure(record.pressure, (line) => say(`  ${line}`), grow);
       return { make: pressureAsset(fit, originOf(aboutOf(record), "moments", fit.fitted, fit.held), aboutOf(record).bodies) };
