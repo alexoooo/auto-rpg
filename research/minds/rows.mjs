@@ -400,9 +400,9 @@ const struckBy = (name) => {
  * before, seconds, dealt, taken, down, exit, left }`: its features (`STRIKE_FEATURES`), what the
  * side did just before (`beforeOf`), how long it ran, the life dealt and taken meanwhile, whether it
  * ended with the body down, where it left the two (`trialExit`), and at what velocity it left the
- * body, along the way to the foe and across it to the striking side. One its own Mind let go before it committed is not read,
- * nor one the bout's end cut: what they brought says nothing of the strike. One stopped, stalled
- * or missed is.
+ * body, along the way to the foe and across it to the striking side. One that neither committed nor
+ * ended with the body down is not read, its own Mind having chosen again, nor one the bout's end
+ * cut: what they brought says nothing of the strike. One stopped, stalled or missed since is.
  */
 export function strikesOf(row, readingOf, drained) {
   const strikes = [];
@@ -420,7 +420,7 @@ export function strikesOf(row, readingOf, drained) {
       if (!next) return;
       const last = next.reading.striker.last, struck = last?.[1] === is.limb && next.t - last[0] >= root.t - 1e-6;
       const committed = struck || later.some((one) => one.t <= until + 1e-9 && (phaseAt(one) ?? "prepare") !== "prepare");
-      if (!committed && next.lines.some(same)) return;
+      if (!committed && !next.reading.down) return;
       const reading = readingOf(root), { into } = frameOf(reading), hand = is.limb.endsWith(".left") ? -1 : 1, close = next.t <= until + AT_END;
       const over = (x, z) => { const [along, across] = into(x, z); return [along, hand * across]; };
       const prior = stance.last && stance.last[0] <= STRAIGHT_AFTER ? stance.last[1] : null;
