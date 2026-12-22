@@ -62,8 +62,8 @@
  * an Option: one running on was chosen before. H stands in the cap's place, and its lines say it
  * (`on`).
  *
- * With `--rival` (with `--on`), another Mind of the same Options is asked at each of those states
- * too (an entrant, one that differs in what it predicts with, say): each Mind's first decision
+ * With `--rival` (with `--on`), another Mind of the same Options is asked too, at each of the first
+ * entrant's states where a strike is on offer, whatever its own Mind did there (an entrant, one that differs in what it predicts with, say): each Mind's first decision
  * from the save as it stood, both starting fresh, and only where the two take different Options are
  * those two forked, the state's own Mind playing on from the exit of each. So what one's
  * predictions choose is read against the other's where they choose, under the same nudges, and
@@ -214,7 +214,9 @@ const before = flags.before === undefined ? Infinity : Number(flags.before);
 const wanted = Math.min(flags.states === undefined ? Infinity : Number(flags.states), flags.total === undefined ? Infinity : Math.max(0, Number(flags.total) - had.size));
 /** Whether `state`'s Mind began an Option there: took one that did not run on to it. */
 const begins = (state) => !!state.pick && !(state.running ?? []).some(([i, target]) => i === state.pick[0] && target === state.pick[1]);
-const todo = states.filter((state) => state.time <= before && (on === null || deciderOf(state) === entrants[0] && begins(state)) && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
+/** Whether a strike is on offer at `state`: where a rival is asked, for both Minds are asked there afresh. */
+const strikes = (state) => state.offered.some(([, , , kind]) => kind === "strike");
+const todo = states.filter((state) => state.time <= before && (on === null || deciderOf(state) === entrants[0] && (rival ? strikes(state) : begins(state))) && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, horizon === null && rival === null ? wanted : Infinity);
 if (moments === null) console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; ${horizon !== null ? `each the fight for ${horizon} s from its Option` : `each Option to its exit or ${cap} s, an open one held ${until} s`}, ${nudge} N s, on ${lanes} workers`);
 
