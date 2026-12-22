@@ -120,4 +120,22 @@ export const VERSION_DATA = {
     dataAsset(new URL("../../../assets/minds/versions/881ae942/state-value.json", import.meta.url)).then(unpackedTrees),
   "walk-arrival-time@881ae942": () =>
     dataAsset(new URL("../../../assets/minds/versions/881ae942/walk-arrival-time.json", import.meta.url)).then(unpackedTrees),
+  "fall-rate@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/fall-rate.json", import.meta.url)).then(unpackedTrees),
+  "foe-movement@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/foe-movement.json", import.meta.url)).then(unpackedTrees),
+  "foe-pressure@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/foe-pressure.json", import.meta.url)).then(unpackedTrees),
+  "ground-try-outcome@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/ground-try-outcome.json", import.meta.url)).then(unpackedTrees),
+  "low-kick-outcome@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/low-kick-outcome.json", import.meta.url)).then(unpackedTrees),
+  "option-life-correction@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/option-life-correction.json", import.meta.url)).then(unpackedTrees),
+  "search-order-prior@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/search-order-prior.json", import.meta.url)).then(unpackedTrees),
+  "state-value@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/state-value.json", import.meta.url)).then(unpackedTrees),
+  "walk-arrival-time@34cb462f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/34cb462f/walk-arrival-time.json", import.meta.url)).then(unpackedTrees),
 } satisfies DataLoaders;
