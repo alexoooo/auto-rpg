@@ -110,6 +110,7 @@ export interface StraightDrive {
   readonly nearer?: number;
   readonly turning?: number;
   readonly turned?: number;
+  readonly reaching?: boolean;
   readonly speed?: number;
   readonly ahead?: number;
   readonly armSpeed?: number;
@@ -125,7 +126,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  "turning", "turned", "reaching", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -138,7 +139,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && (settings[key] >= 0 || key === "chamber"))
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
-    && flag(settings.guarded)
+    && flag(settings.guarded) && flag(settings.reaching)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (["nearer", "turning", "turned"] as const)
@@ -285,8 +286,8 @@ export interface StraightDriveOptions {
  * what a touch is its touch, its posture and pushes each step of its commit, when that is over, the
  * channels it leaves alone, and the legs goal it gives. Its window, its preparation and its return
  * are the drive's (`straightDriveExecutor`), which is its one caller and calls it in this order:
- * `quiet` each step it prepares, and `begin` once as its commit begins; `touches` and then `done`
- * each step of its commit; and `drive` (in its commit), `effectors` and `legs` each time it
+ * `quiet` each step it prepares, and `begin` once as its commit begins; `touches`, `waits` and then
+ * `ending` each step of its commit; and `drive` (in its commit), `effectors` and `legs` each time it
  * commands.
  */
 export interface Throw {
@@ -302,6 +303,8 @@ export interface Throw {
   begin(): void;
   /** Whether a touch of the striking hand on `met` is its touch: what its commit's `touched` counts from. */
   touches(met: ContactTarget | undefined): boolean;
+  /** Whether its commit still holds the arm it is to throw: its stage is `wait`, and `swing` once thrown. */
+  waits(): boolean;
   /** How its commit has ended, `since` s in and touched `touched` s ago (null before); null while it goes on. */
   ending(since: number, touched: number | null): ActionEnding | null;
   /** Its posture as `hand` throws, `since` s into its commit and touched `touched` s ago (null before), its pushes added to `pushes`. */
@@ -826,6 +829,7 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
     quiet: quietToStrike,
     begin() {},
     touches: () => true,
+    waits: () => false,
     drive: (view, hand, since, _touched, pushes) => technique.drive(view, hand, since, pushes),
     ending: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest ? { kind: "completed" } : null,
     effectors: () => null,
@@ -910,7 +914,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       request: ActionRequest;
       hand: Side;
       phase: "prepare" | "commit" | "release";
-      stage: "admitting" | "settle" | "swing" | "return";
+      stage: "admitting" | "settle" | "wait" | "swing" | "return";
       time: number;
       quiet: number;
       lower: number;
@@ -1014,10 +1018,10 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         if (live.time >= PREPARE_LIMIT) release({ kind: "stalled", reason: "settling deadline" });
         else if (quiet && live.quiet >= settings.settle) {
           live.phase = "commit";
-          live.stage = "swing";
           live.time = 0;
           technique.enter("swing");
           throws.begin();
+          live.stage = throws.waits() ? "wait" : "swing";
           motion.began = view.time;
           motion.touched = null;
           motion.face = atan2(motion.target[0] - view.head.x, motion.target[2] - view.head.z);
@@ -1028,6 +1032,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         const touching = (feedback?.impulse ?? 0) > 0 && throws.touches(feedback?.contact?.target);
         if (touching && !motion.touching && motion.touched === null) motion.touched = view.time;
         motion.touching = touching;
+        live.stage = throws.waits() ? "wait" : "swing";
         const ending = throws.ending(live.time, motion.touched === null ? null : view.time - motion.touched);
         if (ending) release(ending);
       } else if (live.time >= settings.recover) {

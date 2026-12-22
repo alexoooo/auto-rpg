@@ -17,6 +17,7 @@ import { foePhase, READINGS, threatReader } from "../../src/skills/perception/th
 import { contactReader } from "../../src/skills/perception/contact.ts";
 import { MEASURED_PREDICTIONS } from "../../src/minds/option/predictions/part.ts";
 import { lifeTaken } from "../../src/combat/blows.ts";
+import { handAt } from "../../hub/lapses.mjs";
 import { startVelocity } from "../../src/skills/framework/profile/numbers.ts";
 
 /** How far ahead a touch is looked for, s: past any blow's flight, so where a reading stops being of use is read from the record. */
@@ -38,19 +39,6 @@ function withFeet() {
     const other = Object.create(focus, { spec: { value: specs.get(spec) } });
     return reader.blowOf({ head: view.head, legs: view.legs, senses: { ...view.senses, others: [other] } }, READINGS.predicted);
   };
-}
-
-/**
- * How a hand's strike stands this step: `[s, the chest's turn and the waist's, rad, the way that brings
- * its shoulder forward; from the shoulder and from the fist to the aim, m; the fist's speed to it, m/s]`.
- */
-function handAt(now, { segments, angles, pointMotion }, hand, aim) {
-  const side = hand.slice("hand.".length), sense = side === "left" ? 1 : -1, fist = pointMotion[hand]?.knuckles;
-  const shoulder = segments[`upperArm.${side}`]?.position;
-  if (!fist || !shoulder || !aim) return null;
-  const far = at => Math.hypot(aim[0] - at.x, aim[1] - at.y, aim[2] - at.z), { position: at, velocity: v } = fist, d = far(at);
-  const speed = d ? (v.x * (aim[0] - at.x) + v.y * (aim[1] - at.y) + v.z * (aim[2] - at.z)) / d : 0;
-  return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed].map(one => +one.toFixed(3));
 }
 
 /**

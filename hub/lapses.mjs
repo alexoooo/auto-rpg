@@ -119,6 +119,20 @@ export const AFTER = 1;
 export const CLOSING = 0.25, OPENING = 5;
 
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
+
+/**
+ * How a hand's strike stands this step: `[s, the chest's turn and the waist's, rad, the way that brings
+ * its shoulder forward; from the shoulder and from the fist to the aim, m; the fist's speed to it, m/s]`.
+ */
+export function handAt(now, { segments, angles, pointMotion }, hand, aim) {
+  const side = hand.slice("hand.".length), sense = side === "left" ? 1 : -1, fist = pointMotion[hand]?.knuckles;
+  const shoulder = segments[`upperArm.${side}`]?.position;
+  if (!fist || !shoulder || !aim) return null;
+  const far = at => Math.hypot(aim[0] - at.x, aim[1] - at.y, aim[2] - at.z), { position: at, velocity: v } = fist, d = far(at);
+  const speed = d ? (v.x * (aim[0] - at.x) + v.y * (aim[1] - at.y) + v.z * (aim[2] - at.z)) / d : 0;
+  return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed].map(one => +one.toFixed(3));
+}
+
 /** How long before `now` a time `at` was, s; null where there was none. */
 const sinceOf = (at, now) => at === null ? null : round(now - at);
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
@@ -143,7 +157,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately, last tall, last upright]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
- * [[id, action, limb, foe lying, [[time, touch index, phase, stage]], [time, touch index, end index] or null]], ends:
+ * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt`]], [time, touch index, end index] or null]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
@@ -189,12 +203,16 @@ export function watchLapses(duel) {
       // The foe as the strike first ran, before this step's touches.
       for (const [k, one] of sides.entries()) {
         one.firstTouch = one.touches.length;
-        for (const { id, action, effector, target, phase, stage } of one.me.minded?.report?.actions ?? []) {
+        const view = one.me.body.commanded?.view;
+        for (const { id, action, effector, target, phase, stage, aim } of one.me.minded?.report?.actions ?? []) {
           if (target.kind !== "body") continue;
           let strike = one.strikePhases.get(id);
           if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null]);
           const changes = strike[4], previous = changes.at(-1);
-          if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([fine(now), one.firstTouch, phase, stage]);
+          if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([
+            fine(now), one.firstTouch, phase, stage,
+            ...(phase === "commit" && view && effector.startsWith("hand.") ? [handAt(now, view, effector, aim)] : []),
+          ]);
         }
       }
       // A blow that wounds a body lying is the first at it, where it has had none this spell.
