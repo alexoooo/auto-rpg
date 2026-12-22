@@ -740,6 +740,34 @@ test("a fight reading says what each run of the skill traded, beside the runs it
     "readings against several opponents add up, and are said in bars a run");
 });
 
+/**
+ * The low kick's looker said it does not look like the motion but is recognisably it. Its next look
+ * drew the same strips, and the hub gave it the no alone (record 6010), so the task said "not
+ * recognisably the motion" and its search was refused. A look carried so before is carried again.
+ */
+test("a look that shows strips already judged is given the whole verdict, the motion's too", () => {
+  const { root, facts, started } = listFixture("hub-carried-");
+  try {
+    const drawn = (name) => {
+      const look = `.tmp/looks/${name}`;
+      mkdirSync(join(root, look), { recursive: true });
+      writeFileSync(join(root, look, "strip-0.png"), "the same frames");
+      writeFileSync(join(root, look, "look.json"), JSON.stringify({ strips: [{ strip: "strip-0.png", outcome: "landed" }], trials: 12 }));
+      return look;
+    };
+    const [judged, same] = [drawn("judged"), drawn("same")], baseline = facts.pop(), at = baseline.at;
+    facts.push({ ...baseline, look: judged }, { type: "verdict", at, by: "looker", task: "t", look: judged, looks: false, motion: true, note: "rough" },
+      { ...baseline, look: same }, { type: "verdict", at, by: "hub", task: "t", look: same, looks: false, note: "the no alone" });
+    const { hub } = started(), before = facts.length;
+    hub.resume();
+    hub.resume();
+    const [{ by, look, looks, motion }, ...more] = facts.slice(before).filter((f) => f.type === "verdict");
+    assert.deepEqual({ by, look, looks, motion, more }, { by: "hub", look: same, looks: false, motion: true, more: [] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // Three measures reading fights held every worker's probe for an hour and a half, the probes counted among the hub's three jobs.
 test("the workers' probes are counted apart from the hub's own jobs", async () => {
   const run = scheduler(2), started = [], ends = [];

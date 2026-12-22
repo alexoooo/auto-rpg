@@ -916,7 +916,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
     // A search's best written is the settings already looked at: what was said of them is its look's verdict.
     const said = change.by === "search" && !s.verdicts.has(fact.look) ? s.facts.findLast((f) => f.type === "verdict" && f.candidate) : null;
-    const carried = said ? { by: "search", looks: said.looks, note: `its settings, looked at before they were written: ${change.note}` } : null;
+    const carried = said ? { by: "search", looks: said.looks, ...roughOf(said), note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried, ...shownBy(fact.look) });
     if (carried) writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact });
     commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}${judgedBy(drill, feetOn(footing))}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`);
@@ -974,6 +974,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const carriedNote = (first, other) => `Its strips are byte for byte those of ${first.look}, which ${first.by} said ${first.looks ? "look" : "do not look"} like the motion: ${first.note}`
     + (other ? `\n\nShown the same strips, ${other.by} said they ${other.looks ? "do" : "do not"}: ${other.note}` : "");
 
+  /** Whether a verdict that said no said the motion is recognisable however rough, to carry with it; nothing where it did not say. */
+  const roughOf = ({ motion }) => typeof motion === "boolean" ? { motion } : {};
+
   /**
    * **A look that shows what was already judged is judged as it was**: where the strips of the
    * look of the code kept are byte for byte those first judged at another look, the hub gives it
@@ -988,11 +991,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const s = stateOf(id);
     if (!s || !mine(s) || !s.baseline?.look) return false;
     const { measured } = s.kept.at(-1), look = measured.look, first = firstOn(s, look), has = s.verdicts.get(look);
-    if (!first || first.look === look || has?.looks === first.looks) return false;
-    const note = carriedNote(first, has);
+    if (!first || first.look === look || (has?.looks === first.looks && has.motion === first.motion)) return false;
+    const note = carriedNote(first, has?.by === "hub" ? null : has);
     writeVerdict(s, look, look.split("/").at(-1), { by: "hub", looks: first.looks, note, counted: measured });
-    record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks,
-      ...(pairedTask(s.task) && first.motion ? { motion: true } : {}), note, ...shownBy(look) });
+    record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks, ...roughOf(first), note, ...shownBy(look) });
     commitRecord(`${id}: its look shows the strips of ${first.look.split("/").at(-1)}, said ${first.looks ? "" : "not "}to look like the motion`);
     return true;
   }
@@ -1016,7 +1018,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     if (!first || first.look === looked || s.approved === first.looks) return false;
     const note = carriedNote(first, s.approved === null ? null : s.verdicts.get(looked)), looks = first.looks;
     writeVerdict(s, looked, `${code}, its search's best`, { by: "hub", looks, note, counted });
-    record({ type: "verdict", at: now(), by: "hub", task: id, look: looked, looks, note, candidate: true, ...shownBy(looked) });
+    record({ type: "verdict", at: now(), by: "hub", task: id, look: looked, looks, ...roughOf(first), note, candidate: true, ...shownBy(looked) });
     commitRecord(`${id}: its search's best shows the strips of ${first.look.split("/").at(-1)}, said ${looks ? "" : "not "}to look like the motion: to be written`);
     queueJob(id, "write", writeBest);
     return true;
