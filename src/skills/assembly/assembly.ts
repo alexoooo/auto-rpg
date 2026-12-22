@@ -7,7 +7,7 @@ import type { Ended } from "../framework/action.ts";
 import type { ActionBinding, ExecutorBinding } from "../framework/action-instances.ts";
 import type { Clock } from "../../core/world/clock.ts";
 import type { SkillParts } from "../config.ts";
-import { configuredAims, configuredExecutors } from "./action-config.ts";
+import { configuredExecutors } from "./action-config.ts";
 import type { PartLookup } from "../../parts/lookup.ts";
 import type { PartConfig } from "../../parts/parts.ts";
 import { legsOf, motorOf } from "./filled.ts";
@@ -42,13 +42,12 @@ export function makeSkills(
   clock: Clock,
   parts: PartLookup,
   config: SkillParts,
+  aims: Aims,
   more: MoreSkills = NO_MORE,
-  aims?: Aims,
 ): Skills {
   const guard = guardRepertoire(parts, made.built, config.guards);
   const legs = legsOf(parts, made, config.legs);
   const navigation = navigationRepertoire(parts, made.built.spec, config.navigations);
-  const configured = aims ?? configuredAims(parts, made.built.spec, config.actions);
   // Read each time an action aims, which is after the skills are made.
   const ledger = (): readonly Ended[] => skills.report.ledger;
   const skills: Skills = skillSet(made, {
@@ -58,9 +57,9 @@ export function makeSkills(
     clearance: navigation,
     guard,
     spot: windowSpotFinder,
-    aims: configured,
+    aims,
     executors: [
-      ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, configured),
+      ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, aims),
       ...more.executors,
     ],
     actions: [...config.actions, ...more.actions],

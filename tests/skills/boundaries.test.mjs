@@ -342,6 +342,7 @@ import { TROT_PART } from "../../src/skills/locomotion/paw-trot/index.ts";
 import { CRAWL_PART } from "../../src/skills/locomotion/paw-crawl/index.ts";
 import { BITE_PART } from "../../src/skills/strikes/bite/index.ts";
 import { ROLL_POSES } from "../../src/skills/recovery/shared/staged/stages.ts";
+import { configuredAims } from "../../src/skills/assembly/action-config.ts";
 import { makeSkills } from "../../src/skills/assembly/assembly.ts";
 import { LEG_RESOURCE, TRUNK_RESOURCE, poseResource, hasResource } from "../../src/skills/framework/action.ts";
 import { MOVE_PART } from "../../src/skills/locomotion/move/index.ts";
@@ -377,7 +378,7 @@ test("Option skills assemble with physical feet alone and an effector named assi
     let skills;
     try {
       skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigations: [partLookup.candidates("navigation")[0]],
-        actions: [], executors: [] });
+        actions: [], executors: [] }, configuredAims(partLookup, spec, [], rulebook("arena")));
       actor.mind.drive((view, dt) => skills.command(view, standIntent(0), dt));
       stand.step(120);
       assert.equal(actor.commanded.view.down, false, "the assembled services hold the altered body standing");
@@ -432,10 +433,11 @@ test("default skill assembly roots the one configured memoryful aim", async () =
     },
   };
   const navigation = partLookup.candidates("navigation")[0];
+  const actions = [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }];
   let skills;
   try {
     skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigations: [navigation],
-      executors: [{ kind: "read-aim", name: "reader" }], actions: [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }] });
+      executors: [{ kind: "read-aim", name: "reader" }], actions }, configuredAims(custom, stock, actions, rulebook("arena")));
     assert.equal(made, 1);
     const target = { kind: "point", at: [0, 0, 0] };
     aim(body.commanded.view, target, "remember", "hand.left");

@@ -36,8 +36,10 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly throws?: keyof typeof TRIGGERS;
   /** What of its trunk it waits for to begin (`BEGINNINGS`); absent, it begins however its trunk is turned. */
   readonly begins?: keyof typeof BEGINNINGS;
-  /** How much further out than its record's window (`StraightDrive.band`) it may begin, m; absent, none. */
+  /** How far its window's far edge (`StraightDrive.band`) is moved out from its record's, m, nearer where under 0; absent, not at all. */
   readonly farther?: number;
+  /** What bounds its window's far edge (`BOUNDS`); absent, the edge moves out with whatever of the foe stands before the target. */
+  readonly bounds?: keyof typeof BOUNDS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -59,6 +61,14 @@ const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
  */
 const BEGINNINGS = deepFreeze({ unwound: { against: 0.2 } });
 
+/**
+ * **What may bound a punch's window**, the settings of its readiness: its own reach
+ * (`StraightDrive.within`). Where a foe leans away its head is behind its limbs, and a window that
+ * clears them ends past the arm: 80% of the head punches begun with the most of the foe before its
+ * head had over 0.85 m to go, for 9% of those with the least.
+ */
+const BOUNDS = deepFreeze({ reach: { within: true } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -74,6 +84,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.begins === undefined ? {} : BEGINNINGS[config.begins],
     band: tuned.band + (config.farther ?? 0),
+    ...config.bounds === undefined ? {} : BOUNDS[config.bounds],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -117,7 +128,10 @@ export const PUNCH_PART = strikeSkill({
     optionalChoice<Config, "begins">("begins", "Begins", "However its trunk is turned", () => [
       ["unwound", "Once its trunk is not turned against it"],
     ]),
-    number<Config, "farther">("farther", "Begins farther out by", { least: 0, most: .2, step: .05, unit: "m", preset: 0 }),
+    optionalChoice<Config, "bounds">("bounds", "Its window's far edge", "Moves out with the foe's limbs", () => [
+      ["reach", "Stays within its reach"],
+    ]),
+    number<Config, "farther">("farther", "Its window's far edge moved out by", { least: -.1, most: .2, step: .05, unit: "m", preset: 0 }),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
   steered: true,

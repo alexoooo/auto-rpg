@@ -12,6 +12,8 @@ import { legsOf, motorAndGuardOf, motorOf } from "../../src/skills/assembly/fill
 import { guardConfigs } from "../../src/skills/assembly/guards.ts";
 import { coreStand } from "../harness/core-stand.mjs";
 import { stockBody } from "../../src/app/stock-body.ts";
+import { rulebook } from "../../src/combat/rulebook.ts";
+import { configuredAims } from "../../src/skills/assembly/action-config.ts";
 import { makeSkills } from "../../src/skills/assembly/assembly.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
 import { skillName } from "../../src/skills/framework/variations.ts";
@@ -81,7 +83,7 @@ test("the mind can choose every enabled guard and restore the chosen posture", a
   let skills;
   try {
     skills = makeSkills(actor.commanded, stand.world.clock, parts, { legs: given.legs, guards,
-      navigations: parts.selected("navigation", spec), executors: [], actions: [] });
+      navigations: parts.selected("navigation", spec), executors: [], actions: [] }, configuredAims(parts, spec, [], rulebook("arena")));
     assert.deepEqual(options.map(option => option.step(now, 1 / 120).asked.skills?.guard), guards.map(skillName), "no stage removes a guard from the chooser");
     let saved, expected;
     for (const [i, option] of options.entries()) {

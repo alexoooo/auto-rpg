@@ -45,6 +45,8 @@ interface StrikeStand {
   readonly on?: string;
   /** How far past its spot toward the target a walk goes while its blow is live, m (`Window.through`). */
   readonly through?: number;
+  /** Whether its far edge is its own reach's wherever the bodies' clearance puts its near one (`StraightDrive.within`). */
+  readonly within?: boolean;
 }
 
 /**
@@ -102,7 +104,9 @@ export function clearAhead(
  * as near as keeps the bodies clear where that is farther (no nearer than `CROWDED` less, no
  * further than `band` more), within `aside` of the line it faces,
  * the body facing it and moving no faster than `pace`, on the body `on` names where it names one;
- * ready within it, quiet where `poised` and not `wound`; else the window to walk to.
+ * ready within it, quiet where `poised` and not `wound`; else the window to walk to. With `within`
+ * the far edge is `band` past the stand-off however far out the bodies stand clear, and where they
+ * would meet before it, it is blocked.
  */
 export function strikeWindow(view: BodyView, at: readonly [number, number, number], heading: number, stand: StrikeStand): Readiness {
   const dx = view.head.x - view.legs.centre.x;
@@ -111,9 +115,11 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
   const across = dx * cos(heading) - dz * sin(heading) + stand.across;
   // Entry permits the configured approach speed and a modest bearing error before settling.
   const near = Math.max(stand.standOff + ahead, stand.clear + CROWDED);
+  const far = (stand.within ? stand.standOff + ahead : near) + stand.band;
+  if (far < near - CROWDED) return { kind: "blocked", reason: "the bodies meet before it reaches" };
   const window = {
     at,
-    along: [near - CROWDED, near + stand.band] as const,
+    along: [near - CROWDED, far] as const,
     across: [across - stand.aside, across + stand.aside] as const,
     facing: .4,
     speed: stand.pace,

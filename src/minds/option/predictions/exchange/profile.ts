@@ -12,7 +12,7 @@ import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
 import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
 import type { ObservedPressure } from "./observed.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
-import { blowLife } from "../damage.ts";
+import { blowLife } from "../../../../combat/blow-life.ts";
 import { seenCarriages } from "../../situation/percepts.ts";
 import type { FoeReader } from "./foe.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";

@@ -14,7 +14,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ReadJoint } from "../../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type {
-  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, TargetResolver,
+  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, Strikable, TargetResolver,
 } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
 import type { ContactTarget } from "../../../core/bodies/contact-identity.ts";
@@ -112,6 +112,8 @@ export interface StraightDrive {
   readonly turned?: number;
   /** The furthest its trunk may be turned against the blow for it to begin, rad (`turnedAgainst`); absent, however it is turned. */
   readonly against?: number;
+  /** Whether it begins no further out than its own reach where the foe's body stands out before the target (`StrikeStand.within`). */
+  readonly within?: boolean;
   readonly speed?: number;
   readonly ahead?: number;
   readonly armSpeed?: number;
@@ -127,7 +129,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "turned", "against", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  "turning", "turned", "against", "within", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -140,7 +142,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && (settings[key] >= 0 || key === "chamber"))
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
-    && flag(settings.guarded)
+    && flag(settings.guarded) && flag(settings.within)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (["nearer", "turning", "turned", "against"] as const)
@@ -889,6 +891,7 @@ function driveReadiness(
     poised: settings.poised === true,
     wound: settings.against !== undefined && technique.turnedAgainst(view, hand) > settings.against,
     clear,
+    within: settings.within === true,
     ...(on === undefined ? {} : { on }),
     ...(settings.deeper ? { through: settings.deeper } : {}),
   });
@@ -939,6 +942,8 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     live.ending = ending;
     technique.enter("return");
   };
+  /** Whether `hand`'s arm drives at a height, from where the head stands (`heightFits`): the places its aim chooses among. */
+  const strikable = (view: BodyView, hand: Side): Strikable => (at) => technique.heightFits(hand, at[1] - view.head.y);
   const sparse = (posture: Pose, hand: Side): Pose => Object.fromEntries(Object.entries(posture)
     .filter(([channel]) => !channel.includes(`.${otherSide(hand)} `) && !throws.leaves[hand].has(channel)));
   return {
@@ -950,7 +955,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       if (view.down) return { kind: "blocked", reason: "body is down" };
       if (faces && !faces[sideOf(effector)]) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
       if (state.live) return { kind: "waiting", reason: `${label} is striking or returning` };
-      const at = resolve(view, target, action, effector);
+      const at = resolve(view, target, action, effector, strikable(view, sideOf(effector)));
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const foe = sensedActionTarget(view, target);
       return driveReadiness(
@@ -975,7 +980,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     start(view, request, around) {
       if (state.live) throw new Error(`${label} already owns an instance`);
       const hand = sideOf(request.effector);
-      const at = resolve(view, request.target, request.action, request.effector);
+      const at = resolve(view, request.target, request.action, request.effector, strikable(view, hand));
       if (!at) throw new Error(`${label} target has no aim`);
       state.live = { request: { ...request }, hand, phase: "prepare", stage: "admitting", time: 0, quiet: 0, lower: around.lower,
         withdrawn: false, ending: { kind: "completed" } };
@@ -1008,7 +1013,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         return [{ id: live.request.id, ending: live.ending }];
       }
       const source = request ?? live.request;
-      const at = resolve(view, source.target, source.action, source.effector);
+      const at = resolve(view, source.target, source.action, source.effector, strikable(view, live.hand));
       if (live.phase === "prepare" && (live.withdrawn || !at)) {
         release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" });
       }

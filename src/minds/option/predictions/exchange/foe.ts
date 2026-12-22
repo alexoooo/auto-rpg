@@ -15,7 +15,7 @@ import { begunIn, bodyOf, type Predictor } from "../../../../skills/framework/pr
 import { nearestOf, predictedReading } from "../../../../skills/framework/predictor/reading.ts";
 import type { Guesses } from "../../contract/predictors.ts";
 import type { Seen } from "../../contract/situation.ts";
-import { limbReach } from "../damage.ts";
+import { limbReach } from "../limb-reach.ts";
 import { standIn } from "../by-hand.ts";
 
 /**
