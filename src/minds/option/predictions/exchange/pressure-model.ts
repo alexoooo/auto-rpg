@@ -7,7 +7,7 @@ import { measuredFrom, type Source } from "../../../../skills/framework/profile/
 import type { FoePhase } from "../../../../skills/perception/threat.ts";
 import { remembered } from "../../../../core/remembered.ts";
 import { fixedAt, keyedForests, treesAt, validKeyed, validTrees, type KeyedTrees, type Trees } from "../value/boosted-trees.ts";
-import { losses, observedFeatures, type ObservedPressure } from "./observed.ts";
+import { losses, observedFeatures, validExposures, type Exposure, type ObservedPressure } from "./observed.ts";
 
 /** What the foe can be doing as the struck body senses it (`FoePhase`), each a model of its own. */
 const PHASES: readonly FoePhase[] = deepFreeze(["striking", "down", "rising", "clear"]);
@@ -49,6 +49,8 @@ export interface PressureModel {
    * (`PhasePressure.key`) at the feature after the moment's and the horizon after that (`KeyedTrees`).
    */
   readonly lost?: KeyedTrees;
+  /** What a second down costs a body, by its posture, and in `any`; none in a model fitted before it was measured. */
+  readonly down?: Readonly<Record<string, Exposure>>;
 }
 
 /**
@@ -85,7 +87,7 @@ export function validPressureModel(value: unknown): value is PressureModel {
   return !!model && validBodies(model.bodies) && model.bodies.length > 0
     && Array.isArray(model.horizons) && model.horizons.length > 0
     && model.horizons.every((h, i) => Number.isFinite(h) && h > (model.horizons![i - 1] ?? 0))
-    && pressureReads(model.features)
+    && pressureReads(model.features) && (!model.down || validExposures(model.down))
     && !!model.phases && typeof model.phases === "object"
     && Object.entries(model.phases).every(([phase, one]) => (phase === "any" || PHASES.includes(phase as FoePhase))
       && !!one && Array.isArray(one.ranges) && one.ranges.length === 2

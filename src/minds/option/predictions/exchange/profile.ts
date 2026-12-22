@@ -217,7 +217,7 @@ export class ProfileExchange implements ExchangePredictor {
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
     const pair = this.measuredAgainst(seen);
-    if (pair && "down" in pair.model) {
+    if (pair?.model.down) {
       const exposure = pair.model.down[posture] ?? pair.model.down.any;
       if (exposure) return { rate: exposure.rate, source: pair.source };
     }

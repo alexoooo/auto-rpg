@@ -77,13 +77,24 @@ export async function fitPressure(moments, say = console.log, grow = {}) {
   return { phases, lost, fitted: moments.filter((one) => !one.held).length, held: moments.filter((one) => one.held).length };
 }
 
+/** **What a second down cost** by posture and in `any` (`PressureModel.down`), of the record's `exposures` (`exposuresOf`). */
+export function downRates(exposures) {
+  const by = {};
+  for (const { posture, seconds, lost } of exposures) for (const key of [posture, "any"]) {
+    const one = by[key] ??= { seconds: 0, lost: 0 };
+    one.seconds += seconds;
+    one.lost += lost;
+  }
+  return Object.fromEntries(Object.entries(by).map(([key, { seconds, lost }]) => [key, { seconds, lost, rate: lost / seconds }]));
+}
+
 /**
  * **The measured pressure's asset of `count` trees** (`PressureModel`) of a fit (`fitPressure`'s),
- * with its `origin` and the `bodies` its bouts played: each phase's ranges and place, and the
- * forest, keyed by the horizons after the phase (`keyed`).
+ * with its `origin`, the `bodies` its bouts played and what being `down` cost them (`downRates`): each
+ * phase's ranges and place, and the forest, keyed by the horizons after the phase (`keyed`).
  */
-export const pressureAsset = ({ phases, lost }, origin, bodies) => (count) => ({
-  origin, bodies: nearAll(bodies), horizons: PRESSURE_HORIZONS, features: PRESSURE_FEATURES, phases,
+export const pressureAsset = ({ phases, lost }, origin, bodies, down) => (count) => ({
+  origin, bodies: nearAll(bodies), down: nearAll(down), horizons: PRESSURE_HORIZONS, features: PRESSURE_FEATURES, phases,
   lost: keyed(lost, PRESSURE_FEATURES.length + 1, PRESSURE_HORIZONS, count),
 });
 

@@ -24,7 +24,7 @@ import { CLIP, downOf, fitBrings, lifeLaid, lifeLists, readBrings } from "./opti
 import { fitGoes, readGoes } from "./foe-movement-fit.mjs";
 import { fitStrikes, readStrikes } from "./strike-fit.mjs";
 import { packedJoint } from "./joint-trees.mjs";
-import { fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
+import { downRates, fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
 import { stateOnly, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
@@ -257,7 +257,7 @@ export function fitsOf({ carry }) {
     asset: "assets/minds/foe-pressure.json",
     async fit(record, say, grow) {
       const fit = await fitPressure(record.pressure, (line) => say(`  ${line}`), grow);
-      return { make: pressureAsset(fit, originOf(aboutOf(record), "moments", fit.fitted, fit.held), aboutOf(record).bodies) };
+      return { make: pressureAsset(fit, originOf(aboutOf(record), "moments", fit.fitted, fit.held), aboutOf(record).bodies, downRates(record.exposures)) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (JSON.stringify(value.horizons) !== JSON.stringify(PRESSURE_HORIZONS)) return say(`  the asset in place reads other horizons (${value.horizons.join(", ")} s)`);

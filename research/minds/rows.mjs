@@ -49,7 +49,7 @@ export const priorSet = () => process.env.AUTO_RPG_PRIOR_SET === "lines" ? PRIOR
   : stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
 
 /** What `statesOf` reads of each row, each item of it marked with whether its bout is held out, its weight and its matchup's folder. */
-export const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "strikes", "pressure"]);
+export const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "strikes", "pressure", "exposures"]);
 
 /** The forks of a matchup's bank each fit reads (`matchupRows`): its walks', its tries' on the ground and its Options' runs'. */
 export const FORKED = Object.freeze(["forkedWalks", "forkedTries", "forkedBrings"]);
@@ -71,7 +71,8 @@ export async function matchupRows(matchup, asked, before, { skip = {}, forks = t
       falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row).map((posture) => ({ posture })) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, (r, line) => optionLifeFeatures(r, line, stateSet()), readingOf, drained) : [],
       goes: asked.includes("foe-movement") ? goesOf(row, (r) => foeMovementFeatures(r, stateSet()), frameOf, readingOf) : [],
       strikes: Object.values(STRIKE_OUTCOMES).some((key) => asked.includes(key)) ? strikesOf(row, readingOf, drained) : [],
-      pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [] };
+      pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [],
+      exposures: asked.includes("foe-pressure") ? exposuresOf(row, followed, drained) : [] };
     // Each kind's items as columns (`columnsOf`), not as objects: a fifth to a seventh of the memory.
     rows.push({ matchup: matchup.name, key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, roots: row.roots.length,
       ...Object.fromEntries(ITEMS.map((kind) => [kind, columnsOf(items[kind])])) });
@@ -461,5 +462,19 @@ export function rowMomentsOf(row, sideBody, followed, drained) {
     const velocity = startVelocity({ x: reading.foeAt[0] - reading.at[0], z: reading.foeAt[1] - reading.at[1] },
       { x: reading.velocity[0] - reading.foeVelocity[0], z: reading.velocity[1] - reading.foeVelocity[1] });
     return [{ striker, struck, range: reading.apart, velocity, phase: reading.phase, lost: PRESSURE_HORIZONS.map((h) => followed(row.lives, row.end, side, t, h, drained).taken) }];
+  });
+}
+
+/**
+ * **What being down cost each side of a fight-record `row`**: of each root that reads its side off its feet, until
+ * the side's next, its posture, the seconds and the life it lost in them (`followed`, `drained`).
+ */
+export function exposuresOf(row, followed, drained) {
+  return ["left", "right"].flatMap((side) => {
+    const roots = row.roots.filter((root) => root.side === side);
+    return roots.flatMap(({ t, reading: { posture } }, i) => {
+      const seconds = (roots[i + 1]?.t ?? row.end) - t;
+      return posture === "standing" || !(seconds > 0) ? [] : [{ posture, seconds, lost: followed(row.lives, row.end, side, t, seconds, drained).taken }];
+    });
   });
 }
