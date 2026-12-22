@@ -130,10 +130,11 @@ const walkOf = (name) => { const m = /^(.*?) to .*?'s window/.exec(name ?? ""); 
 /**
  * **The walks' states of a record's `row`**, each `{ gait, x, seconds, speed, arrived }`
  * (`WALK_FEATURES`' `x`), by `features(where, velocity, foe, spot)` (`walkFeatures`): each root that
- * took a walk to a strike's window with both bodies standing, to the side's next strike, of any kind
- * and whatever it ran between. A Mind goes on from one window to another and strikes at the first it
- * can, so the walks to one window alone that came to its strike are the quick ones. One that a body
- * down or the bout's end cut off keeps the seconds until then, not `arrived` (`waited`).
+ * took a walk to a strike's window with both bodies standing and no strike on offer, to the side's
+ * next root with one, of any kind and whatever it ran between. When it is thrown is its Mind's to
+ * choose; and a Mind goes on from one window to another, so the walks to one window alone that came
+ * to its strike are the quick ones. One that a body down or the bout's end cut off keeps the seconds
+ * until then, not `arrived` (`waited`).
  */
 export function walksOf(row, features) {
   const states = [];
@@ -148,7 +149,7 @@ export function walksOf(row, features) {
       last = root;
       const reading = root.reading, line = root.ran && root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]);
       if (reading.posture !== "standing" || reading.foePosture !== "standing") { close(root.t, reading.velocity, false); continue; }
-      if (line?.[2] === "strike") { close(root.t, reading.velocity, true); continue; }
+      if (root.lines.some((l) => l[2] === "strike")) { close(root.t, reading.velocity, true); continue; }
       const going = root.ran && walkOf(row.options[root.ran[0]]);
       if (!going || line?.[10] == null) continue;
       const [x, z] = reading.at, [vx, vz] = reading.velocity, [fx, fz] = reading.foeVelocity;

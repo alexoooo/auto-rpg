@@ -5,10 +5,10 @@
  * trees for the seconds from each of its states to its arrival and the speed along its way it
  * arrived at (`fitWalks`), as a walk's model asks them (`walkFeatures`).
  *
- * A state is a root that takes a walk with both bodies standing, where the search weighed the walk
- * taken and kept where it leaves the body (`LINE`'s `x`, `z`; a row played before they were kept has
+ * A state is a root that takes a walk with both bodies standing and no strike on offer, where the
+ * search weighed the walk taken and kept where it leaves the body (`LINE`'s `x`, `z`; a row played before they were kept has
  * none): the way from where the body stands to that spot, the body's and the focus's velocities
- * (`reading`), and the seconds to the side's next strike and the body's speed along the state's way
+ * (`reading`), and the seconds to a strike's coming on offer and the body's speed along the state's way
  * there. A walk cut off before one waits as long again as its gait's walks do (`waited`).
  */
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
