@@ -52,6 +52,16 @@ const KICK_STAGES = Object.freeze({
    * back over the foot rather than past its heel.
    */
   ahead: 0,
+  /**
+   * Whether the kick waits for its standing foot to land before it begins (1), or may begin while the balance still swings
+   * that foot (0): the weight cannot go onto a foot in the air.
+   */
+  landed: 0,
+  /**
+   * Whether the kick holds the trunk from its beginning to its end (1), or leaves it free for a punch to turn as the weight
+   * goes onto one foot (0). A counterstroke (`counter`) holds it whatever this says.
+   */
+  trunk: 0,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -82,6 +92,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
+  && [tuning.landed, tuning.trunk].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
 /** Whether `tuning` is a low kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
@@ -149,9 +160,9 @@ export function lowKickExecutor(
   const support = supportReadiness(body.built);
   const middle = new Vector3();
   const nameOf = (side: Side): BearingEnd => feet.find((foot) => foot.side === side)!.name;
-  // Only the lumbar counterstroke needs the trunk. With no counterstroke
+  // Where neither the lumbar counterstroke nor the kick's own setting holds the trunk,
   // an independent upper-body action can run alongside the legs.
-  const trunk = path.counter === 0 ? [] : [TRUNK_RESOURCE];
+  const trunk = path.counter === 0 && path.trunk === 0 ? [] : [TRUNK_RESOURCE];
   const footprints = {
     left: Object.freeze([segmentResource("foot.left"), LEG_RESOURCE, ...trunk]),
     right: Object.freeze([segmentResource("foot.right"), LEG_RESOURCE, ...trunk]),
@@ -331,7 +342,9 @@ export function lowKickExecutor(
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
-      const bearing = view.legs.ends[nameOf(otherSide(side))]!.middle;
+      const standing = nameOf(otherSide(side));
+      if (tuning.landed === 1 && view.legs.own?.foot === standing) return { kind: "waiting", reason: "its standing foot is in a step" };
+      const bearing = view.legs.ends[standing]!.middle;
       return swings[side].readiness({ view, target, around, approach: at, bearing });
     },
     resume() { state.live = null; },

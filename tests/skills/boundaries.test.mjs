@@ -448,6 +448,24 @@ test("default skill assembly roots the one configured memoryful aim", async () =
 });
 
 /**
+ * In fights a kick begun while the balance still swung its standing foot never came to its blow 39% of the time, against
+ * 11%; with a punch turning its trunk, 33% (71% with both). Set to, a kick waits for that foot and holds the trunk.
+ */
+test("a kick set so waits for its standing foot to land and keeps a punch off its trunk", async () => {
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
+  try {
+    const kick = (tuning) => LOW_KICK_PART.make({ body: body.commanded, aim: () => [0, 0, 1] }, { kind: "low-kick", tuning }, [{ name: "low-kick" }]);
+    const view = { ...body.commanded.view, legs: { ...body.commanded.view.legs, own: { foot: "foot.left" } } };
+    const asked = (one, foot) => one.readiness(view, "low-kick", foot, { kind: "body", id: "foe" }, { lower: 0 });
+    const set = kick({ landed: 1, trunk: 1 }), free = kick({});
+    assert.deepEqual(asked(set, "foot.right"), { kind: "waiting", reason: "its standing foot is in a step" });
+    assert.notEqual(asked(set, "foot.left").kind, "waiting", "the foot in the air is the one that kicks");
+    assert.notEqual(asked(free, "foot.right").kind, "waiting", "unset, it begins as it did");
+    assert.deepEqual([set, free].map((one) => hasResource(one.needs("low-kick", "foot.right"), TRUNK_RESOURCE)), [true, false]);
+  } finally { body.dispose(); stand.dispose(); }
+});
+
+/**
  * A wide placed Warrior cancels its own weight shift when tracking lags, repeating planted-foot
  * attempts. Preserve the lift request through that observed lag and release it for a real catch; a
  * recovery drill does not isolate cancellation ownership.
