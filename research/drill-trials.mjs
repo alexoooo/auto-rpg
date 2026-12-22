@@ -178,7 +178,7 @@ const travelling = (built, shape) => {
  * (`FeetReader`, `src/evaluation/feet.ts`, by the rules a bout's are read by), in brief (`feetBrief`).
  *
  * With `trace` (`{ paths, every }`), each `every`th step's value at each dotted path of the case's
- * state (`built.state`: its world, script, body, mind, senses), its time first (`rows`), and the
+ * state (`built.state`: its world, script, body, mind, senses; a strike's, its duel's), its time first (`rows`), and the
  * names that state holds (`keys`): what a gate or a goal did tick by tick, read by the hub's probe.
  *
  * With `nudge`, a draw of it: its lone body's start moved that far along x, m (`LoneCase.nudge`).
@@ -189,8 +189,9 @@ export async function playTrial(trial, value, { hz, prepare, watch, shape, feet,
   const traced = trace ? { paths: trace.paths, keys: null, rows: [] } : null;
   const seen = (built) => {
     if (traced) {
-      traced.keys ??= keysOf(built.state, 6);
-      if (ticks++ % (trace.every ?? 1) === 0) traced.rows.push([+built.world.time.toFixed(4), ...trace.paths.map((path) => traceCell(valueAt(built.state, path)))]);
+      const state = built.state ?? built.duel.state;
+      traced.keys ??= keysOf(state, 6);
+      if (ticks++ % (trace.every ?? 1) === 0) traced.rows.push([+built.world.time.toFixed(4), ...trace.paths.map((path) => traceCell(valueAt(state, path)))]);
     }
     const view = actorView(built); if (view) ended = positionOf(view);
     if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time, travelling(built, shape)); }
