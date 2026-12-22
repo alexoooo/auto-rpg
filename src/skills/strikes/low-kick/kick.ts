@@ -62,6 +62,11 @@ const KICK_STAGES = Object.freeze({
    * goes onto one foot (0). A counterstroke (`counter`) holds it whatever this says.
    */
   trunk: 0,
+  /**
+   * Whether the recentre brings the weight to the middle between the feet at once (1), or leaves it where the set-down's step
+   * brought it to rest until the balance's own stand eases it there (0, `STAND_HELD`): the kick cannot end before it is there.
+   */
+  middle: 0,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -92,7 +97,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
-  && [tuning.landed, tuning.trunk].every((v) => v === 0 || v === 1)
+  && [tuning.landed, tuning.trunk, tuning.middle].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
 /** Whether `tuning` is a low kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
@@ -512,7 +517,7 @@ export function lowKickExecutor(
       const standing: LegsGoal = {
         walk: null,
         feet: both ? [nameOf("left"), nameOf("right")] : [nameOf(other)],
-        centre: own ? null : [
+        centre: own ? live.stage === "recenter" && tuning.middle === 1 ? [middle.x, middle.z] : null : [
           live.bearing.sole[0] + tuning.ahead * sin(live.heading),
           live.bearing.sole[2] + tuning.ahead * cos(live.heading),
         ],
