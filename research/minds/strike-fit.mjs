@@ -1,20 +1,17 @@
 /**
  * **What a strike brings, fitted whole** (`StrikeOutcomeFit`, `src/minds/option/predictions/strike-outcome.ts`),
  * for the measuring command (`measure.mjs`): of a record's strikes of one skill (`strikesOf`,
- * `rows.mjs`), each carried through, boosted trees fitted to how long it ran and the life dealt and
- * taken meanwhile, from the two bodies and the stance it started in; the stance such strikes started
+ * `rows.mjs`), each carried through, one forest of trees fitted to how long it ran and the life dealt and
+ * taken meanwhile (`growJoint`), from the two bodies and the stance it started in; the stance such strikes started
  * from by what came before, which a search reads at a state it imagines; and how they left the body.
  */
 import { scoreOf } from "./score.mjs";
-import { COMPACT } from "./compact.mjs";
-import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
-import { STRIKE_FEATURES } from "../../src/minds/option/predictions/strike-outcome.ts";
+import { growJoint } from "./joint-trees.mjs";
+import { STRIKE_ANSWERS, STRIKE_FEATURES } from "../../src/minds/option/predictions/strike-outcome.ts";
 
-/** The trees: few cuts a feature, so the trees of a forest share them and cost their bytes once. */
-const TREES = Object.freeze({ ...COMPACT, bins: 16, rate: .25, minLeaf: 40, lambda: 20, subsample: 1, colsample: 1 });
+/** The trees: two levels deep and past what the budget holds, so a fit stops where they read best held out within it (`heldOutBest`). */
+export const TREES = Object.freeze({ rounds: 150, rate: .3, depth: 2, minLeaf: 40, lambda: 60, steps: 32 });
 const F = STRIKE_FEATURES.length;
-/** What each forest reads. */
-export const OUTPUTS = Object.freeze(["seconds", "dealt", "taken"]);
 const BEFORE = Object.freeze(["first", "same", "other"]);
 /** The least strikes a start's stance is the mean of: with fewer, such a strike starts as a first one does. */
 const LEAST = 100;
@@ -38,15 +35,13 @@ function carriedBy(rows, along, across, velocity) {
   return { along: means[0] - share * means[2], across: means[1] - share * means[3], share };
 }
 
-/** **The strikes of one skill fitted** (`strikesOf`, each with `held` and `weight`): the three forests, the starts and how they left the body. */
-export async function fitStrikes(strikes, say = console.log, grow = {}) {
+/** **The strikes of one skill fitted** (`strikesOf`, each with `held` and `weight`): the trees, the starts and how they left the body. */
+export function fitStrikes(strikes, say = console.log, grow = {}) {
   const rows = strikes.filter((one) => !one.held), held = strikes.length - rows.length, n = rows.length;
   if (!n || !held) throw new Error(`a strike's fit needs strikes both fitted and held out: ${n} and ${held}`);
   const X = new Float64Array(n * F), options = { ...TREES, ...grow };
   rows.forEach((one, i) => X.set(one.x, i * F));
-  const edges = binsOf(X, n, F, options.bins), B = binned(X, n, F, edges), all = Array.from({ length: n }, (_, i) => i);
-  const forests = await weightedSquaredEach(B, F, edges, n, all, Float64Array.from(rows, (one) => one.weight),
-    OUTPUTS.map((name) => Float64Array.from(rows, (one) => one[name])), options);
+  const trees = growJoint(X, n, F, rows.map((one) => one.weight), STRIKE_ANSWERS.map((name) => rows.map((one) => one[name])), options);
   const stance = STRIKE_FEATURES.indexOf("base.face"), startOf = (of) => Array.from({ length: F - stance }, (_, k) => meanOf(of, (one) => one.x[stance + k]));
   const by = Object.fromEntries(BEFORE.map((before) => [before, rows.filter((one) => one.before === before)]));
   const starts = Object.fromEntries(BEFORE.map((before) => [before, startOf(by[before].length >= LEAST ? by[before] : by.first)]));
@@ -54,7 +49,7 @@ export async function fitStrikes(strikes, say = console.log, grow = {}) {
   const velocity = (one) => [one.x[along], one.x[across]];
   const [moved, left] = ["moved", "left"].map((key) => carriedBy(ended, (one) => one[key][0], (one) => one[key][1], velocity));
   say(`${n} strikes fitted, ${held} held out; begun ${BEFORE.map((before) => `${by[before].length} ${before}`).join(", ")}`);
-  return { forests: Object.fromEntries(OUTPUTS.map((name, k) => [name, forests[k]])), starts, moved, left,
+  return { trees, rounds: options.rounds, starts, moved, left,
     down: meanOf(ended, (one) => one.down ? 1 : 0), fitted: n, held };
 }
 
@@ -69,7 +64,7 @@ function readOutput(rows, name, read) {
 
 /**
  * **What a fitted strike reads of `strikes` held out** (`value` as an asset keeps it; `at(trees, x)`
- * reads one, `treesAt`), each output over its own mean, and apart by what came before, from the
+ * reads them, `jointAt`), each output over its own mean, and apart by what came before, from the
  * stance each had and from its start (`starts`) as a search imagines it. Its `score` is the three
  * outputs' together, each over its own spread.
  */
@@ -81,10 +76,10 @@ export function readStrikes(value, strikes, at, say = console.log) {
     const rows = held.filter((one) => one.before === before);
     if (rows.length < 2) continue;
     for (const [how, x] of [["as it stood", (one) => one.x], ["as imagined", imagined]]) {
-      say(`${before}, ${rows.length} held out, ${how}: ${OUTPUTS.map((name) => readOutput(rows, name, (one) => at(value[name], x(one))).said).join("; ")}`);
+      say(`${before}, ${rows.length} held out, ${how}: ${STRIKE_ANSWERS.map((name, k) => readOutput(rows, name, (one) => at(value.trees, x(one))[k]).said).join("; ")}`);
     }
   }
-  const whole = OUTPUTS.map((name) => readOutput(held, name, (one) => at(value[name], one.x)));
+  const whole = STRIKE_ANSWERS.map((name, k) => readOutput(held, name, (one) => at(value.trees, one.x)[k]));
   say(`all ${held.length} held out: ${whole.map((one) => one.said).join("; ")}`);
   return { score: scoreOf(whole.reduce((sum, { lost, naive }) => sum + (naive > 0 ? lost / naive : 0), 0), whole.length), rows: held.length };
 }

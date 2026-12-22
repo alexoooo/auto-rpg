@@ -1,5 +1,6 @@
 import { otherSide, pairedSegment, SIDES, type PairedLimb } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { jointAt, validJoint, type JointTrees } from "../../../core/data/joint-trees.ts";
 import { atan2 } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -10,7 +11,6 @@ import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { frameOf } from "./foe-movement.ts";
 import { stanceOf, type Stance } from "./strike-stance.ts";
-import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { readingAt, stateValueSource, type Reading } from "./value/state-value.ts";
 
 /** **The strikes whose outcomes are fitted**, by skill (`Measured.skill`), and the data each is read from. */
@@ -37,6 +37,9 @@ const STANCE = deepFreeze([
 
 /** **Everything a strike's outcome reads**, by name: the two bodies, then the stance it starts from. */
 export const STRIKE_FEATURES = deepFreeze([...STATE, ...STANCE]);
+
+/** **What a strike's outcome answers**, in order: how long it held its limb, s, and the life dealt and taken meanwhile. */
+export const STRIKE_ANSWERS = deepFreeze(["seconds", "dealt", "taken"]);
 
 /** The limb across from `limb`, null where it is not one of a pair. */
 function acrossFrom(limb: string): string | null {
@@ -95,9 +98,8 @@ export interface StrikeOutcomeFit {
   readonly from?: Origin;
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
-  readonly seconds: Trees;
-  readonly dealt: Trees;
-  readonly taken: Trees;
+  /** The trees, each leaf an answer for each of `STRIKE_ANSWERS`. */
+  readonly trees: JointTrees;
   /** The stance (`STANCE`) such a strike started from, by what came before it: read at a state a search imagines. */
   readonly starts: Readonly<Record<Before, readonly number[]>>;
   /** How far it left the body from where it started, m, and the velocity it left it with, m/s. */
@@ -118,7 +120,7 @@ export const validStrikeOutcome = (value: unknown): value is StrikeOutcomeFit =>
   const v = value as StrikeOutcomeFit | null;
   return !!v && typeof v === "object" && validBodies(v.bodies)
     && JSON.stringify(v.features) === JSON.stringify(STRIKE_FEATURES)
-    && validTrees(v.seconds) && validTrees(v.dealt) && validTrees(v.taken)
+    && validJoint(v.trees, STRIKE_ANSWERS.length)
     && !!v.starts && (["first", "same", "other"] as const).every((before) => numbers(v.starts[before], STANCE.length))
     && validCarried(v.moved) && validCarried(v.left) && v.down >= 0 && v.down <= 1;
 };
@@ -155,11 +157,8 @@ function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: 
       if (!reading) return null;
       const start = at.struck === undefined ? strikeStance(stance(at), limb) : fit.starts[beforeOf(at.struck, limb)];
       const x = [...strikeState(reading, limb), ...start];
-      return {
-        seconds: Math.max(0, treesAt(fit.seconds, x)),
-        dealt: Math.max(0, treesAt(fit.dealt, x)),
-        taken: Math.max(0, treesAt(fit.taken, x)),
-      };
+      const [seconds, dealt, taken] = jointAt(fit.trees, x);
+      return { seconds: Math.max(0, seconds!), dealt: Math.max(0, dealt!), taken: Math.max(0, taken!) };
     },
     leaves(at, rest) {
       const reading = readingAt(at, graceAt(at), [])!;

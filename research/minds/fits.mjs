@@ -22,11 +22,13 @@ import { fitPrior, priorLaid, readPrior } from "./prior-fit.mjs";
 import { fitFalls, fitLandings, readFalls } from "./fall-fit.mjs";
 import { CLIP, downOf, fitBrings, lifeLaid, lifeLists, readBrings } from "./option-life-correction-fit.mjs";
 import { fitGoes, readGoes } from "./foe-movement-fit.mjs";
-import { fitStrikes, OUTPUTS, readStrikes } from "./strike-fit.mjs";
+import { fitStrikes, readStrikes } from "./strike-fit.mjs";
+import { packedJoint } from "./joint-trees.mjs";
 import { fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
 import { stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
+import { jointAt } from "../../src/core/data/joint-trees.ts";
 import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
 import { unpackedTrees } from "../../src/core/data/heap-trees.ts";
 import { WALK_FEATURES, walkGaits } from "../../src/minds/option/predictions/walk-arrival-time.ts";
@@ -49,7 +51,8 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * bodies (`fittedOn`), so a new body needs bouts against its mirror and one other, never against
  * every body. The goings are read against a search that carries the foe `carry` s on. One marked
  * `unasked: false` is fitted only where it is named (`measure`'s `--fits`). A fit, its trees grown
- * as `grow` asks over its own, gives the asset of so many trees (`make(count)`), and where it makes
+ * as `grow` asks over its own, gives the asset of so many trees (`make(count)`) up to its `rounds`
+ * (`COMPACT`'s where it names none), and where it makes
  * one the asset of its naive predictor, the one its score is read over (`scoreOf`), for a data
  * version to take where the fit reads no better (`hub/predictors.mjs`). One with `rows` gives the
  * rows it is fitted and scored on, each a plain object, for another booster to fit the same; one
@@ -237,16 +240,15 @@ export function fitsOf({ carry }) {
     name: `what ${skill} brings (assets/minds/${key}.json)`,
     asset: `assets/minds/${key}.json`,
     async fit(record, say, grow) {
-      const made = await fitStrikes(record.strikes.filter((one) => one.skill === skill), (line) => say(`  ${line}`), grow);
+      const made = fitStrikes(record.strikes.filter((one) => one.skill === skill), (line) => say(`  ${line}`), grow);
       const origin = originOf(aboutOf(record), "strikes", made.fitted, made.held), bodies = aboutOf(record).bodies;
-      const { starts, moved, left, down } = nearAll(made);
-      return { make: (count) => ({ origin, bodies, features: STRIKE_FEATURES,
-        ...Object.fromEntries(OUTPUTS.map((name) => [name, packed(made.forests[name], count)])), starts, moved, left, down }) };
+      const { starts, moved, left, down } = nearAll({ starts: made.starts, moved: made.moved, left: made.left, down: made.down });
+      return { rounds: made.rounds, make: (count) => ({ origin, bodies, features: STRIKE_FEATURES, trees: packedJoint(made.trees, count), starts, moved, left, down }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validStrikeOutcome(value)) return say("  the asset in place reads other features");
       say(`  ${label}, on the same strikes:`);
-      return readStrikes(value, record.strikes.filter((one) => one.skill === skill), treesAt, (line) => say(`  ${line}`));
+      return readStrikes(value, record.strikes.filter((one) => one.skill === skill), jointAt, (line) => say(`  ${line}`));
     },
   })), {
     key: "foe-pressure",
@@ -308,7 +310,7 @@ export async function fitOne(fit, record, { write, say, each = true, assets = fa
   say("  fitted to the record:");
   const kept = (one) => was && fit.keeps ? fit.keeps(was, one) : one, fitted = await fit.fit(record, into("refit"), grow);
   // Its trees stop where they read best held out, as many as the budget holds at most (`heldOutBest`).
-  const best = heldOutBest((count) => kept(fitted.make(count)), COMPACT.rounds, (asset) => fit.inPlace(unpackedTrees(asset), record, () => {})?.score);
+  const best = heldOutBest((count) => kept(fitted.make(count)), fitted.rounds ?? COMPACT.rounds, (asset) => fit.inPlace(unpackedTrees(asset), record, () => {})?.score);
   const made = best.asset, size = sizeOf(made), madeRead = unpackedTrees(made);
   if (best.count > 0 && size > BUDGET) throw new Error(`${fit.key}: the fit takes ${size} bytes, past the ${BUDGET} an asset holds (compact.mjs)`);
   // The refit read as the asset in place is, on the same held-out rows, for its score beside the asset's.

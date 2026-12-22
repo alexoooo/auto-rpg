@@ -278,6 +278,31 @@ test("an Option the life trees never saw is read by its kind and its own numbers
 });
 
 /**
+ * A trial of forests whose leaves hold several answers split some rows twice in one level, so its
+ * trees two levels deep fitted worse than one-split ones, and a worse form was nearly taken for it.
+ * Verify one such tree learns what no one split can (the first answer needs both features), that
+ * the forest an asset keeps reads what was fitted on both sides of each cut, and that a leaf no
+ * split reaches is read as the one grown there.
+ */
+test("a tree whose leaves hold several answers learns two features together, and is read from its bytes as it was grown", async () => {
+  const { growJoint, packedJoint } = await import("../research/minds/joint-trees.mjs");
+  const { jointAt } = await import("../src/core/data/joint-trees.ts");
+  const { unpackedTrees } = await import("../src/core/data/heap-trees.ts");
+  const X = [], ys = [[], []];
+  for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) {
+    X.push(a, b, 7);
+    ys[0].push(a > 10 && b > 10 ? 1 : 0);
+    ys[1].push(a > 10 ? -2 : 1);
+  }
+  const n = ys[0].length, settings = { rounds: 1, rate: 1, depth: 2, minLeaf: 20, lambda: 0, steps: 32 };
+  const model = growJoint(X, n, 3, Array(n).fill(3), ys, settings), { trees } = unpackedTrees({ trees: packedJoint(model) });
+  for (let i = 0; i < n; i++) jointAt(trees, X.slice(3 * i, 3 * i + 3)).forEach((read, k) =>
+    assert.ok(Math.abs(read - ys[k][i]) < 0.03, `answer ${k} at ${X.slice(3 * i, 3 * i + 2)}: ${read}, not ${ys[k][i]}`));
+  assert.equal(packedJoint(model, 0).bytes, "");
+  assert.deepEqual(jointAt(unpackedTrees(packedJoint(model, 0)), [20, 20, 7]).map((one) => Number(one.toFixed(2))), [0.23, -0.43], "no tree reads each answer's mean");
+});
+
+/**
  * A fitted asset holds at most a few KB (the owner: "at most the models should be a few KB"; "a
  * tree should be much less than 1KB"): each tree three levels deep in heap order as bytes, a split
  * a byte of its feature and one of its cut's place, a leaf 16 bits, 30 bytes a tree. Verify a
