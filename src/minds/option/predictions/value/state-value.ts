@@ -168,9 +168,6 @@ const BODY_READ = deepFreeze([
  */
 export const BODY_FEATURES = deepFreeze([...FEATURES.filter((name) => !MAN_READ.includes(name)), ...BODY_READ]);
 
-/** **The feature sets a fitted asset may read a state by** (`stateSetOf`): the man's, and a body's of any build. */
-const STATE_SETS: readonly (readonly string[])[] = [FEATURES, BODY_FEATURES];
-
 /** Whether `a` and `b` name the same features in the same order. */
 const sameNames = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((name, i) => name === b[i]);
 
@@ -191,6 +188,12 @@ export const stateOnly = remembered((set: readonly string[]): readonly string[] 
 
 /** The features of `FEATURES` that read the state alone (`stateOnly`). */
 export const STATE_FEATURES = stateOnly(FEATURES);
+
+/**
+ * **The feature sets a fitted asset may read a state by** (`stateSetOf`): the man's, a body's of any
+ * build, and either's that read the state alone (`stateOnly`).
+ */
+const STATE_SETS: readonly (readonly string[])[] = [FEATURES, BODY_FEATURES, STATE_FEATURES, stateOnly(BODY_FEATURES)];
 
 /** Every feature `featuresOf` reads, by name, in its order: `FEATURES`, then `BODY_READ`. */
 const READS = deepFreeze([...FEATURES, ...BODY_READ]);
@@ -410,13 +413,14 @@ function fittedBy(value: StateValueFit, x: readonly number[], seconds: number): 
 export function stateValue(value: unknown, body: BodySpec): ValuePredictor {
   if (!validFitted(value)) throw new Error("state-value: not a value over today's features");
   const set = stateSetOf(value.features)!;
+  const offers = set.some((name) => OFFER_FEATURES.includes(name));
   const read: ValueReader = (at, grace, offered, seconds) => {
     const reading = readingAt(at, grace, offered);
     return reading ? fittedBy(value, featuresOf(reading, set), seconds) : null;
   };
   const sourceOf = stateValueSource(value.bodies, body);
   /** What it gives a search whose readings come from `source`; made once a source. */
-  const valued = remembered((source: Source): Valued => ({ read, source }));
+  const valued = remembered((source: Source): Valued => ({ read, source, offers }));
   return { from: (root) => {
     const source = sourceOf(root.focus);
     return source && valued(source);

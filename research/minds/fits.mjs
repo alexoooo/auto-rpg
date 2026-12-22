@@ -26,7 +26,7 @@ import { fitStrikes, readStrikes } from "./strike-fit.mjs";
 import { packedJoint } from "./joint-trees.mjs";
 import { fitPressure, pressureAsset, readPressure } from "./pressure-fit.mjs";
 import { phaseTrees } from "../../src/minds/option/predictions/exchange/pressure-model.ts";
-import { stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
+import { stateOnly, stateValueModels } from "../../src/minds/option/predictions/value/state-value.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
 import { jointAt } from "../../src/core/data/joint-trees.ts";
 import { treesAt } from "../../src/minds/option/predictions/value/boosted-trees.ts";
@@ -66,14 +66,16 @@ export function fitsOf({ carry }) {
     key: "state-value",
     name: "the state value (assets/minds/state-value.json)",
     asset: "assets/minds/state-value.json",
+    // It reads the two bodies alone: a value that read the Options on offer changed with what a Mind holds, the bodies where they were.
     async fit(record, say, grow) {
-      const fit = await fitValue(record.states, stateSet().length, (line) => say(`  ${line}`), grow);
-      return { make: valueAsset(fit, originOf(aboutOf(record), "states", fit.fitted, fit.held), aboutOf(record).bodies, stateSet()) };
+      const features = stateOnly(stateSet()), fit = await fitValue(statesBy(record.states, features), features.length, (line) => say(`  ${line}`), grow);
+      return { make: valueAsset(fit, originOf(aboutOf(record), "states", fit.fitted, fit.held), aboutOf(record).bodies, features) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (JSON.stringify(value.horizons) !== JSON.stringify(HORIZONS)) return say(`  the asset in place reads other horizons (${value.horizons.join(", ")} s)`);
+      if (!value.features.every((name) => stateSet().includes(name))) return say("  the asset in place reads other features");
       say(`  ${label}, on the same states:`);
-      return readValue(stateValueModels(value), record.states, treesAt, (line) => say(`  ${line}`));
+      return readValue(stateValueModels(value), statesBy(record.states, value.features), treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "walk-arrival-time",
@@ -267,6 +269,12 @@ export function fitsOf({ carry }) {
       return readPressure(phases, record.pressure, treesAt, (line) => say(`  ${line}`));
     },
   }];
+}
+
+/** `states` (`statesOf`), each read by `features` alone, a part of the set the record's rows were read by (`stateSet`). */
+function statesBy(states, features) {
+  const places = features.map((name) => stateSet().indexOf(name));
+  return states.map((one) => ({ ...one, x: places.map((k) => one.x[k]) }));
 }
 
 /** **What `make` gives of each record**, made once a record and kept while it is. */

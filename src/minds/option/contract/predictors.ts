@@ -273,6 +273,8 @@ export interface ValuePredictor {
 /** **What a value predictor gives one search**: its reader, and where its reading comes from. */
 export interface Valued {
   readonly read: ValueReader;
+  /** Whether the reader reads the Options on offer: one that reads the two bodies alone is given none, so none is priced for it. */
+  readonly offers: boolean;
   readonly source: Source;
 }
 

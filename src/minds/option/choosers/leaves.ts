@@ -75,7 +75,8 @@ export const LEAVES = Object.freeze({
  * **A leaf worth its path priced with what `value` says follows there** (`ValuePredictor`): the
  * life dealt and taken over the seconds the path leaves to the horizon added to the path's, as if
  * it ran there, each weighed by `weighing`;
- * the state read with the Options on offer as their models price one try, and the reach's grace
+ * the state read with the Options on offer as their models price one try, where it reads any
+ * (`Valued.offers`), and the reach's grace
  * its own where its Option reckoned it, else the root's. The tail's (`tailOf`) where `value` has no
  * reading of the state, and through a search it has no reader for.
  */
@@ -95,7 +96,7 @@ function predictedLeaf(value: ValuePredictor, weighing: Weighing, tailOf: Leaf):
       let followed = byLeft.get(left);
       if (followed === undefined) {
         const offered: Offered[] = [];
-        for (const pair of search.pairsAt(at)) {
+        if (valued.offers) for (const pair of search.pairsAt(at)) {
           const terms = search.modelAt(pair, at);
           if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms));
         }
