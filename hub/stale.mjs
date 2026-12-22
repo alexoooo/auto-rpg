@@ -3,7 +3,8 @@
  * fitted to the blows its skill threw then, so a number of the skill's record changed since leaves
  * the fit answering for a strike no longer thrown, until it is refitted. Each fit names the commit
  * its rows end at (`origin`), and the record is read there and as it stands. A setting added since
- * is no change: it enters at the value that plays as before.
+ * is no change: it enters at the value that plays as before. A fit whose commit this clone does not
+ * hold, or that had no such record there, cannot be read against it, and is named as that.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.
 
 const FITS = "assets/minds";
 
-/** Each record as Git holds it at a commit, by both: read once, for a commit's files never change. */
+/** Each record as Git holds it at a commit, by both, null where it holds none: read once, for a commit's files never change. */
 const records = new Map();
 
 const parsed = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -33,13 +34,18 @@ export function staleFits(root) {
     const record = `assets/skills/strikes/${skill}.json`, now = parsed(join(root, record));
     const recordAt = (commit) => {
       const at = `${commit}:${record}`;
-      if (!records.has(at)) records.set(at, JSON.parse(execFileSync("git", ["show", at], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })));
+      if (!records.has(at)) {
+        let text = null;
+        try { text = execFileSync("git", ["show", at], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch { /* This clone holds none. */ }
+        records.set(at, text === null ? null : JSON.parse(text));
+      }
       return records.get(at);
     };
     return [null, ...versions].flatMap((version) => {
       const path = join(root, FITS, ...version ? ["versions", version] : [], `${key}.json`);
       const to = existsSync(path) ? / to ([0-9a-f]{7,40})\b/.exec(parsed(path).origin)?.[1] : undefined;
-      const since = to ? changed(recordAt(to), now) : [];
+      const then = to ? recordAt(to) : undefined;
+      const since = then === undefined ? [] : then === null ? [`no record at ${to}`] : changed(then, now);
       return since.length ? [{ version, key, skill, to, changed: since }] : [];
     });
   });
