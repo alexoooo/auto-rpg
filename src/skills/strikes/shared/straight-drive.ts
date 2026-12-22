@@ -110,8 +110,6 @@ export interface StraightDrive {
   readonly nearer?: number;
   readonly turning?: number;
   readonly turned?: number;
-  /** Whether it begins no further out than its own reach where the foe's body stands out before the target (`StrikeStand.within`). */
-  readonly within?: boolean;
   readonly speed?: number;
   readonly ahead?: number;
   readonly armSpeed?: number;
@@ -127,7 +125,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "turned", "within", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -140,7 +138,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && (settings[key] >= 0 || key === "chamber"))
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
-    && flag(settings.guarded) && flag(settings.within)
+    && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (["nearer", "turning", "turned"] as const)
@@ -881,7 +879,6 @@ function driveReadiness(
     pace: settings.pace,
     poised: settings.poised === true,
     clear,
-    within: settings.within === true,
     ...(on === undefined ? {} : { on }),
     ...(settings.deeper ? { through: settings.deeper } : {}),
   });
