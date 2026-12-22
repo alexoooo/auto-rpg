@@ -100,8 +100,10 @@ const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => pos
 
 /**
  * What a strike is made of (`strike`): its action, the walker, how many blows it throws, its
- * outcome model, what its Mind guesses where nothing is measured, its name, and the one posture of
- * the foe it is withheld to, null none (`FoePosture`).
+ * outcome model, what its Mind guesses where nothing is measured, its name, the one posture of
+ * the foe it is withheld to, null none (`FoePosture`), and whether it keeps what it claims from the
+ * moment its blow is under way (`carried`), else only from its commit: what it is priced to bring is
+ * a blow carried through, and one dropped in its wind-up for a walk priced near it brings nothing.
  */
 interface Striking {
   readonly action: ActionConfig;
@@ -110,7 +112,8 @@ interface Striking {
   readonly measure: StrikeMeasure;
   readonly guesses: Guesses;
   readonly name: string;
-  readonly foe: FoePosture | null
+  readonly foe: FoePosture | null;
+  readonly carried: boolean
 }
 
 /**
@@ -157,7 +160,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, walk, throws, measure, guesses, name, foe }: Striking): StrikeOption {
+export function strike({ action, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -513,7 +516,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     status: (now) => {
       if (state.over) return "over";
       const phase = live(now)?.phase;
-      return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields";
+      if (phase === "release") return "exit";
+      return phase === "commit" || carried && phase === "prepare" ? "committed" : "yields";
     },
     sites,
     begin(now) {

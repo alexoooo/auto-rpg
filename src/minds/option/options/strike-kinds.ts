@@ -22,7 +22,8 @@ type StrikeName = { [kind in keyof OptionConfigs]: kind extends `strike-${infer 
 /**
  * **A strike's config**: the executor it strikes by (`skill`, of its kind's skill), the limbs it
  * strikes with by role (`LimbRole`), where its executor aims the regions it strikes, in order, and
- * its aim (`AimPart`), and the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`).
+ * its aim (`AimPart`), the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`),
+ * and whether, once begun, it is carried through its wind-up to its blow (`begun`, `Striking.carried`).
  */
 export interface StrikeConfig<K extends string = StrikeName> {
   readonly kind: `strike-${K}`;
@@ -31,6 +32,7 @@ export interface StrikeConfig<K extends string = StrikeName> {
   readonly regions?: readonly Region[];
   readonly aim?: ConfigFor<"aim">;
   readonly foe?: FoePosture;
+  readonly begun?: "carried";
 }
 
 /** Each posture of a foe a strike may be withheld to (`FoePosture`), as the mind editor names it. */
@@ -277,6 +279,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
           guesses: given.guesses,
           name: `${action.name} ${limb}`,
           foe: config.foe ?? null,
+          carried: config.begun === "carried",
         });
       });
     });
@@ -286,6 +289,8 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
       choice<StrikeConfig<N>, "limbs">("limbs", "Limbs", () => LIMB_ROLES),
       json<StrikeConfig<N>, "regions">("regions", "Target regions", "target-regions"),
       optionalChoice<StrikeConfig<N>, "foe">("foe", "Foe's posture", "Any its readiness admits", () => FOE_POSTURES),
+      optionalChoice<StrikeConfig<N>, "begun">("begun", "Once begun", "Dropped in its wind-up for a better choice", () =>
+        [["carried", "Carried through to its blow"]]),
     ],
     slots: [
       slotSkill("skill", "Skill", "executor"),
@@ -296,7 +301,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
       skill: { kind: skill, ...variation === undefined ? {} : { variation } },
       ...settings,
     } as StrikeConfig<N>,
-    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true } as KeysOf<StrikeConfig<N>>,
+    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true, begun: true } as KeysOf<StrikeConfig<N>>,
     fits: anyBody,
     faults: (config: StrikeConfig<N>, parts: PartLookup) => {
       return config.skill.kind !== skill ? [`skill: a ${skill}`] : aimingFaults(config, parts);

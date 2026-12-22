@@ -35,7 +35,7 @@ test("a search counts each fitted strike where a walk ends, the body at rest the
   for (const [skill, fit] of Object.entries(fits)) {
     assert.ok(validStrikeOutcome(fit), `${skill}'s fit reads other features`);
     const limb = skill.startsWith("low-kick") ? "foot.right" : "hand.right";
-    const option = strike({ action: { name: skill, executor: skill, effectors: [limb], regions: [{ kind: "mark", mark: "any" }] }, walk: null, throws: 1, guesses: BY_HAND, name: skill, foe: null,
+    const option = strike({ action: { name: skill, executor: skill, effectors: [limb], regions: [{ kind: "mark", mark: "any" }] }, walk: null, throws: 1, guesses: BY_HAND, name: skill, foe: null, carried: false,
       measure: { spec, measured: null, act: null, falls: CLINCHED, fitted: strikeOutcomes(fits, spec)(skill, limb) } });
     for (const speed of [0, 1.2]) {
       const arrived = situationAfter(root, { velocity: { x: 0, z: speed } }, 1);

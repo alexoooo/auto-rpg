@@ -5,7 +5,11 @@ import { Selection } from "../../../src/minds/option/choosers/select-set.ts";
 import { GUARD_RESOURCE, LEGS } from "../../../src/skills/framework/action.ts";
 import { load } from "../../../research/option-fork-hook.mjs";
 import { PLAIN_OPTION, READY } from "../../../src/minds/option/options/readiness.ts";
+import { strike } from "../../../src/minds/option/options/strike.ts";
+import { modelSpec } from "../../../src/core/bodies/models.ts";
+import { BY_HAND } from "../../../src/minds/option/predictions/by-hand.ts";
 
+const MAN = modelSpec("man");
 const HAND = [{ kind: "effector", name: "hand.right" }];
 
 /** An Option of `kind` that claims `claims` and always yields. */
@@ -46,6 +50,34 @@ test("a chooser that runs only what is worth more than resting begins no punch w
   const drawn = (deciding) => Array.from({ length: 20 }, (_, seed) => run(poor, deciding, { margin: 9, seed })).filter((set) => set.includes("punch"));
   assert.equal(drawn({}).length, 20, "the fixture's punch is worth nothing to the draw");
   assert.equal(drawn(above).length, 0);
+});
+
+/**
+ * A fighter dropped 86% of its low kicks a tenth of a second into their wind-up, most for a walk priced
+ * within its jitter of the kick, and those brought a fifth of a percent of life where a kick carried
+ * through brought three. A drill orders its strike and never weighs it again, so none shows it.
+ */
+test("a strike carried through keeps its legs in its wind-up from a walk worth more, one that is not yields them", () => {
+  const next = (carried) => {
+    const action = { name: "low-kick", executor: "low-kick", effectors: ["foot.right"], regions: [{ kind: "mark", mark: "any" }] };
+    const measure = { act: null, fitted: null, spec: null, measured: null, falls: null };
+    const kick = strike({ action, walk: null, throws: 1, guesses: BY_HAND, name: "kick", foe: null, carried, measure });
+    const actions = { needs: () => LEGS, readiness: () => READY };
+    const now = (time, running) => ({ time, focus: { id: "foe", spec: MAN }, sight: { actions, view: { reading: { stamp: time } }, report: { actions: running } } });
+    let walk = 1;
+    const selection = new Selection({
+      choices: [kick, option("walk", LEGS)], deciding: { rethink: 1, keep: 0 }, cue: { event: () => `${walk}` },
+      appraise: ({ kind }) => ({ name: kind, kind, worth: kind === "walk" ? walk : 2, terms: null, moves: null, letGo: 0 }),
+      chance: { margin: 0, seed: 1 }, memory: {}, holding: null,
+    });
+    const kinds = (at) => selection.decide(at).set.map(({ option: { kind } }) => kind);
+    assert.deepEqual(kinds(now(0, [])), ["strike"]);
+    kick.state.id = 1;
+    walk = 3;
+    return kinds(now(0.1, [{ id: 1, phase: "prepare", effector: "foot.right", target: { kind: "body" } }]));
+  };
+  assert.deepEqual(next(false), ["walk"]);
+  assert.deepEqual(next(true), ["strike"]);
 });
 
 /**
