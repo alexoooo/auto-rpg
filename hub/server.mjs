@@ -176,6 +176,7 @@ import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
+import { staleFits } from "./stale.mjs";
 import { isLocal, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
@@ -867,7 +868,8 @@ createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
     if (request.method === "GET" && path === "/predictors")
-      return send(response, 200, { running: logged.running("predictors"), reading: existsSync(PREDICTORS) ? JSON.parse(readFileSync(PREDICTORS, "utf8")) : null });
+      return send(response, 200, { running: logged.running("predictors"), reading: existsSync(PREDICTORS) ? JSON.parse(readFileSync(PREDICTORS, "utf8")) : null,
+        stale: staleFits(ROOT) });
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
       const body = await bodyOf(request);

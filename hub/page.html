@@ -712,10 +712,11 @@ const searchShown = (s, nameOf) => {
  * naive predictor its fit names (0 no better, 1 nothing lost, below 0 worse; past -1 drawn to the
  * edge and its value written); its lines folded beneath.
  */
-const predictorsShown = ({ running, reading }) => {
+const predictorsShown = ({ running, reading, stale = [] }) => {
   const scored = reading?.predictors.filter((one) => one.inPlace?.score !== undefined) ?? [];
   document.getElementById("predictors-said").textContent = [running ? `reading since ${timeText(running.since)}` : "",
-    reading ? `${scored.filter((one) => (one.refit.score ?? -Infinity) > (one.inPlace.score ?? -Infinity)).length} of ${reading.predictors.length} beaten by a refit, read ${timeText(reading.at)}` : ""]
+    reading ? `${scored.filter((one) => (one.refit.score ?? -Infinity) > (one.inPlace.score ?? -Infinity)).length} of ${reading.predictors.length} beaten by a refit, read ${timeText(reading.at)}` : "",
+    stale.length ? `stale until refitted, its skill changed since: ${stale.map((one) => `${one.key}${one.version ? ` of data ${one.version}` : ""} (${one.changed.join(", ")})`).join(", ")}` : ""]
     .filter(Boolean).join("; ");
   if (!reading) return note("Not read yet: POST /predictors { by, body, loadout } reads the rated bouts the hub recorded.");
   if (!scored.length) return note("This reading has no scores: POST /predictors reads it again.");
