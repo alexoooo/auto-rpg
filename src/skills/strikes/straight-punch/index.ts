@@ -40,14 +40,12 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
 type Maker = StrikeMaker<"straight-punch", StraightDrive, Config>;
 
 /**
- * **What may throw the arm in the clock's place**, each the settings of its stroke: its trunk within
- * so many rad of its stop (`StraightDrive.turned`), the turn done or near its fastest; or its target
- * in the straight arm's reach (`StraightDrive.reaching`). Of 762 of the Warrior's punches, the chest
- * turned fastest a median 0.14 short of its stop from a ready stance and 0.21 to 0.37 straight after
- * the other hand's, and ended within 0.01. Of 671, the life one dealt went with how near its target
- * was as the arm was thrown, and not with how long the trunk had been turned.
+ * **What may throw the arm in the clock's place**, the settings of its stroke: its trunk within so
+ * many rad of its stop and at rest there (`StraightDrive.turned`), the turn done however the body
+ * stood at the fire. A chest still facing the other way after the other hand's punch is not at its
+ * stop when the clock throws; a fresh one is.
  */
-const TRIGGERS = deepFreeze({ turned: { turned: 0.05 }, turning: { turned: 0.2 }, reaching: { reaching: true } });
+const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
@@ -98,8 +96,6 @@ export const PUNCH_PART = strikeSkill({
   fields: [
     optionalChoice<Config, "throws">("throws", "Throws its arm", "By the clock", () => [
       ["turned", "Once its trunk has turned"],
-      ["turning", "As its trunk turns fastest"],
-      ["reaching", "Once its target is in reach"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

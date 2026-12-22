@@ -92,11 +92,9 @@
 import { SIDES } from "../src/game/arena/duel.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { Vector3 } from "../src/core/math/vector.ts";
-import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
+import { centreOfToRef, massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
-import { openingSelector } from "../src/skills/perception/openings.ts";
-import { STRAIGHT_PUNCH_OPTION } from "../src/minds/option/options/strike-kinds.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
 import { feetOf } from "../src/control/support.ts";
 import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB, standingOf } from "../src/evaluation/feet.ts";
@@ -124,7 +122,8 @@ const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 100
 
 /**
  * How a hand's strike stands this step: `[s, the chest's turn and the waist's, rad, the way that brings
- * its shoulder forward; from the shoulder and from the fist to the aim, m; the fist's speed to it, m/s]`.
+ * its shoulder forward; from the shoulder and from the fist to the aim, m; the fist's speed to it, m/s; how fast the upper trunk
+ * turns on the lower that way, rad/s]`.
  */
 export function handAt(now, { segments, angles, pointMotion }, hand, aim) {
   const side = hand.slice("hand.".length), sense = side === "left" ? 1 : -1, fist = pointMotion[hand]?.knuckles;
@@ -132,25 +131,31 @@ export function handAt(now, { segments, angles, pointMotion }, hand, aim) {
   if (!fist || !shoulder || !aim) return null;
   const far = at => Math.hypot(aim[0] - at.x, aim[1] - at.y, aim[2] - at.z), { position: at, velocity: v } = fist, d = far(at);
   const speed = d ? (v.x * (aim[0] - at.x) + v.y * (aim[1] - at.y) + v.z * (aim[2] - at.z)) / d : 0;
-  return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed].map(one => +one.toFixed(3));
+  const turning = sense * ((segments.upperTrunk?.spin.y ?? 0) - (segments.lowerTrunk?.spin.y ?? 0));
+  return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed, turning].map(one => +one.toFixed(3));
 }
 
 /**
- * How the foe's hands and forearms lie across a hand's lines this step, by the opening reader the punch at the trunk
- * aims by: `[whether the opening it would pick is blocked; whether the trunk, and whether the head, has a clear one]`.
+ * Where `foe`'s arms are this step beside a hand's line, world, m and m/s: `[how old the sight of it is, s; the aim, the fist, its
+ * shoulder; then its arms as sensed and as they are]`, each for its left arm and its right: shoulder, elbow, wrist and the hand's
+ * centre, and the velocities of its upper arm, forearm and hand.
  */
-export function linesOf(spec) {
-  const { prefers } = STRAIGHT_PUNCH_OPTION.defaults.aim, picks = openingSelector(spec, prefers);
-  // A blocked line costs more than any preference: one is picked only where there is no clear one.
-  const clears = openingSelector(spec, { ...prefers, blocked: 1000 });
-  return (view, foe, hand) => {
-    const sensed = view.senses.others.find((one) => one.id === foe && !one.out);
-    if (!sensed) return null;
-    const { middle, high } = sensed.spec.marks, side = hand.slice("hand.".length);
-    const blocked = (reader, segments) => reader(view, sensed, side, null, "mixed", { family: "straight", segments })?.blocked ?? null;
-    const clear = (segments) => blocked(clears, segments) === false;
-    return [blocked(picks, middle), clear(middle), clear([high])];
-  };
+export function armsAt(view, foe, hand, aim) {
+  const sensed = view.senses.others.find((one) => one.id === foe.id && !one.out), shoulder = view.segments[`upperArm.${hand.slice("hand.".length)}`]?.position;
+  if (!sensed || !shoulder || !aim) return null;
+  const names = SIDES.flatMap((side) => ["upperArm", "forearm", "hand"].map((name) => `${name}.${side}`)), live = foe.built.segments;
+  if (names.some((name) => !sensed.segments.has(name) || !live.has(name))) return null;
+  const truth = names.map((name) => {
+    const segment = live.get(name), centre = new Vector3(), velocity = new Vector3();
+    centreOfToRef(segment, centre);
+    segment.body.linearVelocityToRef(velocity);
+    return { position: segment.pose.position, centre, velocity };
+  });
+  const arms = [names.map((name) => sensed.segments.get(name)), truth].flatMap((parts) => SIDES.flatMap((_side, k) => {
+    const arm = parts.slice(3 * k, 3 * k + 3);
+    return [...arm.map((part) => part.position), arm[2].centre, ...arm.map((part) => part.velocity)];
+  }));
+  return [view.time - sensed.time, ...aim, ...[view.pointMotion[hand].knuckles.position, shoulder, ...arms].flatMap(({ x, y, z }) => [x, y, z])].map(fine);
 }
 
 /** How long before `now` a time `at` was, s; null where there was none. */
@@ -177,7 +182,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately, last tall, last upright]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
- * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt` and `linesOf`]], [time, touch index, end index] or null,
+ * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt` and `armsAt`]], [time, touch index, end index] or null,
  * where a hand's commit met the foe `handAt` the step it first did, before the touch]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
@@ -232,7 +237,7 @@ export function watchLapses(duel) {
           const changes = strike[4], previous = changes.at(-1);
           if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([
             fine(now), one.firstTouch, phase, stage,
-            ...(phase === "commit" && view && effector.startsWith("hand.") ? [handAt(now, view, effector, aim), (one.lines ??= linesOf(one.me.built.spec))(view, target.body, effector)] : []),
+            ...(phase === "commit" && view && effector.startsWith("hand.") ? [handAt(now, view, effector, aim), armsAt(view, sides[1 - k].me, effector, aim)] : []),
           ]);
         }
       }

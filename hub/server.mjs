@@ -817,7 +817,7 @@ createServer(async (request, response) => {
       const { fighters } = pool(ofEra(facts()));
       if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }
       return send(response, 200, Object.fromEntries([...computeOf(facts())].map(([fighter, times]) => {
-        const baseline = baselines.get(bodyKey(fighters.get(fighter)));
+        const configuration = fighters.get(fighter), baseline = configuration && baselines.get(bodyKey(configuration));
         return [fighter, { times, ms: baseline === undefined ? null : times * baseline }];
       })));
     }

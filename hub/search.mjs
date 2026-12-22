@@ -33,15 +33,22 @@ import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, developing, fittedPool, frontierOf, ofEra, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
+import { FEW_TERMS_PART } from "../src/minds/option/choosers/objectives.ts";
 import { partOffered } from "../src/parts/fields.ts";
 import { fighterId } from "./fighter.mjs";
+
+/** The least and the most the number field `key` of `part` offers. */
+const rangeOf = (part, key) => {
+  const { least, most } = part.fields.find((field) => field.key === key);
+  return [least, most];
+};
 
 /**
  * **The Option Mind's settings the search moves**, each by its path in the Mind's config: a number
  * moved a `step` up or down within its `range` (one left out, to either end of it), or one of its
- * `choices`, null leaving it out. The ranges are those the one-setting presets of `option-tuned`
- * tried (`src/entrants/option/mind.ts` before the frontier plan), the steps their spacing: aggression
- * and initiative of its objective, how much a state's best line counts against their mean (`best`),
+ * `choices`, null leaving it out. Aggression's range is its field's own (`FEW_TERMS_PART`); the other
+ * ranges are those the one-setting presets of `option-tuned` tried (`src/entrants/option/mind.ts`
+ * before the frontier plan), the steps their spacing: aggression and initiative of its objective, how much a state's best line counts against their mean (`best`),
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
@@ -50,7 +57,7 @@ import { fighterId } from "./fighter.mjs";
  * (`ChooserPart.keys`); the chooser's kind itself is moved by `chooserMoves`.
  */
 export const SETTINGS = Object.freeze([
-  { path: "chooser.objective.aggression", range: [3, 6], step: 1 },
+  { path: "chooser.objective.aggression", range: rangeOf(FEW_TERMS_PART, "aggression"), step: 1 },
   { path: "chooser.objective.initiative", range: [0.15, 0.6], step: 0.15 },
   { path: "chooser.best", range: [0, 1], step: 0.25 },
   { path: "chooser.runs", range: [5, 50], step: 5 },
