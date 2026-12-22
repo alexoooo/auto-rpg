@@ -15,7 +15,7 @@ import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
 import type { FallRate, GuessedStrike, Guesses, StrikeOutcome } from "../contract/predictors.ts";
 import { asking, blocked, NOTHING, PLAIN_OPTION, READY, standing } from "./readiness.ts";
-import { exitOutcomes, PRESSED, upOrDown } from "./outcomes.ts";
+import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
@@ -369,7 +369,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       dealt: under && running.contacts.lastTarget !== null ? 0 : brings.dealt,
       taken: rest * brings.taken,
       orders: 0,
-      outcomes: upOrDown(fitted.leaves(at, rest), rest * fitted.down, measure.falls.lands(at)),
+      outcomes: exitOutcomes(at, fitted.exit, rest * fitted.down, measure.falls.lands(at), fitted.leaves(at)),
       from: wholeFrom(source),
       whole: true,
     };

@@ -19,6 +19,7 @@ import { fallFeatures } from "../../src/minds/option/predictions/fall-rate.ts";
 import { optionLifeFeatures } from "../../src/minds/option/predictions/option-life-correction.ts";
 import { beforeOf, STRIKE_OUTCOMES, strikeStance, strikeState } from "../../src/minds/option/predictions/strike-outcome.ts";
 import { frameOf, foeMovementFeatures } from "../../src/minds/option/predictions/foe-movement.ts";
+import { trialExit } from "../../src/skills/framework/profile/numbers.ts";
 
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
 const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
@@ -396,10 +397,10 @@ const struckBy = (name) => {
 
 /**
  * **The strikes of a record's `row` carried through**, each as its Option was begun: `{ skill, x,
- * before, seconds, dealt, taken, down, moved, left }`: its features (`STRIKE_FEATURES`), what the
+ * before, seconds, dealt, taken, down, exit, left }`: its features (`STRIKE_FEATURES`), what the
  * side did just before (`beforeOf`), how long it ran, the life dealt and taken meanwhile, whether it
- * ended with the body down, and how far it left the body and at what velocity, along the way to the
- * foe and across it to the striking side. One its own Mind let go before it committed is not read,
+ * ended with the body down, where it left the two (`trialExit`), and at what velocity it left the
+ * body, along the way to the foe and across it to the striking side. One its own Mind let go before it committed is not read,
  * nor one the bout's end cut: what they brought says nothing of the strike. One stopped, stalled
  * or missed is.
  */
@@ -425,7 +426,7 @@ export function strikesOf(row, readingOf, drained) {
       const prior = stance.last && stance.last[0] <= STRAIGHT_AFTER ? stance.last[1] : null;
       strikes.push({ skill: is.skill, x: [...strikeState(reading, is.limb), ...strikeStance(stance, is.limb)], before: beforeOf(prior, is.limb), seconds: until - root.t,
         ...followed(row.lives, row.end, side, root.t, until - root.t, drained), down: next.reading.down,
-        moved: close ? over(next.reading.at[0] - reading.at[0], next.reading.at[1] - reading.at[1]) : null, left: close ? over(...next.reading.velocity) : null });
+        exit: close ? trialExit(next.reading, reading.apart) : null, left: close ? over(...next.reading.velocity) : null });
     });
   }
   return strikes;

@@ -3,6 +3,7 @@ import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { StrikeForecast, TargetRef } from "../../../skills/framework/action.ts";
 import type { Expected, ProfileReading } from "../../../skills/framework/profile/reading.ts";
+import type { Exit } from "../../../skills/framework/profile/profile.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
 import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
@@ -98,8 +99,10 @@ export type StrikeOutcomes = (skill: string, limb: string) => StrikeOutcome | nu
 export interface StrikeOutcome {
   /** How long it holds its limb, s, and the life dealt and taken meanwhile; null against a foe it was not fitted on. */
   brings(at: Situation): { readonly seconds: number; readonly dealt: number; readonly taken: number } | null;
-  /** Where it leaves the body with the share `rest` of it to go, and its velocity there. */
-  leaves(at: Situation, rest: number): Leaves;
+  /** Where it leaves the two (`Exit`): the share that ended where they began, and how much further apart the rest did. */
+  readonly exit: Exit;
+  /** What else it leaves of the body: its velocity, and the limb it struck with. */
+  leaves(at: Situation): Omit<Leaves, "where">;
   /** The share of such strikes that ended with the body down. */
   readonly down: number;
   /** Where its answers come from at `at`; null where it has none. */

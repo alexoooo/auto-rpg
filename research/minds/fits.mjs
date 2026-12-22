@@ -244,8 +244,8 @@ export function fitsOf({ carry }) {
     async fit(record, say, grow) {
       const made = fitStrikes(record.strikes.filter((one) => one.skill === skill), (line) => say(`  ${line}`), grow);
       const origin = originOf(aboutOf(record), "strikes", made.fitted, made.held), bodies = aboutOf(record).bodies;
-      const { starts, moved, left, down } = nearAll({ starts: made.starts, moved: made.moved, left: made.left, down: made.down });
-      return { rounds: made.rounds, make: (count) => ({ origin, bodies, features: STRIKE_FEATURES, trees: packedJoint(made.trees, count), starts, moved, left, down }) };
+      const { starts, exit, left, down } = nearAll({ starts: made.starts, exit: made.exit, left: made.left, down: made.down });
+      return { rounds: made.rounds, make: (count) => ({ origin, bodies, features: STRIKE_FEATURES, trees: packedJoint(made.trees, count), starts, exit, left, down }) };
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validStrikeOutcome(value)) return say("  the asset in place reads other features");

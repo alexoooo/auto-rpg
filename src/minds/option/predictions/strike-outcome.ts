@@ -1,11 +1,10 @@
 import { otherSide, pairedSegment, SIDES, type PairedLimb } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { jointAt, validJoint, type JointTrees } from "../../../core/data/joint-trees.ts";
-import { atan2 } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { nearestBody, validBodies, type MeasuredBody } from "../../../skills/framework/profile/measured-body.ts";
-import type { Origin } from "../../../skills/framework/profile/profile.ts";
+import type { Exit, Origin } from "../../../skills/framework/profile/profile.ts";
 import type { StrikeOutcome, StrikeOutcomes } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
@@ -102,8 +101,12 @@ export interface StrikeOutcomeFit {
   readonly trees: JointTrees;
   /** The stance (`STANCE`) such a strike started from, by what came before it: read at a state a search imagines. */
   readonly starts: Readonly<Record<Before, readonly number[]>>;
-  /** How far it left the body from where it started, m, and the velocity it left it with, m/s. */
-  readonly moved: Carried;
+  /**
+   * Where it left the two, of those the body stayed up through: the share that stayed, and how much
+   * further apart the rest were (`trialExit`).
+   */
+  readonly exit: Required<Pick<Exit, "stays" | "moved">>;
+  /** The velocity it left the body with, m/s. */
   readonly left: Carried;
   /** The share of the strikes that ended with the body down. */
   readonly down: number;
@@ -122,7 +125,8 @@ export const validStrikeOutcome = (value: unknown): value is StrikeOutcomeFit =>
     && JSON.stringify(v.features) === JSON.stringify(STRIKE_FEATURES)
     && validJoint(v.trees, STRIKE_ANSWERS.length)
     && !!v.starts && (["first", "same", "other"] as const).every((before) => numbers(v.starts[before], STANCE.length))
-    && validCarried(v.moved) && validCarried(v.left) && v.down >= 0 && v.down <= 1;
+    && !!v.exit && v.exit.stays >= 0 && v.exit.stays <= 1 && Number.isFinite(v.exit.moved)
+    && validCarried(v.left) && v.down >= 0 && v.down <= 1;
 };
 
 /**
@@ -151,6 +155,7 @@ function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: 
   };
   return {
     down: fit.down,
+    exit: fit.exit,
     source: (at) => sourceOf(at.focus),
     brings(at) {
       const reading = sourceOf(at.focus) && readingAt(at, graceAt(at), []);
@@ -160,13 +165,6 @@ function outcomeOf(fit: StrikeOutcomeFit, body: BodySpec, limb: string, stance: 
       const [seconds, dealt, taken] = jointAt(fit.trees, x);
       return { seconds: Math.max(0, seconds!), dealt: Math.max(0, dealt!), taken: Math.max(0, taken!) };
     },
-    leaves(at, rest) {
-      const reading = readingAt(at, graceAt(at), [])!;
-      const moved = over(reading, fit.moved);
-      const x = at.where.x + rest * moved.x;
-      const z = at.where.z + rest * moved.z;
-      const { centre } = at.focus!;
-      return { where: { x, z, face: atan2(centre.x - x, centre.z - z) }, velocity: over(reading, fit.left), struck: limb };
-    },
+    leaves: (at) => ({ velocity: over(readingAt(at, graceAt(at), [])!, fit.left), struck: limb }),
   };
 }

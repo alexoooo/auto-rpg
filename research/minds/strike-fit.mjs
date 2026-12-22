@@ -45,11 +45,12 @@ export function fitStrikes(strikes, say = console.log, grow = {}) {
   const stance = STRIKE_FEATURES.indexOf("base.face"), startOf = (of) => Array.from({ length: F - stance }, (_, k) => meanOf(of, (one) => one.x[stance + k]));
   const by = Object.fromEntries(BEFORE.map((before) => [before, rows.filter((one) => one.before === before)]));
   const starts = Object.fromEntries(BEFORE.map((before) => [before, startOf(by[before].length >= LEAST ? by[before] : by.first)]));
-  const ended = rows.filter((one) => one.moved), [along, across] = ["along", "across"].map((name) => STRIKE_FEATURES.indexOf(name));
+  const ended = rows.filter((one) => one.left), up = ended.filter((one) => !one.down), [along, across] = ["along", "across"].map((name) => STRIKE_FEATURES.indexOf(name));
   const velocity = (one) => [one.x[along], one.x[across]];
-  const [moved, left] = ["moved", "left"].map((key) => carriedBy(ended, (one) => one[key][0], (one) => one[key][1], velocity));
+  const left = carriedBy(ended, (one) => one.left[0], (one) => one.left[1], velocity);
+  const exit = { stays: meanOf(up, (one) => one.exit.stays), moved: meanOf(up.filter((one) => !one.exit.stays), (one) => one.exit.moved) };
   say(`${n} strikes fitted, ${held} held out; begun ${BEFORE.map((before) => `${by[before].length} ${before}`).join(", ")}`);
-  return { trees, rounds: options.rounds, starts, moved, left,
+  return { trees, rounds: options.rounds, starts, exit, left,
     down: meanOf(ended, (one) => one.down ? 1 : 0), fitted: n, held };
 }
 
