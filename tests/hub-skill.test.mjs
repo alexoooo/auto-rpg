@@ -376,6 +376,23 @@ test("a probe asked on its task's route shows in the probes' list and is withdra
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
+// A withdraw found none of a worker's five probes posted as a list: they stood before the plays its work waited on, and nothing took them off (2026-12-22).
+test("a listed probe is withdrawn while it waits, asked of the queue or not yet, and never plays", async () => {
+  const fixture = listFixture("hub-withdraw-list-");
+  try {
+    const queued = [], file = () => JSON.parse(readFileSync(join(fixture.root, ".tmp/hub/probe-list.json"), "utf8"));
+    const { hub, looks } = fixture.started({ run: (job) => { queued.push(job); return () => { queued.splice(queued.indexOf(job), 1); return true; }; } });
+    assert.equal(hub.probes("t", { by: "owner", probes: [{ to: CELL, sets: 2 }, { to: CELL, sets: 3 }] }).status, 202);
+    for (let turn = 0; turn < 100 && !queued.length; turn++) await new Promise((next) => setImmediate(next));
+    assert.deepEqual([queued.length, file().map((one) => Boolean(one.at))], [1, [true, false]], "the fixture reached its case: one is asked of the queue, one is not yet");
+    const withdrawn = hub.withdraw("t", { by: "owner" });
+    assert.deepEqual([withdrawn.status, withdrawn.body.withdrawn.length, withdrawn.body.playing, queued.length], [200, 2, [], 0]);
+    for (let turn = 0; turn < 20; turn++) await new Promise((next) => setImmediate(next));
+    assert.deepEqual([queued.length, looks], [0, []], "neither is asked after it");
+    assert.deepEqual(file().map((one) => one.answer), [{ refused: "withdrawn by owner" }, { refused: "withdrawn by owner" }], "each says who withdrew it, and a resume asks it no more");
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 /**
  * A worker's list of probes could not be held while the owner's run took the machine: it was stopped
  * by stopping the hub, which dropped the probe in play (2026-12-19). Paused, the probe in play ends

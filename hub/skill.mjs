@@ -1185,6 +1185,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   async function listed(one) {
     const { task: id, by, asked } = one;
     while (!one.at) {
+      if (one.answer) return one.answer;
       if (paused.get()) return null;
       const s = stateOf(id);
       if (!s) return { refused: "no such task" };
@@ -1199,6 +1200,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     }
     // Asked: its answer is the probe of it that the record holds once it ends.
     while (queuedJob(`probe ${id}`) || running.get(id)?.includes("probe")) await wait(LIST_EVERY);
+    if (one.answer) return one.answer;
     const tree = asked.tree === undefined ? undefined : relative(root, resolve(root, String(asked.tree))).replaceAll("\\", "/");
     const fact = facts().findLast((f) => f.type === "probed" && f.task === id && f.by === by && f.at >= one.at && f.tree === tree);
     const s = stateOf(id), threw = stopped.get(one.key);
@@ -1709,8 +1711,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     probesListed: () => ({ paused: paused.get(), probes: probeList.map(shownListed), asked: askedShown() }),
 
     /**
-     * Withdraw task `id`'s probes asked by its own route (`POST /tasks/<id>/probe`) and still waiting (`POST /tasks/<id>/withdraw`):
-     * kept across restarts (`keptProbes`), a probe asked in an earlier session was asked again by a resume and played beside a search.
+     * Withdraw task `id`'s probes still waiting (`POST /tasks/<id>/withdraw`), those asked by its own route (`POST /tasks/<id>/probe`)
+     * and those of the list (`probes`), each of these answered with who withdrew it: both are kept across restarts, so a probe asked in
+     * an earlier session was asked again by a resume and played beside a search.
      */
     withdraw(id, { by }) {
       if (typeof by !== "string" || !by.trim()) return refuse(400, "say who withdraws them: { by }");
@@ -1724,6 +1727,14 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         probesAsked.delete(key);
         withdrawn.push(key);
       }
+      for (const one of probeList) {
+        if (one.task !== id || one.answer) continue;
+        const key = one.key ?? `probe ${id} ${JSON.stringify([one.by, one.asked])}`;
+        if (began.has(key)) continue;
+        one.answer = { refused: `withdrawn by ${by}` };
+        if (!withdrawn.includes(key)) withdrawn.push(key);
+      }
+      saveList();
       return answer(200, { withdrawn, playing });
     },
 
