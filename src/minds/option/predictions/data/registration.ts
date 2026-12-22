@@ -8,6 +8,7 @@ import type { SwitchCostFit } from "../switch-cost.ts";
 import type { FallRateFit } from "../fall-rate.ts";
 import type { OptionLifeCorrectionFit } from "../option-life-correction.ts";
 import type { FoeMovementFit } from "../foe-movement.ts";
+import type { StrikeOutcomeFit } from "../strike-outcome.ts";
 import type { WalkArrivalTimeFit } from "../walk-arrival-time.ts";
 import type { StateValueFit } from "../value/state-value.ts";
 import type { SearchOrderPriorFit } from "../search-order-prior.ts";
@@ -23,6 +24,9 @@ declare module "../../../../core/data/store.ts" {
     "fall-rate": FallRateFit;
     "option-life-correction": OptionLifeCorrectionFit;
     "foe-movement": FoeMovementFit;
+    "moving-punch-outcome": StrikeOutcomeFit;
+    "head-punch-outcome": StrikeOutcomeFit;
+    "low-kick-outcome": StrikeOutcomeFit;
     "walk-arrival-time": WalkArrivalTimeFit;
     "state-value": StateValueFit;
     "search-order-prior": SearchOrderPriorFit;
@@ -47,7 +51,8 @@ export const PRESSURE_DATA = {
  * priced by them: every body's (no `identity`).
  */
 export const GROUND_TRY_OUTCOME_DATA = {
-  "ground-try-outcome": () => dataAsset(new URL("../../../../../assets/minds/ground-try-outcome.json", import.meta.url)),
+  "ground-try-outcome": () =>
+    dataAsset(new URL("../../../../../assets/minds/ground-try-outcome.json", import.meta.url)).then(unpackedTrees),
 } satisfies DataLoaders;
 
 /** What letting a running Option go costs (`SwitchCostFit`), read by a selection that prices it so: every body's (no `identity`). */
@@ -76,6 +81,15 @@ export const OPTION_LIFE_CORRECTION_DATA = {
 /** Where foes went (`FoeMovementFit`), read by a search whose foe movement is measured: every body's (no `identity`). */
 export const FOE_MOVEMENT_DATA = {
   "foe-movement": () => dataAsset(new URL("../../../../../assets/minds/foe-movement.json", import.meta.url)).then(unpackedTrees),
+} satisfies DataLoaders;
+
+/** What each strike brought, whole (`StrikeOutcomeFit`), read by a strike priced so: every body's (no `identity`). */
+export const STRIKE_OUTCOME_DATA = {
+  "moving-punch-outcome": () =>
+    dataAsset(new URL("../../../../../assets/minds/moving-punch-outcome.json", import.meta.url)).then(unpackedTrees),
+  "head-punch-outcome": () =>
+    dataAsset(new URL("../../../../../assets/minds/head-punch-outcome.json", import.meta.url)).then(unpackedTrees),
+  "low-kick-outcome": () => dataAsset(new URL("../../../../../assets/minds/low-kick-outcome.json", import.meta.url)).then(unpackedTrees),
 } satisfies DataLoaders;
 
 /** How long walks took to arrive (`WalkArrivalTimeFit`), read by a walk whose arrival time is measured: every body's (no `identity`). */

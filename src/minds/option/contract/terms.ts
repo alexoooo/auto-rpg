@@ -29,6 +29,8 @@ export interface Leaves {
   readonly carriage?: CarriageNumbers;
   /** What the focus is doing as it leaves it (`FoePhase`), where its trials say; as at the decision where none do. */
   readonly phase?: FoePhase;
+  /** The limb it struck with, where what it brings was fitted whole (`Situation.struck`). */
+  readonly struck?: string;
 }
 
 /** **One way an Option ends**: where it leaves the body (`Leaves`), and the chance it ends so. */
@@ -79,6 +81,8 @@ export interface Terms {
   readonly from: TermSources;
   readonly letGo?: { readonly seconds: number; readonly taken: number };
   readonly own?: { readonly dealt: number; readonly taken: number };
+  /** Whether one model fitted to what followed gave every answer (`StrikeOutcome`), so nothing corrects it. */
+  readonly whole?: true;
 }
 
 /**

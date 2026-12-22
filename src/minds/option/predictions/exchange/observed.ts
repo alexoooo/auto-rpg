@@ -31,6 +31,10 @@ export interface Exposure {
   readonly rate: number;
 }
 
+/** Whether `down` is a body's exposure by posture, each a rate over some seconds. */
+export const validExposures = (down: Readonly<Record<string, Exposure>> | undefined): boolean =>
+  !!down && Object.values(down).every((row) => Number.isFinite(row.rate) && row.rate >= 0 && row.seconds > 0);
+
 export interface ObservedPressure {
   readonly features: readonly string[];
   readonly bodies: readonly MeasuredBody[];
@@ -46,7 +50,7 @@ export function validObservedPressure(value: unknown): value is ObservedPressure
     && Array.isArray(model.horizons) && model.horizons.length > 0
     && model.horizons.every((h, i) => Number.isFinite(h) && h > (model.horizons![i - 1] ?? 0))
     && Array.isArray(model.models) && model.models.length === model.horizons.length && model.models.every(validTrees)
-    && !!model.down && Object.values(model.down).every(row => Number.isFinite(row.rate) && row.rate >= 0 && row.seconds > 0);
+    && validExposures(model.down);
 }
 
 /** Accumulated loss is nonnegative and cannot decrease at a later horizon. */

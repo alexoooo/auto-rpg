@@ -12,20 +12,24 @@ import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
 import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
 import type { ObservedPressure } from "./observed.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
-import { blowLife } from "../damage.ts";
+import { blowLife } from "../../../../combat/blow-life.ts";
 import { seenCarriages } from "../../situation/percepts.ts";
 import type { FoeReader } from "./foe.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";
 import { given, notPriced } from "../../../../skills/framework/profile/source.ts";
 
+/** **What a second down is priced by**: the body's posture alone, or the focus's pressure where it lies, as a body standing there. */
+export type DownBy = "posture" | "pressure";
+
 /**
  * **What the profile predictor is built with** (`ProfileExchange`): how it reads a foe's strikes
  * (`FoeReader`); and what bouts measured a foe's fighting took from a body (`PressureModel`), null
- * to read the foe's strikes' rate alone.
+ * to read the foe's strikes' rate alone; and what a second down is priced by.
  */
 interface ProfileTables {
   readonly foe: FoeReader;
   readonly pressure: PressureModel | ObservedPressure | null;
+  readonly down: DownBy;
 }
 
 /**
@@ -78,8 +82,8 @@ const BLOW_UNREAD: Coming = Object.freeze({ life: 0, source: notPriced("nothing 
  * (`measuredAgainst`), the rate is read by that (`ProfilePressure.measured`), the focus doing as it is
  * now (`foePhase`): its moments carry how soon its blows came, so no grace is kept of it (its
  * latency none), and what a blow under way took, so the blow coming is priced at none beside it
- * (`danger`). The observed fit prices time down separately by posture. The older one has no
- * such reading and uses peak damage instead.
+ * (`danger`). Time down is that pressure where the body lies, or by its posture alone (`DownBy`):
+ * the rate bouts measured, else the focus's peak damage.
  */
 export class ProfileExchange implements ExchangePredictor {
   private readonly tables: ProfileTables;
@@ -95,7 +99,7 @@ export class ProfileExchange implements ExchangePredictor {
     const measured = this.measuredAgainst(seen);
     if (measured && (!("models" in measured.model) || !seen.blow || seen.blow.foe.id === seen.focus?.id)) {
       if (!seen.blow) return NONE_COMING;
-      return seen.sight.view.down && !("down" in measured.model) ? UNCOUNTED : COUNTED;
+      return !seen.sight.view.down || this.tables.down === "pressure" || "down" in measured.model ? COUNTED : UNCOUNTED;
     }
     return seen.blow ? this.coming(seen, seen.blow) : NONE_COMING;
   }
@@ -114,9 +118,10 @@ export class ProfileExchange implements ExchangePredictor {
 
   /**
    * What a second down costs in each posture (`downCostOf`) against the focus, and with none one of
-   * its own kind; each found once a posture.
+   * its own kind; each found once a posture. Null where the pressure prices a body down.
    */
-  down(seen: Seen): (posture: Position) => DownCost {
+  down(seen: Seen): ((posture: Position) => DownCost) | null {
+    if (this.tables.down === "pressure") return null;
     const foe = seen.focus?.spec ?? seen.spec;
     const costs = new Map<Position, DownCost>();
     return (posture) => {
@@ -217,7 +222,7 @@ export class ProfileExchange implements ExchangePredictor {
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
     const pair = this.measuredAgainst(seen);
-    if (pair && "down" in pair.model) {
+    if (pair?.model.down) {
       const exposure = pair.model.down[posture] ?? pair.model.down.any;
       if (exposure) return { rate: exposure.rate, source: pair.source };
     }

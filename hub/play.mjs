@@ -8,15 +8,21 @@
  * each moved by `dither` m where one is given (one play of several of the same code, `DITHERS`, `hub/lapses.mjs`: a replay of the same code
  * is the same bouts, so a play is one draw; each bout is still the Arena's from its link, which keeps the gap it started at, and the game ships nothing changed),
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
- * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time
- * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
- * bout, over that of the same bout with the no-op mind on both sides (`noop`), played right after
- * on the same thread, so a machine's speed falls out; and the two on this machine, ms a second of
- * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
+ * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, turns, ms, noop }`, its **compute**: the CPU time
+ * a thread spent stepping bouts of the fighter against itself, one from each of `MIRROR_GAPS`, a second of the
+ * bout, over that of the same bouts with the no-op mind on both sides (`noop`), each played right after its own
+ * on the same thread, so a machine's speed falls out; what each of the `turns` read alone, which says how
+ * closely the reading holds; and the two on this machine, ms a second of the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
  * Given `trace` (`{ fighter }`, the fighter's id), each bout's decisions are also read as it plays,
  * as the fight record keeps them (`traceDecisions`, `research/minds/trace.mjs`), and appended to it
- * (`tracedRecord`). A rated bout never explores: exploring moves its games.
+ * (`tracedRecord`). A rated bout never explores: exploring moves its games. A play for data alone
+ * (`trace.explore`, a share: `POST /explore`) explores at that share of each side's decisions,
+ * both sides', its rows keyed so and each root holding the chance its Option was taken (`p`);
+ * its games are no fighter's.
+ *
+ * A Mind on a data version kept on this machine alone (`listLocal`, `hub/versions.mjs`) plays as
+ * one on a listed version does; the game itself refuses it.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
  * skills, mind }`, `mind` a preset's name (`MINDS`) or a Mind's config itself. A bout is the Arena's
@@ -27,6 +33,8 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 // A worker that traces its bouts reads their decisions by load hooks, registered before the game's code loads.
 const tracing = !isMainThread && workerData?.trace === true;
 if (tracing) await import("../research/minds/trace-hooks.mjs");
+// The data versions kept on this machine alone are played too, so the game's code loads after their hook.
+(await import("./versions.mjs")).listLocal();
 await import("../tests/harness/preload-data.mjs");
 const { boutRefusal } = await import("../src/app/hub/facts.ts");
 const { builtBout, gapsOf } = await import("./bout.mjs");
@@ -35,8 +43,8 @@ const { workerJobs } = await import("../research/worker-jobs.mjs");
 const { defaultLanes, simulationWorker } = await import("../scripts/lanes.mjs");
 const { sidesOf, traceDecisions } = tracing ? await import("../research/minds/trace.mjs") : {};
 
-/** How far apart the fighter starts from itself in the bout its compute is read from, m. */
-const MIRROR_GAP = 4;
+/** How far apart the fighter starts from itself in each of the bouts its compute is read from, m: one bout read 2.9 to 3.5 for one fighter in one day. */
+const MIRROR_GAPS = [3, 4, 5];
 
 /**
  * One bout, `a` on the left and `b` on the right, `gap` m apart, as the Arena plays its link: `winner`,
@@ -64,14 +72,14 @@ async function bout({ a, b, gap, timed = false, traced = null }) {
 /**
  * Where a traced play's rows go: `append(row, index, gap)` appends a bout's `row` (`traceDecisions`),
  * its place `index` in the play and its `gap`, m, to the fight record (`research/minds/record.mjs`),
- * in its matchup's folder, keyed as the hub's bout it is (`hub`, its place, its sides), with the
+ * in its matchup's folder, keyed as the hub's bout it is (`hub`, its gap, its sides), with the
  * commit it was played on and whether a build input differed from it; each side names its fighter,
  * and the Mind that played it with a digest of the data it read. Its rows are leaner than the
  * measuring command's: each line's `runs` and `worth`, which no fit reads, are null, and its
  * numbers are to three places. `kept()`, once the play is done, keeps each matchup it wrote to as
  * the record keeps a play's (`keep`: a bout played again counts for less, the least deleted).
  */
-async function tracedRecord() {
+async function tracedRecord(explore = 0) {
   const { appendRow, folderOf, keep, keyOf, LINE } = await import("../research/minds/record.mjs");
   const { commitOf, uncommittedInputs } = await import("../scripts/build-identity.mjs");
   const unread = ["runs", "worth"].map((name) => LINE.indexOf(name)), folders = new Set();
@@ -80,7 +88,8 @@ async function tracedRecord() {
   return {
     append(row, index, gap) {
       const names = [row.sides.left.entrant, row.sides.right.entrant], folder = folderOf(names);
-      appendRow(folder, { key: keyOf("hub", index, ...names), protocol: "hub", index, condition: { gap }, ...row, roots: row.roots.map(lean), commit, changed }, 3);
+      appendRow(folder, { key: keyOf("hub", gap, ...names, explore), protocol: "hub", index, condition: { gap }, ...explore > 0 ? { explore } : {}, ...row,
+        roots: row.roots.map(lean), commit, changed }, 3);
       folders.add(folder);
     },
     async kept() { for (const folder of folders) await keep(folder); },
@@ -101,16 +110,21 @@ if (!isMainThread) {
     console.log(JSON.stringify({ refused }));
   } else if (opponents.length === 0) {
     const noop = { ...fighter, mind: "noop" };
-    const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP, timed: true }), { ms: least } = await bout({ a: noop, b: noop, gap: MIRROR_GAP, timed: true });
-    console.log(JSON.stringify({ compute: ms / least, ms: ms / 2, noop: least / 2 }));
+    const turns = [];
+    for (const gap of MIRROR_GAPS) {
+      const { ms } = await bout({ a: fighter, b: fighter, gap, timed: true }), { ms: least } = await bout({ a: noop, b: noop, gap, timed: true });
+      turns.push({ ms, least });
+    }
+    const mean = (key) => turns.reduce((sum, turn) => sum + turn[key], 0) / turns.length, ms = mean("ms"), least = mean("least");
+    console.log(JSON.stringify({ compute: ms / least, turns: turns.map((turn) => turn.ms / turn.least), ms: ms / 2, noop: least / 2 }));
   } else {
     const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = boutRefusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
-    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [], record = trace && await tracedRecord();
+    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [], record = trace && await tracedRecord(trace.explore ?? 0);
     await workerJobs(jobs, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal, workerData: { trace: !!trace } }),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter,
-        ...(trace ? { traced: { index: jobs.indexOf(job), names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
+        ...(trace ? { traced: { index: jobs.indexOf(job), explore: trace.explore ?? 0, names: job.left ? [trace.fighter, job.o.id] : [job.o.id, trace.fighter] } } : {}) }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
         record?.append(result.row, jobs.indexOf(job), job.gap);

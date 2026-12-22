@@ -1,8 +1,9 @@
 /**
  * **The hub's jobs, in the order asked** (`scheduler`). A skill job has a lane (`task`: a task's
- * id, or its probes' lane apart from it). It runs beside jobs of other lanes, `most` at once of its
- * `pool`, and never beside a job of its own lane. A job of no lane (the ratings' bouts, compute
- * readings and lapses) runs alone, so nothing of the hub's runs beside a reading of compute.
+ * id, or its probes' lane apart from it), and the sets of lapses have one between them. It runs
+ * beside jobs of other lanes, `most` at once of its `pool`, and never beside a job of its own lane.
+ * A job of no lane (the ratings' bouts and compute readings) runs alone, so nothing of the hub's
+ * runs beside a reading of compute.
  *
  * Each pool is counted apart from the others: the workers' probes (`"probes"`) beside the hub's own
  * measures and searches (`"jobs"`). When they shared one count, three measures reading fights held
@@ -10,15 +11,15 @@
  *
  * A job that may not start yet waits and keeps its place. A job that runs alone holds back every job
  * asked after it, so it is never passed over, but a probe (`"probes"`), which is looked at before
- * every other job waiting: a probe is minutes, a set of lapses half an hour, and a task's probe asked
- * a minute after two sets waited an hour and a quarter, and one asked behind a set that waited for
- * another to end waited forty minutes more as that set took its turn first.
- * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading.
+ * every other job waiting: a probe is minutes, a rating half an hour.
+ * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading;
+ * while a set of lapses ran alone, four sets waited on one probe with half the machine idle.
  *
  * A job asked is withdrawn by what asking it gives back, while it waits (true; false, it has begun).
+ * `running()`, on what the scheduler gives, is the jobs that have begun and not ended.
  */
 export function scheduler(most, failed = (error) => console.error(`a job stopped: ${error.stack ?? error}`)) {
-  const waiting = [], busy = new Set(), pools = new Map();
+  const waiting = [], begun = new Set(), busy = new Set(), pools = new Map();
   let running = 0, alone = false;
   const inPool = (pool) => pools.get(pool) ?? 0;
   const next = () => {
@@ -37,8 +38,11 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       running++;
       pools.set(one.pool, inPool(one.pool) + 1);
       if (lone) alone = true; else busy.add(one.task);
+      const at = { task: one.task ?? null, pool: one.pool, since: new Date().toISOString() };
+      begun.add(at);
       Promise.resolve().then(one.job).catch(failed).finally(() => {
         running--;
+        begun.delete(at);
         pools.set(one.pool, inPool(one.pool) - 1);
         if (lone) alone = false; else busy.delete(one.task);
         next();
@@ -46,7 +50,7 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
     }
   };
   /** Run `job` in its turn: in the lane `task` where given, else alone; counted in `pool`. What withdraws it while it waits. */
-  return (job, task = undefined, pool = "jobs") => {
+  const ask = (job, task = undefined, pool = "jobs") => {
     const one = { job, task, pool };
     waiting.push(one);
     next();
@@ -58,4 +62,5 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       return true;
     };
   };
+  return Object.assign(ask, { running: () => [...begun] });
 }

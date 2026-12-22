@@ -362,7 +362,9 @@ export class PlayerSetup {
     const key = (list: readonly string[]) => JSON.stringify([...list].sort());
     const offers = skillsFor(this.editorSpec());
     const offered = new Set(offers.flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)));
-    const skillsKey = key((this.skills ?? characterNamed(this.character).skills).filter((skill) => offered.has(skill)));
+    // A character holds skills its hands do not offer, a sword's with none held: they set no two apart here.
+    const skillsKey = (skills: readonly string[]) => key(skills.filter((skill) => offered.has(skill)));
+    const held = skillsKey(this.skills ?? characterNamed(this.character).skills);
     const labelled = (value: string, label: string, fighter?: string) => {
       const element = option(value, label);
       element.dataset.label = label;
@@ -380,7 +382,7 @@ export class PlayerSetup {
     const attributes = key(Object.entries(this.attributes).map(String));
     const at = front.findIndex(({ configuration: c }) => {
       const same = typeof c.mind === "string" ? c.mind === preset : JSON.stringify(c.mind) === JSON.stringify(this.editor.config);
-      return same && key(c.skills) === skillsKey && key(Object.entries(c.attributes).map(String)) === attributes;
+      return same && skillsKey(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes;
     });
     for (const entry of Array.from(this.controlPicker.options)) {
       if (!entry.dataset.fighter && entry.value !== preset && !options.some(one => one.value === entry.value))

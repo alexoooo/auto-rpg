@@ -6,6 +6,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { executorOf, varied, type ExecutorVariations, type Varied } from "../../framework/variations.ts";
 import { recordFault, tunedSettings, type SkillRecords } from "../../framework/records.ts";
 import { deepFreeze } from "../../../core/state.ts";
+import { number } from "../../../parts/fields.ts";
 import {
   LOW_KICK_PATH, lowKickExecutor, kickRefusal, validLowKickPart, validLowKickTuning, wholeLowKick, type LowKickTuning,
 } from "./kick.ts";
@@ -16,13 +17,19 @@ declare module "../../../core/data/store.ts" {
   }
 }
 
-interface Config extends Varied {
+/** The kick's settings a fighter may hold otherwise than its body's record: each as the record's own (`LowKickTuning`). */
+const HELD = ["landed", "trunk", "middle", "posed", "lean", "ahead"] as const;
+
+interface Config extends Varied, Partial<Pick<LowKickTuning, typeof HELD[number]>> {
   readonly kind: "low-kick";
   readonly tuning?: Partial<LowKickTuning>;
 }
 
-/** The body's low swing with any research tuning applied. */
-const settings = (spec: BodySpec, config: Config): LowKickTuning => tunedSettings(dataOf("low-kick/swing"), spec, config);
+/** The body's low swing with any research tuning applied, and over both what the fighter's config sets (`HELD`). */
+const settings = (spec: BodySpec, config: Config): LowKickTuning => ({
+  ...tunedSettings(dataOf("low-kick/swing"), spec, config),
+  ...Object.fromEntries(HELD.flatMap((key) => config[key] === undefined ? [] : [[key, config[key]]])),
+});
 
 const VARIATIONS: ExecutorVariations<Config> = {
   swing: ({ body, aim }, config, actions) =>
@@ -34,7 +41,16 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
   role: "executor", requires: [SUPPORT_REFERENCE], label: "Low kick", defaults: { kind: "low-kick" },
   // A boot from the side, over its sole.
   icon: "M8 2.5h6.5v9.8l4.6 2.5a3 3 0 0 1 1.6 2.6V19H8ZM6.5 20h15v1.8h-15Z",
-  keys: { kind: true, variation: true, tuning: true }, fields: [], slots: [], tuning: Object.keys(LOW_KICK_PATH),
+  keys: { kind: true, variation: true, tuning: true, landed: true, trunk: true, middle: true, posed: true, lean: true, ahead: true },
+  fields: [
+    number<Config, "landed">("landed", "Waits for its standing foot to land", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
+    number<Config, "trunk">("trunk", "Holds the trunk to its end", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
+    number<Config, "middle">("middle", "Centres its weight once both feet are down", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
+    number<Config, "posed">("posed", "Swings on once its leg is where it asked", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
+    number<Config, "lean">("lean", "Leans forward by", { least: 0, most: .5, step: .05, unit: "rad", preset: 0 }),
+    number<Config, "ahead">("ahead", "Weight held ahead of the foot by", { least: 0, most: .12, step: .01, unit: "m", preset: 0 }),
+  ],
+  slots: [], tuning: Object.keys(LOW_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: VARIATIONS, of: executorOf, fits: [
     kickRefusal,
     recordFault("low kick", deepFreeze(swingMeta.bodies), wholeLowKick),

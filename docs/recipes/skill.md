@@ -24,6 +24,14 @@ Each step's output is the next step's input. A step that fails goes back to step
   and check it against [the approaches](../approaches.md).
 - **The simplest controller that can make it**: a schedule of timed pushes or timed paths over a
   posture, a gait, a footing (the stomp, `41c828d4`; the front kick, `42b7a9aac`).
+- **No stage starts on a clock** (the owner, 2026-12-21: "throwing on a timer sounds broken"). A
+  stage begins when the body is ready for it, read from the body: the trunk turned, the hand back,
+  the foot bearing. Time is only the limit at which it gives up, and it then ends saying so, never
+  as completed. A timed push or path runs inside one stage, from the state that began it. A clock
+  tuned from a ready stance fails from any other: the straight punch throws its arm 0.14 s into its
+  turn, and straight after the other hand, its trunk still turned away, 49% never touch the foe
+  against 20% of fresh ones. So a strike's fights are read apart for strikes begun fresh and
+  straight after another.
 - **A skill says where it leaves its body** (`AsSkill.ends`, `src/parts/parts.ts`): standing, or
   the ground position a skill done on the ground ends in (`1f0b04d3e`).
 - **A step and a strike are each a skill**, met by the Mind and the Move, never a strike made again
@@ -169,18 +177,20 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `src/app/hub/ratings.ts`, `ERA`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
   alone: its code is measured again against it, its trial and finish run again). Each draw requires
-  the Arena to accept the fighter and the fight bank to have an entrant name for it, which a fighter
-  of a Mind of its own has not (an entrant names a preset). A retired
+  the Arena to accept the fighter and the fight bank to play it, by a preset's name or whole
+  (`entrantOf`, `src/app/hub/facts.ts`). A retired
   configuration keeps its rating and its place on any panel already drawn. The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
-  setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
+  setting apart, two of them the same fights, and the head punch was read in its own mirror. Where
+  it holds fewer than a panel, the frontier of the fighters left is drawn from too. Its
   strongest, because the frontier always holds its cheapest fighter, a body lying limp, its
   lowest-rated. A fighter the owner has said does not fight back (a `limp` fact, said with a
   redraw: `limp`, its fighters) is on no panel drawn after: the game admits a limp body to a
-  fight, so nothing but that word tells it apart. None holds the skill: a fighter holding a variation being developed, one whose
+  fight, so nothing but that word tells it apart. A fighter holding a variation being developed, one whose
   task has not closed done, is that task's reading and is not rated (`developing`), so a skill is
   developed against the fighters there were before it and its holders join the ratings once it
-  works. The head punch's first task rated the fighters its finishes gave the punch to, and four
+  works. One the body's own character holds is rated: its holder is read as it is, against itself
+  without the variation (`subjectsOf`, `hub/fights.mjs`). The head punch's first task rated the fighters its finishes gave the punch to, and four
   of them stood highest. Its opponents were drawn from the frontier at each reading, and they
   changed under it three times.
   The strongest of its body, without the skill, is read against each of the others, each matchup
@@ -809,7 +819,10 @@ settings fixed. Changing the estimate itself is a Mind experiment. The hub descr
    of `train`, `test` or `final`. Each pairing plays both ways. The observer uses Option Mind.
    The other seat can use any compatible entrant. Each log's filename before `.log` is the run id.
 2. The [capture](../../research/minds/pressure-run.mjs) reads the delayed view every tenth of
-   a second, including between decisions. The life timeline labels future losses. The record
+   a second, including between decisions, with the foe's phase as each way of reading a blow says it
+   (`phase` at the head, `feet`, `body`), every touch its relative motion brings within a second
+   (`contacts`, `src/skills/perception/contact.ts`), what the foe was in fact striking with, when and how its trunk and fist stood,
+   and the touches that wounded the observer. The life timeline labels future losses. The record
    in `.cache/hub/pressure/` keeps the settings, code digest, fights and, for development tests,
    a save at the first close approach. Two views of one mirror count as one fight for uncertainty.
 3. Send `POST /measures` with `by`, `fits: ["pressure"]` and `records` listing training and test ids.

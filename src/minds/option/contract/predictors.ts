@@ -3,10 +3,11 @@ import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { StrikeForecast, TargetRef } from "../../../skills/framework/action.ts";
 import type { Expected, ProfileReading } from "../../../skills/framework/profile/reading.ts";
+import type { Exit } from "../../../skills/framework/profile/profile.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
 import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
-import type { Terms } from "./terms.ts";
+import type { Leaves, Terms } from "./terms.ts";
 import type { Option } from "./option.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
@@ -22,8 +23,8 @@ export interface ExchangePredictor {
   danger(seen: Seen): Coming;
   /** What the foe's fighting is expected to take from the body as the two stand now. */
   pressure(seen: Seen): Pressure;
-  /** What a second spent down in each posture is expected to cost the body (`DownCost`). */
-  down(seen: Seen): (posture: Position) => DownCost;
+  /** What a second spent down in each posture is expected to cost the body (`DownCost`); null where its pressure says. */
+  down(seen: Seen): ((posture: Position) => DownCost) | null;
   /** How fast the foe turns to face, rad/s; Infinity with no foe. */
   turns(seen: Seen): number;
   /**
@@ -82,8 +83,30 @@ export interface Predictors {
    * moves (`Searched.carry`), or none of the body's foes were measured.
    */
   readonly foeMovement: FoeMovement | null;
+  /**
+   * What the body's strikes bring where one model fitted to what followed answers it whole
+   * (`strikeOutcomes`); null where each is priced by its skill's predictor and the foe's pressure.
+   */
+  readonly strikeOutcomes: StrikeOutcomes | null;
   /** What it guesses where nothing is measured. */
   readonly guesses: Guesses;
+}
+
+/** What the strike of `skill` (`Measured.skill`) with `limb` brings, as fitted; null for one no fit is of. */
+export type StrikeOutcomes = (skill: string, limb: string) => StrikeOutcome | null;
+
+/** **What a strike brings, whole, as fitted to what followed it**: from the state the strike starts in. */
+export interface StrikeOutcome {
+  /** How long it holds its limb, s, and the life dealt and taken meanwhile; null against a foe it was not fitted on. */
+  brings(at: Situation): { readonly seconds: number; readonly dealt: number; readonly taken: number } | null;
+  /** Where it leaves the two (`Exit`): the share that ended where they began, and how much further apart the rest did. */
+  readonly exit: Exit;
+  /** What else it leaves of the body: its velocity, and the limb it struck with. */
+  leaves(at: Situation): Omit<Leaves, "where">;
+  /** The share of such strikes that ended with the body down. */
+  readonly down: number;
+  /** Where its answers come from at `at`; null where it has none. */
+  source(at: Situation): Source | null;
 }
 
 /** **Where a fall leaves a body** (`FallRate.lands`): lying in `posture` in the share `share` of its falls. */
@@ -258,6 +281,8 @@ export interface ValuePredictor {
 /** **What a value predictor gives one search**: its reader, and where its reading comes from. */
 export interface Valued {
   readonly read: ValueReader;
+  /** Whether the reader reads the Options on offer: one that reads the two bodies alone is given none, so none is priced for it. */
+  readonly offers: boolean;
   readonly source: Source;
 }
 

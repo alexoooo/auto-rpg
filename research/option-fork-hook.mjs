@@ -6,7 +6,8 @@
  * - `side` and `time`: whose decision it is, and when, s; `now`, the situation it decides at;
  * - `offered`: each choice on offer whose claims are free, as [its place in the Mind's Options,
  *   its target (0 where it has none), its name], the best first; `worths`, each one's value as the
- *   selection compared them (its worth, a running one's with what letting it go costs);
+ *   selection compared them (its worth, a running one's with what letting it go costs), those it does
+ *   not run for being worth no more than resting (`Deciding.aboveRest`) among them;
  * - `pick`: the one the selection takes first, the same three, or null where it takes none;
  * - `running`: each choice that ran on to this decision, not ended by it, as [its place, its target,
  *   its status there (`Status`), whether it is open, when it took that target (s, the selection's
@@ -39,22 +40,21 @@
 const SELECTION = "/src/minds/option/choosers/select-set.ts";
 
 /** Where the selection takes its first priced choice: drawn by chance where it draws, else the best free. */
-const FIRST = `    const best = this.stream ? this.order.find(this.free) : undefined;
+const FIRST = `    const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
-      for (const k of this.order) if (!this.free(k)) this.values[k] = -Infinity;
+      for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
       this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
     }
 `;
 
 /** The same, handed to `__optionDecision` before it is taken. The selection's fields are read into names of their own first. */
-const BRANCHED = `    const best = this.stream ? this.order.find(this.free) : undefined;
-    const { choices, order, values, records, aimed, free } = this;
+const BRANCHED = `    const best = this.stream ? this.order.find(this.runnable) : undefined;
+    const { choices, order, values, records, aimed, free, runnable } = this;
     let drawnFirst, forced;
     if (this.stream && best !== undefined) {
-      for (const k of order) if (!free(k)) values[k] = -Infinity;
-      drawnFirst = drawn(values, values[best]! - this.chance.margin, best, this.stream.next);
+      drawnFirst = drawn(values.map((value, k) => runnable(k) ? value : -Infinity), values[best]! - this.chance.margin, best, this.stream.next);
     }
-    const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i]))], pick = drawnFirst ?? order.find(free);
+    const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i]))], pick = drawnFirst ?? order.find(runnable);
     globalThis.__optionDecision?.({ side: now.sight.view.senses.side, time: now.time, now, choice: (i) => choices[i], offered: order.filter(free).map(keyOf),
       worths: order.filter(free).map((k) => values[k]), overlaps: (i, j) => overlaps(records[i].claims, records[j].claims),
       valueAt: (i, k) => {

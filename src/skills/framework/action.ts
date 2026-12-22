@@ -20,8 +20,20 @@ export type Region = { readonly kind: "mark"; readonly mark: RegionMark }
 export type TargetRef = { readonly kind: "body"; readonly body: string; readonly region: Region }
   | { readonly kind: "point"; readonly at: Vec3; readonly body?: string; readonly direction?: Vec3 };
 
-/** Where an executor drives at `target` for `action` with `effector` this step, or null where it has no point. */
-export type TargetResolver = (view: BodyView, target: TargetRef, action: string, effector: string) => Vec3 | null;
+/**
+ * How far a strike is from being driven at a world point, m, what its executor lets its aim choose by: before it begins, how far the
+ * body stands out of its window there (0 where it could begin now); once under way, how far that is from where it drives; null where
+ * its effector cannot be driven there at all.
+ */
+export type Strikable = (at: Vec3) => number | null;
+
+/**
+ * Where an executor drives at `target` for `action` with `effector` this step, or null where it has
+ * no point: where its aim chooses among places, by how far it is from being driven at each (`strikable`).
+ */
+export type TargetResolver = (
+  view: BodyView, target: TargetRef, action: string, effector: string, strikable?: Strikable,
+) => Vec3 | null;
 
 /** Physical identifiers stay separate from continuous services and configuration channels. */
 export type Resource = { readonly kind: "segment" | "pose"; readonly name: string }

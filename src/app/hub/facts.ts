@@ -42,6 +42,7 @@
  *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
  * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
  */
+import type { Subject } from "../../evaluation/evaluation.ts";
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
@@ -218,12 +219,17 @@ interface Lapses {
    * The foe's posture is from the first step the strike was seen running.
    * Each change gives the time at the end of its first step and the first index in this side's
    * `touches` it covers. Its range ends before the next change or ending, or runs to the last
-   * touch when unfinished. An ending also indexes `ends`. A refusal never ran and has only an end.
+   * touch when unfinished. A change in a hand's commit also gives how the hand stood (`handAt`,
+   * `hub/lapses.mjs`) and where the foe's arms were (`armsAt`), and `met` how it stood as it
+   * first met the foe, before the touch; all absent from older
+   * readings. An ending also indexes `ends`. A refusal never ran and has only an end.
    */
   readonly strikePhases?: readonly (readonly [
     id: number, action: string, limb: string, lying: boolean,
-    changes: readonly (readonly [time: number, touch: number, phase: string, stage: string])[],
+    changes: readonly (readonly [time: number, touch: number, phase: string, stage: string,
+      hand?: readonly number[] | null, arms?: readonly number[] | null])[],
     ending: readonly [time: number, touch: number, end: number] | null,
+    met?: readonly number[] | null,
   ])[];
   /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
   readonly beside?: Readonly<Record<string, number>>;
@@ -468,14 +474,12 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
 }
 
 /**
- * **A fighter as the research tools name an entrant** (`mind/body/left,right`, each
- * `+skill/variation` its character holds in place of its own, `variedSubjects`): every variation
+ * **What `c`'s character holds in place of its body's own** (`Subject.variations`): every variation
  * of each skill whose variations differ from its character's, among those its body holding its
- * loadout is offered (`skillsFor`, as `describe` reads them). An absent default is `+skill/-`.
- * Null for a physique or attributes set, a mind of its own (an entrant names a preset), or an unavailable choice.
+ * loadout is offered (`skillsFor`, as `describe` reads them). An absent default is `skill/-`.
+ * Null for an unavailable choice.
  */
-export function entrantOf(c: Configuration): string | null {
-  if (Object.keys(c.physique).length || Object.keys(c.attributes).length || typeof c.mind !== "string") return null;
+export function variationsOf(c: Configuration): string[] | null {
   const model = c.body as BodyModel;
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
   const offered = new Set(skillsFor(modelHolding(model, loadout)).flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
@@ -488,7 +492,32 @@ export function entrantOf(c: Configuration): string | null {
   if (chosen.some(name => !offered.has(name))) return null;
   const defaults = new Set(own.filter(name => offered.has(name)).map(skillOf));
   for (const skill of defaults) if (!held.has(skill)) chosen.push(`${skill}/${NO_VARIATION}`);
-  return `${c.mind}/${c.body}/${c.loadout.join(",")}${chosen.map((name) => `+${name}`).join("")}`;
+  return chosen;
+}
+
+/**
+ * **A fighter as a subject of the tournament's cases**, which the bank plays and the forks and
+ * their reading name (`research/minds/entrants.mjs`): one on a preset by its name
+ * (`mind/body/left,right`, each `+skill/variation` its character holds, `variedSubjects`); one
+ * with a mind or attributes of its own whole, `id` the mind's part of its name. Null for a physique
+ * set or an unavailable choice.
+ */
+export function entrantOf(c: Configuration, id: string): string | Subject | null {
+  const variations = variationsOf(c);
+  if (Object.keys(c.physique).length || !variations) return null;
+  const at = `${c.body}/${c.loadout.join(",")}`;
+  if (typeof c.mind === "string" && !Object.keys(c.attributes).length) {
+    return `${c.mind}/${at}${variations.map((name) => `+${name}`).join("")}`;
+  }
+  const loadout = { left: c.loadout[0], right: c.loadout[1] };
+  return {
+    id: `${id}/${at}`,
+    label: id,
+    models: [c.body as BodyModel],
+    value: { mind: mindOf(c)!, model: c.body, loadout },
+    character: c.attributes,
+    variations,
+  };
 }
 
 interface ComputeReading {
@@ -496,6 +525,8 @@ interface ComputeReading {
   readonly at: string;
   readonly fighter: string;
   readonly compute: number;
+  /** What each bout of the reading read alone (`hub/play.mjs`); a reading without them is of one. */
+  readonly turns?: readonly number[];
   readonly noop?: number;
   readonly method: string;
 }

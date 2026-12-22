@@ -9,7 +9,8 @@
  * each reading the record for itself alone (by `before`, where given, `statesOf`; every fit's rows at
  * once held 31 GB by half the hub's matchups), answering what each read in their order (`reads`);
  * given `kept`, a folder, each fit's reading is written there as it ends and one found there is
- * taken, not fitted again, so a refit stopped part way goes on. A
+ * taken, not fitted again, so a refit stopped part way goes on; given `grow`, each grows its trees
+ * so over its own (`fitOne`); given `strikers`, the strikes' fits read theirs alone (`fitsOf`). A
  * job with `curves` reads the fit's learning curves instead
  * (`curvesOf`, its `settings` and `counts`) and what it reads by what an Option is (its `identity`),
  * and where given `rows` writes the rows the fit reads
@@ -21,10 +22,10 @@ import { parentPort } from "node:worker_threads";
 
 await import("../../tests/harness/preload-data.mjs");
 const { curvesOf, fitOne, fitsOf, statesOf } = await import("./fits.mjs");
-parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true, assets = false, curves, rows, before, kept }) => {
+parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true, assets = false, curves, rows, before, kept, grow, strikers }) => {
   try {
     if (keys) {
-      const lines = [], say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); }, fits = fitsOf({ carry });
+      const lines = [], say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); }, fits = fitsOf({ carry, strikers });
       const keptOf = (one) => kept && join(kept, `${one}.json`), found = (one) => kept && existsSync(keptOf(one));
       const left = keys.filter((one) => !found(one));
       if (left.length < keys.length) say(`\nkept from this refit before: ${keys.filter(found).join(", ")}`);
@@ -33,7 +34,7 @@ parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true
         if (found(one)) { reads.push(JSON.parse(readFileSync(keptOf(one), "utf8"))); continue; }
         say(`\n${one}: reading ${matchups.length} matchups${before ? `, their rows recorded by ${before}` : ""}`);
         const record = await statesOf(matchups, [one], say, before);
-        const read = await fitOne(fits.find((fit) => fit.key === one), record, { write, each, assets, say });
+        const read = await fitOne(fits.find((fit) => fit.key === one), record, { write, each, assets, say, grow });
         if (kept) { mkdirSync(kept, { recursive: true }); writeFileSync(keptOf(one), JSON.stringify(read)); }
         reads.push(read);
       }
@@ -42,7 +43,7 @@ parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true
     const fit = fitsOf({ carry }).find((one) => one.key === key), lines = [];
     const say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); };
     say(`\n${key}: reading ${matchups.length} matchups`);
-    const record = await statesOf(matchups, [key], say);
+    const record = await statesOf(matchups, [key], say, before);
     if (!curves) return parentPort.postMessage({ result: { lines, read: await fitOne(fit, record, { write, each, assets, say }) } });
     say(`\n${fit.name}, held-out score by trees:`);
     const read = await curvesOf(fit, record, curves.settings, curves.counts, say, { carry });

@@ -71,37 +71,34 @@ interface HeldOpening {
 /** **The surface aim**'s config: the opening reader's (`openingSelector`) choice of a surface point, by its preferences. */
 interface SurfaceConfig {
   readonly kind: "surface";
-  readonly tuning?: OpeningTuning
+  /** What it prefers of an opening: a setting a link carries with the rest (never a research `tuning`, which it drops). */
+  readonly prefers?: OpeningTuning;
 }
 /**
  * The opening reader's preference for `key`'s part, a score; written empty, the reader's own. Its
- * value is checked with the rest of the tuning, as the reader reads it (`validOpeningTuning`).
+ * value is checked with the rest of them, as the reader reads it (`validOpeningTuning`).
  */
 const preference = (key: "head" | "upperTrunk" | "middleTrunk", label: string): PartField<SurfaceConfig> => ({
   kind: "number", key, label, least: -2, most: 2, step: .05, unit: "score",
-  read: (config) => config.tuning?.[key] === undefined ? "" : String(config.tuning[key]),
+  read: (config) => config.prefers?.[key] === undefined ? "" : String(config.prefers[key]),
   write: (config, text) => {
-    const { [key]: _, ...rest } = config.tuning ?? {};
-    if (text.trim() === "") return { ...config, tuning: rest };
+    const { [key]: _, ...rest } = config.prefers ?? {};
+    if (text.trim() === "") return { ...config, prefers: rest };
     const value = Number(text);
-    return Number.isFinite(value) && value >= -2 && value <= 2 ? { ...config, tuning: { ...rest, [key]: value } } : null;
+    return Number.isFinite(value) && value >= -2 && value <= 2 ? { ...config, prefers: { ...rest, [key]: value } } : null;
   },
   fault: () => null,
 });
 export const SURFACE_AIM = deepFreeze<AimPart<SurfaceConfig>>({
-  role: "aim", label: "Surface opening", unit: "opening", slots: [], defaults: { kind: "surface", tuning: {} },
-  keys: { kind: true, tuning: true },
-  tuning: [
-    "head", "upperTrunk", "middleTrunk", "blocked", "reachPenalty", "repeated", "overhand", "headLateral", "hookCost", "uppercut",
-    "uppercutReserve", "square",
-  ],
+  role: "aim", label: "Surface opening", unit: "opening", slots: [], defaults: { kind: "surface", prefers: {} },
+  keys: { kind: true, prefers: true },
   fields: [preference("head", "Head"), preference("upperTrunk", "Upper trunk"), preference("middleTrunk", "Middle trunk")],
   fits: surfaceAimRefusal,
   faults: (config: SurfaceConfig) =>
-    validOpeningTuning(config.tuning === undefined ? {} : config.tuning) ? [] : ["unsupported surface aim"],
+    validOpeningTuning(config.prefers === undefined ? {} : config.prefers) ? [] : ["unsupported surface aim"],
   aimsWith: (effector: string) => effector === "hand.left" || effector === "hand.right",
   make(spec, config: SurfaceConfig, asking: Readonly<AimAsking>) {
-    const surface = openingSelector(spec, config.tuning);
+    const surface = openingSelector(spec, config.prefers);
     // Each opening held (`HELD_OPENING`), for the foe, hand, region and blocked segments it was found for.
     const state = { held: [] as HeldOpening[] };
     // Each aim the mind's own work asked at `of`'s reading's `stamp`, for its foe as observed at

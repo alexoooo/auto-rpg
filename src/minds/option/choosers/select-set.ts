@@ -20,11 +20,16 @@ import { NOTHING } from "../options/readiness.ts";
  * walk's other gait to where it goes); one with targets whose kind it did not keeps the
  * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
  * target alone (by name) where it has it on offer, so two targets near alike are not taken by
- * turns, nor one target and another by two choices with both.
+ * turns, nor one target and another by two choices with both. With `aboveRest`, a choice
+ * that no rest choice on offer (`Option.rest`) shares a claim with is run only where it is worth more
+ * than the best of them: none claims a hand, so without it every punch on offer runs. One that shares
+ * a claim is weighed against that rest choice by the claim, and beside the others: a body walks in
+ * at its guard, whichever is worth more.
  */
 export interface Deciding {
   readonly rethink: number;
   readonly keep: number;
+  readonly aboveRest?: boolean;
   readonly letGo?: SwitchCost | null
 }
 
@@ -150,8 +155,9 @@ interface Decided {
  * (`onOffer`), each running one raised by what letting it go costs at the target it runs at
  * (`Offer.letGo`, else `Deciding.letGo`), it takes the best (drawn by `chance` where it gives a
  * margin), then the best of the rest whose claims are still free, the first of equals, until none
- * is left. Another situation's best is held as `holding` says, where it is not null. A rest choice
- * takes a resource nothing else is worth more on: it is chosen with whichever of its claims are
+ * is left, or none worth more than resting (`Deciding.aboveRest`). Another situation's best is held
+ * as `holding` says, where it is not null. A rest choice takes a resource nothing else is worth
+ * more on: it is chosen with whichever of its claims are
  * still free, the others all of theirs or not at all. What a choice claims is what its entry last
  * answered (`Entry.claims`). A choice begun is told its target (`Option.begin`), and so is a
  * running one chosen again at another target. Its memory is in `state` (`Remembered`).
@@ -178,6 +184,8 @@ export class Selection implements Chooser {
   private readonly chosen: number[] = [];
   /** What each choice taken so far holds, in the order they were taken. */
   private readonly held: (readonly Resource[])[] = [];
+  /** What a choice no rest choice shares a claim with must be worth more than to run, at the decision under way (`Deciding.aboveRest`). */
+  private floor = -Infinity;
   /** Each other situation's best worth, at the decision under way. */
   private readonly bests: number[] = [];
   /** The set running as it is handed out: one array, filled each time it is read (`current`). */
@@ -245,13 +253,14 @@ export class Selection implements Chooser {
       }
       if (at !== now) this.appraiseAt(at);
     } else this.appraiseAt(now);
+    this.floor = this.deciding.aboveRest ? this.restWorth() : -Infinity;
     // The first, by chance where a margin is given: one drawn among those free worth more than the best free less the margin.
-    const best = this.stream ? this.order.find(this.free) : undefined;
+    const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
-      for (const k of this.order) if (!this.free(k)) this.values[k] = -Infinity;
+      for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
       this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
     }
-    for (const i of this.order) if (!this.chosen.includes(i) && this.free(i)) this.take(i);
+    for (const i of this.order) if (!this.chosen.includes(i) && this.runnable(i)) this.take(i);
     for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();
     // Each choice begun, or chosen again at another target, is told its target and keeps it from now (`Deciding.keep`).
     for (const i of this.chosen) {
@@ -356,6 +365,22 @@ export class Selection implements Chooser {
    * or it claims nothing. A field, since it is handed to `find` as it is.
    */
   private readonly free = (i: number): boolean => this.freeOf(i).length > 0 || this.records[i]!.claims.length === 0;
+
+  /** Whether the choice at `i`, priced, may be taken beside those chosen: free, and worth more than the floor where that holds for it. */
+  private readonly runnable = (i: number): boolean =>
+    this.free(i) && (this.values[i]! > this.floor || this.contested(i));
+
+  /** Whether the choice at `i` is a rest choice or shares a claim with one on offer. */
+  private contested(i: number): boolean {
+    const claims = this.records[i]!.claims;
+    return this.order.some((k) => this.choices[k]!.rest && (k === i || overlaps(this.records[k]!.claims, claims)));
+  }
+
+  /** What the best rest choice on offer at the last pricing is worth, -Infinity with none. */
+  private restWorth(): number {
+    const best = this.order.find((i) => this.choices[i]!.rest);
+    return best === undefined ? -Infinity : this.values[best]!;
+  }
 
   /** The choice at `i` is chosen, holding what is free for it. */
   private take(i: number): void {

@@ -30,6 +30,11 @@ export interface Situation extends Percepts {
    * reaches it there (`graceAt`); absent at the state now.
    */
   readonly grace?: number;
+  /**
+   * At a state an Option leaves the body in, the limb it struck with (`Leaves.struck`), null where
+   * it struck with none; absent at the state now, whose stance is read (`stanceOf`).
+   */
+  readonly struck?: string | null;
   /** What its chooser watches: the cued percepts asked for of any situation its reader made (`Cues`). */
   readonly cues: Cues;
 }
@@ -148,8 +153,8 @@ export interface Predictions {
   readonly danger: Coming;
   /** What the focus's fighting is expected to deal the body (`Pressure`). */
   readonly pressure: Pressure;
-  /** What a second down in each posture is expected to cost the body (`DownCost`). */
-  readonly down: (posture: Position) => DownCost;
+  /** What a second down in each posture is expected to cost the body (`DownCost`); null where `pressure` says. */
+  readonly down: ((posture: Position) => DownCost) | null;
   /** How fast the focus turns to face, rad/s; Infinity with none. */
   readonly turns: number;
   /**

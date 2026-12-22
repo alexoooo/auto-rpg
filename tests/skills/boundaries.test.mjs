@@ -342,6 +342,7 @@ import { TROT_PART } from "../../src/skills/locomotion/paw-trot/index.ts";
 import { CRAWL_PART } from "../../src/skills/locomotion/paw-crawl/index.ts";
 import { BITE_PART } from "../../src/skills/strikes/bite/index.ts";
 import { ROLL_POSES } from "../../src/skills/recovery/shared/staged/stages.ts";
+import { configuredAims } from "../../src/skills/assembly/action-config.ts";
 import { makeSkills } from "../../src/skills/assembly/assembly.ts";
 import { LEG_RESOURCE, TRUNK_RESOURCE, poseResource, hasResource } from "../../src/skills/framework/action.ts";
 import { MOVE_PART } from "../../src/skills/locomotion/move/index.ts";
@@ -377,7 +378,7 @@ test("Option skills assemble with physical feet alone and an effector named assi
     let skills;
     try {
       skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigations: [partLookup.candidates("navigation")[0]],
-        actions: [], executors: [] });
+        actions: [], executors: [] }, configuredAims(partLookup, spec, [], rulebook("arena")));
       actor.mind.drive((view, dt) => skills.command(view, standIntent(0), dt));
       stand.step(120);
       assert.equal(actor.commanded.view.down, false, "the assembled services hold the altered body standing");
@@ -432,10 +433,11 @@ test("default skill assembly roots the one configured memoryful aim", async () =
     },
   };
   const navigation = partLookup.candidates("navigation")[0];
+  const actions = [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }];
   let skills;
   try {
     skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigations: [navigation],
-      executors: [{ kind: "read-aim", name: "reader" }], actions: [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }] });
+      executors: [{ kind: "read-aim", name: "reader" }], actions }, configuredAims(custom, stock, actions, rulebook("arena")));
     assert.equal(made, 1);
     const target = { kind: "point", at: [0, 0, 0] };
     aim(body.commanded.view, target, "remember", "hand.left");
@@ -445,6 +447,24 @@ test("default skill assembly roots the one configured memoryful aim", async () =
     loadState(skills.state, saved);
     assert.deepEqual(memory, { calls: 1 });
   } finally { skills?.release(body.commanded.view, "replaced"); body.dispose(); stand.dispose(); }
+});
+
+/**
+ * In fights a kick begun while the balance still swung its standing foot never came to its blow 39% of the time, against
+ * 11%; with a punch turning its trunk, 33% (71% with both). Set to, a kick waits for that foot and holds the trunk.
+ */
+test("a kick set so waits for its standing foot to land and keeps a punch off its trunk", async () => {
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
+  try {
+    const kick = (held) => LOW_KICK_PART.make({ body: body.commanded, aim: () => [0, 0, 1] }, { kind: "low-kick", ...held }, [{ name: "low-kick" }]);
+    const view = { ...body.commanded.view, legs: { ...body.commanded.view.legs, own: { foot: "foot.left" } } };
+    const asked = (one, foot) => one.readiness(view, "low-kick", foot, { kind: "body", id: "foe" }, { lower: 0 });
+    const set = kick({ landed: 1, trunk: 1 }), free = kick({});
+    assert.deepEqual(asked(set, "foot.right"), { kind: "waiting", reason: "its standing foot is in a step" });
+    assert.notEqual(asked(set, "foot.left").kind, "waiting", "the foot in the air is the one that kicks");
+    assert.notEqual(asked(free, "foot.right").kind, "waiting", "unset, it begins as it did");
+    assert.deepEqual([set, free].map((one) => hasResource(one.needs("low-kick", "foot.right"), TRUNK_RESOURCE)), [true, false]);
+  } finally { body.dispose(); stand.dispose(); }
 });
 
 /**

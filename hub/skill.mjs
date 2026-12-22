@@ -12,8 +12,8 @@
  * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
  *   skill that is written or one that is not yet; one task a body's variation is open at a time,
  *   across every hub whose record is pulled. Its panel is fixed then (`strongest`, written on its
- *   opening fact): the frontier's strongest fighters, none holding its variation (one
- *   holding a variation being developed is not rated, `developing`), which it is read on and
+ *   opening fact): the frontier's strongest fighters (one holding a variation being developed is
+ *   not rated, `developing`, unless its body's own character holds it), which it is read on and
  *   against, in fights and in bouts, until it closes; or until the owner has it drawn again
  *   (`POST /tasks/<id>/panel { by: "owner" }`, a `panel` fact), as a task opened then would have
  *   it: its code is measured again against it, and its trial and finish run again. The owner may
@@ -916,7 +916,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
     // A search's best written is the settings already looked at: what was said of them is its look's verdict.
     const said = change.by === "search" && !s.verdicts.has(fact.look) ? s.facts.findLast((f) => f.type === "verdict" && f.candidate) : null;
-    const carried = said ? { by: "search", looks: said.looks, note: `its settings, looked at before they were written: ${change.note}` } : null;
+    const carried = said ? { by: "search", looks: said.looks, ...roughOf(said), note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried, ...shownBy(fact.look) });
     if (carried) writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact });
     commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}${judgedBy(drill, feetOn(footing))}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`);
@@ -974,6 +974,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   const carriedNote = (first, other) => `Its strips are byte for byte those of ${first.look}, which ${first.by} said ${first.looks ? "look" : "do not look"} like the motion: ${first.note}`
     + (other ? `\n\nShown the same strips, ${other.by} said they ${other.looks ? "do" : "do not"}: ${other.note}` : "");
 
+  /** Whether a verdict that said no said the motion is recognisable however rough, to carry with it; nothing where it did not say. */
+  const roughOf = ({ motion }) => typeof motion === "boolean" ? { motion } : {};
+
   /**
    * **A look that shows what was already judged is judged as it was**: where the strips of the
    * look of the code kept are byte for byte those first judged at another look, the hub gives it
@@ -988,11 +991,10 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const s = stateOf(id);
     if (!s || !mine(s) || !s.baseline?.look) return false;
     const { measured } = s.kept.at(-1), look = measured.look, first = firstOn(s, look), has = s.verdicts.get(look);
-    if (!first || first.look === look || has?.looks === first.looks) return false;
-    const note = carriedNote(first, has);
+    if (!first || first.look === look || (has?.looks === first.looks && has.motion === first.motion)) return false;
+    const note = carriedNote(first, has?.by === "hub" ? null : has);
     writeVerdict(s, look, look.split("/").at(-1), { by: "hub", looks: first.looks, note, counted: measured });
-    record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks,
-      ...(pairedTask(s.task) && first.motion ? { motion: true } : {}), note, ...shownBy(look) });
+    record({ type: "verdict", at: now(), by: "hub", task: id, look, looks: first.looks, ...roughOf(first), note, ...shownBy(look) });
     commitRecord(`${id}: its look shows the strips of ${first.look.split("/").at(-1)}, said ${first.looks ? "" : "not "}to look like the motion`);
     return true;
   }
@@ -1016,7 +1018,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     if (!first || first.look === looked || s.approved === first.looks) return false;
     const note = carriedNote(first, s.approved === null ? null : s.verdicts.get(looked)), looks = first.looks;
     writeVerdict(s, looked, `${code}, its search's best`, { by: "hub", looks, note, counted });
-    record({ type: "verdict", at: now(), by: "hub", task: id, look: looked, looks, note, candidate: true, ...shownBy(looked) });
+    record({ type: "verdict", at: now(), by: "hub", task: id, look: looked, looks, ...roughOf(first), note, candidate: true, ...shownBy(looked) });
     commitRecord(`${id}: its search's best shows the strips of ${first.look.split("/").at(-1)}, said ${looks ? "" : "not "}to look like the motion: to be written`);
     queueJob(id, "write", writeBest);
     return true;
@@ -1183,6 +1185,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   async function listed(one) {
     const { task: id, by, asked } = one;
     while (!one.at) {
+      if (one.answer) return one.answer;
       if (paused.get()) return null;
       const s = stateOf(id);
       if (!s) return { refused: "no such task" };
@@ -1197,6 +1200,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     }
     // Asked: its answer is the probe of it that the record holds once it ends.
     while (queuedJob(`probe ${id}`) || running.get(id)?.includes("probe")) await wait(LIST_EVERY);
+    if (one.answer) return one.answer;
     const tree = asked.tree === undefined ? undefined : relative(root, resolve(root, String(asked.tree))).replaceAll("\\", "/");
     const fact = facts().findLast((f) => f.type === "probed" && f.task === id && f.by === by && f.at >= one.at && f.tree === tree);
     const s = stateOf(id), threw = stopped.get(one.key);
@@ -1419,7 +1423,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (plan && plan.status !== 200) return plan;
       const panel = plan ? [] : strongest([...facts(), opening], body, bar?.against);
       if (!plan && !subjectsOf(facts(), { body, variation, panel, bar }).length)
-        return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
+        return refuse(409, `no fighter on ${body} is on the frontier beside another to fight: a skill is read on one with it and without it, against the frontier's strongest; propose them in the ratings task first`);
       const task = { ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
         ...(maxUntouched !== undefined ? { maxUntouched } : {}), ...(bar || maxUntouched !== undefined ? { note: note.trim() } : {}) };
       const repair = regression && pinRegression(store, played, task, { ...regression, by, note }, now());
@@ -1707,8 +1711,9 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     probesListed: () => ({ paused: paused.get(), probes: probeList.map(shownListed), asked: askedShown() }),
 
     /**
-     * Withdraw task `id`'s probes asked by its own route (`POST /tasks/<id>/probe`) and still waiting (`POST /tasks/<id>/withdraw`):
-     * kept across restarts (`keptProbes`), a probe asked in an earlier session was asked again by a resume and played beside a search.
+     * Withdraw task `id`'s probes still waiting (`POST /tasks/<id>/withdraw`), those asked by its own route (`POST /tasks/<id>/probe`)
+     * and those of the list (`probes`), each of these answered with who withdrew it: both are kept across restarts, so a probe asked in
+     * an earlier session was asked again by a resume and played beside a search.
      */
     withdraw(id, { by }) {
       if (typeof by !== "string" || !by.trim()) return refuse(400, "say who withdraws them: { by }");
@@ -1722,6 +1727,14 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
         probesAsked.delete(key);
         withdrawn.push(key);
       }
+      for (const one of probeList) {
+        if (one.task !== id || one.answer) continue;
+        const key = one.key ?? `probe ${id} ${JSON.stringify([one.by, one.asked])}`;
+        if (began.has(key)) continue;
+        one.answer = { refused: `withdrawn by ${by}` };
+        if (!withdrawn.includes(key)) withdrawn.push(key);
+      }
+      saveList();
       return answer(200, { withdrawn, playing });
     },
 

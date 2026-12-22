@@ -48,8 +48,8 @@ export function withSkills<M extends CommandingMind<Intent>>(
 
       // Its skills on that body: its ways up off the ground, its aims, then those its parts make.
       const ground = groundSkills(body, clock, motorAndGuardOf(parts, spec, config.tuning?.parts), named.techniques);
-      const aims = configuredAims(parts, spec, skillParts.actions);
-      const skills = makeSkills(body, clock, parts, skillParts, ground, aims);
+      const aims = configuredAims(parts, spec, skillParts.actions, host.rules);
+      const skills = makeSkills(body, clock, parts, skillParts, aims, ground);
       return commandingHandle(make({ layers, skills, aims: aimsState(aims) }), scope);
     });
   });
@@ -77,7 +77,8 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
     const record = optionRecord();
     const options = makeOptions(config.options, {
       spec, hz, rate, delay: body.delay, parts, walk, legs, guards, outcomes: predictors.outcomes, guesses: predictors.guesses,
-      tries: predictors.groundTryOutcome, falls: predictors.fallRate ?? CLINCHED, record,
+      tries: predictors.groundTryOutcome, falls: predictors.fallRate ?? CLINCHED,
+      strikes: predictors.strikeOutcomes, record,
     });
     const exchange = predictors.exchange;
     const reader = situationReader({

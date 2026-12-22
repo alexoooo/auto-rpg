@@ -1,7 +1,7 @@
 import type { Body, BodyView } from "../../control/body.ts";
 import type { Clock } from "../../core/world/clock.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
-import type { Executor, TargetRef, TargetResolver } from "./action.ts";
+import type { Executor, Strikable, TargetRef, TargetResolver } from "./action.ts";
 import type { Pose } from "../../core/bodies/spec/pose.ts";
 import type { ActionConfig } from "../config.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
@@ -19,11 +19,11 @@ export interface ExecutorMaking {
 }
 
 /** Where `effector` aims at `target` for `action` this step (`Aimed`), or null. */
-type ActionAimer = (view: BodyView, target: TargetRef, action: string, effector: string) => Aimed | null;
+type ActionAimer = (view: BodyView, target: TargetRef, action: string, effector: string, strikable?: Strikable) => Aimed | null;
 
 /** The point `aim` aims at, or null: what an executor that drives at a point reads of it. */
-export const aimedPoint = (aim: ActionAimer): TargetResolver => (view, target, action, effector) =>
-  aim(view, target, action, effector)?.at ?? null;
+export const aimedPoint = (aim: ActionAimer): TargetResolver => (view, target, action, effector, strikable) =>
+  aim(view, target, action, effector, strikable)?.at ?? null;
 
 /**
  * **A kind of executor**: a part of role `executor` that owns its config's type, keys, defaults,

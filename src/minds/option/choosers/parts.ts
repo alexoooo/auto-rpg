@@ -10,7 +10,8 @@ import type { Objective, Obedience, ObedienceLevel } from "../contract/objective
 import type { Situation } from "../contract/situation.ts";
 import { randomStream } from "../../../core/math/random.ts";
 import { OBEDIENCE, STEADY } from "./obedience.ts";
-import type { Holding } from "./select-set.ts";
+import type { Deciding, Holding } from "./select-set.ts";
+import type { SwitchCost } from "../contract/predictors.ts";
 import { chooser, searching } from "./chooser.ts";
 import { learnedValues } from "./learned.ts";
 import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
@@ -77,13 +78,16 @@ const depthFaults = (depth: number): readonly string[] =>
  * **What a chooser that prices by a search is given**: how far ahead it looks, s (`horizon`;
  * `HORIZON` unless given), what a metre walked as ordered is worth, life (`obedience`, a level of
  * `OBEDIENCE`; steady, `STEADY`, unless given), the margin of worth, life, within which it chooses
- * by chance (`Chance`), none unless given, the objective it prices options by (`objective`, a
+ * by chance (`Chance`), none unless given, which choices run beside others (`beside`: a punch only where
+ * worth more than resting, `Deciding.aboveRest`; every one whose claims are free unless given), the objective it
+ * prices options by (`objective`, a
  * part of role `objective`; the few terms, `FEW_TERMS_PART`, unless given).
  */
 interface SearchConfig {
   readonly horizon?: number;
   readonly carry?: number;
   readonly keep?: number;
+  readonly beside?: "above-rest";
   readonly obedience?: ObedienceLevel;
   readonly margin?: number;
   readonly objective?: ConfigFor<"objective"> | null
@@ -99,8 +103,9 @@ interface ValuedConfig extends SearchConfig {
  * **The settings a person may change of a searching chooser** (`SearchConfig`), each written as
  * none where it is what a config that leaves it out means: its obedience (`OBEDIENCE`, steady),
  * how far ahead it looks (`horizon`, `HORIZON` s), how long the focus keeps moving in the states
- * it reads (`carry`, s: none, standing where it is), and how long a running Option's target is
- * kept before another may be taken (`keep`, `KEEP` s).
+ * it reads (`carry`, s: none, standing where it is), how long a running Option's target is
+ * kept before another may be taken (`keep`, `KEEP` s), and which Options run beside others (`beside`:
+ * every one whose claims are free).
  */
 function searchFields<C extends SearchConfig>(): readonly PartField<C>[] {
   const levels = () => OBEDIENCE.map(([value, name]) => [value, name] as const);
@@ -116,12 +121,18 @@ function searchFields<C extends SearchConfig>(): readonly PartField<C>[] {
       preset: KEEP,
       holds: NOT_NEGATIVE,
     }),
+    optionalChoice<C, "beside">("beside", "Runs beside another", "Whatever is free to run", () =>
+      [["above-rest", "A punch only where worth more than resting"]]),
   ];
 }
 
 /** What is wrong with what a searching chooser is given beside its fields (`SearchConfig.margin`), each a sentence. */
 const searchFaults = (config: SearchConfig): readonly string[] =>
   config.margin === undefined || Number.isFinite(config.margin) && config.margin >= 0 ? [] : ["margin: a finite worth, not negative"];
+
+/** When a searching chooser decides and what it then runs (`Deciding`), as `config` says. */
+const decidingBy = (config: SearchConfig, rethink: number, letGo: SwitchCost | null): Deciding =>
+  ({ rethink, keep: config.keep ?? KEEP, aboveRest: config.beside === "above-rest", letGo });
 
 /** A searching chooser's slots: the objective it prices a path by, the few terms (`FEW_TERMS_PART`) where empty. */
 const OBJECTIVE_SLOTS = Object.freeze([slotOne("objective", "Objective", "objective", true)]);
@@ -147,7 +158,7 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   fields: searchFields<ValuedConfig>(),
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "valued", depth: 2 },
-  keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true },
+  keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, beside: true, obedience: true, margin: true, objective: true },
   fits: anyBody,
   faults: (config: ValuedConfig) => [...depthFaults(config.depth), ...searchFaults(config)],
   make: ({ config, options, seed, parts, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
@@ -156,7 +167,7 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
     const searched = {
       options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, optionLifeCorrection, foeMovement,
     };
-    return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
+    return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: decidingBy(config, rethink, letGo),
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: {} });
   },
 });
@@ -243,7 +254,7 @@ const LEAF_FIELD = choice<TreeConfig, "leaf">("leaf", "Leaf", () => {
  * to each site, written as none.
  */
 const TAIL_FIELD = optionalChoice<TreeConfig, "tail">("tail", "A leaf's tail", "Walks on to each site", () =>
-  [["arrived", "Only what is on offer where it is"]]);
+  [["arrived", "Only what is on offer where it is"], ["risen", "Walks on only while it is down"]]);
 
 /**
  * Where a leaf's tail prices a way an Option run again leaves the body (`TreeConfig.ends`,
@@ -278,7 +289,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["search-order-prior"] as const : []],
   keys: {
     kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, keeps: true, best: true, prior: true,
-    horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true,
+    horizon: true, carry: true, keep: true, beside: true, obedience: true, margin: true, objective: true,
   },
   fits: anyBody,
   faults: searchFaults,
@@ -300,7 +311,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     return chooser({
       options,
       appraise: searching((now) => pricedLines(treeSearch(now, searched))),
-      deciding: { rethink, keep: config.keep ?? KEEP, letGo },
+      deciding: decidingBy(config, rethink, letGo),
       chance: { margin: config.margin ?? 0, seed },
       objective,
       holding: FOE_HOLDING,

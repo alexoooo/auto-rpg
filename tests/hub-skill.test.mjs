@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
+import { fighterId } from "../hub/fighter.mjs";
 import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { compareRises } from "../hub/rises.mjs";
@@ -14,7 +15,9 @@ import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
 import { HUB, skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
+import { argumentOf, entrantsOf } from "../research/minds/entrants.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
+import { MINDS } from "../src/app/catalog.ts";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
 import { pawsOf, withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
@@ -83,6 +86,38 @@ test("a skill task banks the control without its character's default strike", ()
   assert.deepEqual([...withVariations(recipe.skills.left, [variation])].sort(), holder.skills);
 });
 
+// The search came to rate fighters with Minds of their own, no preset. No entrant's name gave one, so
+// the low kick's and the moving punch's panels left out every one, the strongest there were, and drew
+// a reflex and two no-ops (2026-12-22). They hold both strikes, which a panel's fighter could not.
+test("a skill is read on the strongest fighter, its Mind its own, against itself without the skill", () => {
+  const skills = characterNamed(modelCharacter("man")).skills, own = { ...MINDS["option-tuned"].config, rethink: 0.15 };
+  const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills, mind: own };
+  const at = new Date().toISOString(), second = { ...warrior, mind: { ...own, rethink: 0.2 } }, noop = { ...warrior, mind: "noop" };
+  const tried = (configuration, games) => ({ type: "tried", at, by: "owner", commit: "", fighter: fighterId(configuration), configuration, games });
+  const read = (configuration, compute) => ({ type: "compute", at, fighter: fighterId(configuration), compute, noop: 1, method: COMPUTE_METHOD });
+  const [best, dearer, still] = [warrior, second, noop].map(fighterId);
+  const facts = [tried(noop, {}), tried(second, { [still]: [9, 0, 1] }), tried(warrior, { [still]: [10, 0, 0], [dearer]: [8, 0, 2] }), read(noop, 1), read(warrior, 3), read(second, 4)];
+  assert.deepEqual(frontierOf(facts).map((one) => one.fighter), [still, best], "the second is weaker and dearer than the best");
+  const panel = strongest(facts, "man");
+  assert.deepEqual(panel, [best, dearer, still], "a frontier too short for a panel is drawn from again without those drawn");
+  const task = { body: "man", variation: "straight-punch/moving", panel }, [{ id, base, holder, keep }] = subjectsOf(facts, task);
+  assert.deepEqual([id, holder, keep], [best, warrior, ["straight-punch/head"]], "it holds the punch already: it is the holder as it is, and goes on holding the other punch without it");
+  assert.deepEqual(base.skills, skills.filter((name) => name !== "straight-punch/moving"));
+  const folder = mkdtempSync(join(tmpdir(), "hub-entrants-"));
+  try {
+    const [{ given, entrants }] = fightMatchups(facts, task), { tournament } = EVALUATIONS;
+    const seats = entrantsOf(tournament, given.map((one) => argumentOf(one, folder))), cases = tournament.protocols.measuring;
+    assert.deepEqual(seats.map((one) => one.id), entrants, "the scripts know each by the name the hub finds its bank by");
+    assert.equal(new Set(entrants).size, 2);
+    const { recipe } = cases.world(seats.map((seat) => seat.value), cases.conditions[0], cases.engine, seats);
+    assert.deepEqual([recipe.minds, recipe.loadouts.left, [...recipe.skills.left].sort()], [{ left: own, right: second.mind }, { left: "empty", right: "empty" }, [...base.skills].sort()],
+      "the bank plays its own Mind without the punch");
+    assert.deepEqual([...withVariations(recipe.skills.left, ["straight-punch/moving", ...keep])].sort(), [...skills].sort(), "and its forks give the punch back beside the other");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 /**
  * Trimming Git's status lost an unstaged change. Later, unrelated edits discarded hours of
  * completed measures. A merged change to the game then left the superseded low kick measure
@@ -131,6 +166,39 @@ test("the hub sees unstaged dependencies and stops a running measure only on a c
     await running;
     assert.equal(jobs.length, 1, "the new code is queued once");
     assert.equal(facts.length, 1, "the stopped measure wrote no result");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * Two data versions no fighter read, committed on 2026-12-22, had the punch's and the kick's looks
+ * played again as code that moved, the machine idle beside one for two minutes. An asset in place,
+ * which every fighter reads, is still code.
+ */
+test("a data version added is no change of code, an asset in place changed is one", () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-code-")), list = "src/minds/catalog/data-versions.ts", place = "assets/minds/walk.json";
+  const git = (...args) => execFileSync("git", args, { cwd: root });
+  const write = (path, text) => { mkdirSync(join(root, path, ".."), { recursive: true }); writeFileSync(join(root, path), text); };
+  const loads = (...paths) => paths.map((path) => `export const at${path.length} = () => new URL("../../../${path}", import.meta.url);\n`).join("");
+  const commit = () => { git("add", "-A"); git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "a commit"); };
+  try {
+    git("init", "-q");
+    write("research/look.mjs", `import "../${list}";\nimport "../src/minds/catalog/data.ts";\n`);
+    write("src/minds/catalog/data.ts", loads(place));
+    write(place, "1");
+    write(list, loads());
+    commit();
+    const repo = repository(root, ["research/look.mjs"]), before = repo.codeKey(), added = "assets/minds/versions/0a1b2c3d/walk.json";
+    write(added, "2");
+    write(list, loads(added));
+    assert.deepEqual(repo.uncommitted(), []);
+    assert.equal(repo.worktreeKey(), before);
+    commit();
+    assert.equal(repo.codeKey(), before);
+    write(place, "2");
+    assert.deepEqual(repo.uncommitted(), [place]);
+    assert.notEqual(repo.worktreeKey(), before);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -305,6 +373,23 @@ test("a probe asked on its task's route shows in the probes' list and is withdra
     assert.deepEqual([withdrawn.status, withdrawn.body.withdrawn.length, withdrawn.body.playing, queued.length], [200, 1, [], 0]);
     assert.deepEqual(hub.probesListed().asked, []);
     assert.deepEqual(JSON.parse(readFileSync(join(fixture.root, ".tmp/hub/probes.json"), "utf8")), {}, "a resume asks it no more");
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
+// A withdraw found none of a worker's five probes posted as a list: they stood before the plays its work waited on, and nothing took them off (2026-12-22).
+test("a listed probe is withdrawn while it waits, asked of the queue or not yet, and never plays", async () => {
+  const fixture = listFixture("hub-withdraw-list-");
+  try {
+    const queued = [], file = () => JSON.parse(readFileSync(join(fixture.root, ".tmp/hub/probe-list.json"), "utf8"));
+    const { hub, looks } = fixture.started({ run: (job) => { queued.push(job); return () => { queued.splice(queued.indexOf(job), 1); return true; }; } });
+    assert.equal(hub.probes("t", { by: "owner", probes: [{ to: CELL, sets: 2 }, { to: CELL, sets: 3 }] }).status, 202);
+    for (let turn = 0; turn < 100 && !queued.length; turn++) await new Promise((next) => setImmediate(next));
+    assert.deepEqual([queued.length, file().map((one) => Boolean(one.at))], [1, [true, false]], "the fixture reached its case: one is asked of the queue, one is not yet");
+    const withdrawn = hub.withdraw("t", { by: "owner" });
+    assert.deepEqual([withdrawn.status, withdrawn.body.withdrawn.length, withdrawn.body.playing, queued.length], [200, 2, [], 0]);
+    for (let turn = 0; turn < 20; turn++) await new Promise((next) => setImmediate(next));
+    assert.deepEqual([queued.length, looks], [0, []], "neither is asked after it");
+    assert.deepEqual(file().map((one) => one.answer), [{ refused: "withdrawn by owner" }, { refused: "withdrawn by owner" }], "each says who withdrew it, and a resume asks it no more");
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
@@ -672,6 +757,34 @@ test("a fight reading says what each run of the skill traded, beside the runs it
     "readings against several opponents add up, and are said in bars a run");
 });
 
+/**
+ * The low kick's looker said it does not look like the motion but is recognisably it. Its next look
+ * drew the same strips, and the hub gave it the no alone (record 6010), so the task said "not
+ * recognisably the motion" and its search was refused. A look carried so before is carried again.
+ */
+test("a look that shows strips already judged is given the whole verdict, the motion's too", () => {
+  const { root, facts, started } = listFixture("hub-carried-");
+  try {
+    const drawn = (name) => {
+      const look = `.tmp/looks/${name}`;
+      mkdirSync(join(root, look), { recursive: true });
+      writeFileSync(join(root, look, "strip-0.png"), "the same frames");
+      writeFileSync(join(root, look, "look.json"), JSON.stringify({ strips: [{ strip: "strip-0.png", outcome: "landed" }], trials: 12 }));
+      return look;
+    };
+    const [judged, same] = [drawn("judged"), drawn("same")], baseline = facts.pop(), at = baseline.at;
+    facts.push({ ...baseline, look: judged }, { type: "verdict", at, by: "looker", task: "t", look: judged, looks: false, motion: true, note: "rough" },
+      { ...baseline, look: same }, { type: "verdict", at, by: "hub", task: "t", look: same, looks: false, note: "the no alone" });
+    const { hub } = started(), before = facts.length;
+    hub.resume();
+    hub.resume();
+    const [{ by, look, looks, motion }, ...more] = facts.slice(before).filter((f) => f.type === "verdict");
+    assert.deepEqual({ by, look, looks, motion, more }, { by: "hub", look: same, looks: false, motion: true, more: [] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // Three measures reading fights held every worker's probe for an hour and a half, the probes counted among the hub's three jobs.
 test("the workers' probes are counted apart from the hub's own jobs", async () => {
   const run = scheduler(2), started = [], ends = [];
@@ -693,43 +806,75 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
   assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
 });
 
-// A task's probe asked a minute after two sets of lapses waited an hour and a quarter behind them, and a set asked could not be withdrawn.
+// A commit made while GET /measures was null threw away ten minutes of lapses: nothing said they were playing.
+test("the queue says which jobs run now, and none once they end", async () => {
+  const run = scheduler(2), ends = [], job = () => new Promise((done) => ends.push(done)), said = () => run.running().map(({ task, pool }) => [task, pool]);
+  run(job, "a");
+  run(job, "a probe", "probes");
+  run(job);
+  assert.deepEqual(said(), [["a", "jobs"], ["a probe", "probes"]], "the job of no lane waits");
+  await new Promise((done) => setImmediate(done));
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(said(), [[null, "jobs"]]);
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(said(), []);
+});
+
+// A task's probe asked a minute after two jobs of no lane waited an hour and a quarter behind them, and a job asked could not be withdrawn.
 test("a probe passes a job of no lane that waits, and a job withdrawn while it waits never runs", async () => {
   const run = scheduler(2), started = [], ends = [];
   const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
   run(job("measure a"), "a");
-  run(job("lapses one"));
-  const withdraw = run(job("lapses two"));
+  run(job("rating one"));
+  const withdraw = run(job("rating two"));
   run(job("measure b"), "b");
   run(job("probe a"), "a probe", "probes");
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["measure a", "probe a"], "the probe passes the lapses waiting on the measure; the measure asked after them waits");
+  assert.deepEqual(started, ["measure a", "probe a"], "the probe passes the rating waiting on the measure; the measure asked after them waits");
   assert.equal(withdraw(), true, "a job waiting is withdrawn");
   for (const end of ends.splice(0)) end();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["measure a", "probe a", "lapses one"], "then the lapses run alone");
+  assert.deepEqual(started, ["measure a", "probe a", "rating one"], "then the rating runs alone");
   ends.shift()();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["measure a", "probe a", "lapses one", "measure b"], "and the one withdrawn never runs");
+  assert.deepEqual(started, ["measure a", "probe a", "rating one", "measure b"], "and the one withdrawn never runs");
   for (const end of ends.splice(0)) end();
 });
 
-// A run probe asked while one set of lapses played and a second waited behind it waited forty minutes more: the second set took its turn first.
+// A run probe asked while one job of no lane played and a second waited behind it waited forty minutes more: the second took its turn first.
 test("a probe asked behind a waiting job of no lane runs before it once the one running ends", async () => {
   const run = scheduler(2), started = [], ends = [];
   const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
-  run(job("lapses one"));
-  run(job("lapses two"));
+  run(job("rating one"));
+  run(job("rating two"));
   run(job("probe a"), "a probe", "probes");
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["lapses one"], "nothing runs beside a set of lapses");
+  assert.deepEqual(started, ["rating one"], "nothing runs beside a rating");
   ends.shift()();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["lapses one", "probe a"], "the probe runs next, though the second set was asked before it");
+  assert.deepEqual(started, ["rating one", "probe a"], "the probe runs next, though the second rating was asked before it");
   ends.shift()();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["lapses one", "probe a", "lapses two"], "then the second set");
+  assert.deepEqual(started, ["rating one", "probe a", "rating two"], "then the second rating");
   for (const end of ends.splice(0)) end();
+});
+
+// Four sets of lapses, no lane theirs, waited on one probe while half the machine stood idle.
+test("a job of a lane and pool of its own plays beside a probe, one at a time, and never beside a job of no lane", async () => {
+  const run = scheduler(3), started = [], ends = {};
+  const job = (name) => () => { started.push(name); return new Promise((done) => { ends[name] = done; }); };
+  const after = async (name) => { ends[name]?.(); await new Promise((done) => setImmediate(done)); return [...started]; };
+  run(job("probe"), "a probe", "probes");
+  run(job("lapses one"), "lapses", "lapses");
+  run(job("lapses two"), "lapses", "lapses");
+  run(job("compute"));
+  assert.deepEqual(await after(), ["probe", "lapses one"], "the first set plays beside the probe; the second waits for it");
+  assert.deepEqual(await after("lapses one"), ["probe", "lapses one", "lapses two"], "then the second, the probe still playing");
+  assert.deepEqual(await after("probe"), ["probe", "lapses one", "lapses two"], "a reading of compute waits for the set");
+  assert.deepEqual(await after("lapses two"), ["probe", "lapses one", "lapses two", "compute"], "and runs once nothing else does");
+  ends.compute();
 });
 
 // Reading the Warrior's lapses against the Rat threw at its first touching paw. The other

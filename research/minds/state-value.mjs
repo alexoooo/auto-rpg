@@ -19,7 +19,8 @@
 import { register } from "node:module";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { fitValue, followed, HORIZONS, valueAsset } from "./value-fit.mjs";
+import { fitValue, valueAsset } from "./value-fit.mjs";
+import { followed, HORIZONS } from "./rows.mjs";
 import { COMPACT, withinBudget } from "./compact.mjs";
 
 const SCRIPT = "research/minds/state-value.mjs";

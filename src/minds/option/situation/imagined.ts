@@ -103,6 +103,7 @@ class ImaginedSituation implements Situation {
   readonly predictions: Predictions;
   readonly cues: Cues;
   grace: number | undefined;
+  struck: string | null | undefined;
   private readonly parent: Situation;
   private downThere: Percepts["down"] | AsBefore = AS_BEFORE;
   private postureThere: Percepts["posture"] | AsBefore = AS_BEFORE;
@@ -124,6 +125,7 @@ class ImaginedSituation implements Situation {
     this.predictions = predictions;
     this.cues = parent.cues;
     this.grace = parent.grace;
+    this.struck = parent.struck;
     this.parent = parent;
   }
 
@@ -143,6 +145,7 @@ class ImaginedSituation implements Situation {
     const where = leaves.where;
     // Standing otherwise, the body reads the two pressures at its carriage there.
     const there = new ImaginedSituation(at, sight, leaves.carriage ? predictionsAtCarriage(predictions, leaves.carriage) : predictions);
+    there.struck = leaves.struck ?? null;
     there.groundThere = null;
     there.incomingThere = null;
     if (leaves.carriage) there.carriagesThere = { ...at.carriages, own: leaves.carriage };

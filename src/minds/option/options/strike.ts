@@ -13,7 +13,7 @@ import { type Asked as StartAsked, type Postures, type Measured } from "../../..
 import type { ActOutcomes } from "../../../skills/framework/outcomes.ts";
 import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
-import type { FallRate, GuessedStrike, Guesses } from "../contract/predictors.ts";
+import type { FallRate, GuessedStrike, Guesses, StrikeOutcome } from "../contract/predictors.ts";
 import { asking, blocked, NOTHING, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
@@ -46,6 +46,8 @@ interface StrikeMeasure {
   readonly act: ActOutcomes | null;
   /** How its body falls (`OptionContext.falls`), where a fall leaves it. */
   readonly falls: FallRate;
+  /** What it brings, whole, where that is fitted (`OptionContext.strikes`): then nothing else prices it. */
+  readonly fitted: StrikeOutcome | null;
 }
 
 /**
@@ -54,13 +56,15 @@ interface StrikeMeasure {
  * whose command is `delay` steps late, asked of `outcomes`.
  */
 export const strikeMeasure = (
-  { spec, outcomes, hz, rate = hz, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "hz" | "rate" | "delay" | "falls">,
+  { spec, outcomes, hz, rate = hz, delay, falls, strikes }:
+    Pick<OptionContext, "spec" | "outcomes" | "hz" | "rate" | "delay" | "falls" | "strikes">,
   executors: readonly ExecutorEntry[],
   action: ActionConfig,
 ): StrikeMeasure => {
   const skill = { skill: strikeSkill(spec, executors, action), limb: action.effectors[0] ?? null };
   const measured = measuredOn(spec, skill, { hz, reaction: null, rate, delay });
-  return { spec, measured, act: outcomes.act("strikes", measured), falls };
+  const fitted = skill.limb === null ? null : strikes?.(skill.skill, skill.limb) ?? null;
+  return { spec, measured, act: outcomes.act("strikes", measured), falls, fitted };
 };
 
 /**
@@ -96,8 +100,10 @@ const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => pos
 
 /**
  * What a strike is made of (`strike`): its action, the walker, how many blows it throws, its
- * outcome model, what its Mind guesses where nothing is measured, its name, and the one posture of
- * the foe it is withheld to, null none (`FoePosture`).
+ * outcome model, what its Mind guesses where nothing is measured, its name, the one posture of
+ * the foe it is withheld to, null none (`FoePosture`), and whether it keeps what it claims from the
+ * moment its blow is under way (`carried`), else only from its commit: what it is priced to bring is
+ * a blow carried through, and one dropped in its wind-up for a walk priced near it brings nothing.
  */
 interface Striking {
   readonly action: ActionConfig;
@@ -106,7 +112,8 @@ interface Striking {
   readonly measure: StrikeMeasure;
   readonly guesses: Guesses;
   readonly name: string;
-  readonly foe: FoePosture | null
+  readonly foe: FoePosture | null;
+  readonly carried: boolean
 }
 
 /**
@@ -153,7 +160,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, walk, throws, measure, guesses, name, foe }: Striking): StrikeOption {
+export function strike({ action, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -171,9 +178,11 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     // Price a forecast stroke at launch. Its transfer changes the velocity
     // and a strike under way no longer has an entry window to guess from.
     launch: undefined as Expected | undefined,
+    // What it was to bring whole as its blow was asked (`StrikeOutcome.brings`), null where no fit answers it.
+    brings: null as ReturnType<StrikeOutcome["brings"]>,
     // Whether its blow leaves the legs to a walk (`onTheWay`), null until it is first read.
     leaves: null as boolean | null };
-  const { measured, act } = measure;
+  const { measured, act, fitted } = measure;
   /** Where its reading comes from where its outcome model answers nothing of it: its Mind's guess, else nothing. */
   const NEVER_MEASURED = standIn(guesses, "strike", "no fight measured it");
   /** What its outcome model answers against the body of `now`'s focus, the body standing as `postures`; null where it answers nothing. */
@@ -345,6 +354,32 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       && (orders.region === undefined || running.target.kind === "body" && sameRegion(running.target.region, orders.region));
   };
   /**
+   * Its model where one fit answers it whole (`StrikeOutcome`), its blow under way for the share of
+   * it still to go; null where none does.
+   */
+  const wholeAt = (at: Situation): Terms | null => {
+    const source = fitted?.source(at);
+    if (!fitted || !source) return null;
+    const running = live(at);
+    const under = running !== undefined && running.phase !== "release";
+    const brings = under && state.brings ? state.brings : fitted.brings(at);
+    if (!brings) return null;
+    const progress = under && state.began !== null ? at.time - state.began : 0;
+    const duration = Math.max(0, brings.seconds - progress);
+    const rest = brings.seconds > 0 ? duration / brings.seconds : 0;
+    return {
+      duration,
+      dealt: under && running.contacts.lastTarget !== null ? 0 : brings.dealt,
+      taken: rest * brings.taken,
+      orders: 0,
+      outcomes: exitOutcomes(at, fitted.exit, rest * fitted.down, measure.falls.lands(at), fitted.leaves(at)),
+      from: wholeFrom(source),
+      whole: true,
+    };
+  };
+  const wholeFrom = remembered((source: Source): TermSources =>
+    Object.freeze({ duration: source, dealt: source, taken: () => source, leaves: source }));
+  /**
    * Its model (`Terms`) at `at`, begun at `place` in its window (`placeInWindow`; its blow under
    * way's where one is). Its blow under way, short of its exit, it is priced from where it
    * is: the time its motion has left, and its payoff unless its blow has met the target. Its chance
@@ -352,6 +387,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
    * else its guess's. Null where no profile prices it there and its Mind has no guess.
    */
   const priceOf = (at: Situation, place: readonly [number, number] | null): Terms | null => {
+    const whole = wholeAt(at);
+    if (whole) return whole;
     const running = live(at);
     const under = running !== undefined && running.phase !== "release";
     const progress = under && state.began !== null ? at.time - state.began : 0;
@@ -479,7 +516,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     status: (now) => {
       if (state.over) return "over";
       const phase = live(now)?.phase;
-      return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields";
+      if (phase === "release") return "exit";
+      return phase === "commit" || carried && phase === "prepare" ? "committed" : "yields";
     },
     sites,
     begin(now) {
@@ -496,8 +534,11 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       state.began = null;
       state.place = null;
       state.launch = undefined;
+      state.brings = null;
     },
     reads(now) {
+      const whole = fitted?.source(now);
+      if (whole) return [{ what: name, source: whole }];
       const reading = readingOf(now);
       return [{ what: name, source: reading ? sourceAt(now, reading) : NEVER_MEASURED }];
     },
@@ -556,6 +597,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     state.place = placeOf(now);
     state.launch = chosen.readiness.kind === "ready" && chosen.readiness.window?.strike
       ? expected(now, readingAt(now), state.place) ?? guesses.strike(now, guessed, 0) : undefined;
+    state.brings = fitted?.brings(now) ?? null;
     state.id = now.sight.actions.instance();
     return { ...still, actions: [{ id: state.id, action: action.name, effector: chosen.limb, target: structuredClone(state.target) }] };
   }

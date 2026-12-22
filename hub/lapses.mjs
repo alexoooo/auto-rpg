@@ -92,7 +92,7 @@
 import { SIDES } from "../src/game/arena/duel.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { Vector3 } from "../src/core/math/vector.ts";
-import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
+import { centreOfToRef, massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
@@ -119,6 +119,45 @@ export const AFTER = 1;
 export const CLOSING = 0.25, OPENING = 5;
 
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
+
+/**
+ * How a hand's strike stands this step: `[s, the chest's turn and the waist's, rad, the way that brings
+ * its shoulder forward; from the shoulder and from the fist to the aim, m; the fist's speed to it, m/s; how fast the upper trunk
+ * turns on the lower that way, rad/s]`.
+ */
+export function handAt(now, { segments, angles, pointMotion }, hand, aim) {
+  const side = hand.slice("hand.".length), sense = side === "left" ? 1 : -1, fist = pointMotion[hand]?.knuckles;
+  const shoulder = segments[`upperArm.${side}`]?.position;
+  if (!fist || !shoulder || !aim) return null;
+  const far = at => Math.hypot(aim[0] - at.x, aim[1] - at.y, aim[2] - at.z), { position: at, velocity: v } = fist, d = far(at);
+  const speed = d ? (v.x * (aim[0] - at.x) + v.y * (aim[1] - at.y) + v.z * (aim[2] - at.z)) / d : 0;
+  const turning = sense * ((segments.upperTrunk?.spin.y ?? 0) - (segments.lowerTrunk?.spin.y ?? 0));
+  return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed, turning].map(one => +one.toFixed(3));
+}
+
+/**
+ * Where `foe`'s arms are this step beside a hand's line, world, m and m/s: `[how old the sight of it is, s; the aim, the fist, its
+ * shoulder; then its arms as sensed and as they are]`, each for its left arm and its right: shoulder, elbow, wrist and the hand's
+ * centre, and the velocities of its upper arm, forearm and hand.
+ */
+export function armsAt(view, foe, hand, aim) {
+  const sensed = view.senses.others.find((one) => one.id === foe.id && !one.out), shoulder = view.segments[`upperArm.${hand.slice("hand.".length)}`]?.position;
+  if (!sensed || !shoulder || !aim) return null;
+  const names = SIDES.flatMap((side) => ["upperArm", "forearm", "hand"].map((name) => `${name}.${side}`)), live = foe.built.segments;
+  if (names.some((name) => !sensed.segments.has(name) || !live.has(name))) return null;
+  const truth = names.map((name) => {
+    const segment = live.get(name), centre = new Vector3(), velocity = new Vector3();
+    centreOfToRef(segment, centre);
+    segment.body.linearVelocityToRef(velocity);
+    return { position: segment.pose.position, centre, velocity };
+  });
+  const arms = [names.map((name) => sensed.segments.get(name)), truth].flatMap((parts) => SIDES.flatMap((_side, k) => {
+    const arm = parts.slice(3 * k, 3 * k + 3);
+    return [...arm.map((part) => part.position), arm[2].centre, ...arm.map((part) => part.velocity)];
+  }));
+  return [view.time - sensed.time, ...aim, ...[view.pointMotion[hand].knuckles.position, shoulder, ...arms].flatMap(({ x, y, z }) => [x, y, z])].map(fine);
+}
+
 /** How long before `now` a time `at` was, s; null where there was none. */
 const sinceOf = (at, now) => at === null ? null : round(now - at);
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
@@ -143,7 +182,8 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately, last tall, last upright]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
- * [[id, action, limb, foe lying, [[time, touch index, phase, stage]], [time, touch index, end index] or null]], ends:
+ * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt` and `armsAt`]], [time, touch index, end index] or null,
+ * where a hand's commit met the foe `handAt` the step it first did, before the touch]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
@@ -189,12 +229,16 @@ export function watchLapses(duel) {
       // The foe as the strike first ran, before this step's touches.
       for (const [k, one] of sides.entries()) {
         one.firstTouch = one.touches.length;
-        for (const { id, action, effector, target, phase, stage } of one.me.minded?.report?.actions ?? []) {
+        const view = one.me.body.commanded?.view;
+        for (const { id, action, effector, target, phase, stage, aim } of one.me.minded?.report?.actions ?? []) {
           if (target.kind !== "body") continue;
           let strike = one.strikePhases.get(id);
           if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null]);
           const changes = strike[4], previous = changes.at(-1);
-          if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([fine(now), one.firstTouch, phase, stage]);
+          if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([
+            fine(now), one.firstTouch, phase, stage,
+            ...(phase === "commit" && view && effector.startsWith("hand.") ? [handAt(now, view, effector, aim), armsAt(view, sides[1 - k].me, effector, aim)] : []),
+          ]);
         }
       }
       // A blow that wounds a body lying is the first at it, where it has had none this spell.
@@ -204,6 +248,15 @@ export function watchLapses(duel) {
         const blow = blows[read], mine = blow.sides.find((s) => s.fighter === one.me.id), theirs = blow.sides.find((s) => s !== mine);
         if (mine) one.touches.push([round(blow.time), blow.kind, mine.segment, theirs?.segment ?? null, fine(lifeTaken(mine) / one.me.pool.total), one.striking, sides[1 - k].striking, round(blow.kind === "impact" ? blow.energy : Math.hypot(...blow.impulse))]);
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
+      }
+      // How a hand stood as its strike first met the foe: the view is read as the step begins, before its touches.
+      for (const [k, one] of sides.entries()) {
+        const foe = sides[1 - k], view = one.me.body.commanded?.view;
+        if (view && foe.touches.length > foe.firstTouch) for (const { id, effector, phase, aim } of one.me.minded?.report?.actions ?? []) {
+          const strike = one.strikePhases.get(id);
+          if (!strike || strike[6] || phase !== "commit" || !effector.startsWith("hand.")) continue;
+          if (foe.touches.slice(foe.firstTouch).some((touch) => touch[3] === effector)) strike[6] = handAt(now, view, effector, aim);
+        }
       }
       const [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       // How far each has gone toward the other, along the line between them as it stands each step, kept every `CLOSING` seconds of the opening.

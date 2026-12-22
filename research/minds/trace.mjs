@@ -18,10 +18,23 @@ import { measuredBody } from "./bodies.mjs";
 import { playedBy } from "../skills/profile-origin.mjs";
 import { struckNumbers } from "../../src/skills/framework/profile/numbers.ts";
 import { SIDES } from "../../src/game/arena/duel.ts";
+import { placeInWindow } from "../../src/skills/intent/action-window.ts";
 import { randomStream } from "../../src/core/math/random.ts";
 
 /** Where an Option on offer begins in a root's line (`LINE`), its `kind`. */
 const OFFERED_AT = LINE.indexOf("kind");
+
+/**
+ * **The strikes `root`'s body cannot begin as its choices stand** (`SkillsActions.menu`), each `[why, ahead, across]`: `why` by
+ * `whyOf` its skill, limb, region and what refuses it (`Readiness`' reason), and, where it names a window, how far past the
+ * window's nearer edge its target is each way, m (0 within; less than 0 nearer than the window, or to its left).
+ */
+const refusedAt = (root, whyOf) => root.sight.actions.menu().filter(({ foe, readiness }) => foe === root.focus.id && readiness.kind !== "ready").map(({ skill, limb, region, readiness }) => {
+  const why = whyOf(`${skill} ${limb} ${region.mark ?? region.segment}: ${readiness.reason}`), { window } = readiness;
+  if (!window) return [why];
+  const { x, z } = root.sight.view.legs.centre, off = placeInWindow(window, x, z, root.sight.actions.around.heading);
+  return [why, ...[window.along, window.across].map(([least, most], k) => Math.sign(off[k]) * Math.max(0, Math.abs(off[k]) - (most - least) / 2))];
+});
 
 /** The likeliest of an Option's ends (`Outcome`), the first of the likeliest; none with none. */
 const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chance > best.chance ? one : best, null);
@@ -32,16 +45,16 @@ const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chan
  * draws, and `decided`, where given, told each decision's side, time, offer, worths, the pick taken
  * (the drawn one where it explored) and what ran on. `watch(duel)` once the bout is built,
  * `afterStep()` after each of its steps, and `finished()` once it has ended: the row's `end`,
- * `lives` (both at each change, `[clock, left, right]`), `options` (each Option's name by its place)
- * and `roots` (`record.mjs`).
+ * `lives` (both at each change, `[clock, left, right]`), `options` (each Option's name by its place),
+ * `refusals` (each reason by its place) and `roots` (`record.mjs`).
  */
 export function traceDecisions({ index, explore = 0, decided = null }) {
   let duel = null;
-  const roots = [], lives = [], deciding = { left: [], right: [] }, options = new Map();
-  const optionOf = (name) => options.get(name) ?? options.set(name, options.size).get(name);
+  const roots = [], lives = [], deciding = { left: [], right: [] }, options = new Map(), refusals = new Map();
+  const placeOf = (names) => (name) => names.get(name) ?? names.set(name, names.size).get(name), optionOf = placeOf(options), whyOf = placeOf(refusals);
   globalThis.__searchLines = (root, at, edges) => {
-    if (!duel) return;
-    const reading = rootReading(root, at);
+    if (!duel || !root.focus) return;
+    const reading = rootReading(root, at, duel.duelists[sideOf(root)].body.built.spec);
     if (!reading) return;
     const lines = edges.map(({ pair, step, runs, worth }) => {
       const where = likeliest(step.terms.outcomes)?.leaves.where ?? null;
@@ -50,7 +63,7 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
     });
     // An Option on offer that a line holds the same of (`OFFERED`) is kept as that line's place, as `readingOf` reads it.
     const offered = reading.offered.map((one) => { const k = lines.findIndex((line) => one.every((value, i) => line[OFFERED_AT + i] === value)); return k < 0 ? one : k; });
-    const side = sideOf(root), row = { side, t: duel.clock, reading: { ...reading, offered }, lines, ran: null };
+    const side = sideOf(root), row = { side, t: duel.clock, reading: { ...reading, offered }, lines, refused: refusedAt(root, whyOf), ran: null };
     roots.push(row); deciding[side].push(row);
   };
   // Until when each root's Option ran: the roots taking one at this decision (`begun`), then those whose Option runs (`runs`, by
@@ -71,24 +84,29 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
   // Option so drawn (`exploring`, with whether a set has begun it) taken again while it runs, null where it is not.
   const draws = explore > 0 ? randomStream(index + 1) : null, exploring = { left: null, right: null };
   const differs = (one, pick) => !pick || one[0] !== pick[0] || one[1] !== pick[1];
+  // Each gives the Option drawn, or null where the Mind's pick stands, and the chance the play took what it took (`p`):
+  // the Mind's pick, unless a draw took another kind's best; one drawn, its kind's share of the draws; one held on, 1.
   const explored = (side, offered, pick, choice, force) => {
     const kept = exploring[side] && offered.find(([i, target]) => i === exploring[side].index && target === exploring[side].target);
-    if (kept) return differs(kept, pick) && force(kept[0], kept[1]) ? kept : null;
+    if (kept) return differs(kept, pick) && force(kept[0], kept[1]) ? { drawn: kept, p: 1 } : { drawn: null, p: 1 };
     exploring[side] = null;
-    if (!draws || !pick || offered.length < 2 || !(draws.next() < explore)) return null;
-    const kinds = [...new Set(offered.map(([i]) => choice(i).kind))], kind = kinds[Math.floor(draws.next() * kinds.length)];
-    const drawn = offered.find(([i]) => choice(i).kind === kind);
-    if (!drawn || !differs(drawn, pick) || !force(drawn[0], drawn[1])) return null;
+    if (!draws || !pick || offered.length < 2) return { drawn: null, p: 1 };
+    const kinds = [...new Set(offered.map(([i]) => choice(i).kind))], first = (kind) => offered.find(([i]) => choice(i).kind === kind);
+    const best = first(choice(pick[0]).kind), stays = 1 - explore + (best && !differs(best, pick) ? explore / kinds.length : 0);
+    if (!(draws.next() < explore)) return { drawn: null, p: stays };
+    const drawn = first(kinds[Math.floor(draws.next() * kinds.length)]);
+    if (!drawn || !differs(drawn, pick) || !force(drawn[0], drawn[1])) return { drawn: null, p: stays };
     if (choice(drawn[0]).open !== true) exploring[side] = { index: drawn[0], target: drawn[1], key: `${optionOf(drawn[2])}/${drawn[1]}`, begun: false };
-    return drawn;
+    return { drawn, p: explore / kinds.length };
   };
   // The selection's pick, for the roots its side searched at this decision; a root searched at an earlier one took none.
   globalThis.__optionDecision = ({ side, time, offered, worths, pick: chose, running, choice, force }) => {
     if (!duel) return;
-    const drawn = explored(side, offered, chose, choice, force), pick = drawn ?? chose;
+    const { drawn, p } = explored(side, offered, chose, choice, force), pick = drawn ?? chose;
     for (const row of deciding[side]) if (row.t === duel.clock && pick) {
       row.ran = [optionOf(pick[2]), pick[1]];
       if (drawn) row.chose = [optionOf(chose[2]), chose[1]];
+      if (draws) row.p = p;
       begun[side].push(row);
     }
     deciding[side].length = 0;
@@ -102,7 +120,7 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
     },
     finished() {
       for (const side of SIDES) for (const row of [...begun[side], ...[...runs[side].values()].flat()]) row.until = duel.clock;
-      return { end: duel.clock, lives, options: [...options.keys()], roots };
+      return { end: duel.clock, lives, options: [...options.keys()], refusals: [...refusals.keys()], roots };
     },
   };
 }

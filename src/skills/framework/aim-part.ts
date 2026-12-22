@@ -1,17 +1,19 @@
 import type { EstimateUnit } from "./estimate.ts";
 import type { BodyView } from "../../control/body.ts";
-import type { Ended, TargetRef } from "./action.ts";
+import type { Ended, Strikable, TargetRef } from "./action.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { Aimed } from "./action-aim.ts";
 import type { Part, PartConfig } from "../../parts/parts.ts";
+import type { Rulebook } from "../../combat/rulebook.ts";
 
 /**
  * **An action's aim, made**: where `effector` aims at `target` this step, or null; `ledger` is the
- * body's ended actions. An aim that holds what it chose between steps keeps it in its `state`,
+ * body's ended actions, `strikable` how far the strike is from a place, for an aim that chooses among
+ * places. An aim that holds what it chose between steps keeps it in its `state`,
  * and only where its asking keeps (`AimAsking`).
  */
 export interface Aim {
-  (view: BodyView, target: TargetRef, effector: string, ledger?: readonly Ended[]): Aimed | null;
+  (view: BodyView, target: TargetRef, effector: string, ledger?: readonly Ended[], strikable?: Strikable): Aimed | null;
   readonly state?: object;
 }
 
@@ -49,8 +51,11 @@ export interface AimPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly unit: EstimateUnit | null;
   /** Whether it aims a blow struck with `effector`; with any unless it says. */
   aimsWith?(effector: string): boolean;
-  /** Its aim on a body of `spec`, asked as `asking` says: one that keeps what it finds keeps it only where `asking.keeps`. */
-  make(spec: BodySpec, config: C, asking: Readonly<AimAsking>): Aim;
+  /**
+   * Its aim on a body of `spec` in a fight played by `rules`, asked as `asking` says: one that keeps
+   * what it finds keeps it only where `asking.keeps`.
+   */
+  make(spec: BodySpec, config: C, asking: Readonly<AimAsking>, rules: Rulebook): Aim;
 }
 
 declare module "../../parts/lookup.ts" {

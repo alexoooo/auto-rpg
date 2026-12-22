@@ -24,6 +24,7 @@ import { strikeTrade } from "../src/evaluation/strike/read.ts";
 import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
+import { levelDefinition } from "../src/game/arena/levels.ts";
 import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
@@ -167,6 +168,20 @@ const travelling = (built, shape) => {
 };
 
 /**
+ * **A draw of a case's world**: its actor's start moved `nudge` m along x, for a play whose outcome its rounding decides
+ * (a cell's `lookDraws`): a lone body's (`LoneCase.nudge`), or a bout's left side's, by where it starts or, with no place
+ * given, by the gap the two stand apart. A thrown error for a world of another kind.
+ */
+export function drawnFrom(world, nudge) {
+  if (world.kind === "lone") return { ...world, lone: { ...world.lone, nudge } };
+  if (world.kind !== "bout") throw new Error(`a draw moves where an actor starts, and a ${world.kind}'s is not known`);
+  const { recipe } = world, { start } = recipe, at = start?.left?.at;
+  const moved = at ? { start: { ...start, left: { ...start.left, at: [at[0] + nudge, at[1]] } } }
+    : { gap: (recipe.gap ?? levelDefinition(recipe.level).gap.default) + nudge };
+  return { ...world, recipe: { ...recipe, ...moved } };
+}
+
+/**
  * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
  * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
  * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
@@ -178,10 +193,10 @@ const travelling = (built, shape) => {
  * (`FeetReader`, `src/evaluation/feet.ts`, by the rules a bout's are read by), in brief (`feetBrief`).
  *
  * With `trace` (`{ paths, every }`), each `every`th step's value at each dotted path of the case's
- * state (`built.state`: its world, script, body, mind, senses), its time first (`rows`), and the
+ * state (`built.state`: its world, script, body, mind, senses; a strike's, its duel's), its time first (`rows`), and the
  * names that state holds (`keys`): what a gate or a goal did tick by tick, read by the hub's probe.
  *
- * With `nudge`, a draw of it: its lone body's start moved that far along x, m (`LoneCase.nudge`).
+ * With `nudge`, a draw of it: its actor's start moved that far, m (`drawnFrom`).
  */
 export async function playTrial(trial, value, { hz, prepare, watch, shape, feet, trace, nudge } = {}) {
   let ended = null, shaped, ticks = 0;
@@ -189,8 +204,9 @@ export async function playTrial(trial, value, { hz, prepare, watch, shape, feet,
   const traced = trace ? { paths: trace.paths, keys: null, rows: [] } : null;
   const seen = (built) => {
     if (traced) {
-      traced.keys ??= keysOf(built.state, 6);
-      if (ticks++ % (trace.every ?? 1) === 0) traced.rows.push([+built.world.time.toFixed(4), ...trace.paths.map((path) => traceCell(valueAt(built.state, path)))]);
+      const state = built.state ?? built.duel.state;
+      traced.keys ??= keysOf(state, 6);
+      if (ticks++ % (trace.every ?? 1) === 0) traced.rows.push([+built.world.time.toFixed(4), ...trace.paths.map((path) => traceCell(valueAt(state, path)))]);
     }
     const view = actorView(built); if (view) ended = positionOf(view);
     if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time, travelling(built, shape)); }
@@ -200,8 +216,7 @@ export async function playTrial(trial, value, { hz, prepare, watch, shape, feet,
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);
   const made = cases.world([value], trial.condition, cases.engine ?? DEFAULT_ENGINE, [subject]);
   if (isRefused(made)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${made.refused}`);
-  if (nudge && made.kind !== "lone") throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: a draw moves a lone body's start, and its world is a ${made.kind}`);
-  const world = nudge ? { ...made, lone: { ...made.lone, nudge } } : made;
+  const world = nudge ? drawnFrom(made, nudge) : made;
   const played = await playCase(world, cases.seconds, (built) => {
     prepare?.(built);
     return cases.read(built, trial.condition);

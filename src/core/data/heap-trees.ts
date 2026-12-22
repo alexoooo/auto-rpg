@@ -5,6 +5,8 @@
  * `[feature, threshold, below, above]`, each leaf `[worth]`.
  */
 
+import { isJointBytes, jointTrees } from "./joint-trees.ts";
+
 /** **Boosted trees as node lists**: a base and each tree's nodes from its root. */
 export interface Trees {
   readonly base: number;
@@ -93,10 +95,12 @@ export function heapTrees(model: HeapTrees): Trees {
 }
 
 /**
- * **`value` with each forest in heap order in it read as `Trees`** (`heapTrees`), the rest as it is:
+ * **`value` with each forest in heap order in it read as `Trees`** (`heapTrees`), or as `JointTrees`
+ * where its leaves hold several answers (`jointTrees`), the rest as it is:
  * `value` itself where it holds none.
  */
 export function unpackedTrees(value: unknown): unknown {
+  if (isJointBytes(value)) return jointTrees(value);
   if (isBytes(value)) return heapTrees(bytesHeap(value));
   if (isHeap(value)) return heapTrees(value);
   if (!value || typeof value !== "object") return value;

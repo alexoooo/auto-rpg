@@ -84,11 +84,12 @@ export type OpeningTuning = {
     | "overhand" | "headLateral" | "hookCost" | "uppercut" | "uppercutReserve" | "square"]?: number
 };
 
-/** Opening scores are finite; the lateral surface fraction stays on the sensed collider. */
+/** Each names one of the reader's (`OPENINGS`), and is finite; the lateral surface fraction stays on the sensed collider. */
 export function validOpeningTuning(tuning: OpeningTuning): boolean {
   if (!tuning || typeof tuning !== "object" || Array.isArray(tuning)) return false;
   const lateral = tuning.headLateral ?? OPENINGS.headLateral;
-  return Object.values(tuning).every(Number.isFinite) && lateral >= 0 && lateral <= 1
+  const known = Object.entries(tuning).every(([key, value]) => Object.hasOwn(OPENINGS, key) && Number.isFinite(value));
+  return known && lateral >= 0 && lateral <= 1
     && (tuning.uppercutReserve ?? OPENINGS.uppercutReserve) >= 0;
 }
 

@@ -15,6 +15,8 @@
  * - `end` and `lives`: the bout's last clock, s, and both lives at each change, `[clock, left,
  *   right]`: what each decision was followed by, dealt and taken.
  * - `options`: the name of each Option the bout's roots name, by its place.
+ * - `refusals`: each reason a strike could not begin that the bout's roots name, by its place: its skill, limb, region and
+ *   what refused it. Absent, as a root's `refused` is, in a row played before it was kept.
  * - `roots`: each decision state a tree search started from, both sides': its `side` and clock
  *   (`t`, s); the state as the fitted leaf reads it (`reading`, `readingAt`: where both stand and
  *   how they move, their postures and lives, and each Option on offer as its model prices one try,
@@ -26,7 +28,11 @@
  *   place of the Mind's pick, `ran` is the one drawn and `chose` the Mind's; and until when that
  *   Option ran (`until`, s): the first decision whose set it was not in, or was begun again in, or
  *   the bout's end. Others may run beside it meanwhile. Absent in a row played before it was kept.
- * - `explore`: the share of decisions its play explored at (`record-worker.mjs`), absent where none. The selection may take one the search did not
+ *   And each strike at the focus that could not begin there (`refused`): its reason, and where it has a window, how far its
+ *   target is out of it ahead and across, m (`refusedAt`, `trace.mjs`).
+ * - `explore`: the share of decisions its play explored at (`record-worker.mjs`, `hub/play.mjs`), absent where none; each
+ *   root that took an Option then holds the chance its play took it (`p`): the Mind's pick unless a draw took another, a
+ *   kind's best drawn its kind's share of the draws, one held on 1. The selection may take one the search did not
  *   weigh. Where the foe went and how each body ended are read from the later roots of
  *   either side. What each Option did where the forked record forked a root's state is in its
  *   bank's `runs.jsonl` (`fork-bank.mjs`), found by the row's key, the side and `t`.
@@ -47,7 +53,7 @@ import { pipeline } from "node:stream";
 import { createGunzip, createGzip, gzipSync } from "node:zlib";
 import { hostname } from "node:os";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { simulationWorker } from "../../scripts/lanes.mjs";
 import { commitOf, uncommittedInputs } from "../../scripts/build-identity.mjs";
@@ -84,7 +90,7 @@ export const readingOf = ({ reading, lines }) => ({
     .map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })),
 });
 
-/** A bout's key: its protocol, its condition's place and its entrants by side. */
+/** A bout's key: its protocol, its condition (its place in the tournament's, the hub's gap, m) and its entrants by side. */
 export const keyOf = (protocol, index, left, right, explore = 0) => `${protocol}/${index}/${left} v ${right}${explore > 0 ? ` exploring ${explore}` : ""}`;
 
 /** A matchup's name as a folder's: its two entrants in order, as a file name may hold them. */
@@ -251,7 +257,7 @@ export function* jsonLinesOf(file) {
 }
 
 /** Every file of rows in `folder`, compressed (`.jsonl.gz`) or not (`.jsonl`), by name. */
-const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];
+export const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];
 
 /** How often a file of rows that cannot be read through is read again, and how long after, ms: a row may be being appended to it (`appendRow`). */
 const REREADS = Object.freeze({ times: 8, after: 250 });
@@ -330,9 +336,20 @@ export async function matchupsWhere(take) {
   return found;
 }
 
-/** Every row `folder` keeps, one at a time. */
-export async function* rowsIn(folder) {
-  for (const file of filesIn(folder)) for await (const line of linesOf(file)) if (line) yield JSON.parse(line);
+/**
+ * Every row `folder` keeps, one at a time: of each file, those past the first `skip` gives it (by
+ * its name), each counted in `counts` by its file's name as it is read.
+ */
+export async function* rowsIn(folder, { skip = {}, counts = {} } = {}) {
+  for (const file of filesIn(folder)) {
+    const name = basename(file), past = skip[name] ?? 0;
+    let seen = 0;
+    for await (const line of linesOf(file)) {
+      if (!line || ++seen <= past) continue;
+      counts[name] = (counts[name] ?? 0) + 1;
+      yield JSON.parse(line);
+    }
+  }
 }
 
 /**

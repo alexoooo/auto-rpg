@@ -14,9 +14,11 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ReadJoint } from "../../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type {
-  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, TargetResolver,
+  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, Strikable, TargetRef,
+  TargetResolver,
 } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
+import { outOfWindow } from "../../intent/action-window.ts";
 import type { ContactTarget } from "../../../core/bodies/contact-identity.ts";
 import { bodiesClear, clearAhead, quietToStrike, strikeWindow, trunksClear } from "./strike-window.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
@@ -41,7 +43,8 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * **A straight drive's settings.** It is admitted with the body moving no faster than `pace`
  * m/s, facing the target, with it `reach` of the arm's straight length (shoulder to striking point)
  * from the striking shoulder, no more than `band` m further across the ground and no nearer than
- * `CROWDED`, and no more than `aside` m (`band` where unset) to either side of the line it faces
+ * `CROWDED` (with `closer`, that many m nearer while the two bodies stand clear), no more than `facing`
+ * rad off the way to it where given, and no more than `aside` m (`band` where unset) to either side of the line it faces
  * (with `squared`, of the line the striking shoulder faces along as the drive carries it, so a
  * target is struck from in front of that shoulder rather than across the body),
  * the target no more than `reach` of the arm above or below the shoulder, nor more than `above` m
@@ -84,6 +87,8 @@ export interface StraightDrive {
   readonly reach: number;
   readonly band: number;
   readonly aside?: number;
+  readonly closer?: number;
+  readonly facing?: number;
   readonly squared?: boolean;
   readonly poised?: boolean;
   readonly above?: number;
@@ -109,6 +114,7 @@ export interface StraightDrive {
   /** The moving stroke's timing and speeds, where its record sets them (`MOVING_THROW`'s `Stroke`); no other throw reads them. */
   readonly nearer?: number;
   readonly turning?: number;
+  readonly turned?: number;
   readonly speed?: number;
   readonly ahead?: number;
   readonly armSpeed?: number;
@@ -123,8 +129,8 @@ const REQUIRED = [
 
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
-  ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  ...REQUIRED, "aside", "closer", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded",
+  "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -140,7 +146,8 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning"] as const).every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
+    && (["nearer", "turning", "turned", "closer", "facing"] as const)
+      .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
@@ -206,7 +213,7 @@ interface Limb {
    */
   readonly goals: readonly TrunkGoal[];
   /** The trunk's turning channels, the chest's and then the waist's, each of those it has; and the elbow's. */
-  readonly turns: readonly string[];
+  readonly turns: readonly TrunkTurn[];
   readonly elbow: ReadonlySet<string>;
   /** The angles the solve works in, by chain joint. */
   readonly angles: number[][];
@@ -283,8 +290,8 @@ export interface StraightDriveOptions {
  * what a touch is its touch, its posture and pushes each step of its commit, when that is over, the
  * channels it leaves alone, and the legs goal it gives. Its window, its preparation and its return
  * are the drive's (`straightDriveExecutor`), which is its one caller and calls it in this order:
- * `quiet` each step it prepares, and `begin` once as its commit begins; `touches` and then `done`
- * each step of its commit; and `drive` (in its commit), `effectors` and `legs` each time it
+ * `quiet` each step it prepares, and `begin` once as its commit begins; `touches`, `waits` and then
+ * `ending` each step of its commit; and `drive` (in its commit), `effectors` and `legs` each time it
  * commands.
  */
 export interface Throw {
@@ -300,8 +307,10 @@ export interface Throw {
   begin(): void;
   /** Whether a touch of the striking hand on `met` is its touch: what its commit's `touched` counts from. */
   touches(met: ContactTarget | undefined): boolean;
-  /** Whether its commit is over, `since` s in and touched `touched` s ago (null before). */
-  done(since: number, touched: number | null): boolean;
+  /** Whether its commit still holds the arm it is to throw: its stage is `wait`, and `swing` once thrown. */
+  waits(): boolean;
+  /** How its commit has ended, `since` s in and touched `touched` s ago (null before); null while it goes on. */
+  ending(since: number, touched: number | null): ActionEnding | null;
   /** Its posture as `hand` throws, `since` s into its commit and touched `touched` s ago (null before), its pushes added to `pushes`. */
   drive(view: BodyView, hand: Side, since: number, touched: number | null, pushes: MusclePush[]): Pose;
   /**
@@ -338,11 +347,18 @@ export interface StrokeReach {
    * the chest's rise where it has one (`StraightDrive.turn`, `lean`, `rise`).
    */
   readonly trunk: readonly Goal[];
-  /** The trunk's turning channels, the chest's and then the waist's, each of those it has; and the elbow's, among the arm's. */
-  readonly turns: readonly string[];
+  /** The trunk's turning channels, the chest's and then the waist's, of those it has; and the elbow's, among the arm's. */
+  readonly turns: readonly TrunkTurn[];
   readonly elbow: ReadonlySet<string>;
   /** The arm's angles the reach asks. */
   readonly pose: readonly Goal[];
+}
+
+/** A turning channel of the trunk's and how far it goes each way, rad. */
+export interface TrunkTurn {
+  readonly channel: string;
+  readonly min: number;
+  readonly max: number;
 }
 
 /** A channel and the angle it is driven to, rad. */
@@ -409,7 +425,9 @@ function limbOf(built: Body["built"], hand: Side, settings: StraightDrive, face:
   if (settings.rise !== undefined) goal("thoracic", /^thoracic flexion$/, -settings.rise);
   const turns = ["thoracic", "lumbar"].flatMap((joint) => {
     const found = freedomOf(joint, /rotation/);
-    return found ? [channelName(chain[found.j]!, found.k)] : [];
+    if (!found) return [];
+    const { min, max } = chain[found.j]!.dofs[found.k]!.spec;
+    return [{ channel: channelName(chain[found.j]!, found.k), min: min.value, max: max.value }];
   });
   const elbow: ReadonlySet<string> = new Set(effector.free.filter((f) => /^elbow/.test(f.name)).map((f) => f.name));
   // The arm's length is read with the elbow at its least and every other freedom of the arm at the reference pose.
@@ -815,8 +833,9 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
     quiet: quietToStrike,
     begin() {},
     touches: () => true,
+    waits: () => false,
     drive: (view, hand, since, _touched, pushes) => technique.drive(view, hand, since, pushes),
-    done: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest,
+    ending: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest ? { kind: "completed" } : null,
     effectors: () => null,
     legs(view, hand, phase, lower, heading) {
       const sense = technique.sense[hand];
@@ -861,6 +880,8 @@ function driveReadiness(
     standOff: reach,
     band: settings.band,
     aside: settings.aside ?? settings.band,
+    ...(settings.closer === undefined ? {} : { closer: settings.closer }),
+    ...(settings.facing === undefined ? {} : { facing: settings.facing }),
     across: settings.squared ? technique.state.shoulders[hand][0] : 0,
     pace: settings.pace,
     poised: settings.poised === true,
@@ -899,7 +920,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       request: ActionRequest;
       hand: Side;
       phase: "prepare" | "commit" | "release";
-      stage: "admitting" | "settle" | "swing" | "return";
+      stage: "admitting" | "settle" | "wait" | "swing" | "return";
       time: number;
       quiet: number;
       lower: number;
@@ -915,6 +936,26 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     live.ending = ending;
     technique.enter("return");
   };
+  /** Whether `hand`'s drive at `at`, on `target`, can be thrown from where the body stands, facing `heading` (`driveReadiness`). */
+  const readyAt = (view: BodyView, hand: Side, target: TargetRef, at: Vec3, heading: number): Readiness => driveReadiness(
+    view,
+    technique,
+    settings,
+    hand,
+    at,
+    heading,
+    clearAhead(view, at, heading, sensedActionTarget(view, target), clear),
+    target.kind === "body" ? target.body : undefined,
+  );
+  /** How far `hand`'s drive, not begun, is from each place of `target`, facing `heading`: the way out of its window there. */
+  const fromWindow = (view: BodyView, hand: Side, target: TargetRef, heading: number): Strikable => (at) => {
+    const ready = readyAt(view, hand, target, at, heading);
+    const { x, z } = view.legs.centre;
+    return ready.kind === "ready" || ready.kind === "position" ? outOfWindow(ready.window!, x, z, heading) : null;
+  };
+  /** How far a place `hand`'s arm drives at the height of is from where the drive under way is aimed. */
+  const fromAim = (view: BodyView, hand: Side): Strikable => (at) => technique.heightFits(hand, at[1] - view.head.y)
+    ? hypot(at[0] - motion.target[0], at[1] - motion.target[1], at[2] - motion.target[2]) : null;
   const sparse = (posture: Pose, hand: Side): Pose => Object.fromEntries(Object.entries(posture)
     .filter(([channel]) => !channel.includes(`.${otherSide(hand)} `) && !throws.leaves[hand].has(channel)));
   return {
@@ -926,19 +967,9 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       if (view.down) return { kind: "blocked", reason: "body is down" };
       if (faces && !faces[sideOf(effector)]) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
       if (state.live) return { kind: "waiting", reason: `${label} is striking or returning` };
-      const at = resolve(view, target, action, effector);
-      if (!at) return { kind: "blocked", reason: "target has no aim" };
-      const foe = sensedActionTarget(view, target);
-      return driveReadiness(
-        view,
-        technique,
-        settings,
-        sideOf(effector),
-        at,
-        around.heading,
-        clearAhead(view, at, around.heading, foe, clear),
-        target.kind === "body" ? target.body : undefined,
-      );
+      const hand = sideOf(effector);
+      const at = resolve(view, target, action, effector, fromWindow(view, hand, target, around.heading));
+      return at ? readyAt(view, hand, target, at, around.heading) : { kind: "blocked", reason: "target has no aim" };
     },
     resume() {
       state.live = null;
@@ -951,7 +982,8 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     start(view, request, around) {
       if (state.live) throw new Error(`${label} already owns an instance`);
       const hand = sideOf(request.effector);
-      const at = resolve(view, request.target, request.action, request.effector);
+      const at = resolve(view, request.target, request.action, request.effector,
+        fromWindow(view, hand, request.target, around.heading));
       if (!at) throw new Error(`${label} target has no aim`);
       state.live = { request: { ...request }, hand, phase: "prepare", stage: "admitting", time: 0, quiet: 0, lower: around.lower,
         withdrawn: false, ending: { kind: "completed" } };
@@ -984,7 +1016,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         return [{ id: live.request.id, ending: live.ending }];
       }
       const source = request ?? live.request;
-      const at = resolve(view, source.target, source.action, source.effector);
+      const at = resolve(view, source.target, source.action, source.effector, fromAim(view, live.hand));
       if (live.phase === "prepare" && (live.withdrawn || !at)) {
         release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" });
       }
@@ -1003,10 +1035,10 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         if (live.time >= PREPARE_LIMIT) release({ kind: "stalled", reason: "settling deadline" });
         else if (quiet && live.quiet >= settings.settle) {
           live.phase = "commit";
-          live.stage = "swing";
           live.time = 0;
           technique.enter("swing");
           throws.begin();
+          live.stage = throws.waits() ? "wait" : "swing";
           motion.began = view.time;
           motion.touched = null;
           motion.face = atan2(motion.target[0] - view.head.x, motion.target[2] - view.head.z);
@@ -1017,7 +1049,9 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         const touching = (feedback?.impulse ?? 0) > 0 && throws.touches(feedback?.contact?.target);
         if (touching && !motion.touching && motion.touched === null) motion.touched = view.time;
         motion.touching = touching;
-        if (throws.done(live.time, motion.touched === null ? null : view.time - motion.touched)) release({ kind: "completed" });
+        live.stage = throws.waits() ? "wait" : "swing";
+        const ending = throws.ending(live.time, motion.touched === null ? null : view.time - motion.touched);
+        if (ending) release(ending);
       } else if (live.time >= settings.recover) {
         const ending = live.ending;
         state.live = null;

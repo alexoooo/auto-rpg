@@ -8,7 +8,8 @@ import { readProfile, type ProfileReading } from "../../../skills/framework/prof
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
 import type { GuessedLimb, GuessedStrike, GuessedWay, Guesses, Prior, FallRate, Landing } from "../contract/predictors.ts";
 import type { Seen, Situation } from "../contract/situation.ts";
-import { blowLife, limbReach } from "./damage.ts";
+import { blowLife, BLOW_SPEED } from "../../../combat/blow-life.ts";
+import { limbReach } from "./limb-reach.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { REGAIN_TRY } from "../situation/rise-memory.ts";
 
@@ -84,13 +85,6 @@ const RATE = handSet({
   name: "RATE", sort: "guess",
   says: "How many blows a second a standing foe throws within its reach, where no strike of the foe's was measured.",
   value: 1,
-});
-
-/** How fast a limb closes on what it strikes in a blow not under way to measure, m/s. */
-const BLOW_SPEED = handSet({
-  name: "BLOW_SPEED", sort: "guess",
-  says: "How fast a limb closes on what it strikes, m/s, in a blow that is not under way to measure.",
-  value: 5,
 });
 
 /**

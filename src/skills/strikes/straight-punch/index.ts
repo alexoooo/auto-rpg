@@ -2,6 +2,7 @@ import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { recoveryNetwork } from "../../../core/math/learning/recovery-network.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import { deepFreeze } from "../../../core/state.ts";
+import { optionalChoice } from "../../../parts/fields.ts";
 import { strikesWithOneOf, fitsWhen } from "../../../parts/parts.ts";
 import { aimedPoint, type ExecutorMaking } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
@@ -30,10 +31,30 @@ export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutF
  * trainer's subject: all of them where the body has none), and then no network steers it but the
  * one it names (`network`, an actor not yet written): its trainer does, where it is `steered`.
  */
-type Config = StrikeConfig<"straight-punch", StraightDrive>;
+interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
+  /** What throws its arm (`TRIGGERS`); absent, its stroke's clock. */
+  readonly throws?: keyof typeof TRIGGERS;
+  /** From where it may begin (`WINDOWS`); absent, from its record's window. */
+  readonly from?: keyof typeof WINDOWS;
+}
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
-type Maker = StrikeMaker<"straight-punch", StraightDrive>;
+type Maker = StrikeMaker<"straight-punch", StraightDrive, Config>;
+
+/**
+ * **What may throw the arm in the clock's place**, the settings of its stroke: its trunk within so
+ * many rad of its stop and at rest there (`StraightDrive.turned`), the turn done however the body
+ * stood at the fire. A chest still facing the other way after the other hand's punch is not at its
+ * stop when the clock throws; a fresh one is.
+ */
+const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
+
+/**
+ * **From where it may begin in its record's window's place**: from close in too, a target half an arm away and well to a side of
+ * the way the body faces, its far edge where it was. Of the seconds a Warrior stood within a metre with no strike on
+ * offer, half had a punch refused as too near, and punches begun nearest gave the most.
+ */
+const WINDOWS = deepFreeze({ close: { closer: .2, aside: .3, facing: .7 } });
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
@@ -44,7 +65,11 @@ type How = Pick<StraightDriveOptions, "throws" | "layout">;
  */
 function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config: Config, actions: readonly ActionConfig[], how: How) {
   const records = dataOf(key);
-  const settings = tunedSettings(records, body.built.spec, config);
+  const settings = {
+    ...tunedSettings(records, body.built.spec, config),
+    ...config.throws === undefined ? {} : TRIGGERS[config.throws],
+    ...config.from === undefined ? {} : WINDOWS[config.from],
+  };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
     { label: "straight punch", ...how, ...(network ? { policy: recoveryNetwork(network) } : {}) });
@@ -80,6 +105,14 @@ export const PUNCH_PART = strikeSkill({
     + "a4.5 4.5 0 0 1-4.5 4.5H9.5A4.5 4.5 0 0 1 5 16ZM8.2 10h.6v3.2h-.6ZM11.7 9h.6v4.2h-.6ZM15.2 10h.6v3.2h-.6Z"
     + "M5 14.4h9.5a1.2 1.2 0 0 1 0 2.4H5v-.7h9.4a.5.5 0 0 0 0-1H5Z",
   variations: VARIATIONS,
+  fields: [
+    optionalChoice<Config, "throws">("throws", "Throws its arm", "By the clock", () => [
+      ["turned", "Once its trunk has turned"],
+    ]),
+    optionalChoice<Config, "from">("from", "Begins", "From its tuned distance", () => [
+      ["close", "From close in too"],
+    ]),
+  ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
   steered: true,
   fits: [

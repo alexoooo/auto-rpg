@@ -170,11 +170,13 @@ test("a data version takes a refit above naive, a naive form where the refit is 
 /**
  * The game's list of data versions is written by the predictors run, never by hand, and a version
  * is named by its assets' content. Verify a version's assets are written under its name, the same
- * assets name the same version and are listed once, a second version is listed after the first, and
- * the list in the game is the one the run writes, so the run's next write moves only its own lines.
+ * assets name the same version and are listed once, a second version is listed after the first, some
+ * of a version's assets, or assets of versions apart, make the version they would written alone, a
+ * key is named once, and the list in the game is the
+ * one the run writes, so the run's next write moves only its own lines.
  */
 test("a data version is named by its assets, written under that name and listed after those before it", async () => {
-  const { versionsText, writeVersion, VERSIONS } = await import("../hub/predictors.mjs");
+  const { versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   try {
     const first = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, list);
@@ -184,8 +186,53 @@ test("a data version is named by its assets, written under that name and listed 
     assert.notEqual(second, first);
     assert.deepEqual(JSON.parse(readFileSync(join(root, "assets/minds/versions", first, "walk-arrival-time.json"), "utf8")), { a: 1 });
     assert.equal(readFileSync(list, "utf8"), versionsText([`fall-rate@${first}`, `walk-arrival-time@${first}`, `fall-rate@${second}`]));
+    const part = versionOf([`walk-arrival-time@${first}`], root, list);
+    assert.equal(part, writeVersion([["walk-arrival-time", { a: 1 }]], root, list), "some of a version's assets: the version they make");
+    const both = versionOf([`walk-arrival-time@${first}`, `fall-rate@${second}`], root, list);
+    assert.equal(both, writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 3 }]], root, list), "assets of versions apart: the version they make");
+    assert.throws(() => versionOf([`foe-movement@${first}`], root, list), /no asset foe-movement@/);
+    assert.throws(() => versionOf([`fall-rate@${first}`, `fall-rate@${second}`], root, list), /fall-rate named twice/);
     const held = [...readFileSync(VERSIONS, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
     assert.equal(readFileSync(VERSIONS, "utf8"), versionsText(held));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/**
+ * A data version too large to ship was rated once and then refused by every panel, since the game
+ * lists only committed ones. Verify a local version is written apart and leaves the game's list
+ * alone, may take a local version's assets where a listed one is refused them, and is read, after
+ * every listed one, by a thread that asks for the local ones and by no other.
+ */
+test("a local data version is kept out of the game's list, and read only by a thread that asks for it", async () => {
+  const { isLocal, listLocal, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
+  const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
+  const game = "../src/minds/catalog/data-versions.ts";
+  try {
+    writeFileSync(list, versionsText([]));
+    const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, null);
+    const part = versionOf([`fall-rate@${whole}`], root, null);
+    assert.equal(readFileSync(list, "utf8"), versionsText([]), "the list is as it was");
+    // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike.
+    assert.deepEqual([whole, "00000000", undefined].map((version) => isLocal(version, root)), [true, false, false]);
+    assert.throws(() => versionOf([`fall-rate@${whole}`], root, list), /no asset fall-rate@/, "a listed version takes no local asset");
+    const listed = Object.keys((await import(game)).VERSION_DATA), hook = listLocal(root);
+    try {
+      const { VERSION_DATA } = await import(`${game}?local`);
+      const versions = [[part, ["fall-rate"]], [whole, ["fall-rate", "walk-arrival-time"]]].sort(([a], [b]) => a < b ? -1 : 1);
+      assert.deepEqual(Object.keys(VERSION_DATA), [...listed, ...versions.flatMap(([version, keys]) => keys.map((key) => `${key}@${version}`))]);
+      assert.deepEqual(await VERSION_DATA[`walk-arrival-time@${whole}`](), { a: 1 });
+      assert.ok(await VERSION_DATA[listed[0]](), "a listed version's asset is read as before");
+      // As a traced bout's thread reads it, after the tracing hooks, which hand a module on as bytes: once, every listed version was lost there.
+      const at = (path) => JSON.stringify(new URL(path, import.meta.url).href);
+      const traced = await new Promise((done, fail) => {
+        const worker = new Worker(`import { parentPort } from "node:worker_threads";
+          await import(${at("../research/minds/trace-hooks.mjs")});
+          (await import(${at("../hub/versions.mjs")})).listLocal(${JSON.stringify(root)});
+          parentPort.postMessage(Object.keys((await import(${at(game)})).VERSION_DATA));`, { eval: true });
+        worker.once("message", (value) => { void worker.terminate(); done(value); }); worker.once("error", fail);
+      });
+      assert.deepEqual(traced, Object.keys(VERSION_DATA));
+    } finally { hook.deregister(); }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -228,6 +275,31 @@ test("an Option the life trees never saw is read by its kind and its own numbers
     const read = treesAt(trees, [1.2, ...optionPlaces(value)(option(kind, "never seen"))(0)]);
     assert.ok(Number.isFinite(read) && read > 0, `${kind} read ${read}`);
   }
+});
+
+/**
+ * A trial of forests whose leaves hold several answers split some rows twice in one level, so its
+ * trees two levels deep fitted worse than one-split ones, and a worse form was nearly taken for it.
+ * Verify one such tree learns what no one split can (the first answer needs both features), that
+ * the forest an asset keeps reads what was fitted on both sides of each cut, and that a leaf no
+ * split reaches is read as the one grown there.
+ */
+test("a tree whose leaves hold several answers learns two features together, and is read from its bytes as it was grown", async () => {
+  const { growJoint, packedJoint } = await import("../research/minds/joint-trees.mjs");
+  const { jointAt } = await import("../src/core/data/joint-trees.ts");
+  const { unpackedTrees } = await import("../src/core/data/heap-trees.ts");
+  const X = [], ys = [[], []];
+  for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) {
+    X.push(a, b, 7);
+    ys[0].push(a > 10 && b > 10 ? 1 : 0);
+    ys[1].push(a > 10 ? -2 : 1);
+  }
+  const n = ys[0].length, settings = { rounds: 1, rate: 1, depth: 2, minLeaf: 20, lambda: 0, steps: 32 };
+  const model = growJoint(X, n, 3, Array(n).fill(3), ys, settings), { trees } = unpackedTrees({ trees: packedJoint(model) });
+  for (let i = 0; i < n; i++) jointAt(trees, X.slice(3 * i, 3 * i + 3)).forEach((read, k) =>
+    assert.ok(Math.abs(read - ys[k][i]) < 0.03, `answer ${k} at ${X.slice(3 * i, 3 * i + 2)}: ${read}, not ${ys[k][i]}`));
+  assert.equal(packedJoint(model, 0).bytes, "");
+  assert.deepEqual(jointAt(unpackedTrees(packedJoint(model, 0)), [20, 20, 7]).map((one) => Number(one.toFixed(2))), [0.23, -0.43], "no tree reads each answer's mean");
 });
 
 /**
@@ -284,14 +356,55 @@ test("a fitted asset keeps its trees in heap order as bytes, stops them where he
  * side lost by each horizon, and none within the unsettled seconds after a fall or with no phase.
  */
 test("a record row's roots are the foe pressure's moments, a fall's unsettled ones and the unsensed left out", async () => {
-  const { rowMomentsOf, PRESSURE_HORIZONS } = await import("../research/minds/pressure-fit.mjs");
-  const root = (side, t, posture, phase) => ({ side, t, reading: { posture, phase, apart: 1.5 } });
+  const { exposuresOf, rowMomentsOf, PRESSURE_HORIZONS } = await import("../research/minds/rows.mjs"), { downRates } = await import("../research/minds/pressure-fit.mjs");
+  const root = (side, t, posture, phase) => ({ side, t, reading: { posture, phase, apart: 1.5, at: [0, 0], foeAt: [1.5, 0], velocity: [0.5, 0], foeVelocity: [-1, 0.25] } });
   const row = { end: 40, lives: [[0, 1, 1], [5, 0.8, 1], [12, 0.7, 1], [30, 0, 1]], sides: { left: { body: "small" }, right: { body: "big" } },
     roots: [root("left", 1, "standing", "striking"), root("right", 1, "standing", "idle"), root("left", 2, "standing", null), root("left", 20, "lying", "striking"), root("left", 21, "lying", "striking")] };
   const followed = (lives, end, side, t, h) => { const at = (w) => lives.findLast(([c]) => c <= w); return { taken: side === "left" ? at(t)[1] - at(Math.min(t + h, end))[1] : 0 }; };
   const moments = rowMomentsOf(row, (side) => side.body, followed, () => 0);
   assert.deepEqual(moments.map((one) => [one.striker, one.struck, one.phase]), [["big", "small", "striking"], ["small", "big", "idle"]]);
   assert.equal(moments[0].lost[PRESSURE_HORIZONS.indexOf(10)], 0.19999999999999996);
+  assert.deepEqual(moments[0].velocity, [1.5, 0.25], "closing at both bodies' speeds, crossing at the foe's");
+  // 2026-12-22: a compact pressure with no cost of lying priced a second down by the foe's hardest strike, not by what was lost.
+  const down = downRates(exposuresOf(row, followed, () => 0));
+  assert.deepEqual(down, { lying: { seconds: 20, lost: 0.7, rate: 0.7 / 20 }, any: { seconds: 20, lost: 0.7, rate: 0.7 / 20 } });
+});
+
+/**
+ * 2026-12-22: a kick was priced at 0.85 s and lived 1.39, its reading ended at its release, while it still held the legs and
+ * trunk for 0.64 s and was hit most. Verify a kick is read until its foot is free, and a punch, whose limb the next takes, to its release.
+ * 2026-12-22: a fighter threw 34 punches a bout and its outcomes were fitted to 5 of them, a strike begun beside a walk read as
+ * no one's, the root naming the walk alone. Verify it is read as one the root names is, and a second straight after as its own.
+ */
+test("a kick's outcome is read until its foot is free, a punch's to its release", async () => {
+  const { strikesOf } = await import("../research/minds/rows.mjs");
+  const strike = (limb, name, chosen = [0, 0], again = false) => {
+    const at = (t, phase, ran) => ({ side: "left", t, ran, until: t + 0.5, reading: { apart: 1, range: 1, at: [0, 0], foeAt: [1, 0], velocity: [0, 0], foeVelocity: [0, 0], around: 0,
+      foeShape: [], foeDown: false, down: false, striker: { effectors: [], bases: [], live: phase ? [[limb, name, phase]] : [], last: null } } });
+    const row = { end: 9, options: [`${name} ${limb}`, "guard"], lives: [[0, 1, 1], [0.8, 0.9, 1]], sides: { left: { entrant: "a" }, right: { entrant: "b" } },
+      roots: [at(0, null, chosen), at(0.25, "commit", chosen), at(0.5, "release", [1, 0]), ...again ? [at(0.75, "commit", [1, 0])] : [], at(1, null, [1, 0])] };
+    return strikesOf(row, (one) => one.reading, () => 0).map(({ by, seconds, taken }) => [by, seconds, Number(taken.toFixed(3))]);
+  };
+  assert.deepEqual(strike("foot.right", "low-kick"), [["a", 1, 0.1]]);
+  assert.deepEqual(strike("hand.right", "straight-punch/moving"), [["a", 0.5, 0]]);
+  assert.deepEqual(strike("hand.right", "straight-punch/moving", [1, 0]), [["a", 0.5, 0]]);
+  assert.deepEqual(strike("hand.right", "straight-punch/moving", [1, 0], true), [["a", 0.5, 0], ["a", 0.5, 0.1]]);
+});
+
+/**
+ * The walk times were fitted on walks to one strike's window that came to its strike with no other
+ * window between, which are the quick ones: they priced a walk at 0.35 s where the fighter's next
+ * strike came 1.6 s on (`option-c2781a`'s bouts of December 2026).
+ */
+test("a walk's seconds run until a strike is on offer, whichever window it went to between, one cut off by a fall counted", async () => {
+  const { walksOf } = await import("../research/minds/rows.mjs"), { waited } = await import("../research/minds/walk-fit.mjs");
+  const options = ["run to straight-punch hand.left's window", "run to low-kick foot.left's window"], line = (option, kind) => [option, 0, kind, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+  const root = (t, option, others = [], posture = "standing") => ({ side: "left", t, ran: [option, 0], lines: [line(option, "walk"), ...others],
+    reading: { posture, foePosture: "standing", at: [0, 0], velocity: [.5, 0], foeVelocity: [0, 0] } });
+  const roots = [root(0, 0), root(.5, 1), root(1.5, 1, [line(2, "strike")]), root(3, 0), root(4, 0, [], "lying")];
+  const walks = walksOf({ options, roots, end: 9 }, () => ({ x: [1], ux: 1, uz: 0 }));
+  assert.deepEqual(walks.map(({ seconds, arrived }) => [seconds, arrived]), [[1.5, true], [1, true], [1, false]]);
+  assert.deepEqual(waited(walks.map((walk) => ({ ...walk, held: false }))).map(({ seconds }) => seconds), [1.5, 1, 2.75], "3.5 s walked over 2 arrivals is 1.75 s more");
 });
 
 /**
@@ -366,4 +479,214 @@ test("the hub's rating bouts record their rows unless AUTO_RPG_HUB_TRACE is 0", 
   const { hubTraces } = await import("../research/minds/record.mjs");
   assert.deepEqual([hubTraces(undefined), hubTraces("1"), hubTraces("0")], [true, true, false]);
   assert.throws(() => hubTraces("yes"), /1 or 0/);
+});
+
+/**
+ * A refit read every matchup's rows again through the game's code, 2.5 to 3.5 minutes a fit; the
+ * rows only grow, so what the fits read of them is kept (`keptRows`) and read on from where it was.
+ * Verify the kept rows equal the rows read fresh to the bit (typed arrays, -0 and NaN among them):
+ * read whole, kept where nothing changed, read on past the lines kept where a file grew, read
+ * again whole where it shrank, the forks read again where the bank changed, and nothing kept with
+ * no file to keep it in.
+ */
+test("a matchup's rows as the fits read them are kept, read on where its files grew and again where they shrank", async () => {
+  const { keptRows } = await import("../research/minds/rows-cache.mjs");
+  const { rowsIn } = await import("../research/minds/record.mjs");
+  const { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+  const { gzipSync } = await import("node:zlib");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "kept-rows-")), folder = join(dir, "matchup"), file = join(dir, "kept", "matchup.v8");
+  try {
+    mkdirSync(folder);
+    const rowsFile = join(folder, "machine.jsonl.gz"), row = (i) => gzipSync(JSON.stringify({ i, x: [i / 3, -0, i] }) + "\n");
+    writeFileSync(rowsFile, Buffer.concat([0, 1, 2].map(row)));
+    let reads = 0, forkReads = 0;
+    const read = async ({ skip, forks }) => {
+      reads++;
+      const counts = {}, rows = [];
+      for await (const one of rowsIn(folder, { skip, counts })) rows.push({ i: one.i, x: Float32Array.from(one.x), nan: NaN, back: one.x });
+      if (forks) forkReads++;
+      return { rows, counts, forked: { forkedWalks: [{ n: forkReads }] } };
+    };
+    const fresh = async () => (await read({ skip: {}, forks: true })).rows;
+    const first = await keptRows({ file, folder, read });
+    assert.equal(first.read, 3);
+    assert.deepStrictEqual(first.rows, await fresh());
+    reads = 0;
+    const again = await keptRows({ file, folder, read });
+    assert.deepStrictEqual([again.read, reads], [0, 0], "nothing changed: nothing read");
+    assert.deepStrictEqual(again.rows, await fresh(), "kept to the bit");
+    appendFileSync(rowsFile, Buffer.concat([3, 4].map(row)));
+    const grown = await keptRows({ file, folder, read });
+    assert.equal(grown.read, 2, "only the rows appended are read");
+    assert.deepStrictEqual(grown.rows, await fresh());
+    const forks = (await keptRows({ file, folder, stamp: "a new bank", read })).forked.forkedWalks[0].n;
+    assert.ok(forks > 1, "a bank changed: its forks read again");
+    writeFileSync(rowsFile, row(7));
+    const shrunk = await keptRows({ file, folder, stamp: "a new bank", read });
+    assert.deepStrictEqual([shrunk.read, shrunk.rows.map((one) => one.i)], [1, [7]], "a file shrunk: read again whole");
+    assert.equal((await keptRows({ file: null, folder, read })).read, 1, "with no file, read every time");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/**
+ * The rows kept were keyed by the trees of src/ and research/minds/ at HEAD, so every commit to a
+ * fit, however far from how a row is read, read every matchup again (3 to 4 minutes), and nothing
+ * was kept while either had a change Git did not hold. Verify they are keyed by the files the rows'
+ * worker loads alone, by their content: one it loads moves the key, one it does not keeps it
+ * (committed or not), and in the repository that worker loads the game's features and how a row
+ * is read (`rows.mjs`) but no fit, no boosting and no hub.
+ */
+test("the rows kept are keyed by what the rows' worker loads, and by nothing else", async () => {
+  const { codeOf, ROWS_READ } = await import("../research/minds/rows-cache.mjs");
+  const { closureOf, filesAt } = await import("../scripts/closure.mjs");
+  const root = mkdtempSync(join(tmpdir(), "rows-code-"));
+  try {
+    writeFileSync(join(root, "entry.mjs"), 'import { a } from "./read.mjs";\nexport const b = a;\n');
+    writeFileSync(join(root, "read.mjs"), "export const a = 1;\n");
+    writeFileSync(join(root, "fit.mjs"), "export const c = 1;\n");
+    const first = codeOf(root, "entry.mjs");
+    assert.match(first, /^[0-9a-f]{16}$/);
+    writeFileSync(join(root, "fit.mjs"), "export const c = 2;\n");
+    assert.equal(codeOf(root, "entry.mjs"), first, "a module the worker does not load");
+    writeFileSync(join(root, "read.mjs"), "export const a = 2;\n");
+    assert.notEqual(codeOf(root, "entry.mjs"), first, "a module it loads");
+    assert.equal(codeOf(root, "none.mjs"), null);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+  const loaded = closureOf([ROWS_READ], filesAt(fileURLToPath(new URL("..", import.meta.url))));
+  for (const file of ["research/minds/rows.mjs", "src/minds/option/predictions/option-life-correction.ts", "src/minds/option/predictions/value/state-value.ts"])
+    assert.ok(loaded.has(file), `${file} is read by`);
+  for (const file of ["research/minds/fits.mjs", "research/minds/option-life-correction-fit.mjs", "research/minds/boosted-trees.mjs", "research/minds/compact.mjs", "hub/server.mjs"])
+    assert.ok(!loaded.has(file), `${file} is no part of how a row is read`);
+});
+
+/**
+ * Millions of the fits' items as objects held 1.4 KB each, their columns 0.2 to 0.4 KB (a state
+ * value's state). Verify items of every sort the fits read (numbers with -0 and NaN, flags, names,
+ * lists of numbers and of objects, typed arrays, keys missing, null and undefined, a list of unlike
+ * values) come back from their columns to the bit, whole, joined from parts with other keys, with a
+ * column more, through V8's writing, and through the array methods a fit reads them by.
+ */
+test("the fits' items held as columns come back to the bit", async () => {
+  const { columnsIn, columnsOf, joinColumns, keptColumns, rowsOf, sameColumn, valueAt, withColumns } = await import("../research/minds/columns.mjs");
+  const { serialize, deserialize } = await import("node:v8");
+  const items = [
+    { x: [1 / 3, -0, NaN], name: "jab", down: true, after: [{ dealt: 0.1, taken: 0 }, { dealt: 0.2, taken: null }], lines: Float32Array.of(1.5, 2), to: null },
+    { x: [2, 3, 4], name: "hook", down: false, after: [], lines: Float32Array.of(), to: { x: 1 }, only: "here", mixed: 1 },
+    { x: [], name: undefined, down: false, after: [{ dealt: 5, taken: 6 }], lines: Float32Array.of(7), to: undefined, mixed: "a" },
+  ];
+  const back = (column) => Array.from({ length: column.n }, (_, i) => valueAt(column, i));
+  assert.deepStrictEqual(back(columnsOf(items)), items);
+  assert.deepStrictEqual(back(deserialize(serialize(columnsOf(items)))), items, "through V8's writing");
+  const other = [{ x: [9], extra: "e", after: [{ dealt: 1, taken: 2 }] }];
+  assert.deepStrictEqual(back(joinColumns([columnsOf(items), columnsOf([]), columnsOf(other)])), [...items, ...other], "joined");
+  for (const value of [0.5, -0, true, "a", null, undefined]) assert.deepStrictEqual(sameColumn(value, 3), columnsOf([value, value, value]), String(value));
+  assert.deepStrictEqual(back(joinColumns([columnsOf([{ x: [] }]), columnsOf([{ x: [1] }])])), [{ x: [] }, { x: [1] }], "a part of empty lists joined");
+  const marked = withColumns(columnsOf(items), { held: columnsOf([true, false, true]), name: columnsOf(["a", "b", "c"]) });
+  assert.deepStrictEqual(back(marked), items.map((one, i) => ({ ...one, held: i !== 1, name: "abc"[i] })));
+  assert.deepStrictEqual(back(keptColumns(columnsOf(items), Uint8Array.of(1, 0, 1))), [items[0], items[2]], "those kept");
+  assert.deepStrictEqual(back(keptColumns(columnsOf(items), Uint8Array.of(0, 1, 0))), [items[1]]);
+  const rows = rowsOf(columnsOf(items));
+  assert.ok(Array.isArray(rows));
+  assert.deepStrictEqual([rows.length, rows[1], rows.at(-1), [...rows], rows.map((one) => one.name), rows.filter((one) => one.down)], [3, items[1], items[2], items, ["jab", "hook", undefined], [items[0]]]);
+  const seen = [];
+  rows.forEach((one, i) => seen.push(i));
+  assert.deepStrictEqual([seen, rows.slice(1).length, rows.flatMap((one) => one.x).length, rows.some((one) => one.to === null)], [[0, 1, 2], 2, 6, true]);
+  assert.equal(rows.reduce((sum, one) => sum + one.x.length, 0), 6);
+  const column = columnsOf(items);
+  assert.equal(columnsIn(rowsOf(column)), column, "a list read from columns gives them");
+  assert.throws(() => { rows[0] = 1; }, /read only/);
+});
+
+/**
+ * The fits read their items as columns (`rowsOf`) where they read objects. Verify the state value's
+ * forests fitted to states read from columns equal those fitted to the same states as objects, to
+ * the bit, and so read the same score held out.
+ */
+test("the state value fitted to its states as columns equals it fitted to them as objects", async () => {
+  const { fitValue, readValue } = await import("../research/minds/value-fit.mjs");
+  const { HORIZONS } = await import("../research/minds/rows.mjs");
+  const { columnsOf, rowsOf } = await import("../research/minds/columns.mjs");
+  const F = 4, states = Array.from({ length: 3000 }, (_, i) => {
+    const x = Array.from({ length: F }, (_, f) => Math.sin(i * 1.7 + f * 3.1));
+    return { x, after: HORIZONS.map((h) => ({ dealt: Math.max(0, x[0] + h / 20 + Math.cos(i) / 4), taken: Math.max(0, x[1] - x[2] / 2) })), held: i % 5 === 0, weight: 1 + (i % 3), matchup: "m" };
+  });
+  const quiet = () => {};
+  const grow = { trees: 6 };
+  const plain = await fitValue(states, F, quiet, grow), columned = await fitValue(rowsOf(columnsOf(states)), F, quiet, grow);
+  assert.deepStrictEqual(columned, plain);
+  const models = HORIZONS.map(() => ({ dealt: 1, taken: 2 })), at = (model, x) => model * x[0] - x[3];
+  assert.deepStrictEqual(readValue(models, rowsOf(columnsOf(states)), at, quiet), readValue(models, states, at, quiet), "read the same");
+});
+
+/**
+ * A fit whose rows' hessians are their weights (the option life correction's, its seconds squared)
+ * shrank the leaves of short Options toward its base by a fixed `lambda`, reading their life a
+ * third low. Verify `lambdaPerRow` counts `lambda` in rows: with every hessian the same (a power of
+ * two, so their mean is it exactly), the trees equal those grown with `lambda` times it, to the bit.
+ */
+test("a boost's lambda per row is its lambda times the rows' mean hessian", async () => {
+  const { binsOf, binned, boost } = await import("../research/minds/boosted-trees.mjs");
+  const n = 2048, F = 3, X = Float64Array.from({ length: n * F }, (_, k) => Math.sin(k * 0.37)), y = Float64Array.from({ length: n }, (_, i) => X[i * F] + X[i * F + 1] / 2);
+  const edges = binsOf(X, n, F), B = binned(X, n, F, edges), train = Array.from({ length: n }, (_, i) => i), c = 0.0625;
+  const gradients = (z, g, h) => { for (const i of train) { g[i] = c * (z[i] - y[i]); h[i] = c; } };
+  const grown = (options) => boost(B, F, edges, n, train, gradients, { rounds: 5, rate: .3, depth: 3, minLeaf: 20, subsample: 1, colsample: 1, base: 0, ...options }, undefined, { threads: 1 }).trees;
+  assert.deepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 * c }));
+  assert.notDeepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 }));
+});
+
+/**
+ * A measured bringing fitted on the dealt and taken an Option's model prices reads apart from its
+ * rows once the predictors that make those prices are refitted (45b32095's: 1155 alone, 1183 the
+ * others alone, 1052 together), and a walk's seconds are what walks measured. Verify a bringing
+ * may read the state and of the Option all of it, none of its price, or what its author wrote
+ * alone: its features name the state and that line, and the game takes each as a bringing of the
+ * same state set.
+ */
+test("a measured bringing may read the Option's own numbers alone, none of its price", async () => {
+  const { lifeReadsOf, lineLifeFeaturesOf } = await import("../src/minds/option/predictions/option-life-correction.ts");
+  const { FEATURES, stateOnly } = await import("../src/minds/option/predictions/value/state-value.ts");
+  const read = (line) => lifeReadsOf(lineLifeFeaturesOf(line)(FEATURES));
+  assert.deepEqual(read("unpriced"), { state: stateOnly(FEATURES), line: ["seconds", "open", "moved", "endApart"] });
+  assert.deepEqual(read("authored").line, ["open", "moved", "endApart"]);
+  assert.deepEqual(read("priced").line, ["seconds", "dealt", "taken", "open", "moved", "endApart"]);
+  assert.equal(lifeReadsOf(["no", "such"]), null);
+});
+
+/**
+ * A rated bout takes only the Mind's picks, so the fits never saw the Options it rarely takes and
+ * read them by extrapolation; a data bout explores (`POST /explore`), each root holding the chance
+ * its Option was taken (`p`). Verify the bringing's fit weighs a root by its weight over that
+ * chance, that factor clipped (`CLIP`: a draw at 0.033 would weigh 30 times a kept pick, so a few
+ * hundred draws would carry the fit), and one of a play that did not explore by its weight alone;
+ * each root says whether its play explored, so a reading scores the rated plays' alone beside.
+ */
+test("a root of a play that explored weighs its weight over the chance its Option was taken, clipped", async () => {
+  const { CLIP, lifeLaid } = await import("../research/minds/option-life-correction-fit.mjs");
+  const root = (weight, p) => ({ x: [0], down: false, held: false, kind: "a", seconds: 1, weight, dealt: 0, taken: 0, priced: { dealt: 0, taken: 0 }, ...p ? { p } : {} });
+  const roots = [root(0.5), root(0.5, 0.025), root(1, 0.92), root(1, 0.2)];
+  assert.equal(CLIP, 10);
+  assert.deepEqual([...lifeLaid(roots).weight], [0.5, 5, 1 / 0.92, 5]);
+  assert.deepEqual([...lifeLaid(roots, {}, new Set(), Infinity).weight], [0.5, 20, 1 / 0.92, 5]);
+  assert.deepEqual([...lifeLaid(roots).explored], [0, 1, 1, 1], "which roots' plays explored, so a reading can leave them out");
+});
+
+/**
+ * The hub prunes its record past each group's budget, so refits by the same time read 2183, 2117,
+ * 2029 and 1941 rows within 40 minutes and could not be told apart by what they said. Verify the
+ * rows a reading read are named by their matchup, key and date in any order, a row read at another
+ * date or another row names others, and an asset's origin says the name.
+ */
+test("the rows a refit read are named, and its asset's origin says the name", async () => {
+  const { originOf, rowSetOf } = await import("../research/minds/compact.mjs");
+  const a = { matchup: "x_v_y", key: "hub/0/x v y", date: "2026-12-21T10:00:00.000Z" }, b = { matchup: "x_v_y", key: "hub/1/x v y", date: "2026-12-21T10:00:01.000Z" };
+  const named = rowSetOf([a, b]);
+  assert.match(named, /^[0-9a-f]{8}$/);
+  assert.equal(rowSetOf([b, a]), named);
+  assert.notEqual(rowSetOf([a, { ...b, date: "2026-12-21T11:00:00.000Z" }]), named);
+  assert.notEqual(rowSetOf([a]), named);
+  assert.equal(originOf({ matchups: 1, protocols: ["hub"], rows: named, commit: "0123456789ab" }, "roots", 9, 2), `9 roots fitted, 2 held out, of 1 matchups (hub), rows ${named} to 012345678`);
 });

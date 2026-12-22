@@ -7,6 +7,7 @@
  * significant figures (`near`); an origin of one short line (`originOf`). `fitOne` refuses an
  * asset past it.
  */
+import { createHash } from "node:crypto";
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { NO_FEATURE } from "../../src/core/data/heap-trees.ts";
 
@@ -191,15 +192,23 @@ export const keyed = (model, F, keys, count) => ({ feature: F, keys, forest: pac
 
 /**
  * **A fitted asset's origin**, one short line: what made it, how many of `what` it was fitted to and
- * held out, and how many matchups of the record, on which protocols, at the newest commit (`about`, `aboutOf`).
+ * held out, and how many matchups of the record, on which protocols, which rows (`rowSetOf`), at
+ * the newest commit (`about`, `aboutOf`).
  */
-export const originOf = (about, what, fitted, held) =>
-  `${fitted} ${what} fitted, ${held} held out, of ${about.matchups} matchups (${about.protocols.join(", ")}) to ${about.commit?.slice(0, 9) ?? "no commit"}`;
+export const originOf = (about, what, fitted, held) => `${fitted} ${what} fitted, ${held} held out, of ${about.matchups} matchups (${about.protocols.join(", ")})`
+  + `${about.rows ? `, rows ${about.rows}` : ""} to ${about.commit?.slice(0, 9) ?? "no commit"}`;
+
+/**
+ * **The rows a reading read, named** (`statesOf`): a hash of each row's matchup, key and date, in
+ * any order. The hub prunes its record past each group's budget, so two readings by the same time
+ * may read different rows; two that name the same read the same.
+ */
+export const rowSetOf = (rows) => createHash("sha256").update(rows.map((row) => `${row.matchup}\0${row.key}\0${row.date}`).sort().join("\n")).digest("hex").slice(0, 8);
 
 /**
  * **What an asset says of the record it is fitted to** (`statesOf`'s `record`): how many
- * matchups, their protocols, the last commit (`originOf`) and the bodies its bouts played, each
- * as numbers; plain, so a worker making assets needs no record.
+ * matchups, their protocols, the rows read (`rowSetOf`), the last commit (`originOf`) and the
+ * bodies its bouts played, each as numbers; plain, so a worker making assets needs no record.
  */
-export const aboutOf = (record) =>
-  ({ matchups: record.matchups.length, protocols: record.protocols, commit: record.commits.at(-1) ?? null, bodies: nearAll([...record.bodies.values()]) });
+export const aboutOf = (record) => ({ matchups: record.matchups.length, protocols: record.protocols, rows: record.rowSet ?? null,
+  commit: record.commits.at(-1) ?? null, bodies: nearAll([...record.bodies.values()]) });

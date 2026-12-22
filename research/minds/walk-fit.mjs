@@ -1,18 +1,15 @@
 /**
  * **The walk times' fit** (`WalkArrivalTimeFit`, `src/minds/option/predictions/walk-arrival-time.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each walk to a strike's window a side took
- * with both bodies standing, read from its roots (`walksOf`), and for each gait boosted regression
+ * with both bodies standing, read from its roots (`walksOf`, `rows.mjs`), and for each gait boosted regression
  * trees for the seconds from each of its states to its arrival and the speed along its way it
  * arrived at (`fitWalks`), as a walk's model asks them (`walkFeatures`).
  *
- * A walk is the roots of one side, one after another, whose Option taken (`ran`) is a walk to the
- * same strike's window, by any gait; a root that takes nothing new goes on with it. It arrived
- * where the next Option taken is that window's strike, of the same limb; else it was cut, and is
- * not read. Each of its roots that takes a walk again with both standing, where the search weighed
- * the walk taken and kept where it leaves the body (`LINE`'s `x`, `z`; a row played before they
- * were kept has none), is a state of the gait taken there: the way from where the body stands to
- * that spot, the body's and the focus's velocities (`reading`), and the seconds to the arriving
- * root and the body's speed along the state's way there.
+ * A state is a root that takes a walk with both bodies standing and no strike on offer, where the
+ * search weighed the walk taken and kept where it leaves the body (`LINE`'s `x`, `z`; a row played before they were kept has
+ * none): the way from where the body stands to that spot, the body's and the focus's velocities
+ * (`reading`), and the seconds to a strike's coming on offer and the body's speed along the state's way
+ * there. A walk cut off before one waits as long again as its gait's walks do (`waited`).
  */
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
@@ -21,58 +18,6 @@ import { COMPACT } from "./compact.mjs";
 
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states. */
 const TREES = Object.freeze({ ...COMPACT, minLeaf: 40, lambda: 10, subsample: .7, colsample: 1 });
-
-/** A walk Option's name read: its gait (its label, in lower case) and the strike whose window it goes to; null for another Option. */
-const walkOf = (name) => { const m = /^(.*?) to (.*?)'s window/.exec(name ?? ""); return m ? { gait: m[1], strike: m[2] } : null; };
-
-/**
- * **The walks' states of a record's `row`**, each `{ gait, x, seconds, speed }` (`WALK_FEATURES`'
- * `x`), by `features(where, velocity, foe, spot)` (`walkFeatures`).
- */
-export function walksOf(row, features) {
-  const states = [];
-  for (const side of ["left", "right"]) {
-    let walk = null;
-    const close = (end, arrived) => {
-      if (arrived) for (const s of walk.states) {
-        const [vx, vz] = end.reading.velocity;
-        states.push({ gait: s.gait, x: s.x, seconds: end.t - s.t, speed: Math.max(0, vx * s.ux + vz * s.uz) });
-      }
-      walk = null;
-    };
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      const name = root.ran ? row.options[root.ran[0]] : walk?.name, going = walkOf(name);
-      if (walk && going?.strike !== walk.strike) close(root, !going && !!name && name.startsWith(walk.strike));
-      if (!going || !root.ran) continue;
-      walk ??= { strike: going.strike, name, states: [] };
-      const reading = root.reading, line = root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]);
-      if (reading.posture !== "standing" || reading.foePosture !== "standing" || !line || line[10] == null) continue;
-      const [x, z] = reading.at, [vx, vz] = reading.velocity, [fx, fz] = reading.foeVelocity;
-      const read = features({ x, z }, { x: vx, z: vz }, { x: fx, z: fz }, { x: line[10], z: line[11] });
-      walk.states.push({ t: root.t, gait: going.gait, ...read });
-    }
-  }
-  return states;
-}
-
-/**
- * **The walks of a bank state's forks** (`runsOf`'s state of `fork-bank.mjs`'s rows), each
- * `{ gait, x, seconds, speed }` as `walksOf` gives a record's, by `features` (`walkFeatures`): each
- * fork that took a walk to a strike's window standing and arrived (its Option over, no site left to
- * walk to: the window reached with the limb ready), read from where it was forked: the way from
- * there to the spot its model left it at (its likeliest end's place, as a record's line keeps it),
- * the body's and the foe's velocities there; its seconds, and its speed along that way as it
- * arrived. The foe's posture is not read at a fork's start.
- */
-export function forkedWalksOf(line, features) {
-  return line.forks.flatMap((fork) => {
-    const going = walkOf(fork.name), run = fork.run, spot = fork.predicted?.outcomes.reduce((a, b) => b.chance > a.chance ? b : a);
-    if (!going || !fork.chose?.taken || !run?.to || spot?.x == null || run.from?.posture !== "standing" || run.why?.entry !== "no site to walk to") return [];
-    const { x, z, vx, vz, foe } = run.from, read = features({ x, z }, { x: vx, z: vz }, { x: foe.vx, z: foe.vz }, { x: spot.x, z: spot.z });
-    return [{ gait: going.gait, x: read.x, seconds: run.seconds, speed: Math.max(0, run.to.vx * read.ux + run.to.vz * read.uz) }];
-  });
-}
 
 
 /**
@@ -107,6 +52,23 @@ export async function fitWalks(recorded, F, say = console.log, forked = [], grow
 
 /** A walk's gait, the group `forkedFirst` reads it by. */
 export const gaitOf = (walk) => walk.gait;
+
+/**
+ * **A record's walks with those cut off counted** (`walksOf`'s, `arrived`): each of these waits,
+ * past the seconds it ran, its gait's seconds walked over its arrivals, those of the walks fitted.
+ */
+export function waited(walks) {
+  const sums = new Map();
+  for (const w of walks) if (!w.held) {
+    const sum = sums.get(w.gait) ?? { seconds: 0, arrived: 0 };
+    sums.set(w.gait, { seconds: sum.seconds + w.seconds, arrived: sum.arrived + (w.arrived ? 1 : 0) });
+  }
+  return walks.flatMap((w) => {
+    if (w.arrived) return [w];
+    const sum = sums.get(w.gait);
+    return sum?.arrived ? [{ ...w, seconds: w.seconds + sum.seconds / sum.arrived }] : [];
+  });
+}
 
 /**
  * **What walk times already made read of `states` held out** (`gaits`, as an asset keeps them;
