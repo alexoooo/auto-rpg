@@ -30,7 +30,7 @@ function run(worths, deciding, chance = { margin: 0, seed: 1 }) {
  * of 728 decisions of its bouts: a punch claims no resource a hold, a guard or a walk does. A drill
  * has one skill on offer and a bout shows only that punches are thrown, so neither tells the two apart.
  * Held to the same, a walk in worth less than the guard was refused, and the fighter stood out of reach
- * at its guard for 44% of the time both were up: a walk is weighed against the hold it takes the legs from.
+ * at its guard for 42% of the time both were up: a walk is weighed against the hold it takes the legs from.
  */
 test("a chooser that runs only what is worth more than resting begins no punch worth less, and still walks in at its guard", () => {
   const above = { aboveRest: true };
