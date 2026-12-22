@@ -1,8 +1,9 @@
 /**
  * **The hub's jobs, in the order asked** (`scheduler`). A skill job has a lane (`task`: a task's
- * id, or its probes' lane apart from it). It runs beside jobs of other lanes, `most` at once of its
- * `pool`, and never beside a job of its own lane. A job of no lane (the ratings' bouts, compute
- * readings and lapses) runs alone, so nothing of the hub's runs beside a reading of compute.
+ * id, or its probes' lane apart from it), and the sets of lapses have one between them. It runs
+ * beside jobs of other lanes, `most` at once of its `pool`, and never beside a job of its own lane.
+ * A job of no lane (the ratings' bouts and compute readings) runs alone, so nothing of the hub's
+ * runs beside a reading of compute.
  *
  * Each pool is counted apart from the others: the workers' probes (`"probes"`) beside the hub's own
  * measures and searches (`"jobs"`). When they shared one count, three measures reading fights held
@@ -10,10 +11,9 @@
  *
  * A job that may not start yet waits and keeps its place. A job that runs alone holds back every job
  * asked after it, so it is never passed over, but a probe (`"probes"`), which is looked at before
- * every other job waiting: a probe is minutes, a set of lapses half an hour, and a task's probe asked
- * a minute after two sets waited an hour and a quarter, and one asked behind a set that waited for
- * another to end waited forty minutes more as that set took its turn first.
- * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading.
+ * every other job waiting: a probe is minutes, a rating half an hour.
+ * While the hub ran one job at a time, one task's look waited an hour behind another task's fight reading;
+ * while a set of lapses ran alone, four sets waited on one probe with half the machine idle.
  *
  * A job asked is withdrawn by what asking it gives back, while it waits (true; false, it has begun).
  * `running()`, on what the scheduler gives, is the jobs that have begun and not ended.

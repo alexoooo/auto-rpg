@@ -47,7 +47,7 @@
  *
  * Its bouts run alone, so nothing of its own runs beside a reading of compute. Up to three skill
  * jobs run at once (`hub/schedule.mjs`): a probe beside its own task's measure, and one task's look
- * never waiting on another's fight reading. Its rating bouts and looks take `defaultLanes` workers
+ * never waiting on another's fight reading; and one set of lapses beside them (`LAPSES`). Its rating bouts and looks take `defaultLanes` workers
  * (`AUTO_RPG_LANES` where the machine sets it), each played as a lane of the machine's comes free.
  *
  * **Each bout, to play again** (`GET /bouts/<fighter>`): every bout a fighter played, as the fighter
@@ -150,8 +150,8 @@
  * checkout, and a worktree with a file changed and not committed or on no commit of main's. `GET /replays`, the one
  * running now, or none.
  *
- * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, or null for the
- * ratings' bouts, compute readings, lapses and moments): a job plays the working tree, so an edit to
+ * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, `lapses` for a set of
+ * them, or null for the ratings' bouts, compute readings and moments): a job plays the working tree, so an edit to
  * a file it loads, committed or not, has it play two codes: lapses, moments, looks and rated plays so
  * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others.
  *
@@ -508,6 +508,9 @@ const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, typ
  * alone. What goes wrong is logged, so the server stays up.
  */
 const run = scheduler(3);
+
+/** The lapses' lane and pool: one set at a time, beside the skill jobs, since no set reads compute. */
+const LAPSES = "lapses";
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
@@ -1056,7 +1059,7 @@ createServer(async (request, response) => {
           reading.push(one);
           const stop = new AbortController(), entry = { stop, withdraw: () => false };
           stoppers.set(one, entry);
-          entry.withdraw = run(() => readLapses(one, configurations));
+          entry.withdraw = run(() => readLapses(one, configurations), LAPSES, LAPSES);
         };
         if (!base) { ask({ by: body.by, fighter, opponents, starts, ...(tree ? { tree } : {}), since: now() }); return send(response, 202, { reading, then: `GET /lapses/${fighter}` }); }
         // Its baseline's plays on the main tree's code as it stands, those not kept or coming played first; the set itself, unless it is the first of them.

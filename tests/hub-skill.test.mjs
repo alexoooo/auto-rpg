@@ -822,43 +822,59 @@ test("the queue says which jobs run now, and none once they end", async () => {
   assert.deepEqual(said(), []);
 });
 
-// A task's probe asked a minute after two sets of lapses waited an hour and a quarter behind them, and a set asked could not be withdrawn.
+// A task's probe asked a minute after two jobs of no lane waited an hour and a quarter behind them, and a job asked could not be withdrawn.
 test("a probe passes a job of no lane that waits, and a job withdrawn while it waits never runs", async () => {
   const run = scheduler(2), started = [], ends = [];
   const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
   run(job("measure a"), "a");
-  run(job("lapses one"));
-  const withdraw = run(job("lapses two"));
+  run(job("rating one"));
+  const withdraw = run(job("rating two"));
   run(job("measure b"), "b");
   run(job("probe a"), "a probe", "probes");
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["measure a", "probe a"], "the probe passes the lapses waiting on the measure; the measure asked after them waits");
+  assert.deepEqual(started, ["measure a", "probe a"], "the probe passes the rating waiting on the measure; the measure asked after them waits");
   assert.equal(withdraw(), true, "a job waiting is withdrawn");
   for (const end of ends.splice(0)) end();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["measure a", "probe a", "lapses one"], "then the lapses run alone");
+  assert.deepEqual(started, ["measure a", "probe a", "rating one"], "then the rating runs alone");
   ends.shift()();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["measure a", "probe a", "lapses one", "measure b"], "and the one withdrawn never runs");
+  assert.deepEqual(started, ["measure a", "probe a", "rating one", "measure b"], "and the one withdrawn never runs");
   for (const end of ends.splice(0)) end();
 });
 
-// A run probe asked while one set of lapses played and a second waited behind it waited forty minutes more: the second set took its turn first.
+// A run probe asked while one job of no lane played and a second waited behind it waited forty minutes more: the second took its turn first.
 test("a probe asked behind a waiting job of no lane runs before it once the one running ends", async () => {
   const run = scheduler(2), started = [], ends = [];
   const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
-  run(job("lapses one"));
-  run(job("lapses two"));
+  run(job("rating one"));
+  run(job("rating two"));
   run(job("probe a"), "a probe", "probes");
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["lapses one"], "nothing runs beside a set of lapses");
+  assert.deepEqual(started, ["rating one"], "nothing runs beside a rating");
   ends.shift()();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["lapses one", "probe a"], "the probe runs next, though the second set was asked before it");
+  assert.deepEqual(started, ["rating one", "probe a"], "the probe runs next, though the second rating was asked before it");
   ends.shift()();
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(started, ["lapses one", "probe a", "lapses two"], "then the second set");
+  assert.deepEqual(started, ["rating one", "probe a", "rating two"], "then the second rating");
   for (const end of ends.splice(0)) end();
+});
+
+// Four sets of lapses, no lane theirs, waited on one probe while half the machine stood idle.
+test("a job of a lane and pool of its own plays beside a probe, one at a time, and never beside a job of no lane", async () => {
+  const run = scheduler(3), started = [], ends = {};
+  const job = (name) => () => { started.push(name); return new Promise((done) => { ends[name] = done; }); };
+  const after = async (name) => { ends[name]?.(); await new Promise((done) => setImmediate(done)); return [...started]; };
+  run(job("probe"), "a probe", "probes");
+  run(job("lapses one"), "lapses", "lapses");
+  run(job("lapses two"), "lapses", "lapses");
+  run(job("compute"));
+  assert.deepEqual(await after(), ["probe", "lapses one"], "the first set plays beside the probe; the second waits for it");
+  assert.deepEqual(await after("lapses one"), ["probe", "lapses one", "lapses two"], "then the second, the probe still playing");
+  assert.deepEqual(await after("probe"), ["probe", "lapses one", "lapses two"], "a reading of compute waits for the set");
+  assert.deepEqual(await after("lapses two"), ["probe", "lapses one", "lapses two", "compute"], "and runs once nothing else does");
+  ends.compute();
 });
 
 // Reading the Warrior's lapses against the Rat threw at its first touching paw. The other
