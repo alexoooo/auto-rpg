@@ -402,6 +402,18 @@ test("nested configured parts return whole role and value faults before graph tr
 });
 
 /**
+ * The straight punch's Option holds the weights its aim picks a place on the trunk by, and they were
+ * kept as research `tuning`, which a link drops: a Mind that named its Options punched elsewhere
+ * once a link carried it, and the hub refused to play one.
+ */
+test("a part holds nothing by default that a link drops", async () => {
+  const { GAME } = await import("../src/app/catalog.ts");
+  const parts = Object.values(GAME.allParts()).filter((part) => part.defaults);
+  assert.ok(parts.length > 50, `only ${parts.length} parts were read`);
+  for (const { label, defaults } of parts) assert.deepEqual(GAME.withoutTuning(defaults), defaults, label);
+});
+
+/**
  * A fitted asset keeps one forest where it would keep one a horizon, reading the horizon as a
  * feature, and the game reads it as a forest a horizon, its readers unchanged. Verify each
  * horizon's forest reads what the keyed forest reads with the horizon set, to the bit, at features

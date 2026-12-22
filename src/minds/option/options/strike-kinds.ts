@@ -334,7 +334,7 @@ const FACE = handSet<ConfigFor<"aim">>({
 const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
   name: "TRUNK_OPENING", sort: "guess",
   says: "Where on the trunk a strike aims for an opening: the weights the learned punch aims by, given to every strike at the trunk.",
-  value: { kind: "surface", tuning: { upperTrunk: 1, middleTrunk: -1, square: 4 } },
+  value: { kind: "surface", prefers: { upperTrunk: 1, middleTrunk: -1, square: 4 } },
 });
 
 /**
