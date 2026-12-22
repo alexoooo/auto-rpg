@@ -584,14 +584,14 @@ function setsOf(set = null) {
 /** Fighter `id`'s bouts of `bouts` against `opponent`, those that kept their lapses: against itself, from the left alone (`lapsesOf`). */
 const playedAgainst = (bouts, opponent, id) => bouts.filter((b) => b.opponent === opponent && b.lapses && (opponent !== id || b.left));
 
-/** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them, the main tree's with their decisions as a rating's are. */
+/** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them with their decisions as a rating's are, a worktree's too: it stands unchanged on a commit of main's (`treeRefusal`), which its rows name. */
 async function readLapses(asked, configurations) {
   const { by, fighter, opponents, starts, tree, dither = 0, beside = null } = asked, began = Date.now(), { signal } = stoppers.get(asked).stop;
   asked.playing = now();
   try {
     if (signal.aborted) return;
     // A worktree's bouts are its code's, played as a probe plays one: the main tree is not moved for them.
-    const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted(), traced = TRACE && !tree;
+    const code = tree ? repository(tree, ["hub/play.mjs"]) : played, changed = code.uncommitted(), traced = TRACE;
     const { key, answer, moved } = await onOneCode(code, () => bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts, tree ?? ROOT, dither, signal, traced ? { fighter } : null));
     if (traced) await pruneTraced();
     if (signal.aborted) return console.error(`${fighter}'s lapses were stopped (DELETE /lapses/${fighter}): nothing of them kept`);
