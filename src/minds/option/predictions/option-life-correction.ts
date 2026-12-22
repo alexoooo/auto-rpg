@@ -194,6 +194,7 @@ export function optionLifeCorrection(value: OptionLifeCorrectionFit, body: BodyS
     const predict = damageReader(model)(state.length);
     const life = value.reads === "the life";
     return (terms, option, target) => {
+      if (terms.whole) return terms;
       const open = option.open;
       // With no opposing strike in this posture there is no exchange to project
       // over a hold. Use the Option's own terms, including any blow in flight.

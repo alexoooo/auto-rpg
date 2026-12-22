@@ -15,6 +15,7 @@ import { choice, optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
 import { WALK_STARTS } from "./walk-start.ts";
 import { validWalkArrivalTime, walkArrivalTime } from "./walk-arrival-time.ts";
+import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-outcome.ts";
 import { groundTryOutcome, validGroundTryOutcome } from "./ground-try-outcome.ts";
 import { switchCost, validSwitchCost } from "./switch-cost.ts";
 import { fallRate, validFallRate } from "./fall-rate.ts";
@@ -39,7 +40,9 @@ import { foeMovement, validFoeMovement } from "./foe-movement.ts";
  * `switchCost`), where they measured its kind for its body. Where the foe goes while an Option
  * runs is his motion carried on for the seconds its chooser sets (`Searched.carry`, the default),
  * or where the record's foes went from such a state (`measured`, `foeMovement`), where they
- * measured its body and foe.
+ * measured its body and foe. A strike is priced by its skill's predictor, corrected by what the
+ * record brought (the default), or by one model of all it brought from the stance it started in
+ * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe.
  */
 interface MeasuredConfig {
   readonly kind: "measured";
@@ -53,6 +56,7 @@ interface MeasuredConfig {
   readonly fallRate?: "measured";
   readonly optionLifeCorrection?: "measured";
   readonly foeMovement?: "measured";
+  readonly strikeOutcomes?: "measured";
 }
 
 const DEFAULT_PRESSURE = "observed";
@@ -88,6 +92,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   keys: {
     kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walkArrivalTime: true,
     groundTryOutcome: true, switchCost: true, fallRate: true, optionLifeCorrection: true, foeMovement: true,
+    strikeOutcomes: true,
   },
   fields: [
     choice<MeasuredConfig, "pressure">(
@@ -133,6 +138,10 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "foeMovement", "Foe movement", "Carried on for the chooser's seconds",
       () => [["measured", "Measured: as the record's foes went"]],
     ),
+    optionalChoice<MeasuredConfig, "strikeOutcomes">(
+      "strikeOutcomes", "Strike outcomes", "Its drill's predictor and the foe's pressure",
+      () => [["measured", "Measured: what each strike brought from the stance it started in"]],
+    ),
   ],
   fits: anyBody,
   faults: () => [],
@@ -145,6 +154,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ...config.fallRate === "measured" ? ["fall-rate"] as const : [],
     ...config.optionLifeCorrection === "measured" ? ["option-life-correction"] as const : [],
     ...config.foeMovement === "measured" ? ["foe-movement"] as const : [],
+    ...config.strikeOutcomes === "measured" ? Object.values(STRIKE_OUTCOMES) : [],
   ],
   make: (config, body, data) => {
     const strikes = predictorsOf("strike-predictors");
@@ -165,6 +175,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
         ? measured("option-life-correction", validOptionLifeCorrection, optionLifeCorrection, body, data) : null,
       foeMovement: config.foeMovement === "measured"
         ? measured("foe-movement", validFoeMovement, foeMovement, body, data) : null,
+      strikeOutcomes: config.strikeOutcomes === "measured" ? strikeOutcomes(strikeFits(body, data), body) : null,
       guesses: BY_HAND,
     };
   },
@@ -198,6 +209,10 @@ function measured<K extends DataKey & keyof DataOf, R>(
   return read(value, body);
 }
 
+/** Every fitted strike's outcome (`STRIKE_OUTCOMES`) by its skill, at the data version `data`. */
+const strikeFits = (body: BodySpec, data: string | null) => Object.fromEntries(
+  Object.entries(STRIKE_OUTCOMES).map(([skill, key]) => [skill, measured(key, validStrikeOutcome, (fit) => fit, body, data)]));
+
 function pressureData(mode: MeasuredConfig["pressure"]) {
   const { data } = PRESSURES[mode ?? DEFAULT_PRESSURE];
   return data ? [data] : [];
@@ -221,7 +236,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
     outcomes: predicted({}),
     exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }),
     walkStart: "speed", walkArrivalTime: null, groundTryOutcome: null, switchCost: null, fallRate: null, optionLifeCorrection: null,
-    foeMovement: null,
+    foeMovement: null, strikeOutcomes: null,
     guesses: BY_HAND,
   }),
 });

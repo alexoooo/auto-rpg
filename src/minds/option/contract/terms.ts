@@ -81,6 +81,8 @@ export interface Terms {
   readonly from: TermSources;
   readonly letGo?: { readonly seconds: number; readonly taken: number };
   readonly own?: { readonly dealt: number; readonly taken: number };
+  /** Whether one model fitted to what followed gave every answer (`StrikeOutcome`), so nothing corrects it. */
+  readonly whole?: true;
 }
 
 /**

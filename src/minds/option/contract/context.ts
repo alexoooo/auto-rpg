@@ -6,7 +6,7 @@ import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { Sites } from "./option.ts";
-import type { Arrival, Guesses, GroundTryOutcome, FallRate } from "./predictors.ts";
+import type { Arrival, Guesses, GroundTryOutcome, FallRate, StrikeOutcomes } from "./predictors.ts";
 import type { Situation } from "./situation.ts";
 
 /**
@@ -40,6 +40,8 @@ export interface OptionContext {
   readonly tries: GroundTryOutcome | null;
   /** How it falls (`Predictors.falling`, the clinch's numbers and the guess where nothing measured says). */
   readonly falls: FallRate;
+  /** What its strikes bring where they are fitted whole (`Predictors.strikeOutcomes`). */
+  readonly strikes: StrikeOutcomes | null;
   readonly walk: Walker;
   readonly record: OptionRecord;
   readonly sites: Sites;

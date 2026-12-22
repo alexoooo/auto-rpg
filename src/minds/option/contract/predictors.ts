@@ -82,6 +82,11 @@ export interface Predictors {
    * moves (`Searched.carry`), or none of the body's foes were measured.
    */
   readonly foeMovement: FoeMovement | null;
+  /**
+   * What the body's strikes bring where one model fitted to what followed answers it whole
+   * (`strikeOutcomes`); null where each is priced by its skill's predictor and the foe's pressure.
+   */
+  readonly strikeOutcomes: StrikeOutcomes | null;
   /** What it guesses where nothing is measured. */
   readonly guesses: Guesses;
 }
