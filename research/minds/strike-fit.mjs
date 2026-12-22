@@ -9,8 +9,8 @@ import { scoreOf } from "./score.mjs";
 import { growJoint } from "./joint-trees.mjs";
 import { STRIKE_ANSWERS, STRIKE_FEATURES } from "../../src/minds/option/predictions/strike-outcome.ts";
 
-/** The trees: two levels deep and past what the budget holds, so a fit stops where they read best held out within it (`heldOutBest`). */
-export const TREES = Object.freeze({ rounds: 150, rate: .3, depth: 2, minLeaf: 40, lambda: 60, steps: 32 });
+/** The trees: four levels deep, which read more of a punch than two or three in the same bytes, and past what the budget holds, so a fit stops where they read best held out within it (`heldOutBest`). */
+export const TREES = Object.freeze({ rounds: 40, rate: .3, depth: 4, minLeaf: 40, lambda: 60, steps: 32 });
 const F = STRIKE_FEATURES.length;
 const BEFORE = Object.freeze(["first", "same", "other"]);
 /** The least strikes a start's stance is the mean of: with fewer, such a strike starts as a first one does. */
