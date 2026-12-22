@@ -153,8 +153,8 @@ export interface Predictions {
   readonly danger: Coming;
   /** What the focus's fighting is expected to deal the body (`Pressure`). */
   readonly pressure: Pressure;
-  /** What a second down in each posture is expected to cost the body (`DownCost`). */
-  readonly down: (posture: Position) => DownCost;
+  /** What a second down in each posture is expected to cost the body (`DownCost`); null where `pressure` says. */
+  readonly down: ((posture: Position) => DownCost) | null;
   /** How fast the focus turns to face, rad/s; Infinity with none. */
   readonly turns: number;
   /**

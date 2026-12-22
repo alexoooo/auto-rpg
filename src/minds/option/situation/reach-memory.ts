@@ -1,5 +1,5 @@
 import type { ReachMemory, Situation } from "../contract/situation.ts";
-import { startOf } from "./start.ts";
+import { startOf, stillAt } from "./start.ts";
 import { handSet } from "../../../core/hand-set.ts";
 
 /**
@@ -60,3 +60,13 @@ export const graceAt = (now: Situation): number => now.grace ?? now.reached.grac
  */
 export const threatened = (now: Situation, seconds: number, velocity = startOf(now)): number =>
   now.predictions.pressure.dealt(now, { apart: now.range, velocity, seconds: Math.max(0, seconds - graceAt(now)), from: 0 });
+
+/**
+ * **The own life `seconds` s down cost where `at` lies**: each what a second down in its posture
+ * costs (`Predictions.down`), or, where the focus's pressure prices a body down, what it deals one
+ * lying still (`threatened`).
+ */
+export function lain(at: Situation, seconds: number): number {
+  const { down } = at.predictions;
+  return down ? down(at.posture).rate * seconds : threatened(at, seconds, stillAt(at));
+}

@@ -4,13 +4,13 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
 import { facedHands } from "../../../core/bodies/items/carried.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
-import { along, AS_ASKED, AS_IS, LAIN, leavingBy, NO_BLOW, PRESSED, STAYS, STILL, UNMOVED, upOrDown } from "./outcomes.ts";
+import { along, AS_ASKED, AS_IS, LAIN, leavingBy, NO_BLOW, PRESSED, STAYS, UNMOVED, upOrDown } from "./outcomes.ts";
 import { asking, blocked, HERE, PLAIN_OPTION, READY, standing, NOTHING, WHOLE } from "./readiness.ts";
 import type { Ask, Terms, TermSources } from "../contract/terms.ts";
 import type { Option, Site, Status } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
-import { inReach, threatened } from "../situation/reach-memory.ts";
-import { startOf } from "../situation/start.ts";
+import { inReach, lain, threatened } from "../situation/reach-memory.ts";
+import { stillAt } from "../situation/start.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
 import type { Walker } from "../contract/context.ts";
 import type { FallRate } from "../contract/predictors.ts";
@@ -42,7 +42,7 @@ export const PLAIN: HoldingWay = Object.freeze({
  * **Holding the body as it is at `at`** for the seconds `ask` gives (`Ask.until`, none unless
  * given), in the way `way` says (`HoldingWay`; as the body is, `PLAIN`, unless given), through what
  * that lets of the blow coming:
- * down, each second costing what a second down in its posture costs (`Predictions.down`),
+ * down, each second costing what a second down costs there (`lain`),
  * leaving it where it lies; standing, under the focus's pressure where it stands (`threatened`),
  * read with the body still, as holding leaves it, the focus moving as it moves (`startOf`): what
  * the body was going at is not carried through a hold; and its chance of falling as `falls` says
@@ -56,17 +56,16 @@ export function holding(at: Situation, ask: Ask, falls: FallRate, way: HoldingWa
       duration: seconds,
       dealt: 0,
       orders: 0,
-      taken: coming + at.predictions.down(at.posture).rate * seconds,
+      taken: coming + lain(at, seconds),
       outcomes: UNMOVED,
       from: way.lying,
     };
   }
-  const still = startOf({ focus: at.focus, where: at.where, velocity: STILL });
   return {
     duration: seconds,
     dealt: 0,
     orders: 0,
-    taken: coming + threatened(at, seconds, still),
+    taken: coming + threatened(at, seconds, stillAt(at)),
     outcomes: upOrDown(AS_IS, falls.chance(at, seconds, null), falls.lands(at)),
     from: leavingBy(way.standing)(falls.source(at)),
   };

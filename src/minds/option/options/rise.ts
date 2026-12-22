@@ -14,6 +14,7 @@ import type { Status, Option, Step } from "../contract/option.ts";
 import { brace } from "./rest.ts";
 import type { Situation } from "../contract/situation.ts";
 import { onFeet } from "../situation/rise-memory.ts";
+import { lain } from "../situation/reach-memory.ts";
 import type { OptionContext, Tried } from "../contract/context.ts";
 import { recorded } from "../situation/record.ts";
 import { remembered } from "../../../core/remembered.ts";
@@ -37,13 +38,13 @@ const HERE: TargetRef = deepFreeze({ kind: "point", at: [0, 0, 0] });
 
 /**
  * **The terms of `seconds` s down where `at` lies**, ending as `outcomes` say: each second costing
- * what a second down in its posture costs (`Predictions.down`), and the blow coming; its
+ * what a second down costs there (`lain`), and the blow coming; its
  * answers come from where `from` says. A search calls it for every state it prices lying, so it
  * takes its arguments by place and no argument object is made.
  */
 const downTerms = (at: Situation, seconds: number, outcomes: readonly Outcome[], from: TermSources): Terms => ({
   duration: seconds, dealt: 0, orders: 0, outcomes,
-  taken: at.predictions.danger.life + at.predictions.down(at.posture).rate * seconds, from,
+  taken: at.predictions.danger.life + lain(at, seconds), from,
 });
 
 /**

@@ -23,8 +23,8 @@ export interface ExchangePredictor {
   danger(seen: Seen): Coming;
   /** What the foe's fighting is expected to take from the body as the two stand now. */
   pressure(seen: Seen): Pressure;
-  /** What a second spent down in each posture is expected to cost the body (`DownCost`). */
-  down(seen: Seen): (posture: Position) => DownCost;
+  /** What a second spent down in each posture is expected to cost the body (`DownCost`); null where its pressure says. */
+  down(seen: Seen): ((posture: Position) => DownCost) | null;
   /** How fast the foe turns to face, rad/s; Infinity with no foe. */
   turns(seen: Seen): number;
   /**

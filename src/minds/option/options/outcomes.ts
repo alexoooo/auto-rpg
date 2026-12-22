@@ -21,9 +21,10 @@ export const UNMOVED: readonly Outcome[] = Object.freeze([Object.freeze({ leaves
 export const PRESSED: TakenFrom = (at) => weaker(at.predictions.danger.source, at.predictions.pressure.source);
 /**
  * What a body lying takes: the blow coming and what a second down costs it in its posture
- * (`Predictions.down`). The answer is the weaker of where the two come from.
+ * (`Predictions.down`), or what the focus's fighting deals it there. The answer is the weaker of where the two come from.
  */
-export const LAIN: TakenFrom = (at) => weaker(at.predictions.danger.source, at.predictions.down(at.posture).source);
+export const LAIN: TakenFrom = ({ predictions: { danger, down, pressure }, posture }) =>
+  weaker(danger.source, (down ? down(posture) : pressure).source);
 /** What an Option takes read from the one `source`, wherever it is priced. */
 export const takenFrom = (source: Source): TakenFrom => () => source;
 

@@ -6,7 +6,7 @@ import { anyBody } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { validPressureModel } from "./exchange/pressure-model.ts";
 import { validObservedPressure } from "./exchange/observed.ts";
-import { ProfileExchange } from "./exchange/profile.ts";
+import { type DownBy, ProfileExchange } from "./exchange/profile.ts";
 import { predictedFoe } from "./exchange/foe.ts";
 import { BY_HAND, UNFAMILIAR } from "./by-hand.ts";
 import { atExit, ownSteps, predicted, type OutcomeModel } from "../../../skills/framework/outcomes.ts";
@@ -42,7 +42,9 @@ import { foeMovement, validFoeMovement } from "./foe-movement.ts";
  * or where the record's foes went from such a state (`measured`, `foeMovement`), where they
  * measured its body and foe. A strike is priced by its skill's predictor, corrected by what the
  * record brought (the default), or by one model of all it brought from the stance it started in
- * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe.
+ * (`measured`, `strikeOutcomes`), where they are fitted for its skill, body and foe. A second down
+ * costs what its posture's rate says (the default), or what the foe's pressure takes from a body
+ * standing where it lies (`pressure`, `downCost`).
  */
 interface MeasuredConfig {
   readonly kind: "measured";
@@ -57,6 +59,7 @@ interface MeasuredConfig {
   readonly optionLifeCorrection?: "measured";
   readonly foeMovement?: "measured";
   readonly strikeOutcomes?: "measured";
+  readonly downCost?: Exclude<DownBy, "posture">;
 }
 
 const DEFAULT_PRESSURE = "observed";
@@ -92,7 +95,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   keys: {
     kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walkArrivalTime: true,
     groundTryOutcome: true, switchCost: true, fallRate: true, optionLifeCorrection: true, foeMovement: true,
-    strikeOutcomes: true,
+    strikeOutcomes: true, downCost: true,
   },
   fields: [
     choice<MeasuredConfig, "pressure">(
@@ -142,6 +145,10 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "strikeOutcomes", "Strike outcomes", "Its drill's predictor and the foe's pressure",
       () => [["measured", "Measured: what each strike brought from the stance it started in"]],
     ),
+    optionalChoice<MeasuredConfig, "downCost">(
+      "downCost", "A second down costs", "What its posture did",
+      () => [["pressure", "The foe's pressure where it lies"]],
+    ),
   ],
   fits: anyBody,
   faults: () => [],
@@ -161,7 +168,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     const read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read));
     return {
-      outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure, data)),
+      outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure, data), config.downCost),
       walkStart: config.walkStart ?? "speed",
       walkArrivalTime: config.walkArrivalTime === "measured"
         ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
@@ -191,10 +198,11 @@ function predictorsOf(key: "strike-predictors" | "step-predictors" | "edge-predi
 /** Only the legacy exchange infers the foe's repertoire from the observer's catalogue. */
 export function measuredExchange(
   mode: MeasuredConfig["pressure"], strikes: DataOf["strike-predictors"], pressure: DataOf["foe-pressure" | "observed-foe-pressure"] | null,
+  down: DownBy = "posture",
 ) {
   const { catalogue } = PRESSURES[mode ?? DEFAULT_PRESSURE];
   const guesses = catalogue ? BY_HAND : UNFAMILIAR;
-  return new ProfileExchange({ foe: predictedFoe(catalogue ? strikes : [], guesses), pressure, guesses });
+  return new ProfileExchange({ foe: predictedFoe(catalogue ? strikes : [], guesses), pressure, down, guesses });
 }
 
 /**
@@ -234,7 +242,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
   fits: anyBody, faults: () => [],
   make: () => ({
     outcomes: predicted({}),
-    exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }),
+    exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, down: "posture", guesses: BY_HAND }),
     walkStart: "speed", walkArrivalTime: null, groundTryOutcome: null, switchCost: null, fallRate: null, optionLifeCorrection: null,
     foeMovement: null, strikeOutcomes: null,
     guesses: BY_HAND,
