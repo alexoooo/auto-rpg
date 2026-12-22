@@ -54,20 +54,24 @@ export function fitStrikes(strikes, say = console.log, grow = {}) {
     down: meanOf(ended, (one) => one.down ? 1 : 0), fitted: n, held };
 }
 
-/** `read`'s score, bias and calibration slope of the output `name` over `rows`, and its error over the mean's. */
-function readOutput(rows, name, read) {
-  const mean = meanOf(rows, (one) => one[name]), reads = new Map(rows.map((one) => [one, read(one)])), at = meanOf(rows, (one) => reads.get(one));
+/** What a fit is read on: each answer (`of` a strike's row, `at` in the answers read), and the net a choice between strikes turns on. */
+const OUTPUTS = Object.freeze([...STRIKE_ANSWERS.map((name, k) => ({ name, of: (one) => one[name], at: (answers) => answers[k] })),
+  { name: "net", of: (one) => one.dealt - one.taken, at: ([, dealt, taken]) => dealt - taken }]);
+
+/** `read`'s score, bias and calibration slope of the output `name`, `of` each of `rows`, and its error over the mean's. */
+function readOutput(rows, { name, of }, read) {
+  const mean = meanOf(rows, of), reads = new Map(rows.map((one) => [one, read(one)])), at = meanOf(rows, (one) => reads.get(one));
   const sum = (of) => rows.reduce((total, one) => total + one.weight * of(one), 0);
-  const lost = sum((one) => (one[name] - reads.get(one)) ** 2), naive = sum((one) => (one[name] - mean) ** 2);
-  const spread = sum((one) => (reads.get(one) - at) ** 2), slope = spread > 0 ? sum((one) => (reads.get(one) - at) * (one[name] - mean)) / spread : NaN;
+  const lost = sum((one) => (of(one) - reads.get(one)) ** 2), naive = sum((one) => (of(one) - mean) ** 2);
+  const spread = sum((one) => (reads.get(one) - at) ** 2), slope = spread > 0 ? sum((one) => (reads.get(one) - at) * (of(one) - mean)) / spread : NaN;
   return { lost, naive, said: `${name} ${mean.toFixed(3)}, score ${(scoreOf(lost, naive) ?? 0).toFixed(3)}, bias ${(at - mean).toFixed(4)}, slope ${slope.toFixed(2)}` };
 }
 
 /**
  * **What a fitted strike reads of `strikes` held out** (`value` as an asset keeps it; `at(trees, x)`
- * reads them, `jointAt`), each output over its own mean, and apart by what came before, from the
+ * reads them, `jointAt`), each output (`OUTPUTS`) over its own mean, and apart by what came before, from the
  * stance each had and from its start (`starts`) as a search imagines it. Its `score` is the three
- * outputs' together, each over its own spread.
+ * answers' together, each over its own spread.
  */
 export function readStrikes(value, strikes, at, say = console.log) {
   const held = strikes.filter((one) => one.held), stance = STRIKE_FEATURES.indexOf("base.face");
@@ -77,10 +81,11 @@ export function readStrikes(value, strikes, at, say = console.log) {
     const rows = held.filter((one) => one.before === before);
     if (rows.length < 2) continue;
     for (const [how, x] of [["as it stood", (one) => one.x], ["as imagined", imagined]]) {
-      say(`${before}, ${rows.length} held out, ${how}: ${STRIKE_ANSWERS.map((name, k) => readOutput(rows, name, (one) => at(value.trees, x(one))[k]).said).join("; ")}`);
+      say(`${before}, ${rows.length} held out, ${how}: ${OUTPUTS.map((output) => readOutput(rows, output, (one) => output.at(at(value.trees, x(one)))).said).join("; ")}`);
     }
   }
-  const whole = STRIKE_ANSWERS.map((name, k) => readOutput(held, name, (one) => at(value.trees, one.x)[k]));
+  const whole = OUTPUTS.map((output) => readOutput(held, output, (one) => output.at(at(value.trees, one.x))));
   say(`all ${held.length} held out: ${whole.map((one) => one.said).join("; ")}`);
-  return { score: scoreOf(whole.reduce((sum, { lost, naive }) => sum + (naive > 0 ? lost / naive : 0), 0), whole.length), rows: held.length };
+  const answers = whole.slice(0, STRIKE_ANSWERS.length);
+  return { score: scoreOf(answers.reduce((sum, { lost, naive }) => sum + (naive > 0 ? lost / naive : 0), 0), answers.length), rows: held.length };
 }

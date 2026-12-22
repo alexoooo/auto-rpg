@@ -118,7 +118,7 @@ function flagged(flag, read) {
 
 // The fits a refit refits (`--fits`), and how each grows its trees over its own (`--grow`).
 const ONLY = flagged("--fits", (words) => words.split(",")), GROW = flagged("--grow", (json) => JSON.parse(json));
-// The fighters whose strikes alone the strikes' fits read (`--strikers`, `fitsOf`).
+// The fighters whose strikes alone the strikes' fits read (`--strikers`, `fitsOf`): from each pairing's newest play, as they strike on today's code.
 const STRIKERS = flagged("--strikers", (words) => words.split(","));
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
@@ -149,7 +149,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(REFIT, { recursive: true });
     writeFileSync(BEGUN, JSON.stringify(begun, null, 1) + "\n");
   }
-  const matchups = hub.filter((one) => begun.names.includes(one.name));
+  const matchups = hub.filter((one) => begun.names.includes(one.name)).map((one) => STRIKERS ? { ...one, newest: true } : one);
   if (!matchups.length) throw new Error(`none of the ${named.size} matchups named is the hub's in the record`);
   const fits = fitsOf({ carry: CARRY }).filter((fit) => !ONLY || ONLY.includes(fit.key));
   if (ONLY && fits.length !== ONLY.length) throw new Error(`--fits ${ONLY.join(",")}: ${fitsOf({ carry: CARRY }).map((fit) => fit.key).join(", ")}`);
