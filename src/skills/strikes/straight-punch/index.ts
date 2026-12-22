@@ -34,6 +34,8 @@ export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutF
 interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   /** What throws its arm (`TRIGGERS`); absent, its stroke's clock. */
   readonly throws?: keyof typeof TRIGGERS;
+  /** From where it may begin (`WINDOWS`); absent, from its record's window. */
+  readonly from?: keyof typeof WINDOWS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -47,6 +49,13 @@ type Maker = StrikeMaker<"straight-punch", StraightDrive, Config>;
  */
 const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
 
+/**
+ * **From where it may begin in its record's window's place**: from close in too, a target half an arm away and well to a side of
+ * the way the body faces, its far edge where it was. Of the seconds a Warrior stood within a metre with no strike on
+ * offer, half had a punch refused as too near, and punches begun nearest gave the most.
+ */
+const WINDOWS = deepFreeze({ close: { closer: .2, aside: .3, facing: .7 } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -59,6 +68,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
   const settings = {
     ...tunedSettings(records, body.built.spec, config),
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
+    ...config.from === undefined ? {} : WINDOWS[config.from],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -98,6 +108,9 @@ export const PUNCH_PART = strikeSkill({
   fields: [
     optionalChoice<Config, "throws">("throws", "Throws its arm", "By the clock", () => [
       ["turned", "Once its trunk has turned"],
+    ]),
+    optionalChoice<Config, "from">("from", "Begins", "From its tuned distance", () => [
+      ["close", "From close in too"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

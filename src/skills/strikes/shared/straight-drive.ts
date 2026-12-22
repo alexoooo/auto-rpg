@@ -43,7 +43,8 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * **A straight drive's settings.** It is admitted with the body moving no faster than `pace`
  * m/s, facing the target, with it `reach` of the arm's straight length (shoulder to striking point)
  * from the striking shoulder, no more than `band` m further across the ground and no nearer than
- * `CROWDED`, and no more than `aside` m (`band` where unset) to either side of the line it faces
+ * `CROWDED` (with `closer`, that many m nearer while the two bodies stand clear), no more than `facing`
+ * rad off the way to it where given, and no more than `aside` m (`band` where unset) to either side of the line it faces
  * (with `squared`, of the line the striking shoulder faces along as the drive carries it, so a
  * target is struck from in front of that shoulder rather than across the body),
  * the target no more than `reach` of the arm above or below the shoulder, nor more than `above` m
@@ -86,6 +87,8 @@ export interface StraightDrive {
   readonly reach: number;
   readonly band: number;
   readonly aside?: number;
+  readonly closer?: number;
+  readonly facing?: number;
   readonly squared?: boolean;
   readonly poised?: boolean;
   readonly above?: number;
@@ -126,8 +129,8 @@ const REQUIRED = [
 
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
-  ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  ...REQUIRED, "aside", "closer", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded",
+  "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -143,7 +146,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning", "turned"] as const)
+    && (["nearer", "turning", "turned", "closer", "facing"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
@@ -877,6 +880,8 @@ function driveReadiness(
     standOff: reach,
     band: settings.band,
     aside: settings.aside ?? settings.band,
+    ...(settings.closer === undefined ? {} : { closer: settings.closer }),
+    ...(settings.facing === undefined ? {} : { facing: settings.facing }),
     across: settings.squared ? technique.state.shoulders[hand][0] : 0,
     pace: settings.pace,
     poised: settings.poised === true,

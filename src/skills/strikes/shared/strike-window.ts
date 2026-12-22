@@ -10,6 +10,9 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 /** How far nearer than its stand-off a foe may come before a strike backs out from it, m. */
 export const CROWDED = 0.05;
 
+/** How far off the way to its target a body may face as it begins a strike whose stand says nothing of it, rad. */
+const FACING = 0.4;
+
 /**
  * The fastest its centre of mass may move across the ground, m/s, for balance shifting its weight
  * for a step to count as set: a stroke begun from a shift while the body still carries its walk
@@ -32,6 +35,9 @@ interface StrikeStand {
   /** How much further it may stand, m, and how far to either side of the line it faces. */
   readonly band: number;
   readonly aside: number;
+  /** How much nearer than its stand-off it may stand while the bodies are clear, m; how far off its target it may face, rad (`FACING`). */
+  readonly closer?: number;
+  readonly facing?: number;
   /** How far the line is set across from the head, m (a shoulder's, where the strike is squared to it). */
   readonly across: number;
   /** The fastest the body may move to be admitted, m/s; and whether its balance must be quiet (`quietToStrike`). */
@@ -97,8 +103,8 @@ export function clearAhead(
 
 /**
  * **A strike's window at `at`**, facing `heading`: the target its stand-off ahead of the head, or
- * as near as keeps the bodies clear where that is farther (no nearer than `CROWDED` less, no
- * further than `band` more), within `aside` of the line it faces,
+ * as near as keeps the bodies clear where that is farther (no nearer than `CROWDED` less, or `closer`
+ * more than that while they stand clear, no further than `band` more), within `aside` of the line it faces,
  * the body facing it and moving no faster than `pace`, on the body `on` names where it names one;
  * ready within it, and quiet where `poised`; else the window to walk to.
  */
@@ -108,12 +114,13 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
   const ahead = dx * sin(heading) + dz * cos(heading);
   const across = dx * cos(heading) - dz * sin(heading) + stand.across;
   // Entry permits the configured approach speed and a modest bearing error before settling.
-  const near = Math.max(stand.standOff + ahead, stand.clear + CROWDED);
+  const clear = stand.clear + CROWDED;
+  const near = Math.max(stand.standOff + ahead, clear);
   const window = {
     at,
-    along: [near - CROWDED, near + stand.band] as const,
+    along: [Math.max(near - (stand.closer ?? 0), clear) - CROWDED, near + stand.band] as const,
     across: [across - stand.aside, across + stand.aside] as const,
-    facing: .4,
+    facing: stand.facing ?? FACING,
     speed: stand.pace,
     ...(stand.on === undefined ? {} : { on: stand.on }),
     ...(stand.through === undefined ? {} : { through: stand.through }),
