@@ -1759,6 +1759,10 @@ Does not work, and why:
 - **A line's end is worth what neither a tail nor a measured leaf gives.** The tail's two errors
   cancel, and mending either stood the mirror off (`df6bd5180`); a leaf from bouts is flat past 3 s
   (`e4225d62a`). *Shown.*
+- **An Option run again wherever its model still offers it, not only where a try ends within .04 m of where it began**
+  (`reruns: offered`, `01af28a60`): 37.2 % of 180 bouts against 57.8 (-20.6 ±10.2). The .04 m had let the tail repeat one punch
+  and not the other; without it the tail counts on 20 s of any strike, and the fighter kicks, steps back and lies braced
+  more, and punches 34 times a minute for 60. *Counted.*
 - **Authored line ends (three numbers, the next exchange) play even at best and quiet the
   mirror** (`cdbe93aba`, `008eb67d9`). Removed. *Shown.*
 - **A leaf of each Option's own tries, none leaving, decides three times faster and fights less.**
