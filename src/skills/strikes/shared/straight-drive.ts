@@ -110,8 +110,6 @@ export interface StraightDrive {
   readonly nearer?: number;
   readonly turning?: number;
   readonly turned?: number;
-  /** The furthest its trunk may be turned against the blow for it to begin, rad (`turnedAgainst`); absent, however it is turned. */
-  readonly against?: number;
   /** Whether it begins no further out than its own reach where the foe's body stands out before the target (`StrikeStand.within`). */
   readonly within?: boolean;
   readonly speed?: number;
@@ -129,7 +127,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded", "nearer",
-  "turning", "turned", "against", "within", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  "turning", "turned", "within", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
 ]);
 
 /**
@@ -145,7 +143,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded) && flag(settings.within)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning", "turned", "against"] as const)
+    && (["nearer", "turning", "turned"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
@@ -590,13 +588,6 @@ export class StraightTechnique {
     return Math.abs(over) <= settings.reach * this.limbs[hand].arm && (settings.above === undefined || over <= settings.above);
   }
 
-  /** How far the trunk is turned the way that takes `hand`'s shoulder back from the blow, rad: under 0 where it brings it forward. */
-  turnedAgainst(view: BodyView, hand: Side): number {
-    let turned = 0;
-    for (const { channel } of this.limbs[hand].turns) turned -= this.sense[hand] * (view.angles[channel] ?? 0);
-    return turned;
-  }
-
   /** The motion is over: it has no hand and no phase, and its learner asks nothing more. */
   end(): void {
     const state = this.state;
@@ -867,8 +858,8 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
 /**
  * Whether `hand`'s straight drive at `at` (`technique`'s, with `settings`) can be thrown from where
  * the body stands, facing `heading`: blocked out of the arm's height band; else ready within its
- * window, its stand-off on the ground from the target, and its trunk no further `against` the blow
- * than set, or the window to walk to; the window on the body `on` names, where the target is on one.
+ * window, its stand-off on the ground from the target, or the window to walk to; the window on the
+ * body `on` names, where the target is on one.
  */
 function driveReadiness(
   view: BodyView,
@@ -889,7 +880,6 @@ function driveReadiness(
     across: settings.squared ? technique.state.shoulders[hand][0] : 0,
     pace: settings.pace,
     poised: settings.poised === true,
-    wound: settings.against !== undefined && technique.turnedAgainst(view, hand) > settings.against,
     clear,
     within: settings.within === true,
     ...(on === undefined ? {} : { on }),

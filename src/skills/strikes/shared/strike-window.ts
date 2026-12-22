@@ -37,8 +37,6 @@ interface StrikeStand {
   /** The fastest the body may move to be admitted, m/s; and whether its balance must be quiet (`quietToStrike`). */
   readonly pace: number;
   readonly poised: boolean;
-  /** Whether its trunk is turned against the blow further than it may begin from (`StraightDrive.against`). */
-  readonly wound?: boolean;
   /** The least distance ahead of the balance centre the target may be for the two bodies to stand clear (`clearAhead`), m. */
   readonly clear: number;
   /** The body the target is on, where it is on one (`Window.on`). */
@@ -104,7 +102,7 @@ export function clearAhead(
  * as near as keeps the bodies clear where that is farther (no nearer than `CROWDED` less, no
  * further than `band` more), within `aside` of the line it faces,
  * the body facing it and moving no faster than `pace`, on the body `on` names where it names one;
- * ready within it, quiet where `poised` and not `wound`; else the window to walk to. With `within`
+ * ready within it, and quiet where `poised`; else the window to walk to. With `within`
  * the far edge is `band` past the stand-off however far out the bodies stand clear, and where they
  * would meet before it, it is blocked.
  */
@@ -126,6 +124,6 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
     ...(stand.on === undefined ? {} : { on: stand.on }),
     ...(stand.through === undefined ? {} : { through: stand.through }),
   };
-  const miss = windowMiss(view, window, heading) ?? (stand.poised && !quietToStrike(view) ? "quiet" : stand.wound ? "wound" : null);
+  const miss = windowMiss(view, window, heading) ?? (stand.poised && !quietToStrike(view) ? "quiet" : null);
   return miss === null ? { kind: "ready", window } : { kind: "position", window, reason: miss };
 }

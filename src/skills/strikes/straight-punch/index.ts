@@ -34,8 +34,6 @@ export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutF
 interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   /** What throws its arm (`TRIGGERS`); absent, its stroke's clock. */
   readonly throws?: keyof typeof TRIGGERS;
-  /** What of its trunk it waits for to begin (`BEGINNINGS`); absent, it begins however its trunk is turned. */
-  readonly begins?: keyof typeof BEGINNINGS;
   /** How far its window's far edge (`StraightDrive.band`) is moved out from its record's, m, nearer where under 0; absent, not at all. */
   readonly farther?: number;
   /** What bounds its window's far edge (`BOUNDS`); absent, the edge moves out with whatever of the foe stands before the target. */
@@ -52,14 +50,6 @@ type Maker = StrikeMaker<"straight-punch", StraightDrive, Config>;
  * stop when the clock throws; a fresh one is.
  */
 const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
-
-/**
- * **What a punch may wait for to begin**, the settings of its readiness: its trunk turned against it
- * by no more than so many rad (`StraightDrive.against`), as the other hand's punch leaves it. The
- * clock then throws the arm from a shoulder still back: over 2,459 punches so begun the foe came
- * out 0.8% of a life ahead, over 15,904 others the puncher 0.9%, however far the trunk was turned.
- */
-const BEGINNINGS = deepFreeze({ unwound: { against: 0.2 } });
 
 /**
  * **What may bound a punch's window**, the settings of its readiness: its own reach
@@ -82,7 +72,6 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
   const settings = {
     ...tuned,
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
-    ...config.begins === undefined ? {} : BEGINNINGS[config.begins],
     band: tuned.band + (config.farther ?? 0),
     ...config.bounds === undefined ? {} : BOUNDS[config.bounds],
   };
@@ -124,9 +113,6 @@ export const PUNCH_PART = strikeSkill({
   fields: [
     optionalChoice<Config, "throws">("throws", "Throws its arm", "By the clock", () => [
       ["turned", "Once its trunk has turned"],
-    ]),
-    optionalChoice<Config, "begins">("begins", "Begins", "However its trunk is turned", () => [
-      ["unwound", "Once its trunk is not turned against it"],
     ]),
     optionalChoice<Config, "bounds">("bounds", "Its window's far edge", "Moves out with the foe's limbs", () => [
       ["reach", "Stays within its reach"],
