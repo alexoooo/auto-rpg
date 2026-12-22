@@ -406,8 +406,8 @@ const fittedAs = (action) => Object.keys(STRIKE_OUTCOMES).find((one) => one === 
  * since nothing else can strike before), the life dealt and taken meanwhile, whether it
  * ended with the body down, where it left the two (`trialExit`), and at what velocity it left the
  * body, along the way to the foe and across it to the striking side. They are read from what each
- * root's body was doing (`strikerState`'s `live`), not from the Option it took: a root names one,
- * and a strike begun beside a walk is none's. One that neither committed nor
+ * root's body was doing (`strikerState`'s `live`), not from the Option it took: an Option goes on
+ * past its strike to the next of the same limb, and one begun beside a walk may have no root name it. One that neither committed nor
  * ended with the body down is not read, its own Mind having chosen again, nor one the bout's end
  * cut: what they brought says nothing of the strike. One stopped, stalled or missed since is.
  */
