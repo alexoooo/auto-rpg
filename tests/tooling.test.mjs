@@ -371,6 +371,25 @@ test("a record row's roots are the foe pressure's moments, a fall's unsettled on
 });
 
 /**
+ * 2026-12-22: a kick was priced at 0.85 s and lived 1.39, its reading ended at its release, while it still held the legs and
+ * trunk for 0.64 s and was hit most. Verify a kick is read until its foot is free, and a punch, whose limb the next takes, to its release.
+ */
+test("a kick's outcome is read until its foot is free, a punch's to its release", async () => {
+  const { strikesOf } = await import("../research/minds/rows.mjs");
+  const strike = (limb, name) => {
+    const at = (t, phase, ran) => ({ side: "left", t, ran, until: t + 0.5, reading: { apart: 1, range: 1, at: [0, 0], foeAt: [1, 0], velocity: [0, 0], foeVelocity: [0, 0], around: 0,
+      foeShape: [], foeDown: false, down: false, striker: { effectors: [], bases: [], live: phase ? [[limb, name, phase]] : [], last: null } } });
+    const row = { end: 9, options: [`${name} ${limb}`, "guard"], lives: [[0, 1, 1], [0.8, 0.9, 1]], sides: { left: { entrant: "a" }, right: { entrant: "b" } },
+      roots: [at(0, null, [0, 0]), at(0.5, "release", [1, 0]), at(1, null, [1, 0])] };
+    row.roots.splice(1, 0, at(0.25, "commit", [0, 0]));
+    row.roots[1].until = 0.5;
+    return strikesOf(row, (one) => one.reading, () => 0).map(({ by, seconds, taken }) => [by, seconds, Number(taken.toFixed(3))]);
+  };
+  assert.deepEqual(strike("foot.right", "low-kick"), [["a", 1, 0.1]]);
+  assert.deepEqual(strike("hand.right", "straight-punch/moving"), [["a", 0.5, 0]]);
+});
+
+/**
  * A root's Option on offer that one of its lines holds the same of is written as that line's place,
  * which cut a fight-record row by about a tenth. Verify every fit reads it back as the Option it was:
  * a place read as its line's kind to taken, an Option written whole read as written.

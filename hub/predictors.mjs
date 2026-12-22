@@ -118,6 +118,8 @@ function flagged(flag, read) {
 
 // The fits a refit refits (`--fits`), and how each grows its trees over its own (`--grow`).
 const ONLY = flagged("--fits", (words) => words.split(",")), GROW = flagged("--grow", (json) => JSON.parse(json));
+// The fighters whose strikes alone the strikes' fits read (`--strikers`, `fitsOf`).
+const STRIKERS = flagged("--strikers", (words) => words.split(","));
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--curves")) {
   const at = process.argv.indexOf("--curves"), keys = process.argv[at + 1].split(","), named = new Set(process.argv.slice(at + 2));
@@ -138,7 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const write = process.argv.includes("--write"), from = BEFORE ?? new Date().toISOString();
   const named = new Set(process.argv.slice(2).filter((one) => one !== "--write")), hub = await matchupsWhere((_, protocol) => protocol === "hub");
-  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null, fits: ONLY ?? null, grow: GROW ?? null };
+  const sets = { write, state: process.env.AUTO_RPG_STATE_SET ?? null, prior: process.env.AUTO_RPG_PRIOR_SET ?? null, fits: ONLY ?? null, grow: GROW ?? null, strikers: STRIKERS ?? null };
   const was = existsSync(BEGUN) ? JSON.parse(readFileSync(BEGUN, "utf8")) : null;
   const goesOn = was && was.commit === commitOf() && JSON.stringify(was.sets) === JSON.stringify(sets) && was.names.every((name) => hub.some((one) => one.name === name));
   const begun = goesOn ? was : { commit: commitOf(), names: hub.filter((one) => named.has(one.name)).map((one) => one.name), before: from, sets };
@@ -155,7 +157,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     + (goesOn ? `, going on with the refit begun then (${REFIT})` : ""));
   // Each fit in turn, reading the record on the machine's lanes (`statesOf`) and growing its trees on its threads (`boost`).
   const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
-    before: begun.before, kept: REFIT, grow: GROW }],
+    before: begun.before, kept: REFIT, grow: GROW, strikers: STRIKERS }],
     { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
   const read = reads.map((one) => ({ read: one }));
   const taken = fits.map((fit, k) => write ? chosen(read[k].read) : null);
@@ -163,7 +165,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const version = assets.length ? writeVersion(assets) : null;
   if (write) console.log(version ? `\ndata version ${version}: ${fits.map((fit, k) => `${fit.key} ${taken[k] ?? "in place"}`).join(", ")}`
     : "\nno data version: no fit makes a refit or a naive form");
-  const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, carry: CARRY, version,
+  const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, carry: CARRY, version, ...STRIKERS ? { strikers: STRIKERS } : {},
     predictors: fits.map((fit, k) => {
       const { assets: _, ...one } = read[k].read;
       return { key: fit.key, asset: fit.asset, ...one, ...write ? { taken: taken[k] } : {} };

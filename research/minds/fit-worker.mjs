@@ -10,7 +10,7 @@
  * once held 31 GB by half the hub's matchups), answering what each read in their order (`reads`);
  * given `kept`, a folder, each fit's reading is written there as it ends and one found there is
  * taken, not fitted again, so a refit stopped part way goes on; given `grow`, each grows its trees
- * so over its own (`fitOne`). A
+ * so over its own (`fitOne`); given `strikers`, the strikes' fits read theirs alone (`fitsOf`). A
  * job with `curves` reads the fit's learning curves instead
  * (`curvesOf`, its `settings` and `counts`) and what it reads by what an Option is (its `identity`),
  * and where given `rows` writes the rows the fit reads
@@ -22,10 +22,10 @@ import { parentPort } from "node:worker_threads";
 
 await import("../../tests/harness/preload-data.mjs");
 const { curvesOf, fitOne, fitsOf, statesOf } = await import("./fits.mjs");
-parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true, assets = false, curves, rows, before, kept, grow }) => {
+parentPort.on("message", async ({ matchups, carry, key, keys, write, each = true, assets = false, curves, rows, before, kept, grow, strikers }) => {
   try {
     if (keys) {
-      const lines = [], say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); }, fits = fitsOf({ carry });
+      const lines = [], say = (line) => { lines.push(line); parentPort.postMessage({ progress: line }); }, fits = fitsOf({ carry, strikers });
       const keptOf = (one) => kept && join(kept, `${one}.json`), found = (one) => kept && existsSync(keptOf(one));
       const left = keys.filter((one) => !found(one));
       if (left.length < keys.length) say(`\nkept from this refit before: ${keys.filter(found).join(", ")}`);

@@ -59,8 +59,12 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * One with `laid` lays its rows out typed and shared (made once a record), and fits and reads
  * from them alone (`fitLaid`, given what the record says of itself, `aboutOf`; `readLaid`), so
  * its learning curves' settings are each fitted in a worker of its own at once (`curvesOf`).
+ * `strikers`, where given, are the fighters whose strikes the strikes' fits read alone: those that
+ * hold a skill as it is set now, where the record holds it set otherwise too.
  */
-export function fitsOf({ carry }) {
+export function fitsOf({ carry, strikers }) {
+  /** The strikes of `skill` a strike's fit reads: every fighter's, or, `strikers` given, those they threw. */
+  const thrown = (record, skill) => record.strikes.filter((one) => one.skill === skill && (!strikers || strikers.includes(one.by)));
   return [{
     key: "state-value",
     name: "the state value (assets/minds/state-value.json)",
@@ -241,7 +245,7 @@ export function fitsOf({ carry }) {
     name: `what ${skill} brings (assets/minds/${key}.json)`,
     asset: `assets/minds/${key}.json`,
     async fit(record, say, grow) {
-      const made = fitStrikes(record.strikes.filter((one) => one.skill === skill), (line) => say(`  ${line}`), grow);
+      const made = fitStrikes(thrown(record, skill), (line) => say(`  ${line}`), grow);
       const origin = originOf(aboutOf(record), "strikes", made.fitted, made.held), bodies = aboutOf(record).bodies;
       const { starts, exit, left, down } = nearAll({ starts: made.starts, exit: made.exit, left: made.left, down: made.down });
       return { rounds: made.rounds, make: (count) => ({ origin, bodies, features: STRIKE_FEATURES, trees: packedJoint(made.trees, count), starts, exit, left, down }) };
@@ -249,7 +253,7 @@ export function fitsOf({ carry }) {
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       if (!validStrikeOutcome(value)) return say("  the asset in place reads other features");
       say(`  ${label}, on the same strikes:`);
-      return readStrikes(value, record.strikes.filter((one) => one.skill === skill), jointAt, (line) => say(`  ${line}`));
+      return readStrikes(value, thrown(record, skill), jointAt, (line) => say(`  ${line}`));
     },
   })), {
     key: "foe-pressure",
