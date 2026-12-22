@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
+import { ofVersions } from "./versions.mjs";
 
 /** Where a run writes: the game's measured data. What else changes while it runs is not its writing. */
 export const WRITES = "assets/";
@@ -39,7 +40,7 @@ function started(command, args, run) {
  * The repository at `root`, its code being the closure (`closureOf`: the modules, the data and the
  * workers they load) of the scripts a measure runs (`reads`) and what every run plays (`RUNTIME`),
  * so a commit of nothing among them (a document, a test, the hub, a page of the game no look plays)
- * leaves the code where it was, and nothing is measured again.
+ * or of a data version alone (`ofVersions`) leaves the code where it was, and nothing is measured again.
  */
 export function repository(root, reads) {
   const gitRaw = (args) => started("git", args, () => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })), git = (args) => gitRaw(args).trim();
@@ -72,7 +73,7 @@ export function repository(root, reads) {
       return readings.get(key);
     };
     const entries = reads.filter((path) => blobs.has(path)), read = entries.length ? closureOf(entries, readOf) : new Set();
-    return [...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort().map((path) => [path, blobs.get(path)]);
+    return [...blobs.keys()].filter((path) => (read.has(path) || RUNTIME(path)) && !ofVersions(path)).sort().map((path) => [path, blobs.get(path)]);
   };
   /** A hash of the files of `blobs` a measure reads (`codeOf`). */
   const keyOf = (blobs) => createHash("sha1").update(codeOf(blobs).map(([path, blob]) => `${path} ${blob}`).join("\n")).digest("hex").slice(0, 12);

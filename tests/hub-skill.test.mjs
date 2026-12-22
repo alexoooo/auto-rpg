@@ -137,6 +137,39 @@ test("the hub sees unstaged dependencies and stops a running measure only on a c
 });
 
 /**
+ * Two data versions no fighter read, committed on 2026-12-22, had the punch's and the kick's looks
+ * played again as code that moved, the machine idle beside one for two minutes. An asset in place,
+ * which every fighter reads, is still code.
+ */
+test("a data version added is no change of code, an asset in place changed is one", () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-code-")), list = "src/minds/catalog/data-versions.ts", place = "assets/minds/walk.json";
+  const git = (...args) => execFileSync("git", args, { cwd: root });
+  const write = (path, text) => { mkdirSync(join(root, path, ".."), { recursive: true }); writeFileSync(join(root, path), text); };
+  const loads = (...paths) => paths.map((path) => `export const at${path.length} = () => new URL("../../../${path}", import.meta.url);\n`).join("");
+  const commit = () => { git("add", "-A"); git("-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "--no-gpg-sign", "-qm", "a commit"); };
+  try {
+    git("init", "-q");
+    write("research/look.mjs", `import "../${list}";\nimport "../src/minds/catalog/data.ts";\n`);
+    write("src/minds/catalog/data.ts", loads(place));
+    write(place, "1");
+    write(list, loads());
+    commit();
+    const repo = repository(root, ["research/look.mjs"]), before = repo.codeKey(), added = "assets/minds/versions/0a1b2c3d/walk.json";
+    write(added, "2");
+    write(list, loads(added));
+    assert.deepEqual(repo.uncommitted(), []);
+    assert.equal(repo.worktreeKey(), before);
+    commit();
+    assert.equal(repo.codeKey(), before);
+    write(place, "2");
+    assert.deepEqual(repo.uncommitted(), [place]);
+    assert.notEqual(repo.worktreeKey(), before);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
  * The run's sprint settings could be read on its cell only from a patched tree, so a candidate
  * could not be committed with its default unchanged and then measured (2026-12-19). A probe that
  * sets them plays the look with them, on committed code alone, keeps its trials apart from the

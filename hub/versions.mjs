@@ -23,6 +23,13 @@ export const VERSIONS = join(ROOT, "src/minds/catalog/data-versions.ts");
 /** Where the listed versions' assets are, and the local ones', from the root. */
 const LISTED = "assets/minds/versions", LOCAL = ".cache/versions";
 
+/**
+ * Whether `path`, from the root, is a listed version's asset or the game's list of them. A version
+ * is named by its content and read only by a fighter whose config names it, so one added changes
+ * nothing already there plays.
+ */
+export const ofVersions = (path) => path.startsWith(`${LISTED}/`) || join(ROOT, path) === VERSIONS;
+
 /** The assets the list `text` names, each `key@version`, in order. */
 const listedIn = (text) => [...text.matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
 
