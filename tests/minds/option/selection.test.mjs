@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Selection } from "../../../src/minds/option/choosers/select-set.ts";
 import { GUARD_RESOURCE, LEGS } from "../../../src/skills/framework/action.ts";
+import { load } from "../../../research/option-fork-hook.mjs";
 import { PLAIN_OPTION, READY } from "../../../src/minds/option/options/readiness.ts";
 
 const HAND = [{ kind: "effector", name: "hand.right" }];
@@ -41,4 +43,14 @@ test("a chooser that runs only what is worth more than resting begins no strike 
   const drawn = (deciding) => Array.from({ length: 20 }, (_, seed) => run(poor, deciding, { margin: 9, seed })).filter((set) => set.includes("punch"));
   assert.equal(drawn({}).length, 20, "the fixture's punch is worth nothing to the draw");
   assert.equal(drawn(above).length, 0);
+});
+
+/**
+ * The hook that records and forks a Mind's decisions rewrites the selection by its text. A reworded line
+ * of the selection stopped every bout the hub plays for its lapses, with types, tests and build passing.
+ */
+test("the option fork's hook finds each place it rewrites in the selection", async () => {
+  const source = readFileSync(new URL("../../../src/minds/option/choosers/select-set.ts", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const rewritten = await load("file:///src/minds/option/choosers/select-set.ts", {}, async () => ({ source }));
+  for (const told of ["__optionDecision", "__optionSet", "__optionEnded"]) assert.ok(rewritten.source.includes(`globalThis.${told}`), told);
 });
