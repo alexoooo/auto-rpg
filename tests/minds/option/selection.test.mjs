@@ -29,15 +29,18 @@ function run(worths, deciding, chance = { margin: 0, seed: 1 }) {
  * A fighter that priced its guard above its best punch threw the punch beside it all the same, in 99%
  * of 728 decisions of its bouts: a punch claims no resource a hold, a guard or a walk does. A drill
  * has one skill on offer and a bout shows only that punches are thrown, so neither tells the two apart.
+ * Held to the same, a walk in worth less than the guard was refused, and the fighter stood out of reach
+ * at its guard for 44% of the time both were up: a walk is weighed against the hold it takes the legs from.
  */
-test("a chooser that runs only what is worth more than resting begins no strike or walk worth less, and leaves the rest as it was", () => {
+test("a chooser that runs only what is worth more than resting begins no punch worth less, and still walks in at its guard", () => {
   const above = { aboveRest: true };
   const poor = { punch: -1, walk: 2, hold: 0, guard: 1 };
   assert.deepEqual(run(poor, {}), ["guard", "punch", "walk"]);
   assert.deepEqual(run(poor, above), ["guard", "walk"], "beside a walk worth more than resting");
   assert.deepEqual(run({ ...poor, punch: 1 }, above), ["guard", "walk"], "resting keeps what is worth no more");
   assert.deepEqual(run({ ...poor, punch: 1.5 }, above), ["guard", "punch", "walk"]);
-  assert.deepEqual(run({ punch: 2, walk: 0.5, hold: 0, guard: 1 }, above), ["guard", "hold", "punch"], "the hold keeps the legs");
+  assert.deepEqual(run({ punch: -1, walk: 0.5, hold: 0, guard: 1 }, above), ["guard", "walk"], "a walk worth less than the guard, more than the hold");
+  assert.deepEqual(run({ punch: -1, walk: -0.5, hold: 0, guard: 1 }, above), ["guard", "hold"], "a walk worth less than the hold");
   assert.deepEqual(run({ punch: -1, walk: -2 }, above), ["punch", "walk"], "with no rest on offer nothing stands against a choice");
   // The first drawn by chance is held to the same: within the margin, the punch is among those drawn without it.
   const drawn = (deciding) => Array.from({ length: 20 }, (_, seed) => run(poor, deciding, { margin: 9, seed })).filter((set) => set.includes("punch"));

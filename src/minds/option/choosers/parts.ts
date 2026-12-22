@@ -78,8 +78,8 @@ const depthFaults = (depth: number): readonly string[] =>
  * **What a chooser that prices by a search is given**: how far ahead it looks, s (`horizon`;
  * `HORIZON` unless given), what a metre walked as ordered is worth, life (`obedience`, a level of
  * `OBEDIENCE`; steady, `STEADY`, unless given), the margin of worth, life, within which it chooses
- * by chance (`Chance`), none unless given, which choices run beside others (`beside`: those worth more
- * than resting, `Deciding.aboveRest`; every one whose claims are free unless given), the objective it
+ * by chance (`Chance`), none unless given, which choices run beside others (`beside`: a punch only where
+ * worth more than resting, `Deciding.aboveRest`; every one whose claims are free unless given), the objective it
  * prices options by (`objective`, a
  * part of role `objective`; the few terms, `FEW_TERMS_PART`, unless given).
  */
@@ -122,7 +122,7 @@ function searchFields<C extends SearchConfig>(): readonly PartField<C>[] {
       holds: NOT_NEGATIVE,
     }),
     optionalChoice<C, "beside">("beside", "Runs beside another", "Whatever is free to run", () =>
-      [["above-rest", "Only what is worth more than resting"]]),
+      [["above-rest", "A punch only where worth more than resting"]]),
   ];
 }
 
