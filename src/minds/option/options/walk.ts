@@ -38,7 +38,7 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalT
   /** The way the frame of `face` (rad) reads a ground direction: forward and to the right; forward everywhere with none. */
   const frameOf = (face: number | null) => (x: number, z: number): readonly [number, number] =>
     face === null ? [1, 0] : [x * sin(face) + z * cos(face), x * cos(face) - z * sin(face)];
-  const seconds = (now: Situation, gait: GaitName, way: readonly GroundPoint[], face: number | null, near: number, end = 0): number[] => {
+  const seconds = (now: Situation, gait: GaitName, way: readonly GroundPoint[], face: number | null, near: number): number[] => {
     const limits = now.sight.legs.limitsOf(gait);
     const where = now.where;
     const v = now.velocity;
@@ -54,7 +54,7 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: WalkArrivalT
     }
     // A walk sets off in the first stretch of its gait's speeds, so it goes on for that stretch's lag.
     const { from, on, before } = WALK_STARTS[start].start({ x: where.x, z: where.z }, way, v, limits.stops[0]?.lag ?? 0);
-    const legs = legSeconds(limits, { from, way, frame: frameOf(face), on, ceiling: most, near, end });
+    const legs = legSeconds(limits, { from, way, frame: frameOf(face), on, ceiling: most, near });
     if (before > 0) legs[0]! += before;
     return legs;
   };

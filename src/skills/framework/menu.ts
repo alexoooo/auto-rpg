@@ -132,8 +132,7 @@ export interface Footing {
  * (`route`, its last point the spot) and that body (`by`, `MovementRequest`'s). The body stands
  * there within `near` m of it, set by what the spot is for (a window's, `windowNear`; a point's,
  * `ARRIVED`), facing within `facing` rad of its way where that is given. Where the spot moves with
- * a body, its `velocity` on the ground, m/s; and where what it is for may begin on the move, how
- * fast the body may be going as it comes there, `speed`, m/s (a window's, `Window.speed`).
+ * a body, its `velocity` on the ground, m/s.
  */
 export interface Spot extends Footing {
   readonly route?: readonly GroundPoint[];
@@ -141,7 +140,6 @@ export interface Spot extends Footing {
   readonly near: number;
   readonly facing?: number;
   readonly velocity?: GroundPoint;
-  readonly speed?: number;
 }
 
 /**

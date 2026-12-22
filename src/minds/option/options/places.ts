@@ -1,7 +1,7 @@
 import type { Spot } from "../../../skills/framework/menu.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import { hypot } from "../../../core/math/real.ts";
-import { approachSpot, atSpot, type WalkArrival } from "../../../skills/intent/action-window.ts";
+import { approachSpot, atSpot } from "../../../skills/intent/action-window.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -71,8 +71,7 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * body (`carriage`, `measuredCarriage`), the pressure along the way is read at it, and the body is left
  * standing so. Where walks were measured to arrive (`Walker.arrival`), its legs take the measured
  * seconds between them as the rule shares them out, and it leaves the body at the spot moving along
- * its last leg at the measured speed. One that comes there moving (`arrive`) is timed to come at the
- * spot's `speed`, or its pace where that is less, and leaves the body going so. A walk timed so (`Walker.measured`) has no model where its
+ * its last leg at the measured speed. A walk timed so (`Walker.measured`) has no model where its
  * way has no length: it arrives moving, and has nothing to walk where the body is at its spot
  * already.
  */
@@ -83,7 +82,6 @@ export function walkTerms(
   walk: Walker,
   falls: FallRate,
   carriage: CarriageNumbers | null = null,
-  arrive?: WalkArrival,
 ): Terms | null {
   // Walking by the gait, the body stands as the gait stands it, and the focus's pressure is read there.
   const focus = at.focus;
@@ -93,8 +91,7 @@ export function walkTerms(
   const reach = focus ? pressure.edge(at) + offset : 0;
   const points = spot.route ?? [spot];
   // The walk to a spot is ordered as a place to stand within its own nearness of (`Spot.near`, `approachSpot`), and priced so.
-  const end = arrive === "moving" ? Math.min(spot.speed ?? 0, walk.pace(at, gait.name)) : 0;
-  const legs = walk.seconds(at, gait.name, points, focus ? walk.facing(at) : null, spot.near, end);
+  const legs = walk.seconds(at, gait.name, points, focus ? walk.facing(at) : null, spot.near);
   const ruled = legs.reduce((sum, one) => sum + one, 0);
   if (walk.measured && ruled === 0) return null;
   const arrival = walk.measured ? walk.arrival(at, keyOf(gait.label), spot) : null;
@@ -175,8 +172,7 @@ export function walkTerms(
   const lx = spot.x - last.x;
   const lz = spot.z - last.z;
   const length = hypot(lx, lz);
-  const going = timed ? arrival.speed : end;
-  const velocity = going > 0 && length > 0 ? { x: lx / length * going, z: lz / length * going } : STILL;
+  const velocity = timed && length > 0 ? { x: lx / length * arrival.speed, z: lz / length * arrival.speed } : STILL;
   return {
     duration,
     dealt: 0,
@@ -220,14 +216,12 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
  * is not still at the site, the walk there from where it stands (`walkTerms`), standing as the gait
  * stands it, its carriage as measured on the body nearest it in its numbers (`measuredCarriage`); else nothing.
  */
-export function walkModel(
-  gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: FallRate, arrive?: WalkArrival,
-): Option["model"] {
+export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: FallRate): Option["model"] {
   const carriage = gait.carriage === null ? null : measuredCarriage(gait.carriage, spec);
   const away = awayAt(sites);
   return (at, target) => {
     const spot = standing(at) ? away(at, target) : null;
-    return spot ? walkTerms(at, spot, gait, walk, falls, carriage, arrive) : null;
+    return spot ? walkTerms(at, spot, gait, walk, falls, carriage) : null;
   };
 }
 
@@ -255,7 +249,7 @@ const NO_PACE = blocked("no attainable walking pace");
  * walking there (`Option.does`). Its memory is which site it runs at. Walks by one gait to the same
  * sites price alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
  */
-export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], arrive?: WalkArrival): Option {
+export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
   const state = { at: 0 };
   const label = keyOf(gait.label);
   const away = awayAt(sites);
@@ -276,7 +270,7 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
       const spot = away(now, state.at);
       const heading = now.sight.report.legs.heading;
       const asked = spot
-        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, arrive, gait.turns)
+        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping, gait.turns)
         : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
