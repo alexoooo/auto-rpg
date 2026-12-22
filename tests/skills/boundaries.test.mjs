@@ -454,7 +454,7 @@ test("default skill assembly roots the one configured memoryful aim", async () =
 test("a kick set so waits for its standing foot to land and keeps a punch off its trunk", async () => {
   const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
   try {
-    const kick = (tuning) => LOW_KICK_PART.make({ body: body.commanded, aim: () => [0, 0, 1] }, { kind: "low-kick", tuning }, [{ name: "low-kick" }]);
+    const kick = (held) => LOW_KICK_PART.make({ body: body.commanded, aim: () => [0, 0, 1] }, { kind: "low-kick", ...held }, [{ name: "low-kick" }]);
     const view = { ...body.commanded.view, legs: { ...body.commanded.view.legs, own: { foot: "foot.left" } } };
     const asked = (one, foot) => one.readiness(view, "low-kick", foot, { kind: "body", id: "foe" }, { lower: 0 });
     const set = kick({ landed: 1, trunk: 1 }), free = kick({});
