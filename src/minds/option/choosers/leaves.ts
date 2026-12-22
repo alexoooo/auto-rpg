@@ -37,16 +37,20 @@ interface LeafKind {
 /**
  * **How far a leaf's tail reaches** (`TreeConfig.tail`): `whole`, as well a walk to each site and
  * what is on offer where it arrives; `arrived`, only what is on offer where the leaf is, as at a
- * walk's arrival, for the tree's own lines walk to the sites.
+ * walk's arrival, for the tree's own lines walk to the sites; `risen`, that, but whole while the
+ * body is down. Standing, each Option leaves the body able to walk to a strike, and counting it
+ * makes a wait look as good as a blow; down, that is what getting up is for.
  */
-export type TailReach = Extract<Reach, "whole" | "arrived">;
+export type TailReach = Extract<Reach, "whole" | "arrived"> | "risen";
 
 /**
- * **The tail** reaching as far as `reach` (`TailReach`): the best of each Option on offer run again
+ * **The tail** reaching as far as `tail` says (`TailReach`): the best of each Option on offer run again
  * to the horizon or held, and, reaching whole, of a walk to each site (`SearchSpace.leaf`).
  */
-const tailLeaf = (reach: TailReach): Leaf => (search) =>
-  ({ worth: (at, from) => search.leaf(at, reach, from), source: END_UNPRICED });
+const tailLeaf = (tail: TailReach): Leaf => (search, root) => {
+  const reach = tail !== "risen" ? tail : root.down ? "whole" : "arrived";
+  return { worth: (at, from) => search.leaf(at, reach, from), source: END_UNPRICED };
+};
 
 /**
  * **The kinds of leaf**: `tail`, the game's (`tailLeaf`); `state-value`, the path's price and the

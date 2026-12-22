@@ -254,7 +254,7 @@ const LEAF_FIELD = choice<TreeConfig, "leaf">("leaf", "Leaf", () => {
  * to each site, written as none.
  */
 const TAIL_FIELD = optionalChoice<TreeConfig, "tail">("tail", "A leaf's tail", "Walks on to each site", () =>
-  [["arrived", "Only what is on offer where it is"]]);
+  [["arrived", "Only what is on offer where it is"], ["risen", "Walks on only while it is down"]]);
 
 /**
  * Where a leaf's tail prices a way an Option run again leaves the body (`TreeConfig.ends`,
