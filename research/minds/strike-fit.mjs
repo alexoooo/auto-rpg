@@ -54,9 +54,16 @@ export function fitStrikes(strikes, say = console.log, grow = {}) {
     down: meanOf(ended, (one) => one.down ? 1 : 0), fitted: n, held };
 }
 
-/** What a fit is read on: each answer (`of` a strike's row, `at` in the answers read), and the net a choice between strikes turns on. */
+/** How many times a life dealt weighs one taken where a fit is read as the fighters rated best weigh it (their chooser's `aggression`). */
+const AGGRESSION = 5;
+
+/**
+ * What a fit is read on: each answer (`of` a strike's row, `at` in the answers read), the net a
+ * choice between strikes should turn on, and what their fighters' choices turn on (`AGGRESSION`).
+ */
 const OUTPUTS = Object.freeze([...STRIKE_ANSWERS.map((name, k) => ({ name, of: (one) => one[name], at: (answers) => answers[k] })),
-  { name: "net", of: (one) => one.dealt - one.taken, at: ([, dealt, taken]) => dealt - taken }]);
+  { name: "net", of: (one) => one.dealt - one.taken, at: ([, dealt, taken]) => dealt - taken },
+  { name: "weighed", of: (one) => AGGRESSION * one.dealt - one.taken, at: ([, dealt, taken]) => AGGRESSION * dealt - taken }]);
 
 /** `read`'s score, bias and calibration slope of the output `name`, `of` each of `rows`, and its error over the mean's. */
 function readOutput(rows, { name, of }, read) {

@@ -173,14 +173,15 @@ function backedUp(node: TreeNode, best: number): number {
 /**
  * **What the tree search is given** (`treeSearch`): what every search is given (`Searched`), its
  * runs, how far it explores, its best line's weight against its lines' mean, the stream its draws
- * come from, its leaf, what its root's Options start from, and what makes the prior that guides
- * its runs, where one does.
+ * come from, whether an Option's first run makes every way it can end (`everyEnd`), its leaf, what
+ * its root's Options start from, and what makes the prior that guides its runs, where one does.
  */
 export interface TreeSearched extends Searched {
   readonly runs: number;
   readonly exploration: number;
   readonly best: number;
   readonly stream: { next(): number };
+  readonly everyEnd: boolean;
   readonly leaf: Leaf;
   readonly start: RootStart;
   readonly prior?: ((root: Situation) => PriorAt | null) | null;
@@ -192,7 +193,9 @@ export interface TreeSearched extends Searched {
  * from `root`, at each state taking the first Option on offer there that no run has taken, else the
  * one of best bound (its worth and `exploration` times the spread of its siblings' worths, by how
  * few of the state's runs it has had), the fewer runs on a tie. At each Option one way it ends,
- * drawn by its chance. It ends at the first state it makes, worth its leaf (`leaf`, whole), or
+ * drawn by its chance. It ends at the first state it makes, worth its leaf (`leaf`, whole), with
+ * `everyEnd` beside every other way its Option can end, so an Option run once is worth what its ways
+ * of ending are by their chances and not the one a draw gave it; or
  * where its Option is cut (`cutWorth`); then each Option and state it went through is worth again
  * what lies below it (`TreeEdge`; a state its best line by `best`, `backedUp`). Every Option on
  * offer at `root` is run at least once. Its root's Options start from what `start` gives them, as
@@ -203,7 +206,7 @@ export interface TreeSearched extends Searched {
  * state's runs over one more than its own, the likelier on a tie.
  */
 export function treeSearch(root: Situation, searched: TreeSearched): PricedLine[] {
-  const { runs, exploration, best, stream, start } = searched;
+  const { runs, exploration, best, stream, everyEnd, start } = searched;
   root = searchRoot(root);
   const at = new SearchSpace(root, searched);
   const leafAt = searched.leaf(at, root);
@@ -337,7 +340,9 @@ export function treeSearch(root: Situation, searched: TreeSearched): PricedLine[
         continue;
       }
       // A new end is the run's last state.
-      edge.ends[k] = nodeAt(at.child(node.at, step.terms.outcomes[k]!.leaves, step.terms.duration), step);
+      const made = (way: number): TreeNode => nodeAt(at.child(node.at, step.terms.outcomes[way]!.leaves, step.terms.duration), step);
+      if (everyEnd) step.terms.outcomes.forEach((_, way) => { edge.ends[way] = made(way); });
+      else edge.ends[k] = made(k);
       break;
     }
     for (let i = taken.length - 1; i >= 0; i--) {
