@@ -2,7 +2,7 @@ import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { recoveryNetwork } from "../../../core/math/learning/recovery-network.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { optionalChoice } from "../../../parts/fields.ts";
+import { number, optionalChoice } from "../../../parts/fields.ts";
 import { strikesWithOneOf, fitsWhen } from "../../../parts/parts.ts";
 import { aimedPoint, type ExecutorMaking } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
@@ -34,6 +34,8 @@ export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutF
 interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   /** What throws its arm (`TRIGGERS`); absent, its stroke's clock. */
   readonly throws?: keyof typeof TRIGGERS;
+  /** How much further out than its record's window (`StraightDrive.band`) it may begin, m; absent, none. */
+  readonly farther?: number;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -57,7 +59,11 @@ type How = Pick<StraightDriveOptions, "throws" | "layout">;
 function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config: Config, actions: readonly ActionConfig[], how: How) {
   const records = dataOf(key);
   const tuned = tunedSettings(records, body.built.spec, config);
-  const settings = config.throws === undefined ? tuned : { ...tuned, ...TRIGGERS[config.throws] };
+  const settings = {
+    ...tuned,
+    ...config.throws === undefined ? {} : TRIGGERS[config.throws],
+    band: tuned.band + (config.farther ?? 0),
+  };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
     { label: "straight punch", ...how, ...(network ? { policy: recoveryNetwork(network) } : {}) });
@@ -97,6 +103,7 @@ export const PUNCH_PART = strikeSkill({
     optionalChoice<Config, "throws">("throws", "Throws its arm", "By the clock", () => [
       ["turned", "Once its trunk has turned"],
     ]),
+    number<Config, "farther">("farther", "Begins farther out by", { least: 0, most: .2, step: .05, unit: "m", preset: 0 }),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
   steered: true,
