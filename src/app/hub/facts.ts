@@ -219,12 +219,16 @@ interface Lapses {
    * Each change gives the time at the end of its first step and the first index in this side's
    * `touches` it covers. Its range ends before the next change or ending, or runs to the last
    * touch when unfinished. A change in a hand's commit also gives how the hand stood (`handAt`,
-   * `hub/lapses.mjs`), absent from older readings. An ending also indexes `ends`. A refusal never ran and has only an end.
+   * `hub/lapses.mjs`) and which of its lines the foe's arms blocked (`linesOf`), and `met` how it stood as it
+   * first met the foe, before the touch; all absent from older
+   * readings. An ending also indexes `ends`. A refusal never ran and has only an end.
    */
   readonly strikePhases?: readonly (readonly [
     id: number, action: string, limb: string, lying: boolean,
-    changes: readonly (readonly [time: number, touch: number, phase: string, stage: string, hand?: readonly number[] | null])[],
+    changes: readonly (readonly [time: number, touch: number, phase: string, stage: string,
+      hand?: readonly number[] | null, lines?: readonly (boolean | null)[] | null])[],
     ending: readonly [time: number, touch: number, end: number] | null,
+    met?: readonly number[] | null,
   ])[];
   /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
   readonly beside?: Readonly<Record<string, number>>;

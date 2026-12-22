@@ -95,6 +95,8 @@ import { Vector3 } from "../src/core/math/vector.ts";
 import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
+import { openingSelector } from "../src/skills/perception/openings.ts";
+import { STRAIGHT_PUNCH_OPTION } from "../src/minds/option/options/strike-kinds.ts";
 import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
 import { feetOf } from "../src/control/support.ts";
 import { CONE, feetBrief, feetOver, FeetReader, MOVING, OVER, STUB, standingOf } from "../src/evaluation/feet.ts";
@@ -133,6 +135,24 @@ export function handAt(now, { segments, angles, pointMotion }, hand, aim) {
   return [now, sense * angles["thoracic rotation right"], sense * angles["lumbar rotation right"], far(shoulder), d, speed].map(one => +one.toFixed(3));
 }
 
+/**
+ * How the foe's hands and forearms lie across a hand's lines this step, by the opening reader the punch at the trunk
+ * aims by: `[whether the opening it would pick is blocked; whether the trunk, and whether the head, has a clear one]`.
+ */
+export function linesOf(spec) {
+  const { prefers } = STRAIGHT_PUNCH_OPTION.defaults.aim, picks = openingSelector(spec, prefers);
+  // A blocked line costs more than any preference: one is picked only where there is no clear one.
+  const clears = openingSelector(spec, { ...prefers, blocked: 1000 });
+  return (view, foe, hand) => {
+    const sensed = view.senses.others.find((one) => one.id === foe && !one.out);
+    if (!sensed) return null;
+    const { middle, high } = sensed.spec.marks, side = hand.slice("hand.".length);
+    const blocked = (reader, segments) => reader(view, sensed, side, null, "mixed", { family: "straight", segments })?.blocked ?? null;
+    const clear = (segments) => blocked(clears, segments) === false;
+    return [blocked(picks, middle), clear(middle), clear([high])];
+  };
+}
+
 /** How long before `now` a time `at` was, s; null where there was none. */
 const sinceOf = (at, now) => at === null ? null : round(now - at);
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
@@ -157,7 +177,8 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately, last tall, last upright]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
- * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt`]], [time, touch index, end index] or null]], ends:
+ * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt` and `linesOf`]], [time, touch index, end index] or null,
+ * where a hand's commit met the foe `handAt` the step it first did, before the touch]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
@@ -211,7 +232,7 @@ export function watchLapses(duel) {
           const changes = strike[4], previous = changes.at(-1);
           if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([
             fine(now), one.firstTouch, phase, stage,
-            ...(phase === "commit" && view && effector.startsWith("hand.") ? [handAt(now, view, effector, aim)] : []),
+            ...(phase === "commit" && view && effector.startsWith("hand.") ? [handAt(now, view, effector, aim), (one.lines ??= linesOf(one.me.built.spec))(view, target.body, effector)] : []),
           ]);
         }
       }
@@ -222,6 +243,15 @@ export function watchLapses(duel) {
         const blow = blows[read], mine = blow.sides.find((s) => s.fighter === one.me.id), theirs = blow.sides.find((s) => s !== mine);
         if (mine) one.touches.push([round(blow.time), blow.kind, mine.segment, theirs?.segment ?? null, fine(lifeTaken(mine) / one.me.pool.total), one.striking, sides[1 - k].striking, round(blow.kind === "impact" ? blow.energy : Math.hypot(...blow.impulse))]);
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
+      }
+      // How a hand stood as its strike first met the foe: the view is read as the step begins, before its touches.
+      for (const [k, one] of sides.entries()) {
+        const foe = sides[1 - k], view = one.me.body.commanded?.view;
+        if (view && foe.touches.length > foe.firstTouch) for (const { id, effector, phase, aim } of one.me.minded?.report?.actions ?? []) {
+          const strike = one.strikePhases.get(id);
+          if (!strike || strike[6] || phase !== "commit" || !effector.startsWith("hand.")) continue;
+          if (foe.touches.slice(foe.firstTouch).some((touch) => touch[3] === effector)) strike[6] = handAt(now, view, effector, aim);
+        }
       }
       const [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       // How far each has gone toward the other, along the line between them as it stands each step, kept every `CLOSING` seconds of the opening.
