@@ -390,6 +390,22 @@ test("a kick's outcome is read until its foot is free, a punch's to its release"
 });
 
 /**
+ * The walk times were fitted on walks to one strike's window that came to its strike with no other
+ * window between, which are the quick ones: they priced a walk at 0.35 s where the fighter's next
+ * strike came 1.6 s on (`option-c2781a`'s bouts of December 2026).
+ */
+test("a walk's seconds run to the side's next strike, whichever window it went to between, one cut off by a fall counted", async () => {
+  const { walksOf } = await import("../research/minds/rows.mjs"), { waited } = await import("../research/minds/walk-fit.mjs");
+  const reading = (posture) => ({ posture, foePosture: "standing", at: [0, 0], velocity: [.5, 0], foeVelocity: [0, 0] });
+  const options = ["run to straight-punch hand.left's window", "run to low-kick foot.left's window", "straight-punch hand.left"], kinds = ["walk", "walk", "strike"];
+  const root = (t, option, posture = "standing") => ({ side: "left", t, ran: [option, 0], reading: reading(posture), lines: [[option, 0, kinds[option], 0, 0, 0, 0, 0, 0, 0, 1, 0]] });
+  const roots = [root(0, 0), root(.5, 1), root(1.5, 2), root(3, 0), root(4, 0, "lying")];
+  const walks = walksOf({ options, roots, end: 9 }, () => ({ x: [1], ux: 1, uz: 0 }));
+  assert.deepEqual(walks.map(({ seconds, arrived }) => [seconds, arrived]), [[1.5, true], [1, true], [1, false]]);
+  assert.deepEqual(waited(walks.map((walk) => ({ ...walk, held: false }))).map(({ seconds }) => seconds), [1.5, 1, 2.75], "3.5 s walked over 2 arrivals is 1.75 s more");
+});
+
+/**
  * A root's Option on offer that one of its lines holds the same of is written as that line's place,
  * which cut a fight-record row by about a tenth. Verify every fit reads it back as the Option it was:
  * a place read as its line's kind to taken, an Option written whole read as written.

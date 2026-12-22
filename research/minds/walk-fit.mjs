@@ -5,14 +5,11 @@
  * trees for the seconds from each of its states to its arrival and the speed along its way it
  * arrived at (`fitWalks`), as a walk's model asks them (`walkFeatures`).
  *
- * A walk is the roots of one side, one after another, whose Option taken (`ran`) is a walk to the
- * same strike's window, by any gait; a root that takes nothing new goes on with it. It arrived
- * where the next Option taken is that window's strike, of the same limb; else it was cut, and is
- * not read. Each of its roots that takes a walk again with both standing, where the search weighed
- * the walk taken and kept where it leaves the body (`LINE`'s `x`, `z`; a row played before they
- * were kept has none), is a state of the gait taken there: the way from where the body stands to
- * that spot, the body's and the focus's velocities (`reading`), and the seconds to the arriving
- * root and the body's speed along the state's way there.
+ * A state is a root that takes a walk with both bodies standing, where the search weighed the walk
+ * taken and kept where it leaves the body (`LINE`'s `x`, `z`; a row played before they were kept has
+ * none): the way from where the body stands to that spot, the body's and the focus's velocities
+ * (`reading`), and the seconds to the side's next strike and the body's speed along the state's way
+ * there. A walk cut off before one waits as long again as its gait's walks do (`waited`).
  */
 import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 import { scoreOf } from "./score.mjs";
@@ -55,6 +52,23 @@ export async function fitWalks(recorded, F, say = console.log, forked = [], grow
 
 /** A walk's gait, the group `forkedFirst` reads it by. */
 export const gaitOf = (walk) => walk.gait;
+
+/**
+ * **A record's walks with those cut off counted** (`walksOf`'s, `arrived`): each of these waits,
+ * past the seconds it ran, its gait's seconds walked over its arrivals, those of the walks fitted.
+ */
+export function waited(walks) {
+  const sums = new Map();
+  for (const w of walks) if (!w.held) {
+    const sum = sums.get(w.gait) ?? { seconds: 0, arrived: 0 };
+    sums.set(w.gait, { seconds: sum.seconds + w.seconds, arrived: sum.arrived + (w.arrived ? 1 : 0) });
+  }
+  return walks.flatMap((w) => {
+    if (w.arrived) return [w];
+    const sum = sums.get(w.gait);
+    return sum?.arrived ? [{ ...w, seconds: w.seconds + sum.seconds / sum.arrived }] : [];
+  });
+}
 
 /**
  * **What walk times already made read of `states` held out** (`gaits`, as an asset keeps them;

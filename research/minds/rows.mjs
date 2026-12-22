@@ -124,36 +124,37 @@ export function followed(lives, end, side, t, h, drained) {
 
 // The walk times' (`walk-fit.mjs`).
 
-/** A walk Option's name read: its gait (its label, in lower case) and the strike whose window it goes to; null for another Option. */
-const walkOf = (name) => { const m = /^(.*?) to (.*?)'s window/.exec(name ?? ""); return m ? { gait: m[1], strike: m[2] } : null; };
+/** A walk Option's name read: its gait (its label, in lower case), where it goes to a strike's window; null for another Option. */
+const walkOf = (name) => { const m = /^(.*?) to .*?'s window/.exec(name ?? ""); return m ? { gait: m[1] } : null; };
 
 /**
- * **The walks' states of a record's `row`**, each `{ gait, x, seconds, speed }` (`WALK_FEATURES`'
- * `x`), by `features(where, velocity, foe, spot)` (`walkFeatures`).
+ * **The walks' states of a record's `row`**, each `{ gait, x, seconds, speed, arrived }`
+ * (`WALK_FEATURES`' `x`), by `features(where, velocity, foe, spot)` (`walkFeatures`): each root that
+ * took a walk to a strike's window with both bodies standing, to the side's next strike, of any kind
+ * and whatever it ran between. A Mind goes on from one window to another and strikes at the first it
+ * can, so the walks to one window alone that came to its strike are the quick ones. One that a body
+ * down or the bout's end cut off keeps the seconds until then, not `arrived` (`waited`).
  */
 export function walksOf(row, features) {
   const states = [];
   for (const side of ["left", "right"]) {
-    let walk = null;
-    const close = (end, arrived) => {
-      if (arrived) for (const s of walk.states) {
-        const [vx, vz] = end.reading.velocity;
-        states.push({ gait: s.gait, x: s.x, seconds: end.t - s.t, speed: Math.max(0, vx * s.ux + vz * s.uz) });
-      }
-      walk = null;
+    const open = [];
+    const close = (t, [vx, vz], arrived) => {
+      for (const s of open.splice(0)) states.push({ gait: s.gait, x: s.x, seconds: t - s.t, speed: Math.max(0, vx * s.ux + vz * s.uz), arrived });
     };
+    let last = null;
     for (const root of row.roots) {
       if (root.side !== side) continue;
-      const name = root.ran ? row.options[root.ran[0]] : walk?.name, going = walkOf(name);
-      if (walk && going?.strike !== walk.strike) close(root, !going && !!name && name.startsWith(walk.strike));
-      if (!going || !root.ran) continue;
-      walk ??= { strike: going.strike, name, states: [] };
-      const reading = root.reading, line = root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]);
-      if (reading.posture !== "standing" || reading.foePosture !== "standing" || !line || line[10] == null) continue;
+      last = root;
+      const reading = root.reading, line = root.ran && root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]);
+      if (reading.posture !== "standing" || reading.foePosture !== "standing") { close(root.t, reading.velocity, false); continue; }
+      if (line?.[2] === "strike") { close(root.t, reading.velocity, true); continue; }
+      const going = root.ran && walkOf(row.options[root.ran[0]]);
+      if (!going || line?.[10] == null) continue;
       const [x, z] = reading.at, [vx, vz] = reading.velocity, [fx, fz] = reading.foeVelocity;
-      const read = features({ x, z }, { x: vx, z: vz }, { x: fx, z: fz }, { x: line[10], z: line[11] });
-      walk.states.push({ t: root.t, gait: going.gait, ...read });
+      open.push({ t: root.t, gait: going.gait, ...features({ x, z }, { x: vx, z: vz }, { x: fx, z: fz }, { x: line[10], z: line[11] }) });
     }
+    if (last) close(row.end, last.reading.velocity, false);
   }
   return states;
 }

@@ -15,7 +15,7 @@ import { codeOf, keptFile, keptRows } from "./rows-cache.mjs";
 import { joinColumns, rowsOf, sameColumn, withColumns } from "./columns.mjs";
 import { FORKED, HELD, HORIZONS, ITEMS, PRESSURE_HORIZONS, priorSet, stateSet } from "./rows.mjs";
 import { fitValue, readValue, valueAsset } from "./value-fit.mjs";
-import { fitWalks, gaitOf, readWalks } from "./walk-fit.mjs";
+import { fitWalks, waited, gaitOf, readWalks } from "./walk-fit.mjs";
 import { forkedFirst } from "./spans.mjs";
 import { fitTries, readTries } from "./ground-fit.mjs";
 import { fitPrior, priorLaid, readPrior } from "./prior-fit.mjs";
@@ -86,7 +86,7 @@ export function fitsOf({ carry, strikers }) {
     asset: "assets/minds/walk-arrival-time.json",
     async fit(record, say, grow) {
       const F = WALK_FEATURES.length;
-      const { gaits, over, means, seconds, speed, fitted, held } = await fitWalks(record.walks, F, (line) => say(`  ${line}`), record.forkedWalks, grow);
+      const { gaits, over, means, seconds, speed, fitted, held } = await fitWalks(waited(record.walks), F, (line) => say(`  ${line}`), record.forkedWalks, grow);
       const origin = originOf(aboutOf(record), "walks", fitted, held), bodies = aboutOf(record).bodies, keys = gaits.map((_, key) => key);
       const of = (forests) => ({ origin, bodies, features: WALK_FEATURES,
         gaits: Object.fromEntries(gaits.map((gait, key) => [gait, { over: nearAll(over[key]), key }])), ...forests });
@@ -105,7 +105,7 @@ export function fitsOf({ carry, strikers }) {
     },
     inPlace(value, record, say, label = `the asset in place (${value.origin})`) {
       say(`  ${label}, on the same states:`);
-      return readWalks(walkGaits(value), forkedFirst(record.walks, record.forkedWalks, WALK_FEATURES.length, gaitOf).states, treesAt, (line) => say(`  ${line}`));
+      return readWalks(walkGaits(value), forkedFirst(waited(record.walks), record.forkedWalks, WALK_FEATURES.length, gaitOf).states, treesAt, (line) => say(`  ${line}`));
     },
   }, {
     key: "ground-try-outcome",
