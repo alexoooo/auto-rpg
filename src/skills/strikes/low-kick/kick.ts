@@ -514,10 +514,11 @@ export function lowKickExecutor(
           },
         };
       }
+      const centred = live.stage === "recenter" && tuning.middle === 1 ? [middle.x, middle.z] as const : null;
       const standing: LegsGoal = {
         walk: null,
         feet: both ? [nameOf("left"), nameOf("right")] : [nameOf(other)],
-        centre: own ? live.stage === "recenter" && tuning.middle === 1 ? [middle.x, middle.z] : null : [
+        centre: own ? centred : [
           live.bearing.sole[0] + tuning.ahead * sin(live.heading),
           live.bearing.sole[2] + tuning.ahead * cos(live.heading),
         ],

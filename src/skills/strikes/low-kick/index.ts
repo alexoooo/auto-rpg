@@ -45,7 +45,7 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
   fields: [
     number<Config, "landed">("landed", "Waits for its standing foot to land", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "trunk">("trunk", "Holds the trunk to its end", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
-    number<Config, "middle">("middle", "Weight to the feet's middle once both are down", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
+    number<Config, "middle">("middle", "Centres its weight once both feet are down", { least: 0, most: 1, step: 1, unit: "", preset: 0 }),
     number<Config, "lean">("lean", "Leans forward by", { least: 0, most: .5, step: .05, unit: "rad", preset: 0 }),
     number<Config, "ahead">("ahead", "Weight held ahead of the foot by", { least: 0, most: .12, step: .01, unit: "m", preset: 0 }),
   ],
