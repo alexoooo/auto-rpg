@@ -178,9 +178,9 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
 export async function finish({ s, facts, fight, commit, by, starts, best: onlyBest = false, notWorse = false, looks = false }) {
   const grid = [];
   const { variation, bar } = s.task, unmet = neverOnOffer(s.facts), twin = twins(s.facts), played = [], all = [], held = [], bases = [];
-  for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
+  for (const { id, base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
     const from = fighterId(base);
-    if (twin.has(from)) { played.push({ from, fighter: fighterId(holder), same: twin.get(from) }); continue; }
+    if (twin.has(id)) { played.push({ from, fighter: fighterId(holder), same: twin.get(id) }); continue; }
     const tried = await fight({ configuration: holder, by, commit, opponents: panel, starts });
     if (!tried.games) {
       played.push({ from, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });

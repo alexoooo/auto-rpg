@@ -22,12 +22,14 @@
  * beside, its baseline's. And why (`why`, `whyOf`), over each nudge's pair of forks that kept their wounds, with what
  * each run of the skill traded beside the runs it stands in for (`runs`, `fight-runs.mjs`): sums, so
  * readings against several opponents add up. Its last line is that reading as JSON (`{ "fights": ... }`). Where states were forked but
- * the skill was on offer at none, it reads none (`read` 0): the skill does not come into those
- * fights. It fails where no state was forked at all.
+ * the skill was on offer at none, or none was forked, it reads none (`read` 0, `forked` how many
+ * were): the skill does not come into those fights. A reflex against a no-op chooses nothing, so its bank
+ * holds no state to fork, and that failed the reading against every other opponent.
  */
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
+import { entrantsOf } from "../minds/entrants.mjs";
 
 const USAGE = "usage: node research/skills/fight-reading.mjs <entrant> [<entrant>] --skill <skill/variation> [--bank <sha>] [--game <sha>] [--beside <sha>] [--horizon 3] [--nudge 0.5]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -42,10 +44,9 @@ const { bankFor, gameCommit, gameOf, jsonLinesOf } = await import("../minds/reco
 const { mean, variance } = await import("../minds/runs.mjs");
 const { firstRunsOf, ownRun, runsOf } = await import("./fight-runs.mjs");
 
-const ids = positionals.map((one) => EVALUATIONS.tournament.subjects([one])[0].id), skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
+const ids = entrantsOf(EVALUATIONS.tournament, positionals).map((one) => one.id), skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
 const folder = bankFor([ids[0], ids[1] ?? ids[0]], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
-if (!existsSync(file)) throw new Error(`no fights forked of the bank made at ${bank}: fork-bank.mjs --skill ${skill} --horizon ${horizon} first`);
-const forked = [...jsonLinesOf(file)].filter((line) => line.added === skill && line.horizon === horizon && line.nudge === nudge && line.against === "without");
+const forked = (existsSync(file) ? [...jsonLinesOf(file)] : []).filter((line) => line.added === skill && line.horizon === horizon && line.nudge === nudge && line.against === "without");
 const linesOf = (of) => forked.filter((line) => gameOf(line, bank) === of), lines = linesOf(game);
 
 /** A fork's value: its side's bar at its end less its foe's. */
@@ -89,7 +90,6 @@ for (const line of lines) {
 const read = [];
 for (const [save, { free, without }] of states)
   if (free.length && without.length) read.push({ save, value: mean(free.map(valueOf)), without: mean(without.map(valueOf)) });
-if (!lines.length) throw new Error(`no state of the bank made at ${bank}, on the game at ${game}, was forked for ${horizon} s with ${skill} and without it`);
 if (!read.length) {
   console.log(`${skill} was on offer at none of the ${states.size} fight states forked of the bank made at ${bank}, on the game at ${game}`);
   console.log(JSON.stringify({ fights: { bank, game, horizon, read: 0, forked: states.size, states: {}, why: whyOf([]) } }));

@@ -23,7 +23,7 @@ import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
  */
 export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "src/app/hub/", "src/evaluation/feet.ts", "research/look.mjs",
   "research/look-gate.mjs", "research/drill-trials.mjs", "research/rollouts.mjs",
-  "research/rollout-pool.mjs", "research/rollout-worker.mjs", "research/option-fork-hook.mjs", "research/minds/record.mjs", ...FIGHTS,
+  "research/rollout-pool.mjs", "research/rollout-worker.mjs", "research/option-fork-hook.mjs", "research/minds/record.mjs", "research/minds/entrants.mjs", ...FIGHTS,
   "scripts/closure.mjs", "scripts/fingerprint.mjs", "scripts/inventory.mjs"]);
 
 /** Whether `path` is one of the referee's files (`REFEREE`). */

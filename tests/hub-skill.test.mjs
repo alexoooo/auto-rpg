@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
+import { fighterId } from "../hub/fighter.mjs";
 import { FIGHT_BOUTS, fightMatchups, fightReader, subjectsOf } from "../hub/fights.mjs";
 import { watchLapses } from "../hub/lapses.mjs";
 import { compareRises } from "../hub/rises.mjs";
@@ -14,7 +15,9 @@ import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
 import { HUB, skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
+import { argumentOf, entrantsOf } from "../research/minds/entrants.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
+import { MINDS } from "../src/app/catalog.ts";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
 import { pawsOf, withVariations } from "../src/core/bodies/spec/body.ts";
 import { feetOf } from "../src/control/support.ts";
@@ -81,6 +84,38 @@ test("a skill task banks the control without its character's default strike", ()
   assert.deepEqual(recipe.skills, { left: base });
   const [{ holder }] = subjectsOf(facts, task);
   assert.deepEqual([...withVariations(recipe.skills.left, [variation])].sort(), holder.skills);
+});
+
+// The search came to rate fighters with Minds of their own, no preset. No entrant's name gave one, so
+// the low kick's and the moving punch's panels left out every one, the strongest there were, and drew
+// a reflex and two no-ops (2026-12-22). They hold both strikes, which a panel's fighter could not.
+test("a skill is read on the strongest fighter, its Mind its own, against itself without the skill", () => {
+  const skills = characterNamed(modelCharacter("man")).skills, own = { ...MINDS["option-tuned"].config, rethink: 0.15 };
+  const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills, mind: own };
+  const at = new Date().toISOString(), second = { ...warrior, mind: { ...own, rethink: 0.2 } }, noop = { ...warrior, mind: "noop" };
+  const tried = (configuration, games) => ({ type: "tried", at, by: "owner", commit: "", fighter: fighterId(configuration), configuration, games });
+  const read = (configuration, compute) => ({ type: "compute", at, fighter: fighterId(configuration), compute, noop: 1, method: COMPUTE_METHOD });
+  const [best, dearer, still] = [warrior, second, noop].map(fighterId);
+  const facts = [tried(noop, {}), tried(second, { [still]: [9, 0, 1] }), tried(warrior, { [still]: [10, 0, 0], [dearer]: [8, 0, 2] }), read(noop, 1), read(warrior, 3), read(second, 4)];
+  assert.deepEqual(frontierOf(facts).map((one) => one.fighter), [still, best], "the second is weaker and dearer than the best");
+  const panel = strongest(facts, "man");
+  assert.deepEqual(panel, [best, dearer, still], "a frontier too short for a panel is drawn from again without those drawn");
+  const task = { body: "man", variation: "straight-punch/moving", panel }, [{ id, base, holder, keep }] = subjectsOf(facts, task);
+  assert.deepEqual([id, holder, keep], [best, warrior, ["straight-punch/head"]], "it holds the punch already: it is the holder as it is, and goes on holding the other punch without it");
+  assert.deepEqual(base.skills, skills.filter((name) => name !== "straight-punch/moving"));
+  const folder = mkdtempSync(join(tmpdir(), "hub-entrants-"));
+  try {
+    const [{ given, entrants }] = fightMatchups(facts, task), { tournament } = EVALUATIONS;
+    const seats = entrantsOf(tournament, given.map((one) => argumentOf(one, folder))), cases = tournament.protocols.measuring;
+    assert.deepEqual(seats.map((one) => one.id), entrants, "the scripts know each by the name the hub finds its bank by");
+    assert.equal(new Set(entrants).size, 2);
+    const { recipe } = cases.world(seats.map((seat) => seat.value), cases.conditions[0], cases.engine, seats);
+    assert.deepEqual([recipe.minds, recipe.loadouts.left, [...recipe.skills.left].sort()], [{ left: own, right: second.mind }, { left: "empty", right: "empty" }, [...base.skills].sort()],
+      "the bank plays its own Mind without the punch");
+    assert.deepEqual([...withVariations(recipe.skills.left, ["straight-punch/moving", ...keep])].sort(), [...skills].sort(), "and its forks give the punch back beside the other");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 /**

@@ -12,8 +12,8 @@
  * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
  *   skill that is written or one that is not yet; one task a body's variation is open at a time,
  *   across every hub whose record is pulled. Its panel is fixed then (`strongest`, written on its
- *   opening fact): the frontier's strongest fighters, none holding its variation (one
- *   holding a variation being developed is not rated, `developing`), which it is read on and
+ *   opening fact): the frontier's strongest fighters (one holding a variation being developed is
+ *   not rated, `developing`, unless its body's own character holds it), which it is read on and
  *   against, in fights and in bouts, until it closes; or until the owner has it drawn again
  *   (`POST /tasks/<id>/panel { by: "owner" }`, a `panel` fact), as a task opened then would have
  *   it: its code is measured again against it, and its trial and finish run again. The owner may
@@ -1419,7 +1419,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (plan && plan.status !== 200) return plan;
       const panel = plan ? [] : strongest([...facts(), opening], body, bar?.against);
       if (!plan && !subjectsOf(facts(), { body, variation, panel, bar }).length)
-        return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
+        return refuse(409, `no fighter on ${body} is on the frontier beside another to fight: a skill is read on one with it and without it, against the frontier's strongest; propose them in the ratings task first`);
       const task = { ...opening, panel, ...(feet ? { feet } : {}), ...(bar ? { bar: { against: bar.against, within: bar.within, share: bar.share } } : {}),
         ...(maxUntouched !== undefined ? { maxUntouched } : {}), ...(bar || maxUntouched !== undefined ? { note: note.trim() } : {}) };
       const repair = regression && pinRegression(store, played, task, { ...regression, by, note }, now());

@@ -12,10 +12,12 @@ import { basename, join } from "node:path";
 import { entrantOf, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { pool } from "../src/app/hub/ratings.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
+import { argumentOf } from "../research/minds/entrants.mjs";
 import { bankFor, gameChanged } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
 import { addedRuns, landedText, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
+import { fighterId } from "./fighter.mjs";
 import { errorLine } from "./runs.mjs";
 
 /**
@@ -108,10 +110,10 @@ export function pairedOver(before, after) {
  */
 export const momentsReader = ({ facts, ranNode }) => async (task, of, points = null) => {
   const reads = [];
-  for (const { opponent, entrants } of fightMatchups(facts(), task)) {
+  for (const { opponent, given, keep } of fightMatchups(facts(), task)) {
     const was = of?.opponents?.[opponent];
     if (!was?.read) continue;
-    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", task.variation, "--bank", was.bank, "--horizon", String(of.horizon), "--moments", of.game, ...(points ? ["--points", points] : [])]);
+    const ran = await ranNode(["research/minds/fork-bank.mjs", ...given.map((one) => argumentOf(one)), "--skill", task.variation, ...keepFlag(keep), "--bank", was.bank, "--horizon", String(of.horizon), "--moments", of.game, ...(points ? ["--points", points] : [])]);
     if (ran.exit !== 0) return { failed: `its moments against ${opponent}: ${errorLine(ran)}` };
     reads.push({ opponent, ...JSON.parse(ran.out.trim().split("\n").at(-1)).moments });
   }
@@ -139,8 +141,10 @@ export const inFights = (f) => !f ? "" : f.waits ? "; its fights wait on its mot
 
 /**
  * **The fighters skill task `task` is read on** (its `skill-task` fact): each fighter of its panel
- * on its body as a pair, the fighter as it is (`base`; none of a panel holds its variation,
- * `strongest`) and given it (`holder`) in place of its own variations of the skill, as an
+ * on its body (`id`) as a pair, without the variation (`base`) and with it (`holder`). One that
+ * holds it, as the body's own character may, is the holder as it is, and the base is it without the
+ * variation, keeping the skill's others it holds (`keep`). One that does not is the base as it is,
+ * and the holder is it given the variation in place of its own of the skill, as an
  * entrant's `+skill/variation` is (`withVariations`): balance takes the place of the balance it
  * holds, a strike of a skill it does not hold is added. The strongest first; and each pair's
  * `opponents`, the panel's other fighters; a pair with none to fight is left out. The opponent of
@@ -149,21 +153,30 @@ export const inFights = (f) => !f ? "" : f.waits ? "; its fights wait on its mot
  */
 export function subjectsOf(facts, task) {
   const { fighters } = pool(facts), { body, variation, panel, bar } = task;
-  return panel.filter((id) => id !== bar?.against && fighters.get(id)?.body === body).map((id) => ({ base: fighters.get(id),
-    holder: { ...fighters.get(id), skills: [...withVariations(fighters.get(id).skills, [variation])].sort() }, opponents: panel.filter((o) => o !== id && fighters.has(o)) }))
-    .filter((one) => one.opponents.length);
+  return panel.filter((id) => id !== bar?.against && fighters.get(id)?.body === body).map((id) => {
+    const c = fighters.get(id), without = c.skills.filter((name) => name !== variation), holds = without.length < c.skills.length;
+    return { id, base: holds ? { ...c, skills: without } : c, holder: holds ? c : { ...c, skills: [...withVariations(c.skills, [variation])].sort() },
+      keep: holds ? without.filter((name) => name.startsWith(`${variation.split("/")[0]}/`)) : [], opponents: panel.filter((o) => o !== id && fighters.has(o)) };
+  }).filter((one) => one.opponents.length);
 }
 
 /**
  * **The matchups `task`'s variation is read in fights in**: the strongest fighter it is read on
- * (`subjectsOf`) against each of that fighter's opponents, each as an entrant (`entrantOf`), one
- * no entrant names left out, and none where that fighter has no name. The fighter is named as it
- * is, without the variation, which its forks add.
+ * (`subjectsOf`) against each of that fighter's opponents, each as the bank's scripts are given it
+ * (`given`, `entrantOf`) and by its name there (`entrants`); one the bank cannot play is left out, and
+ * none are read where that fighter is one. The fighter is the one without the variation, which its
+ * forks add beside those they `keep`.
  */
 export function fightMatchups(facts, task) {
-  const [first] = subjectsOf(facts, task), fighter = first && entrantOf(first.base), { fighters } = pool(facts);
-  return fighter ? first.opponents.flatMap((o) => { const named = entrantOf(fighters.get(o)); return named ? [{ opponent: o, entrants: [fighter, named] }] : []; }) : [];
+  const [first] = subjectsOf(facts, task), { fighters } = pool(facts), subject = (c) => entrantOf(c, fighterId(c)), fighter = first && subject(first.base);
+  return fighter ? first.opponents.flatMap((opponent) => {
+    const foe = subject(fighters.get(opponent)), given = [fighter, foe];
+    return foe ? [{ opponent, given, entrants: given.map((one) => one.id ?? one), keep: first.keep }] : [];
+  }) : [];
 }
+
+/** How a fork is told the variations its fighter keeps beside the one added. */
+const keepFlag = (keep) => keep.length ? ["--keep", keep.join()] : [];
 
 /**
  * Whether a matchup's bank (`bank`: the newest, `bankFor`) holds its `FIGHT_BOUTS` bouts, each
@@ -215,14 +228,14 @@ export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChan
   /** Matchups `toBank` banked on `FIGHT_BOUTS` bouts, all at once on the machine's lanes, or why one was not. */
   const bankAll = async (toBank) => {
     const lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
-    const banks = await Promise.all(toBank.map(({ entrants }) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
+    const banks = await Promise.all(toBank.map(({ given }) => ranNode(["research/minds/bank.mjs", ...given.map((one) => argumentOf(one)), "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
     const unbanked = banks.findIndex((ran) => ran.exit !== 0);
     return unbanked < 0 ? null : `its bank against ${toBank[unbanked].opponent}: ${errorLine(banks[unbanked])}`;
   };
   const reading = async (task, beside, rebanked) => {
     const told = new Map();
     const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
-    if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
+    if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, is none the bank can play" };
     const dirty = changed().map((line) => line.slice(3));
     if (dirty.length) return { failed: `a fight reading is of committed code, each fork naming the game it was forked on: ${dirty.join(", ")} changed and not committed. Commit it and report it to read it in fights` };
     const toBank = matchups.filter(({ entrants }) => !banked(entrants, bank)), unbanked = toBank.length ? await bankAll(toBank) : null;
@@ -236,9 +249,9 @@ export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChan
     });
     // The states still to read, each matchup its share of what those before it did not.
     let gate = FIGHT_GATE;
-    for (const [k, { opponent, entrants }] of distinct.entries()) {
-      const total = Math.ceil(gate / (distinct.length - k));
-      const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
+    for (const [k, { opponent, given, keep }] of distinct.entries()) {
+      const total = Math.ceil(gate / (distinct.length - k)), names = given.map((one) => argumentOf(one));
+      const ran = await ranNode(["research/minds/fork-bank.mjs", ...names, "--skill", variation, ...keepFlag(keep), "--total", String(total),
         "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
       if (ran.exit !== 0 && !rebanked && REFUSED_SAVE.test(ran.err)) {
         const again = await bankAll(matchups);
@@ -247,7 +260,7 @@ export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChan
       if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
       const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
       gate = Math.max(0, gate - forked.total);
-      const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON), ...(beside ? ["--beside", beside] : [])]);
+      const read = await ranNode(["research/skills/fight-reading.mjs", ...names, "--skill", variation, "--horizon", String(FIGHT_HORIZON), ...(beside ? ["--beside", beside] : [])]);
       if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
       reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights, ...(forked.optionless ? { optionless: true } : {}) });
     }

@@ -12,7 +12,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, skillsFor } from "../catalog.ts";
 import {
-  boutRefusal, canonicalText, COMPUTE_METHOD, entrantOf, mindOf, type Configuration, type HubEvent, type Limp, type Tried,
+  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
 /**
@@ -336,8 +336,10 @@ function rated(events: readonly HubEvent[]): FrontierFighter[] {
  * **The frontier**: every fighter rated and read no other of its `group` is both stronger and
  * cheaper than, the cheapest first; by default each body, physique and loadout apart.
  */
-export function frontierOf(events: readonly HubEvent[], group = sameBody): FrontierFighter[] {
-  const all = rated(events);
+export const frontierOf = (events: readonly HubEvent[], group = sameBody): FrontierFighter[] => frontOf(rated(events), group);
+
+/** Those of `all` no other of its `group` is both stronger and cheaper than, the cheapest first. */
+function frontOf(all: readonly FrontierFighter[], group = sameBody): FrontierFighter[] {
   const on = new Set<FrontierFighter>();
   // A fighter is on it when it rates higher than every cheaper fighter of its group and no fighter of its compute rates higher.
   for (const block of computeBlocks(all, group)) {
@@ -383,9 +385,9 @@ function computeBlocks(all: readonly FrontierFighter[], group: (c: Configuration
  */
 export const PANEL_SIZE = 6;
 
-/** A panel fighter must play the Arena's bouts and have an entrant name for the bank. */
+/** A panel fighter must play the Arena's bouts and be a subject the bank plays (`entrantOf`). */
 function panelRefusal(c: Configuration): string | null {
-  return boutRefusal(c) ?? (entrantOf(c) ? null : "no entrant name for its fight reading");
+  return boutRefusal(c) ?? (variationsOf(c) ? null : "it holds a skill its body is not offered, so the bank cannot play it");
 }
 
 /**
@@ -399,23 +401,30 @@ function panelRefusal(c: Configuration): string | null {
  * it on opening and redraw), and it comes last where it is not of the frontier. The frontier, because its fighters differ in
  * kind, each the strongest at what it costs: the highest-rated of every fighter were six of one
  * Mind a setting apart (the head punch's, 1100 to 1109, two of them the same fights), a skill
- * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
+ * read in its own mirror. Where it holds fewer than `size`, the frontier of the fighters left is
+ * drawn from too, and so on: one strong fighter's frontier was itself, a reflex and two no-ops, and
+ * the low kick was to be read against those three. The strongest of them, because the frontier
+ * always holds its cheapest
  * fighter, a body lying limp, its lowest-rated, and none said not to fight back (`Limp`): a skill
- * that hits a body lying still reads as helping. Only those the game plays and the bank names now:
+ * that hits a body lying still reads as helping. Only those the game and the bank play now:
  * the record keeps fighters whose Mind or skills have since left the game, rated and on the frontier, and a fight
- * reading that names one fails whole (the head punch's, on `option-imitator-forked`). None holds
- * the task's variation: a fighter holding a variation being developed is not rated
- * (`developing`), so what a skill adds is read on a fighter given it, against opponents that
- * stay as they are while it changes. Fixed, because
+ * reading that names one fails whole (the head punch's, on `option-imitator-forked`). A fighter
+ * holding a variation being developed is not rated (`developing`), so none here holds the task's
+ * unless the body's own character does: that one is read on as it is, against itself without it
+ * (`subjectsOf`, `hub/fights.mjs`). Fixed, because
  * every trial and finish adds bouts the ratings are fitted to again: read from them each time, a
  * task's opponents would change under it, and a change could not be set beside the code it
  * changed.
  */
 export function strongest(events: readonly HubEvent[], body: string, against: string | null = null, size = PANEL_SIZE): string[] {
   const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
-  const front = frontierOf(events)
-    .filter((e) => !limp.has(e.fighter) && !panelRefusal(e.configuration))
-    .sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter));
+  let left = rated(events).filter((e) => !limp.has(e.fighter) && !panelRefusal(e.configuration));
+  const front: FrontierFighter[] = [];
+  while (left.length && front.length < size) {
+    front.push(...frontOf(left));
+    left = left.filter((e) => !front.includes(e));
+  }
+  front.sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter));
   const ranked = front.map((e) => e.fighter);
   const own = front.find((e) => e.configuration.body === body && e.fighter !== against)?.fighter;
   const seated = [against, own].filter((one): one is string => typeof one === "string");
@@ -427,7 +436,7 @@ export function strongest(events: readonly HubEvent[], body: string, against: st
  * **Why `against` cannot be the opponent of a bar** on a task on `variation`, or null where it
  * can. It is asked what a panel's fighters are (`strongest`), all but a place on the frontier: a
  * fighter of the record, of a Mind the game plays now, not said not to fight back, not holding
- * the variation, and with an entrant's name (`entrantOf`), so the task's fights are read against it.
+ * the variation, and one the bank plays (`entrantOf`), so the task's fights are read against it.
  */
 export function barRefusal(events: readonly HubEvent[], against: string, variation: string): string | null {
   const foe = pool(events).fighters.get(against);

@@ -4,7 +4,7 @@
  *
  *   node research/minds/bank.mjs <entrant> [<entrant>] --every <n> [--protocol measuring] [--bouts <n>] [--workers N]
  *
- * It plays the matchup's bouts on the tournament's `--protocol` (the first `--bouts` of them, else
+ * Each entrant is a tournament entrant's name, or a file holding one whole (`entrants.mjs`). It plays the matchup's bouts on the tournament's `--protocol` (the first `--bouts` of them, else
  * all) as the measuring command does (`measure.mjs`), so each bout's row goes into the fight record
  * (`record.mjs`), a newer row beside any older one of it. Of each side's decisions made afresh with
  * an Option to take, every `--every`th is kept (`record-worker.mjs`'s `bank`): the bout's save
@@ -22,6 +22,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { defaultLanes } from "../../scripts/lanes.mjs";
+import { entrantsOf } from "./entrants.mjs";
 import { bankOf, folderOf, gameChanged, gameCommit, keyOf, playRecord } from "./record.mjs";
 
 const USAGE = "usage: node research/minds/bank.mjs <entrant> [<entrant>] --every <n> [--protocol measuring] [--bouts <n>] [--workers N]";
@@ -38,7 +39,7 @@ const commit = gameCommit(), changed = gameChanged();
 if (changed.length) throw new Error(`a bank is of one commit: commit ${changed.join(", ")} first`);
 const tournament = EVALUATIONS.tournament, cases = tournament.protocols[flags.protocol];
 if (!cases) throw new Error(`the tournament has no protocol ${flags.protocol}`);
-const entrants = positionals.map((id) => tournament.subjects([id])[0]);
+const entrants = entrantsOf(tournament, positionals);
 const [a, b = a] = entrants, record = folderOf([a.id, b.id]), folder = bankOf([a.id, b.id], commit), index = join(folder, "bank.jsonl");
 const count = flags.bouts === undefined ? cases.conditions.length : Number(flags.bouts);
 const jobs = (a.id === b.id ? [[a, b]] : [[a, b], [b, a]]).flatMap(([left, right]) =>

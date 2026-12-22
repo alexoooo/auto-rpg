@@ -177,18 +177,20 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `src/app/hub/ratings.ts`, `ERA`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
   alone: its code is measured again against it, its trial and finish run again). Each draw requires
-  the Arena to accept the fighter and the fight bank to have an entrant name for it, which a fighter
-  of a Mind of its own has not (an entrant names a preset). A retired
+  the Arena to accept the fighter and the fight bank to play it, by a preset's name or whole
+  (`entrantOf`, `src/app/hub/facts.ts`). A retired
   configuration keeps its rating and its place on any panel already drawn. The frontier,
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
-  setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
+  setting apart, two of them the same fights, and the head punch was read in its own mirror. Where
+  it holds fewer than a panel, the frontier of the fighters left is drawn from too. Its
   strongest, because the frontier always holds its cheapest fighter, a body lying limp, its
   lowest-rated. A fighter the owner has said does not fight back (a `limp` fact, said with a
   redraw: `limp`, its fighters) is on no panel drawn after: the game admits a limp body to a
-  fight, so nothing but that word tells it apart. None holds the skill: a fighter holding a variation being developed, one whose
+  fight, so nothing but that word tells it apart. A fighter holding a variation being developed, one whose
   task has not closed done, is that task's reading and is not rated (`developing`), so a skill is
   developed against the fighters there were before it and its holders join the ratings once it
-  works. The head punch's first task rated the fighters its finishes gave the punch to, and four
+  works. One the body's own character holds is rated: its holder is read as it is, against itself
+  without the variation (`subjectsOf`, `hub/fights.mjs`). The head punch's first task rated the fighters its finishes gave the punch to, and four
   of them stood highest. Its opponents were drawn from the frontier at each reading, and they
   changed under it three times.
   The strongest of its body, without the skill, is read against each of the others, each matchup
