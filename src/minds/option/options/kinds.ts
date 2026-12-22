@@ -10,6 +10,7 @@ import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { covers } from "./cover.ts";
 import { backStepping } from "./back-step.ts";
+import type { WalkArrival } from "../../../skills/intent/action-window.ts";
 import type { Option, Site } from "../contract/option.ts";
 import { followOrders } from "./orders.ts";
 import { gaitsOf, walkBy, walkModel } from "./places.ts";
@@ -51,7 +52,7 @@ export interface WalkConfig {
   readonly kind: "walk-to";
   readonly gait?: GaitName;
   readonly navigation?: ConfigFor<"navigation"> | null;
-  readonly arrive?: "stopping";
+  readonly arrive?: WalkArrival;
 }
 
 /**
@@ -60,11 +61,12 @@ export interface WalkConfig {
  */
 /**
  * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a
- * second, or braked only as its gait stops at a place moving as its site does (`stopping`).
+ * second, braked only as its gait stops at a place moving as its site does (`stopping`), or coming
+ * there as fast as what it walks to may begin (`moving`).
  */
 const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
   "arrive", "Slows into its site", "To close it in a second",
-  () => [["stopping", "As its gait stops, at the site's pace"]],
+  () => [["stopping", "As its gait stops, at the site's pace"], ["moving", "As fast as its action may begin"]],
 );
 
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
@@ -79,11 +81,11 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   make: (config: WalkConfig, given: OptionContext) => {
     // A gait's walks by each navigator price alike, so share one model (`walkModel`).
     const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
-      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
+      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls, config.arrive) }));
     return given.parts.selected("navigation", given.spec)
       .filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
       .flatMap(navigation => gaits.map(({ gait, model }) =>
-        choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive === "stopping"), navigation, "navigation")));
+        choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive), navigation, "navigation")));
   },
 });
 

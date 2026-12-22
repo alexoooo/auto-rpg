@@ -185,12 +185,12 @@ const PIECE = .25;
  * rule's speed for `gait` all along it (`travelSpeed`: what it holds the way each leg goes, `frame`
  * giving that way, forward and to the right, of a leg's ground direction; stopping at the way's end
  * and slowing for its corners), from `on` m/s, under `ceiling`, standing within `near` m of its end: each piece of `PIECE` m crossed at
- * the mean of the speed it is entered at and the speed asked at its middle. Infinity for a leg the
- * gait does not go.
+ * the mean of the speed it is entered at and the speed asked at its middle; coming to its end at `end` m/s
+ * (none unless given). Infinity for a leg the gait does not go.
  */
-export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, near }: {
+export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, near, end = 0 }: {
   readonly from: GroundPoint; readonly way: readonly GroundPoint[]; readonly frame: (x: number, z: number) => readonly [number, number];
-  readonly on: number; readonly ceiling: number; readonly near: number;
+  readonly on: number; readonly ceiling: number; readonly near: number; readonly end?: number;
 }): number[] {
   const corners = cornersOf(from, way);
   const seconds: number[] = [];
@@ -202,7 +202,7 @@ export function legSeconds(gait: GaitLimits, { from, way, frame, on, ceiling, ne
   }
   let gone = 0;
   let speed = on;
-  const going: Going = { way: [1, 0], left: total, corners, gone: 0, on, ceiling, near };
+  const going: Going = { way: [1, 0], left: total, corners, gone: 0, on, ceiling, near, drift: end };
   at = from;
   for (const point of way) {
     const x = point.x - at.x;
