@@ -67,6 +67,11 @@ const KICK_STAGES = Object.freeze({
    * brought it to rest until the balance's own stand eases it there (0, `STAND_HELD`): the kick cannot end before it is there.
    */
   middle: 0,
+  /**
+   * Whether the fold, the drive and the fold back each end where the kicking hip and knee are where it asked them (1, within
+   * `POSED`), and are given up at `LATE` times their seconds, or as those seconds are over (0).
+   */
+  posed: 0,
   /** How long a stage's end holds before the next. */
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
@@ -97,7 +102,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
   && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
-  && [tuning.landed, tuning.trunk, tuning.middle].every((v) => v === 0 || v === 1)
+  && [tuning.landed, tuning.trunk, tuning.middle, tuning.posed].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
 /** Whether `tuning` is a low kick's: its stages' (`validStages`), its paths' times positive and its reach through not negative. */
@@ -140,6 +145,10 @@ export function kickRefusal(spec: BodySpec): string | null {
  * step of its own.
  */
 const GATHER = Object.freeze({ seconds: .3, lift: .05, most: 1 });
+
+/** How near a joint is to where a stage asked it as that stage is done, rad, and how many times its seconds a stage may take (`posed`). */
+const POSED = .15;
+const LATE = 2;
 
 /** The stages a kick stands on its one foot through. */
 const ONE_FOOT: ReadonlySet<string> = new Set(["chamber", "extend", "retract"]);
@@ -292,6 +301,8 @@ export function lowKickExecutor(
     intercept: boolean;
     aim: Vec3;
     touched: number | null;
+    /** When in its stage the kicking leg was first where the stage asked it (`posed`), s; null before. */
+    reached: number | null;
     withdrawn: boolean;
     ending: ActionEnding;
     /**
@@ -313,6 +324,7 @@ export function lowKickExecutor(
     live.stage = next;
     live.time = 0;
     live.held = 0;
+    live.reached = null;
   };
   /** End the stroke as `ending`, its foot set down next (`set`), or already down (`recenter`): its release once that foot is. */
   const release = (ending: ActionEnding, next: "set" | "recenter") => {
@@ -330,6 +342,14 @@ export function lowKickExecutor(
       && met.body === request.body) {
       live.touched = live.time;
     }
+  };
+  /** When its stage's swing was done: as the kicking hip and knee were where it asked them (`posed`), or after `seconds`. */
+  const swung = (view: BodyView, live: Motion, seconds: number): number | null => {
+    if (tuning.posed === 0) return live.time >= seconds ? seconds : null;
+    const there = [`hip.${live.foot} flexion`, `knee.${live.foot} flexion`]
+      .every((channel) => Math.abs((view.angles[channel] ?? 0) - live.goals[channel]!) <= POSED);
+    if (there) live.reached ??= live.time;
+    return live.reached;
   };
   const finish = (ending: ActionEnding): LifecycleUpdate => {
     const id = state.live!.request.id;
@@ -385,6 +405,7 @@ export function lowKickExecutor(
         intercept: !!intercept,
         aim: intercept ?? [0, 0, 0],
         touched: null,
+        reached: null,
         withdrawn: false,
         ending: { kind: "completed" },
         gather: inward ? { to: [standing.x - inward * rx, standing.z - inward * rz], lifted: false } : null,
@@ -459,15 +480,22 @@ export function lowKickExecutor(
           break;
         }
         case "chamber":
-          if (live.time >= path.chamberSeconds) nextPaths(view, "extend");
+          if (swung(view, live, path.chamberSeconds) !== null) nextPaths(view, "extend");
+          else if (live.time >= LATE * path.chamberSeconds) release({ kind: "stalled", reason: "fold deadline" }, "set");
           break;
-        case "extend":
+        case "extend": {
           touches(view, live);
-          if (live.time >= (live.touched ?? path.extendSeconds) + tuning.follow) nextPaths(view, "retract");
+          const done = live.touched ?? swung(view, live, path.extendSeconds);
+          if (done !== null && live.time >= done + tuning.follow) nextPaths(view, "retract");
+          else if (done === null && live.time >= LATE * path.extendSeconds) {
+            live.ending = { kind: "stalled", reason: "drive deadline" };
+            nextPaths(view, "retract");
+          }
           break;
+        }
         case "retract":
           // Once the support can no longer catch the body, let balance place the foot.
-          if (!caught || live.time >= path.retractSeconds) stage("set");
+          if (!caught || swung(view, live, path.retractSeconds) !== null || live.time >= LATE * path.retractSeconds) stage("set");
           break;
         case "set": {
           live.held = view.legs.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
