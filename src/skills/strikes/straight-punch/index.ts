@@ -34,6 +34,8 @@ export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutF
 interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   /** What throws its arm (`TRIGGERS`); absent, its stroke's clock. */
   readonly throws?: keyof typeof TRIGGERS;
+  /** What of its trunk it waits for to begin (`BEGINNINGS`); absent, it begins however its trunk is turned. */
+  readonly begins?: keyof typeof BEGINNINGS;
   /** How much further out than its record's window (`StraightDrive.band`) it may begin, m; absent, none. */
   readonly farther?: number;
 }
@@ -49,6 +51,14 @@ type Maker = StrikeMaker<"straight-punch", StraightDrive, Config>;
  */
 const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
 
+/**
+ * **What a punch may wait for to begin**, the settings of its readiness: its trunk turned against it
+ * by no more than so many rad (`StraightDrive.against`), as the other hand's punch leaves it. The
+ * clock then throws the arm from a shoulder still back: over 2,459 punches so begun the foe came
+ * out 0.8% of a life ahead, over 15,904 others the puncher 0.9%, however far the trunk was turned.
+ */
+const BEGINNINGS = deepFreeze({ unwound: { against: 0.2 } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -62,6 +72,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
   const settings = {
     ...tuned,
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
+    ...config.begins === undefined ? {} : BEGINNINGS[config.begins],
     band: tuned.band + (config.farther ?? 0),
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
@@ -102,6 +113,9 @@ export const PUNCH_PART = strikeSkill({
   fields: [
     optionalChoice<Config, "throws">("throws", "Throws its arm", "By the clock", () => [
       ["turned", "Once its trunk has turned"],
+    ]),
+    optionalChoice<Config, "begins">("begins", "Begins", "However its trunk is turned", () => [
+      ["unwound", "Once its trunk is not turned against it"],
     ]),
     number<Config, "farther">("farther", "Begins farther out by", { least: 0, most: .2, step: .05, unit: "m", preset: 0 }),
   ],
