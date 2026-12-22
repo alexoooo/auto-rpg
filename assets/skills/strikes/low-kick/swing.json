@@ -12,6 +12,7 @@
       "ahead": 0,
       "landed": 0,
       "trunk": 0,
+      "middle": 0,
       "hold": 0.025,
       "lower": 0,
       "follow": 0.03,
