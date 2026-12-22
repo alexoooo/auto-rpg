@@ -157,8 +157,9 @@
  *
  * **Compute in ms on this machine** (`GET /compute`): a fighter's compute, a multiple of the no-op
  * mind's, times what the no-op costs here on its body (`baselines`): read when first asked for
- * (null until then), one bout of the no-op on each body played, on one core, a few seconds
- * each, and again with each reading.
+ * (null until then), the no-op's bouts of a reading on each body played, on one core, a few seconds
+ * each, and again with each reading. A fighter rated is read once by itself; `POST /compute { by,
+ * fighters }` reads those named again, by their ids, one after another with nothing of the hub's beside them.
  */
 import { createServer } from "node:http";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -365,7 +366,7 @@ function opponentsOf(configuration) {
  * its games and bouts are those recorded (`same`), and nothing is recorded.
  */
 async function tryFighter({ configuration, by, commit: proposedAt, opponents: named }) {
-  await measureMissing();
+  await measureAll(ratings.unread(facts()));
   const { fighters } = pool(facts()), id = fighterId(configuration), game = gameCommit(proposedAt || "HEAD");
   const opponents = named ? named.map((o) => ({ id: o, configuration: fighters.get(o) })) : opponentsOf(configuration);
   const key = (ids) => [...ids].sort().join(",");
@@ -457,6 +458,11 @@ async function fight(proposal) {
   return tried;
 }
 
+/** Read the compute of each of `fighters`, an id with its configuration, one at a time. */
+async function measureAll(fighters) {
+  for (const [id, configuration] of fighters) await measure(id, configuration);
+}
+
 /** Read fighter `id`'s compute once more. */
 async function measure(id, configuration) {
   const answer = await ratedBouts(configuration, []);
@@ -468,11 +474,6 @@ function recordCompute(id, configuration, answer) {
   baselines.set(bodyKey(configuration), answer.noop);
   record({ type: "compute", at: now(), fighter: id, compute: answer.compute, turns: answer.turns, noop: answer.noop, method: COMPUTE_METHOD });
   commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind (${answer.turns.map((turn) => turn.toFixed(2)).join(", ")})`);
-}
-
-/** Read the compute of every fighter rated on the era with no reading of it (`unread`), one at a time. */
-async function measureMissing() {
-  for (const [id, configuration] of ratings.unread(facts())) await measure(id, configuration);
 }
 
 /** Every bout `id` played, as the fighter or as an opponent, from its side, newest first, each with the Arena link that plays it again. */
@@ -819,6 +820,13 @@ createServer(async (request, response) => {
         const configuration = fighters.get(fighter), baseline = configuration && baselines.get(bodyKey(configuration));
         return [fighter, { times, ms: baseline === undefined ? null : times * baseline }];
       })));
+    }
+    if (request.method === "POST" && path === "/compute") {
+      const { by, fighters: ids } = await bodyOf(request), { fighters } = pool(ofEra(facts()));
+      if (!named(by)) return send(response, 400, WHO);
+      if (!Array.isArray(ids) || !ids.length || !ids.every((id) => fighters.has(id))) return send(response, 400, { error: "{ by, fighters }: the ids of the era's fighters (GET /ratings) whose compute is read again" });
+      run(() => measureAll(ids.map((id) => [id, fighters.get(id)])));
+      return send(response, 202, { queued: ids, then: "GET /compute" });
     }
     if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(facts()));
     if (request.method === "GET" && path === "/frontier/below") return send(response, 200, Object.fromEntries(belowFrontier(facts())));
