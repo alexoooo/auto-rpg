@@ -143,6 +143,21 @@ function placeMiss(window: Window, x: number, z: number, heading: number): Exclu
 }
 
 /**
+ * **How far a body still at (`x`, `z`) on the ground, facing `heading`, stands out of `window`**, m: 0 within it (`windowHolds`),
+ * else how far its target is past the nearer edge ahead and across, or the way round to its facing where that is further.
+ */
+export function outOfWindow(window: Window, x: number, z: number, heading: number): number {
+  const dx = window.at[0] - x;
+  const dz = window.at[2] - z;
+  const along = dx * sin(heading) + dz * cos(heading);
+  const across = dx * cos(heading) - dz * sin(heading);
+  const past = ([least, most]: readonly [number, number], at: number) => Math.max(least - at, at - most, 0);
+  const middle = atan2((window.across[0] + window.across[1]) / 2, (window.along[0] + window.along[1]) / 2);
+  const turned = Math.abs(wrap(atan2(across, along) - middle)) - window.facing;
+  return hypot(past(window.along, along), Math.max(past(window.across, across), turned * hypot(dx, dz)));
+}
+
+/**
  * **Where in `window` a body at (`x`, `z`) on the ground, facing `heading`, stands**: its target's
  * offset from the window's middle, ahead along `heading` and across to its right, m, as
  * `windowHolds` reads the two (0, 0 at the middle).

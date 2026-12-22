@@ -14,9 +14,11 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ReadJoint } from "../../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type {
-  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, Strikable, TargetResolver,
+  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, Strikable, TargetRef,
+  TargetResolver,
 } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
+import { outOfWindow } from "../../intent/action-window.ts";
 import type { ContactTarget } from "../../../core/bodies/contact-identity.ts";
 import { bodiesClear, clearAhead, quietToStrike, strikeWindow, trunksClear } from "./strike-window.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
@@ -929,8 +931,26 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     live.ending = ending;
     technique.enter("return");
   };
-  /** Whether `hand`'s arm drives at a height, from where the head stands (`heightFits`): the places its aim chooses among. */
-  const strikable = (view: BodyView, hand: Side): Strikable => (at) => technique.heightFits(hand, at[1] - view.head.y);
+  /** Whether `hand`'s drive at `at`, on `target`, can be thrown from where the body stands, facing `heading` (`driveReadiness`). */
+  const readyAt = (view: BodyView, hand: Side, target: TargetRef, at: Vec3, heading: number): Readiness => driveReadiness(
+    view,
+    technique,
+    settings,
+    hand,
+    at,
+    heading,
+    clearAhead(view, at, heading, sensedActionTarget(view, target), clear),
+    target.kind === "body" ? target.body : undefined,
+  );
+  /** How far `hand`'s drive, not begun, is from each place of `target`, facing `heading`: the way out of its window there. */
+  const fromWindow = (view: BodyView, hand: Side, target: TargetRef, heading: number): Strikable => (at) => {
+    const ready = readyAt(view, hand, target, at, heading);
+    const { x, z } = view.legs.centre;
+    return ready.kind === "ready" || ready.kind === "position" ? outOfWindow(ready.window!, x, z, heading) : null;
+  };
+  /** How far a place `hand`'s arm drives at the height of is from where the drive under way is aimed. */
+  const fromAim = (view: BodyView, hand: Side): Strikable => (at) => technique.heightFits(hand, at[1] - view.head.y)
+    ? hypot(at[0] - motion.target[0], at[1] - motion.target[1], at[2] - motion.target[2]) : null;
   const sparse = (posture: Pose, hand: Side): Pose => Object.fromEntries(Object.entries(posture)
     .filter(([channel]) => !channel.includes(`.${otherSide(hand)} `) && !throws.leaves[hand].has(channel)));
   return {
@@ -942,19 +962,9 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       if (view.down) return { kind: "blocked", reason: "body is down" };
       if (faces && !faces[sideOf(effector)]) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
       if (state.live) return { kind: "waiting", reason: `${label} is striking or returning` };
-      const at = resolve(view, target, action, effector, strikable(view, sideOf(effector)));
-      if (!at) return { kind: "blocked", reason: "target has no aim" };
-      const foe = sensedActionTarget(view, target);
-      return driveReadiness(
-        view,
-        technique,
-        settings,
-        sideOf(effector),
-        at,
-        around.heading,
-        clearAhead(view, at, around.heading, foe, clear),
-        target.kind === "body" ? target.body : undefined,
-      );
+      const hand = sideOf(effector);
+      const at = resolve(view, target, action, effector, fromWindow(view, hand, target, around.heading));
+      return at ? readyAt(view, hand, target, at, around.heading) : { kind: "blocked", reason: "target has no aim" };
     },
     resume() {
       state.live = null;
@@ -967,7 +977,8 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     start(view, request, around) {
       if (state.live) throw new Error(`${label} already owns an instance`);
       const hand = sideOf(request.effector);
-      const at = resolve(view, request.target, request.action, request.effector, strikable(view, hand));
+      const at = resolve(view, request.target, request.action, request.effector,
+        fromWindow(view, hand, request.target, around.heading));
       if (!at) throw new Error(`${label} target has no aim`);
       state.live = { request: { ...request }, hand, phase: "prepare", stage: "admitting", time: 0, quiet: 0, lower: around.lower,
         withdrawn: false, ending: { kind: "completed" } };
@@ -1000,7 +1011,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         return [{ id: live.request.id, ending: live.ending }];
       }
       const source = request ?? live.request;
-      const at = resolve(view, source.target, source.action, source.effector, strikable(view, live.hand));
+      const at = resolve(view, source.target, source.action, source.effector, fromAim(view, live.hand));
       if (live.phase === "prepare" && (live.withdrawn || !at)) {
         release(!at ? { kind: "lost", reason: "target is no longer sensed" } : { kind: "cancelled" });
       }

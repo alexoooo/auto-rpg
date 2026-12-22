@@ -6,11 +6,11 @@ import type { Aim } from "./aim-part.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 
 /** A strike that says nothing of where it can be driven at. */
-const anywhere: Strikable = () => true;
+const anywhere: Strikable = () => 0;
 
 /**
  * An aim at a body target: `find` is asked of the foe the target names and the segments of its
- * region, and which places the strike can be driven at, where the foe is sensed and has them; a point target is aimed at as it says.
+ * region, and how far the strike is from each place, where the foe is sensed and has them; a point target is aimed at as it says.
  */
 export function aimOn(
   find: (

@@ -8,7 +8,7 @@ import type { Rulebook } from "../../combat/rulebook.ts";
 
 /**
  * **An action's aim, made**: where `effector` aims at `target` this step, or null; `ledger` is the
- * body's ended actions, `strikable` where the strike can be driven at, for an aim that chooses among
+ * body's ended actions, `strikable` how far the strike is from a place, for an aim that chooses among
  * places. An aim that holds what it chose between steps keeps it in its `state`,
  * and only where its asking keeps (`AimAsking`).
  */

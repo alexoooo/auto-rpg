@@ -1,4 +1,5 @@
 import { blowLife, BLOW_SPEED } from "../../../combat/blow-life.ts";
+import { handSet } from "../../../core/hand-set.ts";
 import type { Rulebook } from "../../../combat/rulebook.ts";
 import type { BodyView } from "../../../control/body.ts";
 import { frameOf, segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -16,8 +17,12 @@ interface TellingConfig {
   readonly kind: "telling";
 }
 
-/** How long it keeps to the part it chose, s: two parts of like worth would else trade places through one blow. */
-const KEPT = .25;
+/** The least of the most at stake a part is struck for: a forearm nearer by is not struck for the trunk behind it. */
+const LIKE = handSet({
+  name: "LIKE", sort: "guess",
+  says: "The share of the most life at stake on any part that a part must hold to be struck where it is the nearer to reach.",
+  value: .5,
+});
 
 /** What a part's mass is taken to fill, kg/m3: a body's about water's. */
 const DENSITY = 1000;
@@ -45,18 +50,19 @@ function rootOf(spec: BodySpec, effector: string): { readonly base: string; read
 }
 
 /**
- * **Where a blow tells most**: of the parts of its target's region the strike can be driven at, the
- * one with the most life at stake, a blow's there (`blowLife`) times how big it looks from the joint
- * the striking limb hangs by, its area over its area and the square of the way to it; aimed at where
- * it comes nearest that joint, and kept to for `KEPT` s. So a trunk near by is struck before a head
- * leaning away, and either before the arms in front of them, on any body and with any limb, no part
- * named. Over 24,617 punches the part aimed at was met about as often as it looked big, times one
- * number for every part.
+ * **Where a blow tells most**: of the parts of its target's region the strike can be driven at, by the
+ * life at stake, a blow's there (`blowLife`) times how big it looks from the joint the striking limb
+ * hangs by, its area over its area and the square of the way to it; aimed at where it comes nearest
+ * that joint. Of those with `LIKE` of the most at stake it takes the one with the most that the strike
+ * could begin at from where the bodies stand, else the one it is nearest beginning at; a strike under
+ * way goes on where it drives (`Strikable`). So a trunk in reach is struck before a head beyond it, and
+ * either before the arms in front of them, on any body and with any limb, no part named. Over 24,617
+ * punches the part aimed at was met about as often as it looked big, times one number for every part.
  */
 export const TELLING_AIM = deepFreeze<AimPart<TellingConfig>>({
   role: "aim", label: "Where a blow tells most", unit: null, slots: [], fields: [],
   defaults: { kind: "telling" }, keys: { kind: true }, fits: anyBody, faults: () => [],
-  make(spec: BodySpec, _config: TellingConfig, asking: Readonly<AimAsking>, rules: Rulebook) {
+  make(spec: BodySpec, _config: TellingConfig, _asking: Readonly<AimAsking>, rules: Rulebook) {
     const roots = new Map((spec.effectors ?? []).map(({ segment }) => [segment, rootOf(spec, segment)]));
     // What each part is to each limb: a cache, of specs alone, which never change.
     const known = new WeakMap<BodySpec, Map<string, Struck>>();
@@ -83,29 +89,25 @@ export const TELLING_AIM = deepFreeze<AimPart<TellingConfig>>({
       world.set(...root.joint).applyRotationQuaternionToRef(turn, world).addInPlace(base.position);
       return [world.x, world.y, world.z];
     };
-    // The part it keeps to, by limb, foe and region.
-    const state = { kept: {} as Record<string, { part: string; until: number }> };
-    const aim = aimOn((view, foe, names, effector, _ledger, strikable) => {
+    return aimOn((view, foe, names, effector, _ledger, strikable) => {
       const from = hangsAt(view, effector);
       if (!from) return null;
-      if (view.resumed && asking.keeps) state.kept = {};
-      const key = [effector, foe.id, ...names].join(" ");
-      const kept = view.resumed ? undefined : state.kept[key];
-      const held = kept && view.time < kept.until ? nearSurface(foe, kept.part, from) : null;
-      if (held && strikable(held)) return { at: held };
-      let best: { readonly part: string; readonly at: Vec3; readonly worth: number } | null = null;
-      for (const part of names) {
+      const places = names.flatMap((part) => {
         const at = nearSurface(foe, part, from);
-        if (!at || !strikable(at)) continue;
+        const far = at && strikable(at);
+        if (!at || far === null) return [];
         const { life, area } = struckBy(effector, foe.spec, part);
         const [x, y, z] = sub(at, from);
-        const worth = life * area / (area + square(x) + square(y) + square(z));
-        if (best === null || worth > best.worth) best = { part, at, worth };
+        return [{ at, far, worth: life * area / (area + square(x) + square(y) + square(z)) }];
+      });
+      const least = LIKE * places.reduce((most, { worth }) => Math.max(most, worth), 0);
+      let best: typeof places[number] | null = null;
+      for (const one of places) {
+        if (one.worth < least) continue;
+        if (best === null || one.far < best.far || one.far === best.far && one.worth > best.worth) best = one;
       }
-      if (best && asking.keeps) state.kept[key] = { part: best.part, until: view.time + KEPT };
       return best && { at: best.at };
     });
-    return Object.assign(aim, { state });
   },
 });
 
