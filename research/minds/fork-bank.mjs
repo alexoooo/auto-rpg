@@ -63,14 +63,16 @@
  * (`on`).
  *
  * With `--rival` (with `--on`), another Mind of the same Options is asked too, at each of the first
- * entrant's states where a strike is on offer, whatever its own Mind did there (an entrant, one that differs in what it predicts with, say): each Mind's first decision
- * from the save as it stood, both starting fresh, and only where the two take different Options are
- * those two forked, the state's own Mind playing on from the exit of each. So what one's
- * predictions choose is read against the other's where they choose, under the same nudges, and
- * nothing is forked where they agree. Its `--states` counts the states where they part, and its
- * lines say the rival (`rival`), what each took (`took`: the state's Mind's, then the rival's) and
- * what each had on offer, priced (`asked`, `pricedOf`), under its own seed and then under others
- * (`SEEDS`): how much of a choice is the luck of which ends its search drew.
+ * entrant's states where a strike is on offer, whatever its own Mind did there (`--rival` an
+ * entrant, one that differs in what it predicts with, say): each Mind's first decision from the
+ * save as it stood, both starting fresh, and only where the two begin different strikes are those
+ * two forked, the state's own Mind playing on from the exit of each. A strike and a walk run
+ * together, so what each takes is the strike of the set it makes, not the choice it makes first. So
+ * what one's predictions choose is read against the other's where they choose, under the same
+ * nudges, and nothing is forked where they agree. Its `--states` counts the states where they part,
+ * and its lines say the rival (`rival`), what each took (`took`: the state's Mind's, then the
+ * rival's) and what each had on offer, priced (`asked`, `pricedOf`), under its own seed and then
+ * under others (`SEEDS`): how much of a choice is the luck of which ends its search drew.
  *
  * With `--horizon` H (with `--skill`), a fork is not an Option's run but the fight from there,
  * whether holding the skill makes it better: at each state where one of the skill's Options is on
@@ -267,8 +269,11 @@ const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: r
 const offersOf = (state, save, recipe, cold) => ({ recipe, save, fresh: true, ...cold === null ? {} : { cold }, from: state.from, steps: Math.round(cap * HZ),
   engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } });
 
-/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name, worth and terms (`rollout`'s), the best first, and the one it took; null where it made none. */
-const pricedOf = (row) => row.chose && { took: row.chose.offered.find(([i, target]) => `${i}:${target}` === row.chose.own)?.[2] ?? null,
+/** The strike of the set a Mind made at the decision `row` stopped at (`offersOf`), its key; null where it began none. */
+const strikeOf = (row) => row.chose?.set?.find(([, kind]) => kind === "strike")?.[0] ?? null;
+
+/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name, worth and terms (`rollout`'s), the best first, and the strike it began, null for none; null where it made no decision. */
+const pricedOf = (row) => row.chose && { took: row.chose.offered.find(([i, target]) => `${i}:${target}` === strikeOf(row))?.[2] ?? null,
   offered: row.chose.offered.map(([, , name], k) => [name, row.chose.worths[k], row.chose.terms[k]]) };
 
 /** The recipe `state`'s side plays the rival's Mind under: the save's, its Options the state's own Mind's. */
@@ -281,12 +286,12 @@ function rivalOf(save, state) {
 /** The seeds each Mind is asked under beside a rival: the bout's own, then so many past it. */
 const SEEDS = Object.freeze([0, 1, 2, 3, 4]);
 
-/** **What the state's own Mind and the rival have on offer and take at each of `batch`'s states** (`pricedOf`), each fresh from the save as it stood, a row a seed (`SEEDS`). */
+/** **What the state's own Mind and the rival have on offer and strike with at each of `batch`'s states** (`pricedOf`), each fresh from the save as it stood, a row a seed (`SEEDS`). */
 async function askedAt(batch) {
   const jobs = batch.flatMap(({ state, save }) => [save.recipe, rivalOf(save, state)].flatMap((recipe) => SEEDS.map((past) =>
     offersOf(state, save, past ? { ...recipe, seed: (recipe.seed ?? 0) + past >>> 0 } : recipe, state.side))));
   const rows = await pool.run(jobs), of = (s, mind) => SEEDS.map((_, k) => rows[(2 * s + mind) * SEEDS.length + k]);
-  return batch.map((_, s) => [0, 1].map((mind) => ({ took: of(s, mind)[0].chose?.own ?? null, asked: of(s, mind).map(pricedOf) })));
+  return batch.map((_, s) => [0, 1].map((mind) => ({ took: strikeOf(of(s, mind)[0]), asked: of(s, mind).map(pricedOf) })));
 }
 
 /**
@@ -357,7 +362,7 @@ try {
       return { state, save, recipe: recipeOf(save, state), trials: Array.from({ length: nudges - first }, (_, k) => first + k) };
     }), from = performance.now();
     const skill = added ? await addedAt(batch) : null, asks = rival ? await askedAt(batch) : null, took = asks && asks.map((two) => two.map((one) => one.took));
-    /** Whether the two Minds asked at the batch's `s`th state took different Options, both one: with no rival, every state is forked. */
+    /** Whether the two Minds asked at the batch's `s`th state began different strikes, both one: with no rival, every state is forked. */
     const parts = (s) => !took || took[s].every(Boolean) && took[s][0] !== took[s][1];
     // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
     const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {

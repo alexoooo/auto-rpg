@@ -114,8 +114,9 @@ const termsOf = (terms) => terms && {
  * (a skill added); `chose` then says its key, and none is taken where none of that name is on
  * offer. With `offers` (`{ side, offers: true }`) none is taken: the fork stops at that decision,
  * and `chose` says what was on offer there (`offered`, each choice whose claims are free as
- * [its place, its target, its name], the best first; `worths`, each one's value as the selection
- * compared them; `terms`, each one's first step as that decision's search priced it: whether it is
+ * [its place, its target, its name, its Option's kind], the best first; `worths`, each one's value as the selection
+ * compared them; `set`, each choice that then runs, as [its key, its Option's kind], the first chosen first;
+ * `terms`, each one's first step as that decision's search priced it: whether it is
  * open, its seconds, the life it deals and takes, and its own model's where `optionLifeCorrection` corrected them
  * (`own`), null where that search did not run or did not price it). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
@@ -290,7 +291,9 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       };
       // The set of the forced decision itself is passed over: from the next decision on, the Option must run on, at its target.
       globalThis.__optionSet = ({ side, now, running }) => {
-        if (side !== option.side || !chose?.taken || ended) return;
+        if (side !== option.side) return;
+        if (option.offers && chose) chose.set ??= running.map(([i, k, , , kind]) => [`${i}:${k}`, kind]);
+        if (!chose?.taken || ended) return;
         if (first) { first = false; return; }
         if (running.some(([i, k, , on]) => i === index && k === target && on)) return;
         if (measure) finish(status === "over" ? "over" : status === "exit" ? "let go" : "dropped", now);
