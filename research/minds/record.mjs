@@ -15,6 +15,8 @@
  * - `end` and `lives`: the bout's last clock, s, and both lives at each change, `[clock, left,
  *   right]`: what each decision was followed by, dealt and taken.
  * - `options`: the name of each Option the bout's roots name, by its place.
+ * - `refusals`: each reason a strike could not begin that the bout's roots name, by its place: its skill, limb, region and
+ *   what refused it. Absent, as a root's `refused` is, in a row played before it was kept.
  * - `roots`: each decision state a tree search started from, both sides': its `side` and clock
  *   (`t`, s); the state as the fitted leaf reads it (`reading`, `readingAt`: where both stand and
  *   how they move, their postures and lives, and each Option on offer as its model prices one try,
@@ -26,6 +28,8 @@
  *   place of the Mind's pick, `ran` is the one drawn and `chose` the Mind's; and until when that
  *   Option ran (`until`, s): the first decision whose set it was not in, or was begun again in, or
  *   the bout's end. Others may run beside it meanwhile. Absent in a row played before it was kept.
+ *   And each strike at the focus that could not begin there (`refused`): its reason, and where it has a window, how far its
+ *   target is out of it ahead and across, m (`refusedAt`, `trace.mjs`).
  * - `explore`: the share of decisions its play explored at (`record-worker.mjs`, `hub/play.mjs`), absent where none; each
  *   root that took an Option then holds the chance its play took it (`p`): the Mind's pick unless a draw took another, a
  *   kind's best drawn its kind's share of the draws, one held on 1. The selection may take one the search did not

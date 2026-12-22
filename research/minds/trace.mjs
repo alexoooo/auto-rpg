@@ -18,10 +18,23 @@ import { measuredBody } from "./bodies.mjs";
 import { playedBy } from "../skills/profile-origin.mjs";
 import { struckNumbers } from "../../src/skills/framework/profile/numbers.ts";
 import { SIDES } from "../../src/game/arena/duel.ts";
+import { placeInWindow } from "../../src/skills/intent/action-window.ts";
 import { randomStream } from "../../src/core/math/random.ts";
 
 /** Where an Option on offer begins in a root's line (`LINE`), its `kind`. */
 const OFFERED_AT = LINE.indexOf("kind");
+
+/**
+ * **The strikes `root`'s body cannot begin as its choices stand** (`SkillsActions.menu`), each `[why, ahead, across]`: `why` by
+ * `whyOf` its skill, limb, region and what refuses it (`Readiness`' reason), and, where it names a window, how far past the
+ * window's nearer edge its target is each way, m (0 within; less than 0 nearer than the window, or to its left).
+ */
+const refusedAt = (root, whyOf) => root.sight.actions.menu().filter(({ foe, readiness }) => foe === root.focus.id && readiness.kind !== "ready").map(({ skill, limb, region, readiness }) => {
+  const why = whyOf(`${skill} ${limb} ${region.mark ?? region.segment}: ${readiness.reason}`), { window } = readiness;
+  if (!window) return [why];
+  const { x, z } = root.sight.view.legs.centre, off = placeInWindow(window, x, z, root.sight.actions.around.heading);
+  return [why, ...[window.along, window.across].map(([least, most], k) => Math.sign(off[k]) * Math.max(0, Math.abs(off[k]) - (most - least) / 2))];
+});
 
 /** The likeliest of an Option's ends (`Outcome`), the first of the likeliest; none with none. */
 const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chance > best.chance ? one : best, null);
@@ -32,13 +45,13 @@ const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chan
  * draws, and `decided`, where given, told each decision's side, time, offer, worths, the pick taken
  * (the drawn one where it explored) and what ran on. `watch(duel)` once the bout is built,
  * `afterStep()` after each of its steps, and `finished()` once it has ended: the row's `end`,
- * `lives` (both at each change, `[clock, left, right]`), `options` (each Option's name by its place)
- * and `roots` (`record.mjs`).
+ * `lives` (both at each change, `[clock, left, right]`), `options` (each Option's name by its place),
+ * `refusals` (each reason by its place) and `roots` (`record.mjs`).
  */
 export function traceDecisions({ index, explore = 0, decided = null }) {
   let duel = null;
-  const roots = [], lives = [], deciding = { left: [], right: [] }, options = new Map();
-  const optionOf = (name) => options.get(name) ?? options.set(name, options.size).get(name);
+  const roots = [], lives = [], deciding = { left: [], right: [] }, options = new Map(), refusals = new Map();
+  const placeOf = (names) => (name) => names.get(name) ?? names.set(name, names.size).get(name), optionOf = placeOf(options), whyOf = placeOf(refusals);
   globalThis.__searchLines = (root, at, edges) => {
     if (!duel || !root.focus) return;
     const reading = rootReading(root, at, duel.duelists[sideOf(root)].body.built.spec);
@@ -50,7 +63,7 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
     });
     // An Option on offer that a line holds the same of (`OFFERED`) is kept as that line's place, as `readingOf` reads it.
     const offered = reading.offered.map((one) => { const k = lines.findIndex((line) => one.every((value, i) => line[OFFERED_AT + i] === value)); return k < 0 ? one : k; });
-    const side = sideOf(root), row = { side, t: duel.clock, reading: { ...reading, offered }, lines, ran: null };
+    const side = sideOf(root), row = { side, t: duel.clock, reading: { ...reading, offered }, lines, refused: refusedAt(root, whyOf), ran: null };
     roots.push(row); deciding[side].push(row);
   };
   // Until when each root's Option ran: the roots taking one at this decision (`begun`), then those whose Option runs (`runs`, by
@@ -107,7 +120,7 @@ export function traceDecisions({ index, explore = 0, decided = null }) {
     },
     finished() {
       for (const side of SIDES) for (const row of [...begun[side], ...[...runs[side].values()].flat()]) row.until = duel.clock;
-      return { end: duel.clock, lives, options: [...options.keys()], roots };
+      return { end: duel.clock, lives, options: [...options.keys()], refusals: [...refusals.keys()], roots };
     },
   };
 }
