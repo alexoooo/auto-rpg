@@ -93,6 +93,12 @@ export interface Searched {
    * lands, not as held there to the horizon; not unless given.
    */
   readonly lands?: boolean;
+  /**
+   * Whether an Option run again from a leaf (`again`) can be run again wherever a try leaves it on
+   * offer, as its own model says there, not only where a try leaves the body where it began; not
+   * unless given.
+   */
+  readonly whileOffered?: boolean;
 }
 
 /**
@@ -124,6 +130,7 @@ type PathWork = { -readonly [K in keyof Path]: Path[K] };
 export class SearchSpace implements Rerun {
   readonly horizon: number;
   readonly lands: boolean;
+  readonly whileOffered: boolean;
   private readonly root: Situation;
   private readonly options: readonly Option[];
   private readonly objective: Objective;
@@ -164,9 +171,11 @@ export class SearchSpace implements Rerun {
 
   constructor(root: Situation, {
     options, objective, obedience, horizon, exchange, carry, optionLifeCorrection = null, foeMovement = null, lands = false,
+    whileOffered = false,
   }: Searched) {
     this.root = root;
     this.lands = lands;
+    this.whileOffered = whileOffered;
     this.options = options;
     this.objective = objective;
     this.obedience = obedience;

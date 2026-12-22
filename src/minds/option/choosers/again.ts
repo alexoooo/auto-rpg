@@ -13,6 +13,8 @@ export interface Rerun {
   readonly horizon: number;
   /** Whether a way a try leaves the body is priced where it lands (`Searched.lands`), not held there to the horizon. */
   readonly lands: boolean;
+  /** Whether a try can be run again wherever its end leaves it on offer (`Searched.whileOffered`), not only where it began. */
+  readonly whileOffered: boolean;
   weight(side: "dealt" | "taken", from: number, span: number): number;
   modelAt(pair: Pair, at: Situation): Terms | null;
   child(at: Situation, leaves: Leaves, seconds: number): Situation;
@@ -22,7 +24,8 @@ export interface Rerun {
 
 /**
  * **`pair` run again and again from `at` to the horizon**, where a try of it leaves
- * the body where it began (its staying outcome, by the chance it stays): the life each try
+ * the body where it began, or, where the search says so (`Rerun.whileOffered`), where its own model
+ * still offers it (its staying outcome, by the chance it stays): the life each try
  * deals and takes, the tries as many as fit in the time left, and the orders it carries out once
  * (`Terms.orders`: an order carried out is carried out, and a try that leaves the state as it found
  * it carries out nothing more of it); each the chance of leaving compounding, the body leaving after
@@ -36,11 +39,13 @@ export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): nu
   const terms = search.modelAt(pair, at)!;
   const duration = terms.duration;
   if (!(duration > 0) || seconds >= horizon) return -Infinity;
+  const stays = (end: Situation): boolean => end.posture === at.posture
+    && (search.whileOffered ? search.modelAt(pair, end) !== null : Math.abs(end.range - at.range) <= ARRIVED);
   let stay = 0;
   let there: Situation | null = null;
   for (let i = 0; i < terms.outcomes.length; i++) {
     const end = search.child(at, terms.outcomes[i]!.leaves, duration);
-    if (end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) {
+    if (stays(end)) {
       stay += terms.outcomes[i]!.chance;
       there = end;
     }
@@ -68,7 +73,7 @@ export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): nu
     for (let i = 0; i < terms.outcomes.length; i++) {
       const outcome = terms.outcomes[i]!;
       const end = search.child(at, outcome.leaves, duration);
-      if (end === there || end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) continue;
+      if (stays(end)) continue;
       worth += left * outcome.chance / (1 - stay) * (search.lands ? search.price(ran, end) : search.leaf(end, "held", ran));
     }
   }
