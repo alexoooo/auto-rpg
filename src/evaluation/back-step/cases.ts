@@ -59,11 +59,11 @@ const DRILLING = deepFreeze({
   walking: true,
 });
 
-/** The subject's carriage as a gait (`set`), beside the stock gaits. */
+/** The subject's carriage as a gait (`set`), beside the stock gaits, stopping on its feet where they stand (`WalkOptions.stands`). */
 const SET_GAIT: Gait = deepFreeze({
   name: "set",
   label: "Set",
-  legs: { kind: "walk", variation: "square", carriage: CARRIAGE },
+  legs: { kind: "walk", variation: "square", carriage: CARRIAGE, stands: "feet" },
 });
 
 /**
