@@ -921,6 +921,11 @@ and steps landed outside 0.064 more. *Shown.*
   newer Minds the saving does not show. With `balance/push` back on four of its fighters, falls are +.04 ±.08 a bout over
   440 bouts against fighters that fight (untouched +.05 ±.06), and wins level within ten in a hundred: 42 of the 88
   bouts the four pairs played, 22 a pair, and -3.4 ±5.6 on the 352 starts they shared. *Shown.*
+- **A step lifted only once its weight is handed over is worse in bouts**, for all that slow steps lifted under load are the
+  ones that stagger: wins -8.7 ±7.0 over 300, falls .68 for .49 (+.19 ±.13). Removed (`9ab5ba3ce`). *Shown.*
+- **A body out past its standing foot is held by the near foot, not the far one.** Stepped with the far one an untouched fall
+  follows within 1 s 24 to 33% of the time at .15 to .25 m out, for 6.6 ±4.4 with the near. A walk takes its feet strictly in
+  turn, and a catch may choose only while both feet hold. *Counted*, not tried.
 - **Its look is still no** (`238e06ded338`): a deep-kneed crouch, the feet within a foot's length
   and never clearly lifting. Nothing here changes how he stands or how far he steps. *Shown.*
 
@@ -1057,6 +1062,11 @@ when pinned remains open.
   degrees away (`415480c6`, `a19748a0`, `58f10e91`). *Repeated.*
 - **A rise from the back by poses alone stands none**: only a bearing phase carrying the centre of
   mass over the feet rises from there (`58f10e91`, `2f7404b8`). *Shown.*
+- **A rise that leaves him facing away costs more than the lying down.** Up within 1.2 m of the foe and past 1.4 rad off it he loses 9 to
+  13% of a life over the next 4 s; lying costs .2 to .3% a second. Rock up leaves him 2 rad off, as it turns onto the front.
+  Knee spring in its place (`3e5701`) comes up nearer to facing and leads without proof: 92.7% of 300 bouts for 90.0 (+2.7 ±3.9),
+  falls +.04 ±.05. It turns him the near way only by chance. A walk that steps round on the spot (`walk/turning`, `3740dbae4`) turns him
+  sooner alone, and in bouts is level (-4.7 ±5.3). *Shown.*
 - **An assist helps only a feedback controller**; a lift that does the rising is a wire
   (`4ebb4d8d`, `4316eaa2`). *Shown.*
 - **Rapier cannot carry a light hinged toe under body weight**, at 120 or 480 Hz (`15e820ce`,
@@ -1142,6 +1152,21 @@ strike's asked height is carried by balance alone.
 - **Works: a punch ended once its fist has slowed, not on its clock.** `ends: "slowed"`
   (`3cde67a0d`): falls .35 a bout for .49 (-.15 ±.09) over 300 bouts, wins level (+5.0 ±6.3). A
   head punch that ran to its limit was followed by a fall three times as often. *Shown.*
+- **Works: a punch begun from closer in and further to its side.** `from: "close"` (`f04572d98`) on both punches wins
+  9.3 ±6.6 more in a hundred over four fighters, 720 bouts beside 720 (`5ffe3e` on `9dd9c4` 72.8% for 60.6). Every punch
+  leaves the hips .8 to .9 rad past the foe for about half a second; he is shut out to the side 1.6 times a bout for 5.8,
+  and a run of punches is 4.6 long for 3.7. *Repeated.*
+- **An aim that names no part plays level.** `telling` (`adb659a54`) takes the part where a blow has the most life at stake,
+  by how big it looks from the shoulder, which foretells the part met better than distance does. It lost 13.3 ±10.3 while it chose
+  parts out of reach; among those the punch can begin at (`edc548baa`) it wins 65.6% for 63.3 (+2.2 ±10.6). *Shown.*
+- **No other window and no gate on a poor punch has paid.** Begun .1 m further out -19.4 ±11.4 in a hundred, the head punch
+  begun .1 m nearer -6.1 ±10.4 or within its own reach alone -18.3 ±10.2, a punch held until the trunk is unwound -8.3 ±8.7.
+  Under 1 m from a standing foe he loses 1.7 to 4.9% of a life a second with no strike running, and gains 1.6 to 1.9 while one
+  runs. The settings are gone. *Shown.*
+- **Hips turned off the foe do not make a punch poorer.** Over 8,363, net life in the second from its start is +3.3 ±.5%
+  (head) and +5.0 ±.8 (moving) at .7 to 1.1 rad, +2.1 ±.5 and +3.8 ±.6 square to the foe. *Counted.*
+- **No one place for the other forearm stops the blows on the trunk he takes while punching**: .1 m lower or .2 m across would
+  lie near the line of 15 to 20% of the life they cost, for 10% now, the foe taken to strike as it did. *Counted.*
 - **A punch thrown by its body's state is level with the clock at best.** Thrown once the trunk is turned and at rest
   (`throws: "turned"`, `718bd9dfc`) it hits a trunk as hard, 52 J for 54, and brings as much (+.08 ±.27% of a life a
   punch over 160 bouts): better after the other hand's punch, worse begun fresh. Thrown while the trunk still turns it
@@ -1356,6 +1381,14 @@ these (`begun: "carried"`, `192c5a50c`). *Shown.*
 **Its outcome refitted on the mended kick keeps the good ones.** A kick at a standing foe brings +2.1 ±.6% of a life net
 for -.5 ±.9 on the old fit, begun .33 times a bout for 1.4; the bouts are won as often (60.0% for 56.7, +3.3 ±9.4). *Shown.*
 
+**At a foe standing, the step in before the kick is what loses.** Where the feet stand too wide and the standing foot must
+first step in, 9% of 892 kicks, it takes 1.2 s to the swing for .2 and nets -6.1 ±2.4% of a life, for +.93 ±.35 of the rest. *Counted.*
+
+**He reaches a fallen foe more often when only the last steps are slow, and wins no more by it.** `fallen: "gap"` (`6061fbaa6`),
+with the kicking foot kept (`bbfd98a94`): a hit in 66% of the foe's falls for 34 (+31 ±11), his own falls .36 a bout for .31
+(+.04 ±.04), wins -2.3 ±2.9. What the kick meets decides what it brings: the trunk or head 15.8% of a life, a thigh 5.7, a shank or arm
+3.0, nothing .6, and the part it is sent at does not foretell it. All of it is 1 to 2% of a life a bout. *Shown.*
+
 The earlier change more than doubled time spent walking beside a fallen Skeleton
 (364 to 807 s in 42 bouts). Unassisted falls rose from 14 to 25. Of those 25,
 12 came on the approach to kick and six during set-down. The hub counts a fall
@@ -1439,6 +1472,9 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   fight moments against 28; reverted (`924f51d69`). *Shown.*
 - **What a fight moment deals a trial does not carry into a fight.** `longest` 0.35 dealt 14 % more
   there and read +0.0002 ± 0.0009 in fights (`014ad0b7b`). *Shown.*
+- **It pushes the body aside, away from its own hand, and that is where its falls come from.** Of 3,249, those that end under
+  .3 m/s aside are followed by an untouched fall within 2 s 1.0% of the time, at .6 to .9 19.6%. Begun near still, 4.1%
+  end over .5 m/s without the throw's clock for 5.3% with it, so the clock is a small part. *Counted.*
 - **Authored settings on the shaped stroke read nothing or worse**, and a cell's +0 ± 0 says a
   setting is unplayed only where its trials play it (`072fe9d9d`, `de729211c`). *Shown.*
 - **Its actor trained again reads better on the drill and nothing in fights** (+0.0008 ± 0.0014,
@@ -1486,6 +1522,14 @@ silent 10 points more where the bar allowed 8.
 - **A step begun on seeing a punch is too late**: it lands 0.225 s after firing and a body sees
   0.15 s late, so walking away on seeing it takes 20 of 40 against standing's 23 of 41; keeping
   away keeps life only by leaving punching range (`fd8ec9d56`). *Shown.*
+- **An older back step a fighter plays level without, and a new one not yet read in fights.** `4fa232`, `406ee9` without it, won
+  66.1% for 63.3 (+2.8 ±8.9). `back-step/retreat` leaves by a real step: in its drill a blow landed in 0 of 21
+  trials for 8 with the old one and 18 standing still. Asked again and again it is caught between steps, as the next one begins closing and over
+  the lead foot, and with the later mends 13 of 21 pass. It rests there, in development. *Shown.*
+- **Being opened on costs some 8% of a life a bout, the most a step back can win.** The foe opens on `71dc13` 2.3 times a bout
+  from .92 to .99 m, for -3.7 ±1.0% each. The exchanges cost far more: 50 of the 71% he loses go while his own punch drives. *Counted.*
+- **A guard and a cover protect no more than a walk does.** Over 223,262 decisions within 1.7 m, life lost in the next second
+  beyond what the state says is +.10 ±.22%, +.16 ±.16 and -.06 ±.13 under .9 m. *Counted.*
 - **The back step misses its bars.** In its drill (`mind-held`) it takes 16.8 % (14.6 to 19.6)
   against standing's 18.0 %, most as the drill steps it back in; two with it stand silent 15.8 %
   of a bout against 5.8 %, paired 10.0 points where the bar asked at most 8 (`fd8ec9d56`).
@@ -1748,6 +1792,15 @@ Does not work, and why:
   1.96 against 1.76 priced, +0.0017 ± 0.0058 forked (`4b3cc5878`). *Shown.*
 - **The cover cannot be told from the hold where the blows coming are small** (± 0.0053), so
   `STOPS` stays by hand; it is chosen 5 times in 45,000. *Shown.*
+- **With the strikes priced by their own outcomes, the correction is not needed, but then he must be told what rising is for.**
+  Without it he wins the same (57.8% each, ±9.3; `b901d6`) and no longer guards out of reach, which it had priced at 1.1%
+  of a life a second for .04. He also lay braced: 58% of his spells down ended on his feet for some 90. A tail that walks on to
+  a strike only while the body is down (`tail: "risen"`, `b50392f08`) has him up in 85%, wins level (-1.7 ±4.5); walking on
+  while he stands too lost 17.8 ±11.0. *Shown.*
+- **Foe movement, fall rate and ground tries can all go at once, 13 KB, with no loss shown** (`8982b3` on `406ee9`): -1.7 ±9.8 in a hundred,
+  rated 1346 each. The search-order prior cannot go with them: without all four he kicked 38 times for 134 (-9.4 ±9.9). *Shown.*
+- **A second down priced by the foe's pressure plays level with one priced by posture** (`downCost: "pressure"`,
+  `aa7add154`): -1.7 ±8.1. So one price does for a body up and down. *Shown.*
 - **A flatten kept off offer where the body already lies there does not beat it on offer**: 0.483
   (`df9f674d6`). *Shown even.*
 
@@ -1795,6 +1848,11 @@ Does not work, and why:
   next strike, as those let go for another choice are left out. On the tail it decides nothing: 52.8% with it for 51.1 on the
   gait's rule, which is twice too long, and refitted to the first strike on offer 55.6% for 57.8 (-2.2 ±9.5). Under the state
   value's leaf it does decide ([below](#the-leaf-and-the-state-value)). *Shown.*
+- **A walk that arrives at speed loses, twice.** `arrive: "moving"` cut the wait with no punch on offer from 12.8 s a bout to
+  6.9 and won 25 fewer in a hundred: he runs on past the punch's place and backs off. With a nearer window since, -21 ±12 over 95
+  bouts. Removed (`8bb849bfb`, `5a07eaa91`). *Repeated.*
+- **The run beside the walk ends bouts sooner, wins no more and falls more.** On `af70f9` (`b46053`): 90.7% of 300 bouts for 92.0
+  (-1.3 ±4.6), 5.0 ±2.1 s shorter, falls .43 for .26 (+.18 ±.10), 87 of the 130 in a run to a kick. It stays pickable. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: 0.405, margin -0.003.
   Both are priced alike, 34% of all he weighs, and without the second he plays level: 51.1% for 52.8 (-1.7 ±10.5,
   `c2781a`). *Shown.*
@@ -1841,6 +1899,8 @@ Does not work, and why:
   (`reruns: offered`, `01af28a60`): 37.2 % of 180 bouts against 57.8 (-20.6 ±10.2). The .04 m had let the tail repeat one punch
   and not the other; without it the tail counts on 20 s of any strike, and the fighter kicks, steps back and lies braced
   more, and punches 34 times a minute for 60. *Counted.*
+- **The leaf judges a position well; where each Option is said to end is what is wrong.** On forks of 20 states the state value
+  read at the true ends puts 47 of 54 pairs in order, at the said ends 15, and 31 with only the seconds true. *Counted.*
 - **Authored line ends (three numbers, the next exchange) play even at best and quiet the
   mirror** (`cdbe93aba`, `008eb67d9`). Removed. *Shown.*
 - **A leaf of each Option's own tries, none leaving, decides three times faster and fights less.**
@@ -1870,6 +1930,9 @@ Works:
   against 81.0 %; removed on the owner's word. *Shown.*
 
 Does not work, and why:
+- **A perfect choice at each state would bring almost nothing.** 80 states of `406ee9`, every Option forked 16 or 32 times: the best chosen on half
+  the forks and read on the other half brings +.4 ±1.0% of a life over 3 s and +.6 ±1.5 over 6 beyond the Mind left free. More wins come from
+  what the Options do, as the punch's window and timing did. *Shown.*
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
 - **The `valued` chooser as it stands is weaker and dearer than the tree.** It searches every line two Options deep and
   prices it over the horizon, with no leaf and no prior: 1347 at 7.7 times the no-op's compute for 1408 at 2.6, 8 of
@@ -1885,7 +1948,8 @@ Does not work, and why:
 - **Playing each Option forward does not pick a better one at a cost that can be afforded**:
   +0.014 ± 0.019 at 2 s; 130 to 330 playouts each would be needed (`fdc8705eb`).
 - **Pricing a step by all its ends at its first run, or holding an open Option until the Mind
-  decides again, loses**: 0.451 and 0.353. *Shown.*
+  decides again, loses**: 0.451 and 0.353. On the compact fighters every end priced at the first run (`first: "every"`,
+  `e4e43c03c`) is level, +2.2 ±8.3 in a hundred. *Shown.*
 
 Not yet tried:
 - **The leaf's optimism read directly**, by depth; **a cost that measures what the keep buys**.
@@ -1952,6 +2016,11 @@ Does not work, and why:
 - **Mirror and self-play pools rank a mind by its own shape**: first in mirrors, 13th of 14 on the
   game's pairs (`87b74cb6`). *Repeated.*
 - **A bar read on bouts won needs its spread**: 79 to 65 was 0.549 (0.472 to 0.632) (`fc29f4f3d`).
+- **Two fighters' bouts from one start end alike hardly more than by chance** (their wins correlate .09), so 180 shared
+  bouts tell a gain of ten in a hundred and no less. A predictor is judged first on tries it was not fitted to, net life beside life dealt and
+  taken, then by forks where it changes the choice, and by bouts only against harm. *Shown.*
+- **A punch's price is near all a fighter can see of it.** Held out, trees of any size explain 4 to 5% of what one nets; the
+  foe's true pose, not the one sensed .15 s late, 7 to 9%. So a strike's outcome gets no more inputs. *Shown.*
 - **An early lead shrinks**: +10.6 points of wins at 47 shared bouts was +2.0 ±4.5 at 300. A change
   is read on two plays, and on the starts only the second has. *Shown.*
 - **A step of 35 points from one play of 132 bouts is not news.** `b6672d`, `210a6c` with a roll he
