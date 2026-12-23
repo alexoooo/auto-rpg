@@ -51,7 +51,7 @@ export interface Orders {
 export const STAND_ORDERS: Orders = Object.freeze({ move: null, face: null });
 
 /**
- * Whether `orders` allow a strike by `skill` (its executor's kind) with `limb` at `foe`: always,
+ * Whether `orders` allow a strike by `skill` (its kind, whichever variation) with `limb` at `foe`: always,
  * but where they move or stand the body and name no foe (the hands are held from blows), or name
  * that foe and another skill or another limb.
  */

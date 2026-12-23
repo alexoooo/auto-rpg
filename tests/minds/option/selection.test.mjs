@@ -89,3 +89,20 @@ test("the option fork's hook finds each place it rewrites in the selection", asy
   const rewritten = await load("file:///src/minds/option/choosers/select-set.ts", {}, async () => ({ source }));
   for (const told of ["__optionDecision", "__optionSet", "__optionEnded"]) assert.ok(rewritten.source.includes(`globalThis.${told}`), told);
 });
+
+/**
+ * A body holding two punches names their executors by variation, and a firm order naming their skill
+ * was held against the executor's name: the step back's drill stood its attacker in reach with its
+ * punch ready and ordered for 1.3 s, and it threw none in 16 trials. The drill read that as a foe
+ * that had not come.
+ */
+test("a firm order for a skill is taken by the variation of it a body holds", () => {
+  const action = { name: "straight-punch/moving", executor: "straight-punch/moving", effectors: ["hand.right"], regions: [{ kind: "mark", mark: "any" }] };
+  const measure = { act: null, fitted: null, spec: null, measured: null, falls: null };
+  const punch = strike({ action, skill: "straight-punch", walk: null, throws: 1, guesses: BY_HAND, name: "punch", foe: null, carried: false, measure });
+  const actions = { needs: () => ["hand.right"], readiness: () => READY };
+  const ordered = (skill, time) => punch.bound({ time, orders: { move: null, face: null, foe: "foe", skill, limb: "hand.right", firm: true },
+    focus: { id: "foe", spec: MAN }, sight: { actions, view: { reading: { stamp: time } }, report: { actions: [] } } });
+  assert.equal(ordered("straight-punch", 0), true);
+  assert.equal(ordered("low-kick", 1), false);
+});

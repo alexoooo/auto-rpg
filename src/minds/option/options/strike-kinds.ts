@@ -273,6 +273,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
         const one = limbAction(action, limb);
         return strike({
           action: one,
+          skill: config.skill.kind,
           walk: given.walk,
           throws: blows,
           measure: strikeMeasure(given, executors, one),
