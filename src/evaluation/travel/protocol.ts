@@ -8,14 +8,16 @@ import { ARRIVAL } from "../../minds/command/goals.ts";
 import type { LoneCue } from "../lone.ts";
 
 /**
- * Minimum travel capability targets, independent of a controller's advertised envelope. A walking
- * start walks `walked` s at `directional` before the run is asked; a route runs `leg` m ahead, then
- * `aside` m to one side; a moved goal is `ahead` m ahead until `moved` s after the start, when it
- * moves `aside` m to one side; a place is met within the commanders' arrival (`ARRIVAL.point`). A
- * swerve faces its heading and is asked its way `swerveWay` deg to one side of it and then the
- * other at `swervePace`, each for `swerve` s, asked again `reask` times a second, as a Mind's travel asks.
+ * Minimum travel capability targets, independent of a controller's advertised envelope. The body is
+ * let stand `start` s before its first order, and an entry counts from rest alone (`still`): the
+ * Warrior steps into its stance for some 2 s, at 0.3 to 0.4 m/s 1 s in. A walking start walks
+ * `walked` s at `directional` before the run is asked; a route runs `leg` m ahead, then `aside` m
+ * to one side; a moved goal is `ahead` m ahead until `moved` s after the start, when it moves
+ * `aside` m to one side; a place is met within the commanders' arrival (`ARRIVAL.point`). A swerve
+ * faces its heading and is asked its way `swerveWay` deg to one side of it and then the other at
+ * `swervePace`, each for `swerve` s, asked again `reask` times a second, as a Mind's travel asks.
  */
-export const TRAVEL = Object.freeze({ start: 1, forward: 4, directional: 1, entry: 4, headingEntry: 6,
+export const TRAVEL = Object.freeze({ start: 2.5, forward: 4, directional: 1, entry: 4, headingEntry: 6,
   hold: 10, circleSpeed: 2, circleRate: 1, corner: 5, reverse: 7, tangent: 2,
   stop: 2, quiet: 2, still: .15, corridor: 1, angle: 20 * Math.PI / 180, hz: 120,
   reverseGuide: .5, stepClear: .05, walked: 3, leg: 24, aside: 12, ahead: 40, moved: 6, near: ARRIVAL.point,

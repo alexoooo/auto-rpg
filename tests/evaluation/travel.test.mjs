@@ -7,6 +7,9 @@ import { passiveToeBody } from "../harness/passive-toe-body.mjs";
 import { guardPosture } from "../../src/skills/guard/shared/guard.ts";
 import { readTravel } from "../../src/evaluation/travel/read.ts";
 import { TRAVEL, travelScript } from "../../src/evaluation/travel/protocol.ts";
+import { DEFAULT_ENGINE } from "../../src/core/physics/engines.ts";
+import { LONE_WORLD } from "../../src/app/node/evaluation.ts";
+import { defaultMind } from "../../src/app/catalog.ts";
 
 /**
  * The travel reader misses physical toe-only support, losing entry, first-leg coverage and quiet
@@ -45,4 +48,23 @@ test("travel reads attached toe support for entry, stepping and quiet standing",
     stand.built.joints.get("mtp.right").joint.release();
     assert.deepEqual(read(), { ...expected, short: [...expected.short, "stop and settle"], firstLeg: null, fromRest: false, stoppedAt: null, lost: still.lost });
   } finally { stand.dispose(); }
+});
+
+/**
+ * The drill gave its first order 1 s in, while the Warrior still stepped into the stance it rests
+ * in since the upright walk went: no trial entered from rest, and 0 of 128 passed whatever the
+ * walk did. A drill's own passes cannot tell a clock that is early from a walk that is bad.
+ */
+test("the Warrior stands still when a travel trial gives its first order", async () => {
+  const condition = { model: "man", mode: "forward", way: 0, sense: 1, pace: 1, gait: "walk",
+    heading: 0, loadout: { left: "empty", right: "empty" }, seed: 1, gusts: true };
+  const { model, heading, loadout, seed, gusts } = condition;
+  const built = await LONE_WORLD.build({ kind: "lone", engine: DEFAULT_ENGINE, lone: { model, heading, loadout, seed, gusts,
+    mind: defaultMind(model), floorSize: 400, steadiness: 0, script: travelScript(condition).cues } });
+  assert.ok(!("refused" in built), built.refused);
+  try {
+    const reader = readTravel(built, condition);
+    for (let step = 0; step < Math.round(TRAVEL.start * built.world.hz); step++) { built.world.step(); reader.afterStep(); }
+    assert.equal(reader.reading().fromRest, true, `not still ${TRAVEL.start} s in`);
+  } finally { built.dispose(); }
 });
