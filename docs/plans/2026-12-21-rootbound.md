@@ -83,7 +83,7 @@ game's normal configuration path, selectable with defaults unchanged while unpro
   [data version](../../src/minds/option/assembly/config.ts) can replace only some assets.
   A preset name or version alone does not freeze the rest.
 - Compare baseline and candidate on the same build and inputs, varying one setting. If a
-  [predictor refit or frontier update](2026-12-19-frontier.md) changes an input, rerun the
+  predictor refit or a frontier update changes an input, rerun the
   pair. To test an interaction, run both configurations with both data sets. Confirm the
   result again on the defaults that will ship.
 - Keep diagnostic interventions out of ratings and predictor training. Use matched Arena

@@ -1,7 +1,7 @@
 # Small networks for the skills that steer by one
 
-**Planned 2026-12-21. Step 1 is done (2026-12-23); the rest starts with the moving punch, once the
-low kick is done ([frontier plan](2026-12-19-frontier.md)).** The owner: "storing a neural network as JSON is extremely
+**Planned 2026-12-21. Step 1 is done (2026-12-23); the rest starts with the moving punch, whose own
+motion waits on the owner ([the straight punch](../approaches.md#the-straight-punch)).** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
