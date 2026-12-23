@@ -21,11 +21,6 @@ export interface OptionMindConfig {
    * given; its skills make the command every step from what it last decided.
    */
   readonly rate?: number;
-  /**
-   * What of its skills' actions has it decide at once, off its rate (`Pace`): each ending, or its stroke's end too
-   * (`return`), so the next blow waits on no clock.
-   */
-  readonly wakes?: "return";
   /** How often its chooser decides afresh with no change to wake it, s (`Deciding.rethink`): `RETHINK` unless given, whatever its rate. */
   readonly rethink?: number;
   /** How many foes besides its focus it weighs switching to at each decision, the nearest (`CONSIDERS`): `CONSIDERS` unless given. */

@@ -2,6 +2,7 @@ import type { BodyCommand, BodyView } from "../../control/body.ts";
 import type { Position } from "../../control/ground-reading.ts";
 import type { MotorUnmet } from "../../control/motor.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
+import type { Ended } from "../../skills/framework/action.ts";
 import { intentOfSet, type Intent } from "../../skills/framework/intent.ts";
 import { fieldsOf, maskOf, type LegsField } from "../../skills/framework/skill.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
@@ -160,7 +161,7 @@ export class OptionMind extends CommandingMind<Intent> {
   /** Asked every step it has its body. It chooses anew only when its pace says a decision is due. */
   protected decide(view: BodyView, dt: number): Intent | null {
     if (view.resumed) this.skills.resume(view);
-    const since = this.pace.since(view, dt, this.skills.report, this.chooser.next);
+    const since = this.pace.since(view, dt, lastEnded(this.skills.report.ledger), this.chooser.next);
     if (since !== null) this.state.asked = this.choose(since);
     return this.state.asked;
   }
@@ -236,6 +237,9 @@ const NONE: readonly Situation[] = Object.freeze([]);
 
 /** Nothing left undone. */
 const NONE_UNMET: Unmet = Object.freeze({ legs: 0, pushes: 0, points: 0 });
+
+/** The last action `ledger` says ended (`Ended.sequence`), 0 for none. */
+const lastEnded = (ledger: readonly Ended[]): number => ledger.length ? ledger[ledger.length - 1]!.sequence : 0;
 
 /**
  * **What a decision at `now` reads to price the fight** (`Engagement.reads`): what each of
