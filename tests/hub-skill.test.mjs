@@ -376,6 +376,27 @@ test("a probe asked on its task's route shows in the probes' list and is withdra
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
+// Six probes asked and the hub then resumed: the withdraw after it found none of the five waiting, and the one playing was queued to play again (2026-12-23).
+test("a resume leaves the probes waiting and playing as they are, still withdrawn by name", async () => {
+  const fixture = listFixture("hub-withdraw-resumed-");
+  let end;
+  try {
+    const queued = [];
+    const { hub } = fixture.started({ look: () => new Promise((_, stop) => { end = () => stop(new Error("ended")); }),
+      run: (job) => { queued.push(job); return () => { queued.splice(queued.indexOf(job), 1); return true; }; } });
+    for (const sets of [2, 3]) assert.equal(hub.probe("t", { by: "owner", to: CELL, sets }).status, 200);
+    const playing = queued.shift()().catch(() => {});
+    for (let turn = 0; turn < 100 && !end; turn++) await new Promise((next) => setImmediate(next));
+    assert.ok(end, "the first plays");
+    hub.resume();
+    assert.deepEqual([queued.length, hub.probesListed().asked.map((one) => [one.asked.sets, one.state])], [1, [[2, "playing"], [3, "waiting"]]]);
+    const { withdrawn, playing: left } = hub.withdraw("t", { by: "owner" }).body;
+    assert.deepEqual([withdrawn.length, left.length, queued.length], [1, 1, 0]);
+    end();
+    await playing;
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 // A withdraw found none of a worker's five probes posted as a list: they stood before the plays its work waited on, and nothing took them off (2026-12-22).
 test("a listed probe is withdrawn while it waits, asked of the queue or not yet, and never plays", async () => {
   const fixture = listFixture("hub-withdraw-list-");

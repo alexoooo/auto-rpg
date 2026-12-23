@@ -240,7 +240,7 @@ function keptProbes(file) {
   try { kept = JSON.parse(readFileSync(file, "utf8")); } catch { /* none kept yet */ }
   const asked = new Map(Object.entries(kept));
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(Object.fromEntries(asked))); };
-  return { all: () => { const all = [...asked.values()]; asked.clear(); save(); return all; }, add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); }, entries: () => [...asked.entries()], };
+  return { add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); }, entries: () => [...asked.entries()], };
 }
 
 /**
@@ -1371,14 +1371,18 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     /**
      * **Go on where the hub stopped**, asked by name (`POST /resume`), never by its starting: a
      * hub started plays, writes and commits nothing (the owner: "starting the hub must not start
-     * any work"). It asks again each probe asked and not ended (`keptProbes`), carries a verdict
+     * any work"). It asks again each probe asked and not ended (`keptProbes`) that neither waits nor plays, carries a verdict
      * to a look that shows strips already judged (`carryKept`, `carryLook`), goes on with a search
      * or a write under way, and reads the fights of a task ready to tune (`readFights`). A task
      * whose code has moved is not measured by it: its measure is about an hour, and waits until
      * someone works the task (it is read by itself, `get`, or taken). The jobs it queued.
      */
     resume: () => {
-      for (const { id, by, ...asked } of probesAsked.all()) probeQueued(id, by, { ...asked, tree: asked.tree === null ? null : resolve(root, asked.tree) });
+      for (const [key, { id, by, ...asked }] of probesAsked.entries()) {
+        if (jobs.has(key) || began.has(key)) continue;
+        probesAsked.delete(key);
+        probeQueued(id, by, { ...asked, tree: asked.tree === null ? null : resolve(root, asked.tree) });
+      }
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
