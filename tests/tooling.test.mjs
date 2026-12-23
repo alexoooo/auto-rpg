@@ -6,7 +6,7 @@ import { workerJobPool, workerJobs } from "../research/worker-jobs.mjs";
 import { lanePool } from "../scripts/lanes.mjs";
 import { Worker } from "node:worker_threads";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -89,7 +89,8 @@ test("closing research workers settles queued work and refuses work after close"
  * the hub beside a fingerprint and a test run, each on 30 workers of some 200 MB, ran a 64 GB
  * machine out of memory and the hub was killed. Verify a lane two takers share goes to only one
  * until it is freed and then becomes available again. A run's results do not show how many
- * workers the machine held while it played.
+ * workers the machine held while it played. A taker waiting wrote and removed a file for each lane at
+ * each look, until one was open in another program and a probe of 400 s was lost: verify it writes none.
  */
 test("a machine's lane is held by one taker at a time", async () => {
   const folder = mkdtempSync(join(tmpdir(), "lanes-"));
@@ -97,7 +98,9 @@ test("a machine's lane is held by one taker at a time", async () => {
     const lanes = lanePool({ folder, lanes: 1 }), first = await lanes.take();
     assert.equal(readFileSync(join(folder, "0"), "utf8"), String(process.pid));
     const waiting = new AbortController();
+    const before = statSync(folder, { bigint: true }).mtimeNs;
     const taking = lanes.take(waiting.signal);
+    assert.equal(statSync(folder, { bigint: true }).mtimeNs, before);
     waiting.abort();
     await assert.rejects(taking, { name: "AbortError" });
     first();

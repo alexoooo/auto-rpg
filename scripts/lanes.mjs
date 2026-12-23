@@ -80,24 +80,23 @@ const busy = (error) => error.code === "EEXIST" || error.code === "ENOENT" || er
  * frees it, and gives the wait up where `signal` aborts. A lane is taken by linking a file already
  * holding the taker's id to the lane's name, which fails where the lane is taken, so a lane's file is
  * never seen half written; one whose process has ended is taken over. Two takers that find the same
- * ended lane at once may both take it, a lane over the count until one frees it.
+ * ended lane at once may both take it, a lane over the count until one frees it. A run that waits
+ * only reads: a file made and removed at each look fails where another program has it open.
  */
 export function lanePool({ folder, lanes }) {
   mkdirSync(folder, { recursive: true });
-  const link = (file) => {
-    const mine = join(folder, `taking-${process.pid}-${threadId}`);
-    writeFileSync(mine, String(process.pid));
-    try { linkSync(mine, file); held.add(file); return true; }
-    catch (error) { if (busy(error)) return false; throw error; }
-    finally { rmSync(mine, { force: true }); }
+  /** Whether `change` to the folder's files was made, not refused for another process's at that moment. */
+  const made = (change) => {
+    try { change(); return true; } catch (error) { if (busy(error)) return false; throw error; }
   };
   const claim = (file) => {
-    if (link(file)) return true;
-    let holder;
-    try { holder = Number(readFileSync(file, "utf8")); } catch (error) { if (busy(error)) return false; throw error; }
-    if (running(holder)) return false;
-    try { rmSync(file, { force: true }); } catch (error) { if (busy(error)) return false; throw error; }
-    return link(file);
+    let holder = null;
+    if (made(() => { holder = Number(readFileSync(file, "utf8")); }) && (running(holder) || !made(() => rmSync(file, { force: true })))) return false;
+    const mine = join(folder, `taking-${process.pid}-${threadId}`);
+    const taken = made(() => { writeFileSync(mine, String(process.pid)); linkSync(mine, file); });
+    if (taken) held.add(file);
+    made(() => rmSync(mine, { force: true }));
+    return taken;
   };
   return {
     async take(signal) {
