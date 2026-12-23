@@ -252,6 +252,43 @@ function inTurn(from, key) {
 /** Whether `condition` holds one of the values `of` names for each field it names (`Strips.of`). */
 const stripOf = (of, condition) => Object.entries(of).every(([field, values]) => values.includes(condition?.[field]));
 
+/**
+ * **Each rung's own counts**, a cell reading more than one (the kick's middle and base): over the trials that count, how many passed, landed
+ * and ended as the skill says it ends (`ends`), its mean value as its cell values a trial (`JUDGES`; null where none counts), and each of those
+ * trials' value by its name (`each`), the look saying which way a value is better (`better`, its judge's `unit`): two codes' looks are set side
+ * by side trial by trial (the hub's `drillSaid`), which tells a change a count of those passed cannot. How often it went down and where its
+ * feet went are over every trial played, one of no value too: a back step no punch was thrown at has none, and stands or falls all the same.
+ * `drawsOf` holds each of `trials`' plays, one a draw.
+ */
+export function rungsOf(trials, drawsOf, ends) {
+  const rungs = {};
+  // A trial's readings over its draws: each one's mean over those that read it, null where none did.
+  const meanOver = (some) => Object.fromEntries([...new Set(some.flatMap(Object.keys))].map((name) => {
+    const read = some.map((x) => x[name]).filter((x) => typeof x === "number");
+    return [name, read.length ? read.reduce((sum, x) => sum + x, 0) / read.length : null];
+  }));
+  drawsOf.forEach((some, k) => {
+    const { name, protocol } = trials[k], counting = some.filter((one) => one.value !== null), [one] = counting, [first] = some;
+    const rung = rungs[protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, each: {}, missed: {} };
+    rung.down += some.filter((each) => each.down).length;
+    for (const each of counting) { rung.trials++; rung.value += each.value; rung.passed += each.passed ? 1 : 0; rung.landed += reached(each) ? 1 : 0; rung.endedAsItMust += ends.includes(each.ended) ? 1 : 0; }
+    if (one) rung.each[name] = +(counting.reduce((sum, each) => sum + each.value, 0) / counting.length).toFixed(4);
+    // And each trial's gates it fell short of (a travel case's `short`), by its name: which trial misses on one thing only.
+    if (one?.short?.length) rung.missed[name] = one.short;
+    // And each trial's shape by its name (`shapes`), its readings rounded: which trials read a shape outside a person's, where the look's mean is of every travel mode its cell plays (its-way's lean of 16.6 against its runs' 12 to 13 alone).
+    if (one?.shape) (rung.shapes ??= {})[name] = Object.fromEntries(Object.entries(one.shape).map(([term, value]) => [term, value === null ? null : +value.toFixed(3)]));
+    if (!first.feet) return;
+    // And where its actor's feet went (`feetBrief`, `src/evaluation/feet.ts`, read by the rules a bout's are), with whether it fell, by its name: the hub sets them beside its baseline's trial by trial (`feetSaid`).
+    (rung.feet ??= {})[name] = meanOver(some.map((each) => ({ ...each.feet, falls: each.down ? 1 : 0 })));
+    // And draw by draw, which the means do not say (`byDraw`, by its name): the draws it went down in (`downDraws`, each a draw of this set, which a trace names to read that fall),
+    // and each draw's own counts of what tells a fall's kind (`falls`, 1 where it went down; `stopDown`; `unreached`).
+    (rung.byDraw ??= {})[name] = { downDraws: some.flatMap((each, d) => each.down ? [d] : []), falls: some.map((each) => each.down ? 1 : 0),
+      stopDown: some.map((each) => each.feet?.stopDown ?? null), unreached: some.map((each) => each.feet?.unreached ?? null) };
+  });
+  for (const rung of Object.values(rungs)) rung.value = rung.trials ? +(rung.value / rung.trials).toFixed(3) : null;
+  return rungs;
+}
+
 async function main() {
   const args = process.argv.slice(2), flag = (name, fallback) => { const at = args.indexOf(`--${name}`); return at < 0 ? fallback : args[at + 1]; };
   const [body, variation] = args.filter((a, k) => !a.startsWith("--") && !args[k - 1]?.startsWith("--"));
@@ -344,52 +381,25 @@ async function main() {
   };
   const came = cameOut(plays), { outcomes } = came;
   const ends = endsOf(trials[0].skill);
-  // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), its mean value as its cell values a trial (`JUDGES`),
-  // and each of those trials' value by its name (`each`), the look saying which way a value is better (`better`, its judge's `unit`): two codes' looks are set side by side trial by trial (the hub's `drillSaid`), which tells a change a count of those passed cannot.
-  const rungs = {};
-  // A trial's readings over its draws: each one's mean over those that read it, null where none did.
-  const meanOver = (some) => Object.fromEntries([...new Set(some.flatMap(Object.keys))].map((name) => {
-    const read = some.map((x) => x[name]).filter((x) => typeof x === "number");
-    return [name, read.length ? read.reduce((sum, x) => sum + x, 0) / read.length : null];
-  }));
-  drawsOf.forEach((some, k) => {
-    const counting = some.filter((one) => one.value !== null);
-    if (!counting.length) return;
-    const one = counting[0];
-    const rung = rungs[trials[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, each: {}, missed: {} };
-    for (const each of counting) { rung.trials++; rung.value += each.value; rung.passed += each.passed ? 1 : 0; rung.landed += reached(each) ? 1 : 0; rung.down += each.down ? 1 : 0; rung.endedAsItMust += ends.includes(each.ended) ? 1 : 0; }
-    rung.each[trials[k].name] = +(counting.reduce((sum, each) => sum + each.value, 0) / counting.length).toFixed(4);
-    // And each trial's gates it fell short of (a travel case's `short`), by its name: which trial misses on one thing only.
-    if (one.short?.length) rung.missed[trials[k].name] = one.short;
-    // And each trial's shape by its name (`shapes`), its readings rounded: which trials read a shape outside a person's, where the look's mean is of every travel mode its cell plays (its-way's lean of 16.6 against its runs' 12 to 13 alone).
-    if (one.shape) (rung.shapes ??= {})[trials[k].name] = Object.fromEntries(Object.entries(one.shape).map(([name, value]) => [name, value === null ? null : +value.toFixed(3)]));
-    // And where its actor's feet went (`feetBrief`, `src/evaluation/feet.ts`, read by the rules a bout's are), with whether it fell, by its name: the hub sets them beside its baseline's trial by trial (`feetSaid`).
-    if (one.feet) (rung.feet ??= {})[trials[k].name] = meanOver(counting.map((each) => ({ ...each.feet, falls: each.down ? 1 : 0 })));
-    // And draw by draw, which the means do not say (`byDraw`, by its name): the draws it went down in (`downDraws`, each a draw of this set, which a trace names to read that fall),
-    // and each draw's own counts of what tells a fall's kind (`falls`, 1 where it went down; `stopDown`; `unreached`), null for a draw that does not count.
-    if (one.feet) (rung.byDraw ??= {})[trials[k].name] = { downDraws: some.flatMap((each, d) => each.value !== null && each.down ? [d] : []),
-      ...Object.fromEntries([["falls", (each) => each.down ? 1 : 0], ["stopDown", (each) => each.feet?.stopDown ?? null], ["unreached", (each) => each.feet?.unreached ?? null]]
-        .map(([name, of]) => [name, some.map((each) => each.value === null ? null : of(each))])) };
-  });
-  for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
+  const rungs = rungsOf(trials, drawsOf, ends);
   const struck = plays.filter((one) => one.value !== null);
   // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
   const shortOf = {};
   for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
   // Its shape over the trials that count and read one, each reading against a person's (`shapeAgainst`): what of its motion is broken at its root, which a search waits on (the hub's `tune`).
   const shapes = struck.map((one) => one.shape).filter(Boolean), shape = shaping && shapes.length ? shapeAgainst(cell.skill, meanShape(shapes)) : null;
-  // Its feet over the trials that count (`feetOver`): each reading's mean and error.
+  // Its feet over every trial played (`feetOver`): each reading's mean and error.
   const feet = feetOver(Object.values(rungs).flatMap((rung) => Object.values(rung.feet ?? {})));
   // Its tuning without a learned network's weights: `code` hashes them (`lookCode`), and a copy is megabytes a look.
   const { network: _weights, ...tuned } = tuning ?? {};
-  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning: tuning && tuned, alone, ...(draws > 1 ? { draws } : {}), ...(drawSet ? { drawSet } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
-    passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
+  const look = { body, variation, ...(beside.length ? { with: beside } : {}), code, tuning: tuning && tuned, alone, ...(draws > 1 ? { draws } : {}), ...(drawSet ? { drawSet } : {}), better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length, played: plays.length,
+    passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: plays.filter((one) => one.down).length,
     ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), ...(shape ? { shape } : {}), feet, rungs, strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
   const verdict = join(dir, "verdict.md");
   if (!withActor && !existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}${alone ? ", its actor off" : ""}`, "", "Looks like the motion: no", "",
     "What the strips show, against how a person does it:"].join("\n") + "\n");
-  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.met ? `, touching elsewhere or a guard, by the place met ${JSON.stringify(look.met)}` : ""}${look.struck ? `, landing, by the place struck ${JSON.stringify(look.struck)}` : ""}${look.values ? `, each outcome's mean value ${JSON.stringify(look.values)}` : ""}${look.trades ? `, made of ${JSON.stringify(look.trades)}` : ""}${look.hits ? `, its blows meeting the mark ${JSON.stringify(look.hits)}` : ""}${look.nearest ? `, missing, as near its aim as ${look.nearest.join(" / ")} m (quartiles)` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}${Object.values(feet).some(Boolean) ? `, its feet ${Object.entries(feet).filter(([, x]) => x).map(([name, x]) => `${name} ${x.mean}`).join(", ")}` : ""}${look.shape ? `, its shape ${look.shape.map((one) => `${one.name} ${one.value}${one.met ? "" : ` (a person's ${one.within.join(" to ")})`}`).join(", ")}` : ""}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
+  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.played}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.met ? `, touching elsewhere or a guard, by the place met ${JSON.stringify(look.met)}` : ""}${look.struck ? `, landing, by the place struck ${JSON.stringify(look.struck)}` : ""}${look.values ? `, each outcome's mean value ${JSON.stringify(look.values)}` : ""}${look.trades ? `, made of ${JSON.stringify(look.trades)}` : ""}${look.hits ? `, its blows meeting the mark ${JSON.stringify(look.hits)}` : ""}${look.nearest ? `, missing, as near its aim as ${look.nearest.join(" / ")} m (quartiles)` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}${Object.values(feet).some(Boolean) ? `, its feet ${Object.entries(feet).filter(([, x]) => x).map(([name, x]) => `${name} ${x.mean}`).join(", ")}` : ""}${look.shape ? `, its shape ${look.shape.map((one) => `${one.name} ${one.value}${one.met ? "" : ` (a person's ${one.within.join(" to ")})`}`).join(", ")}` : ""}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

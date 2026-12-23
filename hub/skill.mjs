@@ -487,7 +487,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const named = (of) => Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(rung[of] ?? {}).map(([name, one]) => [`${protocol} ${name}`, one])));
     // And draw by draw (`byDraw` by its name in each rung): the draws of each it went down in (`downDraws`) and its counts in each draw, a mean over its draws naming none.
     const feet = named("feet"), byDraw = named("byDraw");
-    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(Object.keys(byDraw).length ? { byDraw } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
+    return Object.keys(cell).length || Object.keys(feet).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(Object.keys(byDraw).length ? { byDraw } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
   };
 
   /** What a look kept (`look.json`, or `actor.json`: the same trials with the skill's learned actor) counts: its trials, those passed and down, and their mean value, with what they traded and how their blows met the mark. */
