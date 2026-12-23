@@ -113,6 +113,9 @@ const SETTLE = .5;
  */
 type Punch = { readonly effector: string; readonly fired: number; damage: number; left: boolean; back: boolean };
 
+/** The skill the attacker throws, whichever of its variations: an action names its variation where its body holds two. */
+const PUNCH = "straight-punch";
+
 /**
  * **The attacker's straight punches as a trial follows them**: each as it is committed, whether the
  * subject was out of reach within `RETURN` s of its fire and in again (`inReach`), and the life the
@@ -129,7 +132,7 @@ function followPunches(duel: Duel): { readonly punches: readonly Punch[]; afterS
     punches,
     afterStep(now) {
       for (const action of foe.report.actions) {
-        if (action.action !== "straight-punch" || action.phase !== "commit" || seen.has(action.id)) continue;
+        if (action.action.split("/")[0] !== PUNCH || action.phase !== "commit" || seen.has(action.id)) continue;
         seen.add(action.id);
         punches.push({ effector: action.effector, fired: now, damage: 0, left: false, back: false });
       }

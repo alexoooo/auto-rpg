@@ -240,3 +240,15 @@ test("Cover requires an attempted attack before untouched can pass", async () =>
   assert.deepEqual(reader.reading(), { ...reading, outcome: "untouched", attempted: true });
   assert.equal(EVALUATIONS.cover.outcome(reader.reading()).passed, true, "an attempted attack can miss a successful cover");
 });
+
+/**
+ * The step back's first look fell in 18 of 21 trials before a punch came, and read as though none had been played;
+ * counted at the life lost, each read as the best a trial can.
+ */
+test("a step back that falls reads worse than one that takes a punch, and one never punched at does not count", async () => {
+  const { JUDGES, FALL_PRICE } = await import("../../src/evaluation/table/judge.ts");
+  const valued = (reading) => JUDGES.evade.value(JUDGES.evade.keep({ lost: 0, thrown: 0, taken: 0, left: 0, down: false, ...reading }), null, FALL_PRICE);
+  assert.equal(valued({}), null);
+  assert.equal(valued({ down: true }), 1);
+  assert.equal(valued({ lost: 3, thrown: 4, taken: 1 }), .25);
+});
