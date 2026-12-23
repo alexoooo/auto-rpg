@@ -183,7 +183,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
  * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt` and `armsAt`]], [time, touch index, end index] or null,
- * where a hand's commit met the foe `handAt` the step it first did, before the touch]], ends:
+ * where a hand's commit met the foe `handAt` the step it first did, before the touch, or null, how far apart the centres were as it was first seen]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
@@ -226,6 +226,7 @@ export function watchLapses(duel) {
       const now = duel.clock, blows = duel.blows, dt = now - last;
       last = now;
       const seen = sides.map(shown);
+      const [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       // The foe as the strike first ran, before this step's touches.
       for (const [k, one] of sides.entries()) {
         one.firstTouch = one.touches.length;
@@ -233,7 +234,7 @@ export function watchLapses(duel) {
         for (const { id, action, effector, target, phase, stage, aim } of one.me.minded?.report?.actions ?? []) {
           if (target.kind !== "body") continue;
           let strike = one.strikePhases.get(id);
-          if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null]);
+          if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null, null, fine(apart)]);
           const changes = strike[4], previous = changes.at(-1);
           if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([
             fine(now), one.firstTouch, phase, stage,
@@ -258,7 +259,6 @@ export function watchLapses(duel) {
           if (foe.touches.slice(foe.firstTouch).some((touch) => touch[3] === effector)) strike[6] = handAt(now, view, effector, aim);
         }
       }
-      const [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       // How far each has gone toward the other, along the line between them as it stands each step, kept every `CLOSING` seconds of the opening.
       if (now <= OPENING + 1e-9) sides.forEach((one, k) => {
         const c = k === 0 ? a : b, foe = k === 0 ? b : a;
