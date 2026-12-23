@@ -164,6 +164,7 @@ const { modelSpec } = await import("../../src/core/bodies/models.ts");
 const { SIDES } = await import("../../src/game/arena/duel.ts");
 const { partLookup } = await import("../../src/app/catalog.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
+const { skillsOf } = await import("../../src/minds/option/assembly/skills.ts");
 const { withVariations } = await import("../../src/core/bodies/spec/body.ts");
 
 const game = gameCommit(), changed = gameChanged(), at = commitOf();
@@ -187,9 +188,10 @@ if (picked && added !== null) throw new Error("--pick forks the bank's own Optio
  * the walk to its window says it the same way. So the low kick's Options, on a body holding
  * `low-kick/swing` alone, are "low-kick foot.right" and "run to low-kick foot.right's window":
  * none says "low-kick/swing". And "kick" is not said by "low-kick foot.right", nor
- * "straight-punch/head" by "straight-punch/moving hand.left".
+ * "straight-punch/head" by "straight-punch/moving hand.left". Its hyphens may be said as
+ * spaces: `back-step`'s Option is "back step".
  */
-const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill}(?:/${variation})?(?![a-z/-])`));
+const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill.replaceAll("-", "[ -]")}(?:/${variation})?(?![a-z/-])`));
 /** Whether an Option is the skill added's, by its name (`says`), and whether it is of the added skill at all, whatever its variation. */
 const [ofAdded, ofKin] = added === null ? [() => false, () => false] : [says(...added.split("/")), says(added.split("/")[0], "[a-z-]+")];
 if (on !== null && (added !== null || only !== null || picked)) throw new Error("--on reads every Option on offer: without --skill, --only or --pick");
@@ -253,12 +255,15 @@ function recipeOf(save, state, point = null) {
 /**
  * Whether the skill added makes no Option of `recipe`'s `side`'s Mind (balance, under every
  * walk and blow): it acts at every state, so under `--horizon` every state is read, where a skill
- * the Mind chooses is read where it is on offer. A side whose recipe names no Mind is read as one
- * whose skill is chosen.
+ * the Mind chooses is read where it is on offer. An Option names its skill in its config, or by its
+ * part alone (`skillsOf`: a back step). A side whose recipe names no Mind is read as one whose skill
+ * is chosen.
  */
 const optionless = (recipe, side) => {
   const mind = recipe.minds?.[side], kind = added.split("/")[0];
-  return !!mind && !optionsOf(mind, partLookup).some((option) => option.skill?.kind === kind);
+  if (!mind) return false;
+  const options = optionsOf(mind, partLookup), spec = { ...modelSpec(recipe[side]), skills: recipe.skills[side] };
+  return !options.some((option) => option.skill?.kind === kind) && !skillsOf(partLookup, spec, options).executors.some((executor) => executor.kind === kind);
 };
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */

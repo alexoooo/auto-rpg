@@ -718,6 +718,14 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
   }
 });
 
+// The back step's fight reading said it ran in none of its 3840 forks (fact 6182, 2026-12-23): its Option is named "back step", and was looked for as "back-step". No drill shows it: the count is the reader's.
+test("a run is its skill's where its Option says the skill's name with spaces", () => {
+  const line = { side: "left", without: [], free: [{ trial: 0, picks: [[0.5, "back step", "back step"], [2, "walk", "walk to back step's window"]], blows: [[0.8, "left", "head", "hand.right", 0.1]], end: { own: 1, foe: 1 } }] };
+  const runs = runsOf([line], "back-step/retreat", 3);
+  assert.deepEqual(runs.held, { "back step": { begun: 1, whole: 1, dealt: 0, taken: 0.1, dealt2: 0, net2: 0.01, first: { nothing: [1, 0] } } });
+  assert.match(runsText(runs), /holding it, back step, 1 of 1 begun/);
+});
+
 // The head punch's fight reading said it "began the skill in 89%" of its forks and found a gap of 0.004 of a bar (2026-12-06, a2f989574), read as a punch thrown nine times in ten to no effect: the 89% counted
 // each walk to its window, the punch was thrown in 36%, and what a throw did lay in the forks unread (0.036 of a bar dealt, against 0.050 by the trunk punch thrown beside it). Three hours of training were
 // read on that gap, which a change to the throw moves by a third of its error. No drill shows it: it is of the fights' own forks.

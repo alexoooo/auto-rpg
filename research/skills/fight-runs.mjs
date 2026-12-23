@@ -20,12 +20,13 @@ export const SPAN = 1;
  * Whether an Option named `name` is `skill`'s own: its name begins with the skill's, or with the
  * skill said alone, as a body holding one variation of it says it (`strikeSkills`,
  * `src/minds/option/options/strike-kinds.ts`: `low-kick/swing`'s Option is "low-kick foot.right",
- * and every reading of the low kick's runs was of none). A walk to its window names it later, and is
- * no run of it.
+ * and every reading of the low kick's runs was of none), its hyphens said as spaces or not (`back-step`'s
+ * Option is "back step"). A walk to its window names it later, and is no run of it.
  */
-export const ownRun = (skill, name) => ownWords(skill).includes(name.split(" ")[0]);
-/** The first words of the names `skill`'s own Options go by (`ownRun`). */
-const ownWords = (skill) => [skill, skill.split("/")[0]];
+export const ownRun = (skill, name) => ownWord(skill, name) !== undefined;
+/** What `name` begins with that says `skill` (`ownRun`); undefined where it does not. */
+const ownWord = (skill, name) => [skill, skill.split("/")[0], skill.split("/")[0].replaceAll("-", " ")]
+  .find((word) => name === word || name.startsWith(`${word} `));
 
 /**
  * **The runs of `skill`'s kind in `lines`' forks** (a fight reading's, `horizon` s each), holding it
@@ -88,7 +89,7 @@ export function runsOf(lines, skill, horizon) {
   const limbs = limbsOf(forks.map(({ fork }) => fork)), span = SPAN, runs = { skill, held: {}, without: {} };
   for (const { which, side, fork } of forks) for (const [t, kind, name] of fork.picks) {
     if (!kinds.has(kind)) continue;
-    const one = runs[which][name.split(" ")[0]] ??= { begun: 0, whole: 0, dealt: 0, taken: 0, dealt2: 0, net2: 0, first: {} };
+    const one = runs[which][ownWord(skill, name) ?? name.split(" ")[0]] ??= { begun: 0, whole: 0, dealt: 0, taken: 0, dealt2: 0, net2: 0, first: {} };
     one.begun++;
     if (t + span > horizon) continue;
     const { dealt, taken, first } = runOf(fork, side, t, limbs.filter((limb) => name.includes(limb)));
