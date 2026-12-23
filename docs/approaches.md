@@ -1909,7 +1909,7 @@ Works:
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**
   (`state-value-by-when`): 0.575. *Shown.*
 - **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
-  quarter less compute.** 92.2% of 180 shared bouts for 93.3 (-1.1 ±5.7), rated 1554 at 2.8 times
+  quarter less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), rated 1554 at 2.8 times
   the no-op's compute for 1604 at 3.7 (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
   times said too long the same leaf won 6.7% for the tail's 57.8: it charges a line for each second,
   which the tail hid. *Shown.*
@@ -1922,9 +1922,13 @@ Does not work, and why:
   one search's leaves it spreads 0.026 to 0.038 against the tail's 0.461; hand-chosen terms do no
   better. *Shown* (the plan of 2026-11-19, step 8).
 - **It falls twice as often under the state value as under the tail, and taking the step back away
-  does not mend it.** .54 falls a bout for .25 (+.29 ±.14), and 1.7 kicks at a standing foe for .01. Falls and
-  get-ups priced from measurement leave .50; without the step back, where 46 of the 98 falls came,
-  they move to the walk to a kick (.59). *Shown.*
+  does not mend it.** .51 falls a bout for .26 (+.26 ±.10) over 300 shared starts, bouts 9.0 ±2.2 s longer, and 1.3 kicks at a
+  standing foe for .01. Falls and get-ups priced from measurement leave .50; without the step back, where 73 of the 154 falls came,
+  they move to the walk to a kick (.59). *Repeated.*
+- **Weighed by when it says the life comes, he falls as often, elsewhere.** `faee2a` on `210a6c`, with the foe carried on for .25 s for .5:
+  .50 falls a bout for .51 (-.02 ±.12), .09 for .24 in the step back and .22 for .08 on the walk to a kick, wins -3.3 ±4.4.
+  With that leaf alone changed for the tail (`82db53` on `760dc4`) he falls .24 times for .41 (-.16 ±.09), nearly all of it falls after a touch (.11 for
+  .25), his bouts are 4.1 ±2.2 s shorter and wins lean the same way (+4.3 ±4.7). *Shown.*
 - **The tree's ranking of a search's root lines is not information about what follows**: slope
   0.0000 ± 0.0026. *Shown* (the plan of 2026-11-19, step 8).
 - **A line's end is worth what neither a tail nor a measured leaf gives.** The tail's two errors
