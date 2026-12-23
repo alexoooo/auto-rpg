@@ -4,7 +4,7 @@
  * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
  * era's frontier of that body (`frontierOf`, `ERA`): a skill the body is offered added, one it holds
  * dropped or swapped for another variation of its skill, one of its Option Mind's settings moved a
- * step within its range (`SETTINGS`), its chooser another kind, or its data another version it reads
+ * step within its range (`SETTINGS`), its chooser another kind, or its data a version written since
  * (`dataMoves`). Of every such change not yet
  * played, it plays the one a draw of the part model makes the best (`thompsonPick`, the plan's
  * decision 6), drawn by the search's seed and its place, so a run is repeatable and a restart draws
@@ -203,17 +203,14 @@ export function movesOf(c) {
 }
 
 /**
- * **`mind` at each other data version** (`DATA_VERSIONS`) whose refits it reads, each with the change
- * in words. A version that changes nothing it reads (`treeData`) is the same fighter in effect, and
- * is left out; so is one that holds no refit of an asset it reads refitted, which would undo what
- * other changes found, several at once.
+ * **`mind` at each data version written since the one it reads** (`DATA_VERSIONS`, in the order they were), each with the
+ * change in words: an older one would undo what other changes found, several at once. A version that changes nothing it
+ * reads (`treeData`) is the same fighter in effect, and is left out.
  */
 function dataMoves(mind) {
-  const from = mind.data ?? null, reads = GAME.treeData(mind), refitted = (assets) => assets.filter((key) => key.includes("@")).map((key) => key.split("@")[0]);
-  return Object.keys(DATA_VERSIONS).filter((version) => version !== from).flatMap((version) => {
-    const moved = { ...mind, data: version }, read = GAME.treeData(moved), held = new Set(refitted(read));
-    return read.join() === reads.join() || !refitted(reads).every((asset) => held.has(asset)) ? [] : [{ change: `data ${said(from)} → ${said(version)}`, mind: moved }];
-  });
+  const from = mind.data ?? null, reads = GAME.treeData(mind).join(), versions = Object.keys(DATA_VERSIONS);
+  return versions.slice(versions.indexOf(from) + 1).map((version) => ({ change: `data ${said(from)} → ${said(version)}`, mind: { ...mind, data: version } }))
+    .filter(({ mind: moved }) => GAME.treeData(moved).join() !== reads);
 }
 
 /** **The body `body` holding `loadout` as the game fields it**: its character's skills and the Mind it plays unless told otherwise (`defaultMind`), named as its preset. */

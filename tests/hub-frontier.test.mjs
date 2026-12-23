@@ -8,6 +8,7 @@ import { fighterId } from "../hub/fighter.mjs";
 import { fielded, frontierSearch, movesOf, thompsonPick } from "../hub/search.mjs";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { GAME, MINDS, partLookup } from "../src/app/catalog.ts";
+import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
@@ -241,14 +242,14 @@ test("a search asked from a fighter proposes from it and what it finds, and play
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
-// G: from the fighter rated best, 14 of its 20 moves of data took its refitted strike outcomes back to those in place, each drawn as wide as a new part: the search would have spent its bouts there.
-test("a search's move of data keeps every asset the fighter reads refitted", () => {
-  const refits = (c) => GAME.treeData(mindOf(c)).filter((key) => key.includes("@")).map((key) => key.split("@")[0]);
+// G: from the fighter rated best, on the newest data, a third of the search's picks were moves to the six versions its refits replaced, each drawn as wide as a new part.
+test("a search moves a fighter only to data written since its own", () => {
   const at = (version) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), data: version, predictions: { ...mindOf(WARRIOR).predictions, strikeOutcomes: "measured" } } });
-  const base = at("88079a89"), moves = movesOf(base).filter((m) => m.change.startsWith("data ")).map((m) => m.configuration);
-  assert.ok(refits(base).length > 1 && moves.length > 1);
-  for (const moved of moves) assert.deepEqual(refits(base).filter((asset) => !refits(moved).includes(asset)), [], mindOf(moved).data);
-  assert.ok(movesOf(WARRIOR).filter((m) => m.change.startsWith("data ")).length > moves.length, "a fighter on the data in place may read any");
+  const moves = (c) => movesOf(c).filter((m) => m.change.startsWith("data ")).map((m) => mindOf(m.configuration).data), written = Object.keys(DATA_VERSIONS);
+  assert.deepEqual(moves(at(written.at(-1))), [], "the newest data has none after it");
+  const between = written.indexOf("88079a89"), after = moves(at("88079a89"));
+  assert.ok(after.length > 0 && after.every((version) => written.indexOf(version) > between), after.join(" "));
+  assert.ok(moves(WARRIOR).length > after.length, "a fighter on the data in place may read any");
 });
 
 // E: the part-value model (the frontier plan's step 1): a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
