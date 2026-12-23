@@ -1760,9 +1760,10 @@ Does not work, and why:
 - **A walk's gait chosen inside its line does not beat the gait searched as a branch.** At a glance
   0.437, as the prior's likeliest 0.498; both removed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: 0.405, margin -0.003. *Shown.*
-- **The square walk added beside the walk wins no more, beside the thrown balance.** Rated 1330 for 1446 (`37c2f1`
-  on `210a6c`, 6 of their 22 bouts) and 1421 for 1451 (`c8b629` on `faee2a`, 10 of 22), a play each. Beside
-  `balance/push` it is still being read (`4b428d`). *Shown.*
+- **The square walk added beside the walk loses beside the thrown balance.** Rated 1330 for 1446 (`37c2f1` on
+  `210a6c`, 6 of their 22 bouts), 1295 for 1429 (`5beb24` on `760dc4`, 7 of 22) and 1421 for 1451 (`c8b629` on
+  `faee2a`, 10 of 22), a play each. It takes over most of the walking, and `5beb24` falls .13 times a bout for .36, so
+  falls are not why. Beside `balance/push` it has not lost and is still being read (`4b428d`). *Repeated.*
 
 Not yet tried:
 - **A second round of the truer models**, fitted from a Mind level with the game's.
