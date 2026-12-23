@@ -12,7 +12,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
-import { computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
+import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
@@ -60,6 +60,26 @@ test("a fighter that names its Options is described by those it sets otherwise t
 test("a fighter's compute is the middle of every bout its readings timed once warm, so one timed beside other work does not move it", () => {
   const read = (compute, turns) => ({ type: "compute", at: new Date(Date.parse(SINCE) + 1000).toISOString(), fighter: "one", compute, ...turns ? { turns } : {}, method: COMPUTE_METHOD });
   assert.equal(computeOf([read(9.5), read(3.6, [4.8, 3.5, 3.7, 3.6])]).get("one"), 3.6 + (3.7 - 3.6) / 2);
+});
+
+// Observed 2026-12-23: a second reading of a fighter's compute played the first's three bouts again, so it agreed within 2% and the
+// middle of the two was no nearer: of two fighters a sixth apart either may be the cheaper.
+test("each further reading of a fighter's compute starts its bouts at gaps of their own", () => {
+  const read = (fighter, method = COMPUTE_METHOD) => ({ type: "compute", at: SINCE, fighter, compute: 2, method });
+  assert.equal(computeDither([], "one"), 0);
+  assert.equal(computeDither([read("one"), read("two"), read("one"), read("one", "before")], "one"), .02);
+});
+
+// Observed 2026-12-23: one fighter at 2.55 beside its parent's 3.12 read as the cheaper, on three bouts each that differ as much by their course.
+test("a compute's interval narrows with bouts of its own, not with the same ones read again", () => {
+  const read = (turns, dither) => ({ type: "compute", at: SINCE, fighter: "one", compute: 3, turns: [4, ...turns], ...dither ? { dither } : {}, method: COMPUTE_METHOD });
+  const width = (events) => { const [low, high] = computeIntervalsOf(events).get("one"); return high / low; };
+  const first = read([2.8, 3.1, 3.4]), once = width([first]);
+  assert.ok(once > 1.2 && once < 1.4, `${once} over three bouts a tenth apart`);
+  assert.equal(width([first, first]), once);
+  assert.equal(computeOf([first, first, read([3.5, 3.6, 3.7], .01)]).get("one"), 3.45, "a bout read twice weighs as one");
+  assert.ok(width([first, read([2.8, 3.1, 3.4], .01)]) < once ** .8);
+  assert.equal(computeIntervalsOf([{ ...first, turns: undefined }]).size, 0, "one bout says nothing of how far the next may be");
 });
 
 // Observed 2026-12-22: with the data in place replaced, the hub read the compute of 97 fighters whose plays were all set aside, some 70 minutes, before it played one bout.

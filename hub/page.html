@@ -621,8 +621,8 @@ const ratingsChart = (ratings, colorOf) => {
 };
 
 /**
- * **The frontier as a chart**: each fighter's latest rating against its compute, a bar through its
- * 95% interval (`GET /ratings/intervals`), the frontier's fighters (`GET /frontier`) ringed and
+ * **The frontier as a chart**: each fighter's latest rating against its compute, a bar through the
+ * 95% interval of each (`GET /ratings/intervals`, `GET /compute`), the frontier's fighters (`GET /frontier`) ringed and
  * joined cheapest to dearest. Compute is its CPU time a second of fight as a multiple of the no-op
  * mind's, from 0, and in ms on this machine (that multiple times what the no-op costs here), on the
  * axis where every fighter shown shares one body and so one no-op.
@@ -632,7 +632,7 @@ const scatterChart = (ratings, compute, intervals, front, colorOf) => {
   const rated = [...latest.values()].filter((r) => compute[r.fighter] !== undefined);
   if (rated.length === 0) return note("No fighter's compute is read yet.");
   const width = 1000, height = 360, { add, done } = chart(width, height);
-  const cs = rated.map((r) => compute[r.fighter].times);
+  const cs = rated.flatMap((r) => [compute[r.fighter].times, ...compute[r.fighter].within ?? []]);
   const lows = rated.map((r) => intervals[r.fighter]?.[0] ?? r.elo), highs = rated.map((r) => intervals[r.fighter]?.[1] ?? r.elo);
   // Compute on a log axis unless asked linear (#axis): a part multiplies a fighter's, and on a linear one the dearest squeeze the rest to one side.
   const log = document.querySelector("#axis select").value === "log";
@@ -656,13 +656,15 @@ const scatterChart = (ratings, compute, intervals, front, colorOf) => {
   const line = front.filter((f) => compute[f.fighter] !== undefined).sort((a, b) => a.compute - b.compute);
   add("polyline", { points: line.map((f) => `${x(compute[f.fighter].times)},${y(f.rating)}`).join(" "), fill: "none", stroke: "#e8e1d2", "stroke-width": 1.5 }, { opacity: 0.5 });
   for (const r of rated) {
-    const { times: c, ms } = compute[r.fighter], color = colorOf(r.fighter), within = intervals[r.fighter], ringed = onFront.has(r.fighter);
-    const tip = `${r.fighter}\n${r.elo}${within ? ` (${within[0]}–${within[1]})` : ""}\n${c.toFixed(2)}× the no-op mind${ms === null ? "" : `, ≈ ${ms.toFixed(0)} ms a second of fight here`}`;
+    const { times: c, ms, within: dear } = compute[r.fighter], color = colorOf(r.fighter), within = intervals[r.fighter], ringed = onFront.has(r.fighter);
+    const tip = `${r.fighter}\n${r.elo}${within ? ` (${within[0]}–${within[1]})` : ""}\n${c.toFixed(2)}×${dear ? ` (${dear.map((one) => one.toFixed(2)).join("–")})` : ""} the no-op mind${ms === null ? "" : `, ≈ ${ms.toFixed(0)} ms a second of fight here`}`;
     const opacity = ringed ? 1 : 0.45;
     if (within) {
       add("line", { x1: x(c), x2: x(c), y1: y(within[0]), y2: y(within[1]), stroke: color, "stroke-width": 2 }, { tip, fighter: r.fighter, opacity });
       for (const e of within) add("line", { x1: x(c) - 4, x2: x(c) + 4, y1: y(e), y2: y(e), stroke: color, "stroke-width": 2 }, { tip, fighter: r.fighter, opacity });
     }
+    // Compute's bar is thin and the frontier's fighters' alone: over every fighter's they hide the points.
+    if (dear && ringed) add("line", { x1: x(dear[0]), x2: x(dear[1]), y1: y(r.elo), y2: y(r.elo), stroke: color, "stroke-width": 1 }, { tip, fighter: r.fighter, opacity });
     add("circle", { cx: x(c), cy: y(r.elo), r: ringed ? 5 : 4, fill: color, ...(ringed ? { stroke: "#e8e1d2", "stroke-width": 1.5 } : {}) }, { tip, fighter: r.fighter, opacity });
   }
   return done(note("Rating against compute (× the no-op mind's); bars: 95% interval; ringed: the frontier."));

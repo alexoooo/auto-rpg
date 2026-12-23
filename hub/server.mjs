@@ -258,7 +258,7 @@ const once = (read) => {
   let of = null, value;
   return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
 };
-const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
+const pool = once(ratings.pool), computeOf = once(ratings.computeOf), computeIntervals = once(ratings.computeIntervalsOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
 const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
 const { describe, guessedRating, PANEL_SIZE, panelOf } = ratings;
 
@@ -482,16 +482,16 @@ async function measureAll(fighters) {
   for (const [id, configuration] of fighters) await measure(id, configuration);
 }
 
-/** Read fighter `id`'s compute once more. */
+/** Read fighter `id`'s compute once more, over bouts of its own (`computeDither`). */
 async function measure(id, configuration) {
-  const answer = await ratedBouts(configuration, []);
+  const dither = ratings.computeDither(facts(), id), answer = await ratedBouts(configuration, [], null, ROOT, dither);
   if (answer.compute === undefined) return console.error(`${id}'s compute was not read: ${answer.failed ?? answer.refused}`);
-  recordCompute(id, configuration, answer);
+  recordCompute(id, configuration, answer, dither);
 }
 
-function recordCompute(id, configuration, answer) {
+function recordCompute(id, configuration, answer, dither = 0) {
   baselines.set(bodyKey(configuration), answer.noop);
-  record({ type: "compute", at: now(), fighter: id, compute: answer.compute, turns: answer.turns, noop: answer.noop, method: COMPUTE_METHOD });
+  record({ type: "compute", at: now(), fighter: id, compute: answer.compute, turns: answer.turns, ...dither ? { dither } : {}, noop: answer.noop, method: COMPUTE_METHOD });
   commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind (${answer.turns.map((turn) => turn.toFixed(2)).join(", ")})`);
 }
 
@@ -856,7 +856,7 @@ createServer(async (request, response) => {
       if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }
       return send(response, 200, Object.fromEntries([...computeOf(facts())].map(([fighter, times]) => {
         const configuration = fighters.get(fighter), baseline = configuration && baselines.get(bodyKey(configuration));
-        return [fighter, { times, ms: baseline === undefined ? null : times * baseline }];
+        return [fighter, { times, within: computeIntervals(facts()).get(fighter) ?? null, ms: baseline === undefined ? null : times * baseline }];
       })));
     }
     if (request.method === "POST" && path === "/compute") {

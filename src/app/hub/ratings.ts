@@ -200,20 +200,67 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
 }
 
 /**
- * Each fighter's compute, by the name it was read as (`asPlayed`): the middle of all the bouts its readings of the era
- * (`ofEra`) by `COMPUTE_METHOD` timed once warm (`warmTurns`), so one timed beside other work does not move it.
+ * What each bout its readings of the era (`ofEra`) by `COMPUTE_METHOD` timed once warm (`warmTurns`) read of a fighter's
+ * compute, by the name it was read as (`asPlayed`) and then by the bout: one played again in a later reading is the same.
  */
-export function computeOf(events: readonly HubEvent[]): Map<string, number> {
-  const readings = new Map<string, number[]>();
+function computeBouts(events: readonly HubEvent[]): Map<string, Map<string, number[]>> {
+  const read = new Map<string, Map<string, number[]>>();
   const { fighters } = pool(events);
   for (const e of ofEra(events)) {
     if (e.type !== "compute" || e.method !== COMPUTE_METHOD) continue;
     const configuration = fighters.get(e.fighter);
     const name = configuration ? asPlayed(e.fighter, configuration, e.at) : e.fighter;
-    readings.set(name, [...readings.get(name) ?? [], ...e.turns ? warmTurns(e.turns) : [e.compute]]);
+    const bouts = read.get(name) ?? new Map<string, number[]>();
+    (e.turns ? warmTurns(e.turns) : [e.compute]).forEach((one, k) => {
+      const bout = e.turns ? `${e.dither ?? 0} ${k}` : "its one";
+      bouts.set(bout, [...bouts.get(bout) ?? [], one]);
+    });
+    read.set(name, bouts);
   }
-  return new Map([...readings].map(([fighter, all]) => [fighter, median(all)]));
+  return read;
 }
+
+/**
+ * Each fighter's compute, by name: the middle of the bouts it was read on (`computeBouts`), each once however often it was
+ * played again, so one timed beside other work does not move it.
+ */
+export const computeOf = (events: readonly HubEvent[]): Map<string, number> =>
+  new Map([...computeBouts(events)].map(([fighter, bouts]) => [fighter, median([...bouts.values()].map(median))]));
+
+/**
+ * Each fighter's 95 % interval of its compute, by name: how far it may be from where it stands for want of bouts, as one
+ * fighter's bouts cost more or less by their course. How much they do is read over every fighter of its Mind's kind, three
+ * bouts being too few to say it of one; none where no fighter of the kind was read on two.
+ */
+export function computeIntervalsOf(events: readonly HubEvent[]): Map<string, readonly [number, number]> {
+  const { fighters } = pool(events);
+  const compute = computeOf(events);
+  const read = [...computeBouts(events)].map(([fighter, bouts]) => {
+    const configuration = fighters.get(fighter);
+    const logs = [...bouts.values()].map((all) => Math.log(median(all)));
+    const mean = logs.reduce((sum, one) => sum + one, 0) / logs.length;
+    const kind = configuration && mindOf(configuration)?.kind;
+    return { fighter, kind, count: logs.length, squares: logs.reduce((sum, one) => sum + (one - mean) ** 2, 0) };
+  });
+  return new Map(read.flatMap(({ fighter, kind, count }) => {
+    const alike = read.filter((one) => one.kind === kind);
+    const free = alike.reduce((sum, one) => sum + one.count - 1, 0);
+    if (free === 0) return [];
+    const spread = Math.sqrt(alike.reduce((sum, one) => sum + one.squares, 0) / free);
+    // A middle's error is a mean's by the root of pi over 2, of many bouts drawn normally; of three, a little less.
+    const within = Math.exp(1.96 * spread * Math.sqrt(Math.PI / 2 / count));
+    const middle = compute.get(fighter)!;
+    return [[fighter, [middle / within, middle * within]] as const];
+  }));
+}
+
+/**
+ * How far the next reading of `fighter`'s compute moves the gaps its bouts start at (`hub/play.mjs`), m: a centimetre for each
+ * reading had, so its bouts are new ones. Read again at the same gaps, one agreed with itself within 2% where bouts apart by
+ * no more than their course differ by 9%, so the second said nothing of how near the first was.
+ */
+export const computeDither = (events: readonly HubEvent[], fighter: string): number =>
+  events.filter((e) => e.type === "compute" && e.fighter === fighter && e.method === COMPUTE_METHOD).length / 100;
 
 /**
  * The fighters rated on the era whose compute has yet to be read, by id: those the frontier cannot place. One whose plays

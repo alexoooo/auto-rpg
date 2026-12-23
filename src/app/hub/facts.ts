@@ -538,6 +538,8 @@ interface ComputeReading {
    * (`warmTurns`); a reading without them is of one.
    */
   readonly turns?: readonly number[];
+  /** How far its bouts started from the gaps a first reading plays, m (`computeDither`); none, those gaps. */
+  readonly dither?: number;
   readonly noop?: number;
   readonly method: string;
 }

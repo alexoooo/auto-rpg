@@ -45,7 +45,8 @@ const { sidesOf, traceDecisions } = tracing ? await import("../research/minds/tr
 
 /**
  * How far apart the fighter starts from itself in each of the bouts its compute is read from, m: one bout read 2.9 to 3.5 for one
- * fighter in one day. The first warms the thread and is not counted (`warmTurns`), so its gap is played twice.
+ * fighter in one day. The first warms the thread and is not counted (`warmTurns`), so its gap is played twice. Each is moved by
+ * the reading's `dither`, m, so a second reading's bouts are not the first's again (`computeDither`, `src/app/hub/ratings.ts`).
  */
 const MIRROR_GAPS = [3, 3, 4, 5];
 
@@ -114,7 +115,7 @@ if (!isMainThread) {
   } else if (opponents.length === 0) {
     const noop = { ...fighter, mind: "noop" };
     const turns = [];
-    for (const gap of MIRROR_GAPS) {
+    for (const gap of MIRROR_GAPS.map((gap) => gap + dither)) {
       const { ms } = await bout({ a: fighter, b: fighter, gap, timed: true }), { ms: least } = await bout({ a: noop, b: noop, gap, timed: true });
       turns.push({ ms, least });
     }
