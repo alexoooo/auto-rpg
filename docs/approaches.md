@@ -1599,6 +1599,20 @@ Does not work, and why:
 
 ### Pricing an Option
 
+**The rules a fighter's models keep** (the owner, 2026-12-21):
+
+- **A few KB each, 32 KB for all a fighter loads.** "there is no conceivable scenario where a 1MB model is usable for a
+  mobile game"; "if a few KB is not enough then that's a bug in our code". Size is a limit, never weighed against rating:
+  where a larger model wins, the fault is looked for in the inputs, the rows or the fit.
+- **No predictor reads another's answer**: "no point in stacking two predictors where one would work". One that needs it lacks an input.
+- **One outcome model a body and skill** (`strikeOutcomes`): how long it runs, what it deals and takes and how it leaves the body,
+  from one forest whose every leaf holds all its answers (`growJoint`). It reads the foe by what is sensed of him,
+  never by name, so models grow with bodies times skills and not with pairings. It is fitted on runs carried through: one his Mind drops
+  before its commit is left out, never read as a low outcome. The empty-handed Warrior's strikes have theirs; the hold, the guard, the
+  walks and the ways up do not, and none is begun, as a perfect choice would bring little ([the search](#the-search)).
+- **A data version is a set of these fits named by its content** (`assets/minds/versions/`, written by the hub's
+  `POST /predictors/version`), read by a Mind that names it in `data`, and never the default unread.
+
 Works:
 - **The strikes' outcomes fitted to strikes of its bouts carry the choice under the state value's leaf.** Without
   them (`strikeOutcomes` none, `0b4af0`) he won 13 of 66 against the frontier's best, rated 1148 and

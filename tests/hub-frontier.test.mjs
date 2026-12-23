@@ -25,7 +25,7 @@ const WARRIOR = fielded("man", ["empty", "empty"]);
 const reversed = (config) => config && typeof config === "object" && !Array.isArray(config)
   ? Object.fromEntries(Object.entries(config).reverse().map(([key, value]) => [key, reversed(value)])) : config;
 
-// A: a fighter's mind given as its config (the frontier plan's decision 2) played on a link that named only presets would replay the preset's bout, not its own.
+// A: a fighter's mind given as its config played on a link that named only presets would replay the preset's bout, not its own.
 test("a fighter of a Mind's own config is checked, named by its every setting and played again by its Arena link", () => {
   const preset = mindOf(WARRIOR), own = { ...preset, chooser: { ...preset.chooser, objective: { ...preset.chooser.objective, initiative: 0.45 } } };
   const fighter = { ...WARRIOR, mind: own };
@@ -92,7 +92,7 @@ test("the hub reads the compute of the fighters whose rating stands, and of none
   assert.deepEqual(unread(facts).map(([id]) => id), ["unread"]);
 });
 
-// B: the era (decision 4): fitted over the whole record, fighters holding retired skills and Minds would stay rated and on the frontier.
+// B: the era: fitted over the whole record, fighters holding retired skills and Minds would stay rated and on the frontier.
 test("ratings, compute and the frontier are fitted over the era's plays, the fighters before it kept by id", () => {
   const before = "2026-01-01T00:00:00.000Z", after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString();
   const c = (skills) => ({ ...WARRIOR, skills });
@@ -182,7 +182,7 @@ test("the Arena lists only the frontier fighters the game can play", () => {
   assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }, listed).map((one) => one.fighter), [fighterId(WARRIOR)]);
 });
 
-// C: the frontier search (decision 5), played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.
+// C: the frontier search, played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.
 test("the frontier search proposes one change at a time from the frontier, plays a joined fighter again first, and goes on after a restart as it would have", async () => {
   const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
   try {
@@ -273,7 +273,7 @@ test("a search moves a fighter only to data written since its own", () => {
   assert.ok(moves(WARRIOR).length > after.length, "a fighter on the data in place may read any");
 });
 
-// E: the part-value model (the frontier plan's step 1): a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
+// E: the part-value model: a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
 test("each part's worth is fitted from every bout of the fighters holding it, its cost from their compute", async () => {
   const clock = clockOf(), facts = [], skill = "kip-up/kip-up";
   // Eight fighters apart: holding the skill or not, the run and flatten held either way alike.
@@ -395,7 +395,7 @@ test("two fighters who play alike are one to the search: it proposes from one, a
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
-// H: Thompson sampling (the frontier plan's decision 6): a pick that played what is known to be bad, never tried what no fighter holds, or ignored compute would spend the bouts the part model saves.
+// H: Thompson sampling: a pick that played what is known to be bad, never tried what no fighter holds, or ignored compute would spend the bouts the part model saves.
 test("a round of Thompson sampling plays what may be best: a part known bad never, one unknown often, a cheap one where compute is priced", () => {
   const values = [
     { part: "skill: bad", held: 10, worth: -300, worthError: 10, cost: 1, costError: 0.01 },

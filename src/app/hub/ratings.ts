@@ -18,8 +18,8 @@ import {
 } from "./facts.ts";
 
 /**
- * **The hub's era**: when the game's cleanup of its presets and ways up landed (the frontier plan's
- * decision 4). Ratings, their history, compute and the frontier are fitted over the plays and
+ * **The hub's era**: when the game's cleanup of its presets and ways up landed.
+ * Ratings, their history, compute and the frontier are fitted over the plays and
  * readings from then on (`ofEra`): the fighters before it hold retired skills and Minds, and stay in
  * the record, named and played again by id (`pool`), out of the fit. A constant, not a file of the
  * hub's: it is what every copy of the game and every hub fits on, so it is kept in Git with the code

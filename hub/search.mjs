@@ -1,13 +1,13 @@
 /**
- * **The frontier search** (`POST /frontier/search`, the frontier plan's decision 5): the hub
+ * **The frontier search** (`POST /frontier/search`): the hub
  * proposing fighters to its own ratings workflow, in series, to find the frontier of a body holding
  * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
  * era's frontier of that body (`frontierOf`, `ERA`): a skill the body is offered added, one it holds
  * dropped or swapped for another variation of its skill, one of its Option Mind's settings moved a
  * step within its range (`SETTINGS`), its chooser another kind, or its data a version written since
  * (`dataMoves`). Of every such change not yet
- * played, it plays the one a draw of the part model makes the best (`thompsonPick`, the plan's
- * decision 6), drawn by the search's seed and its place, so a run is repeatable and a restart draws
+ * played, it plays the one a draw of the part model makes the best (`thompsonPick`),
+ * drawn by the search's seed and its place, so a run is repeatable and a restart draws
  * the same: what reads well is played near, what is unknown is drawn widely and so tried, and what
  * is known to be bad is left. The first, where the frontier holds none of the body, is the body's character as the
  * game fields it (`fielded`). A configuration played on the era, or refused there, is not proposed
@@ -48,7 +48,7 @@ const rangeOf = (part, key) => {
  * moved a `step` up or down within its `range` (one left out, to either end of it), or one of its
  * `choices`, null leaving it out. Aggression's range is its field's own (`FEW_TERMS_PART`); the other
  * ranges are those the one-setting presets of `option-tuned` tried (`src/entrants/option/mind.ts`
- * before the frontier plan), the steps their spacing: aggression and initiative of its objective, how much a state's best line counts against their mean (`best`),
+ * before 2026-12-19), the steps their spacing: aggression and initiative of its objective, how much a state's best line counts against their mean (`best`),
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
@@ -89,7 +89,7 @@ function normal(random) {
 }
 
 /**
- * **The candidate a round of Thompson sampling plays** (the frontier plan's decision 6): each
+ * **The candidate a round of Thompson sampling plays**: each
  * part's worth and compute drawn once from what the part model reads of it (`values`, `PartValue`),
  * a part held by no fitted fighter widely (`NEW_PART`) and one every fighter holds (in `known`, not
  * in `values`) as nothing, and a price of compute drawn from none to `COMPUTE_PRICE`, so each round
