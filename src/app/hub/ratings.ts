@@ -6,6 +6,7 @@
 import { median } from "../../evaluation/stats.ts";
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import type { MindConfig } from "../../minds/catalog/config.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
 import { isOptionMind, optionsOf, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
@@ -263,19 +264,28 @@ function changesText(base: unknown, config: unknown): string[] {
   });
 }
 
+/** The Options `mind` lists, each with its name (its skill's where it has one) and its key, its kind beside that. */
+function namedOptions(mind: OptionMindConfig) {
+  return optionsOf(mind, partLookup).map((option) => {
+    const { skill } = option as { readonly skill?: { readonly kind: string; readonly variation?: string } };
+    const name = skill ? [skill.kind, ...skill.variation ? [skill.variation] : []].join("/") : option.kind;
+    return { option, name, key: `${option.kind} ${name}` };
+  });
+}
+
+/** `mind`, an Option Mind's Options by their keys (`namedOptions`), so each one's settings are told apart (`changedSettings`). */
+export const optionsApart = (mind: MindConfig): object => isOptionMind(mind)
+  ? { ...mind, options: Object.fromEntries(namedOptions(mind).map(({ key, option }) => [key, option])) }
+  : mind;
+
 /**
  * **The Options `mind` names, in words**: each it sets otherwise than `base`'s of the same kind and
  * skill, by its skill, and each it adds or leaves out; "options listed" where it only names or
  * orders `base`'s.
  */
 function optionsText(base: OptionMindConfig, mind: OptionMindConfig): string[] {
-  const named = (own: OptionMindConfig) => optionsOf(own, partLookup).map((option) => {
-    const { skill } = option as { readonly skill?: { readonly kind: string; readonly variation?: string } };
-    const name = skill ? [skill.kind, ...skill.variation ? [skill.variation] : []].join("/") : option.kind;
-    return { option, name, key: `${option.kind} ${name}` };
-  });
-  const from = named(base);
-  const to = named(mind);
+  const from = namedOptions(base);
+  const to = namedOptions(mind);
   const changes = [
     ...to.flatMap(({ option, name, key }) => {
       const usual = from.find((one) => one.key === key);

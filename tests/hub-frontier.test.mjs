@@ -261,6 +261,18 @@ test("each part's worth is fitted from every bout of the fighters holding it, it
   assert.ok(!parts.has("body: man"), "a part every fighter holds is told by no bout");
 });
 
+// E: a Mind's Options were one part whole, so the punch timing that took a fighter from 1416 to 1634 was credited to a list no other fighter held.
+test("each setting of an Option is a part of its own, the same in every fighter that sets it", () => {
+  const mind = mindOf(WARRIOR), listed = optionsOf(mind, partLookup);
+  const timed = (options) => ({ ...WARRIOR, mind: { ...mind, options: options.map((o) => o.kind === "strike-straight-punch" ? { ...o, skill: { ...o.skill, from: "meeting" } } : o) } });
+  const settings = (c) => partsOf(c).filter((part) => part.startsWith("setting: options"));
+  const timing = 'setting: options.strike-straight-punch straight-punch.skill.from "meeting"';
+  assert.deepEqual(settings(timed(listed)), [timing]);
+  const fewer = settings(timed(listed.filter((o) => o.kind !== "strike-low-swing")));
+  assert.ok(fewer.includes(timing) && fewer.length > 1, "beside another Option left out, the same part");
+  assert.deepEqual(settings({ ...WARRIOR, mind: { ...mind, options: listed } }), [], "the usual Options listed are no part");
+});
+
 // F: the predictors renamed (`renamedMind`): a fighter's id is its configuration's hash, so one written under the old names would be a fighter of no bouts, its rating lost, and every bout against it an opponent the record does not name.
 test("a fighter written under the Mind's old setting names is read under today's, its id moved and its bouts counted for both sides", async () => {
   const { openRecord } = await import("../hub/record.mjs");
