@@ -13,6 +13,7 @@ import { compareRises } from "../hub/rises.mjs";
 import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
+import { fielded } from "../hub/search.mjs";
 import { HUB, skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { argumentOf, entrantsOf } from "../research/minds/entrants.mjs";
@@ -24,7 +25,7 @@ import { feetOf } from "../src/control/support.ts";
 import { FeetReader } from "../src/evaluation/feet.ts";
 import { FALL_CAP } from "../src/evaluation/fall.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
-import { CELL, COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { CELL, COMPUTE_METHOD, FIGHT_HORIZON, mindOf } from "../src/app/hub/facts.ts";
 import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
 
@@ -394,6 +395,25 @@ test("a resume leaves the probes waiting and playing as they are, still withdraw
     assert.deepEqual([withdrawn.length, left.length, queued.length], [1, 1, 0]);
     end();
     await playing;
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
+// The owner's word to draw the moving punch's panel again was refused while its measure waited its turn: it would have played an hour against two fighters that hardly fight (2026-12-23).
+test("a task's panel is drawn again while its measure waits, and no second one is asked", async () => {
+  const fixture = listFixture("hub-redraw-");
+  try {
+    const { hub, jobs } = fixture.started();
+    writeFileSync(join(fixture.root, "skill.mjs"), "export default 2;\n");
+    fixture.commit("the skill's code moves past its baseline");
+    assert.equal(hub.get("t").body.step, "measure");
+    assert.equal(jobs.length, 1, "the fixture reached its case: its measure waits");
+    const warrior = fielded("man", ["empty", "empty"]), mind = mindOf(warrior);
+    for (const [k, aggression] of [1, 2].entries()) fixture.facts.push({ type: "tried", at: new Date().toISOString(), fighter: `f${k}`, games: k ? { f0: [6, 0, 4] } : {},
+      configuration: { ...warrior, mind: { ...mind, chooser: { ...mind.chooser, objective: { ...mind.chooser.objective, aggression } } } } },
+      { type: "compute", at: new Date().toISOString(), fighter: `f${k}`, compute: 2 - k / 2, method: COMPUTE_METHOD });
+    const drawn = hub.redraw("t", { by: "owner" });
+    assert.equal(drawn.status, 200, JSON.stringify(drawn.body));
+    assert.deepEqual([fixture.facts.findLast((e) => e.type === "panel").panel.toSorted(), jobs.length], [["f0", "f1"], 1]);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 

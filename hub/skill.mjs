@@ -1793,7 +1793,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: drawn there`);
       if (by !== "owner") return refuse(409, "a task's panel is drawn again at the owner's word alone: it is fixed as the task opens");
       if (s.closed) return refuse(409, "it is closed");
-      if (holders.get(id)?.by === "hub" || queued.has(id) || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
+      // A measure of it that waits is no work begun: it reads the panel as it begins (`measure`).
+      if (holders.get(id)?.by === "hub" || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
       // Those said with it not to fight back (`limp`) are on no panel from here on, this one's first.
       const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {}, at = now();
       if (!Array.isArray(limp) || limp.some((fighter) => !facts().some((e) => e.type === "tried" && e.fighter === fighter))) return refuse(400, "limp: the fighters of the record that do not fight back, or none");
