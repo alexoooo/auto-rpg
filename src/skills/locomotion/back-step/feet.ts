@@ -35,14 +35,14 @@ export const squared = (view: BodyView): boolean => {
 };
 
 /**
- * The legs goal that swings `step`'s foot to its place, bearing on the other, with no walk: once the
- * weight is shifted off it, or at once (`shift`, `SwingGoal`).
+ * The legs goal that swings `step`'s foot to its place in `seconds`, bearing on the other, with no walk: once the
+ * weight is shifted off it, once its capture point is at `handover`, or, where that is null, at once (`SwingGoal`).
  */
-export const stepping = (step: FootStep, shift = true): LegsGoal => ({
+export const stepping = (step: FootStep, seconds: number = STEP.seconds, handover?: readonly [number, number] | null): LegsGoal => ({
   walk: null,
   feet: [step.bearing],
   centre: null,
-  swing: { foot: step.foot, to: step.to, seconds: STEP.seconds, lift: STEP.lift, shift },
+  swing: { foot: step.foot, to: step.to, seconds, lift: STEP.lift, shift: handover !== null, ...(handover ? { handover } : {}) },
 });
 
 /**

@@ -92,14 +92,15 @@ interface SwingOf {
 /**
  * **A placed step**: a skill's, or the step that ends a walk. `shift`: whether the weight is first
  * shifted onto the other foot (the default): the foot leaves the ground once the body's capture
- * point is over the other sole.
+ * point is over the other sole, or, with a `handover`, once it is there, world (x, z), m, or the
+ * swing's time has gone, as a walk's step from a stand does (`WalkSwing`).
  */
 interface PlacedSwing extends SwingOf {
   readonly shift?: boolean;
   readonly capture?: undefined;
   readonly wanted?: undefined;
   readonly transfer?: undefined;
-  readonly handover?: undefined;
+  readonly handover?: readonly [number, number];
   readonly lean?: undefined;
   readonly early?: undefined;
 }

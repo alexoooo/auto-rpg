@@ -11,24 +11,28 @@ import type { LegsGoal } from "../../framework/skill.ts";
 import type { CarriageName } from "../shared/locomotion.ts";
 import { endsAlong, squared, STEP, stepOver, stepping, type FootStep } from "./feet.ts";
 
-/** **How the retreat steps**: in the staggered carriage (`carriage`), its rear foot `stride` m back. */
-export const RETREAT = deepFreeze({ carriage: "staggered" satisfies CarriageName, stride: .3 });
+/**
+ * **How the retreat steps**: in the staggered carriage (`carriage`), its rear foot `stride` m back, each foot in `seconds` s:
+ * as quick as a catch that is short of time. In 0.3 s the body, on its lead foot alone, fell so far to the side that it came
+ * down 0.1 m outside the line of its feet, and stepped again to catch itself.
+ */
+export const RETREAT = deepFreeze({ carriage: "staggered" satisfies CarriageName, stride: .3, seconds: .2 });
 
 /** What a retreat does now: waits for the balance to stand square, or steps its rear foot, or its lead foot after it. */
 type Stage = "armed" | "rear" | "lead";
 
 /**
  * **A retreat under way**: the request it carries out; its stage; the heading it faces and steps back along; the foot step
- * under way; whether that foot is to lift now, or its weight is still to be shifted off it; where its lead foot stood from its
- * rear foot as it began, m, the world's x and z; how long it has waited for the balance to stand square, s; and the legs goal
- * it asks this step.
+ * under way, and where its capture point is brought as that foot lifts, the world's x and z, or null for one that lifts at once;
+ * where its lead foot stood from its rear foot as it began, m, the world's x and z; how long it has waited for the balance to
+ * stand square, s; and the legs goal it asks this step.
  */
 interface Retreating {
   readonly id: number;
   stage: Stage;
   heading: number;
   step: FootStep | null;
-  lifts: boolean;
+  handover: readonly [number, number] | null;
   apart: readonly [number, number];
   seconds: number;
   legs: LegsGoal;
@@ -38,11 +42,11 @@ interface Retreating {
  * **The retreat**: an executor that takes the body straight back out of reach by two steps, its feet as far apart after as before.
  * Begun once the balance stands on both feet taking no step (`squared`), its rear foot lifts at once
  * and goes `stride` m back, or as far as the body falls: its weight behind and beside the lead foot it is
- * left on, it falls back and out, and is caught where its capture point will be as the foot lands (`falls`).
+ * left on, it falls back and out, and is caught where its capture point will be as the foot lands (`caught`).
  * Once that foot is down the lead foot goes to where it stood from it before (`apart`), wherever
- * that foot came down, its weight shifted off it first, until the body would fall no further past the rear foot than where
- * the lead foot lands (`within`): its feet a stride further apart, its lead leg can push the body no nearer the rear foot,
- * and a shift waited for past that was read as a push, whose catch set the lead foot down in line with the rear one. It is over as
+ * that foot came down, lifting as its capture point comes to where the body, falling over the rear foot, is brought midway
+ * between its feet by the landing (`handedOver`): a shift onto the rear foot's middle was out of the lead leg's reach with the
+ * feet a stride further apart, and was read as a push, whose catch set the lead foot down in line with the rear one. It is over as
  * the lead foot is down and the balance square again. No stage has a clock: a foot not down in
  * `STEP.most` s, or a balance not square in as long, interrupts it, and it says so. It asks its
  * carriage throughout, and holds a foot and the legs.
@@ -52,37 +56,35 @@ export function retreat(making: ExecutorMaking): Executor {
   const { carriage, stride } = RETREAT;
   const state = { live: null as Retreating | null };
   const holds = (effector: string) => [segmentResource(effector), LEG_RESOURCE];
+  /** How many times further from the foot it stands on the body's capture point is after a step's time than before it. */
+  const growth = (view: BodyView) => exp(pendulumRate(g, view.legs.centre.y - view.legs.support.y) * RETREAT.seconds);
   /**
-   * Where the capture point (the centre and its velocity over the pendulum's rate; Kajita et al. 2001) comes in a step's time
-   * with the body on `bearing` alone, from the world's place (`x`, `z`), m: how far back along `heading`, and to its right.
+   * How far past `foot`'s place now, back along `heading` and out from `bearing`, m, the capture point (the centre and its
+   * velocity over the pendulum's rate; Kajita et al. 2001) comes in a step's time with the body on `bearing` alone.
    */
-  const falls = (view: BodyView, bearing: BearingEnd, heading: number, x: number, z: number) => {
+  const caught = (view: BodyView, foot: BearingEnd, bearing: BearingEnd, heading: number) => {
     const s = view.legs;
     const w = pendulumRate(g, s.centre.y - s.support.y);
     const pivot = s.ends[bearing]!.middle;
-    const grows = exp(w * STEP.seconds);
-    const dx = pivot.x + (s.centre.x + s.velocity.x / w - pivot.x) * grows - x;
-    const dz = pivot.z + (s.centre.z + s.velocity.z / w - pivot.z) * grows - z;
-    return { back: -(dx * sin(heading) + dz * cos(heading)), right: dx * cos(heading) - dz * sin(heading) };
+    const { middle } = s.ends[foot]!;
+    const grows = growth(view);
+    const x = pivot.x + (s.centre.x + s.velocity.x / w - pivot.x) * grows - middle.x;
+    const z = pivot.z + (s.centre.z + s.velocity.z / w - pivot.z) * grows - middle.z;
+    const side = (middle.x - pivot.x) * cos(heading) - (middle.z - pivot.z) * sin(heading) < 0 ? -1 : 1;
+    return { back: -(x * sin(heading) + z * cos(heading)), out: side * (x * cos(heading) - z * sin(heading)), side };
   };
-  /** Which side of `bearing` the place (`x`, `z`) is on, across `heading`: 1 its right, -1 its left. */
-  const sideOf = (view: BodyView, bearing: BearingEnd, heading: number, x: number, z: number) => {
-    const pivot = view.legs.ends[bearing]!.middle;
-    return (x - pivot.x) * cos(heading) - (z - pivot.z) * sin(heading) < 0 ? -1 : 1;
-  };
-  /** Whether the body, falling over the foot `step` bears on, comes by its landing no further than where it lands, ahead or aside. */
-  const within = (view: BodyView, step: FootStep, heading: number): boolean => {
-    const [x, z] = step.to;
-    const fall = falls(view, step.bearing, heading, x, z);
-    return fall.back >= 0 && fall.right * sideOf(view, step.bearing, heading, x, z) <= 0;
+  /** Where the capture point is as `step`'s foot lifts for the body to fall, over the other, midway between the two as it lands. */
+  const handedOver = (view: BodyView, step: FootStep): readonly [number, number] => {
+    const pivot = view.legs.ends[step.bearing]!.middle;
+    const share = 1 / (2 * growth(view));
+    return [pivot.x + (step.to[0] - pivot.x) * share, pivot.z + (step.to[1] - pivot.z) * share];
   };
   /** The rear foot's step, `foot`, bearing on `bearing`: `stride` back, or as far as the body falls onto it. */
   const back = (view: BodyView, foot: BearingEnd, bearing: BearingEnd, heading: number): FootStep => {
     const { middle } = view.legs.ends[foot]!;
-    const fall = falls(view, bearing, heading, middle.x, middle.z);
-    const side = sideOf(view, bearing, heading, middle.x, middle.z);
+    const fall = caught(view, foot, bearing, heading);
     const far = Math.max(stride, fall.back);
-    const out = side * Math.max(0, side * fall.right);
+    const out = fall.side * Math.max(0, fall.out);
     const to = [middle.x - far * sin(heading) + out * cos(heading), middle.z - far * cos(heading) - out * sin(heading)] as const;
     return { foot, bearing, to, lifted: false, seconds: 0 };
   };
@@ -109,7 +111,7 @@ export function retreat(making: ExecutorMaking): Executor {
       live.heading = around.heading;
       live.apart = [stood.x - from.x, stood.z - from.z];
       live.step = back(view, rear, lead, live.heading);
-      live.lifts = true;
+      live.handover = null;
     } else if (stepOver(live.step, view, dt)) {
       if (live.step.seconds > STEP.most) return { kind: "interrupted", reason: `its ${live.stage} foot is not down` };
       const { foot, bearing } = live.step;
@@ -122,11 +124,10 @@ export function retreat(making: ExecutorMaking): Executor {
       const { middle } = view.legs.ends[foot]!;
       live.stage = "lead";
       live.step = { foot: bearing, bearing: foot, to: [middle.x + live.apart[0], middle.z + live.apart[1]], lifted: false, seconds: 0 };
-      live.lifts = false;
+      live.handover = handedOver(view, live.step);
     }
-    // The rear foot lifts at once, for the body to fall back onto it; the lead foot once its landing will hold the body.
-    if (!live.step.lifted && within(view, live.step, live.heading)) live.lifts = true;
-    live.legs = { ...stepping(live.step, !live.lifts), carriage, heading: live.heading };
+    // The rear foot lifts at once, for the body to fall back onto it; the lead foot once its weight is handed over.
+    live.legs = { ...stepping(live.step, RETREAT.seconds, live.handover), carriage, heading: live.heading };
     return null;
   };
   return {
@@ -139,7 +140,7 @@ export function retreat(making: ExecutorMaking): Executor {
     start(_view, request) {
       if (state.live) throw new Error("two retreats at once");
       const legs = { walk: null, carriage };
-      state.live = { id: request.id, stage: "armed", heading: 0, step: null, lifts: false, apart: [0, 0], seconds: 0, legs };
+      state.live = { id: request.id, stage: "armed", heading: 0, step: null, handover: null, apart: [0, 0], seconds: 0, legs };
     },
     update(view, continued, around, dt): readonly LifecycleUpdate[] {
       const live = state.live;
