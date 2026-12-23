@@ -363,6 +363,14 @@ test("the frontier search moves the Mind's chooser to each other kind offered, a
   assert.ok(!partsOf(learned).some((part) => part.startsWith("setting: chooser.leaf")), "nor a part of their own");
 });
 
+// Observed 2026-12-23: a fighter whose leaf is the state's value, given `ends`, played its base's 242 bouts again to the last digit.
+test("the settings only the tail reads are moved only where the leaf is the tail", () => {
+  const moved = (leaf) => movesOf({ ...WARRIOR, mind: { ...mindOf(WARRIOR), chooser: { kind: "tree", ...leaf ? { leaf } : {} } } })
+    .map((m) => m.change.split(" ")[0]).filter((path) => path === "chooser.tail" || path === "chooser.ends");
+  assert.deepEqual(moved(null), ["chooser.tail", "chooser.ends"]);
+  assert.deepEqual(moved("state-value"), []);
+});
+
 // H: Thompson sampling (the frontier plan's decision 6): a pick that played what is known to be bad, never tried what no fighter holds, or ignored compute would spend the bouts the part model saves.
 test("a round of Thompson sampling plays what may be best: a part known bad never, one unknown often, a cheap one where compute is priced", () => {
   const values = [

@@ -54,7 +54,8 @@ const rangeOf = (part, key) => {
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
  * it leaves (`ends`), which fit a learned chooser reads (`fit`), and each prediction measured or left
  * to its model (`predictions.*`). A `chooser.` setting moves only a chooser whose kind takes it
- * (`ChooserPart.keys`); the chooser's kind itself is moved by `chooserMoves`.
+ * (`ChooserPart.keys`), and one that only the tail reads (`tailRead`) a chooser whose leaf is the tail; the chooser's kind
+ * itself is moved by `chooserMoves`.
  */
 export const SETTINGS = Object.freeze([
   { path: "chooser.objective.aggression", range: rangeOf(FEW_TERMS_PART, "aggression"), step: 1 },
@@ -67,8 +68,8 @@ export const SETTINGS = Object.freeze([
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
   { path: "chooser.leaf", choices: ["tail", "state-value", "state-value-by-when"] },
-  { path: "chooser.tail", choices: ["arrived", null] },
-  { path: "chooser.ends", choices: ["landed", null] },
+  { path: "chooser.tail", choices: ["arrived", null], tailRead: true },
+  { path: "chooser.ends", choices: ["landed", null], tailRead: true },
   { path: "chooser.fit", choices: ["outcomes", "learner-states", null] },
   ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
@@ -148,11 +149,11 @@ function takes(mind, path) {
 
 /**
  * The values `setting` moves to from `mind`'s, one change each (`SETTINGS`); none where the object
- * it is in is not there or its chooser does not take it.
+ * it is in is not there, its chooser does not take it or its leaf does not read it.
  */
 function movedValues(setting, mind) {
   const { held, value } = at(mind, setting.path);
-  if (!held || !takes(mind, setting.path)) return [];
+  if (!held || !takes(mind, setting.path) || setting.tailRead && (mind.chooser.leaf ?? "tail") !== "tail") return [];
   if (setting.choices) return setting.choices.filter((one) => one !== (value ?? null));
   const [least, most] = setting.range, near = (x) => Math.round(x * 1e6) / 1e6;
   if (typeof value !== "number") return [least, most];
