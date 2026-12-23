@@ -917,8 +917,10 @@ and steps landed outside 0.064 more. *Shown.*
   0.1 m out the walk steps on where only a catch holds; `balance/thrown` (`30ace281f`, `01f622647`)
   gives it the catch. Over 300 shared bouts falls .32 for .45 (-.13 ±.08), none of it on the 120 starts
   only the second play has; wins level. The catch, handed more, falls most where the body is 0.2 to
-  0.3 m out (14%). Swapped back for `balance/push` on four fighters of the search he wins no less, 42 of 88 bouts
-  between each pair, on either leaf. *Repeated.*
+  0.3 m out (14%). On the search's
+  newer Minds the saving does not show. With `balance/push` back on four of its fighters, falls are +.04 ±.08 a bout over
+  440 bouts against fighters that fight (untouched +.05 ±.06), and wins level within ten in a hundred: 42 of the 88
+  bouts the four pairs played, 22 a pair, and -3.4 ±5.6 on the 352 starts they shared. *Shown.*
 - **Its look is still no** (`238e06ded338`): a deep-kneed crouch, the feet within a foot's length
   and never clearly lifting. Nothing here changes how he stands or how far he steps. *Shown.*
 
