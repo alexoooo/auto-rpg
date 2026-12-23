@@ -27,10 +27,15 @@ import { EMPTY_LOADOUT } from "../../core/bodies/items/carried.ts";
 type Attacker = "drill" | "mind";
 
 /**
- * One trial's conditions: its attacker, the gap it starts at, m, and the range its sway is ordered
+ * One trial's conditions: the subject's body, its attacker, the gap it starts at, m, and the range its sway is ordered
  * at, m; null where its Commander orders by its own settings, or none orders it.
  */
-export type BackStepCondition = { readonly attacker: Attacker; readonly gap: number; readonly sway: number | null };
+export type BackStepCondition = {
+  readonly model: BodyModel;
+  readonly attacker: Attacker;
+  readonly gap: number;
+  readonly sway: number | null;
+};
 
 /** The carriage the subject is set in as its foe nears and sways in (`CARRIAGES`). */
 const CARRIAGE = "staggered";
@@ -164,7 +169,7 @@ export const createBackStepCases = perContext((context: GameContext) => {
     return {
       arity: 1,
       play: { protocol: name, gaps: rung.gaps, sways: rung.sways, seconds: rung.seconds, reads: rung.reads },
-      conditions: rung.gaps.flatMap((gap) => rung.sways.map((sway) => ({ attacker: rung.attacker, gap, sway }))),
+      conditions: rung.gaps.flatMap((gap) => rung.sways.map((sway) => ({ model: "man" as const, attacker: rung.attacker, gap, sway }))),
       seconds: rung.seconds,
       faults: (value, _condition, subject) => faultsOf(value, "man", subject),
       world: ([value], { gap, sway }, engine, [seat]) => {

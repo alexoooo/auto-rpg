@@ -7,6 +7,7 @@
  */
 import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { Json } from "../evaluation.ts";
+import type { BackStepReading } from "../back-step/read.ts";
 import { coverValue, type CoverReading } from "../cover/read.ts";
 import { STAND_WITHIN } from "../fall.ts";
 import { ordersValue } from "../order-time.ts";
@@ -225,9 +226,35 @@ const COVER: TableJudge = {
   },
 };
 
+/**
+ * A step out of a blow's way's row: the life lost to the punches thrown at it, hp; how many were thrown, took a landed blow's
+ * life, and left it out of the attacker's reach; whether it went down.
+ */
+const EVADE_PLACES = ["lost", "thrown", "taken", "left", "down"] as const;
+
+/** **A step out of a blow's way's judge**: the life it lost to the punches thrown at it; a trial with none thrown does not count. */
+const EVADE: TableJudge = {
+  places: EVADE_PLACES,
+  unit: { unit: "hp lost a trial", better: "lower" },
+  keep(read) {
+    const r = read as BackStepReading;
+    const lost = r.thrown > 0 ? rounded(r.lost) : null;
+    return rowOf(EVADE_PLACES, { lost, thrown: r.thrown, taken: r.taken, left: r.left, down: flag(r.down) });
+  },
+  value(kept) {
+    return placesOf(EVADE_PLACES, kept)("lost");
+  },
+  figures(trials) {
+    const rows = trials.map((trial) => placesOf(EVADE_PLACES, trial.kept!));
+    const sum = (place: "thrown" | "taken" | "left") => rows.reduce((total, at) => total + at(place)!, 0);
+    const fell = rows.filter((at) => at("down")).length;
+    return `${sum("taken")} of ${sum("thrown")} punches taken, ${sum("left")} left it out of reach, ${fell} fell`;
+  },
+};
+
 /** **Every judge**, by its name (`Judge`). */
 export const JUDGES: Readonly<Record<Judge, TableJudge>> = Object.freeze({
-  "way-up": WAY_UP, orders: ORDERS, strike: STRIKE, cover: COVER,
+  "way-up": WAY_UP, orders: ORDERS, strike: STRIKE, cover: COVER, evade: EVADE,
 });
 
 /**

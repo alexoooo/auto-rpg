@@ -1,0 +1,113 @@
+import type { BodyView } from "../../../control/body.ts";
+import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
+import { deepFreeze } from "../../../core/state.ts";
+import { cos, sin } from "../../../core/math/real.ts";
+import {
+  LEG_RESOURCE, segmentResource, type ActionAround, type ActionEnding, type Executor, type LifecycleUpdate, type Readiness,
+} from "../../framework/action.ts";
+import type { LegsGoal } from "../../framework/skill.ts";
+import type { CarriageName } from "../shared/locomotion.ts";
+import { endsAlong, squared, STEP, stepOver, stepping, type FootStep } from "./feet.ts";
+
+/** **How the retreat steps**: in the staggered carriage (`carriage`), each foot `stride` m back. */
+export const RETREAT = deepFreeze({ carriage: "staggered" satisfies CarriageName, stride: .3 });
+
+/** What a retreat does now: waits for the balance to stand square, or steps its rear foot, or its lead foot after it. */
+type Stage = "armed" | "rear" | "lead";
+
+/**
+ * **A retreat under way**: the request it carries out; its stage; the heading it faces and steps back along; the foot step
+ * under way; how long it has waited for the balance to stand square, s; and the legs goal it asks this step.
+ */
+interface Retreating {
+  readonly id: number;
+  stage: Stage;
+  heading: number;
+  step: FootStep | null;
+  seconds: number;
+  legs: LegsGoal;
+}
+
+/**
+ * **The retreat**: an executor that takes the body straight back out of reach by two steps, its feet as far apart after as before.
+ * Begun once the balance stands on both feet taking no step (`squared`), its rear foot lifts at once
+ * and goes `stride` m back: the body, its weight behind the lead foot it is left on, falls back onto it.
+ * Once that foot is down the lead foot goes as far back, its weight shifted off it first. It is over as
+ * the lead foot is down and the balance square again. No stage has a clock: a foot not down in
+ * `STEP.most` s, or a balance not square in as long, interrupts it, and it says so. It asks its
+ * carriage throughout, and holds a foot and the legs.
+ */
+export function retreat(): Executor {
+  const { carriage, stride } = RETREAT;
+  const state = { live: null as Retreating | null };
+  const holds = (effector: string) => [segmentResource(effector), LEG_RESOURCE];
+  /** The step of `foot`, bearing on `bearing`, `stride` back from where it stands now. */
+  const back = (view: BodyView, foot: BearingEnd, bearing: BearingEnd, heading: number): FootStep => {
+    const { middle } = view.legs.ends[foot]!;
+    const to = [middle.x - stride * sin(heading), middle.z - stride * cos(heading)] as const;
+    return { foot, bearing, to, lifted: false, seconds: 0 };
+  };
+  const finish = (ending: ActionEnding): LifecycleUpdate => {
+    const id = state.live!.id;
+    state.live = null;
+    return { id, ending };
+  };
+  /** `live` moved on `dt` s: how it ended, or null while it goes on, its legs goal set. */
+  const advance = (live: Retreating, view: BodyView, around: ActionAround, dt: number): ActionEnding | null => {
+    live.seconds += dt;
+    if (!live.step) {
+      if (!squared(view)) {
+        live.legs = { walk: null, carriage };
+        return live.seconds > STEP.most ? { kind: "interrupted", reason: "the balance does not stand square" } : null;
+      }
+      if (live.stage === "lead") return { kind: "completed" };
+      const ends = endsAlong(view, around.heading);
+      live.stage = "rear";
+      live.heading = around.heading;
+      live.step = back(view, ends.at(-1)!.name, ends[0]!.name, live.heading);
+    } else if (stepOver(live.step, view, dt)) {
+      if (live.step.seconds > STEP.most) return { kind: "interrupted", reason: `its ${live.stage} foot is not down` };
+      const { foot, bearing } = live.step;
+      live.seconds = 0;
+      if (live.stage === "lead") {
+        live.step = null;
+        live.legs = { walk: null, carriage };
+        return null;
+      }
+      live.stage = "lead";
+      live.step = back(view, bearing, foot, live.heading);
+    }
+    // The rear foot lifts at once, for the body to fall back onto it; the lead foot once its weight is off it.
+    live.legs = { ...stepping(live.step, live.stage === "lead"), carriage, heading: live.heading };
+    return null;
+  };
+  return {
+    state,
+    needs: (_action, effector) => holds(effector),
+    readiness(view): Readiness {
+      if (view.down) return { kind: "blocked", reason: "body is down" };
+      return state.live ? { kind: "waiting", reason: "a retreat is under way" } : { kind: "ready" };
+    },
+    start(_view, request) {
+      if (state.live) throw new Error("two retreats at once");
+      state.live = { id: request.id, stage: "armed", heading: 0, step: null, seconds: 0, legs: { walk: null, carriage } };
+    },
+    update(view, continued, around, dt): readonly LifecycleUpdate[] {
+      const live = state.live;
+      if (!live) return [];
+      if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
+      const request = continued.find((one) => one.id === live.id);
+      if (!request) return [finish({ kind: "cancelled" })];
+      const ending = advance(live, view, around, dt);
+      if (ending) return [finish(ending)];
+      return [{ id: live.id, phase: live.stage === "armed" ? "prepare" : "commit", stage: live.stage, holds: holds(request.effector) }];
+    },
+    command(_view, id) {
+      const live = state.live;
+      if (!live || live.id !== id) throw new Error(`retreat executor has no instance ${id}`);
+      return { legs: live.legs };
+    },
+    interrupt(_view, id) { if (state.live?.id === id) state.live = null; },
+    resume() { state.live = null; },
+  };
+}
