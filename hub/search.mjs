@@ -203,15 +203,16 @@ export function movesOf(c) {
 }
 
 /**
- * **`mind` at each other data version** (`DATA_VERSIONS`, none among them) whose refits it reads,
- * each with the change in words: one that changes nothing it reads (`treeData`) is the same fighter
- * in effect, and is left out.
+ * **`mind` at each other data version** (`DATA_VERSIONS`) whose refits it reads, each with the change
+ * in words. A version that changes nothing it reads (`treeData`) is the same fighter in effect, and
+ * is left out; so is one that holds no refit of an asset it reads refitted, which would undo what
+ * other changes found, several at once.
  */
 function dataMoves(mind) {
-  const from = mind.data ?? null, reads = (one) => GAME.treeData(one).join();
-  return [...Object.keys(DATA_VERSIONS), null].filter((version) => version !== from).flatMap((version) => {
-    const { data: _, ...rest } = mind, moved = version === null ? rest : { ...rest, data: version };
-    return reads(moved) === reads(mind) ? [] : [{ change: `data ${said(from)} → ${said(version)}`, mind: moved }];
+  const from = mind.data ?? null, reads = GAME.treeData(mind), refitted = (assets) => assets.filter((key) => key.includes("@")).map((key) => key.split("@")[0]);
+  return Object.keys(DATA_VERSIONS).filter((version) => version !== from).flatMap((version) => {
+    const moved = { ...mind, data: version }, read = GAME.treeData(moved), held = new Set(refitted(read));
+    return read.join() === reads.join() || !refitted(reads).every((asset) => held.has(asset)) ? [] : [{ change: `data ${said(from)} → ${said(version)}`, mind: moved }];
   });
 }
 
