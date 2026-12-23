@@ -368,9 +368,13 @@ export function lowKickExecutor(
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
       const standing = nameOf(otherSide(side));
-      if (tuning.landed === 1 && view.legs.own?.foot === standing) return { kind: "waiting", reason: "its standing foot is in a step" };
       const bearing = view.legs.ends[standing]!.middle;
-      return swings[side].readiness({ view, target, around, approach: at, bearing });
+      const swing = swings[side].readiness({ view, target, around, approach: at, bearing });
+      // Its standing foot in a step (`landed`), it does not begin, but its place to kick from stands: with none, each step of a
+      // walk to a body lying had the other foot kick, and the place it walked to changed with it.
+      if (tuning.landed !== 1 || view.legs.own?.foot !== standing || (swing.kind !== "ready" && swing.kind !== "position")) return swing;
+      const reason = "its standing foot is in a step";
+      return swing.window ? { kind: "position", window: swing.window, reason } : { kind: "waiting", reason };
     },
     resume() { state.live = null; },
     start(view, request, around) {
