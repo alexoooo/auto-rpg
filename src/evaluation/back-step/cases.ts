@@ -59,12 +59,19 @@ const DRILLING = deepFreeze({
   walking: true,
 });
 
-/** The subject's carriage as a gait (`set`), beside the stock gaits, stopping on its feet where they stand (`WalkOptions.stands`). */
+/** The subject's carriage as a gait (`set`), beside the stock gaits. */
 const SET_GAIT: Gait = deepFreeze({
   name: "set",
   label: "Set",
-  legs: { kind: "walk", variation: "square", carriage: CARRIAGE, stands: "feet" },
+  legs: { kind: "walk", variation: "square", carriage: CARRIAGE },
 });
+
+/**
+ * `gait`, where it is a walk, stopping on its feet where they stand (`WalkOptions.stands`). Every walk of the
+ * subject's is given it: a back step names no gait, so the body stops by the first of them.
+ */
+const onItsFeet = (gait: Gait): Gait =>
+  gait.legs.kind === "walk" ? { ...gait, legs: { ...gait.legs, stands: "feet" } } : gait;
 
 /**
  * **A side of a trial as a rung plays it**: its mind, made of the subject's (`mind`), and its
@@ -110,7 +117,7 @@ export const createBackStepCases = perContext((context: GameContext) => {
   function defenderOf(subject: MindConfig): MindConfig {
     const mind = optionMind(subject, "the back step's defender");
     const options = [ORDERS_OPTION.defaults, ...standingOptions(mind, context.catalog.partLookup)];
-    return withLegs({ ...mind, options }, { ...GOING, gaits: [...stockGaits(context.catalog.partLookup), SET_GAIT] });
+    return withLegs({ ...mind, options }, { ...GOING, gaits: [...stockGaits(context.catalog.partLookup), SET_GAIT].map(onItsFeet) });
   }
 
   /** The subject's sides: led by the sway Commander at its own range, or standing in its carriage. */
