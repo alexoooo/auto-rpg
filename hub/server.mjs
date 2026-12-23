@@ -158,7 +158,9 @@
  * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, `lapses` for a set of
  * them, or null for the ratings' bouts, compute readings and moments): a job plays the working tree, so an edit to
  * a file it loads, committed or not, has it play two codes: lapses, moments, looks and rated plays so
- * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others.
+ * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others. **What waits**
+ * (`GET /waiting`): the jobs asked and not begun, in the order asked, a logged run's by its route
+ * (`what`: `measures`). A job of no lane holds back every one after it.
  *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
@@ -716,7 +718,7 @@ function environmentIn(cwd) {
 /** Starts the Node script `args` name in `cwd`, a checkout of the repository. */
 const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
 /** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
-const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: run, now });
+const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what) => run(job, undefined, "jobs", what), now });
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -877,6 +879,7 @@ createServer(async (request, response) => {
       return send(response, answer.status, answer.body);
     }
     if (request.method === "GET" && path === "/running") return send(response, 200, run.running());
+    if (request.method === "GET" && path === "/waiting") return send(response, 200, run.waiting());
     if (request.method === "GET" && path === "/probes") return send(response, 200, skills.probesListed());
     if (request.method === "POST" && (path === "/probes/pause" || path === "/probes/resume")) {
       const { by } = await bodyOf(request), listed = path === "/probes/pause" ? skills.pauseList(by) : skills.resumeList(by);

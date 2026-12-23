@@ -16,12 +16,14 @@
  * while a set of lapses ran alone, four sets waited on one probe with half the machine idle.
  *
  * A job asked is withdrawn by what asking it gives back, while it waits (true; false, it has begun).
- * `running()`, on what the scheduler gives, is the jobs that have begun and not ended.
+ * `running()`, on what the scheduler gives, is the jobs that have begun and not ended; `waiting()`, those
+ * asked and not begun, in the order asked. Each says what asked it (`what`), where it was given.
  */
 export function scheduler(most, failed = (error) => console.error(`a job stopped: ${error.stack ?? error}`)) {
   const waiting = [], begun = new Set(), busy = new Set(), pools = new Map();
   let running = 0, alone = false;
   const inPool = (pool) => pools.get(pool) ?? 0;
+  const said = ({ task, pool, what }) => ({ task: task ?? null, pool, ...what === undefined ? {} : { what } });
   const next = () => {
     let held = false;
     // Probes first, each kind in the order asked.
@@ -38,7 +40,7 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       running++;
       pools.set(one.pool, inPool(one.pool) + 1);
       if (lone) alone = true; else busy.add(one.task);
-      const at = { task: one.task ?? null, pool: one.pool, since: new Date().toISOString() };
+      const at = { ...said(one), since: new Date().toISOString() };
       begun.add(at);
       Promise.resolve().then(one.job).catch(failed).finally(() => {
         running--;
@@ -49,9 +51,9 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       });
     }
   };
-  /** Run `job` in its turn: in the lane `task` where given, else alone; counted in `pool`. What withdraws it while it waits. */
-  const ask = (job, task = undefined, pool = "jobs") => {
-    const one = { job, task, pool };
+  /** Run `job` in its turn: in the lane `task` where given, else alone; counted in `pool`, asked by `what`. What withdraws it while it waits. */
+  const ask = (job, task = undefined, pool = "jobs", what = undefined) => {
+    const one = { job, task, pool, what, asked: new Date().toISOString() };
     waiting.push(one);
     next();
     return () => {
@@ -62,5 +64,5 @@ export function scheduler(most, failed = (error) => console.error(`a job stopped
       return true;
     };
   };
-  return Object.assign(ask, { running: () => [...begun] });
+  return Object.assign(ask, { running: () => [...begun], waiting: () => waiting.map((one) => ({ ...said(one), asked: one.asked })) });
 }

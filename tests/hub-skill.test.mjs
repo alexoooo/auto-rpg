@@ -822,6 +822,22 @@ test("the queue says which jobs run now, and none once they end", async () => {
   assert.deepEqual(said(), []);
 });
 
+// A measure asked after six sets of lapses was thought next, and the machine stood idle for it: GET /measures says null for a run that waits.
+test("the queue says which jobs wait, in the order asked and by what asked them", async () => {
+  const run = scheduler(2), ends = [], job = () => new Promise((done) => ends.push(done)), said = () => run.waiting().map(({ task, what }) => [task, what]);
+  run(job, "a");
+  const withdraw = run(job, "a");
+  run(job, undefined, "jobs", "measures");
+  assert.deepEqual(said(), [["a", undefined], [null, "measures"]]);
+  withdraw();
+  assert.deepEqual(said(), [[null, "measures"]], "one withdrawn waits no more");
+  await new Promise((done) => setImmediate(done));
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual([said(), run.running().map(({ what }) => what)], [[], ["measures"]]);
+  ends.shift()();
+});
+
 // A task's probe asked a minute after two jobs of no lane waited an hour and a quarter behind them, and a job asked could not be withdrawn.
 test("a probe passes a job of no lane that waits, and a job withdrawn while it waits never runs", async () => {
   const run = scheduler(2), started = [], ends = [];
