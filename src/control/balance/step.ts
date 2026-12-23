@@ -1656,7 +1656,8 @@ function stepsOfItself(s: StepPiece, goal: BalanceGoal | null): goal is BalanceG
 /**
  * The step this command takes: a catch of a push under way (`catchStep`), or the goal's, or the
  * balance's own (`ownStep`), or none. A swing unlike the last starts a step, at its weight shift or,
- * asked to, at its swing; one like it goes on, or stays taken.
+ * asked to, at its swing; one like it goes on, or stays taken. A swing asked of the foot the body stands on, the other in the
+ * air of the balance's own step, waits for that one to land, and is taken as it does.
  */
 function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   const { step } = s.state;
@@ -1664,6 +1665,8 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
   const catching = underway.phase !== "stand" && underway.whose === "catch";
   const caught = goal && !catching ? catchStep(s) : null;
   const asked = goal?.swing ?? null;
+  const waits = asked !== null && underway.phase === "swing" && underway.lifted && underway.whose !== "asked"
+    && underway.swing.foot !== asked.foot;
   // Whose a stand is where no step is taken: a recovery's facing is held until a walk's step follows.
   let stands: Whose | null = null;
   let taken: Taken | null;
@@ -1672,7 +1675,7 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
     aimRecovery(s);
     taken = { whose: underway.whose, swing: underway.swing };
   } else if (caught) taken = { whose: "catch", swing: caught };
-  else if (stepsOfItself(s, goal)) {
+  else if (goal && (stepsOfItself(s, goal) || waits)) {
     taken = ownStep(s, { heading: goal.heading, hip: s.work.height - s.rise, halted: goal.halt === true, walk: goal.walk });
     stands = step.underway.whose;
   } else {
