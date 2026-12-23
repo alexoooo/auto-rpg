@@ -1536,6 +1536,9 @@ Does not work, and why:
 ### Pricing an Option
 
 Works:
+- **The strikes' outcomes fitted to strikes of its bouts carry the choice under the state value's leaf.** Without
+  them (`strikeOutcomes` none, `0b4af0`) he won 13 of 66 against the frontier's best, rated 1148 and
+  1135 on two plays for 1422 and 1429, and no compute saved shows. *Shown.*
 - **Prices refitted to the fighter's own bouts, 4 KB each, stand him off less and he falls less.** Both
   punches and the foe's pressure (data `9e0f7a42`): over 300 shared bouts falls .30 for .45
   (-.15 ±.10), down 2.3 s for 5.2, bouts 5.8 ±2.2 s shorter, wins level (+0.7 ±4.8). *Shown.*
@@ -1903,8 +1906,9 @@ Does not work, and why:
 - **An early lead shrinks**: +10.6 points of wins at 47 shared bouts was +2.0 ±4.5 at 300. A change
   is read on two plays, and on the starts only the second has. *Shown.*
 - **A step of 35 points from one play of 132 bouts is not news.** `b6672d`, `210a6c` with a roll he
-  begins twice in 110 bouts, rated 1556 for his 1521 on it. An added skill is called a gain once the
-  rows show it run. *Shown once.*
+  begins twice in 110 bouts, rated 1556 for his 1521 on it, then 1523; `15b208`, `faee2a` with a
+  rock-up begun 14 times in 110, 1492 for 1447, then 1460 for 1449. An added skill is called a gain
+  once the rows show it run. *Repeated.*
 - **A process's first turn reads its compute high**, 3.2 for the 2.8 its later turns settle at: it is
   left out (`warmTurns`, `102136cc0`). *Repeated.*
   *Shown.*
