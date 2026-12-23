@@ -479,6 +479,169 @@
           }
         }
       }
+    },
+    "thrown": {
+      "bodies": {
+        "man": {
+          "stature": 1.77,
+          "mass": 79
+        }
+      },
+      "models": {
+        "man": {
+          "measured": "2026-12-23",
+          "byWay": [2, 0.7, 1.2, 0.7],
+          "wayTrials": 4,
+          "wayHeld": [
+            [null, null, null, null, null, null, null, null, null, null, 4, 0],
+            [null, null, null, null, 4, 2, 0, 0, 0, 0, 0, 0],
+            [null, null, null, null, null, null, 4, 3, 0, 0, 0, 0],
+            [null, null, null, null, 4, 1, 0, 0, 0, 0, 0, 0]
+          ],
+          "wayWent": [
+            [null, null, null, null, null, null, null, null, null, null, 1.564, null],
+            [null, null, null, null, 0.672, 0.775, null, null, null, null, null, null],
+            [null, null, null, null, null, null, 0.868, 0.996, null, null, null, null],
+            [null, null, null, null, 0.642, 0.784, null, null, null, null, null, null]
+          ],
+          "turns": [1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0, 0],
+          "turnHeld": [
+            [null, null, 224, null, null],
+            [null, null, 224, null, null],
+            [null, null, 224, null, null],
+            [null, null, 224, null, null],
+            [null, 224, null, null, null],
+            [null, null, null, null, null],
+            [null, null, null, null, null],
+            [null, null, null, null, null],
+            [null, null, null, null, null],
+            [null, null, null, null, null],
+            [null, null, null, null, null]
+          ],
+          "holds": {
+            "empty": {
+              "byWay": [2, 0.7, 1.2, 0.7],
+              "wayTrials": 1,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, 1, 0],
+                [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
+                [null, null, null, null, null, null, 1, 0, 0, 0, 0, 0],
+                [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, null, 1.564, null],
+                [null, null, null, null, 0.823, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, 0.868, null, null, null, null, null],
+                [null, null, null, null, 0.642, null, null, null, null, null, null, null]
+              ],
+              "turns": [1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0, 0],
+              "turnHeld": [
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, 56, null, null, null],
+                [null, null, null, null, null],
+                [54, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null]
+              ]
+            },
+            "club": {
+              "byWay": [2, 0.7, 1.4, 1],
+              "wayTrials": 1,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, 1, 0],
+                [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0],
+                [null, null, null, null, null, null, null, 1, 0, 0, 0, 0],
+                [null, null, null, null, null, 1, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, null, 1.619, null],
+                [null, null, null, null, 0.672, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, 1.086, null, null, null, null],
+                [null, null, null, null, null, 0.784, null, null, null, null, null, null]
+              ],
+              "turns": [1, 1, 1, 1, 0.5, 0, 0, 0, 0, 0, 0],
+              "turnHeld": [
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, 56, null, null, null],
+                [55, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null]
+              ]
+            },
+            "buckler": {
+              "byWay": [2, 1, 1.4, 0.7],
+              "wayTrials": 1,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, 1, 0],
+                [null, null, null, null, null, 1, 0, 0, 0, 0, 0, 0],
+                [null, null, null, null, null, null, null, 1, 0, 0, 0, 0],
+                [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, null, 1.604, null],
+                [null, null, null, null, null, 0.778, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, 1.032, null, null, null, null],
+                [null, null, null, null, 0.679, null, null, null, null, null, null, null]
+              ],
+              "turns": [1, 1, 1, 1, 0.5, 0, 0, 0.25, 0, 0, 0],
+              "turnHeld": [
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, 56, null, null, null],
+                [55, null, null, null, null],
+                [null, null, null, null, null],
+                [56, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null]
+              ]
+            },
+            "sword": {
+              "byWay": [2, 1, 1.4, 0.7],
+              "wayTrials": 1,
+              "wayHeld": [
+                [null, null, null, null, null, null, null, null, null, null, 1, 0],
+                [null, null, null, null, null, 1, 0, 0, 0, 0, 0, 0],
+                [null, null, null, null, null, null, null, 1, 0, 0, 0, 0],
+                [null, null, null, null, 1, 0, 0, 0, 0, 0, 0, 0]
+              ],
+              "wayWent": [
+                [null, null, null, null, null, null, null, null, null, null, 1.628, null],
+                [null, null, null, null, null, 0.775, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, 0.996, null, null, null, null],
+                [null, null, null, null, 0.783, null, null, null, null, null, null, null]
+              ],
+              "turns": [1, 1, 1, 1, 0.5, 0.25, 0, 0, 0, 0, 0],
+              "turnHeld": [
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, null, 56, null, null],
+                [null, 56, 54, null, null],
+                [56, null, null, null, null],
+                [null, null, null, null, null],
+                [55, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null],
+                [null, null, null, null, null]
+              ]
+            }
+          }
+        }
+      }
     }
   }
 }
