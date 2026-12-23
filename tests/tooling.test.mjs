@@ -123,6 +123,19 @@ test("a record's lines are read from its bytes, each whole", async () => {
 });
 
 /**
+ * A data version put on main named the game anew, so a bank's forks from before it were read apart
+ * from those after, and a rating's bouts were not found again, though no fighter there played
+ * otherwise (observed 2026-12-22). Verify the game is named by the assets in place and by the code
+ * that reads the versions, and by no version nor the list of them.
+ */
+test("a data version is none of the files a bank's game is named by", async () => {
+  const { gameFilesNow } = await import("../research/minds/record.mjs");
+  const files = [...gameFilesNow()];
+  assert.ok(["src/minds/catalog/versioned.ts", "assets/minds/state-value.json"].every((file) => files.includes(file)));
+  assert.deepEqual(files.filter((file) => /versions\/|data-versions/.test(file)), []);
+});
+
+/**
  * The hub's rated bouts write their decisions to the fight record, some 30 MB a rating, so it prunes
  * them by a budget for each body and loadout. Verify a group past its budget loses the pairings of a
  * fighter the game refuses first, then the oldest, and that another group and the measuring
