@@ -54,9 +54,12 @@ const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
 /**
  * **From where it may begin in its record's window's place**: from close in too, a target half an arm away and well to a side of
  * the way the body faces, its far edge where it was. Of the seconds a Warrior stood within a metre with no strike on
- * offer, half had a punch refused as too near, and punches begun nearest gave the most.
+ * offer, half had a punch refused as too near, and punches begun nearest gave the most. `meeting` is that and wherever the two
+ * bodies, going on as they do, bring the target within it by the blow. Of 23,551 punches of a Warrior's in 495 bouts, a head
+ * punch begun 1.02 to 1.14 m apart brought 2.1% of a life more than it cost where they closed over 0.4 m/s, for 0.6 standing.
  */
-const WINDOWS = deepFreeze({ close: { closer: .2, aside: .3, facing: .7 } });
+const CLOSE = { closer: .2, aside: .3, facing: .7 };
+const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
 
 /**
  * **What ends a blow no touch has ended, in its longest time's place**: its fist, once fast, slower than this out along
@@ -121,6 +124,7 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "from">("from", "Begins", "From its tuned distance", () => [
       ["close", "From close in too"],
+      ["meeting", "As the foe comes within reach too"],
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],

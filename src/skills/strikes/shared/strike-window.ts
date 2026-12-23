@@ -49,6 +49,8 @@ interface StrikeStand {
   readonly on?: string;
   /** How far past its spot toward the target a walk goes while its blow is live, m (`Window.through`). */
   readonly through?: number;
+  /** How far the target goes over the ground, from the body, by the blow, m: it may be thrown from where that brings it within, too. */
+  readonly comes?: readonly [x: number, z: number];
 }
 
 /**
@@ -106,7 +108,7 @@ export function clearAhead(
  * as near as keeps the bodies clear where that is farther (no nearer than `CROWDED` less, or `closer`
  * more than that while they stand clear, no further than `band` more), within `aside` of the line it faces,
  * the body facing it and moving no faster than `pace`, on the body `on` names where it names one;
- * ready within it, and quiet where `poised`; else the window to walk to.
+ * ready within it, or where the target `comes` within it by the blow, and quiet where `poised`; else the window to walk to.
  */
 export function strikeWindow(view: BodyView, at: readonly [number, number, number], heading: number, stand: StrikeStand): Readiness {
   const dx = view.head.x - view.legs.centre.x;
@@ -125,6 +127,9 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
     ...(stand.on === undefined ? {} : { on: stand.on }),
     ...(stand.through === undefined ? {} : { through: stand.through }),
   };
-  const miss = windowMiss(view, window, heading) ?? (stand.poised && !quietToStrike(view) ? "quiet" : null);
-  return miss === null ? { kind: "ready", window } : { kind: "position", window, reason: miss };
+  const missed = windowMiss(view, window, heading);
+  const met = missed !== null && stand.comes
+    ? { ...window, at: [at[0] + stand.comes[0], at[1], at[2] + stand.comes[1]] as const } : window;
+  const miss = (met === window ? missed : windowMiss(view, met, heading)) ?? (stand.poised && !quietToStrike(view) ? "quiet" : null);
+  return miss === null ? { kind: "ready", window: met } : { kind: "position", window, reason: missed ?? miss };
 }
