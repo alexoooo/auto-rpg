@@ -13,7 +13,8 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
 import {
-  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, type Configuration, type HubEvent, type Limp, type Tried,
+  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
+  type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
 /**
@@ -200,7 +201,7 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
 
 /**
  * Each fighter's compute, by the name it was read as (`asPlayed`): the middle of all the bouts its readings of the era
- * (`ofEra`) by `COMPUTE_METHOD` timed, so one timed beside other work does not move it.
+ * (`ofEra`) by `COMPUTE_METHOD` timed once warm (`warmTurns`), so one timed beside other work does not move it.
  */
 export function computeOf(events: readonly HubEvent[]): Map<string, number> {
   const readings = new Map<string, number[]>();
@@ -209,7 +210,7 @@ export function computeOf(events: readonly HubEvent[]): Map<string, number> {
     if (e.type !== "compute" || e.method !== COMPUTE_METHOD) continue;
     const configuration = fighters.get(e.fighter);
     const name = configuration ? asPlayed(e.fighter, configuration, e.at) : e.fighter;
-    readings.set(name, [...readings.get(name) ?? [], ...e.turns ?? [e.compute]]);
+    readings.set(name, [...readings.get(name) ?? [], ...e.turns ? warmTurns(e.turns) : [e.compute]]);
   }
   return new Map([...readings].map(([fighter, all]) => [fighter, median(all)]));
 }

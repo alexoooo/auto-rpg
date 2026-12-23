@@ -533,7 +533,10 @@ interface ComputeReading {
   readonly at: string;
   readonly fighter: string;
   readonly compute: number;
-  /** What each bout of the reading read alone (`hub/play.mjs`); a reading without them is of one. */
+  /**
+   * What each bout of the reading read alone, in the order played (`hub/play.mjs`), the first not counted
+   * (`warmTurns`); a reading without them is of one.
+   */
   readonly turns?: readonly number[];
   readonly noop?: number;
   readonly method: string;
@@ -1181,6 +1184,12 @@ export interface Limp {
 }
 
 export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | SkillEvent;
+
+/**
+ * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the
+ * dearest in 12, by the middle one a quarter over the mean of the rest and by up to twice, so it moved the middle of them.
+ */
+export const warmTurns = <T>(turns: readonly T[]): readonly T[] => turns.slice(1);
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";
