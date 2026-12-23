@@ -436,6 +436,20 @@ function tippedOut(s: StepPiece, last: Side, walk: readonly [number, number] | n
 }
 
 /**
+ * The body's `velocity` past the `walk` asked (x, z), m/s, into the scratch's `pastWalk`: less what it already goes of that
+ * walk. A body walking steadily has its capture point ahead of its feet by its pace alone, out past what they hold with
+ * nothing wrong.
+ */
+function pastWalk(s: StepPiece, velocity: Vector3, walk: readonly [number, number]): Vector3 {
+  const pace = hypot(walk[0], walk[1]);
+  if (pace === 0) return velocity;
+  const ux = walk[0] / pace;
+  const uz = walk[1] / pace;
+  const goes = Math.min(pace, Math.max(0, velocity.x * ux + velocity.z * uz));
+  return s.scratch.pastWalk.set(velocity.x - goes * ux, velocity.y, velocity.z - goes * uz);
+}
+
+/**
  * How far outside what the soles hold a body's capture point may be and its assist hold it there
  * with no step, m: the share `RecoveryTuning.assisted` of what the assist's ceiling (`Assist.most`)
  * holds against the fall of a pendulum of the centre of mass's height h over the soles, a force F
@@ -1442,7 +1456,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
       const thrown = !flies && (step.stride !== null && tippedOut(s, step.stride, walk)
-        || going && reading.unheld !== null && reading.unheld > s.tuning.thrown);
+        || !!walk && !!recovery && outside(s, pastWalk(s, carried, walk), hold) - recovery.margin - assistMargin > s.tuning.thrown);
       const caught = (going || flies) && !thrown && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
         : recoveryStep(s, {

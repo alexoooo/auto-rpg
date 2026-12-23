@@ -81,11 +81,12 @@ export interface BalanceTuning {
    */
   readonly tipped?: number;
   /**
-   * How far past where a catch steps (`BalanceReading.unheld`) a walk's body may be, m, for its next step to be the walk's: past
-   * it the step is a recovery's catch, whatever pace the walk's leg reaches. None, the walk steps on while its leg reaches a
-   * step at any pace between the one asked and the body's own. Of the empty-handed man's own steps in 563 bouts, 5 of some
-   * 38,000 of the walk's begun under 0.1 m out ended in a fall no blow made within 1.1 s; from 0.1 to 0.3 m, 5 to 60% of the
-   * walk's did for 1 to 14% of the catches, and 90 of the 119 such falls had such a step of the walk's in the 1.5 s before.
+   * How far past where a catch steps a walk's body may be, by the speed it goes past the walk asked (`pastWalk`), m, for its next
+   * step to be the walk's: past it the step is a recovery's catch, whatever pace the walk's leg reaches. None, the walk steps on
+   * while its leg reaches a step at any pace between the one asked and the body's own. Of the empty-handed man's own steps in
+   * 1,644 bouts, under 0.1 m out so a walk's and a catch's ended alike, seldom, in a fall no blow made within 1.1 s; from 0.1 to
+   * 0.15 m 4 to 6% of the walk's did for 0 to 2% of the catches, from 0.2 to 0.3 m 28 to 50% for 7 to 12%. Read by the body's
+   * whole speed, it caught a steady walk at 1.2 m/s asked too: 1.8 m gone in 3 s for 2.4.
    */
   readonly thrown?: number;
   /**

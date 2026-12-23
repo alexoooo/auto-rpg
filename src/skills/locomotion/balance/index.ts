@@ -27,7 +27,7 @@ interface BalanceConfig extends Varied {
  * the next placement. The launch peaks 40% through double support and swing, with up to one
  * radian of heel rise (see docs/approaches.md, Where the feet go). `tipped` is the same but for a
  * walk's body tipped out aside over the foot it stands on, caught (`BalanceTuning.tipped`); `thrown`, but
- * for a walk's body out past what its feet hold any way, caught (`BalanceTuning.thrown`).
+ * for a walk's body out past what its feet hold, any way, by more than its walk, caught (`BalanceTuning.thrown`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -77,7 +77,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     : config.tuning.tipped !== undefined && !(config.tuning.tipped > 0)
       ? ["balance's tipped is how far past its standing foot a walk's body is caught, in metres above 0"]
     : config.tuning.thrown !== undefined && !(config.tuning.thrown > 0)
-      ? ["balance's thrown is how far past where a catch steps a walk's body is caught, in metres above 0"]
+      ? ["balance's thrown is how far past where a catch steps a body going past its walk is caught, in metres above 0"]
     : config.tuning.landings !== undefined && !(Number.isInteger(config.tuning.landings) && config.tuning.landings > 0)
       ? ["balance's landings is how many landings the plan takes the capture point's miss over, a whole number above 0"]
     : config.tuning.launch !== undefined && !(typeof config.tuning.launch === "object" && config.tuning.launch !== null
