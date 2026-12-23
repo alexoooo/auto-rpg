@@ -1124,6 +1124,13 @@ strike's asked height is carried by balance alone.
   window where fighters stand (`2c10a7fbe`, `8f55482d5`) and the walk asked into the blow
   (`deeper`, `e29d81e7d`); half its landed count is the Mind valuing the life it takes over the
   life it loses (`aee4b6342`). *Shown.*
+- **Works: a punch begun as the two bodies meet.** `from: "meeting"` (`99a899804`) lets one begin
+  where both going on bring the target into its window in 0.25 s: 90.0% of 300 shared bouts for
+  71.0 (+19.0 ±6.0), up against each of ten opponents, and +162 and +93 rating on two other
+  fighters. It falls .45 times a bout for .31, on its walks. *Shown.*
+- **Works: a punch ended once its fist has slowed, not on its clock.** `ends: "slowed"`
+  (`3cde67a0d`): falls .35 a bout for .49 (-.15 ±.09) over 300 bouts, wins level (+5.0 ±6.3). A
+  head punch that ran to its limit was followed by a fall three times as often. *Shown.*
 - **A tracking controller cannot throw a blow at a person's speed.** Its lag behind the course is
   the stroke: every tracker reached 4 to 6 m/s against a person's 6.8 (`13439495`, `62420987`,
   `127eb165`, `7d9ee206`, `a340fbac`, `87d13005`). *Repeated.*
@@ -1746,6 +1753,11 @@ Works:
   0.566 (`91054ef50`). *Counted.*
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**
   (`state-value-by-when`): 0.575. *Shown.*
+- **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
+  quarter less compute.** 92.2% of 180 shared bouts for 93.3 (-1.1 ±5.7), rated 1554 at 2.8 times
+  the no-op's compute for 1604 at 3.7 (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
+  times said too long the same leaf won 6.7% for the tail's 57.8: it charges a line for each second,
+  which the tail hid. *Shown.*
 
 Does not work, and why:
 - **A reading truer held out is not by that a better guide to choosing.** Refitted on the newest
@@ -1754,6 +1766,10 @@ Does not work, and why:
 - **A state's value fitted to what followed reads who is ahead, not which leaf is better.** Across
   one search's leaves it spreads 0.026 to 0.038 against the tail's 0.461; hand-chosen terms do no
   better. *Shown* (the plan of 2026-11-19, step 8).
+- **It falls twice as often under the state value as under the tail, and no Option taken away mends
+  it.** .54 falls a bout for .25 (+.29 ±.14), and 1.7 kicks at a standing foe for .01. Falls and
+  get-ups priced from measurement leave .50; without the step back, where 46 of the 98 falls came,
+  they move to the walk to a kick (.59). *Shown.*
 - **The tree's ranking of a search's root lines is not information about what follows**: slope
   0.0000 ± 0.0026. *Shown* (the plan of 2026-11-19, step 8).
 - **A line's end is worth what neither a tail nor a measured leaf gives.** The tail's two errors
@@ -1864,6 +1880,10 @@ Does not work, and why:
 - **Mirror and self-play pools rank a mind by its own shape**: first in mirrors, 13th of 14 on the
   game's pairs (`87b74cb6`). *Repeated.*
 - **A bar read on bouts won needs its spread**: 79 to 65 was 0.549 (0.472 to 0.632) (`fc29f4f3d`).
+- **An early lead shrinks**: +10.6 points of wins at 47 shared bouts was +2.0 ±4.5 at 300. A change
+  is read on two plays, and on the starts only the second has. *Shown.*
+- **A process's first turn reads its compute high**, 3.2 for the 2.8 its later turns settle at: it is
+  left out (`warmTurns`, `102136cc0`). *Repeated.*
   *Shown.*
 - **A bar's two halves are one command's protocols**: the back step's bar 1, read met on another
   set-up's defender, was never met; its baseline is `mind-held-standing`. *Shown.*
