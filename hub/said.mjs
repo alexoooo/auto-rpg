@@ -32,17 +32,31 @@ const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
 const kindOf = (name, line) => line[AT.kind] === "walk" ? name.includes("window") || name.includes("'s w") ? "walk to a window" : "walk elsewhere"
   : name.replace(/ (hand|foot)\.(left|right).*$| \(.*$/, "");
 
-/** Each run `side` of the bout `row` made of an Option its lines price: its root, the root after it, and its line. */
+/** Whether a strike is on offer at `root`, one of the lines its Mind priced there. */
+const strikeAt = (root) => root.lines.some((line) => Array.isArray(line) && line[AT.kind] === "strike");
+
+/**
+ * Each run `side` of the bout `row` made of an Option its lines price: its root, the root it is over
+ * at, and its line. A Mind picks its walk anew at most decisions, so a walk goes on through the
+ * walks that follow it straight on, till a strike comes on offer, what it walks for, or something else runs.
+ */
 export function* runsIn(row, side) {
-  const roots = row.roots.filter((root) => root.side === side), seen = new Set();
+  const roots = row.roots.filter((root) => root.side === side), begun = [], seen = new Set();
   for (const [k, root] of roots.entries()) {
     if (!Array.isArray(root.ran) || root.until == null) continue;
     const [option, target] = root.ran, run = `${option}/${root.until}`;
     if (seen.has(run)) continue;
     seen.add(run);
-    const line = root.lines.find((one) => Array.isArray(one) && one[AT.option] === option && one[AT.target] === Math.max(0, target ?? 0));
-    const next = roots.slice(k + 1).find((one) => one.t >= root.until - 1e-6);
-    if (line && next && !line[AT.open]) yield { name: kindOf(row.options[option], line), root, next, line };
+    begun.push({ k, root, option, line: root.lines.find((one) => Array.isArray(one) && one[AT.option] === option && one[AT.target] === Math.max(0, target ?? 0)) });
+  }
+  const walks = (run) => run?.line?.[AT.kind] === "walk";
+  for (let i = 0; i < begun.length; i++) {
+    const { k, root, option, line } = begun[i];
+    if (!line || line[AT.open]) continue;
+    const already = strikeAt(root);
+    if (walks(begun[i])) while (walks(begun[i + 1]) && (already || !strikeAt(begun[i + 1].root))) i++;
+    const { until } = begun[i].root, next = roots.slice(k + 1).find((one) => one.t >= until - 1e-6);
+    if (next) yield { name: kindOf(row.options[option], line), root, next, line };
   }
 }
 

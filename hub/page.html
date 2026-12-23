@@ -87,6 +87,7 @@
 <details class="part"><summary>What each part is worth <small id="parts-said"></small></summary><div id="parts"></div></details>
 <details class="part"><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
 <details class="part" open><summary>Each predictor's error <small id="predictors-said"></small></summary><div id="predictors"></div></details>
+<details class="part"><summary>What a fighter's Options said against what came of them <small id="said-said"></small></summary><div id="said"></div></details>
 <details class="part"><summary>Fighters</summary><div id="fighters"></div></details>
 <details class="part"><summary>Ratings over time</summary><div id="ratings"></div></details>
 <details class="part"><summary>Skill tasks in flight <small id="flight-said"></small></summary>
@@ -551,6 +552,7 @@ const pick = (fighter) => {
     if (node.tagName === "TR") node.classList.toggle("picked", mine);
     else node.style.opacity = String(picked === null ? base : mine ? Math.min(1, base * 2.5) : base * 0.12);
   }
+  saidOf(picked);
 };
 
 /**
@@ -745,6 +747,39 @@ const predictorsShown = ({ running, reading, stale = [] }) => {
       table(["Predictor", "The data in place, held out", "A refit, held out"], reading.predictors.map((one) => [one.key, lines(one.inPlace.lines ?? one.inPlace), lines(one.refit.lines ?? one.refit)]))));
 };
 
+/**
+ * What each Option of `fighter` said against what came of it (`GET /lapses/<fighter>/options`,
+ * `hub/said.mjs`), read when asked, as it takes a minute: an Option's two bars, % of a life over
+ * where it began, and what of the difference is its life, its end and its seconds in the label.
+ */
+const saidOf = (fighter) => {
+  const at = document.getElementById("said"), head = document.getElementById("said-said");
+  head.textContent = fighter === null ? "" : names[fighter] ?? fighter;
+  if (fighter === null) return at.replaceChildren(note("Pick a fighter above."));
+  const button = el("button", { textContent: "Read its bouts (a minute)" });
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    const { data, options, error } = await ask(`/lapses/${encodeURIComponent(fighter)}/options`);
+    if (picked === fighter) at.replaceChildren(error ? note(error) : options.length ? saidShown(options, data) : note("Too few recorded runs."));
+  });
+  at.replaceChildren(button);
+};
+const saidShown = (options, data) => {
+  const ROW = 26, BAR = 9, width = 640, left = 170, right = 16, height = options.length * ROW + 30, most = Math.max(5, ...options.flatMap((one) => [Math.abs(one.said), Math.abs(one.came)]));
+  const x = (v) => left + (v + most) / (2 * most) * (width - left - right), { add, done } = chart(width, height);
+  for (const v of [-most, 0, most]) {
+    add("line", { x1: x(v), x2: x(v), y1: 4, y2: height - 22, stroke: v === 0 ? "#e8e1d2" : "#c9b59626" });
+    add("text", { x: x(v), y: height - 8, "text-anchor": v < 0 ? "start" : v > 0 ? "end" : "middle" }, { text: v === 0 ? "0" : `${v.toFixed(0)}% of a life` });
+  }
+  options.forEach((one, k) => {
+    const y = 8 + k * ROW, tip = `${one.option}, ${one.runs} runs: said less came ${one.off} ±${one.error}, of its life ${one.life}, its end ${one.end}, its seconds ${one.seconds}; said ${one.saidSeconds} s, ran ${one.ranSeconds} s`;
+    add("text", { x: left - 8, y: y + BAR + 3, "text-anchor": "end" }, { text: one.option });
+    [["said", "#8e9ec9"], ["came", "#d9a45b"]].forEach(([part, fill], j) =>
+      add("rect", { x: Math.min(x(0), x(one[part])), y: y + j * (BAR + 1), width: Math.max(1, Math.abs(x(one[part]) - x(0))), height: BAR, fill }, { tip }));
+  });
+  return done(note(`Blue: as said; amber: as it came. Read with data version ${data}.`));
+};
+
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
@@ -780,6 +815,7 @@ const draw = () => {
   document.getElementById("tasks").replaceChildren(allTasks(tasks));
   if (picked !== null) { const again = picked; picked = null; pick(again); }
 };
+saidOf(null);
 document.getElementById("refresh").addEventListener("click", () => void refresh());
 document.querySelector("#near select").addEventListener("change", draw);
 document.querySelector("#axis select").addEventListener("change", draw);
