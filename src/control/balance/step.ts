@@ -415,6 +415,22 @@ function unheld(s: StepPiece, holding: readonly FootState[], margin: number): bo
 }
 
 /**
+ * Whether the balance's body, its last step the foot on `last`'s side, has tipped out over that foot past what its tuning lets
+ * a walk's step stand on (`BalanceTuning.tipped`): its capture point is that far outside what `holding` holds, and the foot due
+ * to step is behind it.
+ */
+function tippedOut(s: StepPiece, holding: readonly FootState[], last: Side): boolean {
+  const { feet, state, tuning } = s;
+  const velocity = carriedVelocity(s);
+  if (outside(s, velocity, holding) <= tuning.tipped) return false;
+  const { centre } = state.reading;
+  const w = pendulumRate(gravityOf(s), overSoles(feet, centre));
+  const bearer = feet.find((f) => f.side === last)!.middle;
+  const due = feet.find((f) => f.side !== last)!.middle;
+  return (centre.x + velocity.x / w - bearer.x) * (due.x - bearer.x) + (centre.z + velocity.z / w - bearer.z) * (due.z - bearer.z) < 0;
+}
+
+/**
  * How far outside what the soles hold a body's capture point may be and its assist hold it there
  * with no step, m: the share `RecoveryTuning.assisted` of what the assist's ceiling (`Assist.most`)
  * holds against the fall of a pendulum of the centre of mass's height h over the soles, a force F
@@ -1411,7 +1427,8 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const edge = !flies && s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
-      const caught = (going || flies) && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
+      const tipped = !flies && step.stride !== null && tippedOut(s, hold, step.stride);
+      const caught = (going || flies) && !tipped && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
         : recoveryStep(s, { recovery, holding: going || flies ? hold : feet.filter((f) => f.side === step.stride), under: null });
       if (caught) {

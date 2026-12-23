@@ -26,7 +26,8 @@ interface BalanceConfig extends Varied {
  * edge of reach the beat shortens instead of calling for a catch. The last three landings guide
  * the next placement. The launch peaks 40% through double support and swing, with up to one
  * radian of heel rise (see docs/approaches.md, Where the feet go). `handed` is the same but for a
- * walk's foot, which waits to lift until the body's weight is over the other (`BalanceTuning.handed`).
+ * walk's foot, which waits to lift until the body's weight is over the other (`BalanceTuning.handed`);
+ * `tipped`, but for a walk's body tipped out over the foot it stands on, which is caught (`BalanceTuning.tipped`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },
@@ -34,6 +35,7 @@ const PUSH: BalanceTuning = {
 export const BALANCE_VARIATIONS: Variations<BalanceTuning> = deepFreeze({
   [DEFAULT_BALANCE]: PUSH,
   handed: { ...PUSH, handed: true },
+  tipped: { ...PUSH, tipped: 0.1 },
 });
 
 /** Whether `config` tunes the balance: a research tuning with a setting in it. */
@@ -52,7 +54,9 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   slots: [],
   defaults: { kind: "balance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "handed", "landings", "launch"],
+  tuning: [
+    "seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "handed", "tipped", "landings", "launch",
+  ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
@@ -72,6 +76,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's quicker is whether a walk's step past reach on its beat is taken on a quicker one, true or false"]
     : config.tuning.handed !== undefined && typeof config.tuning.handed !== "boolean"
       ? ["balance's handed is whether a walk's foot waits to lift until its weight is handed over, true or false"]
+    : config.tuning.tipped !== undefined && !(config.tuning.tipped > 0)
+      ? ["balance's tipped is how far past its standing foot a walk's body is caught, in metres above 0"]
     : config.tuning.landings !== undefined && !(Number.isInteger(config.tuning.landings) && config.tuning.landings > 0)
       ? ["balance's landings is how many landings the plan takes the capture point's miss over, a whole number above 0"]
     : config.tuning.launch !== undefined && !(typeof config.tuning.launch === "object" && config.tuning.launch !== null
