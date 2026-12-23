@@ -1766,8 +1766,8 @@ Does not work, and why:
 - **A state's value fitted to what followed reads who is ahead, not which leaf is better.** Across
   one search's leaves it spreads 0.026 to 0.038 against the tail's 0.461; hand-chosen terms do no
   better. *Shown* (the plan of 2026-11-19, step 8).
-- **It falls twice as often under the state value as under the tail, and no Option taken away mends
-  it.** .54 falls a bout for .25 (+.29 ±.14), and 1.7 kicks at a standing foe for .01. Falls and
+- **It falls twice as often under the state value as under the tail, and taking the step back away
+  does not mend it.** .54 falls a bout for .25 (+.29 ±.14), and 1.7 kicks at a standing foe for .01. Falls and
   get-ups priced from measurement leave .50; without the step back, where 46 of the 98 falls came,
   they move to the walk to a kick (.59). *Shown.*
 - **The tree's ranking of a search's root lines is not information about what follows**: slope
