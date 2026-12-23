@@ -931,6 +931,8 @@ and steps landed outside 0.064 more. *Shown.*
 
 **Not yet tried**
 
+- **The recovery step's catch at .2 to .3 m out**, where `balance/thrown` still loses him 14% of the time: the near foot stepped
+  first, or the catch asked while only one foot holds.
 - **A landing that keeps the capture point inside its own sole**, for a catch as landing sooner is
   for a walk's step: where most of what is left of his falls begins.
 - **The wider test of `ahead` with his Mind pricing his own approach** (`203f165e2`'s two lines).
@@ -1185,6 +1187,10 @@ strike's asked height is carried by balance alone.
 - **The learned punch's window (0.89 to 1.01 m) was not where fighters stand (about 0.6 m).**
   Training it on fight moments failed twice (`d664e869`, `d11e7e9d`, `843a8f8b`). *Suspected.*
 
+Not yet tried:
+- **The moving punch's own motion** (`man-straight-punch-moving-mxy0i3c5`), which waits on the owner. In its drill 14 of 32 land; begun as the
+  bodies meet and from close in, 16, the fist at 7.6 m/s for 3.3, but 10 meet nothing; begun only from close in, none miss.
+
 ### Measuring a strike
 
 - **A profile the Mind fights by needs about twenty times sparring's 480 starts.** On 480 the draw
@@ -1410,6 +1416,12 @@ against 26, with 16 pairs within five seconds against 15. Wins went from
 in total. The drill lost a pass (six of twelve) and gained a backward fall.
 These changes leave recovery when both fighters are down to the rise skills.
 
+Not yet tried:
+- **The way to a kick, walked under the state value's leaf or run**: 51 of 107 falls without the step back came on that walk, 87 of the 130 of the
+  fighter with the run on that run.
+- **The kick's outcome refitted to kicks at a foe who is up**, thrown under the state value's leaf 1.4 times a bout for -2.3 ±1.5% of a life over
+  3 s, where a punch nets +.9 ±.6 (`210a6c`): what followed, not what it caused.
+
 ### The low kick at a lying foe
 
 The owner: "it doesn't have to be a stomp, it can be like kicking a football or anything". The
@@ -1485,6 +1497,8 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
 
 **Not yet tried**
 
+- **A stroke that does not push the body aside**: 19.6% of the head punches that end at .6 to .9 m/s aside are followed by a fall for 1.0%
+  under .3. The other hand held at full strength (`guarded`) is not read.
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
@@ -1610,6 +1624,13 @@ Does not work, and why:
   never by name, so models grow with bodies times skills and not with pairings. It is fitted on runs carried through: one his Mind drops
   before its commit is left out, never read as a low outcome. The empty-handed Warrior's strikes have theirs; the hold, the guard, the
   walks and the ways up do not, and none is begun, as a perfect choice would bring little ([the search](#the-search)).
+- **The state value reads the two bodies alone.** 11 of its 40 inputs were of the Options on offer, their number and prices among
+  them, so one position was worth another number once a skill was added or dropped, which is what the frontier search varies. Without
+  them it reads truer past 3 s, .095 for .038 over all, though the one before it was fitted on other bouts.
+- **A state the search imagines is read by what came before it.** It has no trunk or limb to read, so the asset keeps each strike's middle
+  inputs after nothing or a walk, after the same limb and after another, by the gap since. Read as fresh, a punch after the
+  other hand is priced .013 to .015 of a life too high.
+- **The empty-handed Warrior's strikes alone, until another body's or an item's are developed**: no bout, fit or fix goes to those before.
 - **A data version is a set of these fits named by its content** (`assets/minds/versions/`, written by the hub's
   `POST /predictors/version`), read by a Mind that names it in `data`, and never the default unread.
 

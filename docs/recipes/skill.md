@@ -17,6 +17,9 @@ showed a body flinging itself back.
 
 Each step's output is the next step's input. A step that fails goes back to step 1, never on.
 
+**One skill in work at a time, and none begun without the owner's yes**, nor a new version of one (the owner, 2026-12-23: "Normally
+developing just one skill can take a week (to get it to really work well)").
+
 ### 1. Author the movement
 
 - **From how a person does the motion**, in code, as stages and settings. Name the mechanism that
