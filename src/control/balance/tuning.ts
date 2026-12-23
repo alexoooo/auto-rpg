@@ -71,6 +71,15 @@ export interface BalanceTuning {
    */
   readonly landings?: number;
   /**
+   * Whether a walk's foot waits to lift until the body's weight is handed over (`shiftWeight`): its
+   * capture point past the line through the step's handover, as a step from a stand waits; none, it
+   * lifts as its double support's time ends, wherever the weight is. In 24 of the man's untouched
+   * falls the foot lifted was still under the body: of his slow steps whose capture point stood
+   * under 0.05 m from the bearing sole toward the lifted one 5% ended over 0.6 m/s, at 0.1 to 0.15 m
+   * 40%, past 0.2 m 78%.
+   */
+  readonly handed?: boolean;
+  /**
    * Whether a walk's steady steps are launched: none, a step's swing begins from rest as its foot
    * lifts; given, each leaving its trailing foot off its toes (`transferStep`) has its swing's
    * progress begin as the stride's own double support does, the trailing foot turning up about its
@@ -467,6 +476,7 @@ export interface ResolvedBalance {
   readonly ahead: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
+  readonly handed: boolean;
   readonly landings: number;
   readonly launch: Launch | null;
 }
@@ -482,6 +492,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
+    handed: tuning.handed ?? false,
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
   };

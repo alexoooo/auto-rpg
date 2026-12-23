@@ -1577,7 +1577,8 @@ export function facingOf(s: StepPiece, heading: number): number {
  * The weight shift before a step ends, and the foot lifts, once the body's capture point (Pratt et
  * al. 2006, "Capture point: a step toward humanoid push recovery", Humanoids) is over the bearing
  * sole: from there the body falls toward that foot, not away from it. A walk's double support ends
- * on its time once the bearing sole is on the ground: a step whose landing was given up in the air
+ * on its time, or, its weight waited for (`BalanceTuning.handed`), once that is handed over too,
+ * and either way only once the bearing sole is on the ground: a step whose landing was given up in the air
  * (`LATE_MOST`) has the foot it lands on pressed down first, and a foot that lifted with none under
  * the body would drop the body's weight onto that sole at once.
  */
@@ -1591,31 +1592,30 @@ export function shiftWeight(s: StepPiece, underway: StepUnderway, height: number
     step.underway = { phase: "swing", whose: underway.whose, swing, pivoted: underway.pivoted, lifted: false, time: 0, met: false,
       flown: false, bore: false, launched: false, flew: 0, aim: null };
   };
+  const c = reading.centre;
+  const vel = reading.velocity;
+  const w = pendulumRate(gravityOf(s), height);
+  const cx = c.x + vel.x / w;
+  const cz = c.z + vel.z / w;
+  // Whether the weight is handed over: the capture point at the handover, past the line through it across the way
+  // there from the soles' middle, or the swing's time gone waiting for it.
+  const handedOver = ([tx, tz]: readonly [number, number]): boolean => {
+    const other = s.feet.find((f) => f !== bearer)!;
+    const dx = tx - (other.middle.x + bearer.middle.x) / 2;
+    const dz = tz - (other.middle.z + bearer.middle.z) / 2;
+    return (cx - tx) * dx + (cz - tz) * dz >= 0 || underway.held >= swing.seconds;
+  };
   if (swing.transfer) {
     underway.held += dt;
-    if (underway.held >= swing.transfer && reading.ends[bearer.name]!.touching) lift();
+    const over = !s.tuning.handed || !swing.handover || handedOver(swing.handover);
+    if (over && underway.held >= swing.transfer && reading.ends[bearer.name]!.touching) lift();
+  } else if (swing.handover) {
+    // A step from a stand falling to start.
+    underway.held += dt;
+    if (handedOver(swing.handover)) lift();
   } else {
-    const c = reading.centre;
-    const vel = reading.velocity;
-    const g = gravityOf(s);
-    const w = pendulumRate(g, height);
-    const cx = c.x + vel.x / w;
-    const cz = c.z + vel.z / w;
-    if (swing.handover) {
-      // A step from a stand falling to start lifts once its capture point reaches the handover, past the line through
-      // it across the way there from the soles' middle, or once the swing's time has gone.
-      underway.held += dt;
-      const other = s.feet.find((f) => f !== bearer)!;
-      const mx = (other.middle.x + bearer.middle.x) / 2;
-      const mz = (other.middle.z + bearer.middle.z) / 2;
-      const [tx, tz] = swing.handover;
-      const dx = tx - mx;
-      const dz = tz - mz;
-      if ((cx - tx) * dx + (cz - tz) * dz >= 0 || underway.held >= swing.seconds) lift();
-    } else {
-      const [hx, hz] = withinSupport([bearingOf(bearer)], cx, cz, 0);
-      if (hx === cx && hz === cz) lift();
-    }
+    const [hx, hz] = withinSupport([bearingOf(bearer)], cx, cz, 0);
+    if (hx === cx && hz === cz) lift();
   }
 }
 
