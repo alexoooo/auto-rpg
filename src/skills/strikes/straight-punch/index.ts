@@ -36,6 +36,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly throws?: keyof typeof TRIGGERS;
   /** From where it may begin (`WINDOWS`); absent, from its record's window. */
   readonly from?: keyof typeof WINDOWS;
+  /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
+  readonly ends?: keyof typeof ENDS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -56,6 +58,13 @@ const TRIGGERS = deepFreeze({ turned: { turned: 0.05 } });
  */
 const WINDOWS = deepFreeze({ close: { closer: .2, aside: .3, facing: .7 } });
 
+/**
+ * **What ends a blow no touch has ended, in its longest time's place**: its fist, once fast, slower than this out along
+ * its line, m/s (`StraightDrive.spent`): at the end of its reach, or stopped by a guard. Driven on to the time, a Warrior's
+ * head punch was followed by a fall within a second three times as often as one that ended sooner, whatever it met.
+ */
+const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -69,6 +78,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...tunedSettings(records, body.built.spec, config),
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
+    ...config.ends === undefined ? {} : ENDS[config.ends],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -111,6 +121,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "from">("from", "Begins", "From its tuned distance", () => [
       ["close", "From close in too"],
+    ]),
+    optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
+      ["slowed", "Once its fist has slowed"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

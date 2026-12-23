@@ -119,6 +119,7 @@ export interface StraightDrive {
   readonly ahead?: number;
   readonly armSpeed?: number;
   readonly trunkSpeed?: number;
+  readonly spent?: number;
   readonly timed?: { readonly left: readonly TimedPush[]; readonly right: readonly TimedPush[] };
 }
 
@@ -130,7 +131,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "closer", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded",
-  "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "timed",
 ]);
 
 /**
@@ -146,7 +147,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning", "turned", "closer", "facing"] as const)
+    && (["nearer", "turning", "turned", "spent", "closer", "facing"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
