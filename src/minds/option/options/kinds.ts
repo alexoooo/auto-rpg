@@ -56,11 +56,12 @@ export interface WalkConfig extends Nearing {
 
 /**
  * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a
- * second, or braked only as its gait stops at a place moving as its site does (`stopping`).
+ * second, braked only as its gait stops at a place moving as its site does (`stopping`), or coming
+ * there as fast as what it walks to may begin (`moving`).
  */
 const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
   "arrive", "Slows into its site", "To close it in a second",
-  () => [["stopping", "As its gait stops, at the site's pace"]],
+  () => [["stopping", "As its gait stops, at the site's pace"], ["moving", "As fast as its action may begin"]],
 );
 
 /**
@@ -88,7 +89,7 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   make: (config: WalkConfig, given: OptionContext) => {
     // A gait's walks by each navigator price alike, so share one model (`walkModel`).
     const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
-      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
+      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls, config.arrive) }));
     return given.parts.selected("navigation", given.spec)
       .filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
       .flatMap(navigation => gaits.map(({ gait, model }) =>
