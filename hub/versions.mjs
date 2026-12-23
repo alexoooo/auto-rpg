@@ -78,13 +78,15 @@ export function versionsText(stored, local = [], root = ROOT) {
 
 /**
  * **A data version of `assets`** (`[key, asset]`, each as a fit made it): named by the first eight
- * hex digits of its assets' content, written under `assets/minds/versions/<version>/` and added to
+ * hex digits in a row of its assets' content with a letter among them (an object lists a key of
+ * digits alone before every other, and `DATA_VERSIONS` is read in the order written), written under
+ * `assets/minds/versions/<version>/` and added to
  * the game's list (`VERSIONS`) after those it holds already; a local one where `list` is null.
  * Its name.
  */
 export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   const texts = [...assets].sort(([a], [b]) => a.localeCompare(b)).map(([key, asset]) => [key, JSON.stringify(asset) + "\n"]);
-  const version = createHash("sha256").update(texts.map(([key, text]) => `${key}\n${text}`).join("")).digest("hex").slice(0, 8);
+  const [version] = /(?!\d{8})[0-9a-f]{8}/.exec(createHash("sha256").update(texts.map(([key, text]) => `${key}\n${text}`).join("")).digest("hex"));
   const folder = join(root, list ? LISTED : LOCAL, version);
   mkdirSync(folder, { recursive: true });
   for (const [key, text] of texts) writeFileSync(join(folder, `${key}.json`), text);
