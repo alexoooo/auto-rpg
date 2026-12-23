@@ -275,6 +275,7 @@ async function main() {
   const named = cell.lookStrips?.of ? shownOf.filter((at) => stripOf(cell.lookStrips.of, trials[at].condition)) : null;
   const firsts = named ? [] : [...new Map(shownOf.map((at) => [played[at].outcome, at]).reverse()).values()];
   const strips = withActor ? 0 : Math.min((named ?? shownOf).length, Math.max(firsts.length, Number(flag("strips", 4)))), shown = [];
+  if (!withActor && !strips) throw new Error(`none of its ${played.length} trials counts${args.includes("--down") ? " and went down" : ""}, so there is nothing to look at: they came out ${[...new Set(played.map((one) => one.outcome))].join(", ")}`);
   let drawnTrials = 0;
   const order = named ? inTurn(named, (at) => Object.keys(cell.lookStrips.of).map((field) => trials[at].condition?.[field]))
     : [...new Set([...firsts, ...spread(shownOf, strips), ...shownOf])];

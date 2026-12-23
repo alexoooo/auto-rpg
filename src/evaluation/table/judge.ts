@@ -232,13 +232,16 @@ const COVER: TableJudge = {
  */
 const EVADE_PLACES = ["lost", "thrown", "taken", "left", "down"] as const;
 
-/** **A step out of a blow's way's judge**: the life it lost to the punches thrown at it; a trial with none thrown does not count. */
+/**
+ * **A step out of a blow's way's judge**: the life it lost to the punches thrown at it; a trial with none thrown
+ * counts only where it went down.
+ */
 const EVADE: TableJudge = {
   places: EVADE_PLACES,
   unit: { unit: "hp lost a trial", better: "lower" },
   keep(read) {
     const r = read as BackStepReading;
-    const lost = r.thrown > 0 ? rounded(r.lost) : null;
+    const lost = r.thrown > 0 || r.down ? rounded(r.lost) : null;
     return rowOf(EVADE_PLACES, { lost, thrown: r.thrown, taken: r.taken, left: r.left, down: flag(r.down) });
   },
   value(kept) {

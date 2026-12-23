@@ -1,10 +1,12 @@
+import { pendulumRate } from "../../../control/balance/step.ts";
 import type { BodyView } from "../../../control/body.ts";
 import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { cos, sin } from "../../../core/math/real.ts";
+import { cos, exp, sin } from "../../../core/math/real.ts";
 import {
   LEG_RESOURCE, segmentResource, type ActionAround, type ActionEnding, type Executor, type LifecycleUpdate, type Readiness,
 } from "../../framework/action.ts";
+import type { ExecutorMaking } from "../../framework/executor-part.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
 import type { CarriageName } from "../shared/locomotion.ts";
 import { endsAlong, squared, STEP, stepOver, stepping, type FootStep } from "./feet.ts";
@@ -31,20 +33,40 @@ interface Retreating {
 /**
  * **The retreat**: an executor that takes the body straight back out of reach by two steps, its feet as far apart after as before.
  * Begun once the balance stands on both feet taking no step (`squared`), its rear foot lifts at once
- * and goes `stride` m back: the body, its weight behind the lead foot it is left on, falls back onto it.
+ * and goes `stride` m back, or as far as the body falls: its weight behind and beside the lead foot it is
+ * left on, it falls back and out, and is caught where its capture point will be as the foot lands (`caught`).
  * Once that foot is down the lead foot goes as far back, its weight shifted off it first. It is over as
  * the lead foot is down and the balance square again. No stage has a clock: a foot not down in
  * `STEP.most` s, or a balance not square in as long, interrupts it, and it says so. It asks its
  * carriage throughout, and holds a foot and the legs.
  */
-export function retreat(): Executor {
+export function retreat(making: ExecutorMaking): Executor {
+  const g = -making.body.built.physics.gravity[1];
   const { carriage, stride } = RETREAT;
   const state = { live: null as Retreating | null };
   const holds = (effector: string) => [segmentResource(effector), LEG_RESOURCE];
-  /** The step of `foot`, bearing on `bearing`, `stride` back from where it stands now. */
-  const back = (view: BodyView, foot: BearingEnd, bearing: BearingEnd, heading: number): FootStep => {
+  /**
+   * How far past `foot`'s place now, back along `heading` and out from `bearing`, m, the capture point (the centre and its
+   * velocity over the pendulum's rate; Kajita et al. 2001) comes in a step's time with the body on `bearing` alone.
+   */
+  const caught = (view: BodyView, foot: BearingEnd, bearing: BearingEnd, heading: number) => {
+    const s = view.legs;
+    const w = pendulumRate(g, s.centre.y - s.support.y);
+    const pivot = s.ends[bearing]!.middle;
+    const { middle } = s.ends[foot]!;
+    const grows = exp(w * STEP.seconds);
+    const x = pivot.x + (s.centre.x + s.velocity.x / w - pivot.x) * grows - middle.x;
+    const z = pivot.z + (s.centre.z + s.velocity.z / w - pivot.z) * grows - middle.z;
+    const side = (middle.x - pivot.x) * cos(heading) - (middle.z - pivot.z) * sin(heading) < 0 ? -1 : 1;
+    return { back: -(x * sin(heading) + z * cos(heading)), out: side * (x * cos(heading) - z * sin(heading)), side };
+  };
+  /** The step of `foot`, bearing on `bearing`: `stride` back, or as far as the body falls where it is `falling` onto it. */
+  const back = (view: BodyView, foot: BearingEnd, bearing: BearingEnd, heading: number, falling: boolean): FootStep => {
     const { middle } = view.legs.ends[foot]!;
-    const to = [middle.x - stride * sin(heading), middle.z - stride * cos(heading)] as const;
+    const fall = falling ? caught(view, foot, bearing, heading) : { back: 0, out: 0, side: 1 };
+    const far = Math.max(stride, fall.back);
+    const out = fall.side * Math.max(0, fall.out);
+    const to = [middle.x - far * sin(heading) + out * cos(heading), middle.z - far * cos(heading) - out * sin(heading)] as const;
     return { foot, bearing, to, lifted: false, seconds: 0 };
   };
   const finish = (ending: ActionEnding): LifecycleUpdate => {
@@ -64,7 +86,7 @@ export function retreat(): Executor {
       const ends = endsAlong(view, around.heading);
       live.stage = "rear";
       live.heading = around.heading;
-      live.step = back(view, ends.at(-1)!.name, ends[0]!.name, live.heading);
+      live.step = back(view, ends.at(-1)!.name, ends[0]!.name, live.heading, true);
     } else if (stepOver(live.step, view, dt)) {
       if (live.step.seconds > STEP.most) return { kind: "interrupted", reason: `its ${live.stage} foot is not down` };
       const { foot, bearing } = live.step;
@@ -75,7 +97,7 @@ export function retreat(): Executor {
         return null;
       }
       live.stage = "lead";
-      live.step = back(view, bearing, foot, live.heading);
+      live.step = back(view, bearing, foot, live.heading, false);
     }
     // The rear foot lifts at once, for the body to fall back onto it; the lead foot once its weight is off it.
     live.legs = { ...stepping(live.step, live.stage === "lead"), carriage, heading: live.heading };
