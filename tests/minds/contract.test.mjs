@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Quaternion, Vector3 } from "../../src/core/math/vector.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
+import { withVariations } from "../../src/core/bodies/spec/body.ts";
 import { poseAngles } from "../../src/control/kinematics.ts";
 import { GUARD } from "../../src/skills/guard/shared/guard.ts";
 import { createWorld } from "../../src/core/world/world.ts";
@@ -275,12 +276,20 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
  * into a bout of its recipe whose left character also holds the head punch: it loads, the left
  * mind starting fresh as its memory is built otherwise, the bodies and the right mind's report
  * the save's. A fork under its own skills never meets a save of others.
+ *
+ * Reproduce too a save whose mind was kept under another variation of a skill it holds, the two
+ * keeping memories of one shape at rest (46c308901): forks of saves with the back step under way
+ * handed it to the retreat, which read a stage the other never writes, and threw. Into a bout whose
+ * left character retreats in place of the back step the save's left mind starts fresh as well.
  */
 test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
   const recipe = recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const own = modelSpec("man").skills, without = own.filter(skill => skill !== "straight-punch/head");
   assert.ok(without.length < own.length, "the fixture must add a skill on load");
   const original = await buildBout({ ...recipe, skills: { left: without } }), other = await buildBout(recipe);
+  const retreating = withVariations(without, ["back-step/retreat"]);
+  assert.deepEqual([retreating.length, retreating.filter((skill) => !without.includes(skill))], [without.length, ["back-step/retreat"]]);
+  const replaced = await buildBout({ ...recipe, skills: { left: retreating } });
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {
     original.world.step();
@@ -289,7 +298,8 @@ test("a bout's save loads under other skills, the mind that runs them starting f
     assert.deepEqual(other.duel.load(saved), ["left"]);
     assert.deepEqual(other.duel.save().physics, saved.physics);
     assert.deepEqual(report(other, "right"), report(original, "right"));
-  } finally { original.dispose(); other.dispose(); }
+    assert.deepEqual(replaced.duel.load(saved), ["left"]);
+  } finally { original.dispose(); other.dispose(); replaced.dispose(); }
 });
 
 /**

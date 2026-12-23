@@ -205,6 +205,9 @@ const duelCharacter = (recipe: DuelRecipe, side: Side) => resolveCharacter({
   ...(recipe.skills?.[side] ? { skills: recipe.skills[side] } : {}),
 });
 
+/** The skills `side` of `recipe` holds, each by its variation, in one order whatever order its recipe names them in. */
+const skillsHeld = (recipe: DuelRecipe, side: Side): string => [...duelCharacter(recipe, side).spec.skills ?? []].sort().join(" ");
+
 /**
  * The spec `side` of `recipe` is built from: its character's (`character`, else the recipe's),
  * stiffened where the recipe says, holding its loadout. A page draws the body a worker builds from it.
@@ -559,8 +562,10 @@ export class Duel {
    * characters' `skills`): the same bodies, rules, Commanders and physical conditions. With the
    * minds and skills it was saved under, the next step is the step that followed the save. A mind
    * is this bout's own, whatever mind played the save: its settings and skills are this bout's,
-   * and its memory is the save's where it is built as the save's was, so a strike under another
-   * tuning carries on from where the save left its bodies and its mind. The page's hooks hear
+   * and its memory is the save's where it is built as the save's was and of the same skills, so a
+   * strike under another tuning carries on from where the save left its bodies and its mind; two
+   * variations of a skill can keep memories of one shape at rest and read them otherwise under
+   * way, so under others (`skillsHeld`) it starts fresh. The page's hooks hear
    * nothing of it. A save loads on whatever build made it, part by part (`shapesOf`): a part whose
    * memory this code builds otherwise refuses the save, named, but for a mind's, which stays as
    * built and starts fresh from the saved bodies; that takes a bout that has not stepped. The minds of
@@ -570,7 +575,8 @@ export class Duel {
   load(saved: DuelSave, cold: readonly Side[] = []): readonly Side[] {
     // Two bouts of different bodies can have worlds of the same counts, which the physics would take.
     const build = requireRecordingIdentity(saved.identity, this.saved);
-    const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]);
+    const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]
+      || skillsHeld(saved.recipe, side) !== skillsHeld(this.recipe, side));
     const minds = fresh.map(mindPart);
     const otherwise = Object.keys(this.shapes).find((part) => saved.shapes[part] !== this.shapes[part] && !minds.includes(part));
     if (otherwise !== undefined) {
