@@ -417,16 +417,18 @@ function unheld(s: StepPiece, holding: readonly FootState[], margin: number): bo
 /**
  * Whether the balance's body, its last step the foot on `last`'s side, has tipped out over that foot past what its tuning lets
  * a walk's step stand on (`BalanceTuning.tipped`): its capture point is that far outside what `holding` holds, and the foot due
- * to step is behind it.
+ * to step is behind it. Either foot whose sole is down may bear the catch then: the one behind, borne on no more, bears as the
+ * other lifts.
  */
 function tippedOut(s: StepPiece, holding: readonly FootState[], last: Side): boolean {
   const { feet, state, tuning } = s;
   const velocity = carriedVelocity(s);
-  if (outside(s, velocity, holding) <= tuning.tipped) return false;
+  const stood = feet.find((f) => f.side === last)!;
+  if (!isDown(stood) || outside(s, velocity, holding) <= tuning.tipped) return false;
   const { centre } = state.reading;
   const w = pendulumRate(gravityOf(s), overSoles(feet, centre));
-  const bearer = feet.find((f) => f.side === last)!.middle;
-  const due = feet.find((f) => f.side !== last)!.middle;
+  const bearer = stood.middle;
+  const due = feet.find((f) => f !== stood)!.middle;
   return (centre.x + velocity.x / w - bearer.x) * (due.x - bearer.x) + (centre.z + velocity.z / w - bearer.z) * (due.z - bearer.z) < 0;
 }
 
@@ -454,6 +456,9 @@ function hipHeight(s: StepPiece): number {
   return reading.centre.y - reading.support.y + (feet[0]!.memory.hip.y + feet[1]!.memory.hip.y) / 2;
 }
 
+/** Whether `foot`'s sole is down on the ground it stood on, whatever it bears. */
+const isDown = (foot: FootState): boolean => soleHeight(foot) <= DOWN;
+
 /**
  * The feet that hold balance on both feet: those the ground has pressed within the height's
  * constant (`FootMemory.lifted`, `seconds.height`) whose sole is still down on the ground it
@@ -468,7 +473,7 @@ function holding(s: StepPiece): readonly FootState[] {
   const { underway } = s.state.step;
   const swung = underway.phase === "swing" && underway.lifted && underway.whose !== "asked" ? underway.swing.foot : null;
   HOLDING.length = 0;
-  for (const foot of feet) if (foot.name !== swung && foot.memory.lifted <= height && soleHeight(foot) <= DOWN) HOLDING.push(foot);
+  for (const foot of feet) if (foot.name !== swung && foot.memory.lifted <= height && isDown(foot)) HOLDING.push(foot);
   if (HOLDING.length === 0) for (const foot of feet) HOLDING.push(foot);
   return HOLDING;
 }
@@ -1430,7 +1435,11 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const tipped = !flies && step.stride !== null && tippedOut(s, hold, step.stride);
       const caught = (going || flies) && !tipped && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
-        : recoveryStep(s, { recovery, holding: going || flies ? hold : feet.filter((f) => f.side === step.stride), under: null });
+        : recoveryStep(s, {
+          recovery,
+          holding: tipped ? feet.filter(isDown) : going || flies ? hold : feet.filter((f) => f.side === step.stride),
+          under: null,
+        });
       if (caught) {
         // No pace between the walk's and the body's own has a step the legs reach, or the walk's pace is spent and the
         // body still goes (a stop's last steps, a walk's landing on the capture point and needing one more): no walk's
