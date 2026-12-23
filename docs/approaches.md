@@ -1760,6 +1760,9 @@ Does not work, and why:
 - **A walk's gait chosen inside its line does not beat the gait searched as a branch.** At a glance
   0.437, as the prior's likeliest 0.498; both removed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: 0.405, margin -0.003. *Shown.*
+- **The square walk added beside the walk wins no more, beside the thrown balance.** Rated 1330 for 1446 (`37c2f1`
+  on `210a6c`, 6 of their 22 bouts) and 1421 for 1451 (`c8b629` on `faee2a`, 10 of 22), a play each. Beside
+  `balance/push` it is still being read (`4b428d`). *Shown.*
 
 Not yet tried:
 - **A second round of the truer models**, fitted from a Mind level with the game's.
@@ -1829,6 +1832,8 @@ Works:
 
 Does not work, and why:
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
+- **Nor do more runs or more decisions buy any under the state value's leaf.** 15 runs for 10 rated 1459 for 1466
+  on a second play (`2d3cc8` on `210a6c`); 30 decisions a second for 20 rated 1519 for 1512 (`5dea5f`), one play. *Shown.*
 - **More runs under the mean drift a state's worth toward an even pick**: 0.368 at 100 against 50.
   *Shown.*
 - **Priors from each Option's one step or from where runs went do not make the search
