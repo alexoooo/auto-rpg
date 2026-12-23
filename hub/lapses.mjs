@@ -188,7 +188,7 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
  * foe standing, begun at a foe lying, life they took standing, life they took lying], strikePhases:
  * [[id, action, limb, foe lying, [[time, touch index, phase, stage, in a hand's commit `handAt` and `armsAt`]], [time, touch index, end index] or null,
  * where a hand's commit met the foe `handAt` the step it first did, before the touch, or null, how far apart the centres were as it was first seen,
- * the foe's segment it was sent at as it was first seen and as it was first seen to commit (`sentAt`)]], ends:
+ * the foe's segment it was sent at as it was first seen to commit (`sentAt`)]], ends:
  * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], sinks: [[from, to, under, doing, span, off, reach]], stance: { under: seconds }, touches: [[time, kind, segment,
@@ -239,8 +239,8 @@ export function watchLapses(duel) {
         for (const { id, action, effector, target, phase, stage, aim } of one.me.minded?.report?.actions ?? []) {
           if (target.kind !== "body") continue;
           let strike = one.strikePhases.get(id);
-          if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null, null, fine(apart), [sentAt(view, target, aim), null]]);
-          if (phase === "commit") strike[8][1] ??= sentAt(view, target, aim);
+          if (!strike) one.strikePhases.set(id, strike = [id, action, effector, seen[1 - k].down, [], null, null, fine(apart), null]);
+          if (phase === "commit") strike[8] ??= sentAt(view, target, aim);
           const changes = strike[4], previous = changes.at(-1);
           if (!previous || previous[2] !== phase || previous[3] !== stage) changes.push([
             fine(now), one.firstTouch, phase, stage,
