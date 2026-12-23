@@ -189,11 +189,12 @@ test("a data version takes a refit above naive, a naive form where the refit is 
  * assets name the same version and are listed once, a second version is listed after the first, some
  * of a version's assets, or assets of versions apart, make the version they would written alone, a
  * key is named once, a content whose first eight digits hold no letter (15, below) is named by eight
- * that do, as an object lists a key of digits alone first, and the list in the game is the
- * one the run writes, so the run's next write moves only its own lines.
+ * that do, as an object lists a key of digits alone first, a hub that loaded the list before a
+ * version was made is told which it has not read (it left a rated fighter off the frontier), and the
+ * list in the game is the one the run writes, so the run's next write moves only its own lines.
  */
 test("a data version is named by its assets, written under that name and listed after those before it", async () => {
-  const { versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
+  const { unread, versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   try {
     const first = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, list);
@@ -203,6 +204,9 @@ test("a data version is named by its assets, written under that name and listed 
     assert.notEqual(second, first);
     assert.deepEqual(JSON.parse(readFileSync(join(root, "assets/minds/versions", first, "walk-arrival-time.json"), "utf8")), { a: 1 });
     assert.equal(readFileSync(list, "utf8"), versionsText([`fall-rate@${first}`, `walk-arrival-time@${first}`, `fall-rate@${second}`]));
+    const loaded = { [`fall-rate@${first}`]: 0, [`walk-arrival-time@${first}`]: 0 };
+    assert.deepEqual(unread(loaded, list), [`fall-rate@${second}`]);
+    assert.deepEqual(unread({ ...loaded, [`fall-rate@${second}`]: 0 }, list), []);
     const part = versionOf([`walk-arrival-time@${first}`], root, list);
     assert.equal(part, writeVersion([["walk-arrival-time", { a: 1 }]], root, list), "some of a version's assets: the version they make");
     const both = versionOf([`walk-arrival-time@${first}`, `fall-rate@${second}`], root, list);

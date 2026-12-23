@@ -188,7 +188,7 @@ import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
 import { staleFits } from "./stale.mjs";
-import { isLocal, VERSIONS, versionOf } from "./versions.mjs";
+import { isLocal, unread, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -888,6 +888,8 @@ createServer(async (request, response) => {
       if (request.method === "GET") return send(response, 200, search.shown());
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
+      const since = request.method === "POST" ? unread(VERSION_DATA) : [];
+      if (since.length) return send(response, 409, { error: `the hub has not read ${since.join(", ")}, made since it started: start it again, or the search refuses every fighter on them` });
       const answer = request.method === "POST" ? search.start(body) : request.method === "DELETE" ? search.stop(body.by) : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
@@ -958,7 +960,7 @@ createServer(async (request, response) => {
       const { by, assets, local = false } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       if (!Array.isArray(assets) || typeof local !== "boolean") return send(response, 400, { error: "{ by, assets, local }: the assets the new version holds, each key@version, one a key; local, whether it is kept on this machine alone (hub/versions.mjs), its assets a local version's too" });
-      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /running is empty; a Mind reads it as its data";
+      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /running is empty, then start the hub again: until then it leaves a fighter on it off the frontier and starts no search";
       try { return send(response, 201, { version: versionOf(assets, ROOT, local ? null : VERSIONS), then }); }
       catch (error) { return send(response, 400, { error: error.message }); }
     }

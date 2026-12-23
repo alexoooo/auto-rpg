@@ -33,6 +33,12 @@ export const ofVersions = (path) => path.startsWith(`${LISTED}/`) || join(ROOT, 
 /** The assets the list `text` names, each `key@version`, in order. */
 const listedIn = (text) => [...text.matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
 
+/**
+ * **The assets the game's list (`list`) holds now and `held`, the list as a hub loaded it, does not**, each `key@version`:
+ * a version made since it started, whose fighters it refuses until it is started again.
+ */
+export const unread = (held, list = VERSIONS) => listedIn(readFileSync(list, "utf8")).filter((one) => !Object.hasOwn(held, one));
+
 /** The local versions' assets under `root`, each `key@version`. */
 export function localAssets(root = ROOT) {
   const folder = join(root, LOCAL);
