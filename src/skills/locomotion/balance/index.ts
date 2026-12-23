@@ -26,7 +26,7 @@ interface BalanceConfig extends Varied {
  * edge of reach the beat shortens instead of calling for a catch. The last three landings guide
  * the next placement. The launch peaks 40% through double support and swing, with up to one
  * radian of heel rise (see docs/approaches.md, Where the feet go). `tipped` is the same but for a
- * walk's body tipped out over the foot it stands on, which is caught (`BalanceTuning.tipped`).
+ * walk's body tipped out aside over the foot it stands on, caught (`BalanceTuning.tipped`).
  */
 const PUSH: BalanceTuning = {
   least: 0.225, follow: 0.75, ahead: true, sooner: true, quicker: true, landings: 3, launch: { peak: 0.4, rise: 1 },

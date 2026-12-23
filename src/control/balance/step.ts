@@ -416,20 +416,23 @@ function unheld(s: StepPiece, holding: readonly FootState[], margin: number): bo
 
 /**
  * Whether the balance's body, its last step the foot on `last`'s side, has tipped out over that foot past what its tuning lets
- * a walk's step stand on (`BalanceTuning.tipped`): its capture point is that far outside what `holding` holds, and the foot due
- * to step is behind it. Either foot whose sole is down may bear the catch then: the one behind, borne on no more, bears as the
- * other lifts.
+ * a walk's step stand on (`BalanceTuning.tipped`): its capture point is that far out across from that sole's middle, on the
+ * other side from the foot due to step, whose leg would have to cross over the one it stands on, at the speed it goes there past
+ * the `walk` asked: a walk aside carries its body out over the foot it leads with at each step. A body on ahead of that foot,
+ * the due one swings through to. Either foot whose sole is down may bear the catch then: the one behind, borne on no more,
+ * bears as the other lifts.
  */
-function tippedOut(s: StepPiece, holding: readonly FootState[], last: Side): boolean {
-  const { feet, state, tuning } = s;
-  const velocity = carriedVelocity(s);
+function tippedOut(s: StepPiece, last: Side, walk: readonly [number, number] | null | undefined): boolean {
+  const { feet, state: { reading }, tuning } = s;
   const stood = feet.find((f) => f.side === last)!;
-  if (!isDown(stood) || outside(s, velocity, holding) <= tuning.tipped) return false;
-  const { centre } = state.reading;
+  if (!isDown(stood)) return false;
+  const { centre, facing } = reading;
+  const velocity = carriedVelocity(s);
   const w = pendulumRate(gravityOf(s), overSoles(feet, centre));
-  const bearer = stood.middle;
-  const due = feet.find((f) => f !== stood)!.middle;
-  return (centre.x + velocity.x / w - bearer.x) * (due.x - bearer.x) + (centre.z + velocity.z / w - bearer.z) * (due.z - bearer.z) < 0;
+  const side = last === "right" ? 1 : -1;
+  const aside = (x: number, z: number): number => (x * cos(facing) - z * sin(facing)) * side;
+  const asked = walk ? Math.max(0, aside(walk[0], walk[1])) : 0;
+  return aside(centre.x - stood.middle.x, centre.z - stood.middle.z) + (aside(velocity.x, velocity.z) - asked) / w > tuning.tipped;
 }
 
 /**
@@ -1432,7 +1435,7 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const edge = !flies && s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
-      const tipped = !flies && step.stride !== null && tippedOut(s, hold, step.stride);
+      const tipped = !flies && step.stride !== null && tippedOut(s, step.stride, walk);
       const caught = (going || flies) && !tipped && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
         : recoveryStep(s, {
