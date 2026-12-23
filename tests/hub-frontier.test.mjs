@@ -319,6 +319,13 @@ test("a fighter written under the Mind's old setting names is read under today's
   }
 });
 
+// B: the frontier search gave its base a second balance; the game took the fighter, his bouts threw, none of his play was recorded and the search of 31 proposals ended at its third.
+test("a fighter whose character has two variations of a skill that runs one, and names neither, is refused", () => {
+  const twofold = movesOf(WARRIOR).filter((m) => m.change.startsWith("+ balance/"));
+  assert.ok(twofold.length, "the search still tries it, to be told");
+  for (const m of twofold) assert.match(boutRefusal(m.configuration), /has balance \w+ and \w+: name the one it runs/, m.change);
+});
+
 // G: the chooser is a Mind's largest setting; a search that never moves its kind leaves every fighter on one way of choosing and the frontier blind to the others.
 test("the frontier search moves the Mind's chooser to each other kind offered, and moves a chooser's settings only where its kind takes them", () => {
   const moves = movesOf(WARRIOR);

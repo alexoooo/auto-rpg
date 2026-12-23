@@ -127,8 +127,20 @@ export function variationFault<C extends VariedConfig>(
 }
 
 /**
+ * A `fits` beside `variationFault` for a part that runs one variation at a time (`variationItHas`): why a body of
+ * `spec` with several of `skill` (its `label`) has none chosen by `config` (`chosenVariation`), or null.
+ */
+export function unchosenFault<C extends VariedConfig>(skill: string, label: string): (spec: BodySpec, config: C) => string | null {
+  return (spec, config) => {
+    const has = variationsItHas(spec, skill);
+    return has.length > 1 && chosenVariation(spec, skill, config) === undefined
+      ? `the character has ${label} ${has.join(" and ")}: name the one it runs` : null;
+  };
+}
+
+/**
  * **The variation of `skill` a body of `spec` runs as `config` names it** (`chosenVariation`;
- * `variationFault` refused the rest): what its part makes of it. A body having several must be
+ * `variationFault` and `unchosenFault` refused the rest): what its part makes of it. A body having several must be
  * given the one in its config.
  */
 export function variationItHas<V>(

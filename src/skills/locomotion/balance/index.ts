@@ -1,4 +1,6 @@
-import { chosenVariation, variationItHas, variationFault, type Varied, type Variations } from "../../framework/variations.ts";
+import {
+  chosenVariation, unchosenFault, variationFault, variationItHas, type Varied, type Variations,
+} from "../../framework/variations.ts";
 import { fitsAll } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
@@ -56,7 +58,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
     "seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "thrown", "landings", "launch",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
-  fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS)),
+  fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
   faults: (config) => config.tuning === undefined ? []
     : typeof config.tuning !== "object" || config.tuning === null || Array.isArray(config.tuning)
       ? ["balance's tuning is a record of its settings (`BalanceTuning`)"]
