@@ -1902,6 +1902,9 @@ Does not work, and why:
 - **A bar read on bouts won needs its spread**: 79 to 65 was 0.549 (0.472 to 0.632) (`fc29f4f3d`).
 - **An early lead shrinks**: +10.6 points of wins at 47 shared bouts was +2.0 ±4.5 at 300. A change
   is read on two plays, and on the starts only the second has. *Shown.*
+- **A step of 35 points from one play of 132 bouts is not news.** `b6672d`, `210a6c` with a roll he
+  begins twice in 110 bouts, rated 1556 for his 1521 on it. An added skill is called a gain once the
+  rows show it run. *Shown once.*
 - **A process's first turn reads its compute high**, 3.2 for the 2.8 its later turns settle at: it is
   left out (`warmTurns`, `102136cc0`). *Repeated.*
   *Shown.*
