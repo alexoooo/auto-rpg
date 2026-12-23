@@ -8,7 +8,7 @@ import { feetClearance, groundRoute } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import { lyingAxis } from "../perception/targets.ts";
-import { stepObstacle } from "../locomotion/shared/navigation/sensed-bounds.ts";
+import { ownShapesOf, sensedNearest, stepObstacle } from "../locomotion/shared/navigation/sensed-bounds.ts";
 import { CROWD } from "../locomotion/shared/navigation/crowd.ts";
 import { hold, letGo, stillHeld, unheld, type Drift, type Held } from "../../control/held.ts";
 
@@ -445,22 +445,46 @@ export function windowSpot(
 }
 
 /**
+ * How a walk nears its spot (`approachSpot`). `arrive`: braked to close what is left in a second, or only as
+ * its gait stops (`stopping`). `fallen`, to a spot beside a body lying: slowed for that body at any
+ * distance, or the nearer it is (`gap`).
+ */
+export interface Nearing {
+  readonly arrive?: "stopping";
+  readonly fallen?: "gap";
+}
+
+/** How far off the body `id` lies past what the feet of `view`'s keep from it, straight toward its middle, m; 0 where not sensed. */
+function gapTo(view: BodyView, id: string): number {
+  const lying = view.senses.others.find((other) => other.id === id);
+  if (!lying) return 0;
+  const { x, z } = view.legs.centre;
+  const dx = lying.centre.x - x;
+  const dz = lying.centre.z - z;
+  const distance = hypot(dx, dz);
+  return distance > 0 ? sensedNearest(lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius : 0;
+}
+
+/**
  * **A walk to `spot`** (`Spot`), facing its way: a place goal there (its route where it has one,
  * round the body it names, which is not kept off as a fallen one, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
- * there (`approachPace`); or, `stopping`, braked only as its gait stops at a place moving so
+ * there (`approachPace`); or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
  * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
  * reads it), where the legs turn standing (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
  * they step, once the body, facing `heading`, faces within its `facing`, and not before.
  */
-export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, stopping = false, turns = false): {
+export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, nearing: Nearing = {}, turns = false): {
   readonly move: null; readonly face: number; readonly facing?: number; readonly movement?: MovementRequest; readonly pace?: number;
 } {
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
   const distance = hypot(x, z);
-  // Beside a fallen body, travel at most one arrival radius over the route's lookahead.
-  if (spot.by !== undefined) ceiling = Math.min(ceiling, spot.near / LYING.lead);
+  // To a place beside a fallen body, travel over the route's lookahead at most one arrival radius, or the gap to it where asked by that.
+  if (spot.by !== undefined) {
+    const free = nearing.fallen === "gap" ? Math.max(spot.near, gapTo(view, spot.by)) : spot.near;
+    ceiling = Math.min(ceiling, free / LYING.lead);
+  }
   const velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;
@@ -474,7 +498,9 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
     : placeMovement({ x: spot.x, z: spot.z }, near);
   // Arrived, legs that turn on the spot turn to face within the spot's facing (`Intent.facing`).
   const facing = turns && spot.facing !== undefined ? { facing: spot.facing } : {};
-  if (!stopping) return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
+  if (nearing.arrive !== "stopping") {
+    return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
+  }
   return {
     move: null,
     face: spot.face,

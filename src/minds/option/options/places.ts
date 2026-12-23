@@ -1,7 +1,7 @@
 import type { Spot } from "../../../skills/framework/menu.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import { hypot } from "../../../core/math/real.ts";
-import { approachSpot, atSpot } from "../../../skills/intent/action-window.ts";
+import { approachSpot, atSpot, type Nearing } from "../../../skills/intent/action-window.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -244,12 +244,12 @@ const NO_PACE = blocked("no attainable walking pace");
  * once it is: a walk leaves the body still at its spot, so one come there moving has not arrived.
  * It always yields and asks for no blow. Its model at a state where the body stands (`standing`)
  * and is not still at its site is the walk there from where it stands (`walkTerms`); its walk goes
- * there (`approachSpot`) by the gait, at the orders' pace, kept out of every fallen body's reach
+ * there (`approachSpot`, `nearing` it as asked) by the gait, at the orders' pace, kept out of every fallen body's reach
  * but the one the spot is beside (`Walker.kept`). Named for the gait and where it goes, a manner of
  * walking there (`Option.does`). Its memory is which site it runs at. Walks by one gait to the same
  * sites price alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
  */
-export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
+export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], nearing: Nearing = {}): Option {
   const state = { at: 0 };
   const label = keyOf(gait.label);
   const away = awayAt(sites);
@@ -270,7 +270,7 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
       const spot = away(now, state.at);
       const heading = now.sight.report.legs.heading;
       const asked = spot
-        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping, gait.turns)
+        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, nearing, gait.turns)
         : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
