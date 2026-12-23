@@ -11,8 +11,8 @@
  * the same: what reads well is played near, what is unknown is drawn widely and so tried, and what
  * is known to be bad is left. The first, where the frontier holds none of the body, is the body's character as the
  * game fields it (`fielded`). A configuration played on the era, or refused there, is not proposed
- * again; one the game refuses is recorded refused by the ratings workflow, as any is, and costs no
- * bout and no place in the budget. A fighter of the frontier is played once more against a fresh
+ * again, nor one that plays as it (`playsAs`); one the game refuses is recorded refused by the
+ * ratings workflow, as any is, and costs no bout and no place in the budget. A fighter of the frontier is played once more against a fresh
  * panel (`freshPanel`), opponents it has not met, before the search proposes from it: a panel of six
  * can put a fighter on the frontier by its draw. Asked to search `from` a fighter, it proposes from
  * that one, on the frontier or not, and from those it finds that join the frontier, and plays no
@@ -147,13 +147,28 @@ function takes(mind, path) {
   return first !== "chooser" || !!CHOOSERS[mind.chooser?.kind]?.keys[key];
 }
 
+/** Whether nothing of `mind` reads `setting`: one that only the tail reads, where the leaf is another kind. */
+const idle = (setting, mind) => !!setting.tailRead && (mind.chooser?.leaf ?? "tail") !== "tail";
+
+/**
+ * **The fighter `c` plays as**, by id: `c` without the settings nothing of its Mind reads (`idle`).
+ * Two configurations of one such id play every bout alike, so the search plays one, and draws the
+ * changes of the two once.
+ */
+export function playsAs(c) {
+  const mind = mindOf(c);
+  if (mind?.kind !== "option") return fighterId(c);
+  const read = SETTINGS.filter((setting) => idle(setting, mind)).reduce((one, { path }) => setAt(one, path, null), mind);
+  return fighterId({ ...c, mind: namedMind(read) });
+}
+
 /**
  * The values `setting` moves to from `mind`'s, one change each (`SETTINGS`); none where the object
  * it is in is not there, its chooser does not take it or its leaf does not read it.
  */
 function movedValues(setting, mind) {
   const { held, value } = at(mind, setting.path);
-  if (!held || !takes(mind, setting.path) || setting.tailRead && (mind.chooser.leaf ?? "tail") !== "tail") return [];
+  if (!held || !takes(mind, setting.path) || idle(setting, mind)) return [];
   if (setting.choices) return setting.choices.filter((one) => one !== (value ?? null));
   const [least, most] = setting.range, near = (x) => Math.round(x * 1e6) / 1e6;
   if (typeof value !== "number") return [least, most];
@@ -283,7 +298,8 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0).length >= PANEL_SIZE);
     if (again) return { kind: "again", fighter: again.fighter, configuration: again.configuration, change: "played again against a fresh panel" };
     if (played() >= state.proposals) return { end: `its budget: ${state.proposals} proposals played` };
-    const tried = new Set([...ofEra(all).filter((e) => e.type === "tried").map((e) => e.fighter), ...state.tried.map((one) => one.fighter)]);
+    const entries = ofEra(all).filter((e) => e.type === "tried");
+    const tried = new Set([...entries.flatMap((e) => [e.fighter, playsAs(e.configuration)]), ...state.tried.map((one) => one.fighter)]);
     const seed = fielded(state.body, state.loadout), id = fighterId(seed);
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
     // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter. It searches the kind of
@@ -294,12 +310,12 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
     // so its bouts would be played for nothing.
     const unfinished = developing(all), seen = new Set(), open = starts.flatMap((from) => movesOf(from.configuration)
-      .filter((move) => !tried.has(fighterId(move.configuration))
+      .filter((move) => !tried.has(fighterId(move.configuration)) && !tried.has(playsAs(move.configuration))
         && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)))
       .flatMap((move) => {
-        const fighter = fighterId(move.configuration);
-        if (seen.has(fighter)) return [];
-        seen.add(fighter);
+        const fighter = fighterId(move.configuration), as = playsAs(move.configuration);
+        if (seen.has(as)) return [];
+        seen.add(as);
         return [{ from, move, fighter, parts: partsOf(move.configuration) }];
       }));
     if (!open.length) return { end: "every configuration one change from the frontier played on this era" };

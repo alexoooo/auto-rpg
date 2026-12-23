@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "./harness/preload-data.mjs"; // a fighter is checked and described from the game's data, as the hub's server loads it
 import { fighterId } from "../hub/fighter.mjs";
-import { fielded, frontierSearch, movesOf, thompsonPick } from "../hub/search.mjs";
+import { fielded, frontierSearch, movesOf, playsAs, thompsonPick } from "../hub/search.mjs";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { GAME, MINDS, partLookup } from "../src/app/catalog.ts";
 import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
@@ -369,6 +369,30 @@ test("the settings only the tail reads are moved only where the leaf is the tail
     .map((m) => m.change.split(" ")[0]).filter((path) => path === "chooser.tail" || path === "chooser.ends");
   assert.deepEqual(moved(null), ["chooser.tail", "chooser.ends"]);
   assert.deepEqual(moved("state-value"), []);
+});
+
+// Observed 2026-12-23: a fighter who played as another stood on the frontier beside him and was the base of four of seven proposals, one of them a third fighter's double.
+test("two fighters who play alike are one to the search: it proposes from one, and nothing that plays as either", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
+  try {
+    const having = (chooser) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), chooser: { ...mindOf(WARRIOR).chooser, leaf: "state-value", ...chooser } } });
+    const one = having({}), double = having({ ends: "landed" }), tail = having({ leaf: "tail", ends: "landed" });
+    assert.equal(playsAs(double), playsAs(one));
+    assert.notEqual(playsAs(tail), playsAs(having({ leaf: "tail" })), "the tail reads where its ends are priced");
+    const facts = [], clock = clockOf(), low = { ...WARRIOR, mind: "noop" }, ids = [one, double].map(fighterId);
+    for (const [c, compute, games] of [[low, 0.5, {}], [one, 2, { [fighterId(low)]: [20, 0, 2] }], [double, 1.9, { [fighterId(low)]: [18, 0, 4] }]]) {
+      facts.push({ type: "tried", at: clock(), by: "test", fighter: fighterId(c), configuration: c, games },
+        { type: "compute", at: clock(), fighter: fighterId(c), compute, method: COMPUTE_METHOD });
+    }
+    assert.deepEqual(frontierOf(facts).map((e) => e.fighter).filter((id) => ids.includes(id)).sort(), [...ids].sort(), "both stand on the frontier");
+    const search = frontierSearch({ file: join(folder, "search.json"), facts: () => facts, plays: madeWorkflow(facts, clock), now: clock });
+    assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals: 12, seed: 3 }).status, 202);
+    await search.settled();
+    const from = new Set(search.shown().tried.map((entry) => entry.from).filter((id) => ids.includes(id)));
+    assert.equal(from.size, 1, "one of the two is proposed from");
+    const played = new Map(facts.filter((e) => e.type === "tried").map((e) => [e.fighter, playsAs(e.configuration)]));
+    assert.equal(new Set(played.values()).size, played.size - 1, "no other two play alike");
+  } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
 // H: Thompson sampling (the frontier plan's decision 6): a pick that played what is known to be bad, never tried what no fighter holds, or ignored compute would spend the bouts the part model saves.
