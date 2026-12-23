@@ -97,7 +97,7 @@
  * beside (`beside`): a change to what a skill does read in minutes on the states its
  * fault came from; with `tree`, on a worktree's code (`treeAsked`); with `trace` (`{ paths, every, seconds }`), each
  * moment's state tick by tick from its kept row, kept in a file its fact names. `GET /moments` is every set, each drill of it and how each moved from the first
- * (`drillsBeside`), and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
+ * (`drillsBeside`), each that could not be played with why, and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
  * above; `scale` closer than a whole body for its feet) is
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
@@ -558,15 +558,20 @@ const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set
  * Drill the set of moments `asked` for with its `configuration` on the working tree as it stands, or on
  * worktree `tree`'s (`hub/moments.mjs`), and record what it read; with a `trace`, each moment's kept in
  * a file beside the set's moments (`trace-<time>.json`, by its moment's file), which its fact names.
+ * One that could not be played is recorded with why (`undrilled`), so it is not taken for one that was.
  */
 async function drillMoments(asked) {
-  const { by, set, fighter, configuration, draws, nudge, trace, tree } = asked, kept = momentsOf(set);
+  const { by, set, fighter, configuration, draws, nudge, trace, tree } = asked, kept = momentsOf(set), where = tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {};
+  const undrilled = (failed) => {
+    console.error(`${set}'s moments were not drilled: ${failed}`);
+    record({ type: "undrilled", at: now(), by, ...where, set, fighter, configuration, ...(draws ? { nudge } : {}), failed });
+  };
   try {
     const at = tree ? repository(tree, ["hub/moments.mjs"]) : drilled, changed = at.uncommitted();
     const { key: code, answer, moved } = await onOneCode(at, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}), ...(trace ? { trace } : {}) } }, tree ?? ROOT));
-    if (moved) return console.error(`${set}'s moments were not drilled: the working tree's code changed while they were played`);
+    if (moved) return undrilled("the working tree's code changed while they were played");
     const playings = answer.draws ?? (answer.played ? [answer.played] : null);
-    if (!playings) return console.error(`${set}'s moments were not drilled: ${answer.failed}`);
+    if (!playings) return undrilled(answer.failed);
     const file = trace ? join(MOMENTS, set, `trace-${Date.now()}.json`) : null;
     if (file) {
       writeFileSync(resolve(ROOT, file), JSON.stringify({ paths: trace.paths, every: trace.every, seconds: trace.seconds, keys: playings[0][0]?.trace?.keys ?? null,
@@ -574,7 +579,7 @@ async function drillMoments(asked) {
       for (const one of playings[0]) delete one.trace;
     }
     const kept1 = draws ? { nudge, draws: playings } : { played: playings[0] };
-    record({ type: "drilled", at: now(), by, commit: head(), code, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), ...(file ? { trace: file.replaceAll("\\", "/") } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
+    record({ type: "drilled", at: now(), by, commit: head(), code, ...where, ...(changed.length ? { changed } : {}), ...(file ? { trace: file.replaceAll("\\", "/") } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
@@ -590,9 +595,10 @@ async function drillMoments(asked) {
  * Where its nulls on committed code are nudged at two leads or more before the kept rows, when each
  * moment's fall was decided, the same fall (`decided`, `decidedRead`): by how many of each kind each lead decided,
  * and each moment's lead, from the nulls of the newest code alone (`code`): draws pool where they play and read alike.
+ * And the drills of it that could not be played, each with why (`undrilled`).
  */
 function setsOf(set = null) {
-  const all = facts(), drills = all.filter((e) => e.type === "drilled");
+  const all = facts(), drills = all.filter((e) => e.type === "drilled"), undrilled = all.filter((e) => e.type === "undrilled");
   return all.filter((e) => e.type === "moments" && (set === null || e.set === set)).reverse().map((e) => {
     const all = drills.filter((d) => d.set === e.set), nulls = all.filter((d) => d.draws), mine = all.filter((d) => !d.draws), first = mine[0];
     const exact = mine.findLast((d) => !d.changed && d.played[0]?.lifts && replays(e.moments, d.played));
@@ -605,6 +611,7 @@ function setsOf(set = null) {
       nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read,
         ...(exact ? { keeps: Object.fromEntries(Object.keys(d.read).map((kind) => [kind, Math.round(100 * d.read[kind].fell[0] / exact.read[kind].fell[0]) / 100])) } : {}) })),
       ...(decided ? { decided: { code: newest, ...decided } } : {}),
+      undrilled: undrilled.filter((d) => d.set === e.set).map(({ at, by, tree, fighter, nudge, failed }) => ({ at, by, tree, fighter, nudge, failed })),
       drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read,
         ...(d === first ? {} : { moved: drillsBeside(e.moments, playingsOf(first), playingsOf(d)) }),
         ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}),
