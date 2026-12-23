@@ -7,10 +7,10 @@ import { median } from "../../evaluation/stats.ts";
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
-import type { OptionMindConfig } from "../../minds/option/assembly/config.ts";
+import { isOptionMind, optionsOf, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
-import { defaultMind, MINDS, skillsFor } from "../catalog.ts";
+import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
 import {
   boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
@@ -246,28 +246,63 @@ export function changedSettings(base: unknown, mind: unknown): string[] {
     .filter((path) => to.has(path) || !rekinded(path));
 }
 
+/** A setting's value in words: a part by its values, a list by its items. */
+const valueText = (value: unknown): string => Array.isArray(value) ? value.map(valueText).join(" and ") || "none"
+  : value && typeof value === "object" ? Object.values(value).map(valueText).join(" ") : String(value);
+
 /**
- * **A mind in words**: its preset's label; a mind of its own, each setting it sets otherwise than
- * its body's default preset (`changedSettings`), by the setting's name (its path's last word, its
- * part's where that is the part's kind), "none" where it leaves one out.
+ * What `config` sets otherwise than `base` (`changedSettings`), each by its name (its path's last
+ * word, its part's where that is the part's kind), "none" where it leaves one out.
+ */
+function changesText(base: unknown, config: unknown): string[] {
+  const to = leavesOf(config);
+  return changedSettings(base, config).map((path) => {
+    const words = path.split(".");
+    const name = words.at(-1) === "kind" && words.length > 1 ? words.at(-2)! : words.at(-1)!;
+    return `${name} ${to.has(path) ? valueText(to.get(path)) : "none"}`;
+  });
+}
+
+/**
+ * **The Options `mind` names, in words**: each it sets otherwise than `base`'s of the same kind and
+ * skill, by its skill, and each it adds or leaves out; "options listed" where it only names or
+ * orders `base`'s.
+ */
+function optionsText(base: OptionMindConfig, mind: OptionMindConfig): string[] {
+  const named = (own: OptionMindConfig) => optionsOf(own, partLookup).map((option) => {
+    const { skill } = option as { readonly skill?: { readonly kind: string; readonly variation?: string } };
+    const name = skill ? [skill.kind, ...skill.variation ? [skill.variation] : []].join("/") : option.kind;
+    return { option, name, key: `${option.kind} ${name}` };
+  });
+  const from = named(base);
+  const to = named(mind);
+  const changes = [
+    ...to.flatMap(({ option, name, key }) => {
+      const usual = from.find((one) => one.key === key);
+      if (!usual) return [`+ ${name}`];
+      const changed = changesText(usual.option, option);
+      return changed.length ? [`${name} (${changed.join(", ")})`] : [];
+    }),
+    ...from.filter(({ key }) => !to.some((one) => one.key === key)).map(({ name }) => `− ${name}`),
+  ];
+  return changes.length ? changes : ["options listed"];
+}
+
+/**
+ * **A mind in words**: its preset's label; a mind of its own, what it sets otherwise than its
+ * body's default preset (`changesText`), its Options one by one (`optionsText`).
  */
 function mindLabel(c: Configuration, loadout: Loadout): string {
   if (typeof c.mind === "string") return MINDS[c.mind]?.label ?? c.mind;
   const base = defaultMind(c.body as BodyModel, loadout);
   const label = Object.values(MINDS).find((preset) => preset.config === base)?.label ?? "Default";
-  const to = leavesOf(c.mind);
-  const named = (path: string) => {
-    const words = path.split(".");
-    return words.at(-1) === "kind" && words.length > 1 ? words.at(-2)! : words.at(-1)!;
-  };
-  const valued = (path: string) => {
-    const value = to.get(path);
-    if (!to.has(path)) return "none";
-    return typeof value === "object" ? JSON.stringify(value) : String(value);
-  };
-  const changed = changedSettings(base, c.mind);
-  // Its settings that differ from the body's default Mind, which every Mind of a config is read against; none, that Mind's name.
-  return changed.length ? changed.map((path) => `${named(path)} ${valued(path)}`).join(", ") : label;
+  const mind = c.mind;
+  const listed = isOptionMind(mind) && isOptionMind(base) && canonicalText(mind.options) !== canonicalText(base.options);
+  // What differs from the body's default Mind, which every Mind of a config is read against; nothing, that Mind's name.
+  const changed = listed
+    ? [...changesText({ ...base, options: null }, { ...mind, options: null }), ...optionsText(base, mind)]
+    : changesText(base, mind);
+  return changed.join(", ") || label;
 }
 
 /**

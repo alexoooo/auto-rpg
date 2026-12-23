@@ -7,7 +7,8 @@ import "./harness/preload-data.mjs"; // a fighter is checked and described from 
 import { fighterId } from "../hub/fighter.mjs";
 import { fielded, frontierSearch, movesOf, thompsonPick } from "../hub/search.mjs";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
-import { MINDS } from "../src/app/catalog.ts";
+import { MINDS, partLookup } from "../src/app/catalog.ts";
+import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
 import { computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
@@ -37,6 +38,17 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
   assert.doesNotMatch(describe(fighter), /\+ /, "the weapons' skills the fielded Warrior holds are none of an empty-handed one's changes");
   const search = boutSearch(fighter, WARRIOR, 4), recipe = recipeOf(search, arenaAttributes(search), "open");
   assert.deepEqual(recipe.minds, { left: own, right: MINDS[WARRIOR.mind].config });
+});
+
+// Observed 2026-12-22: a fighter that named its Options was called by their whole JSON, 2202 characters, in every table and legend of the hub's page.
+test("a fighter that names its Options is described by those it sets otherwise than its body's own, by one it leaves out and by none it only lists", () => {
+  const own = optionsOf(mindOf(WARRIOR), partLookup), described = (options) => describe({ ...WARRIOR, mind: { ...mindOf(WARRIOR), options } }, { body: false });
+  const head = own.findIndex((option) => option.skill?.variation === "head");
+  assert.ok(head >= 0, "the Warrior's Options hold no head punch, and this test says nothing");
+  const closer = own.with(head, { ...own[head], skill: { ...own[head].skill, from: "close" } });
+  assert.match(described(closer), /^straight-punch\/head \(from close\)/);
+  assert.match(described(own.toSpliced(head, 1)), /^− straight-punch\/head/);
+  assert.match(described(own), /^options listed/);
 });
 
 // Observed 2026-12-22: one bout timed beside another run read a fighter at 9.5 times the no-op, some three times what its like read, and the mean put it off the frontier.
