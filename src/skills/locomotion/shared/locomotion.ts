@@ -200,6 +200,11 @@ interface WalkOptions {
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
   /**
+   * What a stop sets that carriage's footing about: `feet`, the middle of the soles, which sway never moves, feet each within a
+   * quarter sole's length of their places staying; the centre of mass where none, whatever foot the weight is over.
+   */
+  readonly stands?: "feet";
+  /**
    * The footing the body is built standing in (`standingFooting`): each sole's middle about their
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.
    */
@@ -306,6 +311,7 @@ export function locomotion(
     gait,
     turnStep,
     carriage: own = "square",
+    stands,
     builtFooting,
     stops = WALK_STOPS,
   }: WalkOptions,
@@ -475,7 +481,7 @@ export function locomotion(
         && goal.swing === undefined && (state.stood || still(view))) {
         // Stopped, the feet are set where the carriage stands them; no footing was asked, and the
         // goal stands the body by no feet, pose or swing of its own.
-        state.stood ??= footingOf(view, current, current.width);
+        state.stood ??= stoppedOn(view, current, current.width);
         balance = place(view, state.stood, goal.height);
         // Set there and asked to face another way, it turns on the spot: the heading a step round, and the footing at it.
         const toward = state.placed ? turnOnTheSpot(state.heading, goal) : null;
@@ -632,9 +638,26 @@ export function locomotion(
     return view.time > view.born && s.phase === "stand" && hypot(s.velocity.x, s.velocity.z) < CARRIAGE_STILL;
   }
 
-  /** Where `carriage` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
+  /** The footing a stop asks: `carriage`'s, or where the feet stand if that is about right already (`WalkOptions.stands`). */
+  function stoppedOn(view: BodyView, carriage: Carriage, width: number): Footing {
+    const asked = footingOf(view, carriage, width);
+    if (stands !== "feet") return asked;
+    const at = (side: Side): readonly [number, number] => [soleOf(view, side).x, soleOf(view, side).z];
+    const right = SIDES.every((side) => apart(at(side), asked[side]) <= builtFooting.length / 4 && turned(view, side) <= TURNED_WITHIN);
+    return right ? { left: at("left"), right: at("right") } : asked;
+  }
+
+  /** What `carriage`'s footing is set about, across the ground (`WalkOptions.stands`). */
+  function middleOf(view: BodyView): { readonly x: number; readonly z: number } {
+    if (stands !== "feet") return view.balance.centre;
+    const left = soleOf(view, "left");
+    const right = soleOf(view, "right");
+    return { x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 };
+  }
+
+  /** Where `carriage` stands the soles' middles about their middle (`middleOf`), facing the legs' heading. */
   function footingOf(view: BodyView, carriage: Carriage, width: number): Footing {
-    const c = view.balance.centre;
+    const c = middleOf(view);
     const h = state.heading;
     const fx = sin(h);
     const fz = cos(h);

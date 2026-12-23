@@ -13,6 +13,8 @@ interface WalkLegsConfig extends Varied {
   readonly kind: "walk";
   /** The carriage it holds where a legs goal names none (`CARRIAGES`); its record's where none. */
   readonly carriage?: CarriageName;
+  /** What a stop sets its feet about (`WalkOptions.stands`): the middle of the feet; the centre of mass where none. */
+  readonly stands?: "feet";
 }
 
 /** **A record of the walk**: the settings one of its variations walks by where its config names none. */
@@ -46,6 +48,7 @@ const TURN_STEP = 1.6;
 const walk = (variation: string) => (body: Body, config: WalkLegsConfig) => balanceWalk(body, {
   turnStep: TURN_STEP,
   carriage: carriageOf(config, variation),
+  stands: config.stands,
   stops: measuredStops(body.built.spec, `walk/${variation}`) ?? undefined,
 });
 
@@ -74,7 +77,7 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   turnsStanding: () => true,
   gaits: [{ name: "square", label: "Square", legs: { kind: "walk", variation: "square" } },
     { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } }],
-  keys: { kind: true, variation: true, carriage: true },
+  keys: { kind: true, variation: true, carriage: true, stands: true },
   ...varied({
     skill: "walk",
     label: "walk",
@@ -85,6 +88,7 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   faults: (config) => [
     ...(config.carriage === undefined || isCarriageName(config.carriage)
       ? [] : [`carriage: one of ${Object.keys(CARRIAGES).join(", ")}`]),
+    ...(config.stands === undefined || config.stands === "feet" ? [] : ["stands: feet"]),
   ],
   asSkill: { group: "Travel", ends: ["standing"] },
 });
