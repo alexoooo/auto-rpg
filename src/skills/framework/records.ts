@@ -1,6 +1,7 @@
 import type { DataLoader } from "../../core/data/store.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { Network } from "../../core/math/learning/recovery-network.ts";
+import { networksJoined } from "../../core/math/learning/stored-networks.ts";
 
 /**
  * **A skill's record for one body**: the settings it was tuned to on that body, whole, and how
@@ -60,4 +61,9 @@ export const bodyRecord = (data: unknown, body: string): unknown => (data as Rea
 /** A per-body record loader whose identity is the selected body's row (`bodyRecord`). */
 export function bodyRecords(load: () => Promise<unknown>): DataLoader {
   return Object.assign(load, { identity: bodyRecord });
+}
+
+/** `bodyRecords` of a skill networks steer: its settings and, stored apart, its `networks` (`networksJoined`). */
+export function steeredRecords(settings: () => Promise<unknown>, networks: () => Promise<unknown>): DataLoader {
+  return bodyRecords(async () => networksJoined(...await Promise.all([settings(), networks()])));
 }

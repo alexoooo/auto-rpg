@@ -11,10 +11,11 @@
  *   node research/skills/skill-records.mjs <skill> <model> --made "<how it was made>" --settings <settings.json>
  *   node research/skills/skill-records.mjs <skill> <model> --remove
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { readRecordFiles, writeRecordFiles } from "../../scripts/skill-record-files.mjs";
 import { holdsNetwork, installShares, lookedOf, requireLook, sharesMade } from "../look-gate.mjs";
 import { validSitBack, validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
 import { validSwordThrust } from "../../src/skills/strikes/sword-thrust/index.ts";
@@ -53,12 +54,12 @@ const pathOf = (skill) => {
 };
 
 /** Every body's records of `skill`, as its file holds them now. */
-export const recordsOf = (skill) => existsSync(`${pathOf(skill)}.json`) ? JSON.parse(readFileSync(`${pathOf(skill)}.json`, "utf8")) : {};
+export const recordsOf = (skill) => readRecordFiles(pathOf(skill));
 
 /** Write `skill`'s records and the bodies with one. */
 function writeRecords(skill, records) {
   const sorted = Object.fromEntries(Object.keys(records).sort().map((body) => [body, records[body]]));
-  writeFileSync(`${pathOf(skill)}.json`, `${JSON.stringify(sorted, null, 2)}\n`);
+  writeRecordFiles(pathOf(skill), sorted);
   writeFileSync(`${pathOf(skill)}.meta.json`, `${JSON.stringify({ bodies: Object.keys(sorted) })}\n`);
 }
 

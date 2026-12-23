@@ -1,22 +1,23 @@
 # Small networks for the skills that steer by one
 
-**Planned 2026-12-21, to start once the [frontier plan](2026-12-19-frontier.md)'s predictors and
-the work already in hand are done.** The owner: "storing a neural network as JSON is extremely
+**Planned 2026-12-21. Step 1 is done (2026-12-23); the rest starts with the moving punch, once the
+low kick is done ([frontier plan](2026-12-19-frontier.md)).** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
 
 ## What is there
 
-| Asset | Network | Weights and biases | As JSON |
+| Asset | Network | Weights and biases | Stored |
 | --- | --- | --- | --- |
-| `straight-punch/moving.json`, man | 74 > 256 > 256 > 10 | 87,562 | 1.8 MB |
-| `straight-punch/head.json`, man | 74 > 256 > 256 > 10 | 87,562 | 1.8 MB, and 1.3 MB of indentation |
-| `run.json`, man, `travel` | 55 > 64 > 64 > 14 | 8,654 | 180 KB |
-| `run.json`, man, `reference` | 49 > 6 > 12 | 384 | 2 KB |
+| `straight-punch/moving.bin`, man | 74 > 256 > 256 > 10 | 87,562 | 328 KB |
+| `straight-punch/head.bin`, man | 74 > 256 > 256 > 10 | 87,562 | 328 KB |
+| `run/run.bin`, man, `travel` and `reference` | 55 > 64 > 64 > 14; 49 > 6 > 12 | 8,654; 384 | 34 KB |
 
-- A weight is written in about 21 characters. In binary the punch's would be 350 KB at 32 bits
-  and 88 KB at 8, so the format alone does not make it small enough.
+- Each was JSON, 1.8 and 3.1 MB for the punches'. A record's networks are now kept packed and
+  gzipped in a `.bin` beside its settings (`src/core/math/learning/stored-networks.ts`,
+  `scripts/skill-record-files.mjs`), every number as it was: the weights were 32-bit already. 8 bits
+  a weight would take the punch's to 88 KB, so the format alone does not make it small enough.
 - The punch's network decides every 1/60 s: about 21 times in a punch of 0.35 s. It adds speeds
   to ten trunk and arm channels, over a stroke authored in code. 65,536 of its weights lie
   between its two hidden layers. Nothing here shows that size was chosen by a reading.
@@ -42,8 +43,8 @@ each in a form a mobile game can ship.
      and it shows that width matters.
 3. **Inputs are dropped by reading**: each group (the legs, the foe's guard, the foe's facing) is
    held at its mean and the landing read; one that moves nothing leaves.
-4. **Stored in binary**, one form for every network, read into the arrays the game runs. 16 bits a
-   weight, then 8 with a scale a row, the fewest that leave the drill's landing unmoved. The game
+4. **Stored in binary**, one form for every network, read into the arrays the game runs. 32 bits a
+   weight now; then 16, then 8 with a scale a row, the fewest that leave the drill's landing unmoved. The game
    runs what is stored, so a replay is the same on every machine.
 5. **At most 8 KB a skill and body**, under a test that fails past it, as the predictors have.
 6. **Judged by the skill, not by the copy's error**: landing share, life taken, falls and compute on
@@ -52,8 +53,7 @@ each in a form a mobile game can ship.
 
 ## Steps
 
-1. The binary form, its reader and a script that converts; the networks in place converted at 32
-   bits, or left as they are where that moves a fight.
+1. Done: the binary form, its reader and its writer, every network in place moved to it exactly.
 2. The moving punch with and without its network (decision 1), then the head punch.
 3. The states of real bouts recorded for the copy, inputs read (decision 3).
 4. The candidates of decision 2, smallest first, stopping at the first that lands as well.

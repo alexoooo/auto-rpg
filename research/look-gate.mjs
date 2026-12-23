@@ -10,6 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sourced } from "../src/core/quantity.ts";
+import { readRecordFiles } from "../scripts/skill-record-files.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The share of its drill's trials a skill's authored part alone passes before its actor is trained or searched over. */
@@ -64,8 +65,8 @@ export const holdsNetwork = (value) => !!value && typeof value === "object"
  */
 export function hasActor(body, variation) {
   const [skill, name] = variation.split("/"), group = groupOf(skill);
-  const record = group && join(ROOT, "assets/skills", group, skill, `${name}.json`);
-  return !!record && existsSync(record) && holdsNetwork(JSON.parse(readFileSync(record, "utf8"))[body]);
+  const record = group && join(ROOT, "assets/skills", group, skill, name);
+  return !!record && holdsNetwork(readRecordFiles(record)[body]);
 }
 
 /** The movement a search of the skill whose record is `record` tunes, as its look names it: a variation itself (`low-kick/swing`), else the skill's own (`regain/regain`). */
