@@ -156,7 +156,7 @@
  * running now, or none.
  *
  * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, `lapses` for a set of
- * them, or null for the ratings' bouts, compute readings and moments): a job plays the working tree, so an edit to
+ * them, `drills` for moments kept or drilled and strips, or null for the ratings' bouts and compute readings): a job plays the working tree, so an edit to
  * a file it loads, committed or not, has it play two codes: lapses, moments, looks and rated plays so
  * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others. **What waits**
  * (`GET /waiting`): the jobs asked and not begun, in the order asked, a logged run's by its route
@@ -522,6 +522,12 @@ const run = scheduler(3);
 
 /** The lapses' lane and pool: one set at a time, beside the skill jobs, since no set reads compute. */
 const LAPSES = "lapses";
+
+/**
+ * Run `job` in the lane of moments kept, drills of them and strips: one at a time, among the probes, since it is
+ * minutes and reads no compute. Run alone, a trace of a few falls waited behind three sets of lapses and two measures.
+ */
+const drill = (job) => run(job, "drills", "probes", "drills");
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
@@ -1027,7 +1033,7 @@ createServer(async (request, response) => {
         if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(KINDS).join(", ")}` });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
-        run(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
+        drill(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
         return send(response, 202, { now: drilling, then: `GET /moments/${set}` });
       }
       const kept = typeof body.moments === "string" ? momentsOf(body.moments) : null;
@@ -1052,7 +1058,7 @@ createServer(async (request, response) => {
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}),
         ...(trace ? { trace: { paths: trace.paths, every: trace.every ?? 1, seconds: trace.seconds ?? 1 } } : {}), ...(tree ? { tree } : {}), since: now() };
       drilling.push(asked);
-      run(() => drillMoments(asked));
+      drill(() => drillMoments(asked));
       return send(response, 202, { now: drilling.map(({ configuration: _, ...one }) => one), then: `GET /moments/${kept.set}` });
     }
     if (request.method === "POST" && path === "/sizes") {
@@ -1098,7 +1104,7 @@ createServer(async (request, response) => {
       if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });
       const asked = { left, right, gap, about, from, to, every, ...(scale === undefined ? {} : { scale }) };
       const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
-      run(() => drawStrip(asked, out));
+      drill(() => drawStrip(asked, out));
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
