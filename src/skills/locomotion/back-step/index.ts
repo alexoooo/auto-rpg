@@ -34,6 +34,14 @@ const COMING = .05;
  */
 export const BACK_STEP_SECONDS = deepFreeze({ swayed: SWAY.out + SWAY.back, held: 1.65 });
 
+/**
+ * **How long each variation is asked**, s (`BACK_STEP_SECONDS`); null where it is over as its
+ * action ends, each stage ending as the body is ready.
+ */
+export const BACK_STEP_HELD: Readonly<Record<string, typeof BACK_STEP_SECONDS | null>> = deepFreeze({
+  "back-step": BACK_STEP_SECONDS, retreat: null,
+});
+
 /** **The back step's config**: the skill, its variation the one its character holds. */
 interface BackStepConfig extends Varied {
   readonly kind: "back-step";
