@@ -1672,11 +1672,15 @@ function chooseStep(s: StepPiece, goal: BalanceGoal | null): StepUnderway {
 /**
  * The feet of the balance `s` that bear the body: the goal's, but for a foot that is swinging, and
  * none in flight (`Swinging.flown`); a foot to swing that has not yet lifted bears with them all,
- * since it shifts the weight off itself (`SwingGoal.shift`).
+ * since it shifts the weight off itself (`SwingGoal.shift`). A swing of a foot the goal bears on is the
+ * balance's own, a catch (`catchStep`), and the other foot bears it, named by the goal or not.
  */
 export function bearerOf(s: StepPiece, goal: BalanceGoal | null, underway: StepUnderway): readonly BearingEnd[] {
   if (!goal) return [];
-  if (underway.phase === "swing") return underway.flown ? [] : goal.feet.filter((end) => end !== underway.swing.foot);
+  if (underway.phase === "swing") {
+    const { foot } = underway.swing;
+    return underway.flown ? [] : (goal.feet.includes(foot) ? s.names : goal.feet).filter((end) => end !== foot);
+  }
   const { swing } = underway;
   return swing && !goal.feet.includes(swing.foot) ? s.names : goal.feet;
 }
