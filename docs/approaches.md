@@ -1708,7 +1708,8 @@ Works:
   *Installed.*
 - **Tries on the ground priced as the record's are truer and play even with the guesses.** Ways up,
   regains, the brace and the roll back forked (2.46 s where the guess said 5) leave no guess
-  (`groundTryOutcome`, `56a63959b`, `f4ed97333`). *Installed.*
+  (`groundTryOutcome`, `56a63959b`, `f4ed97333`). Even again on two of the search's Minds, each 11 of 22 against
+  the fighter without it (`160c77`, `893bb7`). *Installed.*
 - **The measured models beat the Mind before them on `warrior`**: 0.604, margin 0.114, and 0.510
   on `warrior-drawn` (`e2519b3aa`). *Read.*
 
