@@ -417,6 +417,18 @@ test("a task's panel is drawn again while its measure waits, and no second one i
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
+// The front kick's task, opened by a hub no one runs now, stood open for two weeks after its skill left the game: only that hub could close it (2026-12-23).
+test("a task another hub opened is closed here, and opened again only there", () => {
+  const fixture = listFixture("hub-close-");
+  try {
+    fixture.facts[0].hub = "another";
+    const { hub, jobs } = fixture.started();
+    const closed = hub.end("t", { by: "guide", note: "its skill is gone" }, "closed");
+    assert.deepEqual([closed.status, closed.body.step, fixture.facts.at(-1).met], [200, "closed", false], JSON.stringify(closed.body));
+    assert.deepEqual([hub.end("t", { by: "guide" }, "reopened").status, jobs.length], [409, 0]);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 // A withdraw found none of a worker's five probes posted as a list: they stood before the plays its work waited on, and nothing took them off (2026-12-22).
 test("a listed probe is withdrawn while it waits, asked of the queue or not yet, and never plays", async () => {
   const fixture = listFixture("hub-withdraw-list-");

@@ -78,7 +78,7 @@
  *   its finish met, else not met with why (`note`): an end that is not a success is said as one.
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
- * record has it and is worked there. A measurement is of the code (`codeKey`), so the hub's own
+ * record has it and is worked there, and may be closed here. A measurement is of the code (`codeKey`), so the hub's own
  * commits of its record move nothing; a code the task has not read (a pull, another task's change)
  * is measured before a change is taken, and its counts beside the last show what the move did. Only
  * committed code is measured: the hub refuses while a file is changed and not committed, as a
@@ -1859,7 +1859,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
      */
     end(id, { by, note }, type) {
       const s = stateOf(id);
-      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
+      // An end starts no work, so any hub that has the record closes any task; one opened again is measured by its own.
+      if (type === "reopened" && !mine(s)) return refuse(409, `it is ${s.task.hub}'s: reopened there`);
       const holder = holders.get(id);
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
       if (type === "reopened" && !s.closed) return refuse(409, "it is not closed");
