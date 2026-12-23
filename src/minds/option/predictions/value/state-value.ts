@@ -374,7 +374,7 @@ const fittedAt = (at: (k: number) => Followed, k: number, share: number): Follow
  * past the last, the last's. Each horizon is read at `x` once by `at` (`horizonsAt`), shared by the
  * reads of one `x`.
  */
-function fittedOver(value: StateValueFit, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
+export function fittedOver(value: StateValueFit, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
   if (!(seconds > 0)) return { dealt: 0, taken: 0 };
   const { horizons } = value;
   const k = horizons.findIndex((h) => h >= seconds);

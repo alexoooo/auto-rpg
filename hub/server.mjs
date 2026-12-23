@@ -73,7 +73,9 @@
  * (a play of the main tree's code is read with its own three, once they are kept);
  * `GET /lapses`, what is asked, the one playing with when it began (`playing`); `DELETE /lapses/<fighter>` withdraws its plays asked and
  * waiting, and stops the one playing (its bouts are kept only once all are played, so a play stopped
- * keeps none), the answer saying which.
+ * keeps none), the answer saying which. `GET /lapses/<fighter>/options?data=<version>` is what
+ * each of its Options said against what came of it (`hub/said.mjs`), read with that data version's
+ * state value: about a minute, and no bout played.
  * `GET /tasks/<id>/repeats?fighter=<id>&against=<id>&stage=<stage>` reads the latest saved
  * main-tree lapses for repeated damaging strikes while up against a foe lying (`hub/repeats.mjs`).
  * Pin a `commit`, select comma-separated `gaps`, or ask for a `minimum` count of openings with a
@@ -178,6 +180,7 @@ import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind }
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
+import { VERSION_DATA } from "../src/minds/catalog/data-versions.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
@@ -201,7 +204,7 @@ import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
-import { errorLine } from "./runs.mjs";
+import { errorLine, ran } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
 import { scheduler } from "./schedule.mjs";
 import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
@@ -999,6 +1002,13 @@ createServer(async (request, response) => {
         if (!only && !on) await log.play(measureArgs(asked), ROOT);
       });
       return send(response, 202, { measuring: queued, then: "GET /measures" });
+    }
+    if (request.method === "GET" && first === "lapses" && id && action === "options") {
+      const data = new URL(request.url, `http://localhost:${PORT}`).searchParams.get("data"), args = ["hub/said.mjs", id, "--data", data ?? ""];
+      if (!everPlayed().has(id)) return send(response, 404, { error: `the hub knows no fighter ${id}` });
+      if (!Object.hasOwn(VERSION_DATA, `state-value@${data}`)) return send(response, 400, { error: "options?data=<version>: a data version that holds a state value" });
+      const { exit, out, err } = await ran(args, () => spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] }));
+      return exit === 0 ? send(response, 200, JSON.parse(out)) : send(response, 500, { error: errorLine({ err, exit }) });
     }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
     if (request.method === "DELETE" && first === "lapses" && id) return send(response, 200, stopLapses(id));
