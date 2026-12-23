@@ -1834,7 +1834,8 @@ Works:
 Does not work, and why:
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
 - **Nor do more runs or more decisions buy any under the state value's leaf.** 15 runs for 10 rated 1459 for 1466
-  on a second play (`2d3cc8` on `210a6c`); 30 decisions a second for 20 rated 1519 for 1512 (`5dea5f`), one play. *Shown.*
+  on a second play (`2d3cc8` on `210a6c`); 30 decisions a second for 20 rated 1519 for 1512 (`5dea5f`)
+  and 1431 for 1421 (`04258d` on `760dc4`, 13 of their 22 bouts), a play each. *Shown.*
 - **More runs under the mean drift a state's worth toward an even pick**: 0.368 at 100 against 50.
   *Shown.*
 - **Priors from each Option's one step or from where runs went do not make the search
