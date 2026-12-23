@@ -93,7 +93,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
 
     return new OptionMind({
       layers, skills, reader, options, chooser,
-      pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
+      pace: new Pace(every, host.phase, (senses) => host.orders(senses), config.wakes === "return"),
       record, aims, facing: walk.facing,
     });
   });

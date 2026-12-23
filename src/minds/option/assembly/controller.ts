@@ -51,7 +51,7 @@ export function optionController(assembly: OptionAssembly) {
     role: "mind", label: "Option Mind", slots, defaults,
     // Its two clocks, each a time: how soon it notices a change it watches (the least, every
     // control step), and how often it searches with none; then how many foes besides its focus it
-    // weighs switching to, the nearest; and the data version it reads.
+    // weighs switching to, the nearest; what of its actions it notices at once; and the data version it reads.
     fields: [
       period<OptionMindConfig, "rate">("rate", "Notices changes every", { least: .001, most: 1, step: .001, holds: MORE_THAN_NONE }),
       number<OptionMindConfig, "rethink">("rethink", "Searches every", {
@@ -70,11 +70,15 @@ export function optionController(assembly: OptionAssembly) {
         preset: CONSIDERS,
         holds: COUNT,
       }),
+      optionalChoice<OptionMindConfig, "wakes">("wakes", "Decides at once", "As an action ends", () => [
+        ["return", "As its stroke is over too"],
+      ]),
       optionalChoice<OptionMindConfig, "data">("data", "Data", "In place", () =>
         Object.entries(DATA_VERSIONS).map(([version, keys]) => [version, `${version}: ${keys.join(", ")} refitted`])),
     ],
     keys: {
-      kind: true, chooser: true, options: true, predictions: true, rate: true, rethink: true, considers: true, data: true, tuning: true,
+      kind: true, chooser: true, options: true, predictions: true, rate: true, wakes: true, rethink: true, considers: true, data: true,
+      tuning: true,
     },
     dataVersion: (config) => config.data ?? null,
     tuning: ["parts"],
