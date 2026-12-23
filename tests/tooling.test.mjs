@@ -226,7 +226,7 @@ test("a data version is named by its assets, written under that name and listed 
  * every listed one, by a thread that asks for the local ones and by no other.
  */
 test("a local data version is kept out of the game's list, and read only by a thread that asks for it", async () => {
-  const { isLocal, listLocal, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
+  const { listLocal, refusedHereAlone, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   const game = "../src/minds/catalog/data-versions.ts";
   try {
@@ -234,8 +234,10 @@ test("a local data version is kept out of the game's list, and read only by a th
     const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, null);
     const part = versionOf([`fall-rate@${whole}`], root, null);
     assert.equal(readFileSync(list, "utf8"), versionsText([]), "the list is as it was");
-    // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike.
-    assert.deepEqual([whole, "00000000", undefined].map((version) => isLocal(version, root)), [true, false, false]);
+    // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike, and one on a version listed since the hub started.
+    const since = writeVersion([["fall-rate", { b: 4 }]], root, list), alone = (held) => [whole, since, "00000000", undefined].map((version) => refusedHereAlone(version, held, root, list));
+    assert.deepEqual(alone({}), [true, true, false, false]);
+    assert.deepEqual(alone({ [`fall-rate@${since}`]: 0 }), [true, false, false, false], "one the hub has read is refused for some other reason");
     assert.throws(() => versionOf([`fall-rate@${whole}`], root, list), /no asset fall-rate@/, "a listed version takes no local asset");
     const listed = Object.keys((await import(game)).VERSION_DATA), hook = listLocal(root);
     try {

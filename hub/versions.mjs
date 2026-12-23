@@ -47,8 +47,12 @@ export function localAssets(root = ROOT) {
     .flatMap((file) => /^[a-z-]+\.json$/.test(file) ? [`${file.slice(0, -".json".length)}@${version}`] : []));
 }
 
-/** Whether data version `version` is a local one under `root`: the game refuses a fighter on it, and the hub plays it. */
-export const isLocal = (version, root = ROOT) => localAssets(root).some((one) => one.endsWith(`@${version}`));
+/**
+ * **Whether data version `version` is refused by a hub that loaded the list `held` and played by its bouts**, which load
+ * the game as it stands: a local one under `root`, or one listed since the hub started (`unread`).
+ */
+export const refusedHereAlone = (version, held, root = ROOT, list = VERSIONS) =>
+  [...localAssets(root), ...unread(held, list)].some((one) => one.endsWith(`@${version}`));
 
 /**
  * **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each

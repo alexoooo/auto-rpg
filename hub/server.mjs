@@ -188,7 +188,7 @@ import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
 import { staleFits } from "./stale.mjs";
-import { isLocal, unread, VERSIONS, versionOf } from "./versions.mjs";
+import { refusedHereAlone, unread, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -453,11 +453,11 @@ function recordGroup(fighters, ids) {
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
  * budget for one, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
- * first, then the oldest. A matchup of two bodies or loadouts is a group of its own.
+ * first, then the oldest. One on a data version this hub alone refuses is playable (`refusedHereAlone`). A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {
   const { fighters } = pool(facts()), groupOf = (ids) => recordGroup(fighters, ids);
-  const unplayable = (c) => boutRefusal(c) !== null && !isLocal(mindOf(c)?.data);
+  const unplayable = (c) => boutRefusal(c) !== null && !refusedHereAlone(mindOf(c)?.data, VERSION_DATA);
   const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, unplayable(fighters.get(id))).get(id);
   const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
   if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
