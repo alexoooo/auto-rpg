@@ -415,27 +415,6 @@ function unheld(s: StepPiece, holding: readonly FootState[], margin: number): bo
 }
 
 /**
- * Whether the balance's body, its last step the foot on `last`'s side, has tipped out over that foot past what its tuning lets
- * a walk's step stand on (`BalanceTuning.tipped`): its capture point is that far out across from that sole's middle, on the
- * other side from the foot due to step, whose leg would have to cross over the one it stands on, at the speed it goes there past
- * the `walk` asked: a walk aside carries its body out over the foot it leads with at each step. A body on ahead of that foot,
- * the due one swings through to. Either foot whose sole is down may bear the catch then: the one behind, borne on no more,
- * bears as the other lifts.
- */
-function tippedOut(s: StepPiece, last: Side, walk: readonly [number, number] | null | undefined): boolean {
-  const { feet, state: { reading }, tuning } = s;
-  const stood = feet.find((f) => f.side === last)!;
-  if (!isDown(stood)) return false;
-  const { centre, facing } = reading;
-  const velocity = carriedVelocity(s);
-  const w = pendulumRate(gravityOf(s), overSoles(feet, centre));
-  const side = last === "right" ? 1 : -1;
-  const aside = (x: number, z: number): number => (x * cos(facing) - z * sin(facing)) * side;
-  const asked = walk ? Math.max(0, aside(walk[0], walk[1])) : 0;
-  return aside(centre.x - stood.middle.x, centre.z - stood.middle.z) + (aside(velocity.x, velocity.z) - asked) / w > tuning.tipped;
-}
-
-/**
  * The body's `velocity` past the `walk` asked (x, z), m/s, into the scratch's `pastWalk`: less what it already goes of that
  * walk. A body walking steadily has its capture point ahead of its feet by its pace alone, out past what they hold with
  * nothing wrong.
@@ -1455,8 +1434,8 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const edge = !flies && s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
-      const thrown = !flies && (step.stride !== null && tippedOut(s, step.stride, walk)
-        || !!walk && !!recovery && outside(s, pastWalk(s, carried, walk), hold) - recovery.margin - assistMargin > s.tuning.thrown);
+      const thrown = !flies && !!walk && !!recovery
+        && outside(s, pastWalk(s, carried, walk), hold) - recovery.margin - assistMargin > s.tuning.thrown;
       const caught = (going || flies) && !thrown && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
         : recoveryStep(s, {

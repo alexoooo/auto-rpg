@@ -71,16 +71,6 @@ export interface BalanceTuning {
    */
   readonly landings?: number;
   /**
-   * How far a walk's body may tip out over the foot its next step would stand on, m, before a recovery's catch steps instead
-   * (`tippedOut`): its capture point that far across from that foot's middle, on its other side from the one due to step, by
-   * the speed it goes past the walk asked. The walk's beat has the far foot cross over then; the catch may step the near one
-   * out. None, the walk steps on while the leg reaches. Of the empty-handed man's steps by the far foot in 1020 bouts, its
-   * body past what holds it, 83% of those out 0.2 m or more across ended in a fall no blow made within 1 s, 18% at 0.1 to
-   * 0.2 m, and 6% where it ran on ahead alone; there stepping the near foot again ended so in 22%. Read ahead as across, a
-   * walk asked 1.2 m/s went 0.8.
-   */
-  readonly tipped?: number;
-  /**
    * How far past where a catch steps a walk's body may be, by the speed it goes past the walk asked (`pastWalk`), m, for its next
    * step to be the walk's: past it the step is a recovery's catch, whatever pace the walk's leg reaches. None, the walk steps on
    * while its leg reaches a step at any pace between the one asked and the body's own. Of the empty-handed man's own steps in
@@ -486,7 +476,6 @@ export interface ResolvedBalance {
   readonly ahead: boolean;
   readonly sooner: boolean;
   readonly quicker: boolean;
-  readonly tipped: number;
   readonly thrown: number;
   readonly landings: number;
   readonly launch: Launch | null;
@@ -503,7 +492,6 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     ahead: tuning.ahead ?? false,
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
-    tipped: tuning.tipped ?? Infinity,
     thrown: tuning.thrown ?? Infinity,
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,

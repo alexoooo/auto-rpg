@@ -40,11 +40,11 @@ test("a trial of no value counts among those that stood or fell", () => {
 });
 
 /**
- * Five probes of the balance's `tipped` (facts 6144 to 6154 of the hub's record) named it beside the move's settings, not
+ * Five probes of a balance's setting (facts 6144 to 6154 of the hub's record) named it beside the move's settings, not
  * under `balance`: the name was dropped, 640 trials played the default, and the setting read as one that never acts.
  */
 test("a move drill refuses a setting it would not give the body", async () => {
   const trial = drillTrials(cellOf({ body: "man", skill: "walk", loadout: "empty,empty" }), "twin")[0], { value } = subjectOf(trial);
-  assert.throws(() => moveValue(value, { tipped: .1 }), /not tipped/);
+  assert.throws(() => moveValue(value, { thrown: .1 }), /not thrown/);
   await assert.rejects(async () => playTrial(trial, moveValue(value, { balance: { tiped: .1 } }), {}), /tiped/);
 });
