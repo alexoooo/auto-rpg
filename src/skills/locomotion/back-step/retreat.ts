@@ -9,18 +9,18 @@ import {
 import type { ExecutorMaking } from "../../framework/executor-part.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
 import { CARRIAGES } from "../shared/locomotion.ts";
-import { endsAlong, squared, STEP, stepOver, stepping, type FootStep } from "./feet.ts";
+import { endsAlong, planted, squared, STEP, stepOver, stepping, type FootStep } from "./feet.ts";
 
 /** **How the retreat steps**: in the staggered carriage (`carriage`), each foot `stride` m along the line of its feet, off its lead one. */
 export const RETREAT = deepFreeze({ carriage: "staggered" as const, stride: .4 });
 
-/** What a retreat does now: waits for the balance to stand square, or steps its rear foot, or its lead foot after it. */
+/** What a retreat does now: waits for both feet to be down, or steps its rear foot, or its lead foot after it, until it stands. */
 type Stage = "armed" | "rear" | "lead";
 
 /**
  * **A retreat under way**: the request it carries out; its stage; the heading it faces and steps back along; the foot step
- * under way; whether that foot is to lift now, or its weight is still to be shifted off it; how long it has waited for the
- * balance to stand square, s; and the legs goal it asks this step.
+ * under way; whether that foot is to lift now, or its weight is still to be shifted off it; how long it has waited for its
+ * feet or its balance, s; and the legs goal it asks this step.
  */
 interface Retreating {
   readonly id: number;
@@ -34,7 +34,7 @@ interface Retreating {
 
 /**
  * **The retreat**: an executor that takes the body back out of reach by two steps, into its carriage's stance.
- * Begun once the balance stands on both feet taking no step (`squared`), its rear foot lifts at once
+ * Begun once both its feet are down, a step of the balance's own that has yet to lift its foot given up, its rear foot lifts at once
  * and goes `stride` m, or as far as the body falls (`falls`), along the line from the lead foot through it: its weight between
  * them, the body left on the lead foot falls that way, back and out. Stepped straight back the rear foot left it 0.1 m off the
  * line of its feet, and in each of 12 trials a recovery set that foot 0.3 m out to the side as the lead one landed.
@@ -44,7 +44,7 @@ interface Retreating {
  * its feet a stride further apart, its lead leg can push the body no nearer the rear foot, and a shift waited for past that
  * was read as a push, whose catch set the lead foot down in line with the rear one. It is over as
  * the lead foot is down and the balance square again. No stage has a clock: a foot not down in
- * `STEP.most` s, or a balance not square in as long, interrupts it, and it says so. It asks its
+ * `STEP.most` s, or a balance not on both feet in as long, interrupts it, and it says so. It asks its
  * carriage throughout, and holds a foot and the legs.
  */
 export function retreat(making: ExecutorMaking): Executor {
@@ -102,9 +102,10 @@ export function retreat(making: ExecutorMaking): Executor {
   const advance = (live: Retreating, view: BodyView, around: ActionAround, dt: number): ActionEnding | null => {
     live.seconds += dt;
     if (!live.step) {
-      if (!squared(view)) {
+      const stands = live.stage === "lead" ? squared(view) : planted(view);
+      if (!stands) {
         live.legs = { walk: null, carriage };
-        return live.seconds > STEP.most ? { kind: "interrupted", reason: "the balance does not stand square" } : null;
+        return live.seconds > STEP.most ? { kind: "interrupted", reason: "the balance does not stand on both feet" } : null;
       }
       if (live.stage === "lead") return { kind: "completed" };
       const ends = endsAlong(view, around.heading);

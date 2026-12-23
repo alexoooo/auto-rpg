@@ -28,11 +28,12 @@ export function endsAlong(view: BodyView, heading: number) {
     .sort((a, b) => b.along - a.along);
 }
 
+/** Whether both feet are down, neither in the air of a step. */
+export const planted = (view: BodyView): boolean =>
+  view.legs.phase !== "swing" && Object.values(view.legs.ends).every((end) => end.touching);
+
 /** Whether the balance stands on both feet, taking no step. */
-export const squared = (view: BodyView): boolean => {
-  const s = view.legs;
-  return s.phase === "stand" && !s.own && Object.values(s.ends).every((end) => end.touching);
-};
+export const squared = (view: BodyView): boolean => planted(view) && view.legs.phase === "stand" && !view.legs.own;
 
 /**
  * The legs goal that swings `step`'s foot to its place, bearing on the other, with no walk: once the
