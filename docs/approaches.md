@@ -1837,6 +1837,9 @@ Works:
 
 Does not work, and why:
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
+- **Every line searched to a depth plays weaker than ten runs of the tree, and dearer** (the `valued` chooser): on the state
+  value's leaf 1347 at 7.7 times the no-op's compute for 1408 at 2.6, 8 of their 22 bouts (`59067b` for `9d6765`); on an earlier
+  fighter 1054 at 10.9. *Shown.*
 - **Nor do more runs or more decisions buy any under the state value's leaf.** 15 runs for 10 rated 1459 for 1466
   on a second play (`2d3cc8` on `210a6c`); 30 decisions a second for 20 rated 1519 for 1512 (`5dea5f`)
   and 1431 for 1421 (`04258d` on `760dc4`, 13 of their 22 bouts), a play each. *Shown.*
