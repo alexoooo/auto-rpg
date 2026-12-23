@@ -39,6 +39,9 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **An authored run with no actor (`walk-run/authored`) closes the opening sooner than the trained
   one.** In the Warrior's mirror (216 bouts each, `7d7c00c2f`) first strike 3.55 s against 4.52,
   knockouts alike (0.870, 0.875), falls from a run 36 against 19.
+- **Given the run beside his walk he ends his fights sooner and wins no more.** Over 300 shared bouts
+  90.7% for 92.0 (-1.3 ±4.6), 5.0 ±2.1 s shorter, and falls .43 times for .26 (+.18 ±.10): 87 of the
+  130 in a run to a kick (`b46053` for `af70f9`). *Shown.*
 
 **Does not work, and why**
 
@@ -910,6 +913,11 @@ and steps landed outside 0.064 more. *Shown.*
   come a bout and one in a hundred ends in a fall, 2.25 in a hundred where his Mind asks the
   kick while it runs against 0.51 where it does not. The kick is out of the owner's work
   (2026-12-15) and nothing here is built. *Shown.*
+- **A walk thrown past what its feet hold is a catch's, and part of the falls goes with it.** Past
+  0.1 m out the walk steps on where only a catch holds; `balance/thrown` (`30ace281f`, `01f622647`)
+  gives it the catch. Over 300 shared bouts falls .32 for .45 (-.13 ±.08), none of it on the 120 starts
+  only the second play has; wins level. The catch, handed more, falls most where the body is 0.2 to
+  0.3 m out (14%). *Shown.*
 - **Its look is still no** (`238e06ded338`): a deep-kneed crouch, the feet within a foot's length
   and never clearly lifting. Nothing here changes how he stands or how far he steps. *Shown.*
 
@@ -1322,6 +1330,12 @@ grid, Warrior left, watch the feet from 15 to 21 s.
 
 #### Falls on the approach and after the swing
 
+With the foe up he walks to a kick he cannot throw: the swing goes straight ahead of the hips and
+he stands to punch some 0.65 rad off the foe, so 1.2% of those walks end in a kick and 11% end down
+(340 bouts of `1c091c`, December 23). He turns to the kick already sliding: matched on how the body
+moved, the kick itself adds 2.2 ±1.4 falls in 100. Without the kick he falls less (.36 a bout for
+.45) and wins less, 84.3% for 90.0 (-5.7 ±5.4), so it stays.
+
 The earlier change more than doubled time spent walking beside a fallen Skeleton
 (364 to 807 s in 42 bouts). Unassisted falls rose from 14 to 25. Of those 25,
 12 came on the approach to kick and six during set-down. The hub counts a fall
@@ -1522,6 +1536,9 @@ Does not work, and why:
 ### Pricing an Option
 
 Works:
+- **Prices refitted to the fighter's own bouts, 4 KB each, stand him off less and he falls less.** Both
+  punches and the foe's pressure (data `9e0f7a42`): over 300 shared bouts falls .30 for .45
+  (-.15 ±.10), down 2.3 s for 5.2, bouts 5.8 ±2.2 s shorter, wins level (+0.7 ±4.8). *Shown.*
 - **An act read by its skill's predictor, fitted over every body's trials, fights better than its
   written form.** Dealt RMSE 0.0530 against 0.0594 on 44,889 strikes, 83 KB against 8.1 MB; 0.813
   against `option-original` where the forms' Mind scored 0.747 (`f1c8feeda`). *Installed.*
@@ -1839,6 +1856,9 @@ Works:
   still 0.684 (`5573cfeba`). *Read.*
 
 Does not work, and why:
+- **Deciding again as a stroke ends takes the wait and loses.** The next punch began 3.3 steps after a
+  release for 5.6; over 300 shared bouts falls .59 for .45 (+.14 ±.12), wins 84.7% for 90.0
+  (-5.3 ±5.5). Removed (`4d82b0b6c`). *Shown.*
 - **10 Hz loses**: 0.344 against 60 Hz, 0.378 with the period on time. Why is not read. *Shown.*
 - **The measured Mind thinks by walking trees, so reading a state once for all its Options saves
   nothing.** Each Option at each state walks 300 trees for dealt and 300 for taken; smaller trees
