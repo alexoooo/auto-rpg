@@ -440,16 +440,21 @@ export interface Drilled {
 /** A mind as an Arena link carries it whole. */
 const { writeMind } = mindLinks(GAME);
 
+/** Why no hub bout takes `mind`, or null: it holds a research `tuning`, and a link carries none, so its bouts could not be played again. */
+export const tuningRefusal = (mind: MindConfig): string | null =>
+  canonicalText(GAME.withoutTuning(mind)) === canonicalText(mind) ? null : "a research tuning, which an Arena link does not carry";
+
 /**
  * Why the game refuses a fighter in a hub bout, or null: a mind of its own must be a tree rooted in
- * a mind, with no research `tuning` (a link carries none, so its bouts could not be played again).
+ * a mind, with no research `tuning` (`tuningRefusal`).
  */
 export function boutRefusal(c: Configuration): string | null {
   if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
   const mind = mindOf(c);
   if (!mind) return `no mind preset called ${c.mind}`;
   if (!isKind(mind.kind) || partOf(mind).role !== "mind") return `no kind of mind called ${JSON.stringify(mind.kind)}`;
-  if (canonicalText(GAME.withoutTuning(mind)) !== canonicalText(mind)) return "a research tuning, which an Arena link does not carry";
+  const tuned = tuningRefusal(mind);
+  if (tuned) return tuned;
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
   return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind, FIGHT_ENTRY);
 }

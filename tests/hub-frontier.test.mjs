@@ -10,7 +10,7 @@ import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { MINDS, partLookup } from "../src/app/catalog.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { frontierFor } from "../src/app/frontier.ts";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
 import { computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
@@ -30,6 +30,9 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
   const fighter = { ...WARRIOR, mind: own };
   assert.equal(boutRefusal(fighter), null);
   assert.match(boutRefusal({ ...WARRIOR, mind: { kind: "no-such-mind" } }), /no kind of mind/);
+  // Bouts asked of a tuned one waited their turn, then were refused in the hub server's own output alone.
+  assert.equal(tuningRefusal(own), null);
+  assert.match(tuningRefusal({ ...own, tuning: { parts: { legs: { kind: "move" } } } }), /research tuning/);
   assert.equal(namedMind(reversed(preset)), WARRIOR.mind);
   assert.equal(namedMind(own), own);
   assert.equal(fighterId({ ...WARRIOR, mind: reversed(own) }), fighterId(fighter));

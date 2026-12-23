@@ -178,7 +178,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
@@ -1082,6 +1082,9 @@ createServer(async (request, response) => {
         if (refused) return send(response, 400, { error: refused });
         const base = body.beside === undefined ? null : asConfiguration(body.beside);
         if (body.beside !== undefined && !base) return send(response, 400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
+        // Refused as it is asked: its bouts would refuse it only once its turn came, and nothing but this server's own output said so.
+        const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
+        if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
         const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
         const ask = (one) => {
           reading.push(one);
