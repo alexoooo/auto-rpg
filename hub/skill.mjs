@@ -390,8 +390,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
     // Which of its frames are its travel, where its frames say (a gait's: `look.mjs`): balance walk's strip drew 9 of its 14 frames standing before and after its walk, read by its looker as the walk.
     const travel = (s) => { const at = (s.frames ?? []).flatMap((f, k) => f.stage?.endsWith(":travelling") ? [k + 1] : []); return at.length ? `; its frames ${at.join(", ")} of ${s.frames.length} told to travel, the others told to stand or down` : ""; };
-    // Through what span of its trial, where a strip is drawn through one (`Strips.spans`): a dash's start and its stop.
-    const span = (s) => !s.span ? "" : s.span.from === "start" ? `, the ${s.span.seconds} s from its order to travel` : `, the ${s.span.seconds} s from its order to stop`;
+    // Through what span of its trial, where a strip is drawn through one (`Strips.spans`, a fall): a dash's start and its stop.
+    const span = (s) => !s.span ? "" : s.span.from === "fall" ? ", its last moments before it went down" : s.span.from === "start" ? `, the ${s.span.seconds} s from its order to travel` : `, the ${s.span.seconds} s from its order to stop`;
     return strips.map((s) => `${s.strip}: a trial${asked(s)}${span(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did${travel(s)}`);
   };
   /** A look's shape (`shape` in its look.json, `research/shapes.mjs`): each reading a person's motion has, its value and whether it is within a person's. Null where it reads none. */

@@ -6,7 +6,7 @@
  * else 32), how many landed (or reached what the drill asks), went down, and ended where the skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
  * strip of frames of a few of them, the first of each way a trial came out among them (or those its
  * cell names, `Cell.lookStrips`, in turn by the values it names, and where it names a stride, one
- * stride of each, `strideStrip`, and where it names spans, a strip through each, `spanStrip`), drawn from
+ * stride of each, `strideStrip`, and where it names spans, a strip through each, `spanStrip`; beside one that went down, a strip of its fall, `fallStrip`), drawn from
  * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
  * skill never acts, drawn whole, its approach. Such trials are counted by the first term of their
@@ -174,6 +174,32 @@ async function spanStrip(trial, value, hz, action, { from, seconds }) {
   return frames.length > 1 ? frames : [];
 }
 
+/**
+ * **A strip of how `trial` fell** (`span` `fall`): played with `value`, the last `PANELS` frames, `EVERY` s apart, to the first frame
+ * after its subject goes down, each drawn about where the body is then, across the facing it had as the trial began. None where it never
+ * goes down from its feet. A fall can come long after the action a trial's strip shows: five retreats of 21 fell, each once its steps were done.
+ */
+async function fallStrip(trial, value, hz) {
+  const frames = [];
+  let shapes = null, heading = null, stood = false, nextAt = 0, fell = false;
+  await playTrial(trial, value, { hz,
+    watch: (built) => {
+      const cast = castOf(built), me = cast[0], time = built.world.time, { down, balance: { centre: c } } = me.body.commanded.view;
+      stood ||= !down;
+      if (fell || !stood || time < nextAt) return;
+      shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
+      heading ??= facing(me);
+      nextAt = time + EVERY;
+      fell = down;
+      const actions = me.minded.skills?.report.actions ?? [];
+      frames.push({ time: +time.toFixed(3), stage: down ? "down" : actions.map((a) => `${a.action}:${a.stage ?? a.phase}`).join(" ") || "standing",
+        drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), { origin: [c.x, c.z], heading }) });
+      if (frames.length > PANELS) frames.shift();
+    },
+  });
+  return fell ? frames : [];
+}
+
 /** How often a stride's frames are drawn, s, before the strip's are spread over them (`strideStrip`). */
 const STRIDE_EVERY = 0.02;
 
@@ -289,6 +315,8 @@ async function main() {
     drawnTrials++;
     // Beside it, a strip through each span its cell names (`Strips.spans`): its start, its stop.
     const spans = await Promise.all((cell.lookStrips?.spans ?? []).map(async (span) => ({ span, frames: await spanStrip(trials[at], value, hz, names[1], span) })));
+    // And how it fell, where it went down.
+    if (played[at].down) spans.push({ span: { from: "fall" }, frames: await fallStrip(trials[at], value, hz) });
     for (const { span, frames: these } of [{ span: null, frames }, ...spans.filter((one) => one.frames.length)]) {
       const name = `strip-${shown.length}.png`;
       writeFileSync(join(dir, name), stripPng(these.map((f) => f.drawn)));
