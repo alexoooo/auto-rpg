@@ -481,6 +481,12 @@ function holding(s: StepPiece): readonly FootState[] {
   return HOLDING;
 }
 
+/** The feet that may bear a catch of a thrown body: those whose soles are down, bearing or not; what holds it where none is. */
+function standing(s: StepPiece): readonly FootState[] {
+  const down = s.feet.filter(isDown);
+  return down.length > 0 ? down : holding(s);
+}
+
 /** A walk's step's lift at its `pace`, m/s: the step tuning's, and its rise with the pace (`StepTuning.rise`). */
 const liftAt = (tuning: StepTuning, pace: number): number => tuning.lift + (tuning.rise ?? 0) * pace;
 
@@ -1435,12 +1441,13 @@ export function ownStep(s: StepPiece, { heading, hip, halted, walk }: OwnStepAsk
       const edge = !flies && s.tuning.quicker && reach !== null && step.stride !== null && !onBeat(stepTuning.reserve);
       const quick = (reach && !edge) || flies || !s.tuning.quicker || !step.stride ? null
         : quickerStep({ ...asked, walk: [pace[0], pace[1]], hipPlan, last: step.stride, under: null }, s.tuning.least);
-      const tipped = !flies && step.stride !== null && tippedOut(s, step.stride, walk);
-      const caught = (going || flies) && !tipped && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
+      const thrown = !flies && (step.stride !== null && tippedOut(s, step.stride, walk)
+        || going && reading.unheld !== null && reading.unheld > s.tuning.thrown);
+      const caught = (going || flies) && !thrown && (reach || quick || flies || !unheld(s, hold, recovery.margin + assistMargin))
         ? null
         : recoveryStep(s, {
           recovery,
-          holding: tipped ? feet.filter(isDown) : going || flies ? hold : feet.filter((f) => f.side === step.stride),
+          holding: thrown ? standing(s) : going || flies ? hold : feet.filter((f) => f.side === step.stride),
           under: null,
         });
       if (caught) {

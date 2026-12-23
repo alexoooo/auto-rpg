@@ -81,6 +81,14 @@ export interface BalanceTuning {
    */
   readonly tipped?: number;
   /**
+   * How far past where a catch steps (`BalanceReading.unheld`) a walk's body may be, m, for its next step to be the walk's: past
+   * it the step is a recovery's catch, whatever pace the walk's leg reaches. None, the walk steps on while its leg reaches a
+   * step at any pace between the one asked and the body's own. Of the empty-handed man's own steps in 563 bouts, 5 of some
+   * 38,000 of the walk's begun under 0.1 m out ended in a fall no blow made within 1.1 s; from 0.1 to 0.3 m, 5 to 60% of the
+   * walk's did for 1 to 14% of the catches, and 90 of the 119 such falls had such a step of the walk's in the 1.5 s before.
+   */
+  readonly thrown?: number;
+  /**
    * Whether a walk's steady steps are launched: none, a step's swing begins from rest as its foot
    * lifts; given, each leaving its trailing foot off its toes (`transferStep`) has its swing's
    * progress begin as the stride's own double support does, the trailing foot turning up about its
@@ -478,6 +486,7 @@ export interface ResolvedBalance {
   readonly sooner: boolean;
   readonly quicker: boolean;
   readonly tipped: number;
+  readonly thrown: number;
   readonly landings: number;
   readonly launch: Launch | null;
 }
@@ -494,6 +503,7 @@ export function resolveBalance(tuning: BalanceTuning): ResolvedBalance {
     sooner: tuning.sooner ?? false,
     quicker: tuning.quicker ?? false,
     tipped: tuning.tipped ?? Infinity,
+    thrown: tuning.thrown ?? Infinity,
     landings: tuning.landings ?? 0,
     launch: tuning.launch ?? null,
   };
