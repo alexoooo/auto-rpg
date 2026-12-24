@@ -1190,6 +1190,9 @@ strike's asked height is carried by balance alone.
 Not yet tried:
 - **The moving punch's own motion** (`man-straight-punch-moving-mxy0i3c5`), the one skill in work. In its drill 14 of 32 land; begun as the
   bodies meet and from close in, 16, the fist at 7.6 m/s for 3.3, but 10 meet nothing; begun only from close in, none miss.
+  **What bounds it is the ground**: in the .1 s a blow takes, one foot's push moves him .6 cm, and the push trades against the
+  trunk's hold, so a gain has to be speed he brings. No setting of its legs or trunk below has paid. Take errors by bout, as a
+  bout's moments overlap (by moment they come out at half to two thirds), and read what was dealt before the throw beside each lead.
   What is wrong with it, counted on the traced fights of `71dc13` (195 of his, 694 thrown at him):
   - **His free hand is flung behind him.** It ends .34 m behind the trunk, where a head punch, which holds it at the
     guard, ends it .19 m before. The head punch it throws next begins .28 m behind the trunk and deals .28 ±.08% of a
@@ -1210,27 +1213,40 @@ Not yet tried:
     it throws one punch from upright at a foe that does not hit back.
   - **He leans back in close whatever he throws**: 15 to 20 degrees under .9 m, head punches alike, the foe as much.
   - **A quarter begin with the fist still out** from the same hand's last punch, .57 m before the chest, peak at 2.6 m/s
-    for 7 and deal 1.9% for 2.7. The other hand is no mend: at one distance its punch deals about a third as much.
+    for 7 and deal 1.9% for 2.7. The other hand is no mend: at one distance its punch deals about a third as much. Nor is drawing
+    the fist back first: at one distance and speed a fist 10 cm further out deals as much in the next .25 s (-.10 ±.10 and
+    +.02 ±.06), and it is there sooner.
   - **Half of those from a metre out are thrown as the two part**: where the foe goes back they deal 1.27 ±.19% and 63%
     deal nothing, where both do .38 and 70%; 2.88 ±.23 where neither does, and 4.00 ±.63 where he is going in over .3 m/s.
   - **A walk asked for more under a punch goes no further.** Asked to keep up with a foe going back (`76fadfb37`, taken
     out), it was asked .54 m/s for .28 under a moving punch, and the hips went .05 m/s faster, 1 cm of a blow. Over the
     2,123 moments he dealt .17 ±.20% of a life less and took .21 ±.13% more. The ask is not what holds the walk there.
     The walk stopped as each punch was asked, and begun again .05 s on, is no fault either: gone on through it
-    (`c3ee238a0`, taken out), it was asked at the throw of .67 for .12, the hips went no faster, and he dealt .62 ±.26%
+    (`c3ee238a0`, taken out), it was asked at the throw of .67 for .12, the hips went no faster, and he dealt .62 ±.40%
     less.
   - **The part it goes at does not tell.** At one distance a punch at the belly is followed by 1.08 ±.18% of a life more than
     one at the chest; but .92 ±.18 more had been dealt in the .4 s before it. The belly is picked where he already does well.
     Read such a lead beside what was dealt before the throw: punches begun with the fist still out, and most else, end there.
-  - **What does tell is the chest going in as it is thrown.** From .95 to 1.25 m, punches whose chest goes 4 cm on in the first
-    .1 s deal 1.99 ±.28% more from .1 to .4 s (head punches 1.16 ±.13), and no more before (-.10 ±.18). 17% do.
+  - **What does tell is the chest going in as it is thrown.** From .95 to 1.25 m and at one speed before, punches whose chest
+    goes 4 cm on in the first .1 s deal 1.54 ±.27% more after it (head punches 1.11 ±.13), and no more before (-.04 ±.19).
+    15% do. It is speed he brings: the push one foot's sole can give adds .6 cm in that .1 s, 1.2 at the most.
+  - **He gains no speed under a punch, and neither the plan nor the foot is at fault.** Against steps with no strike, matched as
+    the foot lifts, his mass goes 1.8 cm less over a moving punch's step and 2.0 over a head punch's, and the landing is
+    drawn back 7 cm to suit. The ground gives .3 to .7 m/s2 less push than the balance asks, where it gives all with no strike;
+    10 N missed over a step is 1.1 ±.2 cm of capture point. A step's loss does not foretell the next one's (r +.16, then
+    -.15), so there is nothing to learn from past steps.
+  - **The balance weighs the push against the trunk's hold about right.** One foot under a punch cannot give both. The push first (a
+    missed moment weighed at twice its lever, `99db4d419`), a head punch misses 22 N less and he is .03 m/s faster .4 s on, but
+    his pelvis stands 11 degrees further back at the next one: over the 2,123 moments he deals 1.97 ±.37% of a life less and
+    takes 2.23 ±.31% more. The trunk first (at half, `afd34302a`), it stands 5 to 11 degrees further forward, and he deals
+    1.54 ±.42% less and goes down in 6.6% of the moments for 1.6. Both are taken out.
   - **Letting go sooner does not mend his lean.** Let go as its fist slows, not .08 s after (`ef8a110ef`, taken out), the
     punch lasts .23 s for .28 and he throws 17% more of them, his head as far behind his hips as before. Over the moments
     he dealt .10 ±.19% of a life less and took .13 ±.10% more. After a head punch his head comes forward and his hips go
     back; after a moving one neither does.
   - **Leaning back is not what costs him damage.** Leant 11 degrees forward from the hips with the curl kept (`b2fde7855`, taken
     out), he gets 1 to 3 of them under the blow, and his head stands 4 cm further on at the next throw, as asked. Over the
-    2,123 moments he deals the same (-.02 ±.20% of a life), takes .11 ±.13% more and goes down in 2.3% for 1.6%. That a
+    2,123 moments he deals the same (-.02 ±.25% of a life), takes .11 ±.19% more and goes down in 2.3% for 1.6%. That a
     further back punch deals less is where it is thrown, not what the lean does. The far punch's roll back is its own curl's:
     punches that touch nothing roll the pelvis as far (4 degrees back to 22), the chest forward and then back past it.
   - **The fist drops** .17 m under the chest before it goes out.

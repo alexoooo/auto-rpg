@@ -44,7 +44,6 @@ export interface PosedGoal extends GoalOf {
   readonly walk?: null;
   readonly step?: StepTuning;
   readonly halt?: boolean;
-  readonly lever?: undefined;
 }
 
 /** **A stepping goal**: balance stands, steps of itself or takes the swing asked. */
@@ -69,8 +68,6 @@ export interface SteppingGoal extends GoalOf {
    * body (`ownStep`).
    */
   readonly halt?: boolean;
-  /** How many times its own the lever a missed moment is weighed at (`leverOf`): under 1, the trunk's hold before the push. */
-  readonly lever?: number;
 }
 
 /** **What balance is asked for**, by kind: posed (`PosedGoal`) or stepping (`SteppingGoal`). */

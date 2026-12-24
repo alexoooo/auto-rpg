@@ -217,8 +217,6 @@ export interface BalanceWork {
   dt: number;
   /** The supported root pose requested this step; null uses the walking planner. */
   pose: PosedGoal["pose"] | null;
-  /** How many times its own the lever of a missed moment is (`SteppingGoal.lever`); 1 where none is asked. */
-  lever: number;
   /** The step pattern of the goal commanded (`BalanceGoal.step`), or the balance's own. */
   stepTuning: StepTuning;
   /** The goal's height this command (`BalanceGoal.height`), m, raised at a flying stride's pace (`StepTuning.heightAtPace`); 0, none. */
@@ -349,7 +347,6 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
   const work: BalanceWork = {
     dt: NaN,
     pose: null,
-    lever: 1,
     stepTuning: resolved.step,
     height: 0,
     owned: new Uint8Array(0),

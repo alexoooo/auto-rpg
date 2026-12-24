@@ -161,7 +161,7 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       s.feet.forEach((foot, f) => { if (s.limbs[f]!.task.on) aimLimb(s, foot, s.limbs[f]!, muscles); });
       const { stepTuning } = s.work;
       const share = recovering(s.state.step.underway) || stepTuning.push !== undefined ? stepTuning.recoveryLever ?? 1 : 1;
-      s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share * s.work.lever;
+      s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share;
       // A flying step's stance holds the trunk at its lean by its bearing hip (`WholeBodyAsk.turn`).
       const under = s.state.step.underway;
       const running = under.phase === "swing" && fliesOn(under.swing) && !under.flown;
@@ -242,7 +242,6 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   const raised = flies && heightAtPace !== undefined ? heightAtPace * hypot(s.state.pace[0], s.state.pace[1]) : 0;
   work.height = goal ? goal.height + raised : 0;
   work.pose = goal?.pose ?? null;
-  work.lever = goal?.lever ?? 1;
   if (goal?.pose) {
     holdPose(s, goal, goal.pose);
     standStill(s);
