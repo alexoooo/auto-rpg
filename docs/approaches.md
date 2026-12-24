@@ -1712,6 +1712,10 @@ Works:
 - **Prices refitted to the fighter's own bouts, 4 KB each, stand him off less and he falls less.** Both
   punches and the foe's pressure (data `9e0f7a42`): over 300 shared bouts falls .30 for .45
   (-.15 ±.10), down 2.3 s for 5.2, bouts 5.8 ±2.2 s shorter, wins level (+0.7 ±4.8). *Shown.*
+- **A price of both punches that rises with his speed as the blows do is truer, and wins nothing more.** At .95 to 1.15 m a
+  moving punch dealt .46% of a life coming back and 2.75 coming on fast; `9e0f7a42` said .59 and 2.11, `1443301f`, refitted on
+  12 like fighters, .46 and 2.62. On `af70f9` (`d75370`): 92.0% of 300 shared bouts for 92.0 (±2.1), margin +1.1 ±2.4, falls level,
+  .6 ±.2 fewer moving punches in 10 s and .6 ±.3 more at the head. It stays pickable. *Shown.*
 - **Predictors of 4 KB each play as well as the ones of several MB they replaced.** On ten opponents, 180 shared bouts:
   57.2% on 14 MB for 52.8 on the compact version (`c2781a`), the rest alike (+4.4 ±10.1), and 15.6 ±9.0 fewer than
   a fighter all compact (`5ffe3e`). The foe's pressure alone, 43 KB for 4: 53.9% for 57.8 (-3.9 ±9.6), once the small
