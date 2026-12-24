@@ -148,10 +148,17 @@ interface Stroke {
   /** The fastest an arm's freedom is driven, rad/s; the trunk's. */
   readonly armSpeed: number;
   readonly trunkSpeed: number;
+  /**
+   * How far the elbow is bent while the arm waits for the trunk, rad, and how fast it is taken there, rad/s; null, held as it
+   * is. A punch thrown from an elbow left open by the last one has no way to gather speed.
+   */
+  readonly coil: number | null;
+  readonly coiling: number;
 }
 /** The stroke's own timing and speeds, where its record sets none (`Stroke`). */
 const STROKE: Stroke = Object.freeze({
   nearer: 0.03, turning: 0.14, turned: null, spent: null, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20,
+  coil: null, coiling: 40,
 });
 /** The stroke of a record's `settings`: each it sets, else the stroke's own (`STROKE`). */
 const strokeOf = (settings: Partial<Stroke>): Stroke => ({
@@ -163,6 +170,8 @@ const strokeOf = (settings: Partial<Stroke>): Stroke => ({
   ahead: settings.ahead ?? STROKE.ahead,
   armSpeed: settings.armSpeed ?? STROKE.armSpeed,
   trunkSpeed: settings.trunkSpeed ?? STROKE.trunkSpeed,
+  coil: settings.coil ?? STROKE.coil,
+  coiling: settings.coiling ?? STROKE.coiling,
 });
 /** The chest's and the waist's turn asked, rad: past either's range, so each is driven to its stop. */
 const TURN = 1;
@@ -248,7 +257,10 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     && turn.angles.every((angle, k) => Math.abs(angle - last.angles[k]!) * stroke.ahead <= NEAR * (turn.since - last.since));
   if (stroke.turned === null ? at.since >= stroke.turning : rests && left <= stroke.turned) kept.thrown ??= at.since;
   if (!kept.near && kept.thrown === null) {
-    for (const goal of pose) hold(goal.channel);
+    for (const { channel } of pose) {
+      if (stroke.coil !== null && reached.elbow.has(channel)) toward({ channel, angle: stroke.coil }, stroke.coiling);
+      else hold(channel);
+    }
     return posture;
   }
   const opened = at.time(at.since) >= (kept.near ? 0 : stroke.turning) + at.elbow;

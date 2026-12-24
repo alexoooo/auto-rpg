@@ -70,8 +70,15 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
-/** **What steers its stroke in its network's place**: nothing (`StraightDrive.steered`), the stroke driven as it is authored. */
-const STEERS = deepFreeze({ stroke: { steered: false } });
+/**
+ * **What steers its stroke in its network's place**: nothing (`StraightDrive.steered`), the stroke driven as it is authored;
+ * and that with its elbow bent while the arm waits for the trunk (`Stroke.coil`), at the pace the network bends it, or flat out.
+ */
+const STEERS = deepFreeze({
+  stroke: { steered: false },
+  coiled: { steered: false, coil: 1.6, coiling: 9 },
+  snapped: { steered: false, coil: 1.6 },
+});
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
@@ -137,6 +144,8 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "steers">("steers", "Steered", "By its network", () => [
       ["stroke", "By its stroke alone"],
+      ["coiled", "By its stroke, its elbow bent first"],
+      ["snapped", "By its stroke, its elbow bent first, flat out"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
