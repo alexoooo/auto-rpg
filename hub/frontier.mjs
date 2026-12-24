@@ -1,7 +1,7 @@
 /**
  * **The frontier the game lists** (`FRONTIER`, read by `src/app/frontier.ts`): the few fighters that
  * stand for the frontier (`listedOf`, each body, physique and loadout apart) as the hub's record stands, a fighter a line,
- * the cheapest first as the Arena lists them. It is the one thing of the hub's record kept in Git,
+ * the weakest first as the Arena lists them. It is the one thing of the hub's record kept in Git,
  * so every copy of the game holds the fighters kept; the hub writes it when the list it reads
  * differs (`keptFrontier`) and commits it then.
  */

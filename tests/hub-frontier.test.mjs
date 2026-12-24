@@ -211,7 +211,17 @@ test("the game lists the strongest it can play and, down from it, each over 50 u
   assert.deepEqual(listedOf(front, all).map((one) => one.rating), [900, 1349, 1400]);
   assert.deepEqual(listedOf(front, new Set(["1400", "1349"])).map((one) => one.rating), [1349, 1400], "one that does not beat a foe that never attacks is not listed");
   const other = { ...front.at(-1), rating: 1399, configuration: { ...at(50), loadout: ["sword", "empty"] } };
-  assert.deepEqual(listedOf([front.at(-1), other], all.add(other.fighter)).map((one) => one.rating), [1400, 1399], "each body and loadout apart");
+  assert.deepEqual(listedOf([front.at(-1), other], all.add(other.fighter)).map((one) => one.rating), [1399, 1400], "each body and loadout apart");
+});
+
+// The list went from 1230 to 685 with nothing between once a fighter rated 1031 was a hair dearer than a stronger one (observed 2026-12-24).
+test("the game lists fighters across the range they rate: a gap in the frontier is filled by the one nearest its middle", () => {
+  const one = (rating, compute, rate) => ({ fighter: `${rating}`, label: "", rating, compute, configuration: { ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } } });
+  const strong = one(1276, 2.8, 5), weak = one(685, 2.2, 10), middling = one(1031, 2.9, 20), near = one(720, 3, 30);
+  const listed = (...all) => listedOf(all, new Set(all.map((e) => e.fighter))).map((e) => e.rating);
+  assert.deepEqual(listed(strong, weak, near, middling), [685, 1031, 1276]);
+  assert.deepEqual(listed(strong, weak), [685, 1276]);
+  assert.deepEqual(listed(strong, middling), [1276], "off the frontier and in no gap");
 });
 
 // The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).
