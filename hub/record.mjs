@@ -18,8 +18,8 @@ import { fighterId } from "./fighter.mjs";
 /** Where the hub keeps its record, from the repository's root. */
 export const RECORD = ".cache/hub/record.sqlite";
 
-/** How many copies of the record are kept, the newest; and how often the hub makes one, ms. */
-export const COPIES = 3, COPY_EVERY = 24 * 60 * 60 * 1000;
+/** How many copies of the record are kept, the newest, each as large as it; and how often the hub makes one, ms. */
+export const COPIES = 1, COPY_EVERY = 24 * 60 * 60 * 1000;
 
 /** `value` and everything in it frozen. */
 const frozen = (value) => {
