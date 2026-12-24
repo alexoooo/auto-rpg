@@ -471,14 +471,9 @@ export function windowSpot(
   return beside ? { ...at, route: beside.route.map((point) => ({ x: point[0], z: point[2] })), by: beside.by } : at;
 }
 
-/**
- * How a walk nears its spot (`approachSpot`). `arrive`: braked to close what is left in a second, or only as
- * its gait stops (`stopping`). `fallen`, to a spot beside a body lying: slowed for that body at any
- * distance, or the nearer it is (`gap`).
- */
+/** How a walk nears its spot (`approachSpot`): braked to close what is left in a second, or only as its gait stops (`stopping`). */
 export interface Nearing {
   readonly arrive?: "stopping";
-  readonly fallen?: "gap";
 }
 
 /** How far off the body `id` lies past what the feet of `view`'s keep from it, straight toward its middle, m; 0 where not sensed. */
@@ -507,11 +502,8 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
   const distance = hypot(x, z);
-  // To a place beside a fallen body, travel over the route's lookahead at most one arrival radius, or the gap to it where asked by that.
-  if (spot.by !== undefined) {
-    const free = nearing.fallen === "gap" ? Math.max(spot.near, gapTo(view, spot.by)) : spot.near;
-    ceiling = Math.min(ceiling, free / LYING.lead);
-  }
+  // To a place beside a fallen body, travel over the route's lookahead at most the gap to that body, or one arrival radius.
+  if (spot.by !== undefined) ceiling = Math.min(ceiling, Math.max(spot.near, gapTo(view, spot.by)) / LYING.lead);
   const velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;

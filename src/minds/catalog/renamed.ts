@@ -1,8 +1,8 @@
 /**
  * **A Mind config as the game names its settings today** (`renamedMind`). The Option Mind's
  * predictions and leaves were renamed to say what they are, the punch's small network became its
- * one, and a walk's navigator the body's one; a config written before then (a link, a fighter in the hub's record) names them as they
- * were, and is read under today's names.
+ * one, a walk's navigator the body's one, and its slowing for a fallen body as it comes near it its only one; a config written before
+ * then (a link, a fighter in the hub's record) names them as they were, and is read under today's names.
  */
 
 /**
@@ -25,9 +25,12 @@ const LEAVES: Readonly<Record<string, string>> = Object.freeze({ fitted: "state-
 /** Whether `value`, a skill's config, asks its punch by name for the small network every punch steers by now. */
 const asksSmall = (value: Readonly<Record<string, unknown>>): boolean => value.kind === "straight-punch" && value.steers === "small";
 
-/** The setting `value` still says that the game no longer has, null where none: its punch's network (`asksSmall`), its walk's navigator. */
-const goneFrom = (value: Readonly<Record<string, unknown>>): string | null =>
-  asksSmall(value) ? "steers" : value.kind === "walk-to" && "navigation" in value ? "navigation" : null;
+/** A walk's settings the game no longer has: its navigator, and how it slows for a fallen body. */
+const WALK_GONE: readonly string[] = Object.freeze(["navigation", "fallen"]);
+
+/** The settings `value` still says that the game no longer has: its punch's network (`asksSmall`), its walk's (`WALK_GONE`). */
+const goneFrom = (value: Readonly<Record<string, unknown>>): readonly string[] =>
+  asksSmall(value) ? ["steers"] : value.kind === "walk-to" ? WALK_GONE.filter((name) => name in value) : [];
 
 /** Whether `value` is a plain object, not an array. */
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -46,8 +49,8 @@ export function renamedMind<T>(config: T): T {
     }
     if (!isObject(value)) return value;
     const gone = goneFrom(value);
-    const named = Object.entries(value).filter(([name]) => name !== gone);
-    let changed = gone !== null;
+    const named = Object.entries(value).filter(([name]) => !gone.includes(name));
+    let changed = gone.length > 0;
     const entries = named.map(([name, inner]) => {
       const renamed = key === "predictions" ? PREDICTIONS[name] ?? name : name;
       const walked = name === "leaf" && value.kind === "tree" && typeof inner === "string" ? LEAVES[inner] ?? inner : walk(inner, name);

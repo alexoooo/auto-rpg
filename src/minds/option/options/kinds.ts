@@ -48,7 +48,7 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
 });
 
 /**
- * A walk's gait, and how it nears its site (`Nearing`, `ARRIVE_FIELD`, `FALLEN_FIELD`); with none
+ * A walk's gait, and how it nears its site (`Nearing`, `ARRIVE_FIELD`); with none
  * named, the quickest enabled gait for the way it has left.
  */
 export interface WalkConfig extends Nearing {
@@ -66,14 +66,6 @@ const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
 );
 
 /**
- * How a walk to a site beside a fallen body slows for that body (`WalkConfig.fallen`, `approachSpot`): held
- * to the pace of its last steps from any distance, or slower the nearer that body is (`gap`).
- */
-const FALLEN_FIELD = optionalChoice<WalkConfig, "fallen">(
-  "fallen", "Slows for a fallen body", "At any distance", () => [["gap", "As it comes near it"]],
-);
-
-/**
  * **The walk** (`walkTo`): one Option, by the gait the config names or the quickest enabled one for
  * its way. It moves the body to a site (`Sites`) by its navigator's route.
  */
@@ -81,10 +73,10 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
   fields: [
     optionalChoice<WalkConfig, "gait">("gait", "Gait", "The quickest for the way", gaitChoices, { checks: false }),
-    ARRIVE_FIELD, FALLEN_FIELD,
+    ARRIVE_FIELD,
   ],
   slots: [], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, arrive: true, fallen: true }, fits: anyBody,
+  keys: { kind: true, gait: true, arrive: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
