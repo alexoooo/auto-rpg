@@ -19,6 +19,7 @@ import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navig
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { clearStep } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
+import { strike } from "../src/minds/option/options/strike.ts";
 import { walkTerms } from "../src/minds/option/options/places.ts";
 import { CLINCHED } from "../src/minds/option/predictions/by-hand.ts";
 import { walker } from "../src/minds/option/options/walk.ts";
@@ -522,4 +523,30 @@ test("ordered facing keeps route facing on a long trip and takes over before sto
   }
   const direct = orderedIntent(sight, { move: { kind: "direct", direction: { x: 0, z: -1 } }, face }, {});
   assert.equal(facesTravel(direct.travelFacing), false, "an explicit facing on a direction walk remains explicit");
+});
+
+/**
+ * Down, a strike had a spot only at the foe the body last stood to, so once its target changed
+ * getting up brought it nothing and the Warrior lay in the Crypt until the clock ran out with two
+ * foes left. A drill has one foe, and an Arena duel too.
+ */
+test("a body down has a spot to strike a foe other than the one it last stood to", () => {
+  const window = { at: [0, 1, 2], along: [.5, .7], across: [-.1, .1], facing: .2, speed: 1 };
+  const option = strike({
+    action: { name: "blow", effectors: ["hand"], regions: [{ kind: "segment", segment: "torso" }] }, skill: "blow", walk: null, throws: 1,
+    measure: { spec: {}, measured: {}, act: null, fitted: null, falls: null }, guesses: { entries: {} }, name: "blow", foe: null, carried: false,
+  });
+  const at = (time, down, id, x, z) => ({
+    time, orders: null, focus: { id, down: false, centre: { x, y: 1, z }, spec: { segments: [{ name: "torso" }] } },
+    sight: {
+      view: { down, reading: { stamp: time }, legs: { centre: { x: 0, y: 1, z: 0 } }, senses: { others: [] } },
+      report: { actions: [], legs: { heading: 0 } },
+      actions: { needs: () => ["legs"], around: {}, readiness: () => ({ kind: "position", window }) },
+    },
+  });
+  const spot = situation => option.sites[0].spot(situation);
+  const stood = spot(at(1, false, "first", 0, 2));
+  assert.ok(stood, "the fixture must give a standing body a spot, or none is remembered");
+  const { x, z, face } = spot(at(2, true, "second", 3, 5)) ?? {};
+  assert.deepEqual([x, z, face], [stood.x + 3, stood.z + 3, stood.face]);
 });

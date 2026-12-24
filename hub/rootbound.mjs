@@ -17,13 +17,13 @@ const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
 
 /** How the body lies: what its ways up read to begin (`TechniqueRun.admits`), its height, and what they and lying on are worth, and
- * each strike's spots to walk to once up: the foe read, the foe it last stood to, and whether it has one. */
+ * each strike's spots to walk to once up: the foe read, and whether it has one about it. */
 function lying({ ground: g, legs }, offers, options) {
   return g && {
     position: g.position, raw: g.raw, settled: g.settled, onFeet: g.onFeet, against: seconds(g.against), height: seconds(g.height),
     upright: seconds(g.upright), spin: seconds(g.spin), speed: seconds(g.velocity.length()), at: [seconds(legs.centre.x), seconds(legs.centre.z)],
     worth: offers?.map(o => [o.name, seconds(o.worth)]),
-    spots: options.flatMap(o => o?.sides ?? []).map(k => [k.focus, k.stood?.focus ?? null, k.spot !== null]),
+    spots: options.flatMap(o => o?.sides ?? []).map(k => [k.focus, k.spot !== null]),
   };
 }
 
