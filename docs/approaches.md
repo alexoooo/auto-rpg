@@ -1278,7 +1278,7 @@ Not yet tried:
     out), 50 fresh throws peak at 5.3 ±.3 m/s for 7.9 and no sooner, .19 s; at once 3.6 for 5.9. No bout was played. The throws
     he makes with less wind-up are slower too: 7.2 m/s drawn back 6 cm, 8.1 past 12.
   - **Without its network it loses a third of its damage, and an elbow drawn back wins a third of that back.** On 2,123 kept moments
-    of 80 bouts a throw deals .213 HP with the network, .132 by the stroke alone (`steers: "stroke"`), .161 with the elbow bent
+    of 80 bouts a throw deals .213 HP with the network, .132 by the stroke alone, .161 with the elbow bent
     while the arm waits and again from the touch on (`"drawn"`, `e7c0c088b`); in 2 s he deals .654, .554 and .582 (`drawn` -.101 to
     -.043 beside the network), takes .289, .313 and .313, and goes down in 2.5, 3.8 and 3.3% of them. Bent while it waits alone, at
     the network's pace or flat out, the fist peaked at 5.2 and 6.0 m/s for the stroke's 2.9, but no more was dealt: a punch after one

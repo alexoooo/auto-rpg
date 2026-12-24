@@ -10,4 +10,7 @@ export const STRAIGHT_PUNCH_DATA = {
   "straight-punch/head": steeredRecords(
     () => dataAsset(new URL("../../../../../assets/skills/strikes/straight-punch/head.json", import.meta.url)),
     () => dataAsset(new URL("../../../../../assets/skills/strikes/straight-punch/head.bin", import.meta.url))),
+  "straight-punch/moving-small": steeredRecords(
+    () => dataAsset(new URL("../../../../../assets/skills/strikes/straight-punch/moving-small.json", import.meta.url)),
+    () => dataAsset(new URL("../../../../../assets/skills/strikes/straight-punch/moving-small.bin", import.meta.url))),
 } satisfies DataLoaders;
