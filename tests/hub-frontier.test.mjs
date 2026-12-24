@@ -377,14 +377,14 @@ test("a fighter whose character has two variations of a skill that runs one, and
 test("the frontier search moves the Mind's chooser to each other kind offered, and moves a chooser's settings only where its kind takes them", () => {
   const moves = movesOf(WARRIOR);
   const kinds = moves.filter((m) => m.change.startsWith("chooser ")).map((m) => mindOf(m.configuration).chooser.kind).sort();
-  assert.deepEqual(kinds, ["learned", "valued"], "the drills' ranked chooser is not offered");
+  assert.deepEqual(kinds, ["unsearched", "valued"], "the drills' ranked chooser is not offered");
   for (const m of moves.filter((one) => one.change.startsWith("chooser"))) assert.equal(boutRefusal(m.configuration), null, m.change);
   const valued = moves.find((m) => mindOf(m.configuration).chooser.kind === "valued");
   assert.deepEqual(mindOf(valued.configuration).chooser.objective, mindOf(WARRIOR).chooser.objective, "the settings both choosers take are kept");
-  const learned = moves.find((m) => mindOf(m.configuration).chooser.kind === "learned").configuration;
-  assert.match(describe(learned), /^Learned values|chooser learned/);
-  assert.doesNotMatch(describe(learned), /leaf none|runs none/, "the tree's settings a learned chooser holds none of are no change of their own");
-  assert.ok(!partsOf(learned).some((part) => part.startsWith("setting: chooser.leaf")), "nor a part of their own");
+  const unsearched = moves.find((m) => mindOf(m.configuration).chooser.kind === "unsearched").configuration;
+  assert.match(describe(unsearched), /^Learned, no search|chooser unsearched/);
+  assert.doesNotMatch(describe(unsearched), /leaf none|runs none/, "the tree's settings a chooser that searches nothing holds none of are no change of their own");
+  assert.ok(!partsOf(unsearched).some((part) => part.startsWith("setting: chooser.leaf")), "nor a part of their own");
 });
 
 // Observed 2026-12-23: a fighter whose leaf is the state's value, given `ends`, played its base's 242 bouts again to the last digit.

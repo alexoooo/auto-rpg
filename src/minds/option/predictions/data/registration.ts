@@ -11,7 +11,6 @@ import type { StrikeOutcomeFit } from "../strike-outcome.ts";
 import type { WalkArrivalTimeFit } from "../walk-arrival-time.ts";
 import type { StateValueFit } from "../value/state-value.ts";
 import type { SearchOrderPriorFit } from "../search-order-prior.ts";
-import type { OptionValues } from "../../contract/chooser.ts";
 
 
 declare module "../../../../core/data/store.ts" {
@@ -28,7 +27,6 @@ declare module "../../../../core/data/store.ts" {
     "walk-arrival-time": WalkArrivalTimeFit;
     "state-value": StateValueFit;
     "search-order-prior": SearchOrderPriorFit;
-    "outcome-chooser": OptionValues;
   }
 }
 
@@ -98,9 +96,8 @@ export const STATE_VALUE_DATA = {
 
 
 
-/** Fits of the search's choices. The prior guides a search and the learned chooser prices its own offers. */
+/** What a search took, learned: it guides a search, and a chooser that searches nothing chooses by it. */
 export const CHOICE_DATA = {
   "search-order-prior": () =>
     dataAsset(new URL("../../../../../assets/minds/search-order-prior.json", import.meta.url)).then(unpackedTrees),
-  "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.bin", import.meta.url)),
 } satisfies DataLoaders;

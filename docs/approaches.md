@@ -1764,8 +1764,8 @@ mean of its lines onto a fitted leaf, and is guided by the search-order prior at
 Mind before that measurement 0.851 on `warrior-drawn` (`5959a6019`), and the shared timings beat
 the old ones 0.653 (`f3743dea2`). Not working yet: with the back step on both sides the mirror
 stands off (16.6 % silent against 7.3 %, `76f63b6ec`); strikes are priced about 1.5 times what
-they give; the Warrior prices the Skeleton as a foe that out-hits him; no learned chooser or
-whole-fight learned policy has beaten the tree.
+they give; the Warrior prices the Skeleton as a foe that out-hits him; nothing
+that chooses without a search has beaten the tree.
 
 ### The objective
 
@@ -2231,20 +2231,25 @@ Does not work, and why:
 - **At 100 runs the tree costs about twice the step budget**, its leaf 97 % of the search
   (`7f562d22`); in a page `option-tuned`'s step's 99th percentile is 36 ms. *Shown.*
 
-### Learned choosers
+### Choosing without a search
+
+Works:
+- **A fighter that takes what the search-order prior finds likeliest walks up and wins.** One reading an Option of
+  what its first step brings and where it leaves the body, never of its name, and nothing searched past it
+  (`UNSEARCHED_CHOOSER`). `option-eca297` choosing so beat the still opponent in 31.4 s, and himself with his search in the one
+  bout played. Not yet rated. *Shown on single bouts.*
 
 Does not work, and why:
+- **He lies braced once he has fallen**: down, the prior gives the brace .46 and the kip up .27, as the fighters it was fitted
+  to lay braced ([what Options bring](#what-options-bring-falls-and-the-ground)). It waits on a refit to fighters that rise.
+- **A table of prices by an Option's name is dead with the next skill.** Fitted on 4,012 decisions of the tuned tree
+  (`e9d705153`), it priced a kind it had not seen by its claims alone: all twelve walks alike, .77, under standing on
+  guard, 1.09, so it never went to a foe that waits (`option-d6c5cc`, 838 at 1.48 times the no-op's compute). It was poor new too:
+  3 of 8 against its teacher, its own mirror a draw at 120 s by drain. Taught more of its own stalled approaches it had 69 decisions
+  with a strike on offer and took none (`e5d89360b`). Gone.
 - **A whole-fight learned policy (PPO, NEAT, evolution, cloning) never passed a bar against a
   designed mind**; learning won only on single skills, on the earlier golem physics, untested on
   Rapier (`58afe766`, `c83e592d`). *Repeated.*
-- **The learned chooser with balance's walks made the hub frontier only by being cheaper.** 1.62× no-op
-  compute and rating 909 against the stock learner's 1.77× and 984, 6–7–9 against it; with authored
-  Walk and run 967 at 1.91×, off the frontier (`844cde0e6`, the fight and compute record, `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git).
-- **Taught the tree's prices on its own stalled approaches, the learner finds legal strikes but
-  wins by drain.** It went from 0 legal strike decisions to 69, chose none, and lost 9–13 to the
-  frozen learner at 3.02× no-op compute (`e5d89360b`). Gone, as is the learner taught from the tree alone; the one taught by fights' outcomes stays (`option-d6c5cc`, 838 at 1.48×); [matched replays, held-out fights and timings](plans/2026-12-02-learned-chooser.md#learning-from-the-warriors-stalled-approaches).
-- **Option values learned directly from the tuned tree show no advantage over their teacher.** 4 of
-  6 and 4 of 8 held-out fights, an outcome update 2 of 6 and 3 of 8 (`e9d705153`; [the learned chooser plan](plans/2026-12-02-learned-chooser.md#pilot-measurements)).
 
 ### The frontier of the empty-handed man
 
@@ -2257,7 +2262,7 @@ starts for the best and three more rounds of their compute:
 | --- | --- | --- | --- |
 | `ce2d73`, `22bfd3` | 497, 501 | 1.02 | the no-op Mind |
 | `dfbb15` | 623 | 1.36 | the reflex Mind |
-| `d6c5cc` | 838 | 1.48 | the learned chooser, which searches nothing |
+| `d6c5cc` | 838 | 1.48 | a table of prices by name, which searched nothing; [gone](#choosing-without-a-search) |
 | `b9fffc`, `b05c52`, `af9740`, `8982b3` | 1036 to 1087 | 2.23 to 2.77 | the tree on the tail, before the punch waited for the foe (`from: "meeting"`) |
 | `b6672d`, `9ef3ed`, `6e95aa` | 1360 to 1382 | 2.84 to 2.99 | the tree on the state value's leaf |
 | `210a6c`, not listed | about 1360 | 2.89 | the same, a part or more from each of the three |
@@ -2367,8 +2372,7 @@ Not yet tried:
     dropped: several with none dominant is an outcome, each a Mind config a player chooses.
   - *The others' model*: the Mind's own choosing in the foe's place, for a foe of any body (it
     was built for a foe of the same body as the reply search, since removed; a foe moved by
-    his Options weighted by the prior would be placed worse than `carry` places him, above);
-    a body deciding by the search-order prior alone.
+    his Options weighted by the prior would be placed worse than `carry` places him, above).
   - *One log*: a drill's trial writing the row a bout's decision writes (the fight record's),
     one builder of the strikes' and the sways' tables from those rows, and drawn against
     chosen as a weight on rows.

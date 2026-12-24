@@ -281,7 +281,7 @@ export function leavesOf(config: unknown, at = ""): Map<string, unknown> {
 /**
  * **The settings `mind` sets otherwise than `base`**, each a leaf's path (`leavesOf`): a setting
  * `mind` leaves out under a part of another kind than `base`'s is no change of its own, the kind's
- * being the change (a learned chooser holds none of the tree chooser's settings).
+ * being the change (a chooser that searches nothing holds none of the tree's).
  */
 export function changedSettings(base: unknown, mind: unknown): string[] {
   const from = leavesOf(base);

@@ -16,17 +16,6 @@ export const RETHINK = handSet({
 });
 
 /**
- * Coefficients fitted by research/minds/fit-chooser.py to the state at a decision (`learnedValues`).
- * Each descriptor contributes a value in the same units as the teacher's root worth.
- */
-export interface OptionValues {
-  readonly numeric: readonly ("range" | "apart" | "around" | "lead" | "lateness")[];
-  readonly knots: readonly number[];
-  readonly categories: readonly (readonly ["posture" | "foePosture" | "phase", string])[];
-  readonly weights: Readonly<Record<string, readonly number[]>>;
-}
-
-/**
  * **A choice running**: its Option, the target it runs at (0 where it has none), and what it
  * holds, as its entry last answered (`Option.entry`).
  */

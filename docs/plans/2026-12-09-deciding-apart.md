@@ -22,7 +22,7 @@ worker time and the motor reply 41–46%. In slow stretches the world sleeps 4.8
 waiting for motor commands. The first decision of a fight took 171–184 ms. In Node the tuned
 tree's decision has a median of 5–8 ms and a 99th percentile of 14–33 ms, at about 12 decisions
 per fighter per simulated second
-([the learned-chooser plan](2026-12-02-learned-chooser.md#speed-and-fight-length-at-4-m)).
+(`504f49216`, on a 4 m start).
 The page's quarter-second lead now hides short stalls. It cannot hide a long decision, or
 decisions that together cost more than real time.
 
