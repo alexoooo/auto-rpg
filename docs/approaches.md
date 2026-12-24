@@ -1611,7 +1611,10 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   1.3 m, out of reach, 4.0 ±1.4 for 1.0 ±.7. Of the 1.3 more, 1.0 are steps lifted with the weight in its usual place. It holds
   with and without a touch in the step, and for either foot. The head punch comes sooner after the last (a step lifts over .2 s
   into it 23% of the time for 53%) and in longer runs (the fifth or later 48% for 34%), and at the same place in a run it is still
-  about 1.5 times. Two fighters, not one punch swapped in a bout. *Counted.*
+  about 1.5 times. The fighter with both punches (300 starts) shows it too: rescues 3.5 ±.6 for 2.2 ±.5, falls 4.4 ±2.1 a thousand
+  (17) for .9 ±1.0 (3); a moving punch thrown after a head punch is rescued as often as one, 4.9 ±2.1, and after another moving
+  one 2.3 ±.6. The centre's speed, height and distance from its plan over the half second from the commit are within .07 m/s and
+  .004 m of each other. His Mind picks which to throw, so what it picks a head punch on may be part of it. *Counted.*
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
