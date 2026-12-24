@@ -2,7 +2,8 @@
 
 **Planned 2026-12-21. The moving punch's small network is done but for its compute: 6.6 KB for 88, no loss shown on the
 kept moments or in 300 bouts ([the straight punch](../approaches.md#the-straight-punch)), so it needs no training. The head
-punch's, 6.5 KB, is fitted by the same recipe and being played on the kept moments (2026-12-24). Both are picked by
+punch's, 6.5 KB, shows no loss on the kept moments but leans worse in bouts, so it is being fitted again on the states it
+reaches itself (decision 7, 2026-12-24). Both are picked by
 `steers: "small"`; the networks stay the default until the owner says otherwise.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB

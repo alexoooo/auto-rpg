@@ -1290,6 +1290,12 @@ Not yet tried:
     takes .302 for .289 (-.002 to +.029) and goes down in 2.4% for 2.5; a loss of .054 HP in 2 s could still be hidden. In 300
     bouts beside the network's own on the same starts, ten foes, it wins 90.3% for 92.0 (-1.7 ±4.3), its margin of life +.7 ±4.3 and
     its falls .28 a bout for .26 (±.08); it throws .5 ±.4 fewer moving punches in 10 s. *Shown.*
+  - **The head punch's network copied the same way shows no loss on those moments either**, in 6.5 KB (`e6953f3fe`; 78% of its pushes
+    on bouts held out). A head throw deals .167 HP for .165 (-.013 to +.017); in 2 s he deals .624 for .654 (-.069 to +.010), takes
+    .295 for .289 (-.020 to +.030) and goes down in 1.6% for 2.5 (-2.1 to +.3 points). His moving punch, its network unchanged, dealt
+    .192 a throw for .213 (-.040 to -.004) beside it. In bouts it leans worse: with both copies he wins 88.2% for 92.0 over the same
+    300 (-3.8 ±4.6), margin -2.7 ±4.5, and falls .35 a bout for .26 (+.09 ±.08), so it is fitted again on the states it reaches
+    itself. *Shown.*
   - **Half the units fall short.** One layer of 32 units, 2,666 numbers
     (`steers: "small"`, `6c57b1ae6`), fitted to the network's own answers on its 28,114 decisions in those moments and on the same
     moved a little, gives 73% of its pushes on bouts held out. A throw deals .194 HP for the network's .213 (-.043 to +.006) and
