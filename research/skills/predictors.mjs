@@ -22,10 +22,12 @@
  * the gate on the look at each skill whose predictor it changes, on each body that threw its forks
  * (`requireLooks`).
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { readData, writeData } from "../../scripts/data-file.mjs";
+import { sizeOf } from "../minds/compact.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const hypot = Math.hypot;
@@ -46,9 +48,9 @@ const { COMMAND_DELAY, PHYSICS_HZ } = await import("../../src/core/world/world.t
 
 /** Each table of predictors the game reads, and its asset. */
 export const PREDICTOR_TABLES = Object.freeze([
-  { table: "strikes", to: "assets/skills/strikes/strike-predictors.json" },
-  { table: "steps", to: "assets/skills/locomotion/step-predictors.json" },
-  { table: "edges", to: "assets/skills/recovery/edge-predictors.json" },
+  { table: "strikes", to: "assets/skills/strikes/strike-predictors.bin" },
+  { table: "steps", to: "assets/skills/locomotion/step-predictors.bin" },
+  { table: "edges", to: "assets/skills/recovery/edge-predictors.bin" },
 ]);
 
 /** The penalties tried, each a share of the trials' count: how far the weights are shrunk toward none. */
@@ -341,7 +343,7 @@ export function fitTables(entrant) {
   });
   const sideOf = boutSides(), from = banks.map(({ matchup, bank, game }) => ({ matchup, bank, game }));
   return PREDICTOR_TABLES.map(({ table, to }) => {
-    const held = JSON.parse(readFileSync(join(ROOT, to), "utf8"));
+    const held = readData(join(ROOT, to));
     const inPlace = new Map(held.predictors.map((one) => [one.skill, one]));
     const skills = [...new Set([...inPlace.keys(), ...banks.flatMap(({ lines }) => forkedSkills(lines, table, sideOf))])];
     const changed = [], fits = skills.flatMap((skill) => {
@@ -369,10 +371,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const asked of tables) {
     if (entrant !== undefined && !asked.changed.length) continue;
     const { predictors, penalties } = asked;
-    const text = JSON.stringify({ from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors });
-    console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
+    const made = { from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors };
+    console.log(`${asked.table}: ${predictors.length} predictors, ${sizeOf(made)} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
     predictors.forEach((one, k) => penalties[k] && console.log(`  ${one.skill}: ${one.trials} forks, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
     if (write) requireLooks(asked.changed);
-    if (write) writeFileSync(join(ROOT, asked.to), `${text}\n`);
+    if (write) writeData(join(ROOT, asked.to), made);
   }
 }

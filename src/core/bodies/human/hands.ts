@@ -1,5 +1,3 @@
-import manHands from "../../../../assets/humanoid/man-hands.json" with { type: "json" };
-import womanHands from "../../../../assets/humanoid/woman-hands.json" with { type: "json" };
 import type { SourceKey } from "../../sources.ts";
 
 import { sourced, type Quantity, type Vec3 } from "../../quantity.ts";
@@ -7,10 +5,14 @@ import { vec3 } from "../spec/vec.ts";
 import type { HandFigure } from "./figure.ts";
 import type { HumanModel } from "./rig.ts";
 import type { Side } from "../bilateral.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const manHands = dataInCode(new URL("../../../../assets/humanoid/man-hands.bin", import.meta.url)) as HandsFile;
+const womanHands = dataInCode(new URL("../../../../assets/humanoid/woman-hands.bin", import.meta.url)) as HandsFile;
 
 /**
  * **A human model's hands**, as `scripts/humanoid/hand-envelope.mjs` measures them from its skin
- * and writes them to `assets/humanoid/<model>-hands.json` (the script's header gives the rules): each
+ * and writes them to `assets/humanoid/<model>-hands.bin` (the script's header gives the rules): each
  * side's open hull and palm centre, and its fist's hull and strike, body frame, authored size.
  */
 interface HandsFile {

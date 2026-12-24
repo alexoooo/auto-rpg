@@ -3,7 +3,7 @@
  * tree's `solveReach` (`src/control/kinematics.ts`). In a bout a change of the solve is
  * another bout; on the bed two solves answer the same questions.
  *
- * The questions are `research/reach-solves.json`: every solve of one arena bout, the
+ * The questions are `research/reach-solves.bin`: every solve of one arena bout, the
  * Warrior against the Rogue, in the order they were asked, each `{ hand, chain, angles, free,
  * tasks }`: the hand's segment and the chain's joints by name, the angles the solve started
  * from, its freedoms and its tasks. They are the Rogue's right arm's, three a step (the step
@@ -22,13 +22,13 @@
  * of; and the time of a pass. Kinematics alone: no step of a world is taken (Node core stand,
  * the lower trunk held). The time is the machine's: read it on a quiet one.
  */
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Vector3 } from "../src/core/math/vector.ts";
 import { chainTo, pointAtToRef, solveReach } from "../src/control/kinematics.ts";
 import { humanoidSpec } from "../src/core/bodies/human/spec.ts";
 import { coreStand } from "../tests/harness/core-stand.mjs";
+import { readData } from "../scripts/data-file.mjs";
 
 /** The body whose arm the fixture's solves are of. */
 const MODEL = "woman";
@@ -41,7 +41,7 @@ export const AT_PLACE = 1e-4;
  * solve ended (`ReachEnd`), and how far its farthest point is left from its place, m.
  */
 export async function reachBed() {
-  const asked = JSON.parse(await readFile(new URL("./reach-solves.json", import.meta.url), "utf8"));
+  const asked = readData(new URL("./reach-solves.bin", import.meta.url));
   const stand = await coreStand(humanoidSpec(MODEL), { ground: false, pinned: "lowerTrunk" });
   const chains = new Map(), at = new Vector3();
   const solves = asked.map(({ hand, chain: names, angles, free, tasks }) => {

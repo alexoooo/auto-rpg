@@ -3,11 +3,12 @@
 // Its trunk, head, jaw, legs and tail where the posed art's are (`pose.mjs`). Every number the art
 // does not give (masses, torques, joint ranges, the teeth) is the authored quadruped's
 // (`assets/quadruped/authored-body.json`), but for a light tail: docs/reference/reptile.md#the-grass-lizard.
-// Without --write it prints the body; with it, writes assets/reptile/body.json.
-import { readFileSync, writeFileSync } from "node:fs";
+// Without --write it prints the body; with it, writes assets/reptile/body.bin.
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fit, HEAD_RAISE } from "./pose.mjs";
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { writeData } from "../data-file.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const authored = JSON.parse(readFileSync(resolve(ROOT, "assets/quadruped/authored-body.json"), "utf8"));
@@ -99,4 +100,4 @@ for (const e of ["front", "hind"]) for (const side of SIDES) {
 
 console.log(`head and jaw: x${k.toFixed(3)}, tipped ${(tip * 180 / Math.PI).toFixed(1)} deg; neck peak ${joint("neck").peak} N m`);
 for (const s of body.segments) console.log(s.name, JSON.stringify(s.proximal), JSON.stringify(s.distal), s.radius ?? JSON.stringify(s.size));
-if (process.argv.includes("--write")) writeFileSync(resolve(ROOT, "assets/reptile/body.json"), JSON.stringify(body, null, 2) + "\n");
+if (process.argv.includes("--write")) writeData(resolve(ROOT, "assets/reptile/body.bin"), body);

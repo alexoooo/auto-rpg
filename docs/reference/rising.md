@@ -57,7 +57,7 @@ npm run evaluate -- rise [technique ...] --protocol <placed | moving | placed-bo
   **`moving`**: begun as the route hands the body over, after the techniques before it.
 - **The bodies**: `placed` and `moving` play the Warrior with empty hands and with the club and
   buckler; the `-bodies` protocols every other body and rated loadout.
-- **The Skeleton has no installed start on hands and knees** (`assets/research/posture-holds.json`),
+- **The Skeleton has no installed start on hands and knees** (`assets/research/posture-holds.bin`),
   so its sit-back is read on `moving-bodies` alone.
 
 ## Searching a way up's settings

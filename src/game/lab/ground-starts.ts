@@ -1,6 +1,5 @@
 import { carriedAt } from "../../core/bodies/spec/body.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
-import poses from "../../../assets/research/posture-holds.json" with { type: "json" };
 import type { buildBody } from "../../core/bodies/build/build-body.ts";
 import { rigidOf } from "../../core/bodies/build/rigid.ts";
 import { lowsOf } from "../../control/ground.ts";
@@ -13,6 +12,18 @@ import { groundEnvironment } from "./ground-environment.ts";
 import type { SolidSense } from "../../core/bodies/object-senses.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import { cross, dot } from "../../core/bodies/spec/vec.ts";
+import { dataInCode } from "../../core/data/asset.ts";
+
+/** A posture a body was found to hold, by its body's model. */
+interface HeldPosture {
+  readonly id: string;
+  readonly model: string;
+  readonly placement: {
+    readonly joints: Readonly<Record<string, readonly number[]>>;
+    readonly rotation: readonly [number, number, number, number];
+  };
+}
+const poses = dataInCode(new URL("../../../assets/research/posture-holds.bin", import.meta.url)) as readonly HeldPosture[];
 
 type Placement = Parameters<typeof buildBody>[2];
 /** A start the bed refuses: no clear draw, or one that overlaps the level's furniture; why, a sentence. */
@@ -220,7 +231,7 @@ export function groundPlacement(
   for (let attempt = 0; attempt < 5; attempt++) {
     const random = mulberry32((address.seed + Math.imul(attempt, 0x9e3779b9)) >>> 0);
     const base = waypoint?.joints
-      ?? installed?.placement.joints as Readonly<Record<string, readonly number[]>> | undefined
+      ?? installed?.placement.joints
       ?? poseAngles(spec, guardPosture(spec));
     const share = spread ?? (options.start === "dropped" ? .3 : .1);
     const joints = Object.fromEntries(spec.joints.map(j => [j.name, j.dofs.map((d, k) => Math.max(d.min.value,
@@ -232,7 +243,7 @@ export function groundPlacement(
       const b = random() * 2 * Math.PI;
       rotation = [Math.sqrt(1 - u) * sin(a), Math.sqrt(1 - u) * cos(a), Math.sqrt(u) * sin(b), Math.sqrt(u) * cos(b)];
     } else if (waypoint) rotation = waypoint.rotation ?? [0, 0, 0, 1];
-    else if (installed) rotation = installed.placement.rotation as [number, number, number, number];
+    else if (installed) rotation = installed.placement.rotation;
     else {
       const half = Math.sqrt(.5);
       switch (options.posture) {

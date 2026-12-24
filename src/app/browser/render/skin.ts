@@ -9,8 +9,6 @@ import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.j
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import manRig from "../../../../assets/humanoid/man.json" with { type: "json" };
-import womanRig from "../../../../assets/humanoid/woman.json" with { type: "json" };
 import { characterAssetUrl } from "./art-assets.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 import { FIT_SCALE } from "../../../core/bodies/human/model.ts";
@@ -24,6 +22,10 @@ import { skinReference } from "./body-deformation.ts";
 import { modelSpec } from "../../../core/bodies/models.ts";
 import { skinApart } from "./skin-apart.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const manRig = dataInCode(new URL("../../../../assets/humanoid/man.bin", import.meta.url));
+const womanRig = dataInCode(new URL("../../../../assets/humanoid/woman.bin", import.meta.url));
 
 /**
  * **The body as the world sees it**: the human model's skinned mesh, each bone moved by

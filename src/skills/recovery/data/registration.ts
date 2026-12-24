@@ -8,6 +8,6 @@ declare module "../../../core/data/store.ts" { interface DataOf { "edge-predicto
 /** Recovery settings and predictors fitted to the techniques' drill profiles. */
 export const RECOVERY_DATA = {
   "kip-up": bodyRecords(() => dataAsset(new URL("../../../../assets/skills/recovery/kip-up.json", import.meta.url))),
-  "edge-predictors": () => dataAsset(new URL("../../../../assets/skills/recovery/edge-predictors.json", import.meta.url))
+  "edge-predictors": () => dataAsset(new URL("../../../../assets/skills/recovery/edge-predictors.bin", import.meta.url))
     .then((data) => (data as { readonly predictors: unknown }).predictors),
 } satisfies DataLoaders;

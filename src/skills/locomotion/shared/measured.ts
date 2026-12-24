@@ -1,6 +1,3 @@
-import walkMeasured from "../../../../assets/skills/locomotion/balance/walk-envelope.json" with { type: "json" };
-import runMeasured from "../../../../assets/skills/locomotion/run/run-envelope.json" with { type: "json" };
-import stopsMeasured from "../../../../assets/skills/locomotion/stops.json" with { type: "json" };
 import carriagesMeasured from "../../../../assets/skills/locomotion/carriages.json" with { type: "json" };
 import { carriedIn } from "../../../core/bodies/items/carried.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -12,6 +9,12 @@ import type { GaitStop } from "../../framework/locomotion-part.ts";
 import { measuredBody, nearestBody, validBodies, type MeasuredBody } from "../../framework/profile/measured-body.ts";
 import { chosenVariation } from "../../framework/variations.ts";
 import type { CarriageNumbers } from "../../framework/profile/profile.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const walkMeasured =
+  dataInCode(new URL("../../../../assets/skills/locomotion/balance/walk-envelope.bin", import.meta.url)) as EnvelopeTable;
+const runMeasured = dataInCode(new URL("../../../../assets/skills/locomotion/run/run-envelope.bin", import.meta.url)) as EnvelopeTable;
+const stopsMeasured = dataInCode(new URL("../../../../assets/skills/locomotion/stops.bin", import.meta.url));
 
 /**
  * **What a gait can do, measured**, read in one place: how fast each gait walks each way and turns
@@ -21,7 +24,7 @@ import type { CarriageNumbers } from "../../framework/profile/profile.ts";
  * measured. What it holds in its right hand picks within that body's readings (`carriedIn`), where
  * an asset measured it apart.
  *
- * - **The balance's envelope** (`walkEnvelope`): `assets/skills/locomotion/balance/walk-envelope.json`,
+ * - **The balance's envelope** (`walkEnvelope`): `assets/skills/locomotion/balance/walk-envelope.bin`,
  *   which `research/skills/locomotion/walk/walk-envelope.mjs --write` writes from the gait battery
  *   (`research/skills/locomotion/walk/walk-trials.mjs`' walk, five ways at each speed) and the turn
  *   battery (its turn: half round each way at each rate, walking at each of the gait battery's
@@ -37,9 +40,9 @@ import type { CarriageNumbers } from "../../framework/profile/profile.ts";
  *   that loadout's own envelope where the asset measured it, and the least of them where not.
  *   Another rate, or another thing carried, is a body the table did not see.
  * - **The run's envelope** (`runEnvelope`): the walk and run (`src/skills/locomotion/run/run/run.ts`)
- *   free to run, `assets/skills/locomotion/run/run-envelope.json`, each way's walks by the rule
+ *   free to run, `assets/skills/locomotion/run/run-envelope.bin`, each way's walks by the rule
  *   (`research/skills/locomotion/walk/walk-envelope.mjs --legs run`), and its turns.
- * - **The stops** (`measuredStops`): `assets/skills/locomotion/stops.json`,
+ * - **The stops** (`measuredStops`): `assets/skills/locomotion/stops.bin`,
  *   `research/skills/locomotion/walk/walk-stops.mjs`, each gait's at each rate, by what the right
  *   hand holds.
  * - **The carriages** (`measuredCarriages`): `assets/skills/locomotion/carriages.json`, how a body

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
 import { deepFreeze, loadState, saveState } from "../src/core/state.ts";
 import { Vector3 } from "../src/core/math/vector.ts";
 import { encodeExact, decodeExact } from "../src/app/apart/codec.ts";
@@ -500,6 +501,21 @@ test("a state is read by a body of any build's features where its asset names th
   assert.ok(validFoeMovement(going) && validFoeMovement({ ...going, features: goingFeaturesOf(sv.BODY_FEATURES) }));
   assert.ok(!validFoeMovement({ ...going, features: sv.BODY_FEATURES }));
   assert.ok(validSearchOrderPrior({ ...asset("search-order-prior"), features: PRIOR_BODY_FEATURES }));
+});
+
+/**
+ * Measured tables and networks were kept as JSON, 1.6 MB of text for what 300 KB of packed files hold
+ * (observed 2026-12-24). A table of numbers a program writes is a packed file (`scripts/data-file.mjs`);
+ * left out here are the one written by hand and the Minds' fits, not packed yet.
+ */
+test("a table of numbers is a packed file, not JSON", async () => {
+  const { execFileSync } = await import("node:child_process"), { readFileSync } = await import("node:fs");
+  const MOST = 400, BY_HAND = ["assets/quadruped/authored-body.json"];
+  const numbers = (value) => typeof value === "number" ? 1
+    : value && typeof value === "object" ? Object.values(value).reduce((sum, one) => sum + numbers(one), 0) : 0;
+  const files = execFileSync("git", ["ls-files", "*.json"], { encoding: "utf8" }).split("\n").filter((path) => path && !path.startsWith("assets/minds/") && existsSync(path));
+  const tables = files.filter((path) => numbers(JSON.parse(readFileSync(path, "utf8"))) > MOST);
+  assert.deepEqual(tables, BY_HAND);
 });
 
 /**

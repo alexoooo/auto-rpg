@@ -1,5 +1,5 @@
 /**
- * Each gait's stops (`assets/skills/locomotion/stops.json`): a body sent to a place under the
+ * Each gait's stops (`assets/skills/locomotion/stops.bin`): a body sent to a place under the
  * speed rule (`arrive`, `walk-trials.mjs`) at each stopping rate of `RATES`, from each distance
  * of its battery, from a stand and from a walk, and how far past the place it went at the worst
  * of them, and how many fell, braked after the lag its stop states. Each gait is the legs a
@@ -12,9 +12,11 @@
  * (`BALANCE_VARIATIONS`), `push` where none is named; the asset keeps each
  * variation's bodies apart (`variations`).
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { CORE_HARNESS } from "./walk-trials.mjs";
+import { readData, writeData } from "../../../../scripts/data-file.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
 import { workerJobPool } from "../../../worker-jobs.mjs";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
@@ -88,8 +90,8 @@ try {
 
 if (values.trials) await writeFile(values.trials, `${JSON.stringify(trials)}\n`);
 const today = new Date().toISOString().slice(0, 10);
-const asset = new URL("../../../../assets/skills/locomotion/stops.json", import.meta.url);
-const kept = values.write ? JSON.parse(await readFile(asset, "utf8").catch(() => "{}")) : {};
+const asset = new URL("../../../../assets/skills/locomotion/stops.bin", import.meta.url);
+const kept = values.write ? existsSync(asset) ? readData(asset) : {} : {};
 const merged = structuredClone(kept.variations?.[variation]?.models ?? {});
 for (const [model, byCarried] of Object.entries(measured)) for (const [carried, byGait] of Object.entries(byCarried))
   for (const [key, reading] of Object.entries(byGait)) ((merged[model] ??= {})[carried] ??= {})[key] = { measured: today, ...reading };
@@ -99,5 +101,5 @@ const stops = { harness: CORE_HARNESS, hz,
 console.log(`${played} trials in ${((Date.now() - started) / 1000).toFixed(0)} s`);
 const text = `${JSON.stringify(stops, null, 2).replace(/\[[-\d.,\s(null)]*\]/g, (list) => list.replace(/\s+/g, "").replaceAll(",", ", "))}\n`;
 if (values.out) await writeFile(values.out, text);
-else if (values.write) await writeFile(asset, text);
+else if (values.write) writeData(asset, stops);
 else console.log(text);

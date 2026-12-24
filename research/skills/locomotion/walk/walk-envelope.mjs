@@ -32,7 +32,7 @@
  * `--balance` names the balance variation each body walks on (`BALANCE_VARIATIONS`), its own
  * (`push`) where none is named; the asset keeps each variation's bodies apart (`variations`).
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { CARRIED } from "../../../../src/core/bodies/items/carried.ts";
 import { turnedAsAsked, wentAsAsked } from "../../../../src/evaluation/locomotion/acceptance.ts";
@@ -42,6 +42,7 @@ import { BALANCE_VARIATIONS } from "../../../../src/skills/locomotion/balance/in
 import { WALK_PART } from "../../../../src/skills/locomotion/walk/index.ts";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 import { CORE_HARNESS } from "./walk-trials.mjs";
+import { readData, writeData } from "../../../../scripts/data-file.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
 
 /**
@@ -65,7 +66,7 @@ const MODELS = ["man", "woman", "skeleton"];
  */
 const FINE_RATES = [0.25, 0.35, 0.5, 0.7, 1, 1.4, 2, 4];
 /** Each walk's asset, by `--legs`: the balance's walk's and the run's, each where its reader finds it. */
-const ASSET_OF = { balance: "balance/walk-envelope.json", "run": "run/run-envelope.json" };
+const ASSET_OF = { balance: "balance/walk-envelope.bin", "run": "run/run-envelope.bin" };
 const RATES_OF = { balance: [0.25, 0.5, 1, 2, 4], "run": FINE_RATES };
 const SENSES = [1, -1];
 /**
@@ -268,7 +269,7 @@ if (values.add || gait) {
   // The asset as it stands takes this run's bodies, its grid unchanged: a body measured on another grid is no body of it. A gait
   // of the balance walk's is kept apart in it (`walks`), every other walk's and body's readings kept: it adds its bodies, or with
   // no `--add` stands for that gait's alone.
-  const kept = JSON.parse(await readFile(asset, "utf8"));
+  const kept = readData(asset);
   for (const field of ["legs", "setOff", "rest", "hz", "speeds", "ways", "rates", "senses", "turnings", "holds", "afters", "winds"])
     if (JSON.stringify(kept[field]) !== JSON.stringify(envelope[field])) throw new Error(`the asset's ${field} is not this run's: ${JSON.stringify(kept[field])} against ${JSON.stringify(envelope[field])}`);
   if (gait) {
@@ -285,5 +286,5 @@ console.log(`${CORE_HARNESS}, ${hz} Hz; ${counts.played} trials played, ${counts
 const text = `${JSON.stringify(envelope, null, 2).replace(/\[[-\d.,\s(null)]*\]/g, (list) => list.replace(/\s+/g, "").replaceAll(",", ", "))}\n`;
 if (values.trials) await writeFile(values.trials, `${JSON.stringify([...kept].map(([key, result]) => [JSON.parse(key), result]))}\n`);
 if (values.out) await writeFile(values.out, text);
-else if (values.write || values.add) await writeFile(asset, text);
+else if (values.write || values.add) writeData(asset, envelope);
 else console.log(text);

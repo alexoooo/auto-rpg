@@ -17,7 +17,7 @@
  *
  * Body frame (+x right, +y up, +z front), metres at the authored size, rounded to 0.1 mm; the spec
  * scales by the fit scale. `node scripts/humanoid/man-envelope.mjs` prints a summary; with `--write` it
- * writes `assets/humanoid/man-contact-geometry.json`.
+ * writes `assets/humanoid/man-contact-geometry.bin`.
  *
  * The hulls are convex, for contact on flat ground: the arch and the gaps between the toes are
  * bridged. The ball head stands inside the sole's skin, so the cut's mid-height stands in for the
@@ -32,9 +32,10 @@ import { fromGltf, hand, hullOf, PATCH, patchOf, rigBone, round, SUFFIX } from "
 import { convexHull } from "../../src/core/bodies/spec/hull.ts";
 import { add, cross, dot, normalize, scale, sub } from "../../src/core/bodies/spec/vec.ts";
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { writeData } from "../data-file.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const MAN_GEOMETRY_FILE = path.join(ROOT, "assets", "humanoid", "man-contact-geometry.json");
+const MAN_GEOMETRY_FILE = path.join(ROOT, "assets", "humanoid", "man-contact-geometry.bin");
 const MODEL = "man";
 
 export { PATCH };
@@ -152,5 +153,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       + `foot ${g.foot.hull.length} (${(g.foot.solid.volume * 1e6).toFixed(0)} cm3); toes ${g.toes.hull.length} (${(g.toes.solid.volume * 1e6).toFixed(0)} cm3); `
       + `mtp ${JSON.stringify(g.mtp)}`);
   }
-  if (process.argv.includes("--write")) fs.writeFileSync(MAN_GEOMETRY_FILE, `${JSON.stringify(geometry)}\n`);
+  if (process.argv.includes("--write")) writeData(MAN_GEOMETRY_FILE, geometry);
 }

@@ -90,10 +90,12 @@ import { sourceWords, standingOf, STANDING_WORDS } from "../src/skills/framework
 import { digestOf, recordDigest, specDigest, techniqueDigest } from "../research/skills/profile-origin.mjs";
 import { dataOf } from "../src/core/data/store.ts";
 import { balanceOf, measuredStops, runEnvelope, walkEnvelope } from "../src/skills/locomotion/shared/measured.ts";
-import stopsMeasured from "../assets/skills/locomotion/stops.json" with { type: "json" };
 import { WALK_PART } from "../src/skills/locomotion/walk/index.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { strikeKey, strikesOf } from "../research/skills/strikes/strike-keys.mjs";
+import { readData } from "./data-file.mjs";
+
+const stopsMeasured = readData(new URL("../assets/skills/locomotion/stops.bin", import.meta.url));
 
 const KNOWN = new URL("./inventory-known.json", import.meta.url);
 

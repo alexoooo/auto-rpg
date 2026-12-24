@@ -1,7 +1,8 @@
 """Blender --background --disable-autoexec assets/character-lab/man.blend --python this.py.
 
 Read-only derivative of the Character Lab source. Never saves the .blend or rewrites the preview.
-Keeps authored topology, UVs, materials, textures and rest transforms; removes preview motion.
+Keeps authored topology, UVs, materials, textures and rest transforms; removes preview motion. The rig goes into the game from `.tmp/art-measurements/<model>.json` by
+`node scripts/data-file.mjs .tmp/art-measurements/<model>.json assets/humanoid/<model>.bin`.
 """
 import bpy, json, hashlib, sys
 from pathlib import Path
@@ -14,7 +15,7 @@ source = ROOT / f'assets/character-lab/{model}.blend'
 rig, = [o for o in bpy.data.objects if o.type == 'ARMATURE']
 bones = rig.data.bones
 out = ROOT / f'.tmp/art-measurements/{model}.glb'
-profile_path = ROOT / f'assets/humanoid/{model}.json'
+profile_path = ROOT / f'.tmp/art-measurements/{model}.json'
 
 def length(name):
     return (bones[name].tail_local - bones[name].head_local).length
@@ -114,8 +115,8 @@ if model == 'woman':
     row = frames['secondary.hand']; q = Quaternion((row['rotation'][3], *row['rotation'][:3])); centre = Vector(row['position'])
     equipment['bow'] = {obj.name: [list(q.inverted() @ (point(obj.matrix_world @ v.co) - centre)) for v in obj.data.vertices] for obj in bpy.data.objects if obj.type == 'MESH' and obj.name.startswith('bow__')}
 profile['equipment']=equipment
-profile_path.write_text(json.dumps(profile, indent=2) + '\n')
 out.parent.mkdir(parents=True, exist_ok=True)
+profile_path.write_text(json.dumps(profile) + '\n')
 bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', export_animations=False,
                          export_skins=True, export_extras=True, export_yup=True)
 print('Rig derivative:', out, 'source SHA256:', profile['source']['sha256'])

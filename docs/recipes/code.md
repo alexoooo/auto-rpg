@@ -18,6 +18,8 @@ of a test.
 - **A spec's number is a `Quantity`** read from a `SOURCES` entry (`src/core/sources.ts`: a paper,
   an asset, or tuned with what it is set for) or derived by a named rule that writes no factor.
   A spec never spreads another family's.
+- **A table a program writes is a packed file** (`.bin`, `scripts/data-file.mjs`): measures, fits,
+  networks, results. JSON is for what a person edits: settings, layouts, lists.
 - **Tuning is immutable**: an experiment passes an override in; nothing mutates a global.
 - **`scene.render()` never advances the world**, and a test never steps by rendering:
   [one world step](../architecture.md#one-world-step) owns physics, the clock and its hooks.

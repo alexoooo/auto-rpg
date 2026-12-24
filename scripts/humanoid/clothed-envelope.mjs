@@ -13,7 +13,7 @@
  *
  * `node scripts/humanoid/clothed-envelope.mjs` prints the feet `src/core/bodies/human/envelope.ts` states and
  * how many corners each trunk hull has; with `--write` it writes the hulls to
- * `assets/humanoid/*-trunk-hull.json`.
+ * `assets/humanoid/*-trunk-hull.bin`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +25,7 @@ import { dot, sub } from "../../src/core/bodies/spec/vec.ts";
 import { trunkLandmarks } from "../../src/core/bodies/human/landmarks.ts";
 import { convexHull } from "../../src/core/bodies/spec/hull.ts";
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { writeData } from "../data-file.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -80,7 +81,7 @@ function trunkHulls(model) {
 }
 
 /** Where `model`'s trunk hulls are written. */
-const trunkHullFile = (model) => path.join(ROOT, "assets", "humanoid", `${model}-trunk-hull.json`);
+const trunkHullFile = (model) => path.join(ROOT, "assets", "humanoid", `${model}-trunk-hull.bin`);
 
 /** One foot's footprint: its vertices' extents in the body frame. `side` is the model's own. */
 export function footprint(model, side) {
@@ -98,13 +99,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     for (const [segment, corners] of Object.entries(hulls)) console.log(`${model} ${segment} trunk: ${corners.length} corners`);
     for (const side of SIDES) show(`${model} ${side} foot`, footprint(model, side));
     if (process.argv.includes("--write")) {
-      fs.writeFileSync(trunkHullFile(model), `${JSON.stringify({
+      writeData(trunkHullFile(model), {
         about: `${model}'s trunk segments' surfaces: the convex hull corners of the clothed envelope's trunk vertices, `
           + "body frame (+x right, +y up, +z front), metres at the authored size, rounded to 0.1 mm. "
           + "Written by scripts/humanoid/clothed-envelope.mjs --write.",
         ...hulls,
-      })}
-`);
+      });
     }
   }
 }

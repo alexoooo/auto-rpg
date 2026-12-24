@@ -4,11 +4,12 @@
 // stretched to raise it (`standing`). Every number the art does not give (masses, torques, joint ranges,
 // the teeth) is the authored quadruped's (`assets/quadruped/authored-body.json`) but the legs' muscles
 // (`LEG_STRENGTH`, `LEG_SPEED`) and the head's and tail's weights (`WEIGHTS`): docs/reference/reptile.md#the-rat.
-// Without --write it prints the body and its fit to the art; with it, writes assets/rat/body.json.
-import { readFileSync, writeFileSync } from "node:fs";
+// Without --write it prints the body and its fit to the art; with it, writes assets/rat/body.bin.
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { at, HEAD_RAISE, mm, standing, turnUp } from "./landmarks.mjs";
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { writeData } from "../data-file.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 /** The art's landmarks as the body stands. */
@@ -123,5 +124,5 @@ for (const end of ["front", "hind"]) {
   console.log(`${end} bend at the reference pose: ${angle(sub(u.distal, u.proximal), sub(l.distal, l.proximal)).toFixed(2)} rad`);
 }
 console.log(`head and jaw: x${k.toFixed(3)}, tipped ${(tip * 180 / Math.PI).toFixed(1)} deg; trunk axis at ${trunk.proximal[1]} m, belly ${(trunk.proximal[1] - trunk.radius).toFixed(3)} m`);
-if (process.argv.includes("--write")) writeFileSync(resolve(ROOT, "assets/rat/body.json"), JSON.stringify(body, null, 2) + "\n");
+if (process.argv.includes("--write")) writeData(resolve(ROOT, "assets/rat/body.bin"), body);
 else console.log(JSON.stringify(body.segments.map((x) => [x.name, x.proximal, x.distal, x.radius ?? x.size])));
