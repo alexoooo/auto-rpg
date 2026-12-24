@@ -51,7 +51,8 @@ declare module "../parts/lookup.ts" {
  */
 export interface SkillParts {
   readonly legs: ConfigFor<"locomotion">;
-  readonly navigations: readonly ConfigFor<"navigation">[];
+  /** Null for a body that holds none: it goes nowhere by itself. */
+  readonly navigation: ConfigFor<"navigation"> | null;
   readonly guards: readonly ConfigFor<"guard">[];
   readonly executors: readonly ExecutorEntry[];
   readonly actions: readonly ActionConfig[];

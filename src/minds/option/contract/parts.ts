@@ -55,14 +55,13 @@ export interface OptionBody {
 
 /**
  * **What an Option's config names of its body's skills** (`OptionPart.skills`), where the body
- * fits what it names: the executors it strikes by and what it asks of each (`ActionConfig`), the
- * ground technique it runs and the navigation its walk goes by.
+ * fits what it names: the executors it strikes by and what it asks of each (`ActionConfig`), and the
+ * ground technique it runs.
  */
 export interface NamedSkills {
   readonly executors?: readonly ExecutorEntry[];
   readonly actions?: readonly ActionConfig[];
   readonly technique?: ConfigFor<"technique">;
-  readonly navigation?: ConfigFor<"navigation">;
 }
 
 /**

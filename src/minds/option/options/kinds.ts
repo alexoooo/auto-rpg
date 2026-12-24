@@ -32,13 +32,16 @@ function kind<K extends string>(
   });
 }
 
+/** Whether a body of `spec` holds a skill to find its way by: one with none is asked no walk. */
+const navigates = (parts: PartLookup, spec: BodySpec): boolean => parts.selected("navigation", spec).length > 0;
+
 /**
  * **Following the orders** a person gives (`followOrders`), by the gaits its body's legs go by
  * (`gaitsOf`); it names the skills its body acts by on itself (`selfActs`), which orders may name.
  */
 export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
-  given => given.parts.selected("navigation", given.spec).map(config => choosingSkill(
-    followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk), config, "navigation"))),
+  given => navigates(given.parts, given.spec)
+    ? [followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk)] : []),
   obeys: true,
   skills: (_config: unknown, spec: BodySpec, parts: PartLookup) => selfActs(spec, parts),
   supplies: (_config: unknown, parts: PartLookup) => selfActing(parts),
@@ -82,14 +85,10 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
-  make: (config: WalkConfig, given: OptionContext) => {
-    // A gait's walks by each navigator price alike, so share one model (`walkModel`).
-    const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
-      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
-    return given.parts.selected("navigation", given.spec)
-      .flatMap(navigation => gaits.map(({ gait, model }) =>
-        choosingSkill(walkBy(gait, given.sites, given.walk, model, config), navigation, "navigation")));
-  },
+  make: (config: WalkConfig, given: OptionContext) => navigates(given.parts, given.spec)
+    ? gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
+      .map(gait => walkBy(gait, given.sites, given.walk, walkModel(gait, given.sites, given.walk, given.spec, given.falls), config))
+    : [],
 });
 
 /** How near a place the body holds there, m, unless its config says. */

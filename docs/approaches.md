@@ -643,7 +643,9 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
 - **The square walk beside the walk loses or is level**, a play each 1330 for 1446, 1295 for 1429 and 1421 for 1451; over 300 bouts −1.7 ±5.2
   with bouts 8.9 s shorter. **The run beside the walk** ends bouts 5 s sooner, wins no more and falls .43 for .26. Both stay
   pickable. *Repeated.*
-- **A walk by one navigator does not beat a walk by either**, nor a gait chosen inside its line the gait searched as a branch. *Shown.*
+- **One navigator is level with two**: over 300 bouts the Warrior's default wins .51 ±.06 without Local clearance, the fighter that does
+  not search .45 ±.06. Local clearance found a route only where the way was straight, so it is gone. *Shown.*
+- **A gait chosen inside the walk is level with the gait searched as a branch.** *Shown.*
 - **A walk to a strike can keep winning after navigation refuses its destination** (`8dcdb4a8a`): the Mind prices the spot, and only
   the walk itself checks it against fallen bodies. In Rootbound the Warrior stood two minutes so. Open. *Shown.*
 

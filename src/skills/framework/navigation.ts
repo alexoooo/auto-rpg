@@ -93,10 +93,6 @@ export interface NavigationAsk {
  * (`src/core/state.ts`); its `report` reads it.
  */
 export interface Navigator extends Clearance {
-  /** Select an enabled navigation variation for subsequent movement requests. */
-  select?(name: string | undefined): void;
-  /** The config of the navigation selected now, null with none yet; absent, a navigator that does not say. */
-  readonly selected?: PartConfig | null;
   readonly state: object;
   readonly report: NavigationReport;
   /**

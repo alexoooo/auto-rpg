@@ -85,7 +85,7 @@ export function optionController(assembly: OptionAssembly) {
         ? [{ path: ["tuning", "parts", place], role: FILLED[place as keyof typeof FILLED], config: value }] : []);
     },
     // What it runs that its config does not say: its predictions and its Options where it names
-    // none, the navigation its walks go by where no Option names one, and every part that may lie
+    // none, the navigation its walks go by, and every part that may lie
     // under its skills, of which a body gets the one it fits.
     supplies: (config, parts) => [
       ...whenEmpty(slots, config, { predictions: assembly.predictions }),
@@ -105,7 +105,7 @@ export function optionController(assembly: OptionAssembly) {
       const built: readonly PartConfig[] = [
         ...resolved.options, ...named.executors, ...named.techniques,
         ...named.actions.flatMap(action => action.aim ? [action.aim] : []),
-        ...named.navigations,
+        ...named.navigation ? [named.navigation] : [],
         ...(["motor", "legs"] as const).map(place => filledOf(parts, spec, place, config.tuning?.parts)),
         ...guardConfigs(parts, spec, config.tuning?.parts?.guard),
       ];

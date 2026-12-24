@@ -12,7 +12,8 @@ import type { PartLookup } from "../../parts/lookup.ts";
 import type { PartConfig } from "../../parts/parts.ts";
 import { legsOf, motorOf } from "./filled.ts";
 import { guardRepertoire } from "./guards.ts";
-import { navigationRepertoire } from "./navigations.ts";
+import { navigatorOf } from "../framework/navigation.ts";
+import { stockClearance } from "../locomotion/shared/navigation/clear-step.ts";
 
 /**
  * The options of the command layers (`CommandLayers`) a body's skills run on: all action instances
@@ -47,14 +48,15 @@ export function makeSkills(
 ): Skills {
   const guard = guardRepertoire(parts, made.built, config.guards);
   const legs = legsOf(parts, made, config.legs);
-  const navigation = navigationRepertoire(parts, made.built.spec, config.navigations);
+  const navigation = config.navigation && navigatorOf(parts, made.built.spec, config.navigation);
   // Read each time an action aims, which is after the skills are made.
   const ledger = (): readonly Ended[] => skills.report.ledger;
   const skills: Skills = skillSet(made, {
     legs,
     gaits: parts.of("locomotion", config.legs).gaits?.(config.legs, made.built.spec, parts) ?? [],
     navigation,
-    clearance: navigation,
+    planner: config.navigation,
+    clearance: navigation ?? stockClearance(made.built.spec),
     guard,
     spot: windowSpotFinder,
     aims,

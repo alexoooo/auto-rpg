@@ -32,7 +32,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
   const { parts, spec, clock } = host;
   const { config, motor, legs, guards, predictors, skills: named } = plan;
   const skillParts: SkillParts = {
-    legs, guards, navigations: named.navigations, executors: named.executors, actions: named.actions,
+    legs, guards, navigation: named.navigation, executors: named.executors, actions: named.actions,
   };
   const layerOptions = { ...motorLayerOptions(motor, parts), ...host.experiment };
   // It decides every `every`th control step.

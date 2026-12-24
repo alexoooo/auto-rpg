@@ -49,6 +49,8 @@ interface MadeSkills {
    * sensed (`navigatorOf`); none, a movement request is refused and a walk goes as asked.
    */
   readonly navigation: Navigator | null;
+  /** The skill it navigates by, as the report names the one running (`Running`); none, it names none. */
+  readonly planner?: VariedConfig | null;
   /** The supplied clearance policy; a navigator may supply its own. */
   readonly clearance: Clearance;
   /** Where the body stands to act on a window, for the menu's spots. */
@@ -101,7 +103,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   /** Each service by its name (`Service`), what a mind's chosen skill is selected in. */
   const chosen: Readonly<Record<Service, { select?(name: string | undefined, view: BodyView): void } | null>> = {
     guard,
-    navigation,
   };
   const models = bodyEffectors(body.built).map(e => e.model);
   const feet = legs.supports.map(name => {
@@ -196,7 +197,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   };
   const runningNow = (): readonly Running[] => {
     const gait = (legs.gait !== null && services.gaits?.find((one) => one.name === legs.gait)) || null;
-    const planner = navigation?.selected ?? null;
+    const planner = services.planner ?? null;
     const selected = guard.selected ?? null;
     const walking = (legs.pace ?? 0) > 0;
     const moving = navigation?.report.status === "moving";

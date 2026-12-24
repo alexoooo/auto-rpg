@@ -377,7 +377,7 @@ test("Option skills assemble with physical feet alone and an effector named assi
     const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1 });
     let skills;
     try {
-      skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigations: [partLookup.candidates("navigation")[0]],
+      skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigation: partLookup.candidates("navigation")[0],
         actions: [], executors: [] }, configuredAims(partLookup, spec, [], rulebook("arena")));
       actor.mind.drive((view, dt) => skills.command(view, standIntent(0), dt));
       stand.step(120);
@@ -436,7 +436,7 @@ test("default skill assembly roots the one configured memoryful aim", async () =
   const actions = [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }];
   let skills;
   try {
-    skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigations: [navigation],
+    skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigation,
       executors: [{ kind: "read-aim", name: "reader" }], actions }, configuredAims(custom, stock, actions, rulebook("arena")));
     assert.equal(made, 1);
     const target = { kind: "point", at: [0, 0, 0] };
