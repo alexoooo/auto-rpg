@@ -1620,7 +1620,17 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   from the third. With the head punch 16 ±3 in a hundred of those need a rescue and 18 of the 24 falls follow one; with the
   moving punch 9 ±3, and all 3. Under 30° it is 1.7 and 1.5. The bend is there first: two steps before he leans 7°, his
   weight at the lift is in its usual place, and 94% had no rescue in the second before. The foe stands in nearly all, and the
-  punches are sent as high as the others. What bends him is not read. *Counted.*
+  punches are sent as high as the others. *Counted.*
+  - **It is at the hips, and his mass stays where it is.** Of 95 folds in 80 traced bouts, from .5 s before the trunk passes 45° to
+    then the bearing hip goes from 5° to 41°, the pelvis .10 m back and the head .26 m on; the lumbar bends 15° more, and only at
+    the end, its muscles pulling back at 128 N m. The mass keeps its speed, and its height until he is over.
+  - **No blow does it.** Before 572 folds between two steps the touches are as many and as hard as before upright steps at one
+    distance, and 78 have none in the .45 s before; his forearm is on the foe's a little more, 31% for 20%.
+  - **What the ground cannot give comes before part of them.** From upright under a punch he folds within .5 s 7.8% of the time after
+    the tenth of moments that miss the most pitching moment, for 2.5% after the rest (+2.6 to +8.3, bouts redrawn): a quarter of
+    the folds. A walk's hips hold the trunk beneath every task (`WholeBodyAsk.turn` 0, a run's 10), so it turns with what is
+    missed. That it is why he folds is *suspected*. The hold on in a walk was tried only leant 11° forward under the moving punch
+    (`f3276a836`, `b2fde7855`): he went down in 2.3% for 1.6. Held upright it is untried.
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
