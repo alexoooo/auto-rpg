@@ -1,5 +1,6 @@
 import { atan2, cos, hypot, sin } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
+import type { BodyView } from "../../../../control/body.ts";
 import type { Vec3 } from "../../../../core/quantity.ts";
 import { bodyClearance } from "./sensed-bounds.ts";
 import { carriedClearance } from "./carried-clearance.ts";
@@ -138,6 +139,12 @@ export function routeWalker(spec: BodySpec): Navigator {
      * What it reports (`NavigationReport`), as it was last read: a new record where any of it has changed since, never written in place.
      */
     published: { status: "stopped", remaining: null, goal: null, route: [], request: null } as NavigationReport };
+  const stock = stockClearance(spec);
+  /** The footprint of each fallen body but `beside`, as it is routed round. */
+  const lyingAbout = (view: BodyView, beside: string | null): readonly SolidSense[] => {
+    const fallen = fallenSolids(view.senses, beside, state.lying);
+    return fallen.length ? footprints(fallen, view.legs.centre.y, view.legs.support.y) : NO_SOLIDS;
+  };
   const update = (status: NavigationStatus, remaining: number | null, goal: GroundPoint | null) => {
     state.report.status = status;
     state.report.remaining = remaining;
@@ -495,11 +502,15 @@ export function routeWalker(spec: BodySpec): Navigator {
     const walk = steered(next.x - here.x, next.z - here.z, going(next.x - here.x, next.z - here.z, remaining, corners, near));
     return { move: walk.move, face: walk.face ?? atan2(next.x - here.x, next.z - here.z), destination: remaining };
   };
-  return { state, get report() { return reported(); }, ...stockClearance(spec),
+  return { state, get report() { return reported(); }, ...stock,
+    exit(view, beside) {
+      const { centre } = view.legs;
+      return stock.exit(view, beside) ?? clearanceExit([centre.x, centre.y, centre.z], baseRadius, lyingAbout(view, beside));
+    },
     room(view, beside) {
       const { centre, support } = view.legs;
-      const solids = [...view.senses.solids ?? NO_SOLIDS, ...fallenSolids(view.senses, beside, state.lying)];
-      return roomAmong(footprints(solids, centre.y, support.y), centre.y, radiusOf(view));
+      const solids = footprints(view.senses.solids ?? NO_SOLIDS, centre.y, support.y);
+      return roomAmong([...solids, ...lyingAbout(view, beside)], centre.y, radiusOf(view));
     },
     steer(view: NavigationSight["view"], heading: number, move: readonly [number, number] | null) {
       return clearMove(

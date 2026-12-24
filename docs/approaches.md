@@ -646,8 +646,10 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
 - **One navigator is level with two**: over 300 bouts the Warrior's default wins .51 ±.06 without Local clearance, the fighter that does
   not search .45 ±.06. Local clearance found a route only where the way was straight, so it is gone. *Shown.*
 - **A gait chosen inside the walk is level with the gait searched as a branch.** *Shown.*
-- **A walk to a strike can keep winning after navigation refuses its destination** (`8dcdb4a8a`): the Mind prices the spot, and only
-  the walk itself checks it against fallen bodies. In Rootbound the Warrior stood two minutes so. Open. *Shown.*
+- **A place to strike from is picked where the body has room**, by the navigator's own clearance: of the solids and of every other
+  fallen body. Picked by the foe alone, it stood inside the crypt's sarcophagus or the next skeleton for 249 of 250 refused
+  seconds. One clearance says where a walk goes and what it is sent off: a second, .9 m about a fallen body, held it still between
+  the two for two minutes. *Shown.*
 
 ### The leaf and the state value
 

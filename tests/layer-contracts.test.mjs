@@ -17,7 +17,7 @@ import { SERVO_SECONDS } from "../src/control/body.ts";
 import { fitsPaws } from "../src/control/quadruped/fit.ts";
 import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navigation/index.ts";
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
-import { clearStep } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
 import { windowSpot } from "../src/skills/intent/action-window.ts";
 import { strike } from "../src/minds/option/options/strike.ts";
@@ -551,6 +551,26 @@ for (const down of [true, false]) test(`the place to strike a foe ${down ? "down
   const step = navigation.step({ sight, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
   assert.equal(navigation.report.status, "moving");
   assert.ok(step.move);
+});
+
+/**
+ * A body was routed round a fallen one by the room it takes and pushed off it by another distance,
+ * so at a place between the two it stood 146 s in the Crypt, sent there and sent away. The Arena has no third body.
+ */
+test("a body with room to stand beside a fallen one is not sent off it", () => {
+  const spec = modelSpec("man"), torso = spec.segments[0], at = new Vector3(0, .2, 0);
+  const lying = { id: "lying", down: true, out: false, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([[torso.name, { centre: at, position: at, rotation: Quaternion.Identity() }]]) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const kept = [];
+  for (let x = .1; x < 1.2; x += .1) {
+    const view = { time: 0, senses: { side: "party", others: [lying], solids: [] },
+      legs: { centre: new Vector3(x, 1, 0), velocity: new Vector3(), support: { y: 0 } } };
+    const asked = { move: null, face: 0 };
+    kept.push(keepOut(view, navigation, asked, null) === asked);
+    assert.equal(kept.at(-1), navigation.room(view, null)(x, 0), `${x.toFixed(1)} m off`);
+  }
+  assert.ok(kept.includes(true) && kept.includes(false), "the walk out begins somewhere between the nearest and the farthest");
 });
 
 /**

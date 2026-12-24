@@ -95,8 +95,8 @@ export interface Walker {
   /** Whether its walks are timed by what walks measured (`Predictors.walkArrivalTime`), so arrive moving. */
   readonly measured: boolean;
   /**
-   * `asked` kept out of what the body must keep clear of (`keepOut`): a solid's clearance and the
-   * reach of every fallen body but `exempt` (the one it means to be near), at the orders' pace
+   * `asked` kept out of what the body must keep clear of (`keepOut`): the clearance of a solid and
+   * of every fallen body but `exempt` (the one it means to be near), at the orders' pace
    * and by their gait. What each Option that asks the legs asks them is kept so: a limit of the
    * walk, not of the choice.
    */

@@ -324,11 +324,11 @@ test("a low quadruped clears its supporting arena floor while retaining real par
     const centre = body.commanded.view.balance.centre, y = centre.y;
     assert.ok(bodyClearance(spec) > y - body.commanded.view.balance.support.y, "the real low body reaches the former floor-overlap error");
     const clear = stockClearance(spec), view = { ...body.commanded.view, senses: { ...body.commanded.view.senses, solids: [ground] } };
-    assert.equal(clear.exit(view), null);
+    assert.equal(clear.exit(view, null), null);
     assert.deepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0]);
     view.senses.solids = [ground, wall];
     view.legs = { ...view.legs, centre: new Vector3(wall.centre[0], y, wall.centre[2]) };
-    assert.notEqual(clear.exit(view), null, "a real vertical obstacle still requires an exit");
+    assert.notEqual(clear.exit(view, null), null, "a real vertical obstacle still requires an exit");
     view.legs = { ...view.legs, centre: new Vector3(wall.centre[0], y, wall.centre[2] - wall.size[2] / 2 - bodyClearance(spec) - .1) };
     assert.notDeepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0], "the walk into the parapet is still blocked or steered");
   } finally { body.dispose(); stand.dispose(); }
