@@ -48,11 +48,11 @@ each in a form a mobile game can ship.
 3. **Inputs are dropped by reading**: each group (the legs, the foe's guard, the foe's facing) is
    held at its mean and the landing read; one that moves nothing leaves.
 4. **Stored in binary**, one form for every network, read into the arrays the game runs. 32 bits a
-   weight now; then 16, then 8 with a scale a row, the fewest that leave the drill's landing unmoved. The game
-   runs what is stored, so a replay is the same on every machine.
+   weight now; then 16, then 8 with a scale a row, the fewest that leave the kept moments' damage
+   unmoved. The game runs what is stored, so a replay is the same on every machine.
 5. **At most 8 KB a skill and body**, under a test that fails past it, as the predictors have.
-6. **Judged by the skill, not by the copy's error**: landing share, life taken, falls and compute on
-   the drill, then paired bouts. Each enters as a variation with the default unmoved; what it
+6. **Judged by the skill, not by the copy's error**: fist speed, life dealt and taken and falls on the
+   kept moments, then paired bouts and compute. Each enters as a variation with the default unmoved; what it
    replaces is deleted on the owner's word.
 
 ## Steps

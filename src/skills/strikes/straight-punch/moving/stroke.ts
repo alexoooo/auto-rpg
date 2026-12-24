@@ -154,11 +154,13 @@ interface Stroke {
    */
   readonly coil: number | null;
   readonly coiling: number;
+  /** Whether the elbow is bent so again from the touch on, the fist drawn back for the next punch; else the arm is held there. */
+  readonly draws: boolean;
 }
 /** The stroke's own timing and speeds, where its record sets none (`Stroke`). */
 const STROKE: Stroke = Object.freeze({
   nearer: 0.03, turning: 0.14, turned: null, spent: null, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20,
-  coil: null, coiling: 40,
+  coil: null, coiling: 40, draws: false,
 });
 /** The stroke of a record's `settings`: each it sets, else the stroke's own (`STROKE`). */
 const strokeOf = (settings: Partial<Stroke>): Stroke => ({
@@ -172,6 +174,7 @@ const strokeOf = (settings: Partial<Stroke>): Stroke => ({
   trunkSpeed: settings.trunkSpeed ?? STROKE.trunkSpeed,
   coil: settings.coil ?? STROKE.coil,
   coiling: settings.coiling ?? STROKE.coiling,
+  draws: settings.draws ?? STROKE.draws,
 });
 /** The chest's and the waist's turn asked, rad: past either's range, so each is driven to its stop. */
 const TURN = 1;
@@ -207,7 +210,7 @@ const WAIT_LIMIT = 0.5;
  *   elbow opened first swings the fist forward at the height of the elbow.
  * - **Held**: from the fist's first touch of the body (a guard it drives through), the arm is held
  *   where it is at full strength, speed nought, for its record's `follow` s, a strut with the
- *   turning trunk behind it.
+ *   turning trunk behind it; with `draws`, its elbow is bent again from there, the blow's harm done as it touched.
  * - **Done** `follow` s after its first touch, or after its fist has slowed (`Stroke.spent`) whatever stopped it; with
  *   neither, its record's `longest` s of the stroke's own time.
  * - **Its joints** as its reach names them (`StrokeReach`): the trunk's turns, chest and waist, and
@@ -246,23 +249,21 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     if (Math.abs(goal.angle - (view.angles[goal.channel] ?? 0)) <= NEAR) hold(goal.channel);
     else toward(goal, stroke.trunkSpeed);
   }
-  if (touched !== null) {
-    for (const goal of pose) hold(goal.channel);
+  const wait = (bends: boolean) => {
+    for (const { channel } of pose) {
+      if (bends && stroke.coil !== null && reached.elbow.has(channel)) toward({ channel, angle: stroke.coil }, stroke.coiling);
+      else hold(channel);
+    }
     return posture;
-  }
+  };
+  if (touched !== null) return wait(stroke.draws);
   kept.near ??= reached.apart <= reached.arm - stroke.nearer;
   const last = kept.turn;
   const turn = kept.turn = { angles: reached.turns.map(({ channel }) => view.angles[channel] ?? 0), since: at.since };
   const rests = last !== null
     && turn.angles.every((angle, k) => Math.abs(angle - last.angles[k]!) * stroke.ahead <= NEAR * (turn.since - last.since));
   if (stroke.turned === null ? at.since >= stroke.turning : rests && left <= stroke.turned) kept.thrown ??= at.since;
-  if (!kept.near && kept.thrown === null) {
-    for (const { channel } of pose) {
-      if (stroke.coil !== null && reached.elbow.has(channel)) toward({ channel, angle: stroke.coil }, stroke.coiling);
-      else hold(channel);
-    }
-    return posture;
-  }
+  if (!kept.near && kept.thrown === null) return wait(true);
   const opened = at.time(at.since) >= (kept.near ? 0 : stroke.turning) + at.elbow;
   if (opened && stroke.spent !== null) {
     const was = kept.out;

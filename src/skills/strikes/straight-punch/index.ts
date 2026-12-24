@@ -72,12 +72,14 @@ const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
 /**
  * **What steers its stroke in its network's place**: nothing (`StraightDrive.steered`), the stroke driven as it is authored;
- * and that with its elbow bent while the arm waits for the trunk (`Stroke.coil`), at the pace the network bends it, or flat out.
+ * that with its elbow bent while the arm waits for the trunk (`Stroke.coil`), at the pace the network bends it, or flat out;
+ * and bent so again from the touch on, so the next punch does not start from a straight arm (`Stroke.draws`).
  */
 const STEERS = deepFreeze({
   stroke: { steered: false },
   coiled: { steered: false, coil: 1.6, coiling: 9 },
   snapped: { steered: false, coil: 1.6 },
+  drawn: { steered: false, coil: 1.6, draws: true },
 });
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
@@ -146,6 +148,7 @@ export const PUNCH_PART = strikeSkill({
       ["stroke", "By its stroke alone"],
       ["coiled", "By its stroke, its elbow bent first"],
       ["snapped", "By its stroke, its elbow bent first, flat out"],
+      ["drawn", "By its stroke, its elbow bent first and after the touch"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
