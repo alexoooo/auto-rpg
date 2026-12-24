@@ -26,6 +26,10 @@ navigator's clearance test. Physical reachability remains open. On seed 13 both 
 `position` in all 122 one-second samples from 59 through 180 s. Those samples miss brief
 opportunities and say nothing about the accuracy of the kick's prediction.
 
+Read again at `5dbaf8256` (2026-12-24): one clear of 3, at 106 s. The other two runs failed the same way,
+the Warrior lying braced for their last 90 s with a way up on offer. That comes before the kick below:
+[what is broken](../approaches.md#what-is-broken) has the counts, and the log gives each second down.
+
 ## Investigation order
 
 1. **Check the kick first.** In the hub, extend the `diagnosis` reading to capture low-kick
