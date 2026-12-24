@@ -1215,7 +1215,14 @@ Not yet tried:
     deal nothing, where both do .38 and 70%; 2.88 ±.23 where neither does, and 4.00 ±.63 where he is going in over .3 m/s.
   - **A walk asked for more under a punch goes no further.** Asked to keep up with a foe going back (`76fadfb37`, taken
     out), it was asked .54 m/s for .28 under a moving punch, and the hips went .05 m/s faster, 1 cm of a blow. Over the
-    2,123 moments he dealt .17 ±.20% of a life less and took .21 ±.13% more. The ask is not what holds the walk there.
+    2,123 moments he dealt .17 ±.20% of a life less and took .21 ±.13% more. The ask is not what holds the walk there. The walk stopped as each punch was asked, and begun again
+    .05 s on, is no fault either: gone on through it (`c3ee238a0`, taken out), it was asked at the throw of .67 for .12, the
+    hips went no faster, and he dealt .62 ±.26% less.
+  - **The part it goes at does not tell.** At one distance a punch at the belly is followed by 1.08 ±.18% of a life more than
+    one at the chest; but .92 ±.18 more had been dealt in the .4 s before it. The belly is picked where he already does well.
+    Read such a lead beside what was dealt before the throw: punches begun with the fist still out, and most else, end there.
+  - **What does tell is the chest going in as it is thrown.** From .95 to 1.25 m, punches whose chest goes 4 cm on in the first
+    .1 s deal 1.99 ±.28% more from .1 to .4 s (head punches 1.16 ±.13), and no more before (-.10 ±.18). 17% do.
   - **Letting go sooner does not mend his lean.** Let go as its fist slows, not .08 s after (`ef8a110ef`, taken out), the
     punch lasts .23 s for .28 and he throws 17% more of them, his head as far behind his hips as before. Over the moments
     he dealt .10 ±.19% of a life less and took .13 ±.10% more. After a head punch his head comes forward and his hips go
