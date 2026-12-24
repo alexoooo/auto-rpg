@@ -937,7 +937,9 @@ and steps landed outside 0.064 more. *Shown.*
 - **The recovery step's catch at .2 to .3 m out**, where `balance/thrown` still loses him 14% of the time: the near foot stepped
   first, or the catch asked while only one foot holds.
 - **A landing that keeps the capture point inside its own sole**, for a catch as landing sooner is
-  for a walk's step: where most of what is left of his falls begins.
+  for a walk's step: where most of what is left of his falls begins. Of 4,594 rescue steps 793 landed with the capture point
+  outside the sole set down, and a fall followed within 1.5 s 28 ±3% of the time, for 2.0 ±.5% with it inside by up to .2 m. Lifted
+  with it over .15 m out, those end .10 m across short of their aim (median) for .03, and half would have it outside even at the aim.
 - **The wider test of `ahead` with his Mind pricing his own approach** (`203f165e2`'s two lines).
 - **Balance's eight step rules made one**, a cleanup that is to change nothing (the owner,
   2026-12-13).
@@ -1602,8 +1604,14 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   Over whole bouts (1,126) the weight is misplaced more ways than that: of the last walk's step before 128 falls, punching or on the
   way to a strike, 89 are among the tenth whose capture point is furthest from its usual place, 40 of them too far in over the
   standing foot, 22 ahead, 18 out; a third of the falls begin in a punch, and there the opposite foot falls 2.0 a thousand steps
-  for 1.4. A punching step falls 2.3 ±.6 a thousand with the head punch alone, .6 ±.3 with the moving punch alone. Holding every
-  walk's lift until the weight is over lost (`handed`, under balance).
+  for 1.4. Holding every walk's lift until the weight is over lost (`handed`, under balance).
+- **The head punch's extra falls are not from where he stands or where his weight is at the lift.** Each punch alone, 300 shared
+  starts: a step taken while punching needs a rescue 3.2 ±.4 times a hundred with the head punch, 1.9 ±.3 with the moving one, and
+  ends in an untouched fall 2.5 ±1.2 a thousand for .7 ±.6. At the head punch's own distances the moving one's is 2.0, and past
+  1.3 m, out of reach, 4.0 ±1.4 for 1.0 ±.7. Of the 1.3 more, 1.0 are steps lifted with the weight in its usual place. It holds
+  with and without a touch in the step, and for either foot. The head punch comes sooner after the last (a step lifts over .2 s
+  into it 23% of the time for 53%) and in longer runs (the fifth or later 48% for 34%), and at the same place in a run it is still
+  about 1.5 times. Two fighters, not one punch swapped in a bout. *Counted.*
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
