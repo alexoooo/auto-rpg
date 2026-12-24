@@ -564,6 +564,31 @@ test("a probe's tree is a worktree standing unchanged on a commit of main's", as
 });
 
 /**
+ * A traced drill was asked on a worktree of a commit from before a trace was kept in a file: it
+ * played its ten minutes of moments and was recorded undrilled (2026-12-24). It is refused as it is asked.
+ */
+test("a traced drill's tree is refused where its code keeps no trace in a file", () => {
+  const { root, git, commit } = listFixture("hub-traced-"), beside = `${root}-tree`, drills = join(root, "hub/moments.mjs");
+  try {
+    mkdirSync(join(root, "hub"));
+    writeFileSync(drills, "export default 1;\n");
+    git("add", "hub");
+    commit("a drill that prints its trace");
+    git("worktree", "add", "-q", "--detach", beside, "HEAD");
+    writeFileSync(drills, "export const traceFile = 1;\n");
+    commit("a drill that keeps its trace in a file");
+    const repo = repository(root, []);
+    assert.equal(repo.treeRefusal(beside), null, "a drill with no trace plays on it");
+    assert.match(repo.treeRefusal(beside, true), /keeps no trace in a file: move it to a newer commit of main's$/);
+    git("-C", beside, "checkout", "-q", "--detach", git("rev-parse", "HEAD").trim());
+    assert.equal(repo.treeRefusal(beside, true), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(beside, { recursive: true, force: true });
+  }
+});
+
+/**
  * One draw of the run's five fell in a trial, its kept drill held the mean of the five (falls
  * 0.2), and its trace was of the trial's first draw, which stood (2026-12-19). A look's draws are
  * kept draw by draw, the probe's totals name each trial that went down with the draws it went

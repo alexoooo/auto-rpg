@@ -319,11 +319,11 @@ async function ratedBouts(...asked) {
  * The worktree a call's `tree` names (`named`; none, null), a path from the main checkout, or why
  * it is refused: no worktree of this repository's, or one the hub does not play (`treeRefusal`).
  */
-function treeAsked(named) {
+function treeAsked(named, traced = false) {
   if (named === undefined) return { tree: null, refused: null };
   const trees = played.worktrees(), tree = trees.find((one) => one === resolve(ROOT, String(named))) ?? null;
   if (!tree) return { tree, refused: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` };
-  return { tree, refused: played.treeRefusal(tree) };
+  return { tree, refused: played.treeRefusal(tree, traced) };
 }
 
 /** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
@@ -1063,7 +1063,7 @@ createServer(async (request, response) => {
         || (trace.seconds !== undefined && !(Number.isFinite(trace.seconds) && trace.seconds > 0 && trace.seconds <= 3))))
         return send(response, 400, { error: "trace: { paths: [up to 40 dotted paths of the bout's state as the fighter's side sees it: own, foe (each body, mind, pool), world], every: <each how many steps, 1 where none>, seconds: <after its kept row's time, up to 3; 1 where none> }, in a drill with no draws; its file holds the names that state holds, to find a path by" });
       // A worktree's code, played as /lapses plays one: a variant of the code drilled beside the main tree's, neither moved for the other.
-      const { tree, refused } = treeAsked(body.tree);
+      const { tree, refused } = treeAsked(body.tree, trace !== undefined);
       if (refused) return send(response, 400, { error: refused });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}),
         ...(trace ? { trace: { paths: trace.paths, every: trace.every ?? 1, seconds: trace.seconds ?? 1 } } : {}), ...(tree ? { tree } : {}), since: now() };
