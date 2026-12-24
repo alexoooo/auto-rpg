@@ -16,12 +16,14 @@ const RESERVED = [1874131591, 406861439, 3164527817];
 const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
 
-/** How the body lies: what its ways up read to begin (`TechniqueRun.admits`), its height, and what they and lying on are worth. */
-function lying({ ground: g, legs }, offers) {
+/** How the body lies: what its ways up read to begin (`TechniqueRun.admits`), its height, and what they and lying on are worth, and
+ * each strike's spots to walk to once up: the foe read, the foe it last stood to, and whether it has one. */
+function lying({ ground: g, legs }, offers, options) {
   return g && {
     position: g.position, raw: g.raw, settled: g.settled, onFeet: g.onFeet, against: seconds(g.against), height: seconds(g.height),
     upright: seconds(g.upright), spin: seconds(g.spin), speed: seconds(g.velocity.length()), at: [seconds(legs.centre.x), seconds(legs.centre.z)],
     worth: offers?.map(o => [o.name, seconds(o.worth)]),
+    spots: options.flatMap(o => o?.sides ?? []).map(k => [k.focus, k.stood?.focus ?? null, k.spot !== null]),
   };
 }
 
@@ -34,7 +36,7 @@ function observation(fighter, time, target) {
     navigation: report.navigation?.status, actions: report.actions?.map(a => a.action),
     offers: current?.offers?.filter(o => o.kind === "walk" || o.kind === "strike").map(o => o.name),
     strikes: report.menu?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
-    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers) : undefined,
+    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.options) : undefined,
   };
 }
 
