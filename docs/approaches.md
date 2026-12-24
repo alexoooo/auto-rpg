@@ -1163,9 +1163,11 @@ strike's asked height is carried by balance alone.
   9.3 ±6.6 more in a hundred over four fighters, 720 bouts beside 720 (`5ffe3e` on `9dd9c4` 72.8% for 60.6). Every punch
   leaves the hips .8 to .9 rad past the foe for about half a second; he is shut out to the side 1.6 times a bout for 5.8,
   and a run of punches is 4.6 long for 3.7. *Repeated.*
-- **An aim that names no part plays level.** `telling` (`adb659a54`) takes the part where a blow has the most life at stake,
-  by how big it looks from the shoulder, which foretells the part met better than distance does. It lost 13.3 ±10.3 while it chose
-  parts out of reach; among those the punch can begin at (`edc548baa`) it wins 65.6% for 63.3 (+2.2 ±10.6). *Shown.*
+- **An aim that weighs every part plays level; a punch that hits whatever is there is not built.** `telling` (`adb659a54`) takes the
+  part where a blow has the most life at stake, by how big it looks from the shoulder, which foretells the part met better than
+  distance does. It lost 13.3 ±10.3 while it chose parts out of reach; among those the punch can begin at (`edc548baa`) it wins
+  65.6% for 63.3 (+2.2 ±10.6). It still scores the body's named parts, so the owner's wish, a punch at whatever happens to be
+  there, stays open. *Shown.*
 - **No other window and no gate on a poor punch has paid.** Begun .1 m further out -19.4 ±11.4 in a hundred, the head punch
   begun .1 m nearer -6.1 ±10.4 or within its own reach alone -18.3 ±10.2, a punch held until the trunk is unwound -8.3 ±8.7.
   Under 1 m from a standing foe he loses 1.7 to 4.9% of a life a second with no strike running, and gains 1.6 to 1.9 while one
@@ -1283,14 +1285,18 @@ Not yet tried:
     -.043 beside the network), takes .289, .313 and .313, and goes down in 2.5, 3.8 and 3.3% of them. Bent while it waits alone, at
     the network's pace or flat out, the fist peaked at 5.2 and 6.0 m/s for the stroke's 2.9, but no more was dealt: a punch after one
     that landed still began from a straight arm. Drawn back, it peaks at 6.7 for the network's 6.6. No bout was played. *Shown.*
-  - **A copy of its network a thirtieth its size gives back most of what is lost.** One layer of 32 units, 2,666 numbers
+  - **A copy of its network in 6.6 KB, for its 88, shows no loss** on those moments: one layer of 64 units, 5,322 numbers in 8 bits
+    (`steers: "small"`, `7cd11c722`). A throw deals .202 HP for .213 (-.037 to +.012); in 2 s he deals .645 for .654 (-.039 to +.021),
+    takes .302 for .289 (-.002 to +.029) and goes down in 2.4% for 2.5; a loss of .054 HP in 2 s could still be hidden. In 300
+    bouts beside the network's own on the same starts, ten foes, it wins 90.3% for 92.0 (-1.7 ±4.3), its margin of life +.7 ±4.3 and
+    its falls .28 a bout for .26 (±.08); it throws .5 ±.4 fewer moving punches in 10 s. *Shown.*
+  - **Half the units fall short.** One layer of 32 units, 2,666 numbers
     (`steers: "small"`, `6c57b1ae6`), fitted to the network's own answers on its 28,114 decisions in those moments and on the same
     moved a little, gives 73% of its pushes on bouts held out. A throw deals .194 HP for the network's .213 (-.043 to +.006) and
     `"drawn"`'s .161 (+.010 to +.056 over it); in 2 s he deals .630 (-.052 to +.004 beside the network), takes .308 (+.003 to
     +.036) and goes down in 2.9% (-.2 to +1.0 points). 16 units give 66%, 64 79%, a weighted sum of 12 inputs changing over four
     moments of the punch 38% with 520 numbers. The legs' 20 angles and speeds, which it does not steer, are worth 9 points at 32
-    units, the foe's guard next to nothing. Its weights rounded to 8 bits give the same share, in 3.7 KB; that form is
-    not played yet. No bout was played. *Shown.*
+    units, the foe's guard next to nothing. Its weights rounded to 8 bits give the same share, in 3.7 KB. *Shown.*
   - **What its network still adds to `"drawn"` is mass behind a fast fist, and no one joint gives it.** Of the .023 HP (.009 to .038)
     its first blows bring a throw more, .017 is what a blow deals at one speed. Above 4 m/s it meets trunk or head with 3.9 kg for 2.8,
     53 J for 41; with the mass equal too, +.010 HP a blow of +.054 is left. Worked again from each blow's pose and muscles, `"drawn"` given

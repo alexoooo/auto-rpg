@@ -1,6 +1,7 @@
 import movingMeta from "../../../../../assets/skills/strikes/straight-punch/moving.meta.json" with { type: "json" };
 import movingSmallMeta from "../../../../../assets/skills/strikes/straight-punch/moving-small.meta.json" with { type: "json" };
 import headMeta from "../../../../../assets/skills/strikes/straight-punch/head.meta.json" with { type: "json" };
+import headSmallMeta from "../../../../../assets/skills/strikes/straight-punch/head-small.meta.json" with { type: "json" };
 import type { Network } from "../../../../core/math/learning/recovery-network.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import type { SkillRecord } from "../../../framework/records.ts";
@@ -24,6 +25,9 @@ export interface SmallNetwork {
   readonly network: Network;
 }
 
+/** The small copies of a punch's network, by body model. */
+type SmallNetworks = Readonly<Record<string, SmallNetwork>>;
+
 /** Every body's straight punch record, by model. */
 type PunchRecords = Readonly<Record<string, PunchRecord>>;
 
@@ -37,7 +41,9 @@ declare module "../../../../core/data/store.ts" {
     /** Every body's record of the punch at the head (`assets/skills/strikes/straight-punch/head.json`). */
     "straight-punch/head": PunchRecords;
     /** The bodies' small copies of the moving punch's network (`assets/skills/strikes/straight-punch/moving-small.json`). */
-    "straight-punch/moving-small": Readonly<Record<string, SmallNetwork>>;
+    "straight-punch/moving-small": SmallNetworks;
+    /** The bodies' small copies of the head punch's network (`assets/skills/strikes/straight-punch/head-small.json`). */
+    "straight-punch/head-small": SmallNetworks;
   }
 }
 
@@ -49,3 +55,6 @@ export const MOVING_SMALL_BODIES: readonly string[] = deepFreeze(movingSmallMeta
 
 /** **The bodies with the head punch's record** (`assets/skills/strikes/straight-punch/head.meta.json`). */
 export const HEAD_BODIES: readonly string[] = deepFreeze(headMeta.bodies);
+
+/** **The bodies with a small copy of the head punch's network** (`assets/skills/strikes/straight-punch/head-small.meta.json`). */
+export const HEAD_SMALL_BODIES: readonly string[] = deepFreeze(headSmallMeta.bodies);

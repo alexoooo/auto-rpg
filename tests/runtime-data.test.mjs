@@ -519,6 +519,17 @@ test("a table of numbers is a packed file, not JSON", async () => {
 });
 
 /**
+ * A punch shipped a network of 328 KB, two layers of 256 units nobody had chosen by a reading, where a copy
+ * of 7 KB does its work (observed 2026-12-24). Each small copy is held to what a skill and body may take.
+ */
+test("a small copy of a skill's network stays within its budget of bytes", async () => {
+  const { readdirSync, statSync } = await import("node:fs"), BUDGET = 8192, at = "assets/skills";
+  const copies = readdirSync(at, { recursive: true }).filter((name) => name.endsWith("-small.bin"));
+  assert.ok(copies.length > 0, "the copies are read");
+  assert.deepEqual(copies.filter((name) => statSync(`${at}/${name}`).size > BUDGET), []);
+});
+
+/**
  * The game carried 9.1 MB of fitted predictors in place, one of them 3.1 MB, when compact fits of
  * the same rows played no worse: nothing counted their bytes, and a refit was free to grow them.
  * Each is held to what a phone can carry, trees or a table, in place and in every version; those

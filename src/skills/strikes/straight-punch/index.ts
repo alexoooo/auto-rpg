@@ -13,7 +13,7 @@ import { strikeSkill, type StrikeConfig, type StrikeMaker } from "../shared/stri
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { tunedNetwork, tunedSettings } from "../../framework/records.ts";
-import { HEAD_BODIES, MOVING_BODIES, MOVING_SMALL_BODIES, type PunchRecordKey } from "./data/records.ts";
+import { HEAD_BODIES, HEAD_SMALL_BODIES, MOVING_BODIES, MOVING_SMALL_BODIES, type PunchRecordKey } from "./data/records.ts";
 import { MOVING_THROW } from "./moving/stroke.ts";
 import type { RecordedVariation, Variations } from "../../framework/variations.ts";
 
@@ -82,13 +82,14 @@ const STEERS = deepFreeze({
 
 /** **A variation's small network**: the records it is read from, and the bodies with one. */
 interface Small {
-  readonly records: "straight-punch/moving-small";
+  readonly records: "straight-punch/moving-small" | "straight-punch/head-small";
   readonly bodies: readonly string[];
 }
 
 /** The variations with a small network, by the key of their own record. */
 const SMALL: Readonly<Partial<Record<PunchRecordKey, Small>>> = {
   "straight-punch/moving": { records: "straight-punch/moving-small", bodies: MOVING_SMALL_BODIES },
+  "straight-punch/head": { records: "straight-punch/head-small", bodies: HEAD_SMALL_BODIES },
 };
 
 /** The small network `config` asks for of the record of `key`, where it asks for one there is. */
