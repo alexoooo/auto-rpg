@@ -34,8 +34,7 @@ const DEFAULT_MINDS: Readonly<Record<BodyModel, string>> = Object.freeze({
 
 /**
  * **The mind a body plays where it is not its model's**, by the body's name (`bodyName`): the
- * empty-handed man adds to the shared settings the mean backup, aggression and initiative read on
- * him (`option-tuned`).
+ * empty-handed man plays the Mind that rated highest on the hub (`option-tuned`).
  */
 const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "option-tuned" });
 

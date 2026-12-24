@@ -1765,13 +1765,14 @@ silent 10 points more where the bar allowed 8.
 
 **Where it stands.** Every fighter chooses with a tree search over Options: `option-tuned` for the
 empty-handed man, the shared settings (`option-standard`) for the rest, `option-aggressive` for the
-rat. It prices each Option from measured models (what each strike brought, walk times, the foe's
-pressure) and guesses by hand of falls and tries on the ground, backs up the
-mean of its lines, and is guided by the search-order prior at 10 runs. It beats the
-Mind before that measurement 0.851 on `warrior-drawn` (`5959a6019`), and the shared timings beat
-the old ones 0.653 (`f3743dea2`). Not working yet: with the back step on both sides the mirror
-stands off (16.6 % silent against 7.3 %, `76f63b6ec`); the Warrior prices the Skeleton as a foe that out-hits him; nothing
-that chooses without a search has beaten the tree.
+rat. The empty-handed man's is the strongest the hub had rated when the owner chose it
+(`option-eca297`, 1423 at 3.77 times the no-op's compute, 2026-12-24). It prices each Option from
+measured models (what each strike brought, walk times, the foe's pressure, up and down) and guesses by
+hand of falls and tries on the ground, follows a line that ends lying on to its feet, backs up the mean
+of its lines, and is guided by the search-order prior at 10 runs. Drawing Options by that prior alone
+wins against a foe that stands or collapses, and is not rated yet. Nothing that chooses without a search
+has beaten the tree. With the back step on both sides an earlier default's mirror stood off (16.6 % silent
+against 7.3 %, `76f63b6ec`); this one's has not been read for it.
 
 ### The objective
 
