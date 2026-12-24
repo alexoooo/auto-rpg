@@ -22,7 +22,8 @@
  * kept fighter's body given `nudge` (`[speed, at]`; `NUDGE` as it loads where none is given) m/s
  * across the floor as it loads (`at` "load"), `at` s before its kept row's time (a number; 0 as the
  * step lifts or the fall begins), or as a kept step lands ("landing"), each draw another way round, and prints `{ draws }`,
- * a playing a draw.
+ * a playing a draw. With `trace` (`readMoment`, and the `file` it is kept in), each moment's rows, its first draw's, go to that
+ * file as it ends (`traceFile`, by its moment's file) and are not printed.
  *
  * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
  * bout did, to the bit, so its kept step comes again; on other code, the fighter from that state
@@ -46,7 +47,7 @@ import { EVERY, KINDS, NUDGE, playedFor, PUNCH_MOST, RUN } from "./drills.mjs";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { watchLapses } from "./lapses.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
-import { keysOf, traceCell, valueAt } from "../research/trace-paths.mjs";
+import { keysOf, traceCell, traceFile, valueAt } from "../research/trace-paths.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
 /** How long a bout's saves are held as it plays, s: a step's row is read as it ends, its lift up to 2 s before (a walk's told up to `PUNCH_MOST` after it is asked), its moment a kind's lead before that. */
@@ -167,11 +168,20 @@ if (!isMainThread) {
     console.log(JSON.stringify({ moments, bouts: jobs.length }));
   } else {
     const draws = play.draws ?? 1, playings = Array.from({ length: draws }, () => new Array(play.moments.length));
+    let traced = null;
     const jobs = play.moments.flatMap((moment, k) => Array.from({ length: draws }, (_, d) => ({ moment, k, d })));
     await workerJobs(jobs, { ...lanes,
-      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, trace: play.trace ?? null,
+      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, trace: job.d === 0 ? play.trace ?? null : null,
         nudge: play.draws ? { speed: play.nudge?.[0] ?? NUDGE, at: play.nudge?.[1] ?? "load", angle: 2 * Math.PI * job.d / draws } : null } }),
-      result: ({ result, error }, job) => { if (error) throw new Error(error); playings[job.d][job.k] = result; } });
+      result: ({ result, error }, job) => {
+        if (error) throw new Error(error);
+        const { trace, ...read } = result;
+        if (trace) {
+          const { file, ...asked } = play.trace;
+          (traced ??= traceFile(file, { ...asked, keys: trace.keys })).add(job.moment.file, trace.rows);
+        }
+        playings[job.d][job.k] = read;
+      } });
     console.log(JSON.stringify(play.draws ? { draws: playings } : { played: playings[0] }));
   }
 }

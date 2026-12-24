@@ -3,6 +3,8 @@
  * `research/drill-trials.mjs`) and a moment's played again (`readMoment`, `hub/moments.mjs`).
  */
 
+import { appendFileSync, writeFileSync } from "node:fs";
+
 /**
  * The value at dotted `path` in `root`: a Map's by its key, an array's by its index. A key may hold a dot (a joint's angle, `knee.left flexion`): at each
  * level the longest run of the path's parts that is one key there is taken.
@@ -24,3 +26,12 @@ export const traceCell = (x) => typeof x === "number" ? +x.toFixed(4) : x === un
 /** The names in `x` to `depth`, each leaf its type: where a traced path is found. */
 export const keysOf = (x, depth) => depth === 0 || x === null || typeof x !== "object" ? typeof x
   : Object.fromEntries((x instanceof Map ? [...x.entries()] : Object.entries(x)).slice(0, 60).map(([key, one]) => [key, keysOf(one, depth - 1)]));
+
+/**
+ * **A trace's file, written as it is played**, a line of JSON each: first `head`, what was traced, then one a play as it ends
+ * (`add`), its `name` and its `rows`. Nothing holds the whole, so a trace of any size is kept.
+ */
+export function traceFile(path, head) {
+  writeFileSync(path, JSON.stringify(head) + "\n");
+  return { add: (name, rows) => appendFileSync(path, JSON.stringify({ name, rows }) + "\n") };
+}

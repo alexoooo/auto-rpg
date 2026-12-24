@@ -172,7 +172,7 @@
  * fighters }` reads those named again, by their ids, one after another with nothing of the hub's beside them.
  */
 import { createServer } from "node:http";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -557,7 +557,7 @@ const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set
 /**
  * Drill the set of moments `asked` for with its `configuration` on the working tree as it stands, or on
  * worktree `tree`'s (`hub/moments.mjs`), and record what it read; with a `trace`, each moment's kept in
- * a file beside the set's moments (`trace-<time>.json`, by its moment's file), which its fact names.
+ * a file beside the set's moments (`trace-<time>.jsonl`, `traceFile`), which its fact names.
  * One that could not be played is recorded with why (`undrilled`), so it is not taken for one that was.
  */
 async function drillMoments(asked) {
@@ -568,16 +568,12 @@ async function drillMoments(asked) {
   };
   try {
     const at = tree ? repository(tree, ["hub/moments.mjs"]) : drilled, changed = at.uncommitted();
-    const { key: code, answer, moved } = await onOneCode(at, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}), ...(trace ? { trace } : {}) } }, tree ?? ROOT));
+    const file = trace ? join(MOMENTS, set, `trace-${Date.now()}.jsonl`) : null;
+    const { key: code, answer, moved } = await onOneCode(at, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}), ...(trace ? { trace: { ...trace, file: resolve(ROOT, file) } } : {}) } }, tree ?? ROOT));
     if (moved) return undrilled("the working tree's code changed while they were played");
     const playings = answer.draws ?? (answer.played ? [answer.played] : null);
     if (!playings) return undrilled(answer.failed);
-    const file = trace ? join(MOMENTS, set, `trace-${Date.now()}.json`) : null;
-    if (file) {
-      writeFileSync(resolve(ROOT, file), JSON.stringify({ paths: trace.paths, every: trace.every, seconds: trace.seconds, keys: playings[0][0]?.trace?.keys ?? null,
-        moments: Object.fromEntries(kept.moments.map((moment, k) => [moment.file, playings[0][k].trace?.rows ?? []])) }) + "\n");
-      for (const one of playings[0]) delete one.trace;
-    }
+    if (file && !existsSync(resolve(ROOT, file))) return undrilled(`its tree's hub/moments.mjs keeps no trace in a file: move it to a newer commit`);
     const kept1 = draws ? { nudge, draws: playings } : { played: playings[0] };
     record({ type: "drilled", at: now(), by, commit: head(), code, ...where, ...(changed.length ? { changed } : {}), ...(file ? { trace: file.replaceAll("\\", "/") } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
