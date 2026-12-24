@@ -1,8 +1,9 @@
 # Small networks for the skills that steer by one
 
-**Planned 2026-12-21. Step 1 is done (2026-12-23). Step 2 is in work: the moving punch's own motion has been
-read through ([the straight punch](../approaches.md#the-straight-punch)); without its network it deals clearly less, and no
-one authored piece gives what is missing, so small copies of the network are being played, `steers: "small"`.** The owner: "storing a neural network as JSON is extremely
+**Planned 2026-12-21. The moving punch's small network is done but for its compute: 6.6 KB for 88, no loss shown on the
+kept moments or in 300 bouts ([the straight punch](../approaches.md#the-straight-punch)), so it needs no training. The head
+punch's, 6.5 KB, is fitted by the same recipe and being played on the kept moments (2026-12-24). Both are picked by
+`steers: "small"`; the networks stay the default until the owner says otherwise.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
@@ -68,10 +69,10 @@ each in a form a mobile game can ship.
 ## Steps
 
 1. Done: the binary form, its reader and its writer, every network in place moved to it exactly.
-2. Done for the moving punch: with and without its network (decision 1). The head punch waits.
+2. Done for the moving punch: with and without its network (decision 1). The head punch goes straight to its copy.
 3. Done: the states of real bouts recorded for the copy, inputs read (decision 3).
-4. In work: the candidates of decision 2, stopping at the first that lands as well; then decision 7.
-5. The run's `travel` network the same way.
-6. The size test; the old networks deleted once the owner says so.
+4. Done for the moving punch: 64 units, the first that lands as well; decision 7 was not needed. The head punch's is in work.
+5. Done: the size test. The old networks are deleted once the owner says so.
+6. The run's `travel` network the same way, in the next phase.
 
 The switched punch's repair changes the stroke these networks steer, so it lands first.
