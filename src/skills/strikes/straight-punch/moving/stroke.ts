@@ -35,6 +35,8 @@ interface StrokeAt {
   readonly through: number;
   /** How long after the arm is thrown its elbow is, s (`StraightDrive.elbow`, its record's). */
   readonly elbow: number;
+  /** Where the pushes that hold the arm until it is thrown go: with the rest, or apart where the steer is to leave them. */
+  readonly held: MusclePush[];
   /** How it times and drives its blow (`Stroke`). */
   readonly stroke: Stroke;
   /**
@@ -61,7 +63,8 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
  * trunk's channels, and none of a limb the body bears on (`BodySpec.ends`, `borneOf`). It is
  * touched by the body it is thrown at, not by a guard it drives through. With `guarded`, it holds
  * the other hand too, in every phase, at the guard's own place for it before the head
- * (`guardRestOf`), so neither the trunk's turn nor its lean takes it from the face.
+ * (`guardRestOf`), so neither the trunk's turn nor its lean takes it from the face. With `still`,
+ * its steer moves the trunk alone until the arm is thrown: the arm is held as the stroke asks.
  */
 export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) => {
   const guarded = settings.guarded === true;
@@ -97,6 +100,7 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
     },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
+      const held = settings.still ? [] : pushes;
       const posture = drive({
         view,
         since,
@@ -104,12 +108,14 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
         touched,
         guard,
         kept: state,
+        held,
         through: settings.through,
         elbow: settings.elbow,
         stroke,
         reach: (out, trunk) => technique.reach(view, hand, { out, trunk }),
       }, pushes);
       if (settings.steered) technique.steer(view, hand, time(since), pushes);
+      if (settings.still) pushes.push(...held);
       return posture;
     },
     waits,
@@ -226,7 +232,7 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
       left += Math.max(0, sense * ((sense > 0 ? max : min) - (view.angles[channel] ?? 0)));
     }
   }
-  const hold = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
+  const hold = (channel: string, into = pushes) => into.push({ channel, sense: 1, level: 1, speed: 0 });
   const toward = (goal: Goal, speed: number) => {
     const error = goal.angle - (view.angles[goal.channel] ?? 0);
     const v = Math.max(-speed, Math.min(speed, error / stroke.ahead));
@@ -248,7 +254,7 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     && turn.angles.every((angle, k) => Math.abs(angle - last.angles[k]!) * stroke.ahead <= NEAR * (turn.since - last.since));
   if (stroke.turned === null ? at.since >= stroke.turning : rests && left <= stroke.turned) kept.thrown ??= at.since;
   if (!kept.near && kept.thrown === null) {
-    for (const goal of pose) hold(goal.channel);
+    for (const goal of pose) hold(goal.channel, at.held);
     return posture;
   }
   const opened = at.time(at.since) >= (kept.near ? 0 : stroke.turning) + at.elbow;
