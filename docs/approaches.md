@@ -1416,6 +1416,12 @@ against 26, with 16 pairs within five seconds against 15. Wins went from
 in total. The drill lost a pass (six of twelve) and gained a backward fall.
 These changes leave recovery when both fighters are down to the rise skills.
 
+**A kick kept for a foe who is down moves the falls and does not lessen them** (the Option's `foe: "lying"`). On `9d6765` (`dc8bd2`, 300
+shared starts) the falls in the kick or on the walk to it go from 85 to 24, while those in the step back go from 40 to 59, on the walk to a punch
+from 25 to 36 and in the hold from 3 to 27. All falls are .49 a bout for .51 (-.02 ±.11), wins 86.0% for 89.3 (-3.3 ±5.1), bouts 2.5 ±2.4 s shorter.
+On the tail (`69ba79` on `462ac6`, 300 starts) 75 became 19 and all 107 became 93 (-.05 ±.09), wins +2.0 ±6.8. It stays pickable, off by default.
+*Repeated.*
+
 Not yet tried:
 - **The way to a kick, walked under the state value's leaf or run**: 51 of 107 falls without the step back came on that walk, 87 of the 130 of the
   fighter with the run on that run.
