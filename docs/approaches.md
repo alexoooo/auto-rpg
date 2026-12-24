@@ -1596,7 +1596,11 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   rest; the two parts of that at the lift tell them apart (AUC .94, on the steps it was fitted to). Then he falls freely over the
   standing foot, with .05 m or less left over for anything else, and the foot lands within .1 m of its aim. **With the foot opposite
   the punching hand 16% end so, with the hand's own 2%**, alike for both punches and hands; 16 of the 18 before falls were opposite.
-  Why the head punch alone falls twice as often is not read. Untried: a walk's lift that waits for the weight.
+  Over whole bouts (1,126) the weight is misplaced more ways than that: of the last walk's step before 128 falls, punching or on the
+  way to a strike, 89 are among the tenth whose capture point is furthest from its usual place, 40 of them too far in over the
+  standing foot, 22 ahead, 18 out; a third of the falls begin in a punch, and there the opposite foot falls 2.0 a thousand steps
+  for 1.4. A punching step falls 2.3 ±.6 a thousand with the head punch alone, .6 ±.3 with the moving punch alone. Holding every
+  walk's lift until the weight is over lost (`handed`, under balance).
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
