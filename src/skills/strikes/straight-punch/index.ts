@@ -38,6 +38,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
+  /** Where its free hand is held (`FREES`); absent, as its record has it. */
+  readonly free?: keyof typeof FREES;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -68,6 +70,13 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
+/**
+ * **Where the free hand is held through a punch**, in its record's place: at the guard before the face (`StraightDrive.guarded`).
+ * Left to the trunk's turn, a Warrior's ended 195 moving punches .34 m behind his trunk where a head punch, which holds it,
+ * ends it .19 m before; and the punch it threw next began from there.
+ */
+const FREES = deepFreeze({ guard: { guarded: true } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -82,6 +91,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
+    ...config.free === undefined ? {} : FREES[config.free],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -128,6 +138,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
+    ]),
+    optionalChoice<Config, "free">("free", "Its free hand", "As it was tuned", () => [
+      ["guard", "Held at the guard"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

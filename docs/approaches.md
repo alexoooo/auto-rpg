@@ -1190,6 +1190,15 @@ strike's asked height is carried by balance alone.
 Not yet tried:
 - **The moving punch's own motion** (`man-straight-punch-moving-mxy0i3c5`), which waits on the owner. In its drill 14 of 32 land; begun as the
   bodies meet and from close in, 16, the fist at 7.6 m/s for 3.3, but 10 meet nothing; begun only from close in, none miss.
+  What is wrong with it, counted on the traced fights of `71dc13` (195 of his, 694 thrown at him):
+  - **His free hand is flung behind him.** It ends .34 m behind the trunk, where a head punch, which holds it at the
+    guard, ends it .19 m before. The head punch it throws next begins .28 m behind the trunk and deals .28 ±.08% of a
+    life (17), for 1.60 ±.35% (85) after a head punch. This is mended first (`free: "guard"`).
+  - **Nothing goes in behind the fist.** The trunk tips 15 degrees back as the fist is furthest out, for 3 in a head
+    punch, and the hips go .02 m toward the foe.
+  - **The fist drops** .17 m under the chest before it goes out.
+  - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
+    5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
 
 ### Measuring a strike
 
