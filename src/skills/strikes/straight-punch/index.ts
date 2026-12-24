@@ -85,9 +85,10 @@ const FREES = deepFreeze({ guard: { guarded: true } });
  * **What brings its trunk forward**, in its record's spine's place: the hips, with the weight over the front of the feet
  * (`StraightDrive.tip`, `over`), from its start to its return's end. Curled forward on a pelvis nothing holds, a Warrior's
  * spine rolls the pelvis 26 deg back before the arm goes. Of 195 of his moving punches those begun within .4 s of another
- * began 14 deg back, and those thrown leaning back dealt .6% of a life for 4.4 leaning forward.
+ * began 14 deg back, and those thrown leaning back dealt .6% of a life for 4.4 leaning forward. `upright` is the spine left
+ * uncurled and nothing in its place: with its legs braced (`BRACES`), 128 drilled punches brought .368 for .205.
  */
-const TRUNKS = deepFreeze({ hips: { lean: 0, tip: .2, over: .06 } });
+const TRUNKS = deepFreeze({ upright: { lean: 0 }, hips: { lean: 0, tip: .2, over: .06 } });
 
 /**
  * **What its legs brace against**, in its muscles' whole strength's place: what they give (`StraightDrive.braced`). A waist held
@@ -164,6 +165,7 @@ export const PUNCH_PART = strikeSkill({
       ["guard", "Held at the guard"],
     ]),
     optionalChoice<Config, "trunk">("trunk", "Leans by", "Its spine", () => [
+      ["upright", "Nothing: it stays upright"],
       ["hips", "Its hips, over its front foot"],
     ]),
     optionalChoice<Config, "braces">("braces", "Its legs brace against", "Its whole strength", () => [
