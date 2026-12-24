@@ -1646,8 +1646,12 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   - **What the braced head punch loses is forward lean.** It is thrown 8° back for upright. At one distance a throw deals .040 less
     (.026 to .055, of .163); at one lean after the throw, no less (-.006 to +.026). The fist is as fast, 4.4 m/s for 4.3, and
     thrown from 4 cm nearer, but comes 2.5 cm less near. The plain punch deals 42% of its damage leant 15 to 45° forward, in 33%
-    of its throws, for 12% of throws braced; folded past 45°, only 12% of it. So the damage is the lean's, not the fold's.
-    *Shown on moments; no whole bout of it was played.*
+    of its throws, for 12% of throws braced; folded past 45°, only 12% of it. Whether leaning
+    him would bring it back is *untried*: the moving punch asked to lean 11° got 4° more, too little to tell (`b2fde7855`).
+  - **Braced alone it wins no more.** Over 300 shared bouts against the ten (`dc88f505b`): won 88.0% for 92.0 (-8.7 to +1.0), margin
+    .41 for .45 (-.09 to +.01), falls .20 a bout for .26 (-.14 to +.02). Steps lifted past 45° go from 5.1% to 2.8 (-2.8 to -1.8).
+    Upright, its fist is 5 cm higher at full reach: 36% of its throws meet an arm for 32 (+1.7 to +4.7) and 16% the trunk for 18
+    (-3.3 to -1.2). A mend of the fold has 8 lost bouts in 300 with an untouched fall to win back. *Shown.*
   - **What the ground cannot give comes before part of them.** From upright under a punch he folds within .5 s 7.8% of the time after
     the tenth of moments that miss the most pitching moment, for 2.5% after the rest (+2.6 to +8.3, bouts redrawn): a quarter of
     the folds. A walk's hips hold the trunk beneath every task (`WholeBodyAsk.turn` 0, a run's 10), so it turns with what is
