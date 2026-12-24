@@ -3,6 +3,7 @@ import type { Vec3 } from "../../../core/quantity.ts";
 import { distance } from "../../../core/bodies/spec/vec.ts";
 import { rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { effectorAim } from "../../../control/effectors.ts";
+import { defaultStrikeLimbs } from "../../../skills/perception/default-strike-limbs.ts";
 
 /** Each spec's reach by limb, found once: a spec is immutable. */
 const REACHES = new WeakMap<BodySpec, Map<string, number>>();
@@ -45,3 +46,6 @@ export function limbReach(spec: BodySpec, limb: string): number {
   reaches.set(limb, reach);
   return reach;
 }
+
+/** The farthest a limb a body of `spec` strikes with (`defaultStrikeLimbs`) reaches from its centre, m. */
+export const strikeReach = (spec: BodySpec): number => Math.max(0, ...defaultStrikeLimbs(spec).map((limb) => limbReach(spec, limb)));

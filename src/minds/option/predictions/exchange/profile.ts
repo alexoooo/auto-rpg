@@ -14,7 +14,6 @@ import type { ObservedPressure } from "./observed.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../../../../combat/blow-life.ts";
 import { seenCarriages } from "../../situation/percepts.ts";
-import type { FoeReader } from "./foe.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";
 import { given, notPriced } from "../../../../skills/framework/profile/source.ts";
 
@@ -22,12 +21,11 @@ import { given, notPriced } from "../../../../skills/framework/profile/source.ts
 export type DownBy = "posture" | "pressure";
 
 /**
- * **What the profile predictor is built with** (`ProfileExchange`): how it reads a foe's strikes
- * (`FoeReader`); and what bouts measured a foe's fighting took from a body (`PressureModel`), null
- * to read the foe's strikes' rate alone; and what a second down is priced by.
+ * **What the profile predictor is built with** (`ProfileExchange`): what bouts measured a foe's fighting
+ * took from a body (`PressureModel`), null to read the rate of its limbs' strikes alone; and what a second
+ * down is priced by.
  */
 interface ProfileTables {
-  readonly foe: FoeReader;
   readonly pressure: PressureModel | ObservedPressure | null;
   readonly down: DownBy;
 }
@@ -63,8 +61,8 @@ const placingAt = (posture: string): Placing | null => posture === "standing" ? 
 
 /**
  * The blow coming where there is none; where the focus's fighting measured in bouts counts it
- * already, for a body on its feet; where those bouts are read and the body lies, which they do not
- * price; and where nothing is read of the limb it comes from (`Coming`).
+ * already, for a body on its feet; and where those bouts are read and the body lies, which they do not
+ * price (`Coming`).
  */
 const NONE_COMING: Coming = Object.freeze({ life: 0, source: given("no blow is coming") });
 const COUNTED: Coming = Object.freeze({ life: 0, source: given("the focus's fighting measured in bouts counts the blow coming") });
@@ -72,12 +70,11 @@ const UNCOUNTED: Coming = Object.freeze({
   life: 0,
   source: notPriced("the bouts measured price a body on its feet, and nothing else prices the blow coming at one lying"),
 });
-const BLOW_UNREAD: Coming = Object.freeze({ life: 0, source: notPriced("nothing is read of the limb the blow comes from") });
 
 /**
  * **The exchange as measured profiles predict it** (`ExchangePredictor`), built with its tables
  * (`ProfileTables`). The focus's pressure is its strikes' rate (`ratePressure`): the focus
- * throwing its strikes back to back from wherever it stands, each as its profile reads it. Where
+ * throwing its strikes back to back from wherever it stands, each as it is guessed. Where
  * the model of what bouts measured reads a standing focus's body fighting this one
  * (`measuredAgainst`), the rate is read by that (`ProfilePressure.measured`), the focus doing as it is
  * now (`foePhase`): its moments carry how soon its blows came, so no grace is kept of it (its
@@ -157,32 +154,24 @@ export class ProfileExchange implements ExchangePredictor {
 
   /**
    * **What makes the pressure `focus` puts on the body by its strikes' rate** (`PressureFields`):
-   * its strikes read at the focus's posture (`sensedPosture`) as one (`FoeReader.pooled`), the body
-   * struck as standing.
+   * those of its limbs, guessed at the focus's posture (`sensedPosture`), the body struck as standing.
    */
   private ratePressure(seen: Seen, focus: BodySense): PressureFields {
     const spec = seen.spec;
-    const posture = sensedPosture(focus);
-    const postures = { own: posture, target: "standing" };
     const fields = pressureBy(seen, {
-      model: this.tables.foe.pooled(seen, focus.spec, postures),
       phase: ownPhase(seen),
       striker: focus.spec,
       struck: spec,
-      placing: placingAt(posture),
+      placing: placingAt(sensedPosture(focus)),
       guesses: this.guesses,
     });
     return { ...fields, carriages: turned(seenCarriages(spec, seen.sight.view, focus)) };
   }
 
   /**
-   * **The own life `blow` is expected to take** (`Coming`): the most its striker's measured strikes
-   * thrown with its limb from the posture the striker is in (`FoeReader.model`, `sensedPosture`) are
-   * expected to take at the striker's range, the two bodies'
-   * velocities (`startVelocity`) and this body's phase, to their reach (a blow predicted to reach
-   * the head is in reach), from the source of the strike that takes the most, the first of them
-   * where none takes any; with none, its guess where the Mind has guesses (`Guesses.blow`). No
-   * life with neither, and that is not priced.
+   * **The own life `blow` is expected to take** (`Coming`): what its guess (`Guesses.blow`) takes at the
+   * striker's range, the two bodies' velocities (`startVelocity`) and this body's phase, to its reach (a blow
+   * predicted to reach the head is in reach).
    */
   private coming(seen: Seen, blow: NonNullable<Seen["blow"]>): Coming {
     const { spec, sight } = seen;
@@ -195,29 +184,17 @@ export class ProfileExchange implements ExchangePredictor {
       { x: foe.centre.x - centre.x, z: foe.centre.z - centre.z },
       { x: own.x - foe.velocity.x, z: own.z - foe.velocity.z },
     );
-    const measured = this.tables.foe.model(seen, blow.foe.spec, { own: sensedPosture(blow.foe), target: "standing" }).measured
-      .filter((one) => one.limbs.includes(blow.limb));
-    const guessed = measured.length ? null : this.guesses.blow(seen, blow, range) ?? null;
-    const model = guessed ? [{ reading: guessed, source: guessed.source(spec) }] : measured;
-    if (!model.length) return BLOW_UNREAD;
-    let life = 0;
-    let source = model[0]!.source;
+    const reading = this.guesses.blow(seen, blow, range);
     const carriages = turned(seenCarriages(spec, sight.view, foe));
-    for (const one of model) {
-      const asked = { range: Math.min(range, one.reading.reach(phase)), phase, velocity, carriages };
-      const dealt = one.reading.expect(asked, spec)?.dealt ?? 0;
-      if (dealt > life) source = one.source;
-      life = Math.max(life, dealt);
-    }
-    return { life, source };
+    const asked = { range: Math.min(range, reading.reach(phase)), phase, velocity, carriages };
+    return { life: Math.max(0, reading.expect(asked, spec)?.dealt ?? 0), source: reading.source(spec) };
   }
 
   /**
    * **What a second costs the body down in `posture`**, own life, against a foe of `foe` as it is
    * (`sensedPosture`; standing with no focus), as the foe's pressure reads it: the blows of the foe
-   * over it (`PressureFields.peak`: the foe's strikes read at its posture and a target lying in that
-   * posture, in the phase down; a foe lying deals none, by a strike measured standing or by a guess,
-   * `predictedFoe`, `placingAt`). What a second on its feet brings is priced by the Options that
+   * over it (`PressureFields.peak`: its limbs' strikes guessed over a body lying, in the phase down; a foe
+   * lying deals none, `placingAt`). What a second on its feet brings is priced by the Options that
    * begin there, as the search reaches them.
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
@@ -227,9 +204,7 @@ export class ProfileExchange implements ExchangePredictor {
       if (exposure) return { rate: exposure.rate, source: pair.source };
     }
     const foeAt = seen.focus ? sensedPosture(seen.focus) : "standing";
-    const postures = { own: foeAt, target: posture };
     const over = pressureBy(seen, {
-      model: this.tables.foe.pooled(seen, foe, postures),
       phase: "down",
       striker: foe,
       struck: seen.spec,

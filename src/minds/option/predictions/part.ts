@@ -7,7 +7,6 @@ import { deepFreeze } from "../../../core/state.ts";
 import { validPressureModel } from "./exchange/pressure-model.ts";
 import { validObservedPressure } from "./exchange/observed.ts";
 import { type DownBy, ProfileExchange } from "./exchange/profile.ts";
-import { predictedFoe } from "./exchange/foe.ts";
 import { BY_HAND, UNFAMILIAR } from "./by-hand.ts";
 import { atExit, ownSteps, predicted, type OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
@@ -19,9 +18,7 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
 
 /**
  * A skill's predictor prices the body's own acts. The default reads the foe's movement,
- * posture and equipment (`observed`). It and the older fit with limb estimates (`independent`)
- * are independent of the skill catalogue. The older fit with catalogue rates as fallback
- * (`catalogue`) and those rates alone (`rate`) remain available for comparison.
+ * posture and equipment (`observed`), or its body alone (`independent`); neither knows its skills.
  * Its walks are priced as starting at the body's speed, or as another walk start
  * says (`WALK_STARTS`). A sway leaves the body where its trials ended (`range`, the
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
@@ -35,7 +32,7 @@ import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "./strike-ou
  */
 interface MeasuredConfig {
   readonly kind: "measured";
-  readonly pressure?: "observed" | "independent" | "catalogue" | "rate";
+  readonly pressure?: keyof typeof PRESSURES;
   readonly walkStart?: Exclude<WalkStart, "speed">;
   readonly sways?: "own";
   readonly strikesTo?: "exit";
@@ -46,12 +43,10 @@ interface MeasuredConfig {
 
 const DEFAULT_PRESSURE = "observed";
 
-/** One choice determines both the asset to load and which estimates the exchange can use. */
+/** **What the foe's pressure is read from** (`MeasuredConfig.pressure`): the fit of each choice, with what says it is one. */
 const PRESSURES = {
-  observed: { data: "observed-foe-pressure", catalogue: false },
-  independent: { data: "foe-pressure", catalogue: false },
-  catalogue: { data: "foe-pressure", catalogue: true },
-  rate: { data: null, catalogue: true },
+  observed: { data: "observed-foe-pressure", valid: validObservedPressure },
+  independent: { data: "foe-pressure", valid: validPressureModel },
 } as const;
 
 /** The walk starts a config names (`MeasuredConfig.walkStart`), each with its label: all but the body's speed, the default. */
@@ -83,9 +78,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
       "pressure", "The foe's pressure is read",
       () => [
         ["observed", "From movement, posture and equipment"],
-        ["independent", "Measured, with limb estimates independent of skills"],
-        ["catalogue", "Measured, with strike catalogue fallback"],
-        ["rate", "His strikes' rate alone"],
+        ["independent", "From its body alone"],
       ],
       { preset: DEFAULT_PRESSURE },
     ),
@@ -115,7 +108,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   faults: () => [],
   reads: config => [
     "strike-predictors", "step-predictors", "edge-predictors",
-    ...pressureData(config.pressure),
+    PRESSURES[config.pressure ?? DEFAULT_PRESSURE].data,
     ...config.walkArrivalTime === "measured" ? ["walk-arrival-time"] as const : [],
     ...config.strikeOutcomes === "measured" ? Object.values(STRIKE_OUTCOMES) : [],
   ],
@@ -124,7 +117,8 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     const read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read));
     return {
-      outcomes, exchange: measuredExchange(config.pressure, strikes, measuredPressure(config.pressure, data), config.downCost),
+      outcomes,
+      exchange: new ProfileExchange({ pressure: measuredPressure(config.pressure, data), down: config.downCost ?? "posture", guesses: UNFAMILIAR }),
       walkStart: config.walkStart ?? "speed",
       walkArrivalTime: config.walkArrivalTime === "measured"
         ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
@@ -139,16 +133,6 @@ function predictorsOf(key: "strike-predictors" | "step-predictors" | "edge-predi
   const value: unknown = dataOf(key);
   if (!validPredictors(value)) throw new Error(`${key}: invalid predictors`);
   return value;
-}
-
-/** Only the legacy exchange infers the foe's repertoire from the observer's catalogue. */
-export function measuredExchange(
-  mode: MeasuredConfig["pressure"], strikes: DataOf["strike-predictors"], pressure: DataOf["foe-pressure" | "observed-foe-pressure"] | null,
-  down: DownBy = "posture",
-) {
-  const { catalogue } = PRESSURES[mode ?? DEFAULT_PRESSURE];
-  const guesses = catalogue ? BY_HAND : UNFAMILIAR;
-  return new ProfileExchange({ foe: predictedFoe(catalogue ? strikes : [], guesses), pressure, down, guesses });
 }
 
 /**
@@ -167,17 +151,10 @@ function measured<K extends DataKey & keyof DataOf, R>(
 const strikeFits = (body: BodySpec, data: string | null) => Object.fromEntries(
   Object.entries(STRIKE_OUTCOMES).map(([skill, key]) => [skill, measured(key, validStrikeOutcome, (fit) => fit, body, data)]));
 
-function pressureData(mode: MeasuredConfig["pressure"]) {
-  const { data } = PRESSURES[mode ?? DEFAULT_PRESSURE];
-  return data ? [data] : [];
-}
-
 /** Read the fit declared by the selected pressure model at the data version `version` (`dataAt`), checking its features and horizons. */
 function measuredPressure(mode: MeasuredConfig["pressure"], version: string | null) {
-  const { data } = PRESSURES[mode ?? DEFAULT_PRESSURE];
-  if (!data) return null;
-  const model = dataAt(data, version);
-  const valid = data === "observed-foe-pressure" ? validObservedPressure : validPressureModel;
+  const { data, valid } = PRESSURES[mode ?? DEFAULT_PRESSURE];
+  const model: unknown = dataAt(data, version);
   if (!valid(model)) throw new Error(`${data}: invalid pressure model`);
   return model;
 }
@@ -188,7 +165,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
   fits: anyBody, faults: () => [],
   make: () => ({
     outcomes: predicted({}),
-    exchange: new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, down: "posture", guesses: BY_HAND }),
+    exchange: new ProfileExchange({ pressure: null, down: "posture", guesses: BY_HAND }),
     walkStart: "speed", walkArrivalTime: null, strikeOutcomes: null,
     guesses: BY_HAND,
   }),

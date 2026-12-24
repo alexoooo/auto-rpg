@@ -14,7 +14,7 @@ import { bellyOf, standsOn } from "../../core/bodies/spec/body.ts";
 import type { Running } from "../../skills/framework/skills.ts";
 import { ARRIVED } from "../../skills/framework/movement.ts";
 import { lifeTaken } from "../../combat/blows.ts";
-import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
+import { strikeReach } from "../../minds/option/predictions/limb-reach.ts";
 import { readBout, type BoutReading } from "../contest.ts";
 import type { BuiltBout } from "../bout.ts";
 import type { Reader } from "../evaluation.ts";
@@ -141,11 +141,11 @@ const runningKey = (one: Running): string => `${one.kind}/${one.variation ?? ""}
 
 /**
  * **How far either of a bout's bodies reaches the other**, m centre to centre: the farther of the
- * two, each the farthest of its limbs (`foeReach`).
+ * two, each the farthest of its limbs (`strikeReach`).
  */
 function apartReach(duel: BuiltBout["duel"]): number {
   const [a, b] = SIDES.map((side) => duel.duelists[side].built.spec);
-  return Math.max(foeReach(a!), foeReach(b!));
+  return Math.max(strikeReach(a!), strikeReach(b!));
 }
 
 /**

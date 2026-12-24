@@ -7,7 +7,7 @@ import type { Duel } from "../../game/arena/duel.ts";
 import type { World } from "../../core/world/world.ts";
 import type { Reader } from "../evaluation.ts";
 import { atan2, hypot } from "../../core/math/real.ts";
-import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
+import { strikeReach } from "../../minds/option/predictions/limb-reach.ts";
 import { wrap } from "../../core/math/turn.ts";
 import { centreReading } from "../../control/observation.ts";
 import type { Carriages } from "../../skills/framework/profile/profile.ts";
@@ -19,11 +19,11 @@ const REACHES = new WeakMap<Duel, number>();
 
 /**
  * **Whether the bout's left side, the subject, stands within its attacker's reach**: as near as
- * its attacker's limbs reach (`foeReach`), centre to centre.
+ * its attacker's limbs reach (`strikeReach`), centre to centre.
  */
 export function inReach(duel: Duel): boolean {
   let reach = REACHES.get(duel);
-  if (reach === undefined) REACHES.set(duel, reach = foeReach(duel.duelists.right.built.spec));
+  if (reach === undefined) REACHES.set(duel, reach = strikeReach(duel.duelists.right.built.spec));
   return apartOf(duel) <= reach;
 }
 

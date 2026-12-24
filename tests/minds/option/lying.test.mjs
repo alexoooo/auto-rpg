@@ -6,7 +6,6 @@ import { rulebook } from "../../../src/combat/rulebook.ts";
 import { BY_HAND, CLINCHED } from "../../../src/minds/option/predictions/by-hand.ts";
 import { Perceiver } from "../../../src/minds/option/situation/percepts.ts";
 import { ProfileExchange } from "../../../src/minds/option/predictions/exchange/profile.ts";
-import { predictedFoe } from "../../../src/minds/option/predictions/exchange/foe.ts";
 import { reachMemory } from "../../../src/minds/option/situation/reach-memory.ts";
 import { brace, hold } from "../../../src/minds/option/options/rest.ts";
 
@@ -17,7 +16,7 @@ import { brace, hold } from "../../../src/minds/option/options/rest.ts";
  */
 test("lying retains an opportunity cost against a foe with no modelled hand attack", () => {
   // The Skeleton on its back, a reptile beside it, both still; then on its feet, the reptile out of every reach.
-  const spec = modelSpec("skeleton"), foe = modelSpec("reptile"), reading = new Perceiver(new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }));
+  const spec = modelSpec("skeleton"), foe = modelSpec("reptile"), reading = new Perceiver(new ProfileExchange({ pressure: null, guesses: BY_HAND }));
   const at = (down, away) => reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(),
     focus: { spec: foe, centre: new Vector3(0, 0.3, away), velocity: new Vector3(), segments: new Map(), down: false, time: 0 },
     sight: { view: { down, ground: down ? { position: "back" } : null, head: new Vector3(0, down ? 0.2 : 1.7, 0), legs: { centre: new Vector3(), velocity: new Vector3() },
