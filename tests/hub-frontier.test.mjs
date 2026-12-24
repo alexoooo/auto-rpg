@@ -159,6 +159,20 @@ test("a variation the body's own character holds is not being developed, one it 
   assert.deepEqual([...developing(events)], ["man run/sprint"]);
 });
 
+// Observed 2026-12-24: the Warrior's new default left 26 fighters of 147 rated: the pushed balance he held no more, its task never closed, took off every fighter holding it.
+test("a variation the body's character held in the era and holds no more is not being developed", () => {
+  assert.ok(!WARRIOR.skills.includes("balance/push"));
+  assert.deepEqual([...developing([{ type: "skill-task", task: "push", body: "man", variation: "balance/push" }])], []);
+});
+
+// Observed 2026-12-24: with the new default on a data version, the plays of the old one, named by its preset alone, were read as the new one's.
+test("a fighter named by its preset alone is rated apart where it played before the data was replaced, unless it reads none", () => {
+  const before = new Date(Date.parse(DATA_SINCE) - 1000).toISOString(), preset = namedMind(mindOf(WARRIOR));
+  const tried = (fighter, mind) => ({ type: "tried", at: before, fighter, configuration: { ...WARRIOR, mind }, games: {} });
+  assert.equal(typeof preset, "string");
+  assert.deepEqual([...ratingsOf([tried("fitted", preset), tried("target", "noop")]).keys()], [`fitted on the data before ${DATA_SINCE}`, "target"]);
+});
+
 /**
  * A made ratings workflow over `facts`, as the hub's: a fighter the game refuses recorded refused;
  * else played against `opponents` or the frontier's panel, two bouts each, each won once, and its

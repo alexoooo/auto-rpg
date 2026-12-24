@@ -29,8 +29,9 @@ export const ERA = "2026-12-19T18:10:00.000Z";
 
 /**
  * **When the fitted data in place was last replaced** (`assets/minds/`): the plays and compute
- * readings before it of a fighter that reads any of it (`readsInPlace`) are not of the fighter its
- * id names now. Such a play still rates whom it met, under a name of its own (`asPlayed`), on no
+ * readings before it of a fighter that reads any of it (`readsInPlace`), or whose fitted Mind is
+ * named only by its preset, whose settings have moved since, are not of the fighter its id names
+ * now. Such a play still rates whom it met, under a name of its own (`asPlayed`), on no
  * frontier. Moved by the commit that replaces the data, as `ERA` is by a cleanup.
  */
 export const DATA_SINCE = "2026-12-21T22:40:00.000Z";
@@ -55,7 +56,8 @@ function readsInPlace(c: Configuration): boolean {
 
 /** The name the fighter `id` of `c`, played at `at`, is rated under: its id, or one apart where its data has been replaced since. */
 const asPlayed = (id: string, c: Configuration, at: string): string =>
-  at < DATA_SINCE && readsInPlace(c) ? `${id} on the data before ${DATA_SINCE}` : id;
+  at < DATA_SINCE && (typeof c.mind === "string" ? dataVersionOf(c) !== undefined : readsInPlace(c))
+    ? `${id} on the data before ${DATA_SINCE}` : id;
 
 /** The facts of the era (`ERA`): its plays and its readings of compute; every fact of another kind as it stands. */
 export const ofEra = (events: readonly HubEvent[]): HubEvent[] =>
@@ -92,7 +94,8 @@ export function pool(events: readonly HubEvent[]) {
  * any other. The head punch's first task rated its holders as it went: ten fighters holding a
  * punch its bouts did not show to help, four of them the highest-rated. A variation the body's own
  * character holds (`stockHolds`) is not one: the game fields it as it stands, and the era rates the
- * game as it stands; its holders were read on no frontier while its task stood open at a measure.
+ * game as it stands; its holders were read on no frontier while its task stood open at a measure. Nor is
+ * one the character held in the era and holds no more (`ONCE_STOCK`): the fighters of its time are rated on.
  */
 export function developing(events: readonly HubEvent[]): Set<string> {
   const of = new Map<string, string>();
@@ -106,10 +109,16 @@ export function developing(events: readonly HubEvent[]): Set<string> {
   }
   for (const held of open) {
     const [body, variation] = held.split(" ");
-    if (stockHolds(body!, variation!)) open.delete(held);
+    if (ONCE_STOCK.has(held) || stockHolds(body!, variation!)) open.delete(held);
   }
   return open;
 }
+
+/**
+ * Each body and variation its character held in the era (`ERA`) and holds no more, its task never closed done:
+ * added to by the commit that takes the variation off the character, as no record says what one held.
+ */
+const ONCE_STOCK: ReadonlySet<string> = new Set(["man balance/push"]);
 
 /** Whether the game's own character for the body model `body` holds `variation` (`characters.json`); none for a body with no character. */
 function stockHolds(body: string, variation: string): boolean {
