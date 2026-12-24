@@ -41,6 +41,40 @@ function refused({ failure, request }, { legs }) {
       reached: navigationPath(from, p, solids, radius, height).length > 0 })) };
 }
 
+/** How far a spot moves between two steps before it counts as another, m. */
+const MOVED = .15;
+
+/**
+ * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, how
+ * often and how far its spot moved, and as it ended, what was chosen instead, what the two were worth, and what its foot's kick said.
+ */
+function kickWalks() {
+  const walks = [];
+  let on = null, spot = null, was = null;
+  return { walks, read(fighter, time, fallen) {
+    const { report, state } = fighter.minded, { phase, kind, focus, offers } = report.engagement ?? {};
+    const { request, failure } = state.mind.skills.navigation, { centre } = fighter.body.commanded.view.legs;
+    const name = kind === "walk" && fallen && phase.includes("low-kick") ? phase : null;
+    if (on && (name !== on.name || focus !== on.focus)) {
+      const worth = one => offers?.find(o => o.name === one)?.worth ?? null, kick = on.name.match(/foot\.\w+/)[0];
+      const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === on.focus)?.readiness;
+      walks.push({ ...on, to: seconds(time), next: phase, foe: focus, worth: [worth(on.name), worth(phase)], ready: was,
+        now: said && [said.kind, said.reason], down: fighter.body.down, fallen });
+      on = null;
+    }
+    if (!name) return;
+    const at = request?.kind === "place" ? request.points.at(-1) : null;
+    const left = at && seconds(Math.hypot(at.x - centre.x, at.z - centre.z));
+    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0 }; spot = at; }
+    const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
+    if (by > MOVED) { on.moves++; on.moved = seconds(on.moved + by); }
+    spot = at;
+    on.left = left;
+    if (failure) on.refused++;
+    was = report.menu?.filter(e => e.skill === "low-kick" && e.foe === focus).map(e => [e.limb, e.readiness.kind]);
+  } };
+}
+
 /** One observation per simulated second. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
@@ -68,7 +102,7 @@ async function dungeon({ seed, cover }) {
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
-    const life = enemies.map(e => e.vitality), gaps = [], observations = [];
+    const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks();
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
@@ -77,6 +111,7 @@ async function dungeon({ seed, cover }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
+      kicks.read(hero.fighter, time, hero.target?.fighter?.body.down);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
         last = time;
@@ -98,7 +133,7 @@ async function dungeon({ seed, cover }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, kickWalks: kicks.walks,
     } };
   } finally { run.dispose(); }
 }
