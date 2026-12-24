@@ -124,7 +124,7 @@ export interface RunState {
 }
 
 /** The fields of a legs goal the run does not carry out: it holds no carriage, gait by name or balance of the balance's. */
-const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "centre", "pose", "swing", "halt"]);
+const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "centre", "pose", "swing", "halt", "lean"]);
 
 /** The fields of a legs goal the run leaves undone while it runs (`RUN_LEAVES`), as a list (`Locomotion.leaves`). */
 const RUN_LEFT = fieldsOf(RUN_LEAVES);

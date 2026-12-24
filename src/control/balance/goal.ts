@@ -44,6 +44,7 @@ export interface PosedGoal extends GoalOf {
   readonly walk?: null;
   readonly step?: StepTuning;
   readonly halt?: boolean;
+  readonly lean?: undefined;
 }
 
 /** **A stepping goal**: balance stands, steps of itself or takes the swing asked. */
@@ -68,6 +69,8 @@ export interface SteppingGoal extends GoalOf {
    * body (`ownStep`).
    */
   readonly halt?: boolean;
+  /** The pelvis's lean forward from upright, rad, held by the bearing hips (`WholeBodyAsk.turn`); upright, and given way, where none. */
+  readonly lean?: number;
 }
 
 /** **What balance is asked for**, by kind: posed (`PosedGoal`) or stepping (`SteppingGoal`). */

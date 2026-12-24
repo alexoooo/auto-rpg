@@ -1194,8 +1194,12 @@ Not yet tried:
   - **His free hand is flung behind him.** It ends .34 m behind the trunk, where a head punch, which holds it at the
     guard, ends it .19 m before. The head punch it throws next begins .28 m behind the trunk and deals .28 ±.08% of a
     life (17), for 1.60 ±.35% (85) after a head punch. This is mended first (`free: "guard"`).
-  - **Nothing goes in behind the fist.** The trunk tips 15 degrees back as the fist is furthest out, for 3 in a head
-    punch, and the hips go .02 m toward the foe.
+  - **Nothing goes in behind the fist, and he leans back from punch to punch.** The hips go .02 m toward the foe, and the
+    trunk is 15 degrees back as the fist is furthest out, for 3 in a head punch; most of that is there before the throw.
+    Of 4,165 moving punches of `af70f9`'s, those begun fresh start 3 degrees forward and those after another moving punch
+    10 back. At equal distance, 10 degrees more forward at the throw goes with .65 ±.13% of a life more (.45 ±.05 for
+    7,813 head punches). In the drill, where he waits to throw, the spine curled forward at full strength rolls the
+    pelvis 26 degrees back before the arm goes, for 5 without the curl; thrown at once, the arm tips him.
   - **The fist drops** .17 m under the chest before it goes out.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.

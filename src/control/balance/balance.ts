@@ -162,10 +162,10 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
       const { stepTuning } = s.work;
       const share = recovering(s.state.step.underway) || stepTuning.push !== undefined ? stepTuning.recoveryLever ?? 1 : 1;
       s.ask.lever = leverOf(s, muscles.dynamics.root.centre[1]) * share;
-      // A flying step's stance holds the trunk at its lean by its bearing hip (`WholeBodyAsk.turn`).
+      // A flying step's stance, and a stand or a walk asked to lean, hold the trunk there by the bearing hips (`WholeBodyAsk.turn`).
       const under = s.state.step.underway;
       const running = under.phase === "swing" && fliesOn(under.swing) && !under.flown;
-      s.ask.turn = running ? RUN_TURN : 0;
+      s.ask.turn = running || s.work.lean !== null ? HELD_TURN : 0;
       // And it asks the ground's moment that brings the body's pitch momentum to a run's at its speed (`RUN_PITCH`).
       const { velocity: v, momentum: L, centre } = s.state.reading;
       const speed = hypot(v.x, v.z);
@@ -202,8 +202,8 @@ export function balanceControl(built: ReadBody, tuning: BalanceTuning, assist: A
   };
 }
 
-/** The weight a running stance holds the trunk's spin at (`WholeBodyAsk.turn`): a numeric setting. */
-const RUN_TURN = 10;
+/** The weight a running stance, or one asked to lean, holds the trunk's spin at (`WholeBodyAsk.turn`): a numeric setting. */
+const HELD_TURN = 10;
 
 /** The weight a running stance asks the ground's pitching moment at (`WholeBodyAsk.pitch`): a numeric setting. */
 const RUN_PITCH_WEIGHT = 10;
@@ -242,6 +242,7 @@ function commandStep(s: Balance, muscles: MuscleReading, goal: BalanceGoal | nul
   const raised = flies && heightAtPace !== undefined ? heightAtPace * hypot(s.state.pace[0], s.state.pace[1]) : 0;
   work.height = goal ? goal.height + raised : 0;
   work.pose = goal?.pose ?? null;
+  work.lean = goal?.lean ?? null;
   if (goal?.pose) {
     holdPose(s, goal, goal.pose);
     standStill(s);
