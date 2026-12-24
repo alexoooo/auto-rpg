@@ -10,6 +10,8 @@ import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
 import { clearanceExit, footprints } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { windowMiss } from "../src/skills/intent/action-window.ts";
+import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
+import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
@@ -40,6 +42,17 @@ function refused({ failure, request }, { legs }) {
   return { radius: seconds(radius), by: request.by, at: [seconds(from.x), seconds(from.z)], within: holding(from),
     way: request.points.map(p => ({ at: [seconds(p.x), seconds(p.z)], held: holding(p),
       reached: navigationPath(from, p, solids, radius, height).length > 0 })) };
+}
+
+/** Where each body is, and what holds each of eight places .4 m about the foe `focus` against a body with `reach` m of room. */
+function crowded({ senses, legs }, focus, reach) {
+  const foe = senses.others.find(o => o.id === focus), height = legs.centre.y;
+  if (!foe) return null;
+  const solids = footprints([...senses.solids ?? [], ...fallenSolids(senses, null, new Map())], height, legs.support.y);
+  const at = ({ x, z }) => [seconds(x), seconds(z)];
+  return { reach: seconds(reach), at: at(legs.centre), others: senses.others.map(o => [o.id, o.down, o.out, ...at(o.centre)]),
+    held: Array.from({ length: 8 }, (_, k) => [foe.centre.x + .4 * Math.sin(k * Math.PI / 4), foe.centre.z + .4 * Math.cos(k * Math.PI / 4)])
+      .map(([x, z]) => solids.filter(one => clearanceExit([x, height, z], reach, [one])).map(one => one.name)) };
 }
 
 /** How far a spot moves between two steps before it counts as another, m. */
@@ -110,6 +123,8 @@ function observation(fighter, time, target) {
     strikes: report.menu?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
     refused: report.navigation?.status === "unreachable"
       ? refused(fighter.minded.state.mind.skills.navigation, fighter.body.commanded.view) : undefined,
+    crowded: !fighter.body.down && current?.kind === "hold" ? crowded(fighter.body.commanded.view, target ?? current?.focus,
+      Math.max(bodyClearance(fighter.body.built.spec), fighter.minded.state.mind.skills.navigation.reach?.radius ?? 0)) : undefined,
     lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.options) : undefined,
   };
 }
