@@ -34,7 +34,7 @@ function observation(fighter, time, target) {
     navigation: report.navigation?.status, actions: report.actions?.map(a => a.action),
     offers: current?.offers?.filter(o => o.kind === "walk" || o.kind === "strike").map(o => o.name),
     strikes: report.menu?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
-    lying: fighter.body.down ? lying(fighter.body.view, current?.offers) : undefined,
+    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers) : undefined,
   };
 }
 
