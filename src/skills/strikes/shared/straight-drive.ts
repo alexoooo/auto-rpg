@@ -14,7 +14,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ReadJoint } from "../../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type {
-  ActionClaim, ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, Strikable, TargetRef,
+  ActionEnding, ActionRequest, Executor, LifecycleUpdate, Readiness, Resource, Strikable, TargetRef,
   TargetResolver,
 } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
@@ -82,9 +82,6 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * (`bodiesClear`). With `guarded`, its throw holds the other hand too (where its throw does:
  * `ThrowMaker`) and holds that hand where the guard covers with it (`Throw.effectors`) through
  * the blow, so neither the trunk's turn nor its lean takes it from the face; else the guard has it.
- * With `tip`, a throw that leaves the legs asks them, from its start to its return's end, to carry its
- * pelvis `tip` rad forward of upright by the hips and its centre `over` m ahead of the soles' middle
- * toward the target (`Throw.carried`).
  */
 export interface StraightDrive {
   readonly pace: number;
@@ -116,8 +113,6 @@ export interface StraightDrive {
   readonly inside?: boolean;
   readonly steered?: boolean;
   readonly guarded?: boolean;
-  readonly tip?: number;
-  readonly over?: number;
   /** The moving stroke's timing and speeds, where its record sets them (`MOVING_THROW`'s `Stroke`); no other throw reads them. */
   readonly nearer?: number;
   readonly turning?: number;
@@ -138,7 +133,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered",
-  "guarded", "tip", "over", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "timed",
+  "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "timed",
 ]);
 
 /**
@@ -154,7 +149,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning", "turned", "spent", "closer", "meets", "facing", "tip", "over"] as const)
+    && (["nearer", "turning", "turned", "spent", "closer", "meets", "facing"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
     && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
@@ -332,11 +327,6 @@ export interface Throw {
    * legs heading `heading`; null where it leaves the legs to whatever walks them.
    */
   legs(view: BodyView, hand: Side, phase: "prepare" | "commit" | "release", lower: number, heading: number): LegsGoal | null;
-  /**
-   * Where it leaves the legs, how it asks them to carry its body toward `face`, rad, in every phase
-   * (`ActionClaim.carried`); null, as they do.
-   */
-  carried(view: BodyView, face: number): ActionClaim["carried"] | null;
 }
 
 /** **A throw made for one executor** (`Throw`), of its body, its guard, its technique (`StraightTechnique`) and its settings. */
@@ -850,7 +840,6 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
     drive: (view, hand, since, _touched, pushes) => technique.drive(view, hand, since, pushes),
     ending: (since, touched) => touched !== null && touched >= settings.follow || since >= settings.longest ? { kind: "completed" } : null,
     effectors: () => null,
-    carried: () => null,
     legs(view, hand, phase, lower, heading) {
       const sense = technique.sense[hand];
       const shift: [number, number] = [0, 0];
@@ -1118,9 +1107,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
         ...(hand ? { configurations: { [`hand.${live.hand}`]: hand } } : {}),
       };
       const legs = throws.legs(view, live.hand, live.phase, live.lower, around.heading);
-      if (legs) return { ...arm, legs };
-      const carried = throws.carried(view, motion.face);
-      return carried ? { ...arm, carried } : arm;
+      return legs ? { ...arm, legs } : arm;
     },
   };
 }

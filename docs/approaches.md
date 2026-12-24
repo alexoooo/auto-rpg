@@ -1220,6 +1220,11 @@ Not yet tried:
     punch lasts .23 s for .28 and he throws 17% more of them, his head as far behind his hips as before. Over the moments
     he dealt .10 ±.19% of a life less and took .13 ±.10% more. After a head punch his head comes forward and his hips go
     back; after a moving one neither does.
+  - **Leaning back is not what costs him damage.** Leant 11 degrees forward from the hips with the curl kept (`b2fde7855`, taken
+    out), he gets 1 to 3 of them under the blow, and his head stands 4 cm further on at the next throw, as asked. Over the
+    2,123 moments he deals the same (-.02 ±.20% of a life), takes .11 ±.13% more and goes down in 2.3% for 1.6%. That a
+    further back punch deals less is where it is thrown, not what the lean does. The far punch's roll back is its own curl's:
+    punches that touch nothing roll the pelvis as far (4 degrees back to 22), the chest forward and then back past it.
   - **The fist drops** .17 m under the chest before it goes out.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
