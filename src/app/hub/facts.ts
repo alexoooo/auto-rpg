@@ -468,8 +468,13 @@ export function boutRefusal(c: Configuration): string | null {
  * (`control`); a mind of its own is carried whole (`<side>.mind`, `writeMind`), the side's control
  * left to its body's default, as the Arena writes a mind changed in its editor. The hub plays the
  * recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the bout the hub played.
+ * Throws for a mind it would not carry whole (`tuningRefusal`), which would play as another.
  */
 export function boutSearch(left: Configuration, right: Configuration, gap: number): string {
+  for (const c of [left, right]) {
+    const refused = typeof c.mind === "string" ? null : tuningRefusal(c.mind);
+    if (refused) throw new Error(refused);
+  }
   const control = (c: Configuration) => typeof c.mind === "string" ? c.mind : "";
   const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${control(left)},${control(right)}` });
   for (const [side, c] of [["left", left], ["right", right]] as const) {

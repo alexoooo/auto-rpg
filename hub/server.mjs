@@ -1040,6 +1040,9 @@ createServer(async (request, response) => {
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents, starts, kinds }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
         if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(KINDS).join(", ")}` });
+        // Refused as it is asked, as a set of bouts is (`/lapses`).
+        const tuned = all.map((c) => tuningRefusal(mindOf(c))).find(Boolean);
+        if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
         drill(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
@@ -1050,6 +1053,8 @@ createServer(async (request, response) => {
       const configuration = body.fighter === undefined ? kept.configurations[kept.fighter] : asConfiguration(body.fighter);
       if (!configuration || JSON.stringify([configuration.body, configuration.physique, configuration.attributes, configuration.loadout]) !== JSON.stringify([kept.configurations[kept.fighter].body, kept.configurations[kept.fighter].physique, kept.configurations[kept.fighter].attributes, kept.configurations[kept.fighter].loadout]))
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
+      const tuned = tuningRefusal(mindOf(configuration));
+      if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))

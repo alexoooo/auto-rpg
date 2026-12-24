@@ -33,7 +33,10 @@ test("a fighter of a Mind's own config is checked, named by its every setting an
   assert.match(boutRefusal({ ...WARRIOR, mind: { kind: "no-such-mind" } }), /no kind of mind/);
   // Bouts asked of a tuned one waited their turn, then were refused in the hub server's own output alone.
   assert.equal(tuningRefusal(own), null);
-  assert.match(tuningRefusal({ ...own, tuning: { parts: { legs: { kind: "move" } } } }), /research tuning/);
+  const tuned = { ...own, tuning: { parts: { legs: { kind: "move" } } } };
+  assert.match(tuningRefusal(tuned), /research tuning/);
+  // A drill's fighter tuned in its balance was played on a link that dropped the tuning, and read as the setting changing nothing.
+  assert.throws(() => boutSearch({ ...fighter, mind: tuned }, WARRIOR, 4), /research tuning/);
   assert.equal(namedMind(reversed(preset)), WARRIOR.mind);
   assert.equal(namedMind(own), own);
   assert.equal(fighterId({ ...WARRIOR, mind: reversed(own) }), fighterId(fighter));
