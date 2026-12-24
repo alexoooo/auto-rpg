@@ -1589,6 +1589,14 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   under .3. The other hand held at full strength (`guarded`) is not read. It is one bad punch and no build-up: at every place in a
   run of them his hips start at .23 m/s aside and end at .26 to .28. Of 3,278 throws of af70f9's 9.3% end over .6, 6.2% where he
   lost no life in it and 9.9% where he did; of 2,269 moving punches 6.8%. The kept moments hold too few falls to say which of them fell him.
+- **The step that begins his falls is a walk's, lifted with his weight off the other foot.** In 23 runs of punches before an untouched
+  fall and 8 matched to each of 595 that end well, he goes .32 and .30 m/s half a second before the end, .90 and .35 at it, the walk
+  asked the same, .2 to .3 m/s toward the foe. The speed is made in one step: lifted under .45 m/s, landed over .7. Of 836 such
+  steps in runs that end well 81 do so, 40% of the fifth whose capture point is furthest out from the standing foot and 1 to 4% of the
+  rest; the two parts of that at the lift tell them apart (AUC .94, on the steps it was fitted to). Then he falls freely over the
+  standing foot, with .05 m or less left over for anything else, and the foot lands within .1 m of its aim. **With the foot opposite
+  the punching hand 16% end so, with the hand's own 2%**, alike for both punches and hands; 16 of the 18 before falls were opposite.
+  Why the head punch alone falls twice as often is not read. Untried: a walk's lift that waits for the weight.
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
