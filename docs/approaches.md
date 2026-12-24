@@ -1295,7 +1295,7 @@ Not yet tried:
     .295 for .289 (-.020 to +.030) and goes down in 1.6% for 2.5 (-2.1 to +.3 points). His moving punch, its network unchanged, dealt
     .192 a throw for .213 (-.040 to -.004) beside it. With both copies bouts are level: over two
     setups, 600 bouts beside 600 on the same starts, won -.2 ±3.3 in a hundred, margin -.1 ±3.3, falls +.03 ±.06 a bout. One setup
-    alone read -3.8 ±4.6 and the other +3.3 ±4.6. On the states it reaches itself the copy gives the same 78%, so a refit on them
+    alone read -3.8 ±4.6 and the other +3.3 ±4.6. Compute is 3.6 times the no-op's for 3.7, their ranges overlapping. On the states it reaches itself the copy gives the same 78%, so a refit on them
     gains .01; 76 units and four times the steps give 81%, not played. *Shown.*
   - **Half the units fall short.** One layer of 32 units, 2,666 numbers
     (`steers: "small"`, `6c57b1ae6`), fitted to the network's own answers on its 28,114 decisions in those moments and on the same

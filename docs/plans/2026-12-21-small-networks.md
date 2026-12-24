@@ -1,7 +1,7 @@
 # Small networks for the skills that steer by one
 
-**Planned 2026-12-21. Both punches' small networks are done but for their compute: 6.6 and 6.5 KB for 88 each, no loss
-shown on the kept moments or in bouts, 600 beside 600 ([the straight punch](../approaches.md#the-straight-punch)), so neither
+**Planned 2026-12-21. Both punches' small networks are done: 6.6 and 6.5 KB for 88 each, no loss shown on the kept
+moments or in bouts, 600 beside 600, at no more compute ([the straight punch](../approaches.md#the-straight-punch)), so neither
 needs training. Both are picked by `steers: "small"`; the networks stay the default until the owner says otherwise.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
