@@ -77,7 +77,7 @@ function kickWalks() {
     const kick = name.match(/foot\.\w+/)[0];
     const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
     const missed = !said ? "not on the menu" : said.kind !== "position" ? said.reason ?? said.kind
-      : windowMiss(view, said.window, report.legs.heading) ?? said.reason ?? "within its window";
+      : windowMiss(view, said.window, view.legs.facing) ?? said.reason ?? "within its window";
     on.there++;
     on.missing[missed] = (on.missing[missed] ?? 0) + 1;
   } };
