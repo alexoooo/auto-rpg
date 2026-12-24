@@ -354,7 +354,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   than their bases, each past twice the error of the difference, and that a look of the code as it
   stands says it looks like the motion. The owner, 2026-12-08, for the walk's tasks: a loss of at
   most one bout in twenty (0.05).
-- **What its bodies hold beside it on its cell** (`Held`, `src/app/hub-record.ts`; `POST
+- **What its bodies hold beside it on its cell** (`Held`, `src/app/hub/facts.ts`; `POST
   /tasks/<id>/with { by, with: ["skill/variation", ...], note }`, by whoever holds it): a balance
   read on a walk its variation does not name, as balance owns the posture and the walk its
   steps and arms. Its looks play with them (`npm run look -- ... --with`) and its code is measured
@@ -777,6 +777,20 @@ The curriculum and plateaus:
 - **Under SAC a long decision stalls every environment**; PPO's workers do not wait on each other.
 - **The learner steered again as an episode's next decision** (`again`), each blow paid as it lands
   (`dealt`).
+
+### Copying a network small
+
+A trained network is shipped as a copy of it in 8 KB or less (`tests/runtime-data.test.mjs`), made once the skill is kept:
+
+1. **Its decisions are taken from bouts, not from its drill**: every input and answer (`motion.learner.inputs`, `.outputs`) traced
+   on the kept moments of some 80 bouts, 30,000 decisions or so.
+2. **One layer of 64 units, fitted to the network's own answers** on those decisions and on three more of each moved by .3 of an input's
+   spread, half a batch from either: 20,000 steps of 1,024 at a rate from .004 to nothing by a cosine, each answer weighed by its joint's
+   speed limit squared. Inputs centred, scaled and clipped at 5; weights in 8 bits a row (`eightBits`).
+3. **What it gives of the pushes, on bouts held out, only picks what is played.** At 78% (64 units) both punches' copies fought
+   level; at 73% (32) one fell short. Taking inputs away cost more than taking units.
+4. **Judged as a variation** (`steers: "small"`): the same kept moments, then 300 bouts beside the network's on the same starts, on two
+   setups, as one setup's reading was -3.8 and the other's +3.3 in a hundred for the same pair. The network goes on the owner's word.
 
 ### Measuring what an opponent costs
 

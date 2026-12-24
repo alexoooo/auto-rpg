@@ -325,7 +325,7 @@ punch is the one skill in work (`man-straight-punch-moving-mxy0i3c5`).
   .49, wins level. *Shown.*
 - **Its network copied by one layer of 64 units, 5,322 numbers in 8 bits** (`steers: "small"`, both punches,
   `7cd11c722`, `e6953f3fe`): 6.5 KB for 88. Over two setups, 600 bouts beside 600 on the same starts, wins −.2
-  ±3.3 in a hundred, falls +.03 ±.06. It gives 78% of the network's pushes. One setup alone read −3.8 and the
+  ±3.3 in a hundred, falls +.03 ±.06, compute 3.6 times the no-op's for 3.7. It gives 78% of the network's pushes. One setup alone read −3.8 and the
   other +3.3 (±4.6), so read a copy on both. 32 units (73%) deal a tenth less a throw. *Shown.*
 - **What its network adds**: without it a throw deals .132 HP for .213. An elbow drawn back wins a third of that
   back (`"drawn"`, `e7c0c088b`); the rest is mass behind a fast fist, and no one joint gives it. *Shown.*
