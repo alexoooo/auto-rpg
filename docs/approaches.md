@@ -1293,9 +1293,10 @@ Not yet tried:
   - **The head punch's network copied the same way shows no loss on those moments either**, in 6.5 KB (`e6953f3fe`; 78% of its pushes
     on bouts held out). A head throw deals .167 HP for .165 (-.013 to +.017); in 2 s he deals .624 for .654 (-.069 to +.010), takes
     .295 for .289 (-.020 to +.030) and goes down in 1.6% for 2.5 (-2.1 to +.3 points). His moving punch, its network unchanged, dealt
-    .192 a throw for .213 (-.040 to -.004) beside it. In bouts it leans worse: with both copies he wins 88.2% for 92.0 over the same
-    300 (-3.8 ±4.6), margin -2.7 ±4.5, and falls .35 a bout for .26 (+.09 ±.08), so it is fitted again on the states it reaches
-    itself. *Shown.*
+    .192 a throw for .213 (-.040 to -.004) beside it. With both copies bouts are level: over two
+    setups, 600 bouts beside 600 on the same starts, won -.2 ±3.3 in a hundred, margin -.1 ±3.3, falls +.03 ±.06 a bout. One setup
+    alone read -3.8 ±4.6 and the other +3.3 ±4.6. On the states it reaches itself the copy gives the same 78%, so a refit on them
+    gains .01; 76 units and four times the steps give 81%, not played. *Shown.*
   - **Half the units fall short.** One layer of 32 units, 2,666 numbers
     (`steers: "small"`, `6c57b1ae6`), fitted to the network's own answers on its 28,114 decisions in those moments and on the same
     moved a little, gives 73% of its pushes on bouts held out. A throw deals .194 HP for the network's .213 (-.043 to +.006) and

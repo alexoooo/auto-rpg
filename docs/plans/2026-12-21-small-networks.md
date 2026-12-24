@@ -1,10 +1,8 @@
 # Small networks for the skills that steer by one
 
-**Planned 2026-12-21. The moving punch's small network is done but for its compute: 6.6 KB for 88, no loss shown on the
-kept moments or in 300 bouts ([the straight punch](../approaches.md#the-straight-punch)), so it needs no training. The head
-punch's, 6.5 KB, shows no loss on the kept moments but leans worse in bouts, so it is being fitted again on the states it
-reaches itself (decision 7, 2026-12-24). Both are picked by
-`steers: "small"`; the networks stay the default until the owner says otherwise.** The owner: "storing a neural network as JSON is extremely
+**Planned 2026-12-21. Both punches' small networks are done but for their compute: 6.6 and 6.5 KB for 88 each, no loss
+shown on the kept moments or in bouts, 600 beside 600 ([the straight punch](../approaches.md#the-straight-punch)), so neither
+needs training. Both are picked by `steers: "small"`; the networks stay the default until the owner says otherwise.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
@@ -72,7 +70,7 @@ each in a form a mobile game can ship.
 1. Done: the binary form, its reader and its writer, every network in place moved to it exactly.
 2. Done for the moving punch: with and without its network (decision 1). The head punch goes straight to its copy.
 3. Done: the states of real bouts recorded for the copy, inputs read (decision 3).
-4. Done for the moving punch: 64 units, the first that lands as well; decision 7 was not needed. The head punch's is in work.
+4. Done for both punches: 64 units, the first that lands as well; decision 7 was not needed.
 5. Done: the size test. The old networks are deleted once the owner says so.
 6. The run's `travel` network the same way, in the next phase.
 
