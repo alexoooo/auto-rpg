@@ -1216,6 +1216,10 @@ Not yet tried:
   - **A walk asked for more under a punch goes no further.** Asked to keep up with a foe going back (`76fadfb37`, taken
     out), it was asked .54 m/s for .28 under a moving punch, and the hips went .05 m/s faster, 1 cm of a blow. Over the
     2,123 moments he dealt .17 ±.20% of a life less and took .21 ±.13% more. The ask is not what holds the walk there.
+  - **Letting go sooner does not mend his lean.** Let go as its fist slows, not .08 s after (`ef8a110ef`, taken out), the
+    punch lasts .23 s for .28 and he throws 17% more of them, his head as far behind his hips as before. Over the moments
+    he dealt .10 ±.19% of a life less and took .13 ±.10% more. After a head punch his head comes forward and his hips go
+    back; after a moving one neither does.
   - **The fist drops** .17 m under the chest before it goes out.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.

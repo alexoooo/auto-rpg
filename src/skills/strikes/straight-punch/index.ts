@@ -65,10 +65,8 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  * **What ends a blow no touch has ended, in its longest time's place**: its fist, once fast, slower than this out along
  * its line, m/s (`StraightDrive.spent`): at the end of its reach, or stopped by a guard. Driven on to the time, a Warrior's
  * head punch was followed by a fall within a second three times as often as one that ended sooner, whatever it met.
- * `unheld`, it lets go as the fist slows, where `slowed` holds the arm out its record's `follow` as against a body: over
- * 3,057 moving punches of a Warrior's the fist was furthest out at .2 s and let go at .28, his trunk going back all the while.
  */
-const ENDS = deepFreeze({ slowed: { spent: 1.5 }, unheld: { spent: 1.5, unheld: true } });
+const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
@@ -130,7 +128,6 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
-      ["unheld", "As its fist slows, unheld"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
