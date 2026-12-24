@@ -443,7 +443,7 @@ const LISTED_APART = 50;
 
 /**
  * What share of the last fighter's compute the next may take at most (`listedOf`): nearer, a weaker fighter is listed on the
- * error of a timing. One fighter read 2.85 and 3.21 a day apart (2026-12-24).
+ * error of a timing. One fighter read 2.85 and 3.21 a day apart.
  */
 const LISTED_CHEAPER = .9;
 
@@ -478,16 +478,18 @@ export function fightersOf(events: readonly HubEvent[]): Set<string> {
 /**
  * **The fighters the game lists**, out of `all` it could (`rated`), the cheapest first: of each
  * body, physique and loadout, the strongest, and down the frontier each that rates over
- * `LISTED_APART` under the last and is cheaper than it by over a timing's error (`LISTED_CHEAPER`). The frontier is of those the game plays now (`boutRefusal`), one
- * retired since would else keep off the list a fighter it beat, that `fight` (`fightersOf`): one
- * that waits for its foe draws with a foe that waits. One that never attacks is a target, not one
- * of them, yet it keeps off the list what is weaker than it.
+ * `LISTED_APART` under the last and is cheaper than it by over a timing's error (`LISTED_CHEAPER`). The
+ * frontier is of those the game plays now (`boutRefusal`), one retired since would else keep off the
+ * list a fighter it beat, that `fight` (`fightersOf`): one that waits for its foe draws with a foe that
+ * waits. One that never attacks is a target, not one of them, yet it keeps off the list what is weaker
+ * than it.
  */
 export function listedOf(all: readonly FrontierFighter[], fight: ReadonlySet<string>): FrontierFighter[] {
   const last = new Map<string, FrontierFighter>();
   const front = frontOf(all.filter((e) => boutRefusal(e.configuration) === null && (passive(e.configuration) || fight.has(e.fighter))));
   return front.filter((e) => !passive(e.configuration)).reverse().filter((e) => {
-    const key = sameBody(e.configuration), above = last.get(key);
+    const key = sameBody(e.configuration);
+    const above = last.get(key);
     if (above && (e.rating >= above.rating - LISTED_APART || e.compute > above.compute * LISTED_CHEAPER)) return false;
     last.set(key, e);
     return true;
