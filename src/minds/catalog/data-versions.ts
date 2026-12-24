@@ -350,4 +350,26 @@ export const VERSION_DATA = {
     dataAsset(new URL("../../../assets/minds/versions/23c86232/state-value.json", import.meta.url)).then(unpackedTrees),
   "walk-arrival-time@23c86232": () =>
     dataAsset(new URL("../../../assets/minds/versions/23c86232/walk-arrival-time.json", import.meta.url)).then(unpackedTrees),
+  "fall-rate@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/fall-rate.json", import.meta.url)).then(unpackedTrees),
+  "foe-movement@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/foe-movement.json", import.meta.url)).then(unpackedTrees),
+  "foe-pressure@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/foe-pressure.json", import.meta.url)).then(unpackedTrees),
+  "ground-try-outcome@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/ground-try-outcome.json", import.meta.url)).then(unpackedTrees),
+  "head-punch-outcome@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/head-punch-outcome.json", import.meta.url)).then(unpackedTrees),
+  "low-kick-outcome@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/low-kick-outcome.json", import.meta.url)).then(unpackedTrees),
+  "moving-punch-outcome@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/moving-punch-outcome.json", import.meta.url)).then(unpackedTrees),
+  "option-life-correction@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/option-life-correction.json", import.meta.url)).then(unpackedTrees),
+  "search-order-prior@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/search-order-prior.json", import.meta.url)).then(unpackedTrees),
+  "state-value@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/state-value.json", import.meta.url)).then(unpackedTrees),
+  "walk-arrival-time@1443301f": () =>
+    dataAsset(new URL("../../../assets/minds/versions/1443301f/walk-arrival-time.json", import.meta.url)).then(unpackedTrees),
 } satisfies DataLoaders;
