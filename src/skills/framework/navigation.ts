@@ -79,6 +79,8 @@ export interface Clearance {
    * round them, of a fallen body other than `beside`, which it means to stand by. A walk to a place without it is refused.
    */
   room(view: BodyView, beside: string | null): (x: number, z: number) => boolean;
+  /** Where the body's feet stand about its centre, standing square: each its x and z in the body's frame, m. */
+  readonly feet: readonly (readonly [number, number])[];
 }
 
 /**

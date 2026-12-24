@@ -302,7 +302,7 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * about the window's target, `LYING.bearings` of them from facing along that body (`lyingAxis`), so
  * they stay put while it lies still,
  * those the body has room to stand at, as at every corner of its way there (`Clearance.room`), and
- * where each foot, as far to its side as the soles stand now, keeps `LYING.footRadius` clear
+ * where each foot, as the body stands square (`Clearance.feet`), keeps `LYING.footRadius` clear
  * of that body's colliders over its column (`stepObstacle`), backed off from the window's middle
  * `LYING.back` m a ring at a time where no place in the ring clears (so no place is over that body,
  * and where none in the window clears, the nearest clear one stands outside it), on `side` of that
@@ -327,13 +327,11 @@ function besideLying(
   const obstacle = stepObstacle(view, lying);
   const clear = obstacle.clear;
   const axis = lyingAxis(lying);
-  const { ends, centre } = view.legs;
+  const { centre, velocity } = view.legs;
   const y = view.legs.support.y;
-  const supports = Object.values(ends);
-  const velocity = view.legs.velocity;
-  const facing = view.legs.facing;
-  // How far either side of the way its feet stand: as far from the centre as the soles stand now.
-  const spread = supports.reduce((most, end) => Math.max(most, hypot(end.middle.x - centre.x, end.middle.z - centre.z)), 0);
+  // How far either side of the way its feet stand: as it stands square, not where a stride has them now.
+  const { feet } = clearance;
+  const spread = feet.reduce((most, [x, z]) => Math.max(most, hypot(x, z)), 0);
   const walked = feetClearance(clear, spread);
   const from: Vec3 = [centre.x + velocity.x * LYING.lead, y, centre.z + velocity.z * LYING.lead];
   const stands = (x: number, z: number): boolean => {
@@ -343,17 +341,12 @@ function besideLying(
     }
     return true;
   };
-  // Each foot of a place facing `face` at (`x`, `z`), as far to its side as the soles stand now, clear.
+  // Each foot of a place facing `face` at (`x`, `z`), as it stands square there, clear.
   const feetClear = (x: number, z: number, face: number): boolean => {
-    const turn = face - facing;
-    const c = cos(turn);
-    const s = sin(turn);
-    for (const end of supports) {
-      const dx = end.middle.x - centre.x;
-      const dz = end.middle.z - centre.z;
-      if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
-    }
-    return supports.length > 0 || stands(x, z);
+    const c = cos(face);
+    const s = sin(face);
+    for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
+    return feet.length > 0 || stands(x, z);
   };
   const drift: readonly Drift[] | null = kept
     ? [{ at: [lying.centre.x, lying.centre.z], within: CROWD.settled }, { at: [window.at[0], window.at[2]], within: LYING.shift }]

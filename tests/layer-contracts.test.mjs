@@ -554,6 +554,30 @@ for (const down of [true, false]) test(`the place to strike a foe ${down ? "down
 });
 
 /**
+ * A place beside a fallen foe was cleared by where a stride had the feet, so it moved .35 m ten times a second as the Warrior
+ * walked to it, and he turned from one to the next. No drill follows a walk's place from step to step.
+ */
+test("a place beside a fallen foe stays where it is through a stride", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 0, 3], ["forearm.left", -.45, 3], ["forearm.right", .45, 3]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 3), velocity: new Vector3(), segments: new Map(lay) };
+  const window = { at: [0, .2, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const places = [0, .2, .4].map(ahead => {
+    const ends = { "foot.left": { middle: new Vector3(2.2, 0, 3 + ahead) }, "foot.right": { middle: new Vector3(2.4, 0, 3 - ahead) } };
+    const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(2.3, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends } };
+    const { x, z } = windowSpot(view, window, 0, null, navigation);
+    return [x, z];
+  });
+  assert.deepEqual(places[1], places[0]);
+  assert.deepEqual(places[2], places[0]);
+});
+
+/**
  * A foe standing over a body killed earlier had no place about it with room, that body's footprint covering each, so every strike
  * was refused and the Warrior held 130 s in the Crypt with two foes up. The Arena has no third body.
  */

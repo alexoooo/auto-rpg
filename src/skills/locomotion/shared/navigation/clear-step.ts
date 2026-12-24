@@ -3,7 +3,7 @@ import { cos, hypot, sin } from "../../../../core/math/real.ts";
 import type { Vec3 } from "../../../../core/quantity.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
 import type { BodyView } from "../../../../control/body.ts";
-import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
+import { segmentOf, type BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { bodyClearance } from "./sensed-bounds.ts";
 import type { Intent } from "../../../framework/intent.ts";
 import { directMovement } from "../../../framework/movement.ts";
@@ -106,8 +106,16 @@ export function stockClearance(spec: BodySpec): Clearance {
       return clearanceExit([centre.x, centre.y, centre.z], radius, solidsOf(view));
     },
     room: (view) => roomAmong(solidsOf(view), view.legs.centre.y, radius),
+    feet: standingFeet(spec),
   };
 }
+
+/** Where each foot or paw of `spec`'s body bears about its centre, built square (`Clearance.feet`). */
+const standingFeet = (spec: BodySpec): Clearance["feet"] => (spec.ends ?? []).flatMap((end) => {
+  if (end.kind !== "foot" && end.kind !== "paw") return [];
+  const [x, , z] = segmentOf(spec, end.segment)!.points![end.kind === "paw" ? end.point : "sole"]!.value;
+  return [[x, z] as const];
+});
 
 /** Whether a ground point is out of the clearance `radius` of every one of `solids`, footprints at `height` (`Clearance.room`). */
 export function roomAmong(solids: readonly SolidSense[], height: number, radius: number): (x: number, z: number) => boolean {
