@@ -18,8 +18,7 @@
         "flatten/flatten",
         "brace/brace",
         "kip-up/kip-up",
-        "visibility-navigation/visibility-navigation",
-        "local-navigation/local-navigation"
+        "visibility-navigation/visibility-navigation"
       ]
     },
     "rogue": {
@@ -35,8 +34,7 @@
         "flatten/flatten",
         "brace/brace",
         "kip-up/kip-up",
-        "visibility-navigation/visibility-navigation",
-        "local-navigation/local-navigation"
+        "visibility-navigation/visibility-navigation"
       ]
     },
     "skeleton": {
@@ -52,8 +50,7 @@
         "flatten/flatten",
         "brace/brace",
         "kip-up/kip-up",
-        "visibility-navigation/visibility-navigation",
-        "local-navigation/local-navigation"
+        "visibility-navigation/visibility-navigation"
       ]
     },
     "rat": {
@@ -66,8 +63,7 @@
         "paw-trot/paw-trot",
         "paw-crawl/paw-crawl",
         "righting-recipe/righting-recipe",
-        "visibility-navigation/visibility-navigation",
-        "local-navigation/local-navigation"
+        "visibility-navigation/visibility-navigation"
       ]
     },
     "reptile": {
@@ -80,8 +76,7 @@
         "paw-trot/paw-trot",
         "paw-crawl/paw-crawl",
         "righting-routes/righting-routes",
-        "visibility-navigation/visibility-navigation",
-        "local-navigation/local-navigation"
+        "visibility-navigation/visibility-navigation"
       ]
     }
   },

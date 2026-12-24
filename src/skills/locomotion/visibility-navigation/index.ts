@@ -9,8 +9,7 @@ interface VisibilityNavigationConfig extends Varied { readonly kind: "visibility
 
 /** Visibility routes' variations: visibility routes. */
 const VARIATIONS = {
-  "visibility-navigation": (spec: BodySpec, _config: VisibilityNavigationConfig) =>
-    routeWalker(spec, (_here, aim, _solids, _radius, _height, router) => router().route(aim)),
+  "visibility-navigation": (spec: BodySpec, _config: VisibilityNavigationConfig) => routeWalker(spec),
 };
 
 /** **Visibility routes** (`routeWalker`): a place reached by the shortest route round the solids sensed, corner to corner. */

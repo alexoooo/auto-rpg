@@ -1,11 +1,11 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
-import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
+import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { BACK_STEP_PART } from "../../../skills/locomotion/back-step/index.ts";
 import type { OptionContext } from "../contract/context.ts";
 import type { OptionBody, OptionPart } from "../contract/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
-import { anyBody, slotOne, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
+import { anyBody, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { covers } from "./cover.ts";
@@ -45,13 +45,12 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
 });
 
 /**
- * A walk's gait and planner, and how it nears its site (`Nearing`, `ARRIVE_FIELD`, `FALLEN_FIELD`); omitted,
- * every enabled gait and navigation is available to the chooser.
+ * A walk's gait, and how it nears its site (`Nearing`, `ARRIVE_FIELD`, `FALLEN_FIELD`); omitted,
+ * every enabled gait is available to the chooser.
  */
 export interface WalkConfig extends Nearing {
   readonly kind: "walk-to";
   readonly gait?: GaitName;
-  readonly navigation?: ConfigFor<"navigation"> | null;
 }
 
 /**
@@ -72,25 +71,22 @@ const FALLEN_FIELD = optionalChoice<WalkConfig, "fallen">(
 );
 
 /**
- * **The walk** (`walkBy`): one Option per enabled gait and navigator pair. The config may select
- * a particular gait, navigator, or both. The gait moves the body to a site (`Sites`) by the navigator's route.
+ * **The walk** (`walkBy`): one Option per enabled gait, or the one the config names. The gait moves the
+ * body to a site (`Sites`) by its navigator's route.
  */
-
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
   fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD, FALLEN_FIELD],
-  slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, navigation: true, arrive: true, fallen: true }, fits: anyBody,
+  slots: [], defaults: { kind: "walk-to" },
+  keys: { kind: true, gait: true, arrive: true, fallen: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
-  skills: (config: WalkConfig) => config.navigation ? { navigation: config.navigation } : {},
   make: (config: WalkConfig, given: OptionContext) => {
     // A gait's walks by each navigator price alike, so share one model (`walkModel`).
     const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
       .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
     return given.parts.selected("navigation", given.spec)
-      .filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
       .flatMap(navigation => gaits.map(({ gait, model }) =>
         choosingSkill(walkBy(gait, given.sites, given.walk, model, config), navigation, "navigation")));
   },

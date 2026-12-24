@@ -26,13 +26,11 @@ async function reaches(mind) {
   }
 }
 
-// The reflex Mind named none of its two navigations, and with several enabled none works until one is named: every walk it
-// asked for was dropped, and it drew 22 of 22 bouts with a foe that does nothing (2026-12-20). Its rating did not
+// The reflex Mind named none of the two navigators its body then held, and none worked until one was named: every walk it asked
+// for was dropped, and it drew 22 of 22 bouts with a foe that does nothing (2026-12-20). Its rating did not
 // show it: the foes that came to it were fought.
-test("the reflex walks up to a foe that stands still and hurts it, and the still one never attacks", async () => {
-  assert.equal(skills.filter((name) => name.includes("navigation/")).length, 2, "the case: two navigations to choose of");
-  await reaches("option-ranked");
-});
+test("the reflex walks up to a foe that stands still and hurts it, and the still one never attacks", () =>
+  reaches("option-ranked"));
 
 // The chooser before it priced Options by name and knew none of the walks made since: it stood at its guard before a foe that waits,
 // 60 s unhurt on both sides (2026-12-24), and stayed on the game's list, its rating won on foes that came to it.

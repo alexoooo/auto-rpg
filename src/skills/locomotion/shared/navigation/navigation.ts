@@ -15,7 +15,7 @@ import type {
   Navigator,
 } from "../../../framework/navigation.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
-import { createRouter, type Router } from "./route-search.ts";
+import { createRouter } from "./route-search.ts";
 import { cornersOf, passedWithin, ROUTE_MARGIN, travelSpeed, WAYPOINT, type Corner, type Going } from "../travel.ts";
 
 /**
@@ -81,26 +81,12 @@ function sameSolids(a: readonly SolidSense[], b: readonly SolidSense[]): boolean
 
 
 /**
- * **How a walker finds a route to a place**: from `here` to `aim` among `solids` (footprints at
- * `height`) for a body of clearance `radius`, empty where it finds none. `router` readies the
- * visibility router from here among them, once a step, for a search that uses it.
- */
-type PlaceSearch = (
-  here: GroundPoint,
-  aim: GroundPoint,
-  solids: readonly SolidSense[],
-  radius: number,
-  height: number,
-  router: () => Router,
-) => readonly GroundPoint[];
-
-/**
- * **A walker**: a navigator (`Navigator`) for a body of `spec` that keeps a route to a place it
- * finds by `search`, and for a range finds the nearest open spot with an unobstructed line to its
+ * **A walker**: a navigator (`Navigator`) for a body of `spec` that keeps the shortest route to
+ * a place round what it senses, and for a range finds the nearest open spot with an unobstructed line to its
  * focus, by visibility routes. It owns geometry and progress memory; requesters retain facing and
  * their priorities.
  */
-export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
+export function routeWalker(spec: BodySpec): Navigator {
   const baseRadius = bodyClearance(spec) + NAV.margin;
   const carriedRadius = carriedClearance(spec);
   const radiusOf = (view: NavigationSight["view"]) => {
@@ -181,8 +167,6 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
     const lying = fallen.length ? footprints(fallen, centre.y, view.legs.support?.y) : NO_SOLIDS;
     if (lying.length) solids = [...solids, ...lying];
     const radius = radiusOf(view);
-    // Whether the router is ready from here among this step's solids.
-    let readied = false;
     const previous = state.request;
     const same = sameMovement(request, previous);
     const following = request?.kind === "place" && previous?.kind === "place" && request.near === previous.near
@@ -396,7 +380,6 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
         let best: GroundPoint | null = null;
         let bestCost = Infinity;
         router.ready(here, solids, radius, centre.y);
-        readied = true;
         for (let i = 0; i < NAV.rangeSamples; i++) {
           const offset = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2 * 3.141592653589793 / NAV.rangeSamples;
           const candidate = { x: target.x + range * sin(bearing + offset), z: target.z + range * cos(bearing + offset) };
@@ -453,14 +436,8 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
       state.clearance = radius;
       if (planned) state.route = [...planned];
       else {
-        const among = solids;
-        state.route = [...search(here, aim, among, radius, centre.y, () => {
-          if (!readied) {
-            router.ready(here, among, radius, centre.y);
-            readied = true;
-          }
-          return router;
-        })];
+        router.ready(here, solids, radius, centre.y);
+        state.route = [...router.route(aim)];
       }
     }
     const distance = apart(here, goal);
