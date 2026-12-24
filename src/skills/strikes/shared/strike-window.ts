@@ -49,8 +49,6 @@ interface StrikeStand {
   readonly on?: string;
   /** How far past its spot toward the target a walk goes while its blow is live, m (`Window.through`). */
   readonly through?: number;
-  /** Whether that walk keeps up with the body the target is on (`Window.follows`). */
-  readonly follows?: boolean;
   /** How far the target goes over the ground, from the body, by the blow, m: it may be thrown from where that brings it within, too. */
   readonly comes?: readonly [x: number, z: number];
 }
@@ -128,7 +126,6 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
     speed: stand.pace,
     ...(stand.on === undefined ? {} : { on: stand.on }),
     ...(stand.through === undefined ? {} : { through: stand.through }),
-    ...(stand.follows ? { follows: true } : {}),
   };
   const missed = windowMiss(view, window, heading);
   const met = missed !== null && stand.comes

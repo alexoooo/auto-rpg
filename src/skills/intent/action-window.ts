@@ -470,8 +470,7 @@ function gapTo(view: BodyView, id: string): number {
  * round the body it names, which is not kept off as a fallen one, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
  * there (`approachPace`); or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
- * (`MovementRequest`'s `drift`, `travelSpeed`), as it is to a spot `followed` going away, which coming on is as one still.
- * It counts as arrived within the spot's `near` (`stands`, as the navigator
+ * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
  * reads it), where the legs turn standing (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
  * they step, once the body, facing `heading`, faces within its `facing`, and not before.
  */
@@ -487,8 +486,7 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
     ceiling = Math.min(ceiling, free / LYING.lead);
   }
   const velocity = spot.velocity;
-  const along = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
-  const drift = spot.followed ? Math.max(0, along) : along;
+  const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;
   const placed: MovementRequest = spot.route
     ? {
@@ -500,13 +498,15 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
     : placeMovement({ x: spot.x, z: spot.z }, near);
   // Arrived, legs that turn on the spot turn to face within the spot's facing (`Intent.facing`).
   const facing = turns && spot.facing !== undefined ? { facing: spot.facing } : {};
-  const braked = nearing.arrive === "stopping";
+  if (nearing.arrive !== "stopping") {
+    return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
+  }
   return {
     move: null,
     face: spot.face,
     ...facing,
-    movement: drift !== 0 && (braked || spot.followed) ? { ...placed, drift } as MovementRequest : placed,
-    pace: braked ? ceiling : approachPace(ceiling, distance, drift),
+    movement: drift === 0 ? placed : { ...placed, drift } as MovementRequest,
+    pace: ceiling,
   };
 }
 

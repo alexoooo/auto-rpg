@@ -82,8 +82,6 @@ export interface Window {
    * body into it. None where absent.
    */
   readonly through?: number;
-  /** Whether that walk keeps up with the body it is thrown at as that goes away; absent, as to a place that keeps still. */
-  readonly follows?: boolean;
 }
 
 /**

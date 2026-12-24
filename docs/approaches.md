@@ -1213,6 +1213,9 @@ Not yet tried:
     for 7 and deal 1.9% for 2.7. The other hand is no mend: at one distance its punch deals about a third as much.
   - **Half of those from a metre out are thrown as the two part**: where the foe goes back they deal 1.27 ±.19% and 63%
     deal nothing, where both do .38 and 70%; 2.88 ±.23 where neither does, and 4.00 ±.63 where he is going in over .3 m/s.
+  - **A walk asked for more under a punch goes no further.** Asked to keep up with a foe going back (`76fadfb37`, taken
+    out), it was asked .54 m/s for .28 under a moving punch, and the hips went .05 m/s faster, 1 cm of a blow. Over the
+    2,123 moments he dealt .17 ±.20% of a life less and took .21 ±.13% more. The ask is not what holds the walk there.
   - **The fist drops** .17 m under the chest before it goes out.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
