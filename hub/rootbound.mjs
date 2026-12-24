@@ -66,7 +66,7 @@ function kickWalks() {
     if (!name) return;
     const at = request?.kind === "place" ? request.points.at(-1) : null;
     const left = at && seconds(Math.hypot(at.x - centre.x, at.z - centre.z));
-    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0, there: 0, missing: {} }; spot = at; }
+    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [] }; spot = at; }
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     if (by > MOVED) { on.moves++; on.moved = seconds(on.moved + by); }
     spot = at;
@@ -77,8 +77,13 @@ function kickWalks() {
     const kick = name.match(/foot\.\w+/)[0];
     const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
     const missed = !said ? "not on the menu" : said.kind !== "position" ? said.reason ?? said.kind
-      : windowMiss(view, said.window, view.legs.facing) ?? said.reason ?? "within its window";
+      : `${said.reason}, ${windowMiss(view, said.window, view.legs.facing) ?? "within its window"}`;
     on.there++;
+    // How far ahead of him, along his heading, the kick's target is and the sole he would stand on, m.
+    const ahead = (x, z) => (x - centre.x) * Math.sin(view.legs.facing) + (z - centre.z) * Math.cos(view.legs.facing);
+    const sole = view.legs.ends[kick === "foot.left" ? "foot.right" : "foot.left"].middle;
+    if (on.there % 30 === 1 && said?.window) on.reads.push([ahead(said.window.at[0], said.window.at[2]), ahead(sole.x, sole.z)].map(seconds)
+      .concat(said.window.strike?.segment ?? null, view.legs.phase));
     on.missing[missed] = (on.missing[missed] ?? 0) + 1;
   } };
 }
