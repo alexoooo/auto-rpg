@@ -58,7 +58,7 @@ test("a fighter that names its Options is described by those it sets otherwise t
   const closer = own.with(head, { ...own[head], skill: { ...own[head].skill, from: "close" } });
   assert.match(described(closer), /^straight-punch\/head \(from close\)/);
   assert.match(described(own.toSpliced(head, 1)), /^− straight-punch\/head/);
-  assert.match(described(own), /^options listed/);
+  assert.equal(described(own), described(undefined), "naming the default's own Options is no difference");
 });
 
 // Observed 2026-12-22: one bout timed beside another run read a fighter at 9.5 times the no-op, some three times what its like read, and the mean put it off the frontier.
@@ -206,12 +206,16 @@ test("the Arena lists only the frontier fighters the game can play", () => {
 test("the game lists the strongest it can play and, down from it, each over 50 under the last", () => {
   const at = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } }), noop = { ...WARRIOR, mind: "noop" }, gone = { ...WARRIOR, mind: "deleted-since" };
   const front = [[noop, 500], [at(5), 400], [at(10), 900], [gone, 1000], [at(20), 1340], [at(30), 1349], [at(40), 1390], [gone, 1430], [at(50), 1400]]
-    .map(([configuration, rating], compute) => ({ fighter: `${rating}`, label: "", rating, compute, configuration }));
+    .map(([configuration, rating], k) => ({ fighter: `${rating}`, label: "", rating, compute: 1.2 ** k, configuration }));
   const all = new Set(front.map((one) => one.fighter));
   assert.deepEqual(listedOf(front, all).map((one) => one.rating), [900, 1349, 1400]);
   assert.deepEqual(listedOf(front, new Set(["1400", "1349"])).map((one) => one.rating), [1349, 1400], "one that does not beat a foe that never attacks is not listed");
   const other = { ...front.at(-1), rating: 1399, configuration: { ...at(50), loadout: ["sword", "empty"] } };
   assert.deepEqual(listedOf([front.at(-1), other], all.add(other.fighter)).map((one) => one.rating), [1400, 1399], "each body and loadout apart");
+  // One that rated 199 under another was listed at 2.90 times the no-op against its 2.92 (observed 2026-12-24).
+  const timed = (rating, compute, rate) => ({ fighter: `${rating}`, label: "", rating, compute, configuration: at(rate) });
+  assert.deepEqual(listedOf([timed(1031, 2.9, 5), timed(1230, 2.92, 10), timed(1355, 3.63, 20)], new Set(["1031", "1230", "1355"])).map((one) => one.rating), [1230, 1355],
+    "a weaker one that is cheaper by no more than a timing's error is not listed");
 });
 
 // The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).
