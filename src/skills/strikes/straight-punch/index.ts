@@ -86,9 +86,11 @@ const FREES = deepFreeze({ guard: { guarded: true } });
  * (`StraightDrive.tip`, `over`), from its start to its return's end. Curled forward on a pelvis nothing holds, a Warrior's
  * spine rolls the pelvis 26 deg back before the arm goes. Of 195 of his moving punches those begun within .4 s of another
  * began 14 deg back, and those thrown leaning back dealt .6% of a life for 4.4 leaning forward. `upright` is the spine left
- * uncurled and nothing in its place: with its legs braced (`BRACES`), 128 drilled punches brought .368 for .205.
+ * uncurled and nothing in its place: with its legs braced (`BRACES`), 128 drilled punches brought .368 for .205. Its fist gets as
+ * far as a curled one's (.88 m from the head, the median), which the curl's .11 m of lean counted, so its arm is counted longer:
+ * counted shorter by the curl, a Warrior threw a third as many and dealt .8% of a life less in 2 s.
  */
-const TRUNKS = deepFreeze({ upright: { lean: 0 }, hips: { lean: 0, tip: .2, over: .06 } });
+const TRUNKS = deepFreeze({ upright: { lean: 0, reach: .97 }, hips: { lean: 0, tip: .2, over: .06 } });
 
 /**
  * **What its legs brace against**, in its muscles' whole strength's place: what they give (`StraightDrive.braced`). A waist held
