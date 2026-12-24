@@ -87,12 +87,6 @@ export interface WholeBodyAsk {
    * the sole twists back against it only as far as its friction lets. 1, alike.
    */
   yaw: number;
-  /**
-   * Whether a pushed freedom is solved as its motor moves it: at its strength until it comes to its push's speed, or to a stop
-   * of its range, and held there (`holdMet`). Off, at its whole strength toward that speed however near it is: a waist held at speed 0 was
-   * counted 56 N m off what it gave, a fifth of the steps the wrong way.
-   */
-  readonly meets: boolean;
   readonly root: Float64Array;
   readonly helped: { readonly force: Vector3; readonly moment: Vector3 };
   readonly shortfall: { readonly force: Vector3; readonly moment: Vector3 };
@@ -345,7 +339,7 @@ export function solveBody(
       rows = torqueRow(b, rows, muscles, i, pinned[i]!, b.contact[i]!);
     }
     solveRows(b, rows);
-    while (holdStops(b, muscles) || (ask.meets && holdMet(b, muscles, work))) solveRows(b, rows);
+    while (holdStops(b, muscles) || holdMet(b, muscles, work)) solveRows(b, rows);
     groundWrenchTo(b, R);
     const last = pass === passes - 1;
     if (!asked && freed && !last && pinFree(b, muscles, work)) continue;
@@ -482,15 +476,15 @@ function intoStop(muscles: MuscleReading, i: number, a: number): boolean {
 }
 
 /**
- * Each pushed freedom its push's torque takes into a stop it stands at, held there (`stopped`), or
+ * Each braced pushed freedom (`ServoWork.braced`) its push's torque takes into a stop it stands at, held there (`stopped`), or
  * past the speed it is pushed to within the step, held to coming to that speed as its motor holds it
- * (`met`): its acceleration known, its torque's row weighed nothing (`WholeBodyAsk.meets`). Whether any was.
+ * (`met`): its acceleration known, its torque's row weighed nothing. Whether any was.
  */
 function holdMet(b: WholeBodyWork, muscles: MuscleReading, work: ServoWork): boolean {
   const { inLimb, met, stopped, known, x } = b;
   let metAny = false;
   for (let i = 0; i < b.count; i++) {
-    if (!work.fixed[i] || inLimb[i] || met[i] || stopped[i]) continue;
+    if (!work.braced[i] || inLimb[i] || met[i] || stopped[i]) continue;
     const a = x[6 + i]!;
     const reaching = work.accel[i]!;
     if (intoStop(muscles, i, a)) {

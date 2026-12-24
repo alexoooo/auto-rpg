@@ -116,6 +116,7 @@ export interface StraightDrive {
   readonly inside?: boolean;
   readonly steered?: boolean;
   readonly guarded?: boolean;
+  readonly braced?: boolean;
   readonly tip?: number;
   readonly over?: number;
   /** The moving stroke's timing and speeds, where its record sets them (`MOVING_THROW`'s `Stroke`); no other throw reads them. */
@@ -138,7 +139,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered",
-  "guarded", "tip", "over", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "timed",
+  "guarded", "tip", "over", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "braced", "spent", "timed",
 ]);
 
 /**
@@ -152,6 +153,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
     && flag(settings.guarded)
+    && flag(settings.braced)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (["nearer", "turning", "turned", "spent", "closer", "meets", "facing", "tip", "over"] as const)

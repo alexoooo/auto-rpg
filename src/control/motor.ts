@@ -24,12 +24,17 @@ import type { Pose } from "../core/bodies/spec/pose.ts";
  * no more than `level` of their strength either way: a damper the solver holds within the step,
  * as a torque source given at a step's end is not. An unbounded speed (+-Infinity) gives `level`
  * of their strength toward its sign and none against it, as the servo's own torques do.
+ * With `braced`, the body it stands on is solved against what the muscles give it: their strength until it
+ * comes to that speed, or to a stop of its range, and what holds it there after. Else against their whole
+ * strength toward that speed, however near it is: a waist held at speed 0 was counted 56 N m off what it
+ * gave, a fifth of the steps the wrong way.
  */
 export interface MusclePush {
   readonly channel: string;
   readonly sense: 1 | -1;
   readonly level: number;
   readonly speed?: number;
+  readonly braced?: boolean;
 }
 
 export type { EffectorGoal, LineGoal, PointGoal } from "./effector-tracker.ts";
@@ -333,6 +338,7 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
       } else servoed(drives, i, DRIVEN_BY.posture, pose[name] ?? 0, 0, 0, standing?.pose?.seconds ?? NaN, false);
     }
     const work = servoAsk(driver, command.muscles, servo.goal, seconds, dt, servo.feed);
+    for (let i = 0; i < freedoms; i++) work.braced[i] = pushed[i]! >= 0 && pushes[pushed[i]!]!.braced ? 1 : 0;
     let anyFirm = false;
     for (let i = 0; i < freedoms; i++) {
       firm[i] = isServoed(drives, i) && drives.firm[i] ? driver.speed(i) + work.accel[i]! * dt : NaN;
@@ -456,7 +462,6 @@ function drivenAsk(ask: WholeBodyAsk, points: readonly PointLimb[]): WholeBodyAs
     pitch: ask.pitch,
     ankle: ask.ankle,
     yaw: ask.yaw,
-    meets: ask.meets,
     root: ask.root,
     helped: ask.helped,
     shortfall: ask.shortfall,
