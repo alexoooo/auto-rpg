@@ -691,11 +691,13 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
 
 A fighter is a configuration: a body, its loadout, its skills and its Mind's settings. The frontier is the fighters no other is both
 stronger than (rating) and cheaper than (compute, times the no-op Mind's), on the game as it stands. The hub reckons it (`GET /frontier`),
-and the game offers the few that work, each more than 50 below the last ([`hub/frontier.json`](../hub/frontier.json)). What the search of
+and the game offers a few that work across the range they rate, no two within 50 of each other
+([`hub/frontier.json`](../hub/frontier.json); the rule is `listedOf`, `src/app/hub/ratings.ts`). What the search of
 December 2026 left:
 
-- **Two kinds of fighter**: the tree on the tail (`af70f9`, `eca297`, about 1420 at 3.7 times the no-op's compute, .26 falls a bout) and on the state
-  value's leaf (`210a6c`, `b0566f`, about 1370 at 2.85, .51 falls). The Warrior's default is `eca297`'s setup.
+- **Two kinds of fighter**: the tree on the tail (`eca297`, 1339 at 3.63 times the no-op's compute, .26 falls a bout) and on the state
+  value's leaf (`b0566f`, 1254 at 2.92, .51 falls). A rating moves with who is in the pool: before the still opponent and the reflex got up
+  they read about 1420 and 1370. The Warrior's default is `eca297`'s setup.
 - **What brought the gain was the punch**: begun as the bodies meet (+19 in a hundred) and from close in (+9). Of 31 one-part changes to the Mind
   from `210a6c`, none is shown to gain. *Shown.*
 - **Level, so left to choice**: `balance/push` for `balance/thrown`, the roll and Rock up beside the ways up, the lowered stance (never taken), the
