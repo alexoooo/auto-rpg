@@ -26,6 +26,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24). None of it 
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
   a sword and shield he uses the sword.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
+- **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
+  to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.
 
 ## Travel
 
