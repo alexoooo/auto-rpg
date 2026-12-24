@@ -1280,11 +1280,18 @@ Not yet tried:
   - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 300 shared bouts the
     moving punch alone 89.2% (-2.8 ±2.4) and the head punch alone 89.3% (-2.7 ±2.3) for 92.0%. He falls .14 times a bout with the
     moving punch, .33 with the head punch (+.19 ±.04), .26 with both.
-  - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
-    5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
+  - **An arm alone stops 23% of them, not over half.** By what the fist truly touches, of 1,520 in the kept moments 49% reach the
+    body (32% before any arm), 23% an arm alone and 28% nothing. The count that stood here, 56% on an arm and 6% on the body, went
+    by how near the hand's centre came to a line: on these same punches that rule reads 56 and 13, and 52% of what it called an
+    arm had touched the body.
+  - **From furthest out he throws as the two part, not on a meeting misjudged.** In the fifth thrown with the chests 1.07 to 1.50 m
+    apart, 52% meet nothing and .039 of a life is dealt, for .061 just before. In 52% of that fifth the two are not closing as it
+    begins, and they part another 11 cm in .25 s. About a quarter could begin only by the meeting (`from: "meeting"`), the still
+    window's edge taken from punches begun while not closing. Where it foresees over 5 cm of closing, 13 cm foreseen brings 7.7,
+    he 6.0 of his 7.5; yet 40% of those meet nothing too. The fifth deals 4% of this punch's damage. *Counted.*
   - **An aim that asks for an open line would change few.** From the fist to the part it goes at, an arm is already in
     the way of 55% as they are thrown (49% of head punches), and those bring 1.75 ±.21% of a life for 2.83 ±.34% with
-    the line open. But another part was open and within .6 m in 6% (13%), and the arm is met .05 s after the throw.
+    the line open. But another part was open and within .6 m in 6% (13%).
 
 ### Measuring a strike
 
