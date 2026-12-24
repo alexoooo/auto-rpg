@@ -85,7 +85,8 @@ interface Stood {
   readonly spot: Spot;
   readonly place: [number, number] | null;
   readonly foe: readonly [number, number];
-  readonly through: number
+  readonly through: number;
+  readonly follows: boolean;
 }
 
 /**
@@ -442,7 +443,8 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
         if (at.sight.view.down || running) {
           const stood = kept.stood?.focus === focus ? kept.stood : null;
           kept.spot = stood && foe
-            ? { ...stood.spot, x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1] } : null;
+            ? { ...stood.spot, x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1],
+              ...(stood.follows && running ? { velocity: { x: foe.velocity.x, z: foe.velocity.z }, followed: true as const } : {}) } : null;
           // Its blow live, the walk is sent its window's `through` past the spot toward the focus, so the body travels into the blow.
           if (kept.spot && foe && stood && stood.through > 0 && running && !at.sight.view.down) {
             const dx = foe.centre.x - kept.spot.x;
@@ -468,6 +470,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
               place: kept.place,
               foe: [foe.centre.x, foe.centre.z],
               through: window?.through ?? 0,
+              follows: window?.follows === true,
             };
           }
         }

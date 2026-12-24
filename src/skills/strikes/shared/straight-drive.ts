@@ -77,7 +77,8 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * the steer out (`StraightDriveOptions.layout`); the steer is its trainer's to set, and none
  * at the drive's start. With `deeper`, its window sends a walk under way `deeper` m
  * past its spot toward the target while its blow is live (`Window.through`), so the body travels
- * into the blow. With `inside`, its window keeps the two trunks clear and lets the hands meet
+ * into the blow; with `follows`, keeping up with a target going away (`Window.follows`).
+ * With `inside`, its window keeps the two trunks clear and lets the hands meet
  * (`trunksClear`), so it may be thrown from inside the guards; else every segment of either body
  * (`bodiesClear`). With `guarded`, its throw holds the other hand too (where its throw does:
  * `ThrowMaker`) and holds that hand where the guard covers with it (`Throw.effectors`) through
@@ -110,6 +111,7 @@ export interface StraightDrive {
   readonly halts?: boolean;
   readonly fire?: number;
   readonly deeper?: number;
+  readonly follows?: boolean;
   readonly inside?: boolean;
   readonly steered?: boolean;
   readonly guarded?: boolean;
@@ -133,7 +135,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered",
-  "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "timed",
+  "follows", "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "timed",
 ]);
 
 /**
@@ -146,7 +148,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && (settings[key] >= 0 || key === "chamber"))
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
-    && flag(settings.guarded)
+    && flag(settings.guarded) && flag(settings.follows)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (["nearer", "turning", "turned", "spent", "closer", "meets", "facing"] as const)
@@ -892,6 +894,7 @@ function driveReadiness(
     clear,
     ...(on === undefined ? {} : { on }),
     ...(settings.deeper ? { through: settings.deeper } : {}),
+    ...(settings.follows ? { follows: true } : {}),
     ...(settings.meets && foe ? { comes: comesIn(settings.meets, view, foe) } : {}),
   });
 }

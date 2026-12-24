@@ -38,6 +38,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
+  /** How a walk goes on while it is thrown (`UNDERS`); absent, as to a place that keeps still. */
+  readonly under?: keyof typeof UNDERS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -68,6 +70,13 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
+/**
+ * **How a walk under way goes on while it is thrown**, past its spot by its record's `deeper`: keeping up with a foe going away
+ * (`StraightDrive.follows`). To a place kept still, .3 m ahead, it is asked .3 m/s at most however fast the foe goes back.
+ * Of 1,595 moving punches of a Warrior's from a metre out, 29% went after a foe going back, for 1.3% of a life; 2.9 where neither did.
+ */
+const UNDERS = deepFreeze({ following: { follows: true } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -82,6 +91,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
+    ...config.under === undefined ? {} : UNDERS[config.under],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -128,6 +138,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
+    ]),
+    optionalChoice<Config, "under">("under", "Walks on under it", "As to a place that keeps still", () => [
+      ["following", "Keeping up with a foe going back"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
