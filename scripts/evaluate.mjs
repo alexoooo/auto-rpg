@@ -317,7 +317,7 @@ async function runProtocol({ evaluation, id, protocol, named, values }) {
         ...trials }, trials ? mine.map((one) => caseName(one.condition)) : undefined);
     }
     writeResults(id, results);
-    console.log(`kept in assets/evaluations/${id}.json`);
+    console.log(`kept in assets/evaluations/${id}.bin`);
   }
 }
 

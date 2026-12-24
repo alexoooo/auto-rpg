@@ -1,22 +1,23 @@
 /**
- * **The results the build carries** (`assets/evaluations/<id>.json`, `src/evaluation/results.ts`),
+ * **The results the build carries** (`assets/evaluations/<id>.bin`, `src/evaluation/results.ts`),
  * fetched when an evaluation is first opened and kept for the tab; and a subject's cases as this
  * build makes them, by the names a result's trials are on.
  */
+import { dataAsset } from "../../../core/data/asset.ts";
 import { DEFAULT_ENGINE } from "../../../core/physics/engines.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import type { CaseWorld, Evaluation, Json } from "../../../evaluation/evaluation.ts";
 import { NO_RESULTS, caseName, type Results } from "../../../evaluation/results.ts";
 import { casesOf } from "../../../evaluation/run.ts";
 
-const FILES: Readonly<Record<string, string>> = import.meta.glob<string>("../../../../assets/evaluations/*.json", {
+const FILES: Readonly<Record<string, string>> = import.meta.glob<string>("../../../../assets/evaluations/*.bin", {
   query: "?url",
   import: "default",
   eager: true,
 });
 
 /** Each results file's address, by its evaluation's id. */
-const URLS = new Map(Object.entries(FILES).map(([path, url]) => [path.split("/").at(-1)!.replace(/\.json$/, ""), url]));
+const URLS = new Map(Object.entries(FILES).map(([path, url]) => [path.split("/").at(-1)!.replace(/\.bin$/, ""), url]));
 
 /** Whether the build carries results of evaluation `id`. */
 export const hasResults = (id: string): boolean => URLS.has(id);
@@ -28,10 +29,7 @@ export function resultsOf(id: string): Promise<Results> {
   let results = loaded.get(id);
   if (!results) {
     const url = URLS.get(id);
-    results = url === undefined ? Promise.resolve(NO_RESULTS) : fetch(url).then(async (response) => {
-      if (!response.ok) throw new Error(`${id}.json: ${response.status} ${response.statusText}`);
-      return await response.json() as Results;
-    });
+    results = url === undefined ? Promise.resolve(NO_RESULTS) : dataAsset(new URL(url, location.href)) as Promise<Results>;
     results.catch(() => loaded.delete(id));
     loaded.set(id, results);
   }

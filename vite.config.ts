@@ -59,6 +59,8 @@ export default defineConfig({
     emptyOutDir: true,
     target: "es2022",
     chunkSizeWarningLimit: 4096,
+    // A packed file is known by its name (`dataAsset`), so a small one stays a file too.
+    assetsInlineLimit: (file) => file.endsWith(".bin") ? false : undefined,
     // Every page is named here; absolute paths also resolve in the dev dependency scanner.
     rollupOptions: { input: {
       index: sourcePath("./src/app/browser/index.html"),

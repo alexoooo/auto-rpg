@@ -433,7 +433,7 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   `npm run clean` deletes, and is found again by its key whatever commit it was played on. So a
   record or a predictor changed under a subject plays its cases, and a change to the code plays
   none. `--fresh` plays a named subject's cases again. `--write` keeps the run's results in
-  `assets/evaluations/<id>.json` (`results.ts`), from rows of the commit it names alone.
+  `assets/evaluations/<id>.bin` (`results.ts`), from rows of the commit it names alone.
 - **A subject's variations**: a subject name may end in one or more `+<skill>/<variation>`
   (`option+straight-punch/moving`); its bodies' characters then have those variations in place
   of their own. `+<skill>/-` leaves that skill out entirely, so a hub task can bank a control

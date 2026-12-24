@@ -827,7 +827,7 @@ what a later run reads (a chosen `model-<n>.zip`, `normalize-<n>.pkl`, `policy-<
 `layout.json` and config; rows a comparison reuses) and a README naming each file; it is outside
 Git, and `npm run clean` lists its strays. A dropped run keeps nothing; its reading goes in the
 commit message. `npm run evaluate` keeps played rows in `.cache/evaluations/<id>/` and its results
-in `assets/evaluations/<id>.json` ([the architecture](../architecture.md#evaluations)). A pooled
+in `assets/evaluations/<id>.bin` ([the architecture](../architecture.md#evaluations)). A pooled
 environment's starts (`.cache/starts/`) hold the minds' memory as saved: a layout or skill state
 given a field loads none of them, so move the learner's folders aside with the change.
 
