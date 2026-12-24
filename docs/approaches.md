@@ -537,17 +537,19 @@ of 288 bouts when it was new (`fd8ec9d56`), and level without it on the search's
 
 **Where it stands.** Every fighter chooses with a tree search over Options: `option-tuned` for the
 empty-handed man, the shared settings (`option-standard`) for the rest, `option-aggressive` for the
-rat. The empty-handed man's is the strongest the hub has rated (`option-eca297`, 1355 at 3.63 times the
-no-op's compute, 2026-12-24, its punches on their small networks). It prices each Option from
-measured models (what each strike brought, walk times, the foe's pressure, up and down) and guesses by
-hand of falls and tries on the ground, follows a line that ends lying on to its feet, backs up the mean
-of its lines, and is guided by the search-order prior at 10 runs. Drawing Options by that prior alone
-(`unsearched`, `option-e30e01`) rates 1031 at 2.90: it won all 44 bouts against a foe that stands or
-collapses, 12 of 22 against the reflex and 5 of 22 against the tree's. Nothing that chooses without a
-search has beaten the tree. **The still
-opponent and the reflex are that Option Mind run by rank** (`still`, `option-ranked`), and stand up by its rise in
-5 to 7 s from the back, the front and a side, as the default does. A Mind of its own before them asked for the
-first ground skill in its kit's order, always to brace: of 40 falls in a round it rose from none. With the back
+rat. The empty-handed man's is among the strongest the hub has rated (`option-eca297`, 1339 at 3.63 times the
+no-op's compute, 2026-12-24, its punches on their small networks); `option-8b3708` is level with it at 1328
+and 3.11. It prices each Option from measured models (what each strike brought, walk times, the foe's
+pressure, up and down) and guesses by hand of falls and tries on the ground, follows a line that ends lying
+on to its feet, backs up the mean of its lines, and is guided by the search-order prior at 10 runs.
+**Without a search**: the Options run by their rank (`option-ranked`, the Arena's Reflex) rate 1180 at 2.85,
+won all 44 bouts against a foe that stands or collapses and 7 to 9 of 22 against each tree fighter; drawn by
+the search-order prior alone (`unsearched`, `option-e30e01`) they rate 1084 at 2.90 and won 5 of 22 against
+the default's tree. Neither has beaten the tree, and neither is much cheaper than it: the search is the
+smaller part of what a fighter costs. **The still opponent** (`still`) is the rise and rest run by
+rank. Both stand up in 5 to 7 s from the back, the front and a side, as the default does. A reflex Mind of its own before
+them asked for the first ground skill in its kit's order, always to brace: of 40 falls in a round it rose
+from none, and rated 685. No fighter has knocked the still one down in 154 bouts: it dies on its feet. With the back
 step on both sides an earlier default's mirror stood off (16.6 % silent against 7.3 %, `76f63b6ec`);
 this one's has not been read for it.
 
