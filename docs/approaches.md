@@ -1283,6 +1283,13 @@ Not yet tried:
     -.043 beside the network), takes .289, .313 and .313, and goes down in 2.5, 3.8 and 3.3% of them. Bent while it waits alone, at
     the network's pace or flat out, the fist peaked at 5.2 and 6.0 m/s for the stroke's 2.9, but no more was dealt: a punch after one
     that landed still began from a straight arm. Drawn back, it peaks at 6.7 for the network's 6.6. No bout was played. *Shown.*
+  - **What its network still adds to `"drawn"` is mass behind a fast fist, and no one joint gives it.** Of the .023 HP (.009 to .038)
+    its first blows bring a throw more, .017 is what a blow deals at one speed. Above 4 m/s it meets trunk or head with 3.9 kg for 2.8,
+    53 J for 41; with the mass equal too, +.010 HP a blow of +.054 is left. Worked again from each blow's pose and muscles, `"drawn"` given
+    the network's strength at the elbow gains .9 J, at every joint 1.0, and its wrist's angle .7. *Counted.*
+  - **A blow is worth twice as much with the forearm square behind it, but lining it up first costs more.** Of the network's blows above
+    4 m/s, 35 J with the forearm along the surface and 77 square to it, 32 and 57 for `"drawn"`. Yet the more the forearm points along
+    the fist's way 25 ms before the touch, the less the blow: 49 to 27 J by thirds, 39 to 25. The elbow's whip is the speed. *Counted.*
   - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 300 shared bouts the
     moving punch alone 89.2% (-2.8 ±2.4) and the head punch alone 89.3% (-2.7 ±2.3) for 92.0%. He falls .14 times a bout with the
     moving punch, .33 with the head punch (+.19 ±.04), .26 with both.
