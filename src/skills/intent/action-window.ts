@@ -253,6 +253,21 @@ function lyingUnder(view: BodyView, window: Window): BodySense | null {
   return view.senses.others.find((other) => other.id === window.on && other.down) ?? null;
 }
 
+/** The body lying or out of the fight nearest `window`'s target, but the one that target is on; null with none. */
+function lyingNear(view: BodyView, window: Window): BodySense | null {
+  let nearest: BodySense | null = null;
+  let least = Infinity;
+  for (const other of view.senses.others) {
+    if (other.id === window.on || !(other.down || other.out)) continue;
+    const off = hypot(other.centre.x - window.at[0], other.centre.z - window.at[2]);
+    if (off < least) {
+      nearest = other;
+      least = off;
+    }
+  }
+  return nearest;
+}
+
 /** A place beside a body lying: its offset from the body's centre, the way there round that body (`groundRoute`) and that body. */
 type Beside = { readonly offset: Offset; readonly route: readonly Vec3[]; readonly by: string };
 
@@ -416,8 +431,8 @@ function besideLying(
  * Where a walk into `window` stands: beside the body its target is on, where that body lies, on
  * `side` of it (`besideLying`, held in `kept` where given; on either with none, the side `going`
  * goes to first where given); else straight (`windowOffset`), `beside` null, on side 1 or with none
- * and nowhere on side -1. None where no place about the target has room, as where a body lies and
- * none beside it clears the feet: the window's middle is then over that body, where no walk stands.
+ * and nowhere on side -1; or, where no place straight about a standing target has room, beside the
+ * body lying it stands over (`lyingNear`), as beside one it lies as. None where none of these has room.
  */
 function placeOf(
   view: BodyView,
@@ -430,8 +445,12 @@ function placeOf(
 ): { readonly offset: Offset; readonly beside: Beside | null } | null {
   const lying = lyingUnder(view, window);
   if (!lying) {
-    const offset = side === -1 ? null : aboutStanding(view, window, clearance);
-    return offset && { offset, beside: null };
+    if (side === -1) return null;
+    const offset = aboutStanding(view, window, clearance);
+    if (offset) return { offset, beside: null };
+    const over = lyingNear(view, window);
+    const about = over && besideLying(view, window, over, heading, null, clearance, kept, going);
+    return about && { offset: about.offset, beside: about };
   }
   const beside = besideLying(view, window, lying, heading, side, clearance, kept, going);
   return beside ? { offset: beside.offset, beside } : null;
@@ -441,8 +460,9 @@ function placeOf(
  * **Where a walk into `window` stands**, from where the body stands facing `heading`, as a spot:
  * beside the body its target is on where that body lies, on `side` of it (`Side`), with the way
  * round it, held in `kept` where given (`HeldBeside`), else, with no side, on the side `going`
- * goes to, a walk under way beside that body, first (`besideLying`); none where that body lies and
- * no place on the side asked has room and clears the feet, or where it stands and side -1 is asked (`placeOf`).
+ * goes to, a walk under way beside that body, first (`besideLying`), or beside another body lying
+ * that it stands over; none where that body lies and no place on the side asked has room and clears
+ * the feet, or where it stands and side -1 is asked (`placeOf`).
  * The body is there within `windowNear` of it, facing within the window's facing, and the spot moves with the body the
  * window's target is on (`Window.on`), as the senses show it.
  */
