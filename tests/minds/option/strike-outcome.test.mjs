@@ -7,7 +7,6 @@ import { rulebook } from "../../../src/combat/rulebook.ts";
 import { again } from "../../../src/minds/option/choosers/again.ts";
 import { strike } from "../../../src/minds/option/options/strike.ts";
 import { BY_HAND, CLINCHED } from "../../../src/minds/option/predictions/by-hand.ts";
-import { predictedFoe } from "../../../src/minds/option/predictions/exchange/foe.ts";
 import { ProfileExchange } from "../../../src/minds/option/predictions/exchange/profile.ts";
 import { STRIKE_OUTCOMES, strikeOutcomes, validStrikeOutcome } from "../../../src/minds/option/predictions/strike-outcome.ts";
 import { situationAfter } from "../../../src/minds/option/situation/imagined.ts";
@@ -22,7 +21,7 @@ import { unpackedTrees } from "../../../src/core/data/heap-trees.ts";
  * Minds in use, which do not read these fits.
  */
 test("a search counts each fitted strike where a walk ends, the body at rest there or still walking in", () => {
-  const spec = modelSpec("man"), reading = new Perceiver(new ProfileExchange({ foe: predictedFoe([], BY_HAND), pressure: null, guesses: BY_HAND }));
+  const spec = modelSpec("man"), reading = new Perceiver(new ProfileExchange({ pressure: null, guesses: BY_HAND }));
   const actions = { needs: () => [], readiness: () => ({ kind: "ready" }), around: null };
   const root = reading.at({ spec, hz: 120, delay: 0, rules: rulebook("arena"), reach: reachMemory(), risen: { state: { rising: null, tumbled: 0, regained: 0 } },
     focus: { id: "foe", spec, centre: new Vector3(0, 1, 1), velocity: new Vector3(), segments: new Map(), life: 1, down: false, time: 0 },
@@ -39,7 +38,7 @@ test("a search counts each fitted strike where a walk ends, the body at rest the
       measure: { spec, measured: null, act: null, falls: CLINCHED, fitted: strikeOutcomes(fits, spec)(skill, limb) } });
     for (const speed of [0, 1.2]) {
       const arrived = situationAfter(root, { velocity: { x: 0, z: speed } }, 1);
-      assert.ok(option.model(arrived, 0)?.whole, `${skill} is not priced by its fit`);
+      assert.equal(option.model(arrived, 0)?.from.dealt.kind, "measured", `${skill} is not priced by its fit`);
       const worth = again(search, { option, target: 0 }, arrived, { dealt: 0, taken: 0, orders: 0, seconds: 1 });
       assert.ok(Number.isFinite(worth), `${skill} at ${speed} m/s is worth ${worth} at a walk's end`);
     }

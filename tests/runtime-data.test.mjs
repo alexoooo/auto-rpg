@@ -472,7 +472,6 @@ test("the search-order prior reads each Option beside the others on offer where 
 test("a state is read by a body of any build's features where its asset names them", async () => {
   const sv = await import("../src/minds/option/predictions/value/state-value.ts");
   const { bodyShape } = await import("../src/skills/perception/body-shape.ts");
-  const { validFoeMovement, goingFeaturesOf } = await import("../src/minds/option/predictions/foe-movement.ts");
   const { validSearchOrderPrior, PRIOR_BODY_FEATURES } = await import("../src/minds/option/predictions/search-order-prior.ts");
   const { readFileSync } = await import("node:fs");
   const v = (x, y, z) => ({ x, y, z });
@@ -497,9 +496,6 @@ test("a state is read by a body of any build's features where its asset names th
   assert.deepEqual([any.foeDown, any.foeLift, any.foeClosing, any.foeReach, any.focusIncoming, any.range], [1, 0.4, 3, 2, 0, 1]);
   assert.ok(!["foePosture", "phase", "striking", "incoming", "ward", "contact", "foeStagger", "grace"].some((name) => name in any));
   const asset = (name) => unpackedTrees(JSON.parse(readFileSync(`assets/minds/${name}.json`, "utf8")));
-  const going = asset("foe-movement");
-  assert.ok(validFoeMovement(going) && validFoeMovement({ ...going, features: goingFeaturesOf(sv.BODY_FEATURES) }));
-  assert.ok(!validFoeMovement({ ...going, features: sv.BODY_FEATURES }));
   assert.ok(validSearchOrderPrior({ ...asset("search-order-prior"), features: PRIOR_BODY_FEATURES }));
 });
 
@@ -520,13 +516,17 @@ test("a table of numbers is a packed file, not JSON", async () => {
 
 /**
  * A punch shipped a network of 328 KB, two layers of 256 units nobody had chosen by a reading, where a copy
- * of 7 KB does its work (observed 2026-12-24). Each small copy is held to what a skill and body may take.
+ * of 7 KB does its work (observed 2026-12-24). Each skill's networks are held to what a skill may take; one with
+ * no small copy yet is named, and leaves the list when it has one.
  */
-test("a small copy of a skill's network stays within its budget of bytes", async () => {
-  const { readdirSync, statSync } = await import("node:fs"), BUDGET = 8192, at = "assets/skills";
-  const copies = readdirSync(at, { recursive: true }).filter((name) => name.endsWith("-small.bin"));
-  assert.ok(copies.length > 0, "the copies are read");
-  assert.deepEqual(copies.filter((name) => statSync(`${at}/${name}`).size > BUDGET), []);
+test("a skill's networks stay within their budget of bytes", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs"), BUDGET = 8192, at = "assets/skills";
+  // A skill's records name each network they store beside them (`stored`).
+  const holdsNetworks = (records) => existsSync(records) && readFileSync(records, "utf8").includes('"stored"');
+  const networks = readdirSync(at, { recursive: true }).map((name) => name.replaceAll("\\", "/"))
+    .filter((name) => name.endsWith(".bin") && holdsNetworks(`${at}/${name.slice(0, -4)}.json`));
+  assert.ok(networks.includes("strikes/straight-punch/moving.bin"), "the networks are read");
+  assert.deepEqual(networks.filter((name) => statSync(`${at}/${name}`).size > BUDGET), ["locomotion/run/run.bin"]);
 });
 
 /**
@@ -538,8 +538,7 @@ test("a small copy of a skill's network stays within its budget of bytes", async
 test("a fitted predictor stays within its budget of bytes, in place and in every version", async () => {
   const { readdirSync, statSync } = await import("node:fs"), { readData } = await import("../scripts/data-file.mjs");
   const TREES = 4096, TABLE = 8192;
-  const unfitted = ["learned-chooser.json", "learner-state-chooser.json", "observed-foe-pressure.bin", "outcome-chooser.bin"]
-    .map((name) => `assets/minds/${name}`);
+  const unfitted = ["assets/minds/observed-foe-pressure.bin"];
   const inPlace = readdirSync("assets/minds").filter((name) => /\.(json|bin)$/.test(name)).map((name) => `assets/minds/${name}`);
   const versions = readdirSync("assets/minds/versions").flatMap((version) =>
     readdirSync(`assets/minds/versions/${version}`).map((name) => `assets/minds/versions/${version}/${name}`));

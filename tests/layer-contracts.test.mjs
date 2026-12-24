@@ -17,8 +17,10 @@ import { SERVO_SECONDS } from "../src/control/body.ts";
 import { fitsPaws } from "../src/control/quadruped/fit.ts";
 import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navigation/index.ts";
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
-import { clearStep } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
+import { windowSpot } from "../src/skills/intent/action-window.ts";
+import { strike } from "../src/minds/option/options/strike.ts";
 import { walkTerms } from "../src/minds/option/options/places.ts";
 import { CLINCHED } from "../src/minds/option/predictions/by-hand.ts";
 import { walker } from "../src/minds/option/options/walk.ts";
@@ -522,4 +524,77 @@ test("ordered facing keeps route facing on a long trip and takes over before sto
   }
   const direct = orderedIntent(sight, { move: { kind: "direct", direction: { x: 0, z: -1 } }, face }, {});
   assert.equal(facesTravel(direct.travelFacing), false, "an explicit facing on a direction walk remains explicit");
+});
+
+/**
+ * A place to strike from was picked by the foe alone, inside a sarcophagus or another fallen body, so
+ * the Warrior stood in the Crypt before a walk refused for 250 of 540 s. The Arena has nothing
+ * beside its one foe. A solid stands where he would without it, the foe down, then up.
+ */
+for (const down of [true, false]) test(`the place to strike a foe ${down ? "down" : "up"} from is one the navigator goes to`, () => {
+  const spec = modelSpec("man"), torso = spec.segments[0], at = new Vector3(0, .2, 3);
+  const foe = { id: "foe", down, out: false, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([[torso.name, { centre: at, position: at, rotation: Quaternion.Identity() }]]) };
+  const window = { at: [0, .2, 3], along: [.5, .7], across: [-.1, .1], facing: .2, speed: 1, on: "foe" };
+  const feet = Object.fromEntries([-1, 1].map(side => [side, { middle: new Vector3(side * .1, 0, 0) }]));
+  const viewAmong = solids => ({ time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids },
+    legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: feet } });
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const spotIn = view => windowSpot(view, window, 0, 1, navigation);
+  const open = spotIn(viewAmong([]));
+  assert.ok(open, "the fixture must have a place with nothing beside the foe");
+  const view = viewAmong([{ name: "block", kind: "box", centre: [open.x, .5, open.z], size: [.2, 1, .2] }]);
+  const spot = spotIn(view);
+  assert.ok(spot, "another place about the foe has room");
+  const request = { kind: "place", points: spot.route ?? [spot], near: spot.near, ...(spot.by ? { by: spot.by } : {}) };
+  const sight = { view, report: { legs: { heading: 0 } } };
+  const step = navigation.step({ sight, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
+  assert.equal(navigation.report.status, "moving");
+  assert.ok(step.move);
+});
+
+/**
+ * A body was routed round a fallen one by the room it takes and pushed off it by another distance,
+ * so at a place between the two it stood 146 s in the Crypt, sent there and sent away. The Arena has no third body.
+ */
+test("a body with room to stand beside a fallen one is not sent off it", () => {
+  const spec = modelSpec("man"), torso = spec.segments[0], at = new Vector3(0, .2, 0);
+  const lying = { id: "lying", down: true, out: false, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([[torso.name, { centre: at, position: at, rotation: Quaternion.Identity() }]]) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const kept = [];
+  for (let x = .1; x < 1.2; x += .1) {
+    const view = { time: 0, senses: { side: "party", others: [lying], solids: [] },
+      legs: { centre: new Vector3(x, 1, 0), velocity: new Vector3(), support: { y: 0 } } };
+    const asked = { move: null, face: 0 };
+    kept.push(keepOut(view, navigation, asked, null) === asked);
+    assert.equal(kept.at(-1), navigation.room(view, null)(x, 0), `${x.toFixed(1)} m off`);
+  }
+  assert.ok(kept.includes(true) && kept.includes(false), "the walk out begins somewhere between the nearest and the farthest");
+});
+
+/**
+ * Down, a strike had a spot only at the foe the body last stood to, so once its target changed
+ * getting up brought it nothing and the Warrior lay in the Crypt until the clock ran out with two
+ * foes left. A drill has one foe, and an Arena duel too.
+ */
+test("a body down has a spot to strike a foe other than the one it last stood to", () => {
+  const window = { at: [0, 1, 2], along: [.5, .7], across: [-.1, .1], facing: .2, speed: 1 };
+  const option = strike({
+    action: { name: "blow", effectors: ["hand"], regions: [{ kind: "segment", segment: "torso" }] }, skill: "blow", walk: null, throws: 1,
+    measure: { spec: {}, measured: {}, act: null, fitted: null, falls: null }, guesses: { entries: {} }, name: "blow", foe: null, carried: false,
+  });
+  const at = (time, down, id, x, z) => ({
+    time, orders: null, focus: { id, down: false, centre: { x, y: 1, z }, spec: { segments: [{ name: "torso" }] } },
+    sight: {
+      view: { down, reading: { stamp: time }, legs: { centre: { x: 0, y: 1, z: 0 } }, senses: { others: [] } },
+      report: { actions: [], legs: { heading: 0 } }, navigation: { clearance: { room: () => () => true } },
+      actions: { needs: () => ["legs"], around: {}, readiness: () => ({ kind: "position", window }) },
+    },
+  });
+  const spot = situation => option.sites[0].spot(situation);
+  const stood = spot(at(1, false, "first", 0, 2));
+  assert.ok(stood, "the fixture must give a standing body a spot, or none is remembered");
+  const { x, z, face } = spot(at(2, true, "second", 3, 5)) ?? {};
+  assert.deepEqual([x, z, face], [stood.x + 3, stood.z + 3, stood.face]);
 });

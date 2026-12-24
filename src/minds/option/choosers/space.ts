@@ -1,11 +1,10 @@
 import { onOffer } from "../options/readiness.ts";
-import type { ExchangePredictor, OptionLifeCorrection, FoeMovement } from "../contract/predictors.ts";
+import type { ExchangePredictor } from "../contract/predictors.ts";
 import { placing, type situationAfter } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Objective, Path, Tally, Obedience } from "../contract/objective.ts";
 import type { Ask, Leaves, Terms } from "../contract/terms.ts";
-import { remembered } from "../../../core/remembered.ts";
 import { unchanged } from "../options/outcomes.ts";
 import { notPriced } from "../../../skills/framework/profile/source.ts";
 import { type Rerun, again } from "./again.ts";
@@ -81,13 +80,6 @@ export interface Searched {
   readonly exchange: ExchangePredictor;
   /** The seconds of the focus's motion the states the search reads take in (`placing`): the config's `carry`. */
   readonly carry: number;
-  /** How to price the damage an Option deals and takes from fight records, where measured. */
-  readonly optionLifeCorrection?: OptionLifeCorrection | null;
-  /**
-   * Where the foe goes meanwhile, measured, where the states it reads place him so in place of
-   * carrying him on (`placing`); none unless given.
-   */
-  readonly foeMovement?: FoeMovement | null;
   /**
    * Whether an Option run again from a leaf (`again`) prices a way it leaves the body where it
    * lands, not as held there to the horizon; not unless given.
@@ -130,8 +122,6 @@ export class SearchSpace implements Rerun {
   private readonly obedience: Obedience;
   /** The state an Option leaves the body in, made from a state (`placing`). */
   private readonly place: typeof situationAfter;
-  /** How the damage an Option deals and takes is priced at a state from fight records, read once a state; null where none is measured. */
-  private readonly damageAt: OptionLifeCorrection | null;
   /** What a model that ends of itself is asked (`Ask`): priced to the horizon. */
   private readonly toHorizon: Ask;
   /** The names of the sites the Options name (`Option.sites`). */
@@ -163,7 +153,7 @@ export class SearchSpace implements Rerun {
   private readonly scores = new Map<Situation, Scored[]>();
 
   constructor(root: Situation, {
-    options, objective, obedience, horizon, exchange, carry, optionLifeCorrection = null, foeMovement = null, lands = false,
+    options, objective, obedience, horizon, exchange, carry, lands = false,
   }: Searched) {
     this.root = root;
     this.lands = lands;
@@ -171,9 +161,7 @@ export class SearchSpace implements Rerun {
     this.objective = objective;
     this.obedience = obedience;
     this.horizon = horizon;
-    this.place = placing(exchange, carry, foeMovement);
-    // Each situation's features are fixed within this search and shared by all its Options.
-    this.damageAt = optionLifeCorrection && remembered(optionLifeCorrection);
+    this.place = placing(exchange, carry);
     this.toHorizon = Object.freeze({ until: horizon });
     for (const option of options) if (option.sites) for (const site of option.sites) this.sites.add(site.name);
     const slots = new Map<Option["model"], number>();
@@ -218,7 +206,7 @@ export class SearchSpace implements Rerun {
     }
     let terms = row[pair.slot];
     if (terms === undefined) {
-      terms = this.modelled(pair.option, at, pair.target, pair.ask);
+      terms = pair.option.model(at, pair.target, pair.ask);
       row[pair.slot] = terms;
     }
     return terms;
@@ -268,7 +256,7 @@ export class SearchSpace implements Rerun {
   /** The model a line runs `pair` by from `at`, `seconds` s into the horizon: an open one's to the horizon. */
   termsOf(pair: Pair, at: Situation, seconds: number): Terms {
     if (!pair.option.open) return this.modelAt(pair, at)!;
-    return this.modelled(pair.option, at, pair.target, { until: Math.max(0, this.horizon - seconds) })!;
+    return pair.option.model(at, pair.target, { until: Math.max(0, this.horizon - seconds) })!;
   }
 
   /** A step of a line, made anew: what a tree's edge keeps, an open one held to the horizon. */
@@ -325,15 +313,6 @@ export class SearchSpace implements Rerun {
     const worth = this.score(at, reach, from);
     row.push({ reach, dealt, taken, orders, seconds, worth });
     return worth;
-  }
-
-  /**
-   * The model of `option` at `target` from `at`, asked as `ask` says, with its damage as measured
-   * where it is (`Searched.optionLifeCorrection`).
-   */
-  private modelled(option: Option, at: Situation, target: number, ask: Ask): Terms | null {
-    const terms = option.model(at, target, ask);
-    return terms && (this.damageAt?.(at)?.(terms, option, target) ?? terms);
   }
 
   /** Whether a pair is a walk to a site (`Option.sites`). */

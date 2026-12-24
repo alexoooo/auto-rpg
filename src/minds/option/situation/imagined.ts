@@ -2,7 +2,7 @@ import { SETTLED } from "../../../skills/intent/action-window.ts";
 import type { Sight } from "../../decider.ts";
 import { bearingAround } from "./percepts.ts";
 import { graceAt, inReach } from "./reach-memory.ts";
-import type { ExchangePredictor, FoeMovement } from "../contract/predictors.ts";
+import type { ExchangePredictor } from "../contract/predictors.ts";
 import type { Coming, Cues, Percepts, Predictions, Pressure, Situation } from "../contract/situation.ts";
 import { given } from "../../../skills/framework/profile/source.ts";
 import { hypot } from "../../../core/math/real.ts";
@@ -231,44 +231,17 @@ export function situationAfter(at: Situation, leaves: Leaves, seconds: number): 
   return ImaginedSituation.after(at, leaves, seconds, afterActions(at.sight), afterDanger(at.predictions), at.focus);
 }
 
-/** A focus placed where it is: no motion over the ground. */
-const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
-
-/** **A focus placed along a measured path** (`placing`): the path, where the focus began it, and the seconds along it. */
-interface Along {
-  readonly path: (seconds: number) => { readonly x: number; readonly z: number };
-  readonly from: BodySense["centre"];
-  readonly seconds: number;
-}
-
 /**
  * Placements within one search, sharing read-only sights and predictions after their actions and
  * incoming blow end. Each overlay maps to itself, so descendants keep the same overlay; geometry,
  * posture and grace still belong to each situation. The scratch ends with the search. The focus
- * is where `foeMovement` measured it, where given and it reads the state: along the path it reads from the
- * first state of a line that places the focus so (`FoeMovement.from`), the line's seconds so far
- * along it. Else it is where `exchange` predicts it after an Option's seconds, at most `carry`
+ * is where `exchange` predicts it after an Option's seconds, at most `carry`
  * (`ExchangePredictor.later`): along a line it moves over the first step alone, at most `carry` s;
- * none, as it stands now. Either way it is still where it is placed.
+ * none, as it stands now. It is still where it is placed.
  */
-export function placing(exchange: ExchangePredictor, carry: number, foeMovement: FoeMovement | null = null): typeof situationAfter {
+export function placing(exchange: ExchangePredictor, carry: number): typeof situationAfter {
   const sights = new WeakMap<Sight, Sight>();
   const predictions = new WeakMap<Predictions, Predictions>();
-  /** Each focus placed along a measured path (`Along`). */
-  const along = new WeakMap<BodySense, Along>();
-  /** The focus of `at` `seconds` s on: along its measured path where `foeMovement` reads one, else as `exchange` carries it. */
-  const later = (at: Situation, focus: BodySense, seconds: number): BodySense => {
-    const was = along.get(focus);
-    const path = was?.path ?? foeMovement?.from(at);
-    if (!path) return exchange.later(focus, Math.min(seconds, carry));
-    const from = was?.from ?? focus.centre;
-    const so = (was?.seconds ?? 0) + seconds;
-    const moved = path(so);
-    const centre = { x: from.x + moved.x, y: from.y, z: from.z + moved.z };
-    const next = Object.create(focus, { centre: { value: centre }, velocity: { value: STILL } }) as BodySense;
-    along.set(next, { path, from, seconds: so });
-    return next;
-  };
   return (at, leaves, seconds) => {
     let sight = sights.get(at.sight);
     let predicted = predictions.get(at.predictions);
@@ -282,6 +255,6 @@ export function placing(exchange: ExchangePredictor, carry: number, foeMovement:
       predictions.set(at.predictions, predicted);
       predictions.set(predicted, predicted);
     }
-    return ImaginedSituation.after(at, leaves, seconds, sight, predicted, at.focus && later(at, at.focus, seconds));
+    return ImaginedSituation.after(at, leaves, seconds, sight, predicted, at.focus && exchange.later(at.focus, Math.min(seconds, carry)));
   };
 }

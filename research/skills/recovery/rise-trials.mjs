@@ -22,10 +22,7 @@ import { freshEngine } from "../../../tests/harness/core-stand.mjs";
 import { buildBout } from "../../../src/app/node/evaluation.ts";
 import { BOUT_ENGINE } from "../../bout.mjs";
 import { GAME, defaultMind } from "../../../src/app/catalog.ts";
-import { pendingControl } from "../../minds/pending-control.mjs";
-import { plainHandle } from "../../../src/minds/mind.ts";
 
-export const RISE_HARNESS = "Node, core world (src/core/world/world.ts), Rapier, 120 Hz";
 /** How long a fall is watched, s, and how long a body must stay up to have risen, s. */
 export const WATCH_SECONDS = 15, UP_SECONDS = 2;
 /** How long a body stands before it is shoved, s, how long after the shove a fall is waited for, s, and how long after a fall its thrashing is read from, s. */
@@ -126,35 +123,6 @@ export async function felled({ model, held, degrees, impulse = 1.5, level = 0, h
     for (let i = 0; i < Math.round(FALL_SECONDS * world.hz) && !body.commanded.view.down; i++) world.step();
   } catch (error) { dispose(); throw error; }
   return { world, built, body, dispose };
-}
-
-/** How long after its shove a toppled body is held stiff, s: long enough to land. */
-const STIFF_SECONDS = 1.5;
-
-/**
- * `felled`, of a body held stiff in its reference pose (every freedom driven to it at full
- * activation) until `STIFF_SECONDS` after the shove, so that it topples in one piece and lands the way it
- * was shoved: on its front shoved forward, which a body that fights the shove does not
- * reliably do. `subs` (sub-mind makers, `SubMindMaker`) have it from the next step, in their
- * order; the world is left at the stiffness's last step.
- */
-export async function toppled(shove, subs) {
-  const until = (world) => Math.round((STAND_SECONDS + STIFF_SECONDS) * world.hz);
-  const fall = await felled(shove, (made, into) => {
-    const stiff = (own) => {
-      const pending = pendingControl(own.muscles.channels.length), command = pending.control.muscles;
-      return plainHandle("stiff", {
-      state: pending.state, wants: () => into.steps < until(into), begin() {}, end() {}, act: pending.act, interrupt: pending.interrupt,
-      think() {
-        pending.think();
-        command.activation.fill(1);
-        for (let i = 0; i < command.velocity.length; i++) command.velocity[i] = Math.max(-3, Math.min(3, -own.muscles.angle(i) / 0.2));
-      },
-    }); };
-    return stockBody(made, into, { servoSeconds: SERVO_SECONDS }, [stiff, ...subs]);
-  });
-  while (fall.world.steps < until(fall.world)) fall.world.step();
-  return fall;
 }
 
 /**

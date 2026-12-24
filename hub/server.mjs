@@ -122,7 +122,7 @@
  * With `forks` (true, or how many states), the matchup is banked first (`bank.mjs`: its bouts played
  * into the record, every tenth decision saved) and forked (`fork-bank.mjs`: each save's own pick held
  * to its end under four nudges, that many states of them where a number; the bouts' first decisions
- * forked whole), the forks the walks, ground and brings fits read held to their end. With `only`
+ * forked whole), the forks the walks' fit reads held to their end. With `only`
  * (`"low-kick"`), the forks alone, of the Options whose names begin so, wherever on offer and
  * whatever the Mind took: what a skill brings where the Mind would not have it to its end. With `on`
  * (s, `forks` a number), every Option on offer at that many states where the first entrant's Mind
@@ -237,7 +237,7 @@ setInterval(copyRecord, COPY_EVERY).unref();
 function record(fact) {
   store.record(fact);
   if (!movesFrontier(fact)) return;
-  const kept = keptFrontier(ROOT, facts(), frontierOf(facts()));
+  const kept = keptFrontier(ROOT, facts());
   if (kept !== null) commit(`the frontier the game lists, ${kept} fighters`, [FRONTIER]);
 }
 
@@ -260,7 +260,7 @@ const once = (read) => {
 };
 const pool = once(ratings.pool), computeOf = once(ratings.computeOf), computeIntervals = once(ratings.computeIntervalsOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
 const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
-const { describe, guessedRating, PANEL_SIZE, panelOf } = ratings;
+const { describe, groundsOf, guessedRating, PANEL_SIZE, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 const now = () => new Date().toISOString();
@@ -362,12 +362,12 @@ async function measureBaselines() {
 
 /**
  * The fighters a fighter of `configuration` is played against: the era's frontier's panel (`panelOf`), those rated nearest
- * its guessed strength (`guessedRating`) beside the scale's anchor, or with no frontier every other fighter played on the
+ * its guessed strength (`guessedRating`) beside the opponents that ground the scale, or with no frontier every other fighter played on the
  * era; each with its configuration.
  */
 function opponentsOf(configuration) {
   const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "");
-  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration)) : [...pool(ofEra(facts())).fighters.keys()].filter((f) => f !== id);
+  const panel = front.length ? panelOf(front, id, PANEL_SIZE, 0, guessedRating(facts(), id, configuration), groundsOf(facts())) : [...pool(ofEra(facts())).fighters.keys()].filter((f) => f !== id);
   return panel.map((o) => ({ id: o, configuration: fighters.get(o) }));
 }
 
@@ -452,7 +452,7 @@ function recordGroup(fighters, ids) {
 
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
- * budget for one, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
+ * budget for one and the whole to its own, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
  * first, then the oldest. One on a data version this hub alone refuses is playable (`refusedHereAlone`). A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {
@@ -711,7 +711,7 @@ async function drawStrip(asked, out) {
 }
 
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
-const FITS = Object.freeze(["state-value", "walk-arrival-time", "ground-try-outcome", "search-order-prior", "fall-rate", "option-life-correction", "foe-movement", ...Object.values(STRIKE_OUTCOMES)]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
+const FITS = Object.freeze(["state-value", "walk-arrival-time", "search-order-prior", ...Object.values(STRIKE_OUTCOMES)]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
 
 /**
  * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In

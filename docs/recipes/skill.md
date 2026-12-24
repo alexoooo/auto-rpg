@@ -186,10 +186,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
   setting apart, two of them the same fights, and the head punch was read in its own mirror. Where
   it holds fewer than a panel, the frontier of the fighters left is drawn from too. Its
-  strongest, because the frontier always holds its cheapest fighter, a body lying limp, its
-  lowest-rated. A fighter the owner has said does not fight back (a `limp` fact, said with a
-  redraw: `limp`, its fighters) is on no panel drawn after: the game admits a limp body to a
-  fight, so nothing but that word tells it apart. A fighter holding a variation being developed, one whose
+  strongest, because the frontier always holds its cheapest fighter, a body lying limp. One whose
+  Mind never attacks (`passive`) is on no panel, nor is one the owner has said does not fight back
+  (a `limp` fact, said with a redraw: `limp`, its fighters). A fighter holding a variation being developed, one whose
   task has not closed done, is that task's reading and is not rated (`developing`), so a skill is
   developed against the fighters there were before it and its holders join the ratings once it
   works. One the body's own character holds is rated: its holder is read as it is, against itself
@@ -355,7 +354,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   than their bases, each past twice the error of the difference, and that a look of the code as it
   stands says it looks like the motion. The owner, 2026-12-08, for the walk's tasks: a loss of at
   most one bout in twenty (0.05).
-- **What its bodies hold beside it on its cell** (`Held`, `src/app/hub-record.ts`; `POST
+- **What its bodies hold beside it on its cell** (`Held`, `src/app/hub/facts.ts`; `POST
   /tasks/<id>/with { by, with: ["skill/variation", ...], note }`, by whoever holds it): a balance
   read on a walk its variation does not name, as balance owns the posture and the walk its
   steps and arms. Its looks play with them (`npm run look -- ... --with`) and its code is measured
@@ -591,10 +590,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`option-tuned/man/empty,empty+straight-punch/head`), named in `PREDICTOR_BANKS`: its Minds fight
   with it warm, where `--skill` adds it cold at each state. Every Option forked is fitted, not
   the Mind's picks alone: a Mind picks a strike where it did well (fitted on the picks, the
-  punch's done read 0.20 high, `adfba534e`). Then what Options bring is measured again on the
-  prices it makes (`npm run measure -- <entrant> --fits option-life-correction --write`): the Tuned fighters read
-  new predictors under the old `optionLifeCorrection` 7-0-15 against their originals, and even once it was
-  measured (`5a923e2a7`).
+  punch's done read 0.20 high, `adfba534e`).
 - **Read its predictor where it was not fitted** (`node research/skills/predictor-read.mjs
   <entrant>`): on the bank's forks held out by state, against the predictor in place, one fitted
   on the picks alone and the forks' mean; each quantity's bias and error with how sure each is,
@@ -665,12 +661,6 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   fight record's decisions its search weighed it at and the body took it, by how the foe stands or
   lies and the phase. An Option seldom on offer where it should be is its skill's or its Option's
   defect, not a price's.
-- **Read a learned chooser on a decision it actually reaches.** Keep the legal offers, selected
-  set and eventual contacts from a matched replay. The [offline teacher](../../research/minds/chooser-relabel.mjs)
-  restores a separate world to each sampled decision, checks the situation and legal offers,
-  and prices them with a cold tuned tree. Replaying the unchanged fighter checks the verdict.
-  Compare a single forced choice and a short sequence of teacher prices when the learner
-  repeatedly makes the same choice. Judge the fitted candidate on reserved whole starts.
 - **What a fight costs** (`node research/minds/fight-cost.mjs`): what the empty-handed man's
   mirror loads, each key's size, and with `--dist` its packed file in the built game; the first step's
   time and the steps' after it, and with `--profile` where the first step went.
@@ -808,13 +798,26 @@ The curriculum and plateaus:
 - **The learner steered again as an episode's next decision** (`again`), each blow paid as it lands
   (`dealt`).
 
+### Copying a network small
+
+A trained network is shipped as a copy of it in 8 KB or less (`tests/runtime-data.test.mjs`), made once the skill is kept:
+
+1. **Its decisions are taken from bouts, not from its drill**: every input and answer (`motion.learner.inputs`, `.outputs`) traced
+   on the kept moments of some 80 bouts, 30,000 decisions or so.
+2. **One layer of 64 units, fitted to the network's own answers** on those decisions and on three more of each moved by .3 of an input's
+   spread, half a batch from either: 20,000 steps of 1,024 at a rate from .004 to nothing by a cosine, each answer weighed by its joint's
+   speed limit squared. Inputs centred, scaled and clipped at 5; weights in 8 bits a row (`eightBits`).
+3. **What it gives of the pushes, on bouts held out, only picks what is played.** At 78% (64 units) both punches' copies fought
+   level; at 73% (32) one fell short. Taking inputs away cost more than taking units.
+4. **Judged as a setting of its skill**, taken out again once it is judged: the same kept moments, then 300 bouts beside the network's on the same starts, on two
+   setups, as one setup's reading was -3.8 and the other's +3.3 in a hundred for the same pair. Kept, it takes the network's place in
+   the skill's record, and the network stays in Git to copy from again.
+
 ### Measuring what an opponent costs
 
-Freeze the opponent estimate across a comparison of skills. Measured predictions default to
-`observed`, the estimate `option-tuned` uses. Both `observed` and
-`independent` leave a fighter's own predictors in place and read no catalogue for the opponent.
-Set `pressure` to `catalogue` to reproduce the hub's previous baseline. Keep both seats' other
-settings fixed. Changing the estimate itself is a Mind experiment. The hub describes it at
+Freeze the opponent estimate across a comparison of skills: `pressure` is `observed` by default and
+`independent` in the empty-handed Warrior's default, and neither knows the opponent's skills. Keep both
+seats' other settings fixed. Changing the estimate itself is a Mind experiment. The hub describes it at
 `GET /tasks/pressure`.
 
 1. Reserve opponents, behaviours and gaps first. Use `POST /tasks/pressure` with `by`, `pairs`

@@ -14,7 +14,7 @@ import { bellyOf, standsOn } from "../../core/bodies/spec/body.ts";
 import type { Running } from "../../skills/framework/skills.ts";
 import { ARRIVED } from "../../skills/framework/movement.ts";
 import { lifeTaken } from "../../combat/blows.ts";
-import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
+import { strikeReach } from "../../minds/option/predictions/limb-reach.ts";
 import { readBout, type BoutReading } from "../contest.ts";
 import type { BuiltBout } from "../bout.ts";
 import type { Reader } from "../evaluation.ts";
@@ -141,11 +141,11 @@ const runningKey = (one: Running): string => `${one.kind}/${one.variation ?? ""}
 
 /**
  * **How far either of a bout's bodies reaches the other**, m centre to centre: the farther of the
- * two, each the farthest of its limbs (`foeReach`).
+ * two, each the farthest of its limbs (`strikeReach`).
  */
 function apartReach(duel: BuiltBout["duel"]): number {
   const [a, b] = SIDES.map((side) => duel.duelists[side].built.spec);
-  return Math.max(foeReach(a!), foeReach(b!));
+  return Math.max(strikeReach(a!), strikeReach(b!));
 }
 
 /**
@@ -184,8 +184,7 @@ export type Decision = {
  *   held to the horizon, over the span it was held, its price for that share of its duration.
  * - What it was priced to deal, its own blows, whole, against the life the foe lost over the span
  *   it held, where it held its whole duration: an Option is priced as run to its end (its line's
- *   step, `optionLifeCorrection` correcting it by what the record brought each second it ran), so one let go
- *   sooner says nothing of its price; a later choice's blows are that choice's. Those held through
+ *   step), so one let go sooner says nothing of its price; a later choice's blows are that choice's. Those held through
  *   lean to the ones going well, as the Mind lets go one its next look prefers another to: what
  *   its choices bring held without that selection is forked (`research/minds/fork-bank.mjs --pick`).
  * A choice whose window runs past a bout cut by the clock is not read.

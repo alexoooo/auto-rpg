@@ -1,6 +1,7 @@
 import { otherSide, pairedSegment, SIDES, type PairedLimb } from "../../../core/bodies/bilateral.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { jointAt, validJoint, type JointTrees } from "../../../core/data/joint-trees.ts";
+import { hypot } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { nearestBody, validBodies, type MeasuredBody } from "../../../skills/framework/profile/measured-body.ts";
@@ -8,7 +9,6 @@ import type { Exit, Origin } from "../../../skills/framework/profile/profile.ts"
 import type { StrikeOutcome, StrikeOutcomes } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { frameOf } from "./foe-movement.ts";
 import { stanceOf, type Stance } from "./strike-stance.ts";
 import { readingAt, stateValueSource, type Reading } from "./value/state-value.ts";
 
@@ -18,6 +18,26 @@ export const STRIKE_OUTCOMES = deepFreeze({
   "straight-punch/head": "head-punch-outcome",
   "low-kick/swing": "low-kick-outcome",
 } as const);
+
+/** **The line from the body to the foe** (`frameOf`): its unit along (`ux`, `uz`), and a motion over the ground in it (`into`). */
+interface LineFrame {
+  readonly ux: number;
+  readonly uz: number;
+  readonly into: (x: number, z: number) => readonly [number, number];
+}
+
+/**
+ * **The line from the body to the foe in `r`**: its unit along, and `(x, z)` over the ground in it
+ * (`along`, `across`: to the body's right as it faces the foe).
+ */
+export function frameOf(r: Reading): LineFrame {
+  const dx = r.foeAt[0] - r.at[0];
+  const dz = r.foeAt[1] - r.at[1];
+  const d = hypot(dx, dz) || 1;
+  const ux = dx / d;
+  const uz = dz / d;
+  return { ux, uz, into: (x, z) => [x * ux + z * uz, x * uz - z * ux] };
+}
 
 /** What a strike's outcome reads of the two bodies, mirrored to a right limb's strike (`strikeState`). */
 const STATE = deepFreeze([

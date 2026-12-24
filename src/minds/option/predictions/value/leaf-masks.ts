@@ -20,18 +20,17 @@ export function interval(thresholds: readonly number[], x: number): number {
  * each tree can still reach (`rows`, a word a tree); every leaf of each tree (`all`); and each
  * leaf's value, `stride` places a tree (`values`).
  */
-export interface LeafMasks {
-  readonly rows: (Uint16Array | Uint32Array)[][];
-  readonly all: Uint16Array | Uint32Array;
+interface LeafMasks {
+  readonly rows: Uint16Array[][];
+  readonly all: Uint16Array;
   readonly values: Float64Array;
   readonly stride: number;
 }
 
 /** For each feature interval, the leaves each tree can still reach. All rows are in tree
  * order. A tree with shared subtrees or too many leaves uses the ordinary reader instead. */
-export function leafMasks(trees: Trees["trees"], fields: readonly { feature: number; thresholds: readonly number[] }[],
-                          Word: Uint16ArrayConstructor | Uint32ArrayConstructor): LeafMasks | null {
-  const stride = WORD_BITS * Word.BYTES_PER_ELEMENT / Uint32Array.BYTES_PER_ELEMENT;
+export function leafMasks(trees: Trees["trees"], fields: readonly { feature: number; thresholds: readonly number[] }[]): LeafMasks | null {
+  const stride = WORD_BITS * Uint16Array.BYTES_PER_ELEMENT / Uint32Array.BYTES_PER_ELEMENT;
   const fieldAt = new Map(fields.map((field, i) => [field.feature, i]));
   let nodes = 0;
   for (const tree of trees) {
@@ -49,8 +48,8 @@ export function leafMasks(trees: Trees["trees"], fields: readonly { feature: num
   // Bound table storage in proportion to the forest even when every threshold is distinct.
   const bins = fields.reduce((n, field) => n + field.thresholds.length + 1, 0);
   if (bins * trees.length > stride * nodes) return null;
-  const all = new Word(trees.length);
-  const rows = fields.map(field => Array.from({ length: field.thresholds.length + 1 }, () => new Word(trees.length).fill(-1)));
+  const all = new Uint16Array(trees.length);
+  const rows = fields.map(field => Array.from({ length: field.thresholds.length + 1 }, () => new Uint16Array(trees.length).fill(-1)));
   const values = new Float64Array(trees.length * stride);
   for (const [t, tree] of trees.entries()) {
     let leaf = 0;

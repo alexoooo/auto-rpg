@@ -52,7 +52,7 @@ import { mindLinks } from "../../minds/catalog/config-link.ts";
 import { renamedMind } from "../../minds/catalog/renamed.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
 import { writeAttributes } from "../../game/attribute-link.ts";
-import { writeSkills } from "../../game/skill-link.ts";
+import { skillsToday, writeSkills } from "../../game/skill-link.ts";
 
 /**
  * What a fighter is made of: its mind a preset's id (`MINDS`) or the Mind's config itself, as the
@@ -116,7 +116,7 @@ export function renamedIds<V>(value: V, ids: ReadonlyMap<string, string>): V {
 
 /**
  * **What `value` (the record's facts, a state kept beside them) says under today's names**: each
- * configuration in it with its Mind's settings named as today (`renamedMind`), and each fighter's
+ * configuration in it with its Mind's settings and its skills named as today (`renamedMind`, `skillsToday`), and each fighter's
  * id that renaming moved (`idOf` of the configuration as written, and as renamed) replaced by its
  * new one wherever it is named (`renamedIds`: a fact's fighter, its games' opponents, a bout's).
  * A fighter's id is its configuration's hash, so one written under the old names is the same
@@ -129,8 +129,9 @@ export function renamedRecord<V>(
   const configurations = (one: unknown): unknown => {
     if (isConfiguration(one)) {
       const mind = renamedMind(one.mind);
-      if (mind === one.mind) return one;
-      const renamed = { ...one, mind };
+      const skills = skillsToday(one.skills);
+      if (mind === one.mind && skills === one.skills) return one;
+      const renamed = { ...one, mind, skills };
       ids.set(idOf(one), idOf(renamed));
       return renamed;
     }

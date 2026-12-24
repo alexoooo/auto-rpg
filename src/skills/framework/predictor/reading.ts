@@ -49,7 +49,7 @@ const settingsAt = (predictor: Predictor, now: Settings): Settings =>
  * (`STRUCK_SPANS`); of those as near, the first that holds as `now` does, else the first; null
  * with none.
  */
-export function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): MeasuredBody | null {
+function nearestOf(bodies: readonly MeasuredBody[], now: MeasuredBody): MeasuredBody | null {
   const apart = (body: MeasuredBody): number => Math.max(
     Math.abs(body.stature - now.stature) / STRUCK_SPANS.stature,
     Math.abs(body.mass - now.mass) / STRUCK_SPANS.mass,

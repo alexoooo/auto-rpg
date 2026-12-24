@@ -76,12 +76,12 @@ export const strikeMeasure = (
 type StrikeOption = Option & { readonly [K in "reads" | "rate" | "sites"]: NonNullable<Option[K]> };
 
 /**
- * **A strike's site as last read with the body up**, for the focus `focus` standing at `foe` (x, z):
- * a body down reads no window, so its site there is this spot moved as its focus has moved since,
- * and where it is in the window (`place`), as it was.
+ * **A strike's site as last read with the body up**, its focus at `foe` (x, z): a body down reads
+ * no window, so its site there is this spot set about its focus as it was about that one, the same
+ * foe or another (a Mind prices every foe it senses, each by the one memory), and where it is in
+ * the window (`place`), as it was.
  */
 interface Stood {
-  readonly focus: string;
   readonly spot: Spot;
   readonly place: [number, number] | null;
   readonly foe: readonly [number, number];
@@ -376,7 +376,6 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
       orders: 0,
       outcomes: exitOutcomes(at, fitted.exit, rest * fitted.down, measure.falls.lands(at), fitted.leaves(at)),
       from: wholeFrom(source),
-      whole: true,
     };
   };
   const wholeFrom = remembered((source: Source): TermSources =>
@@ -440,7 +439,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
         kept.time = at.time;
         kept.focus = focus;
         if (at.sight.view.down || running) {
-          const stood = kept.stood?.focus === focus ? kept.stood : null;
+          const stood = kept.stood;
           kept.spot = stood && foe
             ? { ...stood.spot, x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1] } : null;
           // Its blow live, the walk is sent its window's `through` past the spot toward the focus, so the body travels into the blow.
@@ -457,13 +456,13 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
           const { ready, placed } = offer(at);
           const window = ready === null ? placed?.readiness.kind === "position" ? placed.readiness.window : null
             : onTheWay(at) && ready.readiness.kind === "ready" ? ready.readiness.window ?? null : null;
-          kept.spot = window ? windowSpot(at.sight.view, window, at.sight.report.legs.heading, side, kept.beside) : null;
+          const { view, report, navigation } = at.sight;
+          kept.spot = window ? windowSpot(view, window, report.legs.heading, side, navigation.clearance, kept.beside) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
           if (kept.spot && foe) {
             // Its place and how it is come to there: moved as the focus has moved, it has no velocity or way there of its own.
             const { velocity: _velocity, route: _route, by: _by, ...spot } = kept.spot;
             kept.stood = {
-              focus: foe.id,
               spot,
               place: kept.place,
               foe: [foe.centre.x, foe.centre.z],

@@ -36,55 +36,48 @@ interface LeafKind {
 
 /**
  * **How far a leaf's tail reaches** (`TreeConfig.tail`): `whole`, as well a walk to each site and
- * what is on offer where it arrives; `arrived`, only what is on offer where the leaf is, as at a
- * walk's arrival, for the tree's own lines walk to the sites; `risen`, that, but whole while the
- * body is down. Standing, each Option leaves the body able to walk to a strike, and counting it
- * makes a wait look as good as a blow; down, that is what getting up is for.
+ * what is on offer where it arrives; `risen`, that while the body is down, and else only what is
+ * on offer where the leaf is, as at a walk's arrival, for the tree's own lines walk to the sites.
+ * Standing, each Option leaves the body able to walk to a strike, and counting it makes a wait
+ * look as good as a blow; down, that is what getting up is for.
  */
-export type TailReach = Extract<Reach, "whole" | "arrived"> | "risen";
+export type TailReach = Extract<Reach, "whole"> | "risen";
 
 /**
  * **The tail** reaching as far as `tail` says (`TailReach`): the best of each Option on offer run again
  * to the horizon or held, and, reaching whole, of a walk to each site (`SearchSpace.leaf`).
  */
 const tailLeaf = (tail: TailReach): Leaf => (search, root) => {
-  const reach = tail !== "risen" ? tail : root.down ? "whole" : "arrived";
+  const reach = tail === "whole" || root.down ? "whole" : "arrived";
   return { worth: (at, from) => search.leaf(at, reach, from), source: END_UNPRICED };
 };
 
 /**
- * **The kinds of leaf**: `tail`, the game's (`tailLeaf`); `state-value`, the path's price and the
- * state value, fitted to what followed the states bouts reached (`predictedLeaf` of `stateValue`),
- * what follows weighed as traded evenly to the horizon (`evenly`); `state-value-by-when`, that
- * value weighed by when it says the life comes (`byWhen`). The state-value kinds read their data
- * (`dataAt("state-value", data)`) as the chooser is made.
+ * **The kinds of leaf**: `tail`, the game's (`tailLeaf`); `state-value-by-when`, the path's price and
+ * the state value, fitted to what followed the states bouts reached (`predictedLeaf` of `stateValue`),
+ * weighed by when it says the life comes. It reads its data (`dataAt("state-value", data)`) as the
+ * chooser is made.
  */
 export const LEAVES = Object.freeze({
   tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: (_body: BodySpec, tail: TailReach) => tailLeaf(tail) }),
-  "state-value": Object.freeze({
-    label: "State value",
-    reads: Object.freeze(["state-value"] as const),
-    make: (body: BodySpec, tail: TailReach, data: string | null) =>
-      predictedLeaf(stateValue(dataAt("state-value", data), body), evenly, tailLeaf(tail)),
-  }),
   "state-value-by-when": Object.freeze({
     label: "State value, by when it comes",
     reads: Object.freeze(["state-value"] as const),
     make: (body: BodySpec, tail: TailReach, data: string | null) =>
-      predictedLeaf(stateValue(dataAt("state-value", data), body), byWhen, tailLeaf(tail)),
+      predictedLeaf(stateValue(dataAt("state-value", data), body), tailLeaf(tail)),
   }),
 } satisfies Readonly<Record<string, LeafKind>>);
 
 /**
  * **A leaf worth its path priced with what `value` says follows there** (`ValuePredictor`): the
  * life dealt and taken over the seconds the path leaves to the horizon added to the path's, as if
- * it ran there, each weighed by `weighing`;
+ * it ran there, each weighed by when it comes (`byWhen`);
  * the state read with the Options on offer as their models price one try, where it reads any
  * (`Valued.offers`), and the reach's grace
  * its own where its Option reckoned it, else the root's. The tail's (`tailOf`) where `value` has no
  * reading of the state, and through a search it has no reader for.
  */
-function predictedLeaf(value: ValuePredictor, weighing: Weighing, tailOf: Leaf): Leaf {
+function predictedLeaf(value: ValuePredictor, tailOf: Leaf): Leaf {
   return (search, root) => {
     // The root's grace is read at every search, one with no reader too: reading it counts the reach memory to now.
     const grace = graceAt(root);
@@ -111,8 +104,8 @@ function predictedLeaf(value: ValuePredictor, weighing: Weighing, tailOf: Leaf):
     return { source: valued.source, worth: (at, from) => {
       const followed = followedAt(at, search.horizon - from.seconds);
       if (!followed) return tail.worth(at, from);
-      const dealt = from.dealt + weighing(followed, "dealt", from.seconds, search);
-      const taken = from.taken + weighing(followed, "taken", from.seconds, search);
+      const dealt = from.dealt + byWhen(followed, "dealt", from.seconds, search);
+      const taken = from.taken + byWhen(followed, "taken", from.seconds, search);
       return search.price({ dealt, taken, orders: from.orders, seconds: Math.max(from.seconds, search.horizon) }, at);
     } };
   };
@@ -121,19 +114,11 @@ export type LeafName = keyof typeof LEAVES;
 
 /**
  * **How a leaf counts the life on `side` of what followed** (`FollowedBy`, rising, the last by the
- * horizon) a state `from` s into a line, `search` weighing life traded evenly over a span (the
- * objective's, `SearchSpace.weight`); none where nothing is read.
+ * horizon) a state `from` s into a line: each span between two of its times as though traded evenly
+ * over that span, `search` weighing it (the objective's, `SearchSpace.weight`), so the whole as read
+ * where every span weighs as itself; none where nothing is read.
  */
-type Weighing = (followed: readonly FollowedBy[], side: "dealt" | "taken", from: number, search: Pick<SearchSpace, "weight">) => number;
-
-/** **The whole as though traded evenly from `from` to the horizon.** */
-const evenly: Weighing = (followed, side, from, search) => {
-  const last = followed.at(-1);
-  return last ? search.weight(side, from, last.by) * last[side] : 0;
-};
-
-/** **Each span between two of its times as though traded evenly over that span**: the whole as read where every span weighs as itself. */
-const byWhen: Weighing = (followed, side, from, search) => {
+function byWhen(followed: readonly FollowedBy[], side: "dealt" | "taken", from: number, search: Pick<SearchSpace, "weight">): number {
   let total = followed.at(-1)?.[side] ?? 0;
   let was = 0;
   let by = 0;
@@ -143,4 +128,4 @@ const byWhen: Weighing = (followed, side, from, search) => {
     by = read.by;
   }
   return total;
-};
+}

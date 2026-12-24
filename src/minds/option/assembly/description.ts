@@ -69,7 +69,7 @@ export function describeOptionMind(spec: BodySpec, config: OptionMindConfig, res
     component(place === "legs" ? "locomotion" : place, FILLED[place], selected,
       config.tuning?.parts?.[place] ? ["tuning", "parts", place] : null);
   }
-  for (const navigation of named.navigations) component(skillName(navigation), "navigation", navigation);
+  if (named.navigation) component(skillName(named.navigation), "navigation", named.navigation);
 
   const waysUp = waysUpIn(parts, spec, resolved.options);
   const recovery = {

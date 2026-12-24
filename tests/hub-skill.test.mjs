@@ -100,7 +100,7 @@ test("a skill is read on the strongest fighter, its Mind its own, against itself
   const facts = [tried(noop, {}), tried(second, { [still]: [9, 0, 1] }), tried(warrior, { [still]: [10, 0, 0], [dearer]: [8, 0, 2] }), read(noop, 1), read(warrior, 3), read(second, 4)];
   assert.deepEqual(frontierOf(facts).map((one) => one.fighter), [still, best], "the second is weaker and dearer than the best");
   const panel = strongest(facts, "man");
-  assert.deepEqual(panel, [best, dearer, still], "a frontier too short for a panel is drawn from again without those drawn");
+  assert.deepEqual(panel, [best, dearer], "a frontier too short for a panel is drawn from again without those drawn, and one that never attacks is on none");
   const task = { body: "man", variation: "straight-punch/moving", panel }, [{ id, base, holder, keep }] = subjectsOf(facts, task);
   assert.deepEqual([id, holder, keep], [best, warrior, ["straight-punch/head"]], "it holds the punch already: it is the holder as it is, and goes on holding the other punch without it");
   assert.deepEqual(base.skills, skills.filter((name) => name !== "straight-punch/moving"));

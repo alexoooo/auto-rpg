@@ -73,7 +73,7 @@ const FLOOR = 200;
  * section's in its module, then with the scenario's panels; View has its own section; Restart sits in the transport's bar.
  *
  * The body is the loadout's (`loadout.ts`): the model, and what each hand holds. Its assist
- * (`actor.ts`) has the ceiling its steadiness buys (`loadoutSteadiness`), named by the clock. Its mind (`labMind`, `scenarios.ts`)
+ * (`actor.ts`) has the ceiling its steadiness buys, named by the clock. Its mind (`labMind`, `scenarios.ts`)
  * carries out game orders, the scenario's script or stands, and throws no strike the address bars; what it decides
  * is logged (`mind-log.ts`), and the Thinking section shows the log up to the time shown. It is drawn in one
  * of two views: World, the human model's skin (`skin.ts`), wearing the loadout's clothing, or

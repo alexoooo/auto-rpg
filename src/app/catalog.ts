@@ -34,14 +34,13 @@ const DEFAULT_MINDS: Readonly<Record<BodyModel, string>> = Object.freeze({
 
 /**
  * **The mind a body plays where it is not its model's**, by the body's name (`bodyName`): the
- * empty-handed man adds to the shared settings the mean backup, aggression and initiative read on
- * him (`option-tuned`).
+ * empty-handed man plays the Mind that rated highest on the hub (`option-tuned`).
  */
 const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "option-tuned" });
 
-/** Presets offered in the Arena for compatible fighters: each body's default, the no-op Mind and the reflex's. */
+/** Presets offered in the Arena for compatible fighters: each body's default, the no-op Mind, the still one and the reflex. */
 export const GAME_MINDS: ReadonlySet<string> = new Set([
-  ...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES), "noop", "reflex",
+  ...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES), "noop", "still", "option-ranked",
 ]);
 
 /** **A body as `DEFAULT_BODIES` names it**: its model, and what it holds by name ("man", "man holding sword"). */

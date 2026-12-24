@@ -213,7 +213,7 @@ export function rowsOf(column) {
   return new Proxy(new Array(n), {
     get(target, key, receiver) {
       const i = indexOf(key, n);
-      return i >= 0 ? valueAt(column, i) : key === COLUMN ? column : Reflect.get(target, key, receiver);
+      return i >= 0 ? valueAt(column, i) : Reflect.get(target, key, receiver);
     },
     has: (target, key) => indexOf(key, n) >= 0 || Reflect.has(target, key),
     getOwnPropertyDescriptor(target, key) {
@@ -225,9 +225,3 @@ export function rowsOf(column) {
     defineProperty() { throw new Error("rows read from columns are read only: copy them to change them"); },
   });
 }
-
-/** Where a list read from columns (`rowsOf`) gives them. */
-export const COLUMN = Symbol("column");
-
-/** **The columns of `list`**: those it is read from (`rowsOf`), or its items' own (`columnsOf`). */
-export const columnsIn = (list) => list[COLUMN] ?? columnsOf(list);

@@ -141,13 +141,6 @@ export function bodyOf(spec: BodySpec): MeasuredBody {
   return carried ? { stature, mass, held: carried } : { stature, mass };
 }
 
-/**
- * **Whether a trial of `predictor`'s skill began with its striker in posture `own`.** A predictor
- * answers for any posture it is asked. For a posture no trial began in, it gives the answer of
- * the postures its trials did begin in. A caller that must not take that answer asks this first.
- */
-export const begunIn = (predictor: Predictor, own: string): boolean => predictor.postures.some(([began]) => began === own);
-
 /** One factor of a column: a varying number of the start (`VARYING`), a number of the inputs (`NUMBERS`), or a category's level. */
 type Factor =
   | { readonly kind: "varying"; readonly at: number }
@@ -231,7 +224,7 @@ const begun = (x: unknown): boolean => Array.isArray(x) && x.length > 0 && x.eve
 /**
  * Whether `value` is a table's predictors (`Predictors.predictors`), each of whose columns names
  * factors a reading knows, whose weights are one a column, and whose trials began at one pair of
- * postures or more (`begunIn` reads them).
+ * postures or more.
  */
 export function validPredictors(value: unknown): value is readonly Predictor[] {
   return Array.isArray(value) && value.every((p: Predictor) => !!p && typeof p.skill === "string"

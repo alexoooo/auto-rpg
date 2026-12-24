@@ -10,7 +10,7 @@ import { partRequirements, whenEmpty } from "../../../parts/tree.ts";
 import { FILLED, filledOf, filledRefusal, motorOf } from "../../../skills/assembly/filled.ts";
 import { controller } from "../../catalog/controller.ts";
 import { buildOptionMind } from "./build.ts";
-import { isSettings, optionMindFaults, optionsOf, resolveConfig } from "./config.ts";
+import { isSettings, optionMindFaults, optionsOf, resolveConfig, strikeless } from "./config.ts";
 import type { OptionAssembly, OptionMindConfig, ResolvedConfig } from "./config.ts";
 import { describeOptionMind } from "./description.ts";
 import { optionMindPlan } from "./plan.ts";
@@ -85,7 +85,7 @@ export function optionController(assembly: OptionAssembly) {
         ? [{ path: ["tuning", "parts", place], role: FILLED[place as keyof typeof FILLED], config: value }] : []);
     },
     // What it runs that its config does not say: its predictions and its Options where it names
-    // none, the navigation its walks go by where no Option names one, and every part that may lie
+    // none, the navigation its walks go by, and every part that may lie
     // under its skills, of which a body gets the one it fits.
     supplies: (config, parts) => [
       ...whenEmpty(slots, config, { predictions: assembly.predictions }),
@@ -105,7 +105,7 @@ export function optionController(assembly: OptionAssembly) {
       const built: readonly PartConfig[] = [
         ...resolved.options, ...named.executors, ...named.techniques,
         ...named.actions.flatMap(action => action.aim ? [action.aim] : []),
-        ...named.navigations,
+        ...named.navigation ? [named.navigation] : [],
         ...(["motor", "legs"] as const).map(place => filledOf(parts, spec, place, config.tuning?.parts)),
         ...guardConfigs(parts, spec, config.tuning?.parts?.guard),
       ];
@@ -114,8 +114,12 @@ export function optionController(assembly: OptionAssembly) {
     },
     describe: (spec, config, parts) => describeOptionMind(spec, config, resolvedFor(config, parts), parts),
     // What a fight asks of a mind, each answered by its Options, and by its guard for what it holds.
-    strikes: (spec, config, parts) => resolvedFor(config, parts).options.flatMap(option =>
-      parts.of("option", option).strikes?.(spec, option, parts) ?? []),
+    // One of no Option that strikes names its body's effectors, as the no-op does: it is made to stand there.
+    strikes: (spec, config, parts) => {
+      const { options } = resolvedFor(config, parts);
+      if (strikeless(options, parts)) return (spec.effectors ?? []).map((effector) => effector.segment);
+      return options.flatMap(option => parts.of("option", option).strikes?.(spec, option, parts) ?? []);
+    },
     obeys: (config, parts) => optionParts(config, parts).some(([part]) => part.obeys === true),
     supportedEquipment: (spec, config, parts) => {
       const guards = guardConfigs(parts, spec, config.tuning?.parts?.guard);

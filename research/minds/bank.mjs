@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 import { entrantsOf } from "./entrants.mjs";
-import { bankOf, folderOf, gameChanged, gameCommit, keyOf, playRecord } from "./record.mjs";
+import { bankOf, folderOf, gameChanged, gameCommit, keyOf, playRecord, pruneBanks } from "./record.mjs";
 
 const USAGE = "usage: node research/minds/bank.mjs <entrant> [<entrant>] --every <n> [--protocol measuring] [--bouts <n>] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -57,4 +57,5 @@ if (toPlay.length) await playRecord(toPlay, { folder: record, lanes: flags.worke
   states += banked.length;
   return row;
 } });
-console.log(`banked ${states} states in ${folder}`);
+const gone = pruneBanks();
+console.log(`banked ${states} states in ${folder}${gone.length ? `; the saves of ${gone.length} older banks deleted past the banks' budget` : ""}`);

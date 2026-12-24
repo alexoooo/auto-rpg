@@ -12,7 +12,7 @@ export function pairedTrees4(first: Trees, second: Trees): (x: readonly number[]
   const cuts = [new Set<number>(), new Set<number>(), new Set<number>(), new Set<number>()];
   for (const tree of trees) for (const node of tree) if (node.length > 1) cuts[node[0]!]?.add(node[1]!);
   const thresholds = cuts.map(one => [...one].sort((a, b) => a - b));
-  const table = leafMasks(trees, thresholds.map((thresholds, feature) => ({ feature, thresholds })), Uint16Array);
+  const table = leafMasks(trees, thresholds.map((thresholds, feature) => ({ feature, thresholds })));
   if (!table) return ordinary;
   const { rows: masks, values, stride } = table;
   return (x) => {

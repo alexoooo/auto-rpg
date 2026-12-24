@@ -101,7 +101,7 @@ async function play({ pair, gap, left, save, replay, final }) {
     const finish = meter(me);
     const spec = me.built.spec, reader = threatReader(), all = withFeet(), touching = contactReader(spec);
     let contactMs = 0;
-    const old = MEASURED_PREDICTIONS.make({ kind: "measured", pressure: "catalogue" }, spec).exchange;
+    const old = MEASURED_PREDICTIONS.make({ kind: "measured", pressure: "independent" }, spec).exchange;
     const config = MINDS[a.mind].config;
     const predictions = config.predictions ?? { kind: "measured" };
     const candidate = final && predictions.kind === "measured" ? MEASURED_PREDICTIONS.make(predictions, spec).exchange : null;

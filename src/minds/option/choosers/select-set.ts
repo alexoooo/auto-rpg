@@ -5,7 +5,6 @@ import type { Offer } from "../../engagement.ts";
 import type { Chooser, Chosen, Running } from "../contract/chooser.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
-import type { SwitchCost } from "../contract/predictors.ts";
 import { NOTHING } from "../options/readiness.ts";
 
 /**
@@ -14,10 +13,7 @@ import { NOTHING } from "../options/readiness.ts";
  * least every one and a half periods. Every body's periods start at one time, so the bodies of a
  * fight decide within a step of one another, each on its own step (`BodyHost.phase`): bodies a
  * part of a period apart see each other's choices at unlike ages, and a mirror bout leans to one
- * side. A running choice is raised by what letting it go costs where `letGo` measured its kind
- * (`SwitchCost`, by how long it has run at its target), and a rival claiming what it claims at a target
- * of the same name is lowered by what letting it go for one so costs (`Rival`'s `same place`, a
- * walk's other gait to where it goes); one with targets whose kind it did not keeps the
+ * side. A running choice with targets keeps the
  * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
  * target alone (by name) where it has it on offer, so two targets near alike are not taken by
  * turns, nor one target and another by two choices with both. With `aboveRest`, a choice
@@ -30,9 +26,7 @@ export interface Deciding {
   readonly rethink: number;
   readonly keep: number;
   readonly aboveRest?: boolean;
-  readonly letGo?: SwitchCost | null
 }
-
 
 /** **When `deciding` next decides with no event**, deciding at `now` s: the first period's start at least half a period on (`Deciding`). */
 function nextDecision(deciding: Deciding, now: number): number {
@@ -42,10 +36,11 @@ function nextDecision(deciding: Deciding, now: number): number {
 /**
  * **Choosing by chance**: among the choices worth more than the best less `margin` (in the worth's
  * unit), one drawn in proportion to what each is worth above that floor, from a stream begun at
- * `seed`. A margin of 0 draws nothing and takes the best.
+ * `seed`. A margin of 0 draws nothing and takes the best; null is for worths that are chances, each
+ * choice drawn by its own.
  */
 export interface Chance {
-  readonly margin: number;
+  readonly margin: number | null;
   readonly seed: number
 }
 
@@ -105,6 +100,9 @@ interface Choice {
   claims: readonly Resource[];
 }
 
+/** The worth a choice must pass to be drawn, `best` the most any is worth (`Chance.margin`). */
+const floorOf = ({ margin }: Chance, best: number): number => margin === null ? 0 : best - margin;
+
 /** Whether two claims share a resource, the whole sharing every one. */
 const overlaps = (a: readonly Resource[], b: readonly Resource[]): boolean =>
   hasResource(a, BODY_RESOURCE) && b.length > 0 || hasResource(b, BODY_RESOURCE) && a.length > 0
@@ -153,7 +151,7 @@ interface Decided {
  * none of either, it takes the situation (`now`, or one of `others`, another target) whose best
  * choice is worth most, `now` where none is worth more; then, of the choices on offer there
  * (`onOffer`), each running one raised by what letting it go costs at the target it runs at
- * (`Offer.letGo`, else `Deciding.letGo`), it takes the best (drawn by `chance` where it gives a
+ * (`Offer.letGo`), it takes the best (drawn by `chance` where it gives a
  * margin), then the best of the rest whose claims are still free, the first of equals, until none
  * is left, or none worth more than resting (`Deciding.aboveRest`). Another situation's best is held
  * as `holding` says, where it is not null. A rest choice takes a resource nothing else is worth
@@ -194,7 +192,7 @@ export class Selection implements Chooser {
   private result: Decided | null = null;
 
   constructor({ choices, appraise, deciding, cue, chance, memory, holding }: Selecting) {
-    if (!(chance.margin >= 0) || !Number.isFinite(chance.margin)) {
+    if (chance.margin !== null && (!(chance.margin >= 0) || !Number.isFinite(chance.margin))) {
       throw new Error(`a selection's margin is finite and not negative, not ${chance.margin}`);
     }
     this.choices = choices;
@@ -203,7 +201,7 @@ export class Selection implements Chooser {
     this.cue = cue;
     this.chance = chance;
     this.holding = holding;
-    this.stream = chance.margin > 0 ? randomStream(chance.seed) : null;
+    this.stream = chance.margin === 0 ? null : randomStream(chance.seed);
     this.state = {
       running: [], decided: -Infinity, next: -Infinity, event: "", exiting: false, offers: [],
       aims: choices.map(() => -1), since: choices.map(() => -Infinity),
@@ -254,11 +252,11 @@ export class Selection implements Chooser {
       if (at !== now) this.appraiseAt(at);
     } else this.appraiseAt(now);
     this.floor = this.deciding.aboveRest ? this.restWorth() : -Infinity;
-    // The first, by chance where a margin is given: one drawn among those free worth more than the best free less the margin.
+    // The first, by chance where it draws: one of those free worth more than the floor, by what it is worth above it.
     const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
       for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
-      this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
+      this.take(drawn(this.values, floorOf(this.chance, this.values[best]!), best, this.stream.next));
     }
     for (const i of this.order) if (!this.chosen.includes(i) && this.runnable(i)) this.take(i);
     for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();
@@ -291,34 +289,10 @@ export class Selection implements Chooser {
     return entry.readiness.kind === "ready";
   }
 
-  /** What letting the running choice at `i` go costs at `time` where its kind is measured (`Deciding.letGo`), else null. */
-  private measuredLetGo(i: number, time: number): number | null {
-    return this.deciding.letGo?.(this.choices[i]!.kind, time - this.state.since[i]!, "any") ?? null;
-  }
-
-  /**
-   * What letting a running choice go for `choice`, at `i` of the choices, at its target `k` costs at
-   * `time`, where a running choice other than it claims what it claims at a target of the same name
-   * (`Rival`'s `same place`) and that is measured (`Deciding.letGo`); the most of those, else 0.
-   */
-  private samePlaceCost(choice: Option, i: number, k: number, time: number): number {
-    const state = this.state;
-    let cost = 0;
-    for (const r of state.running) {
-      const running = this.choices[r]!;
-      const at = state.aims[r]!;
-      if (r === i || at < 0 || !overlaps(this.records[r]!.claims, this.records[i]!.claims)) continue;
-      if (running.targets[at] !== choice.targets[k]) continue;
-      cost = Math.max(cost, this.deciding.letGo?.(running.kind, time - state.since[r]!, "same place") ?? 0);
-    }
-    return cost;
-  }
-
   /**
    * The index among the targets of the choice at `i` of the one a running choice has kept since
    * less than `Deciding.keep` before `now`, by name, where the choice would claim there what the
-   * running one claims; -1 where none is kept or it has not that one. A running choice whose
-   * letting go is measured keeps none: its cost is charged instead. The choice's entry is asked
+   * running one claims; -1 where none is kept or it has not that one. The choice's entry is asked
    * here, since nothing it answered at an earlier decision is kept.
    */
   private keptTarget(i: number, now: Situation): number {
@@ -326,7 +300,7 @@ export class Selection implements Chooser {
     for (const r of state.running) {
       const running = this.choices[r]!;
       const k = state.aims[r]!;
-      if (k < 0 || now.time - state.since[r]! >= this.deciding.keep || this.measuredLetGo(r, now.time) !== null) continue;
+      if (k < 0 || now.time - state.since[r]! >= this.deciding.keep) continue;
       const at = this.choices[i]!.targets.indexOf(running.targets[k]!);
       if (at >= 0 && overlaps(this.records[r]!.claims, this.choices[i]!.entry(now, at).claims)) return at;
     }
@@ -454,7 +428,7 @@ export class Selection implements Chooser {
         if (!this.offered(i, now, k)) continue;
         const offer = this.appraise(choice, i, now, k, this.records[i]!.claims);
         if (!offer) continue;
-        const value = offer.worth + this.letGoAt(offer, choice, i, k, now.time);
+        const value = offer.worth + this.letGoAt(offer, choice, i, k);
         state.offers.push(offer);
         if (!(value > best)) continue;
         best = value;
@@ -468,16 +442,12 @@ export class Selection implements Chooser {
   }
 
   /**
-   * What `offer`, the choice at `i` priced at its target `k`, is raised or lowered by at `time`.
-   * What letting it go costs raises the target it runs at alone: run at another, it is let go. The
-   * cost is its own where its Option prices it (a strike's preparation), else its kind's measured.
-   * Another choice at the place a running one goes to is lowered by what letting that one go for it costs.
+   * What `offer`, the choice at `i` priced at its target `k`, is raised by: what letting it go costs
+   * where its Option prices it (a strike's preparation), at the target it runs at alone, for run at
+   * another it is let go.
    */
-  private letGoAt(offer: Offer, choice: Option, i: number, k: number, time: number): number {
-    const targets = choice.targets.length;
-    const runs = this.state.running.includes(i) && (!targets || k === this.state.aims[i]);
-    if (runs) return offer.letGo || (this.measuredLetGo(i, time) ?? 0);
-    return targets ? -this.samePlaceCost(choice, i, k, time) : 0;
+  private letGoAt(offer: Offer, choice: Option, i: number, k: number): number {
+    return this.state.running.includes(i) && (!choice.targets.length || k === this.state.aims[i]) ? offer.letGo : 0;
   }
 
   /** The best worth at `other`, another situation, at `time`: as held where `holding` holds it, else priced (`appraiseAt`) and held. */

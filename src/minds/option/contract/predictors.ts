@@ -7,8 +7,7 @@ import type { Exit } from "../../../skills/framework/profile/profile.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
 import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
-import type { Leaves, Terms } from "./terms.ts";
-import type { Option } from "./option.ts";
+import type { Leaves } from "./terms.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 
@@ -54,36 +53,6 @@ export interface Predictors {
    */
   readonly walkArrivalTime: WalkArrivalTime | null;
   /**
-   * What the body's tries on the ground did, found by its numbers (`nearestBody`), where they are
-   * priced by what the record's tries did (`groundTryOutcome`); null where profiles and guesses price
-   * them, or none of the body's tries were measured.
-   */
-  readonly groundTryOutcome: GroundTryOutcome | null;
-  /**
-   * What letting a running Option go costs the body, found by its numbers (`nearestBody`), where
-   * it is priced so (`switchCost`); null where the selection keeps a target a while instead
-   * (`Deciding.keep`), or none of the body's were measured.
-   */
-  readonly switchCost: SwitchCost | null;
-  /**
-   * How the body falls, found by its numbers (`nearestBody`), where that is measured (`fallRate`);
-   * null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls
-   * were measured.
-   */
-  readonly fallRate: FallRate | null;
-  /**
-   * What the body's Options deal and take, found by its numbers (`nearestBody`), where its
-   * model's price is corrected by what the record's brought (`optionLifeCorrection`); null where each
-   * Option's model prices it alone, or none of the body's were measured.
-   */
-  readonly optionLifeCorrection: OptionLifeCorrection | null;
-  /**
-   * Where the body's foe goes meanwhile, found by the body's numbers (`nearestBody`), where that
-   * is read as the record's foes went (`foeMovement`); null where a search carries him on as he
-   * moves (`Searched.carry`), or none of the body's foes were measured.
-   */
-  readonly foeMovement: FoeMovement | null;
-  /**
    * What the body's strikes bring where one model fitted to what followed answers it whole
    * (`strikeOutcomes`); null where each is priced by its skill's predictor and the foe's pressure.
    */
@@ -128,36 +97,6 @@ export interface FallRate {
 }
 
 /**
- * **What a body's Options bring, as measured**: prepare the damage prediction at one situation.
- * The reader gives each Option its measured damage and source. Null leaves its own terms in use.
- */
-export type OptionLifeCorrection = (at: Situation) => ((terms: Terms, option: Option, target: number) => Terms) | null;
-
-/**
- * **Where the foe goes, as measured** (`placing`, as a search reads it): from the body at `at`,
- * how far the foe has moved over the ground `seconds` s on, m, as a function of the seconds; and
- * where that comes from. Each null where nothing measured reads it, where he is carried on as he moves.
- */
-export interface FoeMovement {
-  from(at: Situation): ((seconds: number) => { readonly x: number; readonly z: number }) | null;
-  source(at: Situation): Source | null;
-}
-
-/**
- * **Which rival a running choice is let go for**: any that claims what it claims, or one of those
- * at a target of the same name as its own (`same place`: another way to where it goes, a walk's
- * gait).
- */
-export type Rival = "any" | "same place";
-
-/**
- * **What letting a running choice go costs**, in the selection's values (life): of a choice whose
- * Option is of `kind`, run at its target `ran` s, for a rival of `rival`'s sort; null for a kind
- * nothing measured so.
- */
-export type SwitchCost = (kind: string, ran: number, rival: Rival) => number | null;
-
-/**
  * **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it
  * arrives at, m/s, and where that reading comes from.
  */
@@ -172,25 +111,6 @@ export interface Arrival {
  * Option names `gait` to `spot`; null where nothing measured reads it there.
  */
 export type WalkArrivalTime = (at: Situation, gait: string, spot: GroundPoint) => Arrival | null;
-
-/**
- * **A try on the ground as measured**: its seconds; the share of tries that ended where it goes
- * (`done`), the rest coming to rest where `ends` say, by share; and where those readings come from.
- */
-interface MeasuredTry {
-  readonly seconds: number;
-  readonly done: number;
-  readonly ends: readonly { readonly at: string; readonly share: number }[];
-  readonly source: Source;
-}
-
-/** **What a body's tries on the ground were measured to do** (`OptionContext.tries`). */
-export interface GroundTryOutcome {
-  /** A try of the Option named `name` begun lying in `from`, going to `to`, of the body at `at`; null where nothing measured reads it. */
-  of(at: Situation, name: string, from: string, to: string): MeasuredTry | null;
-  /** Where what it reads of the Option named `name` comes from for the body at `at`; null where nothing measured is read of it. */
-  source(at: Situation, name: string): Source | null;
-}
 
 /**
  * **What an Option is taken to bring where no drill measured it**: the seconds it runs, and the

@@ -24,6 +24,39 @@ export function pricedLines(prices: readonly PricedLine[]): Lines {
 }
 
 /**
+ * What `prior` says of each of `steps`, the Options on offer at the state `now` of the search `at`: its
+ * chance there, by what its first step brings and where it leaves the body; null where it has no reading.
+ */
+function chancesAt(prior: PriorAt, at: SearchSpace, now: Situation, grace: number,
+  steps: readonly { readonly pair: Pair; readonly step: Step }[]): readonly number[] | null {
+  const offered: Offered[] = [];
+  for (const pair of at.pairsAt(now)) {
+    const terms = at.modelAt(pair, now);
+    if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms));
+  }
+  return prior(now, now.grace ?? grace, offered, steps.map(({ pair, step }) => ({
+    open: pair.option.open,
+    seconds: step.terms.duration, dealt: step.terms.dealt, taken: step.terms.taken, price: at.price(step, now),
+    where: step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null,
+  })));
+}
+
+/**
+ * **The Options on offer at `root`, each worth its chance** as `prior` learned what a search takes: one
+ * reading an Option, and nothing searched past it. Where the prior has no reading, each is worth its step's price.
+ */
+export function priorLines(root: Situation, searched: Searched, priorOf: (root: Situation) => PriorAt | null): PricedLine[] {
+  root = searchRoot(root);
+  const at = new SearchSpace(root, searched);
+  const steps = at.pairsAt(root).map((pair) => ({ pair, step: at.stepOf(pair, root, UNBEGUN) }));
+  const prior = priorOf(root);
+  const chances = prior && steps.length ? chancesAt(prior, at, root, graceAt(root), steps) : null;
+  const foe = foeSource(searched);
+  return steps.map(({ pair, step }, i) =>
+    ({ pair, worth: chances ? chances[i]! : at.price(step, root), terms: step.terms, foe, end: END_UNPRICED }));
+}
+
+/**
  * **A state in the tree** (`treeSearch`): the state, the path to it (life dealt and taken, orders,
  * s), the runs through it, an edge for each Option on offer there (made when first run through),
  * what its leaf is worth (`floor`), and what it is worth (`worth`, `backedUp`).
@@ -224,16 +257,7 @@ export function treeSearch(root: Situation, searched: TreeSearched): PricedLine[
   const grace = prior ? graceAt(root) : 0;
   /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike. */
   const chancesOf = (node: TreeNode, edges: TreeEdge[]): void => {
-    const offered: Offered[] = [];
-    if (prior && edges.length > 1) for (const pair of at.pairsAt(node.at)) {
-      const terms = at.modelAt(pair, node.at);
-      if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms));
-    }
-    const chances = prior && edges.length > 1 ? prior(node.at, node.at.grace ?? grace, offered, edges.map(({ pair, step }) => ({
-      open: pair.option.open,
-      seconds: step.terms.duration, dealt: step.terms.dealt, taken: step.terms.taken, price: at.price(step, node.at),
-      where: step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null,
-    }))) : null;
+    const chances = prior && edges.length > 1 ? chancesAt(prior, at, node.at, grace, edges) : null;
     for (let i = 0; i < edges.length; i++) edges[i]!.chance = chances ? chances[i]! : 1 / edges.length;
   };
   const edgesOf = (node: TreeNode): TreeEdge[] => {
@@ -358,7 +382,7 @@ export function treeSearch(root: Situation, searched: TreeSearched): PricedLine[
   const edges = top.edges!;
   started.keep(edges);
   // A line cut at its first step is priced by where that step leaves the body (`cutWorth`) and reaches no leaf, so its end is not priced.
-  const foe = foeSource(root, searched);
+  const foe = foeSource(searched);
   const line = (pair: Pair, edge: TreeEdge): PricedLine =>
     ({ pair, worth: edge.worth, terms: edge.step.terms, foe, end: edge.step.cut ? END_UNPRICED : leafAt.source });
   return edges.map((edge) => line(edge.pair, edge));

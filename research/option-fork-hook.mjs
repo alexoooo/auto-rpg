@@ -12,10 +12,7 @@
  * - `running`: each choice that ran on to this decision, not ended by it, as [its place, its target,
  *   its status there (`Status`), whether it is open, when it took that target (s, the selection's
  *   `since`), its Option's kind];
- * - `choice(index)`: the Option at that place in the Mind's Options; `overlaps(i, j)`, whether
- *   the Options at two places claim something alike; `valueAt(index, target)`, that Option's value
- *   there as the selection compares it (a running one's with what letting it go costs), null where
- *   it is not on offer there;
+ * - `choice(index)`: the Option at that place in the Mind's Options;
  * - `force(index, target)`: take that Option at that target first instead. It is taken only where
  *   the selection priced it at this decision, its claims are free, the target is one the
  *   selection would price it at (`Deciding.keep`) and it is on offer and priced there; it says
@@ -43,7 +40,7 @@ const SELECTION = "/src/minds/option/choosers/select-set.ts";
 const FIRST = `    const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
       for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
-      this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
+      this.take(drawn(this.values, floorOf(this.chance, this.values[best]!), best, this.stream.next));
     }
 `;
 
@@ -52,17 +49,11 @@ const BRANCHED = `    const best = this.stream ? this.order.find(this.runnable) 
     const { choices, order, values, records, aimed, free, runnable } = this;
     let drawnFirst, forced;
     if (this.stream && best !== undefined) {
-      drawnFirst = drawn(values.map((value, k) => runnable(k) ? value : -Infinity), values[best]! - this.chance.margin, best, this.stream.next);
+      drawnFirst = drawn(values.map((value, k) => runnable(k) ? value : -Infinity), floorOf(this.chance, values[best]!), best, this.stream.next);
     }
     const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i])), choices[i].kind], pick = drawnFirst ?? order.find(runnable);
     globalThis.__optionDecision?.({ side: now.sight.view.senses.side, time: now.time, now, choice: (i) => choices[i], offered: order.filter(free).map(keyOf),
-      worths: order.filter(free).map((k) => values[k]), overlaps: (i, j) => overlaps(records[i].claims, records[j].claims),
-      valueAt: (i, k) => {
-        const choice = choices[i], targets = choice?.targets.length ?? 0;
-        if (!choice) return null;
-        const offer = this.offered(i, at, k) ? this.appraise(choice, i, at, k, records[i].claims) : null;
-        return offer ? offer.worth + (state.running.includes(i) && (!targets || k === state.aims[i]) ? offer.letGo : 0) : null;
-      },
+      worths: order.filter(free).map((k) => values[k]),
       pick: pick === undefined ? null : keyOf(pick), running: state.running.map((i) => [i, Math.max(0, state.aims[i]), choices[i].status(now), choices[i].open === true, state.since[i], choices[i].kind]), force: (i, k) => {
         const choice = choices[i], targets = choice?.targets.length ?? 0;
         if (!choice || !order.includes(i) || !free(i) || !(Number.isInteger(k) && k >= 0 && k < Math.max(1, targets))) return false;

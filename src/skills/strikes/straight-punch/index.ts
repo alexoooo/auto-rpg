@@ -1,4 +1,4 @@
-import { carriedAt, variationsItHas, type BodySpec } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { recoveryNetwork } from "../../../core/math/learning/recovery-network.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -13,7 +13,7 @@ import { strikeSkill, type StrikeConfig, type StrikeMaker } from "../shared/stri
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { tunedNetwork, tunedSettings } from "../../framework/records.ts";
-import { HEAD_BODIES, HEAD_SMALL_BODIES, MOVING_BODIES, MOVING_SMALL_BODIES, type PunchRecordKey } from "./data/records.ts";
+import { HEAD_BODIES, MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
 import { MOVING_THROW } from "./moving/stroke.ts";
 import type { RecordedVariation, Variations } from "../../framework/variations.ts";
 
@@ -38,8 +38,6 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
-  /** What steers its stroke (`STEERS`); absent, its record's network where it has one. */
-  readonly steers?: keyof typeof STEERS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -70,42 +68,6 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
-/**
- * **What steers its stroke in its network's place**: nothing (`StraightDrive.steered`), the stroke driven as it is authored
- * with its elbow bent while the arm waits for the trunk and again from the touch on (`Stroke.coil`), so the next punch does
- * not start from a straight arm; or a small copy of its network, by the same layout (`SMALL`).
- */
-const STEERS = deepFreeze({
-  drawn: { steered: false, coil: 1.6 },
-  small: {},
-});
-
-/** **A variation's small network**: the records it is read from, and the bodies with one. */
-interface Small {
-  readonly records: "straight-punch/moving-small" | "straight-punch/head-small";
-  readonly bodies: readonly string[];
-}
-
-/** The variations with a small network, by the key of their own record. */
-const SMALL: Readonly<Partial<Record<PunchRecordKey, Small>>> = {
-  "straight-punch/moving": { records: "straight-punch/moving-small", bodies: MOVING_SMALL_BODIES },
-  "straight-punch/head": { records: "straight-punch/head-small", bodies: HEAD_SMALL_BODIES },
-};
-
-/** The small network `config` asks for of the record of `key`, where it asks for one there is. */
-const smallOf = (key: PunchRecordKey, config: Config): Small | undefined => config.steers === "small" ? SMALL[key] : undefined;
-
-/** The keys of the records of the variations a `config` may run of `named`: the one it names, or all of `named`. */
-const keysOf = (config: Config, named: readonly string[]): readonly PunchRecordKey[] =>
-  (config.variation === undefined ? named : [config.variation]).map((name) => `straight-punch/${name}` as PunchRecordKey);
-
-/** Why a body of `spec` has no small network where `config` asks for one, or null. */
-const smallFault = (spec: BodySpec, config: Config): string | null =>
-  config.steers !== "small"
-    || keysOf(config, variationsItHas(spec, "straight-punch")).every((key) => SMALL[key]?.bodies.includes(spec.model))
-    ? null
-    : `no small network steers this straight punch on ${spec.model}`;
-
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -120,10 +82,8 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
-    ...config.steers === undefined ? {} : STEERS[config.steers],
   };
-  const small = smallOf(key, config);
-  const network = tunedNetwork((small ? dataOf(small.records) : records)[body.built.spec.model], config);
+  const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
     { label: "straight punch", ...how, ...(network ? { policy: recoveryNetwork(network) } : {}) });
 }
@@ -169,19 +129,13 @@ export const PUNCH_PART = strikeSkill({
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
     ]),
-    optionalChoice<Config, "steers">("steers", "Steered", "By its network", () => [
-      ["drawn", "By its stroke, its elbow bent first and after the touch"],
-      ["small", "By a small copy of its network"],
-    ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
   steered: true,
-  reads: (config) => keysOf(config, Object.keys(VARIATIONS)).flatMap((key) => smallOf(key, config)?.records ?? []),
   fits: [
     strikesWithOneOf("hand.left", "hand.right"),
     fitsWhen(straightDriveFits, "needs both arms on the upper trunk, each with a fist, and a thoracic joint"),
     (spec) => handConfigurationRefusal(spec, ["hand.left", "hand.right"], "fist"),
-    smallFault,
   ],
   effectors: ["hand.left", "hand.right"],
   // A fist is blunt, which is what the rules read a blow as where its executor says nothing.

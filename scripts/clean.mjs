@@ -23,7 +23,7 @@ import { existsSync, lstatSync, readdirSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { ROOT, strays, TMP, WORKTREES } from "./workspace.mjs";
-import { BANK_BUDGET, BANKS, banksIn, bytesIn, RECORD, RECORD_BUDGET } from "../research/minds/record.mjs";
+import { BANK_BUDGET, BANKS, banksIn, bytesIn, pruneBanks, RECORD, RECORD_BUDGET } from "../research/minds/record.mjs";
 
 /** How long `.tmp/` work is kept untouched, ms. */
 const STALE_MS = 24 * 60 * 60 * 1000;
@@ -78,13 +78,8 @@ if (!dry) execFileSync("git", ["worktree", "prune"], { cwd: ROOT });
 const within = (folder) => existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(folder, entry.name)) : [];
 const MiB = (bytes) => `${(bytes / 2 ** 20).toFixed(0)} MiB`;
 const banks = existsSync(BANKS) ? banksIn() : [];
-let kept = 0;
-for (const bank of banks) {
-  const saves = readdirSync(bank).filter((name) => name.endsWith(".v8.gz"));
-  const bytes = saves.reduce((sum, name) => sum + bytesIn(join(bank, name)), 0);
-  if ((kept += bytes) <= BANK_BUDGET || !saves.length) continue;
-  console.log(`${dry ? "would delete" : "deleted"} ${saves.length} saves, ${MiB(bytes)}, of ${shown(bank)} (past the banks' budget of ${MiB(BANK_BUDGET)}, newest first; its rows stay)`);
-  if (!dry) for (const name of saves) rmSync(join(bank, name));
+for (const { bank, saves, bytes } of pruneBanks({ dry })) {
+  console.log(`${dry ? "would delete" : "deleted"} ${saves} saves, ${MiB(bytes)}, of ${shown(bank)} (past the banks' budget of ${MiB(BANK_BUDGET)}, newest first; its rows stay)`);
 }
 const matchups = within(RECORD).map((path) => [path, bytesIn(path)]);
 if (matchups.length) {

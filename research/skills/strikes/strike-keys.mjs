@@ -33,9 +33,6 @@ export function strikesOf(spec, mind) {
   }) };
 }
 
-/** The marks `action` aims at, or null where it aims at other regions too. */
-export const marksOf = (action) => (action.regions ?? []).every((region) => region.kind === "mark") ? action.regions.map((region) => region.mark) : null;
-
 /**
  * **A strike's profile key and origin**: `action` (one of `executors`') thrown with `effector` by a
  * body of `spec` whose mind is `mind`, in a world at `hz` whose commands land `delay` steps late,

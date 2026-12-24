@@ -6,7 +6,7 @@ import { HUMANOID_MODELS, resolveCharacter } from "../../src/core/bodies/models.
 import { MINDS, treeLookup, partLookup, GAME } from "../../src/app/catalog.ts";
 import { skillsOf } from "../../src/minds/option/assembly/skills.ts";
 import { optionsOf } from "../../src/minds/option/assembly/config.ts";
-import { GUARD_OPTION, WALK_OPTION } from "../../src/minds/option/options/kinds.ts";
+import { GUARD_OPTION } from "../../src/minds/option/options/kinds.ts";
 import { withLoadout } from "../../src/core/bodies/items/carried.ts";
 import { legsOf, motorAndGuardOf, motorOf } from "../../src/skills/assembly/filled.ts";
 import { guardConfigs } from "../../src/skills/assembly/guards.ts";
@@ -18,7 +18,6 @@ import { makeSkills } from "../../src/skills/assembly/assembly.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
 import { skillName } from "../../src/skills/framework/variations.ts";
 import { saveState, loadState } from "../../src/core/state.ts";
-import { navigationRepertoire } from "../../src/skills/assembly/navigations.ts";
 import { describeMind } from "../../src/minds/catalog/catalog.ts";
 
 /**
@@ -29,7 +28,7 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const stock = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const base = { ...stock, skills: [...stock.skills, "staged-down/staged-down"] };
+  const base = { ...stock, skills: [...stock.skills, "staged-down/staged-down", "run/run"] };
   for (const dropped of ["staged-down/staged-down", "run/run"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.ok(spec.skills.length < base.skills.length, `the fixture must actually remove ${dropped}`);
@@ -83,7 +82,7 @@ test("the mind can choose every enabled guard and restore the chosen posture", a
   let skills;
   try {
     skills = makeSkills(actor.commanded, stand.world.clock, parts, { legs: given.legs, guards,
-      navigations: parts.selected("navigation", spec), executors: [], actions: [] }, configuredAims(parts, spec, [], rulebook("arena")));
+      navigation: parts.selected("navigation", spec)[0], executors: [], actions: [] }, configuredAims(parts, spec, [], rulebook("arena")));
     assert.deepEqual(options.map(option => option.step(now, 1 / 120).asked.skills?.guard), guards.map(skillName), "no stage removes a guard from the chooser");
     let saved, expected;
     for (const [i, option] of options.entries()) {
@@ -97,35 +96,6 @@ test("the mind can choose every enabled guard and restore the chosen posture", a
     for (const [channel, angle] of Object.entries(expected)) assert.equal(restored.posture[channel], angle, "restoring memory restores the actual guard");
     assert.throws(() => skills.command(actor.commanded.view, { ...standIntent(), skills: { guard: "rest/rest" } }, 1 / 120), /not selected/);
   } finally { skills?.release(actor.commanded.view, "replaced"); actor.dispose(); stand.dispose(); }
-});
-
-/**
- * A fixed default planner ignored the other enabled navigation. Check both planners are offered
- * with every enabled gait, each owns its route, and restoring memory restores the active planner's
- * report; a successful route with one planner cannot establish the other's availability.
- */
-test("selected navigation choices keep separate routes and restore the active planner", () => {
-  const spec = resolveCharacter({ model: "man" }).spec, configs = parts.selected("navigation", spec), navigation = navigationRepertoire(parts, spec, configs);
-  const given = { spec, parts, legs: parts.fitting("locomotion", spec), sites: { all: [], names: [] }, walk: {} };
-  const options = WALK_OPTION.make(WALK_OPTION.defaults, given);
-  // The gaits its legs walk by that the man's character holds: Move lists every stock gait, a body walks by those it holds.
-  const enabled = parts.of("locomotion", given.legs).gaits(given.legs, spec, parts).filter(gait => parts.any(gait.legs).fits(spec, gait.legs, parts) === null);
-  assert.ok(enabled.length > 1, "the fixture holds more than one gait");
-  assert.equal(options.length, configs.length * enabled.length, "each enabled planner is paired with each enabled gait");
-  const sight = { view: { time: 0, legs: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
-    senses: { side: "party", others: [], solids: [] } }, report: { legs: { heading: 0 } } };
-  const gait = { envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }, request = x => ({ kind: "place", points: [{ x, z: 6 }], near: .1 });
-  let saved, expected;
-  for (const [i, config] of configs.entries()) {
-    navigation.select(skillName(config));
-    assert.equal(navigation.report.request, null, "a newly chosen planner has its own route memory");
-    navigation.step({ sight, request: request(i), gait, ceiling: 1, dt: 1 / 120, available: true });
-    assert.deepEqual(navigation.report.request, request(i));
-    if (i === 0) { saved = saveState(navigation.state); expected = structuredClone(navigation.report); }
-    sight.view.time += 1 / 120;
-  }
-  loadState(navigation.state, saved);
-  assert.deepEqual(navigation.report, expected, "saved memory includes the active planner and its route");
 });
 
 /**
@@ -152,11 +122,11 @@ const config = MINDS["option-standard"].config, parts = treeLookup(config);
 
 /**
  * A Warrior with several gait variations stopped at startup when the picker could not
- * choose a variation. Add a third walk and check that every walk and the run remain available.
+ * choose a variation. Add a second walk and the run and check that each is available.
  */
 test("a character holding several variations of a walk builds each one's gait", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const spec = { ...base, skills: [...base.skills, "walk/square"] };
+  const spec = { ...base, skills: [...base.skills, "walk/square", "run/run"] };
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));

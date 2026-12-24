@@ -3,7 +3,7 @@
  * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`), and fits the
  * Mind's assets on every matchup the record keeps of its Minds (`matchupsIn`), this one among them.
  *
- *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits state-value,walk-arrival-time,ground-try-outcome,search-order-prior,fall-rate,option-life-correction,foe-movement] [--alone] [--write]
+ *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits state-value,walk-arrival-time,search-order-prior] [--alone] [--write]
  *
  * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`), its
  * character holding any variations it names after (`+straight-punch/head`, `variedSubjects`); one
@@ -44,7 +44,6 @@ if (!(explore >= 0 && explore < 1)) { console.error(`--explore is a share of dec
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
-const { OPTION_PRESETS } = await import("../../src/entrants/option/mind.ts");
 const { fitsOf, statesOf } = await import("./fits.mjs");
 
 const tournament = EVALUATIONS.tournament, cases = tournament.protocols[flags.protocol];
@@ -55,11 +54,9 @@ const entrants = positionals.map((id) => {
   const [one] = tournament.subjects([id]);
   return one;
 });
-/** How long the first entrant's search carries the foe on as he moves where his going is not measured, s (`Searched.carry`): what a measured going is read against. */
-const CARRY = OPTION_PRESETS[entrants[0].id.split("/")[0]]?.config.chooser?.carry ?? 0;
 const [a, b = a] = entrants, folder = folderOf([a.id, b.id]), matchup = a.id === b.id ? `${a.id}'s mirror` : `${a.id} against ${b.id}`;
 
-const FITS = fitsOf({ carry: CARRY });
+const FITS = fitsOf();
 const asked = flags.fits ? flags.fits.split(",") : FITS.map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
 if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((fit) => fit.key).join(", ")}`);
 
@@ -79,7 +76,7 @@ const record = await statesOf(matchups, []);
 console.log(`the record: ${record.roots} states of ${record.bouts.size} bouts of ${matchups.map((one) => one.said).join(" and ")}, ${record.held} of them held out, the bodies ${[...record.bodies.keys()].join(" and ")}`);
 if (record.held === 0 || record.held === record.bouts.size) { console.log("nothing fitted: a fit needs bouts both fitted and held out"); process.exit(0); }
 const fitting = FITS.filter((fit) => asked.includes(fit.key));
-const said = await workerJobs(fitting.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: flags.write })),
+const said = await workerJobs(fitting.map((fit) => ({ matchups, key: fit.key, write: flags.write })),
   { lanes: 1, create: (signal) => simulationWorker(new URL("./fit-worker.mjs", import.meta.url), { signal }) });
 for (const { lines } of said) for (const line of lines) console.log(line);
 process.exit(0);

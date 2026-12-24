@@ -36,8 +36,8 @@ export function poseDigest(builts) {
  * let go past them, since a thread may fork the states of many bouts.
  */
 const bouts = new Map(), KEPT = 4;
-function boutOf(recipe, engine, switchCost) {
-  const key = `${engine} ${JSON.stringify(recipe)} ${JSON.stringify(switchCost)}`, kept = bouts.get(key) ?? builtWith(switchCost, () => buildBout(recipe, { engine }));
+function boutOf(recipe, engine) {
+  const key = `${engine} ${JSON.stringify(recipe)}`, kept = bouts.get(key) ?? buildBout(recipe, { engine });
   bouts.delete(key);
   bouts.set(key, kept);
   if (bouts.size > KEPT) {
@@ -46,13 +46,6 @@ function boutOf(recipe, engine, switchCost) {
     void built.then((bout) => bout.dispose());
   }
   return kept;
-}
-
-/** `build`'s bout, its Minds reading `switchCost` in place of the asset where given (`minds/switch-cost-hook.mjs`). */
-async function builtWith(switchCost, build) {
-  if (switchCost && !globalThis.__switchCostsHook) throw new Error("a fork with switch costs of its own needs research/minds/switch-cost-hook.mjs registered before the Mind's code loads");
-  globalThis.__switchCosts = switchCost ?? undefined;
-  try { return await build(); } finally { globalThis.__switchCosts = undefined; }
 }
 
 /** **What a measured run is** (`rollout`'s `measure`), as a number: a row of an older one is not read as one of this, nor forked on as one. */
@@ -74,9 +67,9 @@ const placeOf = (now) => ({ x: now.where.x, z: now.where.z, face: now.where.face
   vx: now.velocity.x, vz: now.velocity.z, range: now.range, apart: now.apart, phase: now.phase,
   ...(now.focus ? { foe: { x: now.focus.centre.x, z: now.focus.centre.z, vx: now.focus.velocity.x, vz: now.focus.velocity.z } } : {}) });
 
-/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes (and its own model's, `own`, where `optionLifeCorrection` corrected them), and each way it ends with its chance, its leaves flat. Null for none. */
+/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes, and each way it ends with its chance, its leaves flat. Null for none. */
 const termsOf = (terms) => terms && {
-  duration: terms.duration, dealt: terms.dealt, taken: terms.taken, ...(terms.own ? { own: { dealt: terms.own.dealt, taken: terms.own.taken } } : {}),
+  duration: terms.duration, dealt: terms.dealt, taken: terms.taken,
   outcomes: terms.outcomes.map(({ chance, leaves: { where, around, posture, velocity, grace, phase } }) => ({
     chance, ...(where ? { x: where.x, z: where.z, face: where.face } : {}), ...(around === undefined ? {} : { around }),
     ...(posture === undefined ? {} : { posture }), ...(velocity ? { vx: velocity.x, vz: velocity.z } : {}),
@@ -103,12 +96,7 @@ const termsOf = (terms) => terms && {
  * with `hold` (`{ side, key, hold: true }`) the Mind takes it again at each decision it runs on to
  * while it yields, so it runs to its exit as a search's line runs it (over, out of its entry, no
  * longer on offer, or at its exit, where the Mind keeps it or lets it go as it always does). An
- * open Option is not held. With `instead` (`{ side, key, hold: true, instead: true }`), `key` names
- * a choice running on to that decision, and the Mind takes in its place the best other on offer
- * that claims what it claims (it at another target among them), held as above; `chose` then also says how long the running one had
- * run at its target (`since`, s) and its Option's kind, and, where there was such another, its
- * key and the two as the selection valued them (`worths`, the running one's at its target first);
- * none is taken where the running one did not yield or was not on offer at its target. With
+ * open Option is not held. With
  * `name` in place of `key` (`{ side, name }`), the Option is the one of that name on offer at that
  * decision, whatever its place, as where the Mind's skills are not those a key was read under
  * (a skill added); `chose` then says its key, and none is taken where none of that name is on
@@ -117,8 +105,7 @@ const termsOf = (terms) => terms && {
  * [its place, its target, its name, its Option's kind], the best first; `worths`, each one's value as the selection
  * compared them; `set`, each choice that then runs, as [its key, its Option's kind], the first chosen first;
  * `terms`, each one's first step as that decision's search priced it: whether it is
- * open, its seconds, the life it deals and takes, and its own model's where `optionLifeCorrection` corrected them
- * (`own`), null where that search did not run or did not price it). That needs the option fork's hook
+ * open, its seconds and the life it deals and takes, null where that search did not run or did not price it). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
@@ -128,8 +115,7 @@ const termsOf = (terms) => terms && {
  * - `predicted`: what the Option's model said at the decision it was taken at, as that decision's
  *   search asked it (`modelAt`; an open one asked over `until` s): its kind, whether it is open,
  *   its seconds, the life it deals and takes, and each way it ends with its chance (`Terms`);
- *   as the search's first step priced it (`searched`, an open one held to the horizon), with its
- *   own model's dealt and taken where `optionLifeCorrection` corrected them (`own`); and the decision's state as
+ *   as the search's first step priced it (`searched`, an open one held to the horizon); and the decision's state as
  *   the record keeps a root's (`reading`, `rootReading`); null where that decision's search did
  *   not run;
  * - `run`: what it did, measured, with nothing estimated: the seconds from that decision to the
@@ -149,9 +135,7 @@ const termsOf = (terms) => terms && {
  * A run ends at a decision, so its seconds are the Mind's: it sees an Option over at its next
  * look (`OptionMindConfig.rate`), and an open one's `until` at its next decision.
  *
- * With `switchCost` (`SwitchCostFit`), each Mind that prices letting a running Option go as
- * measured (`switchCost` measured) reads them in place of the asset; that needs the switch costs'
- * hook (`minds/switch-cost-hook.mjs`) registered before the Mind's code loads. With `tally` (a
+ * With `tally` (a
  * side), the row also holds each choice that side's Mind began from the fork on (`begun`: when, s,
  * its Option's kind, its name and its target, as `option-fork-hook.mjs` gives its set; one begun
  * afresh where it ran before and was over counts). With `blows`, the row also holds each wound a
@@ -180,10 +164,10 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCost = null, tally = null, blows = false, impacts = false, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, tally = null, blows = false, impacts = false, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
-  const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCost) : builtWith(switchCost, () => buildBout(recipe, { engine })));
+  const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine) : buildBout(recipe, { engine }));
   // A fork reports its decisions to no one outside it: an outer watcher is set aside until it is over.
   const before = HOOKED.map((name) => globalThis[name]);
   for (const name of HOOKED) globalThis[name] = undefined;
@@ -244,7 +228,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           const own = searches[0]?.root.time === decision.time ? searches[0] : null;
           const terms = decision.offered.map(([i, k]) => {
             const choice = decision.choice(i), pair = own && choice ? own.space.pairAt(choice, k) : null, priced = pair && own.space.modelAt(pair, own.root) ? own.space.termsOf(pair, own.root, 0) : null;
-            return priced && { open: choice.open === true, duration: priced.duration, dealt: priced.dealt, taken: priced.taken, ...(priced.own ? { own: { dealt: priced.own.dealt, taken: priced.own.taken } } : {}) };
+            return priced && { open: choice.open === true, duration: priced.duration, dealt: priced.dealt, taken: priced.taken };
           });
           chose = { time: decision.time, own: picked, taken: false, offered: decision.offered, worths: decision.worths, terms };
           return;
@@ -253,21 +237,6 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           const named = decision.offered.find((one) => one[2] === option.name);
           if (!named) { chose = { time: decision.time, own: picked, key: null, taken: false }; return; }
           [index, target] = named;
-        }
-        if (option.instead) {
-          // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them;
-          // `samePlace`, one at a target of the same name (another way to the same place).
-          const key = ([i, k]) => `${i}:${k}`, running = decision.running.find(([i, k]) => i === index && k === target);
-          const kept = running?.[2] === "yields" ? decision.valueAt(index, target) : null;
-          const place = decision.choice(index)?.targets?.[target];
-          const there = ([i, k]) => !option.samePlace || (place !== undefined && decision.choice(i)?.targets?.[k] === place);
-          const rival = kept === null ? -1 : decision.offered.findIndex((one) => key(one) !== option.key && decision.overlaps(one[0], index) && there(one));
-          chose = { time: decision.time, own: picked, taken: false, ...running ? { since: decision.time - running[4], kind: running[5] } : {} };
-          if (rival < 0) return;
-          const worths = [kept, decision.worths[rival]];
-          [index, target] = decision.offered[rival];
-          Object.assign(chose, { key: key(decision.offered[rival]), worths, taken: decision.force(index, target) });
-          return;
         }
         chose = { time: decision.time, own: picked, ...option.name === undefined ? {} : { key: `${index}:${target}` }, taken: decision.force(index, target) };
         if (!measure || !chose.taken) return;
@@ -365,31 +334,4 @@ export function nudgesOf(from, trial, nudge) {
 export function valueOf(row, side) {
   const own = SIDES.indexOf(side), foe = SIDES.indexOf(other(side));
   return row.bars[own] - row.bars[foe] + (row.out.includes(other(side)) ? 1 : 0) - (row.out.includes(side) ? 1 : 0);
-}
-
-/**
- * The responses `side` may try at this instant of `duel`, in the order ties are broken in: its
- * own tactics first (null), then orders made from where the two stand now. Left and right are the
- * body's own, facing its foe.
- */
-export function responsesAt(duel, side) {
-  const o = centreOf(duel.duelists[side]), foe = duel.duelists[other(side)];
-  const f = centreOf(foe), d = Math.max(0.001, Math.hypot(f.x - o.x, f.z - o.z));
-  const toward = { x: (f.x - o.x) / d, z: (f.z - o.z) / d }, right = { x: toward.z, z: -toward.x };
-  return [
-    { name: "own", orders: null },
-    { name: "attack", orders: { move: null, face: toward, foe: foe.id } },
-    { name: "hold", orders: { move: null, face: toward } },
-    { name: "close", orders: { move: { kind: "direct", direction: toward }, face: null } },
-    { name: "back", orders: { move: { kind: "direct", direction: { x: -toward.x, z: -toward.z } }, face: toward } },
-    { name: "left", orders: { move: { kind: "direct", direction: { x: -right.x, z: -right.z } }, face: toward } },
-    { name: "right", orders: { move: { kind: "direct", direction: right }, face: toward } },
-  ];
-}
-
-/** The index of the greatest of `values`; the first of equals, so a response must beat the ones before it. */
-export function chooseResponse(values) {
-  let best = 0;
-  for (let i = 1; i < values.length; i++) if (values[i] > values[best]) best = i;
-  return best;
 }

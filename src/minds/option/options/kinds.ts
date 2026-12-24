@@ -1,11 +1,11 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
-import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
+import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { BACK_STEP_PART } from "../../../skills/locomotion/back-step/index.ts";
 import type { OptionContext } from "../contract/context.ts";
 import type { OptionBody, OptionPart } from "../contract/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
-import { anyBody, slotOne, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
+import { anyBody, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { covers } from "./cover.ts";
@@ -32,26 +32,28 @@ function kind<K extends string>(
   });
 }
 
+/** Whether a body of `spec` holds a skill to find its way by: one with none is asked no walk. */
+const navigates = (parts: PartLookup, spec: BodySpec): boolean => parts.selected("navigation", spec).length > 0;
+
 /**
  * **Following the orders** a person gives (`followOrders`), by the gaits its body's legs go by
  * (`gaitsOf`); it names the skills its body acts by on itself (`selfActs`), which orders may name.
  */
 export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
-  given => given.parts.selected("navigation", given.spec).map(config => choosingSkill(
-    followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk), config, "navigation"))),
+  given => navigates(given.parts, given.spec)
+    ? [followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk)] : []),
   obeys: true,
   skills: (_config: unknown, spec: BodySpec, parts: PartLookup) => selfActs(spec, parts),
   supplies: (_config: unknown, parts: PartLookup) => selfActing(parts),
 });
 
 /**
- * A walk's gait and planner, and how it nears its site (`Nearing`, `ARRIVE_FIELD`, `FALLEN_FIELD`); omitted,
- * every enabled gait and navigation is available to the chooser.
+ * A walk's gait, and how it nears its site (`Nearing`, `ARRIVE_FIELD`, `FALLEN_FIELD`); omitted,
+ * every enabled gait is available to the chooser.
  */
 export interface WalkConfig extends Nearing {
   readonly kind: "walk-to";
   readonly gait?: GaitName;
-  readonly navigation?: ConfigFor<"navigation"> | null;
   /** Where the requested spot cannot be reached, ask for the same distance from another direction. */
   readonly blocked?: "range";
 }
@@ -74,8 +76,8 @@ const FALLEN_FIELD = optionalChoice<WalkConfig, "fallen">(
 );
 
 /**
- * **The walk** (`walkBy`): one Option per enabled gait and navigator pair. The config may select
- * a particular gait, navigator, or both. The gait moves the body to a site (`Sites`) by the navigator's route.
+ * **The walk** (`walkBy`): one Option per enabled gait, or the one the config names. The gait moves the
+ * body to a site (`Sites`) by its navigator's route.
  */
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
@@ -85,21 +87,16 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
     optionalChoice<WalkConfig, "blocked">("blocked", "Blocked approach", "Retry the spot",
       () => [["range", "Approach from another angle"]]),
   ],
-  slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, navigation: true, arrive: true, fallen: true, blocked: true }, fits: anyBody,
+  slots: [], defaults: { kind: "walk-to" },
+  keys: { kind: true, gait: true, arrive: true, fallen: true, blocked: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
-  skills: (config: WalkConfig) => config.navigation ? { navigation: config.navigation } : {},
-  make: (config: WalkConfig, given: OptionContext) => {
-    // A gait's walks by each navigator price alike, so share one model (`walkModel`).
-    const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
-      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
-    return given.parts.selected("navigation", given.spec)
-      .filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
-      .flatMap(navigation => gaits.map(({ gait, model }) =>
-        choosingSkill(walkBy({ gait, sites: given.sites, walk: given.walk, model, config }), navigation, "navigation")));
-  },
+  make: (config: WalkConfig, given: OptionContext) => navigates(given.parts, given.spec)
+    ? gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
+      .map(gait => walkBy({ gait, sites: given.sites, walk: given.walk,
+        model: walkModel(gait, given.sites, given.walk, given.spec, given.falls), config }))
+    : [],
 });
 
 /** How near a place the body holds there, m, unless its config says. */

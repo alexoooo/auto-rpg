@@ -36,10 +36,11 @@ test("invalid authored settings return refusals before the implementation consum
   assert.equal(validStraightDrivePart(null), false);
   assert.equal(validStepUp({ settle: { speed: .1, seconds: .2 }, climb: 1, stages: { stage: { scale: 1, progress: { near: .1 } } } }), true);
   assert.equal(validStepUp({ settle: { speed: .1, seconds: .2 }, climb: 1, stages: {}, roll: {} }), false);
+  const runner = { ...stock, skills: [...stock.skills, "run/run"] };
   const joints = stock.joints.map(joint => joint.name === "hip.left" ? { ...joint, name: "hip.port" } : joint);
   const ends = stock.ends.map(end => end.from === "hip.left" ? { ...end, from: "hip.port" } : end);
-  assert.match(RUN_PART.fits({ ...stock, joints, ends }, RUN_PART.defaults), /bilateral/);
-  assert.equal(RUN_PART.fits(stock, RUN_PART.defaults), null);
+  assert.match(RUN_PART.fits({ ...runner, joints, ends }, RUN_PART.defaults), /bilateral/);
+  assert.equal(RUN_PART.fits(runner, RUN_PART.defaults), null);
 });
 
 /**
@@ -160,22 +161,20 @@ test("cached support controllers refuse changing colliders and admit identical n
     } finally { stand.dispose(); }
   }
 });
-import { crouchRegain } from "../../research/skills/recovery/witness/climb.mjs";
 import { pendingControl } from "../../research/minds/pending-control.mjs";
 import { plainHandle } from "../../src/minds/mind.ts";
 
 import { regaining } from "../../src/skills/recovery/regain/regain/regain.ts";
 import { motorAndGuardOf } from "../../src/skills/assembly/filled.ts";
-for (const [name, makeRegain] of [["witness crouch", crouchRegain], ["regain mode", (own, view) => regaining(own, view, motorAndGuardOf(partLookup, own.spec))]]) {
 /**
  * Reproduce a recovery that starts before the host has driven. Drills begin a recovery only after
  * the body has been driven.
  */
-test(`${name} initializes its own balance when it is the first holder`, async () => {
+test("the regain mode initializes its own balance when it is the first holder", async () => {
   const stand = await coreStand(stock);
   let regain, ticks = 0;
   const body = stockBody(stand.built, stand.world, { servoSeconds: .1 }, [(own, view) => {
-    regain = makeRegain(own, view);
+    regain = regaining(own, view, motorAndGuardOf(partLookup, own.spec));
     const pending = pendingControl(own.muscles.channels.length);
     return plainHandle("first recovery", {
       state: { regain: regain.state, pending: pending.state }, wants: () => true, begin() { regain.begin?.(); }, end() {},
@@ -192,7 +191,7 @@ test(`${name} initializes its own balance when it is the first holder`, async ()
     assert.equal(ticks, 3, "the first-holder control steps actually ran");
     assert.ok(regain.state.legs.reference !== null && Number.isFinite(regain.state.legs.reference), "the private locomotion initializes while the host has never driven");
   } finally { body.dispose(); stand.dispose(); }
-});}
+});
 
 import { PAW_LEGS_PART } from "../../src/skills/locomotion/paw-legs/index.ts";
 import { PAW_MOTOR } from "../../src/control/quadruped/paw-motor.ts";
@@ -325,11 +324,11 @@ test("a low quadruped clears its supporting arena floor while retaining real par
     const centre = body.commanded.view.balance.centre, y = centre.y;
     assert.ok(bodyClearance(spec) > y - body.commanded.view.balance.support.y, "the real low body reaches the former floor-overlap error");
     const clear = stockClearance(spec), view = { ...body.commanded.view, senses: { ...body.commanded.view.senses, solids: [ground] } };
-    assert.equal(clear.exit(view), null);
+    assert.equal(clear.exit(view, null), null);
     assert.deepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0]);
     view.senses.solids = [ground, wall];
     view.legs = { ...view.legs, centre: new Vector3(wall.centre[0], y, wall.centre[2]) };
-    assert.notEqual(clear.exit(view), null, "a real vertical obstacle still requires an exit");
+    assert.notEqual(clear.exit(view, null), null, "a real vertical obstacle still requires an exit");
     view.legs = { ...view.legs, centre: new Vector3(wall.centre[0], y, wall.centre[2] - wall.size[2] / 2 - bodyClearance(spec) - .1) };
     assert.notDeepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0], "the walk into the parapet is still blocked or steered");
   } finally { body.dispose(); stand.dispose(); }
@@ -378,7 +377,7 @@ test("Option skills assemble with physical feet alone and an effector named assi
     const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1 });
     let skills;
     try {
-      skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigations: [partLookup.candidates("navigation")[0]],
+      skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigation: partLookup.candidates("navigation")[0],
         actions: [], executors: [] }, configuredAims(partLookup, spec, [], rulebook("arena")));
       actor.mind.drive((view, dt) => skills.command(view, standIntent(0), dt));
       stand.step(120);
@@ -437,7 +436,7 @@ test("default skill assembly roots the one configured memoryful aim", async () =
   const actions = [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }];
   let skills;
   try {
-    skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigations: [navigation],
+    skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigation,
       executors: [{ kind: "read-aim", name: "reader" }], actions }, configuredAims(custom, stock, actions, rulebook("arena")));
     assert.equal(made, 1);
     const target = { kind: "point", at: [0, 0, 0] };

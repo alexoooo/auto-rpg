@@ -164,7 +164,7 @@ function attempt(
   skill: PartConfig,
   edges: readonly Edge[],
   toward: (from: Position, g: GroundReading | null) => Position | null,
-  way: (at: Situation, from: Position, to: Position) => Way | null,
+  way: (from: Position) => Way | null,
   reads: Option["reads"],
 ): Option {
   const name = part.defaults.kind as string;
@@ -214,7 +214,7 @@ function attempt(
       const from = g ? memory.from ?? fromOf(g) : at.down ? at.posture : null;
       const to = from === null ? null : toward(from, g);
       if (from === null || to === null) return null;
-      const expected = way(at, from, to);
+      const expected = way(from);
       return expected && downTerms(at, expected.seconds, endings(expected, from, to), expected.from);
     },
     begin(now) {
@@ -231,26 +231,25 @@ function attempt(
   };
 }
 
-/** **What a ground technique is expected to do** (`groundWay`): its way from a posture to another, and what it reads. */
+/** **What a ground technique is expected to do** (`groundWay`): its way from a posture, and what it reads. */
 interface GroundWay {
-  readonly way: (at: Situation, from: Position, to: Position) => Way | null;
+  readonly way: (from: Position) => Way | null;
   readonly reads: NonNullable<Option["reads"]>;
 }
 
 /**
  * **What the ground technique `skill`, run as Option `name`, is expected to do from where it is
- * begun** (`way`), going to where it goes: what the record's tries of it did begun there, where its
- * Mind prices them so (`OptionContext.tries`); else its profile on the body from there where one
- * is measured (`edgeExpected`); else its Mind's guess of its `kind` (`Guesses.way`); each moved by
+ * begun** (`way`), going to where it goes: its profile on the body from there where one is
+ * measured (`edgeExpected`); else its Mind's guess of its `kind` (`Guesses.way`); each moved by
  * the bout's record of its tries (`recordedWay`); null with none. And what it reads, with where
- * that comes from (`reads`, `Option.reads`): the record's tries, else its profile on the body,
- * else its Mind's guess. A way says where a price built from it gets its answers (`Way.from`): the
- * tries or its profile, begun where they were measured, and its Mind's guess begun anywhere else.
+ * that comes from (`reads`, `Option.reads`): its profile on the body, else its Mind's guess. A way
+ * says where a price built from it gets its answers (`Way.from`): its profile, begun where it was
+ * measured, and its Mind's guess begun anywhere else.
  */
 function groundWay(given: OptionContext, skill: PartConfig, name: string, kind: GuessedWay): GroundWay {
   const { expected, source } = edgeExpected(skill, given);
   const guess = given.guesses.way(kind) ?? null;
-  const read = Object.freeze([{ what: name, source: source.kind === "none" ? standIn(given.guesses, kind, source.why) : source }]);
+  const reading = Object.freeze([{ what: name, source: source.kind === "none" ? standIn(given.guesses, kind, source.why) : source }]);
   const measured = downSources(source);
   const guessed: Way | null = guess ? Object.freeze({
     ...guess,
@@ -258,17 +257,12 @@ function groundWay(given: OptionContext, skill: PartConfig, name: string, kind: 
     from: downSources(standIn(given.guesses, kind, source.kind === "none" ? source.why : "no trial of its drill begins where it lies")),
   }) : null;
   return {
-    way: (at, from, to) => {
-      const tried = given.tries?.of(at, name, from, to) ?? null;
-      const read = tried ? null : expected?.(from) ?? null;
-      const base: Way | null = tried ? { seconds: tried.seconds, done: tried.done, ends: tried.ends, from: downSources(tried.source) }
-        : read ? { seconds: read.seconds, done: read.done, ends: read.ends, from: measured } : guessed;
+    way: (from) => {
+      const read = expected?.(from) ?? null;
+      const base: Way | null = read ? { seconds: read.seconds, done: read.done, ends: read.ends, from: measured } : guessed;
       return base && recordedWay(base, given.record.of(name, from), from);
     },
-    reads: (now) => {
-      const source = given.tries?.source(now, name) ?? null;
-      return source ? [{ what: name, source }] : read;
-    },
+    reads: () => reading,
   };
 }
 
@@ -417,7 +411,7 @@ export const REGAIN_OPTION = groundKind("regaining", "Regain", "regain", null, (
     model(at) {
       const g = at.ground;
       if (!g || !onFeet(g)) return null;
-      const expected = way(at, g.position, "standing");
+      const expected = way(g.position);
       if (!expected) return null;
       return downTerms(at, Math.max(0, expected.seconds - at.regained), endings(expected, g.position, "standing"), expected.from);
     },
@@ -499,7 +493,7 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
       const g = at.ground;
       if (!g) return null;
       if (!calm(at, g)) return downTerms(at, Math.max(1 / given.hz, BRACED - at.tumbled), UNMOVED, TUMBLING);
-      const expected = settling(at, g.position, g.position);
+      const expected = settling(g.position);
       return expected && downTerms(at, expected.seconds, endings(expected, g.position, g.position), expected.from);
     },
     begin() { memory.id = null; }, end() { memory.id = null; },

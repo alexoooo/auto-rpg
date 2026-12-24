@@ -141,8 +141,8 @@ test("a data version is none of the files a bank's game is named by", async () =
 /**
  * The hub's rated bouts write their decisions to the fight record, some 30 MB a rating, so it prunes
  * them by a budget for each body and loadout. Verify a group past its budget loses the pairings of a
- * fighter the game refuses first, then the oldest, and that another group and the measuring
- * command's matchups are left as they are.
+ * fighter the game refuses first, then the oldest, leaving another group and the measuring command's
+ * matchups; and that the whole record past its own loses those of a fighter not known, then the oldest of all.
  */
 test("the hub's recorded pairings past their group's budget are deleted, the refused first, then the oldest", async () => {
   const { pruneRecord } = await import("../research/minds/record.mjs");
@@ -163,6 +163,10 @@ test("the hub's recorded pairings past their group's budget are deleted, the ref
     const deleted = await pruneRecord({ protocol: "hub", record, budget: 2500, groupOf: (ids) => ids.includes("e") ? "other" : "man", doomed: (ids) => ids.includes("old") });
     assert.deepEqual(deleted.sort(), ["a_v_b", "a_v_old"]);
     assert.deepEqual(readdirSync(record).sort(), ["a_v_c", "a_v_d", "e_v_f", "measured"]);
+    // A renamed fighter's rows were of no group and never deleted: 6.3 GB of a budget of 1 (observed 2026-12-24).
+    matchup("a_v_renamed", "hub/0/a v renamed", 1000, 500);
+    const whole = await pruneRecord({ protocol: "hub", record, whole: 7500, groupOf: (ids) => ids.includes("renamed") ? null : "man", doomed: () => false });
+    assert.deepEqual(whole, ["a_v_renamed", "measured"]);
   } finally { rmSync(record, { recursive: true, force: true }); }
 });
 
@@ -197,23 +201,23 @@ test("a data version is named by its assets, written under that name and listed 
   const { unread, versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   try {
-    const first = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, list);
+    const first = writeVersion([["walk-arrival-time", { a: 1 }], ["state-value", { b: 2 }]], root, list);
     assert.match(first, /^[0-9a-f]{8}$/);
-    assert.equal(writeVersion([["fall-rate", { b: 2 }], ["walk-arrival-time", { a: 1 }]], root, list), first);
-    const second = writeVersion([["fall-rate", { b: 3 }]], root, list);
+    assert.equal(writeVersion([["state-value", { b: 2 }], ["walk-arrival-time", { a: 1 }]], root, list), first);
+    const second = writeVersion([["state-value", { b: 3 }]], root, list);
     assert.notEqual(second, first);
     assert.deepEqual(JSON.parse(readFileSync(join(root, "assets/minds/versions", first, "walk-arrival-time.json"), "utf8")), { a: 1 });
-    assert.equal(readFileSync(list, "utf8"), versionsText([`fall-rate@${first}`, `walk-arrival-time@${first}`, `fall-rate@${second}`]));
-    const loaded = { [`fall-rate@${first}`]: 0, [`walk-arrival-time@${first}`]: 0 };
-    assert.deepEqual(unread(loaded, list), [`fall-rate@${second}`]);
-    assert.deepEqual(unread({ ...loaded, [`fall-rate@${second}`]: 0 }, list), []);
+    assert.equal(readFileSync(list, "utf8"), versionsText([`state-value@${first}`, `walk-arrival-time@${first}`, `state-value@${second}`]));
+    const loaded = { [`state-value@${first}`]: 0, [`walk-arrival-time@${first}`]: 0 };
+    assert.deepEqual(unread(loaded, list), [`state-value@${second}`]);
+    assert.deepEqual(unread({ ...loaded, [`state-value@${second}`]: 0 }, list), []);
     const part = versionOf([`walk-arrival-time@${first}`], root, list);
     assert.equal(part, writeVersion([["walk-arrival-time", { a: 1 }]], root, list), "some of a version's assets: the version they make");
-    const both = versionOf([`walk-arrival-time@${first}`, `fall-rate@${second}`], root, list);
-    assert.equal(both, writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 3 }]], root, list), "assets of versions apart: the version they make");
-    assert.match(writeVersion([["fall-rate", { b: 15 }]], root, list), /[a-f]/);
-    assert.throws(() => versionOf([`foe-movement@${first}`], root, list), /no asset foe-movement@/);
-    assert.throws(() => versionOf([`fall-rate@${first}`, `fall-rate@${second}`], root, list), /fall-rate named twice/);
+    const both = versionOf([`walk-arrival-time@${first}`, `state-value@${second}`], root, list);
+    assert.equal(both, writeVersion([["walk-arrival-time", { a: 1 }], ["state-value", { b: 3 }]], root, list), "assets of versions apart: the version they make");
+    assert.match(writeVersion([["state-value", { b: 15 }]], root, list), /[a-f]/);
+    assert.throws(() => versionOf([`foe-pressure@${first}`], root, list), /no asset foe-pressure@/);
+    assert.throws(() => versionOf([`state-value@${first}`, `state-value@${second}`], root, list), /state-value named twice/);
     const held = [...readFileSync(VERSIONS, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
     assert.equal(readFileSync(VERSIONS, "utf8"), versionsText(held));
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -231,18 +235,18 @@ test("a local data version is kept out of the game's list, and read only by a th
   const game = "../src/minds/catalog/data-versions.ts";
   try {
     writeFileSync(list, versionsText([]));
-    const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, null);
-    const part = versionOf([`fall-rate@${whole}`], root, null);
+    const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["state-value", { b: 2 }]], root, null);
+    const part = versionOf([`state-value@${whole}`], root, null);
     assert.equal(readFileSync(list, "utf8"), versionsText([]), "the list is as it was");
     // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike, and one on a version listed since the hub started.
-    const since = writeVersion([["fall-rate", { b: 4 }]], root, list), alone = (held) => [whole, since, "00000000", undefined].map((version) => refusedHereAlone(version, held, root, list));
+    const since = writeVersion([["state-value", { b: 4 }]], root, list), alone = (held) => [whole, since, "00000000", undefined].map((version) => refusedHereAlone(version, held, root, list));
     assert.deepEqual(alone({}), [true, true, false, false]);
-    assert.deepEqual(alone({ [`fall-rate@${since}`]: 0 }), [true, false, false, false], "one the hub has read is refused for some other reason");
-    assert.throws(() => versionOf([`fall-rate@${whole}`], root, list), /no asset fall-rate@/, "a listed version takes no local asset");
+    assert.deepEqual(alone({ [`state-value@${since}`]: 0 }), [true, false, false, false], "one the hub has read is refused for some other reason");
+    assert.throws(() => versionOf([`state-value@${whole}`], root, list), /no asset state-value@/, "a listed version takes no local asset");
     const listed = Object.keys((await import(game)).VERSION_DATA), hook = listLocal(root);
     try {
       const { VERSION_DATA } = await import(`${game}?local`);
-      const versions = [[part, ["fall-rate"]], [whole, ["fall-rate", "walk-arrival-time"]]].sort(([a], [b]) => a < b ? -1 : 1);
+      const versions = [[part, ["state-value"]], [whole, ["state-value", "walk-arrival-time"]]].sort(([a], [b]) => a < b ? -1 : 1);
       assert.deepEqual(Object.keys(VERSION_DATA), [...listed, ...versions.flatMap(([version, keys]) => keys.map((key) => `${key}@${version}`))]);
       assert.deepEqual(await VERSION_DATA[`walk-arrival-time@${whole}`](), { a: 1 });
       assert.ok(await VERSION_DATA[listed[0]](), "a listed version's asset is read as before");
@@ -258,47 +262,6 @@ test("a local data version is kept out of the game's list, and read only by a th
       assert.deepEqual(traced, Object.keys(VERSION_DATA));
     } finally { hook.deregister(); }
   } finally { rmSync(root, { recursive: true, force: true }); }
-});
-
-/**
- * The option life correction is read by the Mind as what an Option brings on average, so it is
- * scored by squared error (the loss it is fitted by), not distance, and read as the game reads it:
- * the life its trees read, or the priced rate and their correction, none less than none, over the
- * Option's seconds. Verify the score of each is its weighted squared error against the price's,
- * clamped at none.
- */
-test("the option life correction is scored by its squared error as the game reads it, life or correction, clamped at none", async () => {
-  const { lifeLaid, readBrings } = await import("../research/minds/option-life-correction-fit.mjs");
-  const root = (dealt, priced, weight) => ({ x: [0], down: false, held: true, kind: "a", seconds: 2, weight, dealt, taken: 0, priced: { dealt: priced, taken: 0 } });
-  const roots = lifeLaid([root(4, 2, 1), root(0, 2, 3)]);
-  const { score } = readBrings({ dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
-  // Corrected: dealt (1 + 1) * 2 = 4 and 4; taken max(0, 0 - 5) * 2 = 0 and 0. Priced: 2 and 2, taken 0.
-  assert.equal(score, 1 - (1 * 0 ** 2 + 3 * 4 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
-  // Read as the life itself: dealt max(0, 1) * 2 = 2 and 2, taken max(0, -5) * 2 = 0.
-  const life = readBrings({ reads: "the life", dealt: "up", taken: "none" }, roots, (trees) => trees === "up" ? 1 : -5, () => {});
-  assert.equal(life.score, 1 - (1 * 2 ** 2 + 3 * 2 ** 2) / (1 * 2 ** 2 + 3 * 2 ** 2));
-});
-
-/**
- * The life an Option brings is read by what the Option is, its kind and its own numbers, so one the
- * record never saw is priced as one like it, never left unread: an unseen kind reads its numbers
- * with the kind at -1. Verify an Option of a kind the trees were fitted on, and one of a kind they
- * were not, each get a finite reading from the trees, its kind placed as the asset lists it.
- */
-test("an Option the life trees never saw is read by its kind and its own numbers, an unseen kind at -1", async () => {
-  const { optionPlaces } = await import("../src/minds/option/predictions/option-life-correction.ts");
-  const { treesAt } = await import("../src/minds/option/predictions/value/boosted-trees.ts");
-  const value = { reads: "the life", kinds: ["walk", "strike"] };
-  const option = (kind, name) => ({ kind, name: () => name });
-  assert.deepEqual(optionPlaces(value)(option("strike", "kick never seen"))(0), [1]);
-  assert.deepEqual(optionPlaces(value)(option("cartwheel", "cartwheel"))(0), [-1]);
-  assert.deepEqual(optionPlaces({ ...value, options: ["jab"] })(option("strike", "jab"))(0), [1, 0]);
-  // Trees over [seconds, kind]: a strike reads more, an unseen kind as the least known.
-  const trees = { base: 0.01, trees: [[[1, 0.5, 1, 2], [0.001], [0.02]]] };
-  for (const kind of ["strike", "cartwheel"]) {
-    const read = treesAt(trees, [1.2, ...optionPlaces(value)(option(kind, "never seen"))(0)]);
-    assert.ok(Number.isFinite(read) && read > 0, `${kind} read ${read}`);
-  }
 });
 
 /**
@@ -581,9 +544,9 @@ test("the rows kept are keyed by what the rows' worker loads, and by nothing els
     assert.equal(codeOf(root, "none.mjs"), null);
   } finally { rmSync(root, { recursive: true, force: true }); }
   const loaded = closureOf([ROWS_READ], filesAt(fileURLToPath(new URL("..", import.meta.url))));
-  for (const file of ["research/minds/rows.mjs", "src/minds/option/predictions/option-life-correction.ts", "src/minds/option/predictions/value/state-value.ts"])
+  for (const file of ["research/minds/rows.mjs", "src/minds/option/predictions/strike-outcome.ts", "src/minds/option/predictions/value/state-value.ts"])
     assert.ok(loaded.has(file), `${file} is read by`);
-  for (const file of ["research/minds/fits.mjs", "research/minds/option-life-correction-fit.mjs", "research/minds/boosted-trees.mjs", "research/minds/compact.mjs", "hub/server.mjs"])
+  for (const file of ["research/minds/fits.mjs", "research/minds/strike-fit.mjs", "research/minds/boosted-trees.mjs", "research/minds/compact.mjs", "hub/server.mjs"])
     assert.ok(!loaded.has(file), `${file} is no part of how a row is read`);
 });
 
@@ -595,7 +558,7 @@ test("the rows kept are keyed by what the rows' worker loads, and by nothing els
  * column more, through V8's writing, and through the array methods a fit reads them by.
  */
 test("the fits' items held as columns come back to the bit", async () => {
-  const { columnsIn, columnsOf, joinColumns, keptColumns, rowsOf, sameColumn, valueAt, withColumns } = await import("../research/minds/columns.mjs");
+  const { columnsOf, joinColumns, keptColumns, rowsOf, sameColumn, valueAt, withColumns } = await import("../research/minds/columns.mjs");
   const { serialize, deserialize } = await import("node:v8");
   const items = [
     { x: [1 / 3, -0, NaN], name: "jab", down: true, after: [{ dealt: 0.1, taken: 0 }, { dealt: 0.2, taken: null }], lines: Float32Array.of(1.5, 2), to: null },
@@ -620,8 +583,6 @@ test("the fits' items held as columns come back to the bit", async () => {
   rows.forEach((one, i) => seen.push(i));
   assert.deepStrictEqual([seen, rows.slice(1).length, rows.flatMap((one) => one.x).length, rows.some((one) => one.to === null)], [[0, 1, 2], 2, 6, true]);
   assert.equal(rows.reduce((sum, one) => sum + one.x.length, 0), 6);
-  const column = columnsOf(items);
-  assert.equal(columnsIn(rowsOf(column)), column, "a list read from columns gives them");
   assert.throws(() => { rows[0] = 1; }, /read only/);
 });
 
@@ -660,42 +621,6 @@ test("a boost's lambda per row is its lambda times the rows' mean hessian", asyn
   const grown = (options) => boost(B, F, edges, n, train, gradients, { rounds: 5, rate: .3, depth: 3, minLeaf: 20, subsample: 1, colsample: 1, base: 0, ...options }, undefined, { threads: 1 }).trees;
   assert.deepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 * c }));
   assert.notDeepStrictEqual(grown({ lambda: 10, lambdaPerRow: true }), grown({ lambda: 10 }));
-});
-
-/**
- * A measured bringing fitted on the dealt and taken an Option's model prices reads apart from its
- * rows once the predictors that make those prices are refitted (45b32095's: 1155 alone, 1183 the
- * others alone, 1052 together), and a walk's seconds are what walks measured. Verify a bringing
- * may read the state and of the Option all of it, none of its price, or what its author wrote
- * alone: its features name the state and that line, and the game takes each as a bringing of the
- * same state set.
- */
-test("a measured bringing may read the Option's own numbers alone, none of its price", async () => {
-  const { lifeReadsOf, lineLifeFeaturesOf } = await import("../src/minds/option/predictions/option-life-correction.ts");
-  const { FEATURES, stateOnly } = await import("../src/minds/option/predictions/value/state-value.ts");
-  const read = (line) => lifeReadsOf(lineLifeFeaturesOf(line)(FEATURES));
-  assert.deepEqual(read("unpriced"), { state: stateOnly(FEATURES), line: ["seconds", "open", "moved", "endApart"] });
-  assert.deepEqual(read("authored").line, ["open", "moved", "endApart"]);
-  assert.deepEqual(read("priced").line, ["seconds", "dealt", "taken", "open", "moved", "endApart"]);
-  assert.equal(lifeReadsOf(["no", "such"]), null);
-});
-
-/**
- * A rated bout takes only the Mind's picks, so the fits never saw the Options it rarely takes and
- * read them by extrapolation; a data bout explores (`POST /explore`), each root holding the chance
- * its Option was taken (`p`). Verify the bringing's fit weighs a root by its weight over that
- * chance, that factor clipped (`CLIP`: a draw at 0.033 would weigh 30 times a kept pick, so a few
- * hundred draws would carry the fit), and one of a play that did not explore by its weight alone;
- * each root says whether its play explored, so a reading scores the rated plays' alone beside.
- */
-test("a root of a play that explored weighs its weight over the chance its Option was taken, clipped", async () => {
-  const { CLIP, lifeLaid } = await import("../research/minds/option-life-correction-fit.mjs");
-  const root = (weight, p) => ({ x: [0], down: false, held: false, kind: "a", seconds: 1, weight, dealt: 0, taken: 0, priced: { dealt: 0, taken: 0 }, ...p ? { p } : {} });
-  const roots = [root(0.5), root(0.5, 0.025), root(1, 0.92), root(1, 0.2)];
-  assert.equal(CLIP, 10);
-  assert.deepEqual([...lifeLaid(roots).weight], [0.5, 5, 1 / 0.92, 5]);
-  assert.deepEqual([...lifeLaid(roots, {}, new Set(), Infinity).weight], [0.5, 20, 1 / 0.92, 5]);
-  assert.deepEqual([...lifeLaid(roots).explored], [0, 1, 1, 1], "which roots' plays explored, so a reading can leave them out");
 });
 
 /**

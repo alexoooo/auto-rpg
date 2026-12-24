@@ -30,7 +30,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, developing, fittedPool, frontierOf, ofEra, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
 import { FEW_TERMS_PART } from "../src/minds/option/choosers/objectives.ts";
@@ -52,7 +52,7 @@ const rangeOf = (part, key) => {
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
- * it leaves (`ends`), which fit a learned chooser reads (`fit`), and each prediction measured or left
+ * it leaves (`ends`), and each prediction measured or left
  * to its model (`predictions.*`). A `chooser.` setting moves only a chooser whose kind takes it
  * (`ChooserPart.keys`), and one that only the tail reads (`tailRead`) a chooser whose leaf is the tail; the chooser's kind
  * itself is moved by `chooserMoves`.
@@ -67,11 +67,10 @@ export const SETTINGS = Object.freeze([
   { path: "rethink", range: [0.05, 0.4], step: 0.05 },
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
-  { path: "chooser.leaf", choices: ["tail", "state-value", "state-value-by-when"] },
-  { path: "chooser.tail", choices: ["arrived", null], tailRead: true },
+  { path: "chooser.leaf", choices: ["tail", "state-value-by-when"] },
+  { path: "chooser.tail", choices: ["risen", null], tailRead: true },
   { path: "chooser.ends", choices: ["landed", null], tailRead: true },
-  { path: "chooser.fit", choices: ["outcomes", "learner-states", null] },
-  ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
+  ...["walkArrivalTime", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
 /**
@@ -243,17 +242,17 @@ function metBy(facts, id) {
 /**
  * **A fresh panel for `id`** (`seed`, a draw of its own): up to `PANEL_SIZE` fighters of the era it
  * has not met, from the frontier of every body, those rated nearest its own rating beside the
- * scale's anchor (`panelOf`), filled where it holds too few from the other fighters rated, the
+ * opponents that ground the scale (`groundsOf`), filled where it holds too few from the other fighters rated, the
  * nearest it.
  */
 export function freshPanel(facts, id, seed) {
   const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter), ratings = ratingsOf(facts), near = ratings.get(id);
   const front = frontierOf(facts, () => "").filter((e) => unmet(e.fighter)), on = new Set(front.map((e) => e.fighter));
-  const first = panelOf(front, id, PANEL_SIZE, seed, near);
+  const first = panelOf(front, id, PANEL_SIZE, seed, near, groundsOf(facts).filter(unmet));
   // A rating of a fighter as it stood on data replaced since (`DATA_SINCE`) names none that can be played.
   const held = pool(facts).fighters;
   const rest = [...ratings].filter(([fighter]) => held.has(fighter) && unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
-  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near, false)];
+  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near)];
 }
 
 /** Whether configuration `c` is of `one`'s body and loadout, its physique the body's own. */
@@ -303,9 +302,9 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const seed = fielded(state.body, state.loadout), id = fighterId(seed);
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
     // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter. It searches the kind of
-    // Mind the game fields: a frontier fighter of another kind (the no-op's, the reflex's) is there to ground the ratings, and
-    // chooses among no skills or settings of the search's.
-    const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind);
+    // Mind the game fields: a frontier fighter of another kind (the no-op's), or one that never attacks (`passive`), is
+    // there to ground the ratings, and chooses among no skills or settings of the search's.
+    const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind && !passive(e.configuration));
     const starts = ofKind.length ? ofKind : [{ fighter: id, configuration: seed }];
     // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
     // so its bouts would be played for nothing.

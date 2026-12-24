@@ -28,9 +28,6 @@ interface PriorLine {
 const priorStateOf = remembered((set: readonly string[]): readonly string[] =>
   deepFreeze(set.filter((name) => !KIND_FEATURES.includes(name))));
 
-/** The state as the prior reads the man's (`priorStateOf`). */
-export const PRIOR_STATE = priorStateOf(FEATURES);
-
 /**
  * **An Option on offer as numbers beside its state's** (`priorFeatures`): whether it is open, its
  * seconds, dealt, taken and price, its price less the best on offer, what it deals and takes a

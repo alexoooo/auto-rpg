@@ -8,16 +8,15 @@ import type { Guesses, Placing } from "../../contract/predictors.ts";
 import type { Pressure, Seen, Situation, Span } from "../../contract/situation.ts";
 import { pressureCurve, type PairPressure } from "./pressure-model.ts";
 import { RETHINK } from "../../contract/chooser.ts";
-import type { Model } from "./foe.ts";
+import { standIn } from "../by-hand.ts";
+import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
 import { within } from "../../situation/reach-memory.ts";
 
 /**
- * **The strikes a pressure is made of, as read** (`pressureBy`): the striker's strikes as the
- * body reads them (`Model`), the struck body's phase, the two bodies' specs, where a guess places
- * the striker's limbs (null where no guess is of them), and the Mind's guesses.
+ * **The strikes a pressure is made of** (`pressureBy`): the struck body's phase, the two bodies' specs,
+ * where a guess places the striker's limbs (null where no guess is of them), and the Mind's guesses.
  */
 interface StrikesRead {
-  readonly model: Model;
   readonly phase: string;
   readonly striker: BodySpec;
   readonly struck: BodySpec;
@@ -26,38 +25,33 @@ interface StrikesRead {
 }
 
 /**
- * **What makes the pressure** (`PressureFields`) of strikes `model` by a body of `striker` on a body of `struck` in
- * `phase`: each measured, and, where the Mind has `guesses`, the guess of each limb no strike
- * it reads is thrown with (`Model.unmeasured`, `Guesses.limb`), placed by `placing`: null where the two
- * stand so that no guess is of it (a body lying, or struck lying, deals none by a guess), and
- * such a limb's reading says it is not priced (`NO_GUESS`). Its latency takes the striker's mind
- * for one rethinking every `RETHINK` s, its config not being seen, with this body's command delay
- * (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
+ * **What makes the pressure** (`PressureFields`) of the strikes of a body of `striker` on a body of `struck` in
+ * `phase`: the guess of each limb it strikes with (`defaultStrikeLimbs`, `Guesses.limb`), as no Mind knows
+ * the skills of another body, placed by `placing`: null where the two stand so that no guess is of it (a body
+ * lying, or struck lying, deals none by a guess), and such a limb's reading says it is not priced (`NO_GUESS`).
+ * Its latency takes the striker's mind for one rethinking every `RETHINK` s, its config not being seen, with
+ * this body's command delay (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
  */
-export function pressureBy(seen: Seen, { model, phase, striker, struck, placing, guesses }: StrikesRead): PressureFields {
-  const readings: ProfileReading[] = model.measured.map((one) => one.reading);
-  if (placing !== null) for (const limb of model.unmeasured) readings.push(guesses.limb(seen, { striker, struck, limb, placing }));
+export function pressureBy(seen: Seen, { phase, striker, struck, placing, guesses }: StrikesRead): PressureFields {
+  const limbs = defaultStrikeLimbs(striker);
+  const readings = placing === null ? [] : limbs.map((limb) => guesses.limb(seen, { striker, struck, limb, placing }));
   let peak = 0;
   let fastest = Infinity;
   for (const reading of readings) {
     peak = Math.max(peak, reading.peak(phase, struck));
     fastest = Math.min(fastest, reading.fastest(phase));
   }
-  const reads = placing !== null
-    ? model.reads
-    : model.reads.map((read) => read.source.kind === "hand" ? { what: read.what, source: NO_GUESS } : read);
+  const source = placing === null ? NO_GUESS : standIn(guesses, "limb", "a Mind knows no strike of another body");
+  const reads = limbs.map((limb) => ({ what: limb, source }));
   return { model: readings, phase, struck, peak, latency: RETHINK + seen.delay / seen.hz + fastest, reads, source: weakestOf(reads) };
 }
 
-/**
- * The weakest of what a pressure reads (`PressureFields.source`); not priced where it reads
- * nothing, which is a foe with no strike measured and none guessed.
- */
+/** The weakest of what a pressure reads (`PressureFields.source`); not priced against a foe that strikes with no limb. */
 export const weakestOf = (reads: readonly Read[]): Source => weakest(reads) ?? NOTHING_READ;
-const NOTHING_READ = notPriced("nothing is read of the foe's strikes");
+const NOTHING_READ = notPriced("the foe strikes with no limb");
 
 /** Where a limb's reading comes from where the two stand so that no guess is of it: nothing. */
-const NO_GUESS = notPriced("no strike was measured thrown with it from the posture it is in, and as the two lie no guess is of it");
+const NO_GUESS = notPriced("as the two lie no guess is of it");
 
 /**
  * **What a `ProfilePressure` is made of**: the strikes it is modelled by (`model`, each read
@@ -146,7 +140,7 @@ const NO_FOE = given("there is no foe to take anything");
 /**
  * **A pressure read from measured profiles** (`Pressure`, of `PressureFields`). What it takes
  * over a span is what bouts measured where their model reads the pair and that range, else the
- * most of its strikes' rates there (a foe's pooled as one, `pooled`). What it is made of never
+ * most of its strikes' rates there. What it is made of never
  * changes: a pressure at another carriage, or one keeping a search's scratch, is another pressure.
  */
 export class ProfilePressure implements Pressure {
