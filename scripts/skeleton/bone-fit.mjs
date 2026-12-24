@@ -1,8 +1,8 @@
 /**
  * **The skeleton's body, measured from its bones.** Reads the art
  * (`assets/art/environment/skeleton/skeleton.glb`), places each piece at its bind
- * (`assets/skeleton/bind.json`, the fist build) in the body frame, groups the pieces by the
- * segment that carries them (`SKELETON_PIECES`), and writes `assets/skeleton/bones.json`:
+ * (`assets/skeleton/bind.bin`, the fist build) in the body frame, groups the pieces by the
+ * segment that carries them (`SKELETON_PIECES`), and writes `assets/skeleton/bones.bin`:
  *
  * - `segments.<name>`: the bones' solid volume, their centroid, their second moment per unit
  *   volume about the centroid (`spread`: xx, yy, zz and xy, yz, zx, m2), and a low-polygon
@@ -28,11 +28,13 @@ import { parseSkeletonArt, SKELETON_PIECES } from "../../src/core/bodies/human/s
 import { convexHull } from "../../src/core/bodies/spec/hull.ts";
 import { add, dot, normalize, orthogonalTo, scale, sub } from "../../src/core/bodies/spec/vec.ts";
 import { PATCH } from "../humanoid/hand-envelope.mjs";
-import bind from "../../assets/skeleton/bind.json" with { type: "json" };
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { readData, writeData } from "../data-file.mjs";
+
+const bind = readData(new URL("../../assets/skeleton/bind.bin", import.meta.url));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT = path.join(ROOT, "assets", "skeleton", "bones.json");
+const OUT = path.join(ROOT, "assets", "skeleton", "bones.bin");
 
 /** The icosphere's subdivision whose vertices are the hull's directions: 1, 42 directions, about 35 corners a hull. */
 const DIRECTIONS = 1;
@@ -183,6 +185,6 @@ for (const [name, s] of Object.entries(segments)) {
 console.log(`total ${(total * 1e6).toFixed(1)} cm3`);
 for (const side of SIDES) console.log(side, "palm", hands[side].palm.join(", "), " strike", hands[side].strike.join(", "), " foot", feet[side].min.join(", "), "..", feet[side].max.join(", "));
 if (process.argv.includes("--write")) {
-  fs.writeFileSync(OUT, JSON.stringify(record, null, 1) + "\n");
+  writeData(OUT, record);
   console.log(`wrote ${path.relative(ROOT, OUT)}`);
 }

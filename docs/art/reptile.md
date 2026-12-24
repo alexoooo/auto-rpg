@@ -56,7 +56,7 @@ weights read the body's segment names.
   it mirrored, and the normal map's x is inverted where it is drawn.
 - **Head.** The head and jaw turned up .3 rad about the neck (`HEAD_RAISE`), each vertex by its
   head and jaw weight, as the body carries them.
-- **Bones.** One a segment of `assets/reptile/body.json`, named by it, each at the body frame's
+- **Bones.** One a segment of `assets/reptile/body.bin`, named by it, each at the body frame's
   origin with an identity inverse bind.
 - **Weights.** Up to four segments a vertex, in 255ths. Head, trunk and the tail's two segments
   each take a span of the centreline (the tail's base from the vent to .4 of the tail), the legs
@@ -67,7 +67,7 @@ weights read the body's segment names.
 
 ## The body fitted to the art
 
-`node scripts/reptile/fit.mjs --write` writes `assets/reptile/body.json` from the posed lizard:
+`node scripts/reptile/fit.mjs --write` writes `assets/reptile/body.bin` from the posed lizard:
 
 | What | From the art |
 | --- | --- |

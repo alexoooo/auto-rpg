@@ -22,10 +22,12 @@
  * the gate on the look at each skill whose predictor it changes, on each body that threw its forks
  * (`requireLooks`).
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { readData, writeData } from "../../scripts/data-file.mjs";
+import { sizeOf } from "../minds/compact.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const hypot = Math.hypot;
@@ -46,9 +48,9 @@ const { COMMAND_DELAY, PHYSICS_HZ } = await import("../../src/core/world/world.t
 
 /** Each table of predictors the game reads, and its asset. */
 export const PREDICTOR_TABLES = Object.freeze([
-  { table: "strikes", to: "assets/skills/strikes/strike-predictors.json" },
-  { table: "steps", to: "assets/skills/locomotion/step-predictors.json" },
-  { table: "edges", to: "assets/skills/recovery/edge-predictors.json" },
+  { table: "strikes", to: "assets/skills/strikes/strike-predictors.bin" },
+  { table: "steps", to: "assets/skills/locomotion/step-predictors.bin" },
+  { table: "edges", to: "assets/skills/recovery/edge-predictors.bin" },
 ]);
 
 /** The penalties tried, each a share of the trials' count: how far the weights are shrunk toward none. */
@@ -74,7 +76,7 @@ const LIES = Object.freeze(["back", "front", "left", "right"]);
  * `settings` (`Settings`); and whether a run of it was done; null for an Option no predictor
  * reads. A strike is named for its action and limb (`straight-punch hand.right`, its support after
  * it), its skill as the body holds it (`strikeSkill`), done where it dealt any life; the back step
- * for its skill (`BACK_STEP_PART`), done where it ended up: an action that aims at nothing is no strike. A ground technique's Option is asked at the
+ * for its skill as the body holds it (`BACK_STEP_PART`, `techniqueSkill`), done where it ended up: an action that aims at nothing is no strike. A ground technique's Option is asked at the
  * world's rate (`edgeExpected`), done where its Option ended of itself: a way up or a reposition, named for its technique, where the body is then
  * where its edge from where it began goes; a flatten, where it lies flat; a brace while tumbling,
  * there. Its skill is the technique as the body holds it (`techniqueSkill`).
@@ -84,7 +86,7 @@ export function actsOf(spec, mind, settings) {
   const aims = (action) => partLookup.of("executor", executors.find((one) => one.name === action.executor)).aims;
   for (const action of actions.filter(aims)) for (const limb of action.effectors)
     acts.set(`${action.name} ${limb}`, { table: "strikes", skill: strikeSkill(spec, executors, limbAction(action, limb)), limb, settings, done: (run) => run.dealt > 0 });
-  acts.set("back step", { table: "steps", skill: BACK_STEP_PART.defaults.kind, limb: null, settings, done: (run) => run.to !== null && !downAt(run.to.posture) });
+  acts.set("back step", { table: "steps", skill: techniqueSkill(spec, BACK_STEP_PART.defaults), limb: null, settings, done: (run) => run.to !== null && !downAt(run.to.posture) });
   const { rate: _, ...ground } = settings, over = (run) => run.ended === "over" && run.to !== null;
   for (const option of optionsOf(mind, partLookup)) {
     const technique = GROUND.has(option.kind) ? option.skill : null, part = technique && partLookup.of("technique", technique);
@@ -316,6 +318,7 @@ export const PREDICTOR_BANKS = Object.freeze([
   ["option-tuned/man/empty,empty"],
   ["option-tuned/man/empty,empty+straight-punch/head"],
   ["option-tuned/man/empty,empty+low-kick/swing"],
+  ["option-tuned/man/empty,empty+back-step/retreat"],
 ]);
 
 /** **The skills of `table` the forks of `lines` hold**, each a fork of an act of it (`actsOf`) that ran, in the order first forked. */
@@ -340,7 +343,7 @@ export function fitTables(entrant) {
   });
   const sideOf = boutSides(), from = banks.map(({ matchup, bank, game }) => ({ matchup, bank, game }));
   return PREDICTOR_TABLES.map(({ table, to }) => {
-    const held = JSON.parse(readFileSync(join(ROOT, to), "utf8"));
+    const held = readData(join(ROOT, to));
     const inPlace = new Map(held.predictors.map((one) => [one.skill, one]));
     const skills = [...new Set([...inPlace.keys(), ...banks.flatMap(({ lines }) => forkedSkills(lines, table, sideOf))])];
     const changed = [], fits = skills.flatMap((skill) => {
@@ -368,10 +371,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const asked of tables) {
     if (entrant !== undefined && !asked.changed.length) continue;
     const { predictors, penalties } = asked;
-    const text = JSON.stringify({ from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors });
-    console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
+    const made = { from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors };
+    console.log(`${asked.table}: ${predictors.length} predictors, ${sizeOf(made)} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
     predictors.forEach((one, k) => penalties[k] && console.log(`  ${one.skill}: ${one.trials} forks, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
     if (write) requireLooks(asked.changed);
-    if (write) writeFileSync(join(ROOT, asked.to), `${text}\n`);
+    if (write) writeData(join(ROOT, asked.to), made);
   }
 }

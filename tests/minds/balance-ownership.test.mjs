@@ -4,6 +4,7 @@ import { modelSpec } from "../../src/core/bodies/models.ts";
 import { embody } from "../../src/minds/seat/embodiment.ts";
 import { createScriptedMind } from "../../src/minds/scripted-mind.ts";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
+import { bearerOf } from "../../src/control/balance/step.ts";
 import { stockMotor } from "../../src/app/registration/stock-motor.ts";
 import { coreStand } from "../harness/core-stand.mjs";
 
@@ -36,4 +37,18 @@ test("balance's named bearing end excludes another controller of its segment", a
       assert.deepEqual(failed, { name: "Error", message: `two controllers own ${end.segment}` }, owns);
     } finally { embodied.dispose(); stand.dispose(); }
   }
+});
+
+/**
+ * A stance on one named foot (the back step's, the low kick's) whose catch swung that same foot left
+ * no foot to bear: the balance asked nothing, the swing's clock stood at nought and the body dropped
+ * between two soles on the ground. Four of the back step's five falls went so. A drill counts such a
+ * fall as any other.
+ */
+test("a catch that swings the foot its goal stands on is borne by the other foot", () => {
+  const s = { names: ["foot.left", "foot.right"] };
+  const swinging = foot => ({ phase: "swing", flown: false, swing: { foot } });
+  assert.deepEqual(bearerOf(s, { feet: ["foot.right"] }, swinging("foot.right")), ["foot.left"]);
+  assert.deepEqual(bearerOf(s, { feet: ["foot.right"] }, swinging("foot.left")), ["foot.right"]);
+  assert.deepEqual(bearerOf(s, { feet: ["foot.left", "foot.right"] }, swinging("foot.left")), ["foot.right"]);
 });

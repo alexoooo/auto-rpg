@@ -3,9 +3,7 @@ import { PHYSIQUE_ATTRIBUTES, type Physique } from "./human/physique.ts";
 import { BOUT_HASTE } from "./human/attributes.ts";
 import { withVariations, type BodySpec, type SkillChoices } from "./spec/body.ts";
 import characters from "../../../assets/characters/characters.json" with { type: "json" };
-import { quadrupedSpec } from "./quadruped/spec.ts";
-import reptileBody from "../../../assets/reptile/body.json" with { type: "json" };
-import ratBody from "../../../assets/rat/body.json" with { type: "json" };
+import { quadrupedSpec, type QuadrupedData } from "./quadruped/spec.ts";
 import { deepFreeze } from "../state.ts";
 import { isRefused, type Refused } from "../refusal.ts";
 import { canHold } from "./human/grip.ts";
@@ -15,6 +13,10 @@ import { sourced } from "../quantity.ts";
 import { quantityAdmission } from "./spec/admission.ts";
 import { bodyIntersections } from "./spec/clearance.ts";
 import { quadrupedPhysique } from "./quadruped/physique.ts";
+import { dataInCode } from "../../core/data/asset.ts";
+
+const reptileBody = dataInCode(new URL("../../../assets/reptile/body.bin", import.meta.url)) as QuadrupedData;
+const ratBody = dataInCode(new URL("../../../assets/rat/body.bin", import.meta.url)) as QuadrupedData;
 
 /** Models available to game builders, independent of a family's anatomical constructor. */
 export type BodyModel = HumanoidModel | "reptile" | "rat";

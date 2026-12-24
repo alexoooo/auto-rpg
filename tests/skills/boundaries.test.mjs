@@ -18,6 +18,7 @@ import { loadData, dataIdentity } from "../../src/core/data/store.ts";
 import { bodyRecords } from "../../src/skills/framework/records.ts";
 import { carriedClearance } from "../../src/skills/locomotion/shared/navigation/carried-clearance.ts";
 import { withLoadout } from "../../src/core/bodies/items/carried.ts";
+import { createSenses } from "../../src/core/world/senses.ts";
 import { coreStand } from "../harness/core-stand.mjs";
 
 const stock = modelSpec("man");
@@ -451,20 +452,27 @@ test("default skill assembly roots the one configured memoryful aim", async () =
 
 /**
  * In fights a kick begun while the balance still swung its standing foot never came to its blow 39% of the time, against
- * 11%; with a punch turning its trunk, 33% (71% with both). Set to, a kick waits for that foot and holds the trunk.
+ * 11%; with a punch turning its trunk, 33% (71% with both). Set to, a kick waits for that foot and holds the trunk. Waiting it
+ * named no place to kick from, so beside a body lying only the foot in the air had one and the walk's goal changed feet with
+ * nine steps in ten: it names its place through the step.
  */
 test("a kick set so waits for its standing foot to land and keeps a punch off its trunk", async () => {
-  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
   try {
-    const kick = (held) => LOW_KICK_PART.make({ body: body.commanded, aim: () => [0, 0, 1] }, { kind: "low-kick", ...held }, [{ name: "low-kick" }]);
-    const view = { ...body.commanded.view, legs: { ...body.commanded.view.legs, own: { foot: "foot.left" } } };
-    const asked = (one, foot) => one.readiness(view, "low-kick", foot, { kind: "body", id: "foe" }, { lower: 0 });
+    hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
+    const senses = hub.add({ id: "kicker", side: "kicker", built: stand.built, out: () => false })();
+    const kick = (held) => LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick", ...held }, [{ name: "low-kick" }]);
+    const view = { ...body.commanded.view, senses, legs: { ...body.commanded.view.legs, own: { foot: "foot.left" } } };
+    const target = { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } };
+    const asked = (one, foot) => one.readiness(view, "low-kick", foot, target, { lower: 0 });
     const set = kick({ landed: 1, trunk: 1 }), free = kick({});
-    assert.deepEqual(asked(set, "foot.right"), { kind: "waiting", reason: "its standing foot is in a step" });
-    assert.notEqual(asked(set, "foot.left").kind, "waiting", "the foot in the air is the one that kicks");
-    assert.notEqual(asked(free, "foot.right").kind, "waiting", "unset, it begins as it did");
+    const waits = asked(set, "foot.right");
+    assert.deepEqual([waits.kind, waits.reason], ["position", "its standing foot is in a step"]);
+    assert.deepEqual(waits.window, asked(free, "foot.right").window, "it names the place it kicks from");
+    assert.deepEqual(asked(set, "foot.left"), asked(free, "foot.left"), "the foot in the air is the one that kicks");
+    assert.notEqual(asked(free, "foot.right").reason, waits.reason, "unset, it begins as it did");
     assert.deepEqual([set, free].map((one) => hasResource(one.needs("low-kick", "foot.right"), TRUNK_RESOURCE)), [true, false]);
-  } finally { body.dispose(); stand.dispose(); }
+  } finally { hub.dispose(); body.dispose(); stand.dispose(); }
 });
 
 /**

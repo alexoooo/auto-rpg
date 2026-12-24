@@ -1,12 +1,14 @@
-import manRig from "../../../../assets/humanoid/man.json" with { type: "json" };
-import womanRig from "../../../../assets/humanoid/woman.json" with { type: "json" };
 import type { SourceKey } from "../../sources.ts";
 import { derive, sourced, type Quantity, type Vec3 } from "../../quantity.ts";
 import { vec3 } from "../spec/vec.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const manRig = dataInCode(new URL("../../../../assets/humanoid/man.bin", import.meta.url));
+const womanRig = dataInCode(new URL("../../../../assets/humanoid/woman.bin", import.meta.url));
 
 /**
  * **The two human models' rigs**, as the core reads them: bone ends from
- * `assets/humanoid/man.json` and `woman.json`, exported from each model's Blender file by
+ * `assets/humanoid/man.bin` and `woman.bin`, exported from each model's Blender file by
  * `scripts/humanoid/export-rig.py`, at the size the model was authored.
  *
  * Every point is three sourced components with the JSON pointer each came from, turned into the

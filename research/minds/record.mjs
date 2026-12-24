@@ -58,6 +58,7 @@ import { fileURLToPath } from "node:url";
 import { simulationWorker } from "../../scripts/lanes.mjs";
 import { commitOf, uncommittedInputs } from "../../scripts/build-identity.mjs";
 import { closureOf, filesAt } from "../../scripts/closure.mjs";
+import { ofVersions } from "../../hub/versions.mjs";
 import { workerJobs } from "../worker-jobs.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -144,10 +145,11 @@ let gameFiles = null;
  * **The files of the game a bank's runs read**: of `GAME`, their closure's (`closureOf`: the
  * modules, data and workers they load, followed from `BANK_RUNS`) and the solver and packages every
  * run plays, as the working tree stands. A page of the game, the hub's record or a module no bout
- * loads is none of them. Read once a process.
+ * loads is none of them, nor a data version (`ofVersions`), which only a fighter that names it
+ * plays. Read once a process.
  */
-const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesAt(ROOT)),
-  ...git("ls-files", "--", "vendor/rapier", "package.json", "package-lock.json").split("\n").filter(Boolean)].filter(inGame));
+export const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesAt(ROOT)),
+  ...git("ls-files", "--", "vendor/rapier", "package.json", "package-lock.json").split("\n").filter(Boolean)].filter((file) => inGame(file) && !ofVersions(file)));
 
 /** The last commit that changed what the game computes (`gameFilesNow`) as of `at`, along the first parents, a merge as what it brought; none, the empty string. */
 const lastGameChange = (at) => {

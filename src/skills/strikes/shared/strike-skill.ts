@@ -7,6 +7,7 @@
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import type { Mechanism } from "../../../combat/rulebook.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import type { DataKey } from "../../../core/data/store.ts";
 import type { ExecutorPart } from "../../framework/executor-part.ts";
 import type { PartField } from "../../../parts/fields.ts";
 import type { KeysOf } from "../../../parts/parts.ts";
@@ -47,6 +48,8 @@ export interface Strike<K extends string, S, C extends StrikeConfig<K, S> = Stri
   readonly icon: string;
   /** Its variations by name, each its maker and the records it reads (`RecordedVariation`). */
   readonly variations: Variations<RecordedVariation<StrikeMaker<K, S, C>>>;
+  /** The data a config of it reads beside its variation's records; none where absent. */
+  readonly reads?: (config: C) => readonly DataKey[];
   /** The settings of its own a person picks in the game, by key; none where absent. */
   readonly fields?: readonly PartField<C>[];
   /** Its settings: what a research tuning may name, and what makes one valid and whole. */
@@ -67,7 +70,8 @@ export interface Strike<K extends string, S, C extends StrikeConfig<K, S> = Stri
  * **`strike` as a part**: an executor among the strikes, thrown standing. A body runs the
  * variation its character has (`varied`). A body fits it that fits what the strike needs, then
  * has a record of that variation or a whole research tuning in its place (`variationRecordFault`),
- * then has every joint its tuning pushes. It reads its variation's records (`variationReads`).
+ * then has every joint its tuning pushes. It reads its variation's records (`variationReads`)
+ * and what it says a config reads beside them (`Strike.reads`).
  */
 export function strikeSkill<K extends string, S, C extends StrikeConfig<K, S> = StrikeConfig<K, S>>(
   strike: Strike<K, S, C>,
@@ -75,6 +79,7 @@ export function strikeSkill<K extends string, S, C extends StrikeConfig<K, S> = 
   const { kind, label, variations, settings } = strike;
   const named = label.toLowerCase();
   const fields = strike.fields ?? [];
+  const records = variationReads(variations);
   const fits: readonly Fits<C>[] = [
     ...strike.fits,
     variationRecordFault(kind, named, variations, settings.valid),
@@ -87,7 +92,8 @@ export function strikeSkill<K extends string, S, C extends StrikeConfig<K, S> = 
     fields, slots: [],
     ...varied({ skill: kind, label: named, variations: makersOf(variations), of: executorOf, fits }),
     faults: (config) => config.tuning === undefined || settings.validPart(config.tuning) ? [] : [`invalid ${named} tuning`],
-    reads: variationReads(variations), effectors: strike.effectors, aims: true, meets: strike.meets, strikesWith: strike.strikesWith,
+    reads: (config) => [...records(config), ...strike.reads?.(config) ?? []],
+    effectors: strike.effectors, aims: true, meets: strike.meets, strikesWith: strike.strikesWith,
     asSkill: { group: "Strikes", ends: ["standing"] },
   };
 }

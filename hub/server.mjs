@@ -73,7 +73,9 @@
  * (a play of the main tree's code is read with its own three, once they are kept);
  * `GET /lapses`, what is asked, the one playing with when it began (`playing`); `DELETE /lapses/<fighter>` withdraws its plays asked and
  * waiting, and stops the one playing (its bouts are kept only once all are played, so a play stopped
- * keeps none), the answer saying which.
+ * keeps none), the answer saying which. `GET /lapses/<fighter>/options` is what each of its
+ * Options said against what came of it (`hub/said.mjs`), read with the newest state value, or with
+ * `?data=<version>`'s: about a minute, and no bout played.
  * `GET /tasks/<id>/repeats?fighter=<id>&against=<id>&stage=<stage>` reads the latest saved
  * main-tree lapses for repeated damaging strikes while up against a foe lying (`hub/repeats.mjs`).
  * Pin a `commit`, select comma-separated `gaps`, or ask for a `minimum` count of openings with a
@@ -95,7 +97,7 @@
  * beside (`beside`): a change to what a skill does read in minutes on the states its
  * fault came from; with `tree`, on a worktree's code (`treeAsked`); with `trace` (`{ paths, every, seconds }`), each
  * moment's state tick by tick from its kept row, kept in a file its fact names. `GET /moments` is every set, each drill of it and how each moved from the first
- * (`drillsBeside`), and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
+ * (`drillsBeside`), each that could not be played with why, and what is being kept or drilled now; `GET /moments/<set>`, one. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
  * above; `scale` closer than a whole body for its feet) is
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
@@ -125,9 +127,10 @@
  * whatever the Mind took: what a skill brings where the Mind would not have it to its end. With `on`
  * (s, `forks` a number), every Option on offer at that many states where the first entrant's Mind
  * began one, each fork played on to that one clock beside the Mind left free, under `nudges` nudges;
- * with `rival`, a fighter whose Mind differs in what it predicts with, only the two Options the two
- * Minds take, at the states where they take different ones (`fork-bank.mjs`'s `--rival`);
- * its entrants may be fighters' ids. It is
+ * with `rival`, a fighter, by its id or as its configuration, whose Mind chooses among the same
+ * Options otherwise, only the two Options the two Minds take, at the states where they take
+ * different ones (`fork-bank.mjs`'s `--rival`); its entrants may be fighters' ids. With
+ * `bouts`, its bank is that many of the matchup's bouts from each side, not all. It is
  * the hub's one job at a time like any other, ended past `hours` (`BUDGET_HOURS` unless given)
  * and picked up where it stopped when asked again; it answers at once with its log, under
  * `.tmp/measures/`. `GET /measures`, the one running now, or none. What a Mind reads of a body
@@ -153,9 +156,11 @@
  * running now, or none.
  *
  * **What the hub runs now** (`GET /running`, the queue's jobs begun: each its task, `lapses` for a set of
- * them, or null for the ratings' bouts, compute readings and moments): a job plays the working tree, so an edit to
+ * them, `drills` for moments kept or drilled and strips, or null for the ratings' bouts and compute readings): a job plays the working tree, so an edit to
  * a file it loads, committed or not, has it play two codes: lapses, moments, looks and rated plays so
- * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others.
+ * played are thrown away. `GET /measures` and `GET /lapses` alone each miss the others. **What waits**
+ * (`GET /waiting`): the jobs asked and not begun, in the order asked, a logged run's by its route
+ * (`what`: `measures`). A job of no lane holds back every one after it.
  *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
@@ -167,22 +172,23 @@
  * fighters }` reads those named again, by their ids, one after another with nothing of the hub's beside them.
  */
 import { createServer } from "node:http";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, extname, join, relative, resolve } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind } from "../src/app/hub/facts.ts";
+import { boutRefusal, boutSearch, COMPUTE_METHOD, entrantOf, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
 import * as ratings from "../src/app/hub/ratings.ts";
 import { partValuesOf } from "../src/app/hub/parts.ts";
 import { STRIKE_OUTCOMES } from "../src/minds/option/predictions/strike-outcome.ts";
+import { VERSION_DATA } from "../src/minds/catalog/data-versions.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit, hubTraces, matchupsWhere, pruneRecord } from "../research/minds/record.mjs";
 import { READING as PREDICTORS } from "./predictors.mjs";
 import { staleFits } from "./stale.mjs";
-import { isLocal, VERSIONS, versionOf } from "./versions.mjs";
+import { refusedHereAlone, unread, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
 import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
@@ -200,7 +206,7 @@ import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
-import { errorLine } from "./runs.mjs";
+import { errorLine, ran } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
 import { scheduler } from "./schedule.mjs";
 import { freshPanel, frontierSearch, SEARCH_FILE } from "./search.mjs";
@@ -252,7 +258,7 @@ const once = (read) => {
   let of = null, value;
   return (all, ...rest) => rest.length ? read(all, ...rest) : all === of ? value : (value = read(of = all));
 };
-const pool = once(ratings.pool), computeOf = once(ratings.computeOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
+const pool = once(ratings.pool), computeOf = once(ratings.computeOf), computeIntervals = once(ratings.computeIntervalsOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
 const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
 const { describe, guessedRating, PANEL_SIZE, panelOf } = ratings;
 
@@ -313,11 +319,11 @@ async function ratedBouts(...asked) {
  * The worktree a call's `tree` names (`named`; none, null), a path from the main checkout, or why
  * it is refused: no worktree of this repository's, or one the hub does not play (`treeRefusal`).
  */
-function treeAsked(named) {
+function treeAsked(named, traced = false) {
   if (named === undefined) return { tree: null, refused: null };
   const trees = played.worktrees(), tree = trees.find((one) => one === resolve(ROOT, String(named))) ?? null;
   if (!tree) return { tree, refused: `tree: a worktree of this repository's (${trees.map((one) => relative(ROOT, one).replaceAll("\\", "/")).join(", ") || "none"})` };
-  return { tree, refused: played.treeRefusal(tree) };
+  return { tree, refused: played.treeRefusal(tree, traced) };
 }
 
 /** Script `script` of the hub's run with `input` (JSON on its stdin): the last line it printed, read, or `{ failed }` with its error. */
@@ -447,11 +453,11 @@ function recordGroup(fighters, ids) {
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
  * budget for one, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
- * first, then the oldest. A matchup of two bodies or loadouts is a group of its own.
+ * first, then the oldest. One on a data version this hub alone refuses is playable (`refusedHereAlone`). A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {
   const { fighters } = pool(facts()), groupOf = (ids) => recordGroup(fighters, ids);
-  const unplayable = (c) => boutRefusal(c) !== null && !isLocal(mindOf(c)?.data);
+  const unplayable = (c) => boutRefusal(c) !== null && !refusedHereAlone(mindOf(c)?.data, VERSION_DATA);
   const refused = new Map(), refusedNow = (id) => refused.get(id) ?? refused.set(id, unplayable(fighters.get(id))).get(id);
   const deleted = await pruneRecord({ protocol: "hub", groupOf, doomed: (ids) => ids.some(refusedNow) });
   if (deleted.length) console.log(`the record's rows of ${deleted.length} pairings deleted past their budget: ${deleted.join(", ")}`);
@@ -476,16 +482,16 @@ async function measureAll(fighters) {
   for (const [id, configuration] of fighters) await measure(id, configuration);
 }
 
-/** Read fighter `id`'s compute once more. */
+/** Read fighter `id`'s compute once more, over bouts of its own (`computeDither`). */
 async function measure(id, configuration) {
-  const answer = await ratedBouts(configuration, []);
+  const dither = ratings.computeDither(facts(), id), answer = await ratedBouts(configuration, [], null, ROOT, dither);
   if (answer.compute === undefined) return console.error(`${id}'s compute was not read: ${answer.failed ?? answer.refused}`);
-  recordCompute(id, configuration, answer);
+  recordCompute(id, configuration, answer, dither);
 }
 
-function recordCompute(id, configuration, answer) {
+function recordCompute(id, configuration, answer, dither = 0) {
   baselines.set(bodyKey(configuration), answer.noop);
-  record({ type: "compute", at: now(), fighter: id, compute: answer.compute, turns: answer.turns, noop: answer.noop, method: COMPUTE_METHOD });
+  record({ type: "compute", at: now(), fighter: id, compute: answer.compute, turns: answer.turns, ...dither ? { dither } : {}, noop: answer.noop, method: COMPUTE_METHOD });
   commit(`${id}'s compute: ${answer.compute.toFixed(2)}× the no-op mind (${answer.turns.map((turn) => turn.toFixed(2)).join(", ")})`);
 }
 
@@ -504,6 +510,9 @@ function boutsOf(id) {
 /** The fields of a configuration `c` that are missing or of the wrong kind. */
 const CONFIGURATION = { body: ["string"], physique: ["object"], attributes: ["object"], loadout: ["object"], skills: ["object"], mind: ["string", "object"] };
 const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, types]) => !types.includes(typeof c[k]) || c[k] === null).map(([k]) => k);
+/** A fighter asked for by its id among `fighters` or given whole as its configuration: its configuration, null where it is neither. */
+const configurationIn = (fighters, one) => typeof one === "string" && fighters.has(one) ? fighters.get(one)
+  : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
 
 /**
  * The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job
@@ -513,6 +522,12 @@ const run = scheduler(3);
 
 /** The lapses' lane and pool: one set at a time, beside the skill jobs, since no set reads compute. */
 const LAPSES = "lapses";
+
+/**
+ * Run `job` in the lane of moments kept, drills of them and strips: one at a time, among the probes, since it is
+ * minutes and reads no compute. Run alone, a trace of a few falls waited behind three sets of lapses and two measures.
+ */
+const drill = (job) => run(job, "drills", "probes", "drills");
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
@@ -542,24 +557,25 @@ const momentsOf = (set) => facts().findLast((e) => e.type === "moments" && e.set
 /**
  * Drill the set of moments `asked` for with its `configuration` on the working tree as it stands, or on
  * worktree `tree`'s (`hub/moments.mjs`), and record what it read; with a `trace`, each moment's kept in
- * a file beside the set's moments (`trace-<time>.json`, by its moment's file), which its fact names.
+ * a file beside the set's moments (`trace-<time>.f32`, `traceFile`), which its fact names.
+ * One that could not be played is recorded with why (`undrilled`), so it is not taken for one that was.
  */
 async function drillMoments(asked) {
-  const { by, set, fighter, configuration, draws, nudge, trace, tree } = asked, kept = momentsOf(set);
+  const { by, set, fighter, configuration, draws, nudge, trace, tree } = asked, kept = momentsOf(set), where = tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {};
+  const undrilled = (failed) => {
+    console.error(`${set}'s moments were not drilled: ${failed}`);
+    record({ type: "undrilled", at: now(), by, ...where, set, fighter, configuration, ...(draws ? { nudge } : {}), failed });
+  };
   try {
     const at = tree ? repository(tree, ["hub/moments.mjs"]) : drilled, changed = at.uncommitted();
-    const { key: code, answer, moved } = await onOneCode(at, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}), ...(trace ? { trace } : {}) } }, tree ?? ROOT));
-    if (moved) return console.error(`${set}'s moments were not drilled: the working tree's code changed while they were played`);
+    const file = trace ? join(MOMENTS, set, `trace-${Date.now()}.f32`) : null;
+    const { key: code, answer, moved } = await onOneCode(at, () => ranScript("hub/moments.mjs", { play: { fighter: configuration, opponents: kept.configurations, from: resolve(ROOT, MOMENTS, set), moments: kept.moments, ...(draws ? { draws, nudge } : {}), ...(trace ? { trace: { ...trace, file: resolve(ROOT, file) } } : {}) } }, tree ?? ROOT));
+    if (moved) return undrilled("the working tree's code changed while they were played");
     const playings = answer.draws ?? (answer.played ? [answer.played] : null);
-    if (!playings) return console.error(`${set}'s moments were not drilled: ${answer.failed}`);
-    const file = trace ? join(MOMENTS, set, `trace-${Date.now()}.json`) : null;
-    if (file) {
-      writeFileSync(resolve(ROOT, file), JSON.stringify({ paths: trace.paths, every: trace.every, seconds: trace.seconds, keys: playings[0][0]?.trace?.keys ?? null,
-        moments: Object.fromEntries(kept.moments.map((moment, k) => [moment.file, playings[0][k].trace?.rows ?? []])) }) + "\n");
-      for (const one of playings[0]) delete one.trace;
-    }
+    if (!playings) return undrilled(answer.failed);
+    if (file && !existsSync(resolve(ROOT, file))) return undrilled(`its tree's hub/moments.mjs keeps no trace in columns: move it to a newer commit`);
     const kept1 = draws ? { nudge, draws: playings } : { played: playings[0] };
-    record({ type: "drilled", at: now(), by, commit: head(), code, ...(tree ? { tree: relative(ROOT, tree).replaceAll("\\", "/") } : {}), ...(changed.length ? { changed } : {}), ...(file ? { trace: file.replaceAll("\\", "/") } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
+    record({ type: "drilled", at: now(), by, commit: head(), code, ...where, ...(changed.length ? { changed } : {}), ...(file ? { trace: file.replaceAll("\\", "/") } : {}), set, fighter, configuration, read: drillRead(kept.moments, playings), ...kept1 });
   } finally { drilling.splice(drilling.indexOf(asked), 1); }
 }
 
@@ -575,9 +591,10 @@ async function drillMoments(asked) {
  * Where its nulls on committed code are nudged at two leads or more before the kept rows, when each
  * moment's fall was decided, the same fall (`decided`, `decidedRead`): by how many of each kind each lead decided,
  * and each moment's lead, from the nulls of the newest code alone (`code`): draws pool where they play and read alike.
+ * And the drills of it that could not be played, each with why (`undrilled`).
  */
 function setsOf(set = null) {
-  const all = facts(), drills = all.filter((e) => e.type === "drilled");
+  const all = facts(), drills = all.filter((e) => e.type === "drilled"), undrilled = all.filter((e) => e.type === "undrilled");
   return all.filter((e) => e.type === "moments" && (set === null || e.set === set)).reverse().map((e) => {
     const all = drills.filter((d) => d.set === e.set), nulls = all.filter((d) => d.draws), mine = all.filter((d) => !d.draws), first = mine[0];
     const exact = mine.findLast((d) => !d.changed && d.played[0]?.lifts && replays(e.moments, d.played));
@@ -590,6 +607,7 @@ function setsOf(set = null) {
       nulls: nulls.map((d) => ({ nudge: nameOf(d), at: d.at, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), draws: d.draws.length, read: d.read,
         ...(exact ? { keeps: Object.fromEntries(Object.keys(d.read).map((kind) => [kind, Math.round(100 * d.read[kind].fell[0] / exact.read[kind].fell[0]) / 100])) } : {}) })),
       ...(decided ? { decided: { code: newest, ...decided } } : {}),
+      undrilled: undrilled.filter((d) => d.set === e.set).map(({ at, by, tree, fighter, nudge, failed }) => ({ at, by, tree, fighter, nudge, failed })),
       drills: mine.map((d) => ({ at: d.at, by: d.by, commit: d.commit, code: d.code, ...(d.changed ? { changed: d.changed } : {}), fighter: d.fighter, read: d.read,
         ...(d === first ? {} : { moved: drillsBeside(e.moments, playingsOf(first), playingsOf(d)) }),
         ...(nulls.length ? { beside: Object.fromEntries(nulls.map((n) => [nameOf(n), drillsBeside(e.moments, playingsOf(n), playingsOf(d))])) } : {}),
@@ -709,7 +727,7 @@ function environmentIn(cwd) {
 /** Starts the Node script `args` name in `cwd`, a checkout of the repository. */
 const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
 /** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
-const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: run, now });
+const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: (job, what) => run(job, undefined, "jobs", what), now });
 /** The rows the main checkout keeps of `evaluation`, by key. */
 const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
@@ -835,7 +853,7 @@ createServer(async (request, response) => {
       if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }
       return send(response, 200, Object.fromEntries([...computeOf(facts())].map(([fighter, times]) => {
         const configuration = fighters.get(fighter), baseline = configuration && baselines.get(bodyKey(configuration));
-        return [fighter, { times, ms: baseline === undefined ? null : times * baseline }];
+        return [fighter, { times, within: computeIntervals(facts()).get(fighter) ?? null, ms: baseline === undefined ? null : times * baseline }];
       })));
     }
     if (request.method === "POST" && path === "/compute") {
@@ -867,10 +885,13 @@ createServer(async (request, response) => {
       if (request.method === "GET") return send(response, 200, search.shown());
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
+      const since = request.method === "POST" ? unread(VERSION_DATA) : [];
+      if (since.length) return send(response, 409, { error: `the hub has not read ${since.join(", ")}, made since it started: start it again, or the search refuses every fighter on them` });
       const answer = request.method === "POST" ? search.start(body) : request.method === "DELETE" ? search.stop(body.by) : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (request.method === "GET" && path === "/running") return send(response, 200, run.running());
+    if (request.method === "GET" && path === "/waiting") return send(response, 200, run.waiting());
     if (request.method === "GET" && path === "/probes") return send(response, 200, skills.probesListed());
     if (request.method === "POST" && (path === "/probes/pause" || path === "/probes/resume")) {
       const { by } = await bodyOf(request), listed = path === "/probes/pause" ? skills.pauseList(by) : skills.resumeList(by);
@@ -936,7 +957,7 @@ createServer(async (request, response) => {
       const { by, assets, local = false } = await bodyOf(request);
       if (!named(by)) return send(response, 400, WHO);
       if (!Array.isArray(assets) || typeof local !== "boolean") return send(response, 400, { error: "{ by, assets, local }: the assets the new version holds, each key@version, one a key; local, whether it is kept on this machine alone (hub/versions.mjs), its assets a local version's too" });
-      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /running is empty; a Mind reads it as its data";
+      const then = local ? "a fighter proposed with it as its data is rated; the game never lists it" : "commit it while GET /running is empty, then start the hub again: until then it leaves a fighter on it off the frontier and starts no search";
       try { return send(response, 201, { version: versionOf(assets, ROOT, local ? null : VERSIONS), then }); }
       catch (error) { return send(response, 400, { error: error.message }); }
     }
@@ -973,42 +994,55 @@ createServer(async (request, response) => {
       return send(response, 202, { reading: queued, then: "GET /predictors" });
     }
     if (request.method === "POST" && path === "/measures") {
-      const body = measures, { fits, forks, only, on, nudges, rival, hours = BUDGET_HOURS } = body, fighters = everPlayed();
+      const body = measures, { fits, forks, only, on, nudges, rival, bouts, hours = BUDGET_HOURS } = body, fighters = everPlayed();
       const entrants = body.entrants, whole = on !== undefined && Array.isArray(entrants) && entrants.every((one) => fighters.has(one));
+      const beside = rival === undefined ? null : configurationIn(fighters, rival);
       if (!named(body.by)) return send(response, 400, WHO);
       if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !whole && !entrants.every((one) => typeof one === "string" && ENTRANT.test(one) && !one.startsWith("-"))
         || on !== undefined && !(Number.isSafeInteger(forks) && forks > 0 && on > 0 && on <= 10 && only === undefined && fits === undefined)
         || nudges !== undefined && !(on !== undefined && Number.isSafeInteger(nudges) && nudges > 0)
-        || rival !== undefined && !(on !== undefined && fighters.has(rival))
+        || rival !== undefined && !(on !== undefined && beside)
+        || bouts !== undefined && !(forks && Number.isSafeInteger(bouts) && bouts > 0)
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS)
         || forks !== undefined && forks !== true && !(Number.isSafeInteger(forks) && forks > 0)
         || only !== undefined && !(forks && typeof only === "string" && /^[a-z][a-z/. -]*$/.test(only)))
-        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, on, nudges, rival, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, rival (with on) a fighter's id whose Mind is asked at each state too, only the states where the two take different Options forked, those two, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}), ...(rival ? { rival } : {}) };
+        return send(response, 400, { error: `{ by, entrants, fits, write, again, alone, forks, only, on, nudges, rival, bouts, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, forks true or a whole number of states, only (with forks) what the names of the Options forced begin with, on (with forks a number, and then entrants may be fighters' ids) the seconds every fork is played on to, 10 at most, under nudges nudges, rival (with on) a fighter, its id or its configuration, whose Mind is asked at each state too, only the states where the two take different Options forked, those two, bouts (with forks) how many of the matchup's bouts from each side its bank plays, all unless given, hours up to ${BUDGET_HOURS}` });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, alone: body.alone === true, ...(forks ? { forks } : {}), ...(only ? { only } : {}), ...(on ? { on, nudges } : {}), ...(beside ? { rival: fighterId(beside) } : {}), ...(bouts ? { bouts } : {}) };
       // Its bank first where asked: the matchup's bouts played into the record with every tenth decision saved, each save's own pick forked under four nudges, its first decisions forked whole; or, with `only`, the Options so named alone, wherever on offer; or, with `on`, every Option of each state its first decided, on to one clock.
       const given = whole ? entrants.map((one) => argumentOf(entrantOf(fighters.get(one), one))) : entrants;
-      const states = forks === true ? [] : ["--states", String(forks)], bank = ["research/minds/bank.mjs", ...given, "--every", "10"], fork = ["research/minds/fork-bank.mjs", ...given];
-      const banked = [bank, ...(on ? [[...fork, "--on", String(on), ...states, ...(nudges ? ["--nudges", String(nudges)] : []), ...(rival ? ["--rival", argumentOf(entrantOf(fighters.get(rival), rival))] : [])]] : only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
+      const states = forks === true ? [] : ["--states", String(forks)], bank = ["research/minds/bank.mjs", ...given, "--every", "10", ...(bouts ? ["--bouts", String(bouts)] : [])], fork = ["research/minds/fork-bank.mjs", ...given];
+      const banked = [bank, ...(on ? [[...fork, "--on", String(on), ...states, ...(nudges ? ["--nudges", String(nudges)] : []), ...(beside ? ["--rival", argumentOf(entrantOf(beside, fighterId(beside)))] : [])]] : only ? [[...fork, "--only", `^${only}`, ...states]] : [[...fork, "--pick", ...states], [...fork, "--before", "0", "--nudge", "0", "--nudges", "1"]])];
       const queued = logged.start("measures", asked, hours, async (log) => {
         for (const args of forks ? banked : []) if (await log.play(args, ROOT) !== 0) return;
         if (!only && !on) await log.play(measureArgs(asked), ROOT);
       });
       return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
+    if (request.method === "GET" && first === "lapses" && id && action === "options") {
+      const data = new URL(request.url, `http://localhost:${PORT}`).searchParams.get("data") ?? Object.keys(VERSION_DATA).findLast((key) => key.startsWith("state-value@"))?.split("@")[1];
+      const args = ["hub/said.mjs", id, "--data", data];
+      if (!everPlayed().has(id)) return send(response, 404, { error: `the hub knows no fighter ${id}` });
+      if (!Object.hasOwn(VERSION_DATA, `state-value@${data}`)) return send(response, 400, { error: "options?data=<version>: a data version that holds a state value" });
+      const { exit, out, err } = await ran(args, () => spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] }));
+      return exit === 0 ? send(response, 200, { data, options: JSON.parse(out) }) : send(response, 500, { error: errorLine({ err, exit }) });
+    }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
     if (request.method === "DELETE" && first === "lapses" && id) return send(response, 200, stopLapses(id));
     if (request.method === "POST" && (path === "/moments" || path === "/drills")) {
       const body = await bodyOf(request), { fighters } = pool(facts());
       if (!named(body.by)) return send(response, 400, WHO);
-      const asConfiguration = (one) => typeof one === "string" && fighters.has(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
+      const asConfiguration = (one) => configurationIn(fighters, one);
       if (path === "/moments") {
         const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration), kinds = body.kinds ?? Object.keys(KINDS);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents, starts, kinds }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
         if (!Array.isArray(kinds) || !kinds.length || !kinds.every((kind) => kind in KINDS)) return send(response, 400, { error: `kinds: the kinds of row its moments are kept before, of ${Object.keys(KINDS).join(", ")}` });
+        // Refused as it is asked, as a set of bouts is (`/lapses`).
+        const tuned = all.map((c) => tuningRefusal(mindOf(c))).find(Boolean);
+        if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
         const [fighter, ...opponents] = all.map(fighterId), set = `${fighter}-${Date.now().toString(36)}`, asked = { by: body.by, keep: set, fighter, opponents, starts: body.starts ?? null, kinds, set, since: now() };
         drilling.push(asked);
-        run(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
+        drill(() => keepMoments(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
         return send(response, 202, { now: drilling, then: `GET /moments/${set}` });
       }
       const kept = typeof body.moments === "string" ? momentsOf(body.moments) : null;
@@ -1016,6 +1050,8 @@ createServer(async (request, response) => {
       const configuration = body.fighter === undefined ? kept.configurations[kept.fighter] : asConfiguration(body.fighter);
       if (!configuration || JSON.stringify([configuration.body, configuration.physique, configuration.attributes, configuration.loadout]) !== JSON.stringify([kept.configurations[kept.fighter].body, kept.configurations[kept.fighter].physique, kept.configurations[kept.fighter].attributes, kept.configurations[kept.fighter].loadout]))
         return send(response, 400, { error: "fighter: of the record's id or a configuration, of the same body, physique, attributes and loadout as the fighter its moments were kept of" });
+      const tuned = tuningRefusal(mindOf(configuration));
+      if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
       if (body.draws !== undefined && !(Number.isInteger(body.draws) && body.draws >= 2 && body.draws <= 8)) return send(response, 400, { error: "draws: a null, each moment played that many times nudged (2 to 8), on the code that kept them" });
       const nudge = [body.nudge ?? NUDGE, body.at ?? "load"];
       if (!(Number.isFinite(nudge[0]) && nudge[0] > 0 && nudge[0] <= 0.1) || !(["load", "landing"].includes(nudge[1]) || Number.isFinite(nudge[1]) && nudge[1] >= 0))
@@ -1028,12 +1064,12 @@ createServer(async (request, response) => {
         || (trace.seconds !== undefined && !(Number.isFinite(trace.seconds) && trace.seconds > 0 && trace.seconds <= 3))))
         return send(response, 400, { error: "trace: { paths: [up to 40 dotted paths of the bout's state as the fighter's side sees it: own, foe (each body, mind, pool), world], every: <each how many steps, 1 where none>, seconds: <after its kept row's time, up to 3; 1 where none> }, in a drill with no draws; its file holds the names that state holds, to find a path by" });
       // A worktree's code, played as /lapses plays one: a variant of the code drilled beside the main tree's, neither moved for the other.
-      const { tree, refused } = treeAsked(body.tree);
+      const { tree, refused } = treeAsked(body.tree, trace !== undefined);
       if (refused) return send(response, 400, { error: refused });
       const asked = { by: body.by, drill: kept.set, set: kept.set, fighter: fighterId(configuration), configuration, ...(body.draws ? { draws: body.draws, nudge } : {}),
         ...(trace ? { trace: { paths: trace.paths, every: trace.every ?? 1, seconds: trace.seconds ?? 1 } } : {}), ...(tree ? { tree } : {}), since: now() };
       drilling.push(asked);
-      run(() => drillMoments(asked));
+      drill(() => drillMoments(asked));
       return send(response, 202, { now: drilling.map(({ configuration: _, ...one }) => one), then: `GET /moments/${kept.set}` });
     }
     if (request.method === "POST" && path === "/sizes") {
@@ -1046,10 +1082,9 @@ createServer(async (request, response) => {
       return send(response, 200, Object.fromEntries(ids.map((id, k) => [id, sized(kept[k], names, body)])));
     }
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
-      const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
+      const body = await bodyOf(request), { fighters } = pool(facts());
       if (!named(body.by)) return send(response, 400, WHO);
-      /** A fighter asked for as its configuration: the record's by its id, or the one given whole; null where it is neither. */
-      const asConfiguration = (one) => known(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
+      const asConfiguration = (one) => configurationIn(fighters, one);
       if (path === "/lapses") {
         const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
@@ -1058,6 +1093,9 @@ createServer(async (request, response) => {
         if (refused) return send(response, 400, { error: refused });
         const base = body.beside === undefined ? null : asConfiguration(body.beside);
         if (body.beside !== undefined && !base) return send(response, 400, { error: "beside: the fighter the set is read against, of the record's id or a configuration, its three plays (each gap moved by one of DITHERS, m) on the main tree's code" });
+        // Refused as it is asked: its bouts would refuse it only once its turn came, and nothing but this server's own output said so.
+        const mind = mindOf(all[0]), tuned = mind && tuningRefusal(mind);
+        if (tuned) return send(response, 400, { error: `fighter: ${tuned}; a setting of a skill is played as a variation its \`skills\` name` });
         const [fighter, ...opponents] = all.map(fighterId), starts = body.starts ?? null, configurations = Object.fromEntries([...all, ...base ? [base] : []].map((c) => [fighterId(c), c]));
         const ask = (one) => {
           reading.push(one);
@@ -1080,7 +1118,7 @@ createServer(async (request, response) => {
       if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });
       const asked = { left, right, gap, about, from, to, every, ...(scale === undefined ? {} : { scale }) };
       const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
-      run(() => drawStrip(asked, out));
+      drill(() => drawStrip(asked, out));
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });

@@ -1,15 +1,34 @@
 import { exp } from "../real.ts";
 import { remembered } from "../../remembered.ts";
 
-/** A ReLU actor's weights: each layer's rows of weights, one a unit, and biases; its first `actions` outputs are its actions. */
+/** **One layer**: its rows of weights, one a unit, and biases; with `scale`, each row's weights are in units of its own (`eightBits`). */
+export interface NetworkLayer {
+  readonly weights: readonly (readonly number[])[];
+  readonly bias: readonly number[];
+  readonly scale?: readonly number[];
+}
+
+/** A ReLU actor's weights: its layers; its first `actions` outputs are its actions. */
 export interface Network {
   readonly actions: number;
-  readonly layers: readonly { readonly weights: readonly (readonly number[])[]; readonly bias: readonly number[] }[];
+  readonly layers: readonly NetworkLayer[];
   /** Training's observation transform, before the actor: clip((raw - mean) * scale, -clip, clip). */
   readonly normalization?: { readonly mean: readonly number[]; readonly scale: readonly number[]; readonly clip: number };
   /** Clamp the actor's mean before tanh, matching the environment's action preprocessing. */
   readonly actionLimit?: number;
 }
+
+/** The largest whole number an eight-bit weight is, either way. */
+const EIGHT_BITS = 127;
+
+/** **`network` with eight-bit weights**: each row's whole numbers up to `EIGHT_BITS` of its own `scale`, its largest weight the most. */
+export const eightBits = (network: Network): Network => ({
+  ...network,
+  layers: network.layers.map(({ weights, bias, scale: before }) => {
+    const scale = weights.map((row, i) => Math.fround((before?.[i] ?? 1) * Math.max(...row.map(Math.abs)) / EIGHT_BITS) || 1);
+    return { weights: weights.map((row, i) => row.map((weight) => Math.round(weight * (before?.[i] ?? 1) / scale[i]!) || 0)), bias, scale };
+  }),
+});
 
 /** Each network read, what `networkFaults` found in it: a network is data, never changed once read. */
 const checked = new WeakMap<object, { readonly faults: readonly string[]; readonly inputs: number }>();
@@ -36,7 +55,9 @@ function readFaults(value: unknown): { readonly faults: readonly string[]; reado
     if (!width || typeof layer !== "object" || layer === null
       || !Array.isArray(layer.bias) || !Array.isArray(layer.weights)
       || !layer.bias.length || layer.weights.length !== layer.bias.length
-      || !Array.from(layer.bias).every(Number.isFinite) || Array.from(layer.weights).some(unfit)) {
+      || !Array.from(layer.bias).every(Number.isFinite) || Array.from(layer.weights).some(unfit)
+      || layer.scale !== undefined && !(Array.isArray(layer.scale) && layer.scale.length === layer.bias.length
+        && Array.from(layer.scale).every(Number.isFinite))) {
       return { faults: [`the network's layer ${k} is not ${width} inputs to finite rows of weights and biases`], inputs };
     }
     width = layer.bias.length;
@@ -57,7 +78,8 @@ function readFaults(value: unknown): { readonly faults: readonly string[]; reado
 
 /** Actors using the same network share its dense rows. Each actor owns its activation buffers. */
 const denseLayers = remembered((network: Network) => network.layers.map(layer => ({
-  weights: layer.weights.map(row => Float64Array.from(row)), bias: Float64Array.from(layer.bias),
+  weights: layer.weights.map((row, i) => Float64Array.from(row, weight => weight * (layer.scale?.[i] ?? 1))),
+  bias: Float64Array.from(layer.bias),
 })));
 
 /** Deterministic double-precision inference for a ReLU actor with tanh action means. */

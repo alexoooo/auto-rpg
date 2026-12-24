@@ -39,6 +39,9 @@ authored its-way run passed 6 of its cell's 32 trials, slow off the start and fa
 - **An authored run with no actor (`walk-run/authored`) closes the opening sooner than the trained
   one.** In the Warrior's mirror (216 bouts each, `7d7c00c2f`) first strike 3.55 s against 4.52,
   knockouts alike (0.870, 0.875), falls from a run 36 against 19.
+- **Given the run beside his walk he ends his fights sooner and wins no more.** Over 300 shared bouts
+  90.7% for 92.0 (-1.3 ±4.6), 5.0 ±2.1 s shorter, and falls .43 times for .26 (+.18 ±.10): 87 of the
+  130 in a run to a kick (`b46053` for `af70f9`). *Shown.*
 
 **Does not work, and why**
 
@@ -910,13 +913,33 @@ and steps landed outside 0.064 more. *Shown.*
   come a bout and one in a hundred ends in a fall, 2.25 in a hundred where his Mind asks the
   kick while it runs against 0.51 where it does not. The kick is out of the owner's work
   (2026-12-15) and nothing here is built. *Shown.*
+- **A walk thrown past what its feet hold is a catch's, and part of the falls goes with it.** Past
+  0.1 m out the walk steps on where only a catch holds; `balance/thrown` (`30ace281f`, `01f622647`)
+  gives it the catch. Over 300 shared bouts falls .32 for .45 (-.13 ±.08), none of it on the 120 starts
+  only the second play has; wins level. The catch, handed more, falls most where the body is 0.2 to
+  0.3 m out (14%). On the search's
+  newer Minds the saving does not show. With `balance/push` back on four of its fighters, falls are +.04 ±.08 a bout over
+  440 bouts against fighters that fight (untouched +.05 ±.06), and wins level within ten in a hundred: 42 of the 88
+  bouts the four pairs played, 22 a pair, and -3.4 ±5.6 on the 352 starts they shared. *Shown.*
+- **A step lifted only once its weight is handed over is worse in bouts**, for all that slow steps lifted under load are the
+  ones that stagger: wins -8.7 ±7.0 over 300, falls .68 for .49 (+.19 ±.13). Removed (`9ab5ba3ce`).
+  It did not do what it was for: beside the fighter that differs in it alone, a walk's step lifted with the weight over .16 m out
+  came 3.4 times a bout for 1.8 (+1.6 ±.3), and untouched falls .35 for .25 (+.10 ±.09), of them from a punching step .03 for .02.
+  *Shown.*
+- **A body out past its standing foot is held by the near foot, not the far one.** Stepped with the far one an untouched fall
+  follows within 1 s 24 to 33% of the time at .15 to .25 m out, for 6.6 ±4.4 with the near. A walk takes its feet strictly in
+  turn, and a catch may choose only while both feet hold. *Counted*, not tried.
 - **Its look is still no** (`238e06ded338`): a deep-kneed crouch, the feet within a foot's length
   and never clearly lifting. Nothing here changes how he stands or how far he steps. *Shown.*
 
 **Not yet tried**
 
+- **The recovery step's catch at .2 to .3 m out**, where `balance/thrown` still loses him 14% of the time: the near foot stepped
+  first, or the catch asked while only one foot holds.
 - **A landing that keeps the capture point inside its own sole**, for a catch as landing sooner is
-  for a walk's step: where most of what is left of his falls begins.
+  for a walk's step: where most of what is left of his falls begins. Of 4,594 rescue steps 793 landed with the capture point
+  outside the sole set down, and a fall followed within 1.5 s 28 ±3% of the time, for 2.0 ±.5% with it inside by up to .2 m. Lifted
+  with it over .15 m out, those end .10 m across short of their aim (median) for .03, and half would have it outside even at the aim.
 - **The wider test of `ahead` with his Mind pricing his own approach** (`203f165e2`'s two lines).
 - **Balance's eight step rules made one**, a cleanup that is to change nothing (the owner,
   2026-12-13).
@@ -1046,6 +1069,11 @@ when pinned remains open.
   degrees away (`415480c6`, `a19748a0`, `58f10e91`). *Repeated.*
 - **A rise from the back by poses alone stands none**: only a bearing phase carrying the centre of
   mass over the feet rises from there (`58f10e91`, `2f7404b8`). *Shown.*
+- **A rise that leaves him facing away costs more than the lying down.** Up within 1.2 m of the foe and past 1.4 rad off it he loses 9 to
+  13% of a life over the next 4 s; lying costs .2 to .3% a second. Rock up leaves him 2 rad off, as it turns onto the front.
+  Knee spring in its place (`3e5701`) comes up nearer to facing and leads without proof: 92.7% of 300 bouts for 90.0 (+2.7 ±3.9),
+  falls +.04 ±.05. It turns him the near way only by chance. A walk that steps round on the spot (`walk/turning`, `3740dbae4`) turns him
+  sooner alone, and in bouts is level (-4.7 ±5.3). *Shown.*
 - **An assist helps only a feedback controller**; a lift that does the rising is a wire
   (`4ebb4d8d`, `4316eaa2`). *Shown.*
 - **Rapier cannot carry a light hinged toe under body weight**, at 120 or 480 Hz (`15e820ce`,
@@ -1124,6 +1152,45 @@ strike's asked height is carried by balance alone.
   window where fighters stand (`2c10a7fbe`, `8f55482d5`) and the walk asked into the blow
   (`deeper`, `e29d81e7d`); half its landed count is the Mind valuing the life it takes over the
   life it loses (`aee4b6342`). *Shown.*
+- **Works: a punch begun as the two bodies meet.** `from: "meeting"` (`99a899804`) lets one begin
+  where both going on bring the target into its window in 0.25 s: 90.0% of 300 shared bouts for
+  71.0 (+19.0 ±6.0), up against each of ten opponents, and +162 and +93 rating on two other
+  fighters. It falls .45 times a bout for .31, on its walks. *Shown.*
+- **Works: a punch ended once its fist has slowed, not on its clock.** `ends: "slowed"`
+  (`3cde67a0d`): falls .35 a bout for .49 (-.15 ±.09) over 300 bouts, wins level (+5.0 ±6.3). A
+  head punch that ran to its limit was followed by a fall three times as often. *Shown.*
+- **Works: a punch begun from closer in and further to its side.** `from: "close"` (`f04572d98`) on both punches wins
+  9.3 ±6.6 more in a hundred over four fighters, 720 bouts beside 720 (`5ffe3e` on `9dd9c4` 72.8% for 60.6). Every punch
+  leaves the hips .8 to .9 rad past the foe for about half a second; he is shut out to the side 1.6 times a bout for 5.8,
+  and a run of punches is 4.6 long for 3.7. *Repeated.*
+- **An aim that weighs every part plays level; a punch that hits whatever is there is not built.** `telling` (`adb659a54`) takes the
+  part where a blow has the most life at stake, by how big it looks from the shoulder, which foretells the part met better than
+  distance does. It lost 13.3 ±10.3 while it chose parts out of reach; among those the punch can begin at (`edc548baa`) it wins
+  65.6% for 63.3 (+2.2 ±10.6). It still scores the body's named parts, so the owner's wish, a punch at whatever happens to be
+  there, stays open. *Shown.*
+- **No other window and no gate on a poor punch has paid.** Begun .1 m further out -19.4 ±11.4 in a hundred, the head punch
+  begun .1 m nearer -6.1 ±10.4 or within its own reach alone -18.3 ±10.2, a punch held until the trunk is unwound -8.3 ±8.7.
+  Under 1 m from a standing foe he loses 1.7 to 4.9% of a life a second with no strike running, and gains 1.6 to 1.9 while one
+  runs. The settings are gone. *Shown.*
+- **Hips turned off the foe do not make a punch poorer.** Over 8,363, net life in the second from its start is +3.3 ±.5%
+  (head) and +5.0 ±.8 (moving) at .7 to 1.1 rad, +2.1 ±.5 and +3.8 ±.6 square to the foe. *Counted.*
+- **No one place for the other forearm stops the blows on the trunk he takes while punching**: .1 m lower or .2 m across would
+  lie near the line of 15 to 20% of the life they cost, for 10% now, the foe taken to strike as it did. *Counted.*
+- **A punch thrown by its body's state is level with the clock at best.** Thrown once the trunk is turned and at rest
+  (`throws: "turned"`, `718bd9dfc`) it hits a trunk as hard, 52 J for 54, and brings as much (+.08 ±.27% of a life a
+  punch over 160 bouts): better after the other hand's punch, worse begun fresh. Thrown while the trunk still turns it
+  hit for 34 J; near its fastest, or once the target was in reach, it won 78 and 45 bouts for the clock's 91. *Shown.*
+- **Where the foe's arms are seen does not say which punch gets through.** 72% of the moving punches that touch meet an
+  arm first. The arm's distance from the line tells those apart by 0.64, 0.71 with the arms where they truly are (0.5 is
+  chance), and foretells nothing the range and the trunk's turn do not. *Shown.*
+- **Bowing the punch round the foe's arms has little to win: they move before it comes.** 1,520 moving punches in the kept moments
+  of 80 bouts: 40% meet an arm first, 32% the body, 28% nothing. Those stopped by an arm alone, 23%, deal .035 of a hit point for .379
+  where the body is met first. As the arms stand at the touch, the straight line is clear of them for 43% of the arm's and 68% of
+  the body's, and a 5 cm bow clears 17% more of the arm's. But the arm moves 13 cm between the throw and the touch: the least bow
+  read at the throw clears 46% for the straight line's 43 (+.6 to +4.4), read .1 s before the touch 49%, and with his own
+  forearm counted 33% for 30 either way. The arms are taken as capsules, still while the fist passes. *Counted.*
+- **A foe busy with his own punch is no easier to hit.** A punch thrown as he throws deals .06 of a hit point more, all of it for being
+  nearer: at one distance -.002 for the head punch (-.021 to +.016) and +.006 for the moving one (-.031 to +.043). *Counted.*
 - **A tracking controller cannot throw a blow at a person's speed.** Its lag behind the course is
   the stroke: every tracker reached 4 to 6 m/s against a person's 6.8 (`13439495`, `62420987`,
   `127eb165`, `7d9ee206`, `a340fbac`, `87d13005`). *Repeated.*
@@ -1134,6 +1201,124 @@ strike's asked height is carried by balance alone.
   0.09 to 0.22 kg at any speed (`0c3b4599`, `168a82e6`, `2793a30c`, `ed11435a`). *Repeated.*
 - **The learned punch's window (0.89 to 1.01 m) was not where fighters stand (about 0.6 m).**
   Training it on fight moments failed twice (`d664e869`, `d11e7e9d`, `843a8f8b`). *Suspected.*
+
+Not yet tried:
+- **The moving punch's own motion** (`man-straight-punch-moving-mxy0i3c5`), the one skill in work. In its drill 14 of 32 land; begun as the
+  bodies meet and from close in, 16, the fist at 7.6 m/s for 3.3, but 10 meet nothing; begun only from close in, none miss.
+  **What bounds it is the ground**: in the .1 s a blow takes, one foot's push moves him .6 cm, and the push trades against the
+  trunk's hold, so a gain has to be speed he brings. No setting of its legs or trunk below has paid. Take errors by bout, as a
+  bout's moments overlap (by moment they come out at half to two thirds), and read what was dealt before the throw beside each lead.
+  What is wrong with it, counted on the traced fights of `71dc13` (195 of his, 694 thrown at him):
+  - **His free hand is flung behind him.** It ends .34 m behind the trunk, where a head punch, which holds it at the
+    guard, ends it .19 m before. The head punch it throws next begins .28 m behind the trunk and deals .28 ±.08% of a
+    life (17), for 1.60 ±.35% (85) after a head punch. Held at the guard (`f32ad3d5c`), 2,123 moments of fights, 2 s each,
+    went worse: he dealt 1.17 ±.36% of a life less and took .40 ±.19% less.
+  - **Nothing goes in behind the fist, and he leans back from punch to punch.** The hips go .02 m toward the foe, and the
+    trunk is 15 degrees back as the fist is furthest out, for 3 in a head punch; most of that is there before the throw.
+    Of 4,165 moving punches of `af70f9`'s, those begun fresh start 3 degrees forward and those after another moving punch
+    10 back. At equal distance, 10 degrees more forward at the throw goes with .65 ±.13% of a life more (.45 ±.05 for
+    7,813 head punches). In the drill, where he waits to throw, the spine curled forward at full strength rolls the
+    pelvis 26 degrees back before the arm goes, for 5 without the curl; thrown at once, the arm tips him.
+  - **Mending that roll won the drill and lost the fights.** The solve braces the legs against the waist's whole strength,
+    not what it gives. Braced against what it gives and the spine uncurled (`2ca6116bb`, `dc88f505b`), the pelvis stays
+    within 5 degrees and 128 drilled punches brought .368 for .205; with the curl left in, .155 for .178. In fights, at
+    equal distance and closing, such a punch deals .79 ±.12% less, and .33 ±.14 less with the curl; he deals 1.08 ±.30%
+    less in 2 s, and 1.53 to 1.83% less with head punches braced too. Leant from the hips instead (`f3276a836`), no
+    better. All of it is taken out. **Judge this punch on fights' moments, not that drill**, which ordered these backwards:
+    it throws one punch from upright at a foe that does not hit back.
+  - **He leans back in close whatever he throws**: 15 to 20 degrees under .9 m, head punches alike, the foe as much.
+  - **A quarter begin with the fist still out** from the same hand's last punch, .57 m before the chest, peak at 2.6 m/s
+    for 7 and deal 1.9% for 2.7. The other hand is no mend: at one distance its punch deals about a third as much. Nor is drawing
+    the fist back first: at one distance and speed a fist 10 cm further out deals as much in the next .25 s (-.10 ±.10 and
+    +.02 ±.06), and it is there sooner.
+  - **Half of those from a metre out are thrown as the two part**: where the foe goes back they deal 1.27 ±.19% and 63%
+    deal nothing, where both do .38 and 70%; 2.88 ±.23 where neither does, and 4.00 ±.63 where he is going in over .3 m/s.
+  - **A walk asked for more under a punch goes no further.** Asked to keep up with a foe going back (`76fadfb37`, taken
+    out), it was asked .54 m/s for .28 under a moving punch, and the hips went .05 m/s faster, 1 cm of a blow. Over the
+    2,123 moments he dealt .17 ±.20% of a life less and took .21 ±.13% more. The ask is not what holds the walk there.
+    The walk stopped as each punch was asked, and begun again .05 s on, is no fault either: gone on through it
+    (`c3ee238a0`, taken out), it was asked at the throw of .67 for .12, the hips went no faster, and he dealt .62 ±.40%
+    less.
+  - **The part it goes at does not tell.** At one distance a punch at the belly is followed by 1.08 ±.18% of a life more than
+    one at the chest; but .92 ±.18 more had been dealt in the .4 s before it. The belly is picked where he already does well.
+    Read such a lead beside what was dealt before the throw: punches begun with the fist still out, and most else, end there.
+  - **What does tell is the chest going in as it is thrown.** From .95 to 1.25 m and at one speed before, punches whose chest
+    goes 4 cm on in the first .1 s deal 1.54 ±.27% more after it (head punches 1.11 ±.13), and no more before (-.04 ±.19).
+    15% do. It is speed he brings: the push one foot's sole can give adds .6 cm in that .1 s, 1.2 at the most.
+  - **A moving punch in a head punch's place brings no more.** Where he chose it from 1.00 to 1.10 m it brought two to three times
+    as much a second, but that was the moment and not the punch: with the head punch begun only from close in (`from: "close"`) he
+    threw 3.0 moving punches for 2.0 a moment and 3.0 head punches for 4.6, dealt .30 ±.29% of a life less and took .21 ±.20 more.
+    He threw at once all the same, so a step in first is not tried by this.
+  - **A free choice after each punch makes him worse.** At a punch's last step the hand still counts as held, so only the same punch
+    again is on offer, and 80 to 90% of his next punches are that. With the hand read as free there (`after: "let-go"`, `c0ffa493e`,
+    taken out) 38 to 48% are, and over the 2,123 moments he deals 1.49 ±.39% of a life less and takes .73 ±.26% more. He throws 1.1
+    with the other hand a moment for .2, and those bring no more than they cost; the same hand's other punch, 1.9 for .3, brings
+    less a second than the repeat it replaced. What each was priced is what it brought (within .3% of a life), but for the moving
+    punch by the other hand, .7 over: too few to be the loss. Prices true throw by throw do not add up to the best run of throws.
+  - **He gains no speed under a punch, and neither the plan nor the foot is at fault.** Against steps with no strike, matched as
+    the foot lifts, his mass goes 1.8 cm less over a moving punch's step and 2.0 over a head punch's, and the landing is
+    drawn back 7 cm to suit. The ground gives .3 to .7 m/s2 less push than the balance asks, where it gives all with no strike;
+    10 N missed over a step is 1.1 ±.2 cm of capture point. A step's loss does not foretell the next one's (r +.16, then
+    -.15), so there is nothing to learn from past steps.
+  - **The balance weighs the push against the trunk's hold about right.** One foot under a punch cannot give both. The push first (a
+    missed moment weighed at twice its lever, `99db4d419`), a head punch misses 22 N less and he is .03 m/s faster .4 s on, but
+    his pelvis stands 11 degrees further back at the next one: over the 2,123 moments he deals 1.97 ±.37% of a life less and
+    takes 2.23 ±.31% more. The trunk first (at half, `afd34302a`), it stands 5 to 11 degrees further forward, and he deals
+    1.54 ±.42% less and goes down in 6.6% of the moments for 1.6. Both are taken out.
+  - **Letting go sooner does not mend his lean.** Let go as its fist slows, not .08 s after (`ef8a110ef`, taken out), the
+    punch lasts .23 s for .28 and he throws 17% more of them, his head as far behind his hips as before. Over the moments
+    he dealt .10 ±.19% of a life less and took .13 ±.10% more. After a head punch his head comes forward and his hips go
+    back; after a moving one neither does.
+  - **Leaning back is not what costs him damage.** Leant 11 degrees forward from the hips with the curl kept (`b2fde7855`, taken
+    out), he gets 1 to 3 of them under the blow, and his head stands 4 cm further on at the next throw, as asked. Over the
+    2,123 moments he deals the same (-.02 ±.25% of a life), takes .11 ±.19% more and goes down in 2.3% for 1.6%. That a
+    further back punch deals less is where it is thrown, not what the lean does. The far punch's roll back is its own curl's:
+    punches that touch nothing roll the pelvis as far (4 degrees back to 22), the chest forward and then back past it.
+  - **The fist is wound up before it goes out, and that is its speed.** The stroke holds the arm while the trunk goes first, but
+    the learned steer adds its own speed to the hold: in a fresh throw 4 to 10 rad/s at the elbow and 8 to 9 at the shoulder,
+    so the fist goes 13 cm back and then falls 23 as it goes out. With the arm truly held (`steers: "thrown"`, `e74b97e61`, taken
+    out), 50 fresh throws peak at 5.3 ±.3 m/s for 7.9 and no sooner, .19 s; at once 3.6 for 5.9. No bout was played. The throws
+    he makes with less wind-up are slower too: 7.2 m/s drawn back 6 cm, 8.1 past 12.
+  - **Without its network it loses a third of its damage, and an elbow drawn back wins a third of that back.** On 2,123 kept moments
+    of 80 bouts a throw deals .213 HP with the network, .132 by the stroke alone, .161 with the elbow bent
+    while the arm waits and again from the touch on (`"drawn"`, `e7c0c088b`); in 2 s he deals .654, .554 and .582 (`drawn` -.101 to
+    -.043 beside the network), takes .289, .313 and .313, and goes down in 2.5, 3.8 and 3.3% of them. Bent while it waits alone, at
+    the network's pace or flat out, the fist peaked at 5.2 and 6.0 m/s for the stroke's 2.9, but no more was dealt: a punch after one
+    that landed still began from a straight arm. Drawn back, it peaks at 6.7 for the network's 6.6. No bout was played. *Shown.*
+  - **A copy of its network in 6.6 KB, for its 88, shows no loss** on those moments: one layer of 64 units, 5,322 numbers in 8 bits
+    (`steers: "small"`, `7cd11c722`). A throw deals .202 HP for .213 (-.037 to +.012); in 2 s he deals .645 for .654 (-.039 to +.021),
+    takes .302 for .289 (-.002 to +.029) and goes down in 2.4% for 2.5; a loss of .054 HP in 2 s could still be hidden. In 300
+    bouts beside the network's own on the same starts, ten foes, it wins 90.3% for 92.0 (-1.7 ±4.3), its margin of life +.7 ±4.3 and
+    its falls .28 a bout for .26 (±.08); it throws .5 ±.4 fewer moving punches in 10 s. *Shown.*
+  - **Half the units fall short.** One layer of 32 units, 2,666 numbers
+    (`steers: "small"`, `6c57b1ae6`), fitted to the network's own answers on its 28,114 decisions in those moments and on the same
+    moved a little, gives 73% of its pushes on bouts held out. A throw deals .194 HP for the network's .213 (-.043 to +.006) and
+    `"drawn"`'s .161 (+.010 to +.056 over it); in 2 s he deals .630 (-.052 to +.004 beside the network), takes .308 (+.003 to
+    +.036) and goes down in 2.9% (-.2 to +1.0 points). 16 units give 66%, 64 79%, a weighted sum of 12 inputs changing over four
+    moments of the punch 38% with 520 numbers. The legs' 20 angles and speeds, which it does not steer, are worth 9 points at 32
+    units, the foe's guard next to nothing. Its weights rounded to 8 bits give the same share, in 3.7 KB. *Shown.*
+  - **What its network still adds to `"drawn"` is mass behind a fast fist, and no one joint gives it.** Of the .023 HP (.009 to .038)
+    its first blows bring a throw more, .017 is what a blow deals at one speed. Above 4 m/s it meets trunk or head with 3.9 kg for 2.8,
+    53 J for 41; with the mass equal too, +.010 HP a blow of +.054 is left. Worked again from each blow's pose and muscles, `"drawn"` given
+    the network's strength at the elbow gains .9 J, at every joint 1.0, and its wrist's angle .7. *Counted.*
+  - **A blow is worth twice as much with the forearm square behind it, but lining it up first costs more.** Of the network's blows above
+    4 m/s, 35 J with the forearm along the surface and 77 square to it, 32 and 57 for `"drawn"`. Yet the more the forearm points along
+    the fist's way 25 ms before the touch, the less the blow: 49 to 27 J by thirds, 39 to 25. The elbow's whip is the speed. *Counted.*
+  - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 300 shared bouts the
+    moving punch alone 89.2% (-2.8 ±2.4) and the head punch alone 89.3% (-2.7 ±2.3) for 92.0%. He falls .14 times a bout with the
+    moving punch, .33 with the head punch (+.19 ±.04), .26 with both.
+  - **An arm alone stops 23% of them, not over half.** By what the fist truly touches, of 1,520 in the kept moments 49% reach the
+    body (32% before any arm), 23% an arm alone and 28% nothing. The count that stood here, 56% on an arm and 6% on the body, went
+    by how near the hand's centre came to a line: on these same punches that rule reads 56 and 13, and 52% of what it called an
+    arm had touched the body.
+  - **From furthest out he throws as the two part, not on a meeting misjudged.** In the fifth thrown with the chests 1.07 to 1.50 m
+    apart, 52% meet nothing and .039 of a hit point is dealt, for .061 just before. In 52% of that fifth the two are not closing as it
+    begins, and they part another 11 cm in .25 s. About a quarter could begin only by the meeting (`from: "meeting"`), the still
+    window's edge taken from punches begun while not closing. Where it foresees over 5 cm of closing, 13 cm foreseen brings 7.7,
+    he 6.0 of his 7.5; yet 40% of those meet nothing too. The fifth deals 4% of this punch's damage. *Counted.*
+  - **An aim that asks for an open line would change few.** From the fist to the part it goes at, an arm is already in
+    the way of 55% as they are thrown (49% of head punches), and those bring 1.75 ±.21% of a life for 2.83 ±.34% with
+    the line open. But another part was open and within .6 m in 6% (13%).
 
 ### Measuring a strike
 
@@ -1315,6 +1500,30 @@ grid, Warrior left, watch the feet from 15 to 21 s.
 
 #### Falls on the approach and after the swing
 
+With the foe up he walks to a kick he cannot throw: the swing goes straight ahead of the hips and
+he stands to punch some 0.65 rad off the foe, so 1.2% of those walks end in a kick and 11% end down
+(340 bouts of `1c091c`, December 23). He turns to the kick already sliding: matched on how the body
+moved, the kick itself adds 2.2 ±1.4 falls in 100. Without the kick he falls less (.36 a bout for
+.45) and wins less, 84.3% for 90.0 (-5.7 ±5.4), so it stays.
+
+**A kick carried to its blow fell one time in four, for a punch thrown before the body had recovered.** Over 180 bouts,
+falls 1.42 a bout; .58 once it waits for its standing foot to land and holds the trunk from beginning to end (`landed`,
+`trunk`, `f5c6af9be`), 7% of the kicks that reach the blow for 25. `middle` (`e1a03c137`) brings the weight between the
+feet as soon as both are down, .54 s for .82, and plays level. `lean` and `ahead` cost the blow (1.40% of a life dealt
+for 2.46; 29.4% of bouts won for 43.9) and stay 0. A Mind made to carry every kick through won 36.7% for 51.1 before
+these (`begun: "carried"`, `192c5a50c`). *Shown.*
+
+**Its outcome refitted on the mended kick keeps the good ones.** A kick at a standing foe brings +2.1 ±.6% of a life net
+for -.5 ±.9 on the old fit, begun .33 times a bout for 1.4; the bouts are won as often (60.0% for 56.7, +3.3 ±9.4). *Shown.*
+
+**At a foe standing, the step in before the kick is what loses.** Where the feet stand too wide and the standing foot must
+first step in, 9% of 892 kicks, it takes 1.2 s to the swing for .2 and nets -6.1 ±2.4% of a life, for +.93 ±.35 of the rest. *Counted.*
+
+**He reaches a fallen foe more often when only the last steps are slow, and wins no more by it.** `fallen: "gap"` (`6061fbaa6`),
+with the kicking foot kept (`bbfd98a94`): a hit in 66% of the foe's falls for 34 (+31 ±11), his own falls .36 a bout for .31
+(+.04 ±.04), wins -2.3 ±2.9. What the kick meets decides what it brings: the trunk or head 15.8% of a life, a thigh 5.7, a shank or arm
+3.0, nothing .6, and the part it is sent at does not foretell it. All of it is 1 to 2% of a life a bout. *Shown.*
+
 The earlier change more than doubled time spent walking beside a fallen Skeleton
 (364 to 807 s in 42 bouts). Unassisted falls rose from 14 to 25. Of those 25,
 12 came on the approach to kick and six during set-down. The hub counts a fall
@@ -1335,6 +1544,18 @@ against 26, with 16 pairs within five seconds against 15. Wins went from
 42 to 41, seven inside a minute against three. Walking took 211 s longer
 in total. The drill lost a pass (six of twelve) and gained a backward fall.
 These changes leave recovery when both fighters are down to the rise skills.
+
+**A kick kept for a foe who is down moves the falls and does not lessen them** (the Option's `foe: "lying"`). On `9d6765` (`dc8bd2`, 300
+shared starts) the falls in the kick or on the walk to it go from 85 to 24, while those in the step back go from 40 to 59, on the walk to a punch
+from 25 to 36 and in the hold from 3 to 27. All falls are .49 a bout for .51 (-.02 ±.11), wins 86.0% for 89.3 (-3.3 ±5.1), bouts 2.5 ±2.4 s shorter.
+On the tail (`69ba79` on `462ac6`, 300 starts) 75 became 19 and all 107 became 93 (-.05 ±.09), wins +2.0 ±6.8. It stays pickable, off by default.
+*Repeated.*
+
+Not yet tried:
+- **The way to a kick, walked under the state value's leaf or run**: 51 of 107 falls without the step back came on that walk, 87 of the 130 of the
+  fighter with the run on that run.
+- **The kick's outcome refitted to kicks at a foe who is up**, thrown under the state value's leaf 1.4 times a bout for -2.3 ±1.5% of a life over
+  3 s, where a punch nets +.9 ±.6 (`210a6c`): what followed, not what it caused.
 
 ### The low kick at a lying foe
 
@@ -1409,6 +1630,9 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   fight moments against 28; reverted (`924f51d69`). *Shown.*
 - **What a fight moment deals a trial does not carry into a fight.** `longest` 0.35 dealt 14 % more
   there and read +0.0002 ± 0.0009 in fights (`014ad0b7b`). *Shown.*
+- **It pushes the body aside, away from its own hand, and that is where its falls come from.** Of 3,249, those that end under
+  .3 m/s aside are followed by an untouched fall within 2 s 1.0% of the time, at .6 to .9 19.6%. Begun near still, 4.1%
+  end over .5 m/s without the throw's clock for 5.3% with it, so the clock is a small part. *Counted.*
 - **Authored settings on the shaped stroke read nothing or worse**, and a cell's +0 ± 0 says a
   setting is unplayed only where its trials play it (`072fe9d9d`, `de729211c`). *Shown.*
 - **Its actor trained again reads better on the drill and nothing in fights** (+0.0008 ± 0.0014,
@@ -1419,6 +1643,73 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
 
 **Not yet tried**
 
+- **A stroke that does not push the body aside**: 19.6% of the head punches that end at .6 to .9 m/s aside are followed by a fall for 1.0%
+  under .3. The other hand held at full strength (`guarded`) is not read. It is one bad punch and no build-up: at every place in a
+  run of them his hips start at .23 m/s aside and end at .26 to .28. Of 3,278 throws of af70f9's 9.3% end over .6, 6.2% where he
+  lost no life in it and 9.9% where he did; of 2,269 moving punches 6.8%. The kept moments hold too few falls to say which of them fell him.
+- **The step that begins his falls is a walk's, lifted with his weight off the other foot.** In 23 runs of punches before an untouched
+  fall and 8 matched to each of 595 that end well, he goes .32 and .30 m/s half a second before the end, .90 and .35 at it, the walk
+  asked the same, .2 to .3 m/s toward the foe. The speed is made in one step: lifted under .45 m/s, landed over .7. Of 836 such
+  steps in runs that end well 81 do so, 40% of the fifth whose capture point is furthest out from the standing foot and 1 to 4% of the
+  rest; the two parts of that at the lift tell them apart (AUC .94, on the steps it was fitted to). Then he falls freely over the
+  standing foot, with .05 m or less left over for anything else, and the foot lands within .1 m of its aim. **With the foot opposite
+  the punching hand 16% end so, with the hand's own 2%**, alike for both punches and hands; 16 of the 18 before falls were opposite.
+  Over whole bouts (1,126) the weight is misplaced more ways than that: of the last walk's step before 128 falls, punching or on the
+  way to a strike, 89 are among the tenth whose capture point is furthest from its usual place, 40 of them too far in over the
+  standing foot, 22 ahead, 18 out; a third of the falls begin in a punch, and there the opposite foot falls 2.0 a thousand steps
+  for 1.4. Holding every walk's lift until the weight is over lost (`handed`, under balance).
+- **The head punch's extra falls are not from where he stands or where his weight is at the lift.** Each punch alone, 300 shared
+  starts: a step taken while punching needs a rescue 3.2 ±.4 times a hundred with the head punch, 1.9 ±.3 with the moving one, and
+  ends in an untouched fall 2.5 ±1.2 a thousand for .7 ±.6. At the head punch's own distances the moving one's is 2.0, and past
+  1.3 m, out of reach, 4.0 ±1.4 for 1.0 ±.7. Of the 1.3 more, 1.0 are steps lifted with the weight in its usual place. It holds
+  with and without a touch in the step, and for either foot. The head punch comes sooner after the last (a step lifts over .2 s
+  into it 23% of the time for 53%) and in longer runs (the fifth or later 48% for 34%), and at the same place in a run it is still
+  about 1.5 times. Two fighters with both punches (`af70f9`, `d75370`, 600 bouts) show it too:
+  rescues 3.3 ±.4 for 2.2 ±.4, falls 3.0 ±1.2 a thousand (24) for .5 ±.5 (3). The centre's speed, height and distance from its
+  plan over the half second from the commit are within .07 m/s and .004 m of each other. His Mind picks which to throw, so what
+  it picks a head punch on may be part of it. *Counted.*
+- **He doubles over in a run of punches, and most of its falls follow.** In those 600 bouts 8% of the steps taken while punching lift
+  with the upper trunk over 45° forward, the bearing hip bent 51° for 8°, the chest .2 m lower: 2% at a run's first punch, 10%
+  from the third. With the head punch 16 ±3 in a hundred of those need a rescue and 18 of the 24 falls follow one; with the
+  moving punch 9 ±3, and all 3. Under 30° it is 1.7 and 1.5. The bend is there first: two steps before he leans 7°, his
+  weight at the lift is in its usual place, and 94% had no rescue in the second before. The foe stands in nearly all, and the
+  punches are sent as high as the others. *Counted.*
+  - **The head punch folds him at the hips and leaves him there; the moving one bends his spine and he is up again.** 74 folds in 46
+    traced bouts and 39 in 27. As the trunk passes 45° the pelvis is 21° forward under the head punch, 3° under the moving one
+    (+12 to +22, bouts redrawn), the lumbar bent 24° and 32°. By .3 s after, the trunk is back under 30° in 23% and 72%; at .5 s it
+    is at 43° and 0°. Under neither is the spine asked to curl more than in upright punches, and as he crosses it pulls back at 120 N m.
+    His mass keeps its height until he is over.
+  - **Bent over on a straight leg is what goes with the rescues.** After a head fold the straighter knee goes from 46° to 14°; after a
+    moving one it stays at 35°. In 600 bouts, of the steps lifted past 45° forward, 35% of the head punch's stand on a knee
+    under 10° at mid-swing for 14%, and there a rescue follows as often under either, 27 ±6% and 23 ±10%. Given the knee, the
+    head punch's extra rescues among bent steps go from 1.9 times (1.3 to 2.8) to 1.2 (.85 to 2.2). The pelvis goes
+    first: of 44 head folds where it tips 15° and the knee straightens 15°, it is the earlier in 24, the knee in 8.
+  - **No blow does it.** Before 572 folds between two steps the touches are as many and as hard as before upright steps at one
+    distance, and 78 have none in the .45 s before; his forearm is on the foe's a little more, 31% for 20%.
+  - **His bearing hip lets him go; it is not beaten.** In a head fold it extends at 8% (5 to 11) of the most it can give at its speed
+    from .3 to .1 s before the trunk passes 45°, and at 35% (26 to 43) as it does, 47° flexed; past 80% beforehand in 3% of folds.
+    The lumbar pulls at 86% (75 to 95) at the crossing, and that is near its most. The other leg's hip gives under 5%
+    of its flexion, and is in swing no more than under an upright punch, so no step drags the pelvis on.
+  - **What folds him under a head punch is what his legs are braced against.** The solve braces them against the waist's whole
+    strength, which the waist does not give. The head punch braced against what it gives (`dc88f505b`, `4439dcac4`, since taken
+    out), over the same 2,123 moments of 80 bouts: .85 folds a minute of it for 8.34 (-9.1 to -6.0), as many head punches, and he
+    goes down in .85% of moments for 2.50 (-2.95 to -.40), untouched in .38 for .71 (-.95 to +.23). It costs: he deals 12% less
+    in 2 s and takes 12% more, both past their error. The moving punch braced so folds no less (2.5 for 2.0). That the hip lets
+    him go for this reason is *inferred*: that trial kept no torques.
+  - **What the braced head punch loses is forward lean.** It is thrown 8° back for upright. At one distance a throw deals .040 less
+    (.026 to .055, of .163); at one lean after the throw, no less (-.006 to +.026). The fist is as fast, 4.4 m/s for 4.3, and
+    thrown from 4 cm nearer, but comes 2.5 cm less near. The plain punch deals 42% of its damage leant 15 to 45° forward, in 33%
+    of its throws, for 12% of throws braced; folded past 45°, only 12% of it. Whether leaning
+    him would bring it back is *untried*: the moving punch asked to lean 11° got 4° more, too little to tell (`b2fde7855`).
+  - **Braced alone it wins no more.** Over 300 shared bouts against the ten (`dc88f505b`): won 88.0% for 92.0 (-8.7 to +1.0), margin
+    .41 for .45 (-.09 to +.01), falls .20 a bout for .26 (-.14 to +.02). Steps lifted past 45° go from 5.1% to 2.8 (-2.8 to -1.8).
+    Upright, its fist is 5 cm higher at full reach: 36% of its throws meet an arm for 32 (+1.7 to +4.7) and 16% the trunk for 18
+    (-3.3 to -1.2). A mend of the fold has 8 lost bouts in 300 with an untouched fall to win back. *Shown.*
+  - **What the ground cannot give comes before part of them.** From upright under a punch he folds within .5 s 7.8% of the time after
+    the tenth of moments that miss the most pitching moment, for 2.5% after the rest (+2.6 to +8.3, bouts redrawn): a quarter of
+    the folds. A walk's hips hold the trunk beneath every task (`WholeBodyAsk.turn` 0, a run's 10), so it turns with what is
+    missed. That it is why the head punch folds him is *suspected*. The hold on in a walk was tried only leant 11° forward under the moving punch
+    (`f3276a836`, `b2fde7855`): he went down in 2.3% for 1.6. Held upright it is untried.
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
@@ -1456,6 +1747,14 @@ silent 10 points more where the bar allowed 8.
 - **A step begun on seeing a punch is too late**: it lands 0.225 s after firing and a body sees
   0.15 s late, so walking away on seeing it takes 20 of 40 against standing's 23 of 41; keeping
   away keeps life only by leaving punching range (`fd8ec9d56`). *Shown.*
+- **An older back step a fighter plays level without, and a new one not yet read in fights.** `4fa232`, `406ee9` without it, won
+  66.1% for 63.3 (+2.8 ±8.9). `back-step/retreat` leaves by a real step: in its drill a blow landed in 0 of 21
+  trials for 8 with the old one and 18 standing still. Asked again and again it is caught between steps, as the next one begins closing and over
+  the lead foot, and with the later mends 13 of 21 pass. It rests there, in development. *Shown.*
+- **Being opened on costs some 8% of a life a bout, the most a step back can win.** The foe opens on `71dc13` 2.3 times a bout
+  from .92 to .99 m, for -3.7 ±1.0% each. The exchanges cost far more: 50 of the 71% he loses go while his own punch drives. *Counted.*
+- **A guard and a cover protect no more than a walk does.** Over 223,262 decisions within 1.7 m, life lost in the next second
+  beyond what the state says is +.10 ±.22%, +.16 ±.16 and -.06 ±.13 under .9 m. *Counted.*
 - **The back step misses its bars.** In its drill (`mind-held`) it takes 16.8 % (14.6 to 19.6)
   against standing's 18.0 %, most as the drill steps it back in; two with it stand silent 15.8 %
   of a bout against 5.8 %, paired 10.0 points where the bar asked at most 8 (`fd8ec9d56`).
@@ -1525,7 +1824,45 @@ Does not work, and why:
 
 ### Pricing an Option
 
+**The rules a fighter's models keep** (the owner, 2026-12-21):
+
+- **A few KB each, 32 KB for all a fighter loads.** "there is no conceivable scenario where a 1MB model is usable for a
+  mobile game"; "if a few KB is not enough then that's a bug in our code". Size is a limit, never weighed against rating:
+  where a larger model wins, the fault is looked for in the inputs, the rows or the fit.
+- **No predictor reads another's answer**: "no point in stacking two predictors where one would work". One that needs it lacks an input.
+- **One outcome model a body and skill** (`strikeOutcomes`): how long it runs, what it deals and takes and how it leaves the body,
+  from one forest whose every leaf holds all its answers (`growJoint`). It reads the foe by what is sensed of him,
+  never by name, so models grow with bodies times skills and not with pairings. It is fitted on runs carried through: one his Mind drops
+  before its commit is left out, never read as a low outcome. The empty-handed Warrior's strikes have theirs; the hold, the guard, the
+  walks and the ways up do not, and none is begun, as a perfect choice would bring little ([the search](#the-search)).
+- **The state value reads the two bodies alone.** 11 of its 40 inputs were of the Options on offer, their number and prices among
+  them, so one position was worth another number once a skill was added or dropped, which is what the frontier search varies. Without
+  them it reads truer past 3 s, .095 for .038 over all, though the one before it was fitted on other bouts.
+- **A state the search imagines is read by what came before it.** It has no trunk or limb to read, so the asset keeps each strike's middle
+  inputs after nothing or a walk, after the same limb and after another, by the gap since. Read as fresh, a punch after the
+  other hand is priced .013 to .015 of a life too high.
+- **The empty-handed Warrior's strikes alone, until another body's or an item's are developed**: no bout, fit or fix goes to those before.
+- **A data version is a set of these fits named by its content** (`assets/minds/versions/`, written by the hub's
+  `POST /predictors/version`), read by a Mind that names it in `data`, and never the default unread.
+
 Works:
+- **The strikes' outcomes fitted to strikes of its bouts carry the choice under the state value's leaf.** Without
+  them (`strikeOutcomes` none, `0b4af0`) he won 13 of 66 against the frontier's best, rated 1148 and
+  1135 on two plays for 1422 and 1429, and no compute saved shows. *Shown.*
+- **Prices refitted to the fighter's own bouts, 4 KB each, stand him off less and he falls less.** Both
+  punches and the foe's pressure (data `9e0f7a42`): over 300 shared bouts falls .30 for .45
+  (-.15 ±.10), down 2.3 s for 5.2, bouts 5.8 ±2.2 s shorter, wins level (+0.7 ±4.8). *Shown.*
+- **A price of both punches that rises with his speed as the blows do is truer, and wins nothing more.** At .95 to 1.15 m a
+  moving punch dealt .46% of a life coming back and 2.75 coming on fast; `9e0f7a42` said .59 and 2.11, `1443301f`, refitted on
+  12 like fighters, .46 and 2.62. On `af70f9` (`d75370`): 92.0% of 300 shared bouts for 92.0 (±2.1), margin +1.1 ±2.4, falls level,
+  .6 ±.2 fewer moving punches in 10 s and .6 ±.3 more at the head. It stays pickable. *Shown.*
+- **Predictors of 4 KB each play as well as the ones of several MB they replaced.** On ten opponents, 180 shared bouts:
+  57.2% on 14 MB for 52.8 on the compact version (`c2781a`), the rest alike (+4.4 ±10.1), and 15.6 ±9.0 fewer than
+  a fighter all compact (`5ffe3e`). The foe's pressure alone, 43 KB for 4: 53.9% for 57.8 (-3.9 ±9.6), once the small
+  one read both bodies' speeds (`02834202d`). *Shown.*
+- **A correction fitted without the price it corrects, its rows weighed by their time, won more**: 56.0% for 49.2 over
+  820 bouts (+6.8 ±4.4; `c2781a` for `def24e`). It shrank by the row and had 143 pairings for 122 too, so which did it is
+  not told. *Shown.*
 - **An act read by its skill's predictor, fitted over every body's trials, fights better than its
   written form.** Dealt RMSE 0.0530 against 0.0594 on 44,889 strikes, 83 KB against 8.1 MB; 0.813
   against `option-original` where the forms' Mind scored 0.747 (`f1c8feeda`). *Installed.*
@@ -1553,6 +1890,10 @@ Does not work, and why:
 - **A strike read unselected gives about 0.4 of its reading; pricing it so changes how often the
   mirror strikes, not how well.** 0.500 priced true, 0.483 priced toward the trials' mean. *Shown*
   (the plan of 2026-11-19, steps 9 and 10).
+- **A punch priced under nothing is thrown all the same, and turning it down wins nothing.** No Option at rest claims
+  the hands, so one began at 81% of the decisions that priced the best below zero, at aggression 5, 3 or 2 alike. Held
+  to what is worth more than resting (`beside: "above-rest"`, `950ab53f1`) it began at 29% of them, and won 51.1% for 54.4
+  (-3.3 ±10.5); holding walks to it too stood him off. *Shown.*
 - **A profile's reading at a start no trial began like is borrowed from trials unlike it.** The
   band 1.0 to 1.19 m was priced 2.5 to 15 times what it takes (`54dc338cc`). *Shown.*
 
@@ -1689,7 +2030,8 @@ Works:
   *Installed.*
 - **Tries on the ground priced as the record's are truer and play even with the guesses.** Ways up,
   regains, the brace and the roll back forked (2.46 s where the guess said 5) leave no guess
-  (`groundTryOutcome`, `56a63959b`, `f4ed97333`). *Installed.*
+  (`groundTryOutcome`, `56a63959b`, `f4ed97333`). Even again on two of the search's Minds, each 11 of 22 against
+  the fighter without it (`160c77`, `893bb7`). *Installed.*
 - **The measured models beat the Mind before them on `warrior`**: 0.604, margin 0.114, and 0.510
   on `warrior-drawn` (`e2519b3aa`). *Read.*
 
@@ -1700,6 +2042,15 @@ Does not work, and why:
   1.96 against 1.76 priced, +0.0017 ± 0.0058 forked (`4b3cc5878`). *Shown.*
 - **The cover cannot be told from the hold where the blows coming are small** (± 0.0053), so
   `STOPS` stays by hand; it is chosen 5 times in 45,000. *Shown.*
+- **With the strikes priced by their own outcomes, the correction is not needed, but then he must be told what rising is for.**
+  Without it he wins the same (57.8% each, ±9.3; `b901d6`) and no longer guards out of reach, which it had priced at 1.1%
+  of a life a second for .04. He also lay braced: 58% of his spells down ended on his feet for some 90. A tail that walks on to
+  a strike only while the body is down (`tail: "risen"`, `b50392f08`) has him up in 85%, wins level (-1.7 ±4.5); walking on
+  while he stands too lost 17.8 ±11.0. *Shown.*
+- **Foe movement, fall rate and ground tries can all go at once, 13 KB, with no loss shown** (`8982b3` on `406ee9`): -1.7 ±9.8 in a hundred,
+  rated 1346 each. The search-order prior cannot go with them: without all four he kicked 38 times for 134 (-9.4 ±9.9). *Shown.*
+- **A second down priced by the foe's pressure plays level with one priced by posture** (`downCost: "pressure"`,
+  `aa7add154`): -1.7 ±8.1. So one price does for a body up and down. *Shown.*
 - **A flatten kept off offer where the body already lies there does not beat it on offer**: 0.483
   (`df9f674d6`). *Shown even.*
 
@@ -1776,6 +2127,24 @@ Does not work, and why:
   shown to the [state value](../src/minds/option/predictions/value/state-value.ts) whichever
   branches were searched. The other three followed the search. Walk edges per root halved
   from 18.94 to 9.47, actual walk model calls barely moved from 302 to 300. *Shown.*
+- **A walk's time fitted on the walks that arrived is four times too short**, .33 s priced at 0.8 to 1 m for 1.6 s to his
+  next strike, as those let go for another choice are left out. On the tail it decides nothing: 52.8% with it for 51.1 on the
+  gait's rule, which is twice too long, and refitted to the first strike on offer 55.6% for 57.8 (-2.2 ±9.5). Under the state
+  value's leaf it does decide ([below](#the-leaf-and-the-state-value)). *Shown.*
+- **A walk that arrives at speed loses, twice.** `arrive: "moving"` cut the wait with no punch on offer from 12.8 s a bout to
+  6.9 and won 25 fewer in a hundred: he runs on past the punch's place and backs off. With a nearer window since, -21 ±12 over 95
+  bouts. Removed (`8bb849bfb`, `5a07eaa91`). *Repeated.*
+- **The run beside the walk ends bouts sooner, wins no more and falls more.** On `af70f9` (`b46053`): 90.7% of 300 bouts for 92.0
+  (-1.3 ±4.6), 5.0 ±2.1 s shorter, falls .43 for .26 (+.18 ±.10), 87 of the 130 in a run to a kick. It stays pickable. *Shown.*
+- **A walk by one navigator does not beat a walk by either.**
+  Both are priced alike, 34% of all he weighs, and without the second he plays level: 51.1% for 52.8 (-1.7 ±10.5,
+  `c2781a`). *Shown.*
+- **The square walk added beside the walk loses beside the thrown balance.** Rated 1330 for 1446 (`37c2f1` on
+  `210a6c`, 6 of their 22 bouts), 1295 for 1429 (`5beb24` on `760dc4`, 7 of 22) and 1421 for 1451 (`c8b629` on
+  `faee2a`, 10 of 22), a play each. It takes over most of the walking, and `5beb24` falls .13 times a bout for .36, so
+  falls are not why. Beside `balance/push` it ends bouts sooner and is not shown to win more (`4b428d` on `9d6765`, 300 shared
+  starts): 30.7 s for 39.6 (-8.9 ±2.3), 8.6 ±2.6 fewer punches, wins 87.7% for 89.3 (-1.7 ±5.2), falls .42 for .51
+  (-.09 ±.11). *Repeated.*
 
 Not yet tried:
 - **A second round of the truer models**, fitted from a Mind level with the game's.
@@ -1789,6 +2158,12 @@ Works:
   0.566 (`91054ef50`). *Counted.*
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**
   (`state-value-by-when`): 0.575. *Shown.*
+- **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
+  fifth less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), at 2.89 times the no-op's
+  compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1368 (1283 to 1380) for 1430 (1346 to 1436) (`210a6c` for `af70f9`, `d88744954`). They differ in
+  data (`23c86232` for `9e0f7a42`) and measured walk times too; the leaf alone is `82db53` beside `760dc4`, below. On walk
+  times said too long the same leaf won 6.7% for the tail's 57.8: it charges a line for each second,
+  which the tail hid. *Shown.*
 
 Does not work, and why:
 - **A reading truer held out is not by that a better guide to choosing.** Refitted on the newest
@@ -1797,11 +2172,25 @@ Does not work, and why:
 - **A state's value fitted to what followed reads who is ahead, not which leaf is better.** Across
   one search's leaves it spreads 0.026 to 0.038 against the tail's 0.461; hand-chosen terms do no
   better. *Shown* (the plan of 2026-11-19, step 8).
+- **It falls twice as often under the state value as under the tail, and taking the step back away
+  does not mend it.** .51 falls a bout for .26 (+.26 ±.10) over 300 shared starts, bouts 9.0 ±2.2 s longer, and 1.3 kicks at a
+  standing foe for .01. Falls and get-ups priced from measurement leave .50; without the step back, where 73 of the 154 falls came,
+  they move to the walk to a kick (.59). *Repeated.*
+- **Weighed by when it says the life comes, he falls as often, elsewhere.** `faee2a` on `210a6c`, with the foe carried on for .25 s for .5:
+  .50 falls a bout for .51 (-.02 ±.12), .09 for .24 in the step back and .22 for .08 on the walk to a kick, wins -3.3 ±4.4.
+  With that leaf alone changed for the tail (`82db53` on `760dc4`) he falls .24 times for .41 (-.16 ±.09), nearly all of it falls after a touch (.11 for
+  .25), his bouts are 4.1 ±2.2 s shorter and wins lean the same way (+4.3 ±4.7). *Shown.*
 - **The tree's ranking of a search's root lines is not information about what follows**: slope
   0.0000 ± 0.0026. *Shown* (the plan of 2026-11-19, step 8).
 - **A line's end is worth what neither a tail nor a measured leaf gives.** The tail's two errors
   cancel, and mending either stood the mirror off (`df6bd5180`); a leaf from bouts is flat past 3 s
   (`e4225d62a`). *Shown.*
+- **An Option run again wherever its model still offers it, not only where a try ends within .04 m of where it began**
+  (`reruns: offered`, `01af28a60`): 37.2 % of 180 bouts against 57.8 (-20.6 ±10.2). The .04 m had let the tail repeat one punch
+  and not the other; without it the tail counts on 20 s of any strike, and the fighter kicks, steps back and lies braced
+  more, and punches 34 times a minute for 60. *Counted.*
+- **The leaf judges a position well; where each Option is said to end is what is wrong.** On forks of 20 states the state value
+  read at the true ends puts 47 of 54 pairs in order, at the said ends 15, and 31 with only the seconds true. *Counted.*
 - **Authored line ends (three numbers, the next exchange) play even at best and quiet the
   mirror** (`cdbe93aba`, `008eb67d9`). Removed. *Shown.*
 - **A leaf of each Option's own tries, none leaving, decides three times faster and fights less.**
@@ -1831,7 +2220,17 @@ Works:
   against 81.0 %; removed on the owner's word. *Shown.*
 
 Does not work, and why:
+- **A perfect choice at each state would bring almost nothing.** 80 states of `406ee9`, every Option forked 16 or 32 times: the best chosen on half
+  the forks and read on the other half brings +.4 ±1.0% of a life over 3 s and +.6 ±1.5 over 6 beyond the Mind left free. More wins come from
+  what the Options do, as the punch's window and timing did. *Shown.*
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
+- **The `valued` chooser as it stands is weaker and dearer than the tree.** It searches every line two Options deep and
+  prices it over the horizon, with no leaf and no prior: 1347 at 7.7 times the no-op's compute for 1408 at 3.1, 8 of
+  their 22 bouts (`59067b` for `9d6765`, whose tree has the state value's leaf); on an earlier fighter 1054 at 10.9.
+  Leaf and search changed together, so it does not say which of the two loses. *Shown.*
+- **Nor do more runs or more decisions buy any under the state value's leaf.** 15 runs for 10 rated 1459 for 1466
+  on a second play (`2d3cc8` on `210a6c`); 30 decisions a second for 20 rated 1519 for 1512 (`5dea5f`)
+  and 1431 for 1421 (`04258d` on `760dc4`, 13 of their 22 bouts), a play each. *Shown.*
 - **More runs under the mean drift a state's worth toward an even pick**: 0.368 at 100 against 50.
   *Shown.*
 - **Priors from each Option's one step or from where runs went do not make the search
@@ -1839,7 +2238,8 @@ Does not work, and why:
 - **Playing each Option forward does not pick a better one at a cost that can be afforded**:
   +0.014 ± 0.019 at 2 s; 130 to 330 playouts each would be needed (`fdc8705eb`).
 - **Pricing a step by all its ends at its first run, or holding an open Option until the Mind
-  decides again, loses**: 0.451 and 0.353. *Shown.*
+  decides again, loses**: 0.451 and 0.353. On the compact fighters every end priced at the first run (`first: "every"`,
+  `e4e43c03c`) is level, +2.2 ±8.3 in a hundred. *Shown.*
 
 Not yet tried:
 - **The leaf's optimism read directly**, by depth; **a cost that measures what the keep buys**.
@@ -1862,6 +2262,9 @@ Works:
   still 0.684 (`5573cfeba`). *Read.*
 
 Does not work, and why:
+- **Deciding again as a stroke ends takes the wait and loses.** The next punch began 3.3 steps after a
+  release for 5.6; over 300 shared bouts falls .59 for .45 (+.14 ±.12), wins 84.7% for 90.0
+  (-5.3 ±5.5). Removed (`4d82b0b6c`). *Shown.*
 - **10 Hz loses**: 0.344 against 60 Hz, 0.378 with the period on time. Why is not read. *Shown.*
 - **The measured Mind thinks by walking trees, so reading a state once for all its Options saves
   nothing.** Each Option at each state walks 300 trees for dealt and 300 for taken; smaller trees
@@ -1886,6 +2289,61 @@ Does not work, and why:
 - **Option values learned directly from the tuned tree show no advantage over their teacher.** 4 of
   6 and 4 of 8 held-out fights, an outcome update 2 of 6 and 3 of 8 (`e9d705153`; [the learned chooser plan](plans/2026-12-02-learned-chooser.md#pilot-measurements)).
 
+### The frontier of the empty-handed man
+
+A fighter is a configuration: a body, its loadout, its skills and its Mind's settings. The frontier is the fighters no other is both
+stronger than (rating) and cheaper than (compute, times the no-op Mind's), on the game as it stands. The hub lists it
+(`GET /frontier`) and the game offers it. As listed on 2026-12-23, after a search of 31 one-part changes from `210a6c`, 300 shared
+starts for the best and three more rounds of their compute:
+
+| Fighter | Rating | Compute | What it is |
+| --- | --- | --- | --- |
+| `ce2d73`, `22bfd3` | 497, 501 | 1.02 | the no-op Mind |
+| `dfbb15` | 623 | 1.36 | the reflex Mind |
+| `d6c5cc` | 838 | 1.48 | the learned chooser, which searches nothing |
+| `b9fffc`, `b05c52`, `af9740`, `8982b3` | 1036 to 1087 | 2.23 to 2.77 | the tree on the tail, before the punch waited for the foe (`from: "meeting"`) |
+| `b6672d`, `9ef3ed`, `6e95aa` | 1360 to 1382 | 2.84 to 2.99 | the tree on the state value's leaf |
+| `210a6c`, not listed | about 1360 | 2.89 | the same, a part or more from each of the three |
+| `c8b629`, `b0566f`, `893bb7`, `9d6765` | 1347 to 1391 | 2.78 to 3.06 | the tree on the state value weighed by when |
+| `8b3708`, `160c77` | 1401, 1404 | 3.09, 3.29 | the same leaf by when; the first has no prior, the second a turning walk and measured ground tries |
+| `af70f9` | 1421 | 3.69 | the tree on the tail, on data `9e0f7a42`, its walk times not measured |
+| `eca297` | 1429 | 3.77 | `af70f9` on the newer data `23c86232`, with walk times measured |
+
+Two are named, on the rows above and the shared starts:
+
+- **The cheap one is `210a6c`**: the state value's leaf, 93.0% won, .51 falls a bout. The list goes by the middle figures alone, so it
+  shows seven others about his price and not him; none is told apart from him in rating or compute. Of those seven `9ef3ed` and `9d6765` played the shared
+  starts, and won 88.3% and 89.3% with the same falls.
+- **The steady one is `af70f9`**: the tail, 92.0% won and .26 falls a bout, at 1.22 times the cheap one's compute (.86 to 1.73 on the three rounds
+  alone; apart by the hub's intervals over every reading). `82db53` is level with him on wins, falls and compute and has two skills more. `eca297` is level in
+  rating and compute and did not play the shared starts.
+
+What was read:
+
+- **No gain is shown for any fighter the search found on a table leaf.** Over 300 shared starts against ten opponents, less `210a6c` (93.0% won,
+  .51 falls a bout): `9ef3ed` (the foe carried on .25 s for .5) wins -4.7 ±4.6, falls +.01 ±.10; `faee2a` (and the leaf by when) -3.3 ±4.4, -.02 ±.12;
+  `760dc4` -4.7 ±4.6, -.11 ±.11; `9d6765` -3.7 ±4.5, .00 ±.12; `4b428d` -5.3 ±4.9, -.09 ±.12. All five share his 300 bouts, and at 88 to 93% won
+  this set reads falls well and strength poorly. The ratings, which read strength, lean the other way on the carry: `9ef3ed` 1385 (1298 to 1403) for
+  `210a6c` 1368 (1283 to 1380), fitted over every body. Those intervals overlap, so the two readings lean apart and the carry is unproven. *Shown.*
+- **The search's other changes are level or worse in the ratings.** Level: the roll beside the ways up,
+  begun twice in 110 bouts; the rest beside the guard, never begun in 132; Rock up beside Knee spring; more runs or decisions; ground tries
+  measured. Worse: the strikes' outcomes left out, the square walk beside the thrown balance, the `valued` chooser. *Shown.*
+- **`balance/push` is no gain on `balance/thrown` in the ratings**: it rated 1545 for 1550 (`fefdf2` on `210a6c`), 1425 for 1430 (`297a35` on
+  `82db53`) and 1410 for 1467 (`11f0e0` on `9ef3ed`), a play each. *Counted.*
+- **The tail's gain in rating is not repeated**: 1457 for 1437 on `760dc4` over two plays (`82db53`), 1359 for 1407 on `9d6765` over one (`46c872`, who
+  holds `balance/push` and no turning walk). Why is not known. *Counted.*
+- **The tail's reach `arrived` is the cheap tail**: over 125 tries of the one-change search it cut the tail's compute by a third and added 28 ±14 points,
+  and `b05c52` plays by it. *Counted.*
+- **The leaf decides how he falls.** See the state value's leaf above: on the tail he falls about half as often as on a table leaf, with the wins level.
+- **The brace shortens a spell down**: without it 3.2 ±2.6 s a bout longer over 44 bouts, wins level (`b0566f`). *Counted.*
+- **No prior guiding the runs** (`8b3708`): he costs what `faee2a` costs with it (1.00 times, .85 to 1.19, over three rounds) and wins as much (76 of 154 against strong
+  opponents for 75). *Counted.*
+- **No leader ever takes the lowered stance** (0 in 172 to 242 bouts each); without it both named fighters play level.
+  `210a6c` won 63 of 132 for 59 with it (`a823f3`, 1383 for 1368), `af70f9` 68 for 74 (`3fd90d`, 1412 for 1430), against the same six; no saving shows. *Counted.*
+- **One reading of compute misleads.** `9d6765` read 2.52 and 2.67, then 3.22, 3.31 and 3.26; `79d482`, who plays as he does bout for bout, 2.61 and
+  2.63, then 3.28, 3.21 and 3.32, which took him off the list; `210a6c` 2.84, 2.83 and 3.29 in the three rounds. Two
+  fighters read three times each are told apart past about 10%, so the list's small steps between neighbours are not differences. *Repeated.*
+
 ### Measuring a Mind
 
 Works:
@@ -1903,7 +2361,19 @@ Does not work, and why:
 - **Mirror and self-play pools rank a mind by its own shape**: first in mirrors, 13th of 14 on the
   game's pairs (`87b74cb6`). *Repeated.*
 - **A bar read on bouts won needs its spread**: 79 to 65 was 0.549 (0.472 to 0.632) (`fc29f4f3d`).
-  *Shown.*
+- **Two fighters' bouts from one start end alike hardly more than by chance** (their wins correlate .09), so 180 shared
+  bouts tell a gain of ten in a hundred and no less. A predictor is judged first on tries it was not fitted to, net life beside life dealt and
+  taken, then by forks where it changes the choice, and by bouts only against harm. *Shown.*
+- **A punch's price is near all a fighter can see of it.** Held out, trees of any size explain 4 to 5% of what one nets; the
+  foe's true pose, not the one sensed .15 s late, 7 to 9%. So a strike's outcome gets no more inputs. *Shown.*
+- **An early lead shrinks**: +10.6 points of wins at 47 shared bouts was +2.0 ±4.5 at 300. A change
+  is read on two plays, and on the starts only the second has. *Shown.*
+- **A step of 35 points from one play of 132 bouts is not news.** `b6672d`, `210a6c` with a roll he
+  begins twice in 110 bouts, rated 1556 for his 1521 on it, then 1523; `15b208`, `faee2a` with a
+  rock-up begun 14 times in 110, 1492 for 1447, then 1460 for 1449. An added skill is called a gain
+  once the rows show it run. *Repeated.*
+- **A process's first turn reads its compute high**, 3.2 for the 2.8 its later turns settle at: it is
+  left out (`warmTurns`, `102136cc0`). *Repeated.*
 - **A bar's two halves are one command's protocols**: the back step's bar 1, read met on another
   set-up's defender, was never met; its baseline is `mind-held-standing`. *Shown.*
 - **A drill's own orders may make its figure**: 71 of the back step drill's 127 punches taken landed

@@ -1,6 +1,6 @@
 /**
  * **Results**: what an evaluation keeps of its runs, as a few numbers a reading
- * (`assets/evaluations/<id>.json`, in Git, so every build carries them). A result is one subject's
+ * (`assets/evaluations/<id>.bin`, in Git, so every build carries them). A result is one subject's
  * reading on one protocol: where and when it was read, its figures, and, for a drill, each trial as
  * a short row of numbers on the condition its list names. A subject keeps its newest reading on a
  * protocol, and each earlier one a table cell's baseline names, by the commit it was read at. A
@@ -162,17 +162,9 @@ export const baselineOf = (results: Results, body: string, loadout: string, prot
   results.baselines.find((one) =>
     one.body === body && one.loadout === loadout && one.protocol === protocol && one.subject === subject) ?? null;
 
-/**
- * **Results as their file's text**: an entry a line, so a change to one reading is one changed
- * line; only the lists an entry names, by name.
- */
-export function resultsText(results: Results): string {
-  const used = new Set(results.results.flatMap((one) => one.cases ?? []));
-  const lines = (entries: readonly unknown[]) => entries.map((one) => JSON.stringify(one)).join(",\n");
-  const lists = Object.keys(results.cases).filter((list) => used.has(list)).sort()
-    .map((list) => `${JSON.stringify(list)}: ${JSON.stringify(results.cases[list])}`).join(",\n");
-  return `{\n"cases": {\n${lists}\n},\n`
-    + `"results": [\n${lines(results.results)}\n],\n`
-    + `"baselines": [\n${lines(results.baselines)}\n],\n`
-    + `"standings": [\n${lines(results.standings)}\n]\n}\n`;
+/** **Results as their file keeps them**: only the lists of cases an entry names, by name. */
+export function resultsKept({ cases, results, baselines, standings }: Results): Results {
+  const used = new Set(results.flatMap((one) => one.cases ?? []));
+  const kept = Object.keys(cases).filter((list) => used.has(list)).sort().map((list) => [list, cases[list]!]);
+  return { cases: Object.fromEntries(kept), results, baselines, standings };
 }

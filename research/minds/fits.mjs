@@ -255,6 +255,10 @@ export function fitsOf({ carry, strikers }) {
       say(`  ${label}, on the same strikes:`);
       return readStrikes(value, thrown(record, skill), jointAt, (line) => say(`  ${line}`));
     },
+    // Each strike: who threw it and after what, what the fit reads of it, and what it brought.
+    rows(record) {
+      return Array.from(thrown(record, skill), ({ by, before, held, weight, x, seconds, dealt, taken, down }) => ({ by, before, held, weight, x: Array.from(x), seconds, dealt, taken, down }));
+    },
   })), {
     key: "foe-pressure",
     name: "the foe pressure (assets/minds/foe-pressure.json)",

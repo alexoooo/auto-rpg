@@ -17,6 +17,7 @@ import { selfActing, selfActs } from "./acts.ts";
 import { guardOf, hold, holdAt } from "./rest.ts";
 import { choosingSkill } from "./selection.ts";
 import { handSet } from "../../../core/hand-set.ts";
+import type { Nearing } from "../../../skills/intent/action-window.ts";
 
 /** A kind of option with no settings of its own, `kind`, labelled `label`, made by `make`. */
 function kind<K extends string>(
@@ -44,22 +45,17 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
 });
 
 /**
- * A walk's gait and planner, and how it slows into its site (`arrive`, `ARRIVE_FIELD`); omitted,
+ * A walk's gait and planner, and how it nears its site (`Nearing`, `ARRIVE_FIELD`, `FALLEN_FIELD`); omitted,
  * every enabled gait and navigation is available to the chooser.
  */
-export interface WalkConfig {
+export interface WalkConfig extends Nearing {
   readonly kind: "walk-to";
   readonly gait?: GaitName;
   readonly navigation?: ConfigFor<"navigation"> | null;
-  readonly arrive?: "stopping";
   /** Where the requested spot cannot be reached, ask for the same distance from another direction. */
   readonly blocked?: "range";
 }
 
-/**
- * **The walk** (`walkBy`): one Option per enabled gait and navigator pair. The config may select
- * a particular gait, navigator, or both. The gait moves the body to a site (`Sites`) by the navigator's route.
- */
 /**
  * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a
  * second, or braked only as its gait stops at a place moving as its site does (`stopping`).
@@ -69,15 +65,28 @@ const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
   () => [["stopping", "As its gait stops, at the site's pace"]],
 );
 
+/**
+ * How a walk to a site beside a fallen body slows for that body (`WalkConfig.fallen`, `approachSpot`): held
+ * to the pace of its last steps from any distance, or slower the nearer that body is (`gap`).
+ */
+const FALLEN_FIELD = optionalChoice<WalkConfig, "fallen">(
+  "fallen", "Slows for a fallen body", "At any distance", () => [["gap", "As it comes near it"]],
+);
+
+/**
+ * **The walk** (`walkBy`): one Option per enabled gait and navigator pair. The config may select
+ * a particular gait, navigator, or both. The gait moves the body to a site (`Sites`) by the navigator's route.
+ */
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
   fields: [
-    optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD,
+    optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }),
+    ARRIVE_FIELD, FALLEN_FIELD,
     optionalChoice<WalkConfig, "blocked">("blocked", "Blocked approach", "Retry the spot",
       () => [["range", "Approach from another angle"]]),
   ],
   slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, navigation: true, arrive: true, blocked: true }, fits: anyBody,
+  keys: { kind: true, gait: true, navigation: true, arrive: true, fallen: true, blocked: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),

@@ -6,18 +6,20 @@
 import { median } from "../../evaluation/stats.ts";
 import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import type { MindConfig } from "../../minds/catalog/config.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
-import type { OptionMindConfig } from "../../minds/option/assembly/config.ts";
+import { isOptionMind, optionsOf, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
-import { defaultMind, MINDS, skillsFor } from "../catalog.ts";
+import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
 import {
-  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, type Configuration, type HubEvent, type Limp, type Tried,
+  boutRefusal, canonicalText, COMPUTE_METHOD, mindOf, variationsOf, warmTurns,
+  type Configuration, type HubEvent, type Limp, type Tried,
 } from "./facts.ts";
 
 /**
- * **The hub's era**: when the game's cleanup of its presets and ways up landed (the frontier plan's
- * decision 4). Ratings, their history, compute and the frontier are fitted over the plays and
+ * **The hub's era**: when the game's cleanup of its presets and ways up landed.
+ * Ratings, their history, compute and the frontier are fitted over the plays and
  * readings from then on (`ofEra`): the fighters before it hold retired skills and Minds, and stay in
  * the record, named and played again by id (`pool`), out of the fit. A constant, not a file of the
  * hub's: it is what every copy of the game and every hub fits on, so it is kept in Git with the code
@@ -198,20 +200,67 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
 }
 
 /**
- * Each fighter's compute, by the name it was read as (`asPlayed`): the middle of all the bouts its readings of the era
- * (`ofEra`) by `COMPUTE_METHOD` timed, so one timed beside other work does not move it.
+ * What each bout its readings of the era (`ofEra`) by `COMPUTE_METHOD` timed once warm (`warmTurns`) read of a fighter's
+ * compute, by the name it was read as (`asPlayed`) and then by the bout: one played again in a later reading is the same.
  */
-export function computeOf(events: readonly HubEvent[]): Map<string, number> {
-  const readings = new Map<string, number[]>();
+function computeBouts(events: readonly HubEvent[]): Map<string, Map<string, number[]>> {
+  const read = new Map<string, Map<string, number[]>>();
   const { fighters } = pool(events);
   for (const e of ofEra(events)) {
     if (e.type !== "compute" || e.method !== COMPUTE_METHOD) continue;
     const configuration = fighters.get(e.fighter);
     const name = configuration ? asPlayed(e.fighter, configuration, e.at) : e.fighter;
-    readings.set(name, [...readings.get(name) ?? [], ...e.turns ?? [e.compute]]);
+    const bouts = read.get(name) ?? new Map<string, number[]>();
+    (e.turns ? warmTurns(e.turns) : [e.compute]).forEach((one, k) => {
+      const bout = e.turns ? `${e.dither ?? 0} ${k}` : "its one";
+      bouts.set(bout, [...bouts.get(bout) ?? [], one]);
+    });
+    read.set(name, bouts);
   }
-  return new Map([...readings].map(([fighter, all]) => [fighter, median(all)]));
+  return read;
 }
+
+/**
+ * Each fighter's compute, by name: the middle of the bouts it was read on (`computeBouts`), each once however often it was
+ * played again, so one timed beside other work does not move it.
+ */
+export const computeOf = (events: readonly HubEvent[]): Map<string, number> =>
+  new Map([...computeBouts(events)].map(([fighter, bouts]) => [fighter, median([...bouts.values()].map(median))]));
+
+/**
+ * Each fighter's 95 % interval of its compute, by name: how far it may be from where it stands for want of bouts, as one
+ * fighter's bouts cost more or less by their course. How much they do is read over every fighter of its Mind's kind, three
+ * bouts being too few to say it of one; none where no fighter of the kind was read on two.
+ */
+export function computeIntervalsOf(events: readonly HubEvent[]): Map<string, readonly [number, number]> {
+  const { fighters } = pool(events);
+  const compute = computeOf(events);
+  const read = [...computeBouts(events)].map(([fighter, bouts]) => {
+    const configuration = fighters.get(fighter);
+    const logs = [...bouts.values()].map((all) => Math.log(median(all)));
+    const mean = logs.reduce((sum, one) => sum + one, 0) / logs.length;
+    const kind = configuration && mindOf(configuration)?.kind;
+    return { fighter, kind, count: logs.length, squares: logs.reduce((sum, one) => sum + (one - mean) ** 2, 0) };
+  });
+  return new Map(read.flatMap(({ fighter, kind, count }) => {
+    const alike = read.filter((one) => one.kind === kind);
+    const free = alike.reduce((sum, one) => sum + one.count - 1, 0);
+    if (free === 0) return [];
+    const spread = Math.sqrt(alike.reduce((sum, one) => sum + one.squares, 0) / free);
+    // A middle's error is a mean's by the root of pi over 2, of many bouts drawn normally; of three, a little less.
+    const within = Math.exp(1.96 * spread * Math.sqrt(Math.PI / 2 / count));
+    const middle = compute.get(fighter)!;
+    return [[fighter, [middle / within, middle * within]] as const];
+  }));
+}
+
+/**
+ * How far the next reading of `fighter`'s compute moves the gaps its bouts start at (`hub/play.mjs`), m: a centimetre for each
+ * reading had, so its bouts are new ones. Read again at the same gaps, one agreed with itself within 2% where bouts apart by
+ * no more than their course differ by 9%, so the second said nothing of how near the first was.
+ */
+export const computeDither = (events: readonly HubEvent[], fighter: string): number =>
+  events.filter((e) => e.type === "compute" && e.fighter === fighter && e.method === COMPUTE_METHOD).length / 100;
 
 /**
  * The fighters rated on the era whose compute has yet to be read, by id: those the frontier cannot place. One whose plays
@@ -246,28 +295,72 @@ export function changedSettings(base: unknown, mind: unknown): string[] {
     .filter((path) => to.has(path) || !rekinded(path));
 }
 
+/** A setting's value in words: a part by its values, a list by its items. */
+const valueText = (value: unknown): string => Array.isArray(value) ? value.map(valueText).join(" and ") || "none"
+  : value && typeof value === "object" ? Object.values(value).map(valueText).join(" ") : String(value);
+
 /**
- * **A mind in words**: its preset's label; a mind of its own, each setting it sets otherwise than
- * its body's default preset (`changedSettings`), by the setting's name (its path's last word, its
- * part's where that is the part's kind), "none" where it leaves one out.
+ * What `config` sets otherwise than `base` (`changedSettings`), each by its name (its path's last
+ * word, its part's where that is the part's kind), "none" where it leaves one out.
+ */
+function changesText(base: unknown, config: unknown): string[] {
+  const to = leavesOf(config);
+  return changedSettings(base, config).map((path) => {
+    const words = path.split(".");
+    const name = words.at(-1) === "kind" && words.length > 1 ? words.at(-2)! : words.at(-1)!;
+    return `${name} ${to.has(path) ? valueText(to.get(path)) : "none"}`;
+  });
+}
+
+/** The Options `mind` lists, each with its name (its skill's where it has one) and its key, its kind beside that. */
+function namedOptions(mind: OptionMindConfig) {
+  return optionsOf(mind, partLookup).map((option) => {
+    const { skill } = option as { readonly skill?: { readonly kind: string; readonly variation?: string } };
+    const name = skill ? [skill.kind, ...skill.variation ? [skill.variation] : []].join("/") : option.kind;
+    return { option, name, key: `${option.kind} ${name}` };
+  });
+}
+
+/** `mind`, an Option Mind's Options by their keys (`namedOptions`), so each one's settings are told apart (`changedSettings`). */
+export const optionsApart = (mind: MindConfig): object => isOptionMind(mind)
+  ? { ...mind, options: Object.fromEntries(namedOptions(mind).map(({ key, option }) => [key, option])) }
+  : mind;
+
+/**
+ * **The Options `mind` names, in words**: each it sets otherwise than `base`'s of the same kind and
+ * skill, by its skill, and each it adds or leaves out; "options listed" where it only names or
+ * orders `base`'s.
+ */
+function optionsText(base: OptionMindConfig, mind: OptionMindConfig): string[] {
+  const from = namedOptions(base);
+  const to = namedOptions(mind);
+  const changes = [
+    ...to.flatMap(({ option, name, key }) => {
+      const usual = from.find((one) => one.key === key);
+      if (!usual) return [`+ ${name}`];
+      const changed = changesText(usual.option, option);
+      return changed.length ? [`${name} (${changed.join(", ")})`] : [];
+    }),
+    ...from.filter(({ key }) => !to.some((one) => one.key === key)).map(({ name }) => `− ${name}`),
+  ];
+  return changes.length ? changes : ["options listed"];
+}
+
+/**
+ * **A mind in words**: its preset's label; a mind of its own, what it sets otherwise than its
+ * body's default preset (`changesText`), its Options one by one (`optionsText`).
  */
 function mindLabel(c: Configuration, loadout: Loadout): string {
   if (typeof c.mind === "string") return MINDS[c.mind]?.label ?? c.mind;
   const base = defaultMind(c.body as BodyModel, loadout);
   const label = Object.values(MINDS).find((preset) => preset.config === base)?.label ?? "Default";
-  const to = leavesOf(c.mind);
-  const named = (path: string) => {
-    const words = path.split(".");
-    return words.at(-1) === "kind" && words.length > 1 ? words.at(-2)! : words.at(-1)!;
-  };
-  const valued = (path: string) => {
-    const value = to.get(path);
-    if (!to.has(path)) return "none";
-    return typeof value === "object" ? JSON.stringify(value) : String(value);
-  };
-  const changed = changedSettings(base, c.mind);
-  // Its settings that differ from the body's default Mind, which every Mind of a config is read against; none, that Mind's name.
-  return changed.length ? changed.map((path) => `${named(path)} ${valued(path)}`).join(", ") : label;
+  const mind = c.mind;
+  const listed = isOptionMind(mind) && isOptionMind(base) && canonicalText(mind.options) !== canonicalText(base.options);
+  // What differs from the body's default Mind, which every Mind of a config is read against; nothing, that Mind's name.
+  const changed = listed
+    ? [...changesText({ ...base, options: null }, { ...mind, options: null }), ...optionsText(base, mind)]
+    : changesText(base, mind);
+  return changed.join(", ") || label;
 }
 
 /**

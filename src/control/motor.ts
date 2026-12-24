@@ -346,6 +346,8 @@ export function motorControl(body: MotorBody, options: MotorOptions, balanceMake
         driven ??= drivenAsk(ask, points);
         driven.lever = ask.lever;
         driven.yaw = ask.yaw;
+        driven.turn = ask.turn;
+        driven.ankle = ask.ankle;
         for (const one of points) aimPoint(one, state.points, driver, work);
         asked = driven;
       }

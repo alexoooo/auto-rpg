@@ -79,6 +79,18 @@ const IDLE_SHIFT_SPEED = 0.1;
 const IDLE_SETTLE = 1;
 
 /**
+ * How fast a turn on the spot by stepping walks ahead, m/s (`WalkOptions.turns`): the balance takes no stride at a walk of
+ * none. A Warrior alone, staggered, asked to face a quarter, 2.2 and 3 rad round to either side, faced within 0.3 rad of it in
+ * 1.7, 2.3 and 3.1 s at most, his centre 0.4 m off at most; by placements, in 2.2 and 3.1 s, and at 3 rad never.
+ */
+const ROUND_PACE = 0.05;
+/**
+ * How near the way asked a turn by stepping, once begun, brings the legs' heading, rad: stopped at the edge of the facing
+ * asked, the body's sway crossed that edge for up to 2.5 s more.
+ */
+const FACED = 0.05;
+
+/**
  * How far a sole may be turned from the heading it stands at and still stand at it, rad: past it,
  * an idle placement steps it round, and a turn on the spot's placement stands it within it.
  */
@@ -197,8 +209,18 @@ interface WalkOptions {
    * step (`turnOnTheSpot`); none, standing it faces where it stands, and leaves the facing unmet.
    */
   readonly turnStep?: number;
+  /**
+   * How it turns on the spot: `stepping`, as it does while it walks, a walk ahead at `ROUND_PACE` until its legs head the
+   * way asked (`FACED`); by placements set about each step's heading (`turnStep`) where none.
+   */
+  readonly turns?: "stepping";
   /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
   readonly carriage?: CarriageName;
+  /**
+   * What a stop sets that carriage's footing about: `feet`, the middle of the soles, which sway never moves, feet each within a
+   * quarter sole's length of their places staying; the centre of mass where none, whatever foot the weight is over.
+   */
+  readonly stands?: "feet";
   /**
    * The footing the body is built standing in (`standingFooting`): each sole's middle about their
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.
@@ -305,7 +327,9 @@ export function locomotion(
   {
     gait,
     turnStep,
+    turns,
     carriage: own = "square",
+    stands,
     builtFooting,
     stops = WALK_STOPS,
   }: WalkOptions,
@@ -433,7 +457,8 @@ export function locomotion(
     },
     goal(view, given, dt) {
       // The goal's ends made the balance's feet; an end the balance does not stand on is unmet.
-      const { goal, refused } = onFeet(given, feet);
+      const { goal: taken, refused } = onFeet(given, feet);
+      const goal = turns === "stepping" ? steppingRound(taken) : taken;
       // What the last goal asked, as the balance held it standing; and the gait by name, which the balance walk has none of.
       const s = view.balance;
       const asked = state.asked;
@@ -475,7 +500,7 @@ export function locomotion(
         && goal.swing === undefined && (state.stood || still(view))) {
         // Stopped, the feet are set where the carriage stands them; no footing was asked, and the
         // goal stands the body by no feet, pose or swing of its own.
-        state.stood ??= footingOf(view, current, current.width);
+        state.stood ??= stoppedOn(view, current, current.width);
         balance = place(view, state.stood, goal.height);
         // Set there and asked to face another way, it turns on the spot: the heading a step round, and the footing at it.
         const toward = state.placed ? turnOnTheSpot(state.heading, goal) : null;
@@ -626,15 +651,42 @@ export function locomotion(
     return Math.abs(turn) > goal.facing ? from + Math.max(-turnStep, Math.min(turnStep, turn)) : null;
   }
 
+  /**
+   * `goal` as a turn on the spot by stepping asks it (`WalkOptions.turns`): standing and not within the facing asked, or
+   * walking till now and not yet facing that way (`FACED`), a walk at `ROUND_PACE`; as it is where it asks no such turn.
+   */
+  function steppingRound(goal: SidedAsk): SidedAsk {
+    if (goal.walk !== null || goal.facing === undefined || goal.footing) return goal;
+    const within = state.pace > 0 ? FACED : goal.facing;
+    return Math.abs(wrap(goal.face - state.heading)) > within ? { ...goal, walk: [ROUND_PACE, 0] } : goal;
+  }
+
   /** Whether the body stands still enough to take its carriage's footing: no step under way, and slower than `CARRIAGE_STILL`. */
   function still(view: BodyView): boolean {
     const s = view.balance;
     return view.time > view.born && s.phase === "stand" && hypot(s.velocity.x, s.velocity.z) < CARRIAGE_STILL;
   }
 
-  /** Where `carriage` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
+  /** The footing a stop asks: `carriage`'s, or where the feet stand if that is about right already (`WalkOptions.stands`). */
+  function stoppedOn(view: BodyView, carriage: Carriage, width: number): Footing {
+    const asked = footingOf(view, carriage, width);
+    if (stands !== "feet") return asked;
+    const at = (side: Side): readonly [number, number] => [soleOf(view, side).x, soleOf(view, side).z];
+    const right = SIDES.every((side) => apart(at(side), asked[side]) <= builtFooting.length / 4 && turned(view, side) <= TURNED_WITHIN);
+    return right ? { left: at("left"), right: at("right") } : asked;
+  }
+
+  /** What `carriage`'s footing is set about, across the ground (`WalkOptions.stands`). */
+  function middleOf(view: BodyView): { readonly x: number; readonly z: number } {
+    if (stands !== "feet") return view.balance.centre;
+    const left = soleOf(view, "left");
+    const right = soleOf(view, "right");
+    return { x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 };
+  }
+
+  /** Where `carriage` stands the soles' middles about their middle (`middleOf`), facing the legs' heading. */
   function footingOf(view: BodyView, carriage: Carriage, width: number): Footing {
-    const c = view.balance.centre;
+    const c = middleOf(view);
     const h = state.heading;
     const fx = sin(h);
     const fz = cos(h);

@@ -107,6 +107,8 @@ const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => pos
  */
 interface Striking {
   readonly action: ActionConfig;
+  /** Its skill, as orders name it (`Orders.skill`): the kind its executor is of, whichever variation. */
+  readonly skill: string;
   readonly walk: Walker;
   readonly throws: number;
   readonly measure: StrikeMeasure;
@@ -135,8 +137,8 @@ interface Striking {
  * under way's, else the limb ready's, else the first with a window's; and holds what its blow holds
  * (`asking`). Its legs are kept out of every fallen body's reach but the focus's (`Walker.kept`). The region struck is what the
  * orders name on the focus, else the first of the action's regions the focus has; orders at the
- * focus that name a skill or a limb admit only its limbs of that skill (its executor, named by its
- * kind) and limb (`orderAllows`). Firm orders at the focus (`Orders.firm`, a drill's) are carried
+ * focus that name a skill or a limb admit only its limbs of that skill (`Striking.skill`) and
+ * limb (`orderAllows`). Firm orders at the focus (`Orders.firm`, a drill's) are carried
  * out, never weighed (`Option.bound`): it is asked for where a limb of it is ready as they name,
  * and, its blow under way, while they allow that blow's limb at its region. A mind fighting by
  * itself has no firm orders, and weighs it.
@@ -160,7 +162,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
+export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -269,7 +271,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe, carr
     let read = 0;
     let beyond = 0;
     for (const limb of action.effectors) {
-      if (target.kind === "body" && !orderAllows(now.orders ?? null, target.body, action.executor, limb)) continue;
+      if (target.kind === "body" && !orderAllows(now.orders ?? null, target.body, skill, limb)) continue;
       const ready = readiness(now, limb, target);
       if (ready.kind === "ready") return { ready: { limb, readiness: ready }, placed: null, beyond: false };
       if (ready.kind === "position") placed ??= { limb, readiness: ready };
@@ -350,7 +352,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe, carr
     if (!orders?.firm || !focus || orders.foe !== focus.id) return false;
     const running = live(now);
     if (!running) return offer(now).ready !== null;
-    return orderAllows(orders, focus.id, action.executor, running.effector)
+    return orderAllows(orders, focus.id, skill, running.effector)
       && (orders.region === undefined || running.target.kind === "body" && sameRegion(running.target.region, orders.region));
   };
   /**
@@ -439,13 +441,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe, carr
         kept.focus = focus;
         if (at.sight.view.down || running) {
           const stood = kept.stood?.focus === focus ? kept.stood : null;
-          kept.spot = stood && foe ? {
-            x: stood.spot.x + foe.centre.x - stood.foe[0],
-            z: stood.spot.z + foe.centre.z - stood.foe[1],
-            face: stood.spot.face,
-            near: stood.spot.near,
-            ...(stood.spot.facing === undefined ? {} : { facing: stood.spot.facing }),
-          } : null;
+          kept.spot = stood && foe
+            ? { ...stood.spot, x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1] } : null;
           // Its blow live, the walk is sent its window's `through` past the spot toward the focus, so the body travels into the blow.
           if (kept.spot && foe && stood && stood.through > 0 && running && !at.sight.view.down) {
             const dx = foe.centre.x - kept.spot.x;
@@ -463,12 +460,11 @@ export function strike({ action, walk, throws, measure, guesses, name, foe, carr
           kept.spot = window ? windowSpot(at.sight.view, window, at.sight.report.legs.heading, side, kept.beside) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
           if (kept.spot && foe) {
+            // Its place and how it is come to there: moved as the focus has moved, it has no velocity or way there of its own.
+            const { velocity: _velocity, route: _route, by: _by, ...spot } = kept.spot;
             kept.stood = {
               focus: foe.id,
-              spot: {
-                x: kept.spot.x, z: kept.spot.z, face: kept.spot.face, near: kept.spot.near,
-                ...(kept.spot.facing === undefined ? {} : { facing: kept.spot.facing }),
-              },
+              spot,
               place: kept.place,
               foe: [foe.centre.x, foe.centre.z],
               through: window?.through ?? 0,

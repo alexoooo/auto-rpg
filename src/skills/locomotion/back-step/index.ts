@@ -2,12 +2,14 @@ import type { BodyView } from "../../../control/body.ts";
 import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
+import { endsAlong, squared, STEP, stepOver, stepping, type FootStep } from "./feet.ts";
+import { retreat } from "./retreat.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { cos, sin } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
 import type { ExecutorMaking, ExecutorPart } from "../../framework/executor-part.ts";
-import { varied, executorOf, type Varied } from "../../framework/variations.ts";
+import { varied, executorOf, type ExecutorVariations, type Varied } from "../../framework/variations.ts";
 import {
   LEG_RESOURCE, segmentResource, type ActionAround, type ActionEnding, type Executor, type LifecycleUpdate, type Phase, type Readiness,
 } from "../../framework/action.ts";
@@ -22,11 +24,8 @@ import type { CarriageName } from "../shared/locomotion.ts";
  */
 export const SWAY = deepFreeze({ carriage: "staggered" satisfies CarriageName, out: .7, back: .5, stepIn: .1, turn: 2 });
 
-/**
- * A foot's step: its time, s, and lift, m; the most it is waited for, s, before the back step goes
- * on without it; how fast the centre comes in before the step in lifts, m/s.
- */
-const STEP = deepFreeze({ seconds: .3, lift: .05, most: 1, coming: .05 });
+/** How fast the centre comes in before the step in lifts, m/s; its step otherwise as `STEP`. */
+const COMING = .05;
 
 /**
  * **How long the back step is asked**, s: through its sway out and back (`swayed`), so the balance
@@ -35,21 +34,17 @@ const STEP = deepFreeze({ seconds: .3, lift: .05, most: 1, coming: .05 });
  */
 export const BACK_STEP_SECONDS = deepFreeze({ swayed: SWAY.out + SWAY.back, held: 1.65 });
 
+/**
+ * **How long each variation is asked**, s (`BACK_STEP_SECONDS`); null where it is over as its
+ * action ends, each stage ending as the body is ready.
+ */
+export const BACK_STEP_HELD: Readonly<Record<string, typeof BACK_STEP_SECONDS | null>> = deepFreeze({
+  "back-step": BACK_STEP_SECONDS, retreat: null,
+});
+
 /** **The back step's config**: the skill, its variation the one its character holds. */
 interface BackStepConfig extends Varied {
   readonly kind: "back-step";
-}
-
-/**
- * One foot's step under way: the foot, the one it bears on, where it goes (world x, z, m), whether
- * it has lifted, and how long it has gone, s.
- */
-interface FootStep {
-  readonly foot: BearingEnd;
-  readonly bearing: BearingEnd;
-  readonly to: readonly [number, number];
-  lifted: boolean;
-  seconds: number
 }
 
 /**
@@ -71,40 +66,6 @@ interface Swaying {
   waited: number;
   facing: number | null;
   legs: LegsGoal;
-}
-
-/** The balance's ends from the furthest ahead along `heading` to the furthest back, with how far ahead each is, m. */
-function endsAlong(view: BodyView, heading: number) {
-  const fx = sin(heading);
-  const fz = cos(heading);
-  return Object.entries(view.legs.ends)
-    .map(([name, end]) => ({ name: name as BearingEnd, middle: end.middle, along: end.middle.x * fx + end.middle.z * fz }))
-    .sort((a, b) => b.along - a.along);
-}
-
-/** Whether the balance stands on both feet, taking no step. */
-const squared = (view: BodyView): boolean => {
-  const s = view.legs;
-  return s.phase === "stand" && !s.own && Object.values(s.ends).every((end) => end.touching);
-};
-
-/** The legs goal that swings `step`'s foot to its place, bearing on the other, with no walk. */
-const stepping = (step: FootStep): LegsGoal => ({
-  walk: null,
-  feet: [step.bearing],
-  centre: null,
-  swing: { foot: step.foot, to: step.to, seconds: STEP.seconds, lift: STEP.lift },
-});
-
-/**
- * Whether `step` is over, `dt` s on: landed once lifted, or gone longer than `STEP.most`. It has
- * lifted once its foot swings: a swing the balance takes of itself (`own`) is of the foot it names,
- * so a catch begun before the step lifts is not taken for it.
- */
-function stepOver(step: FootStep, view: BodyView, dt: number): boolean {
-  if (view.legs.phase === "swing" && (view.legs.own?.foot ?? step.foot) === step.foot) step.lifted = true;
-  step.seconds += dt;
-  return step.lifted && view.legs.phase === "stand" || step.seconds > STEP.most;
 }
 
 /**
@@ -161,7 +122,7 @@ function backStep(making: ExecutorMaking, _config: BackStepConfig): Executor {
     const h = around.heading;
     const fx = sin(h);
     const fz = cos(h);
-    if (!live.step && (view.legs.velocity.x * fx + view.legs.velocity.z * fz < STEP.coming || !squared(view))) {
+    if (!live.step && (view.legs.velocity.x * fx + view.legs.velocity.z * fz < COMING || !squared(view))) {
       live.waited += dt;
       if (live.waited < STEP.most) {
         const centre = [live.from![0] + SWAY.stepIn * fx, live.from![1] + SWAY.stepIn * fz] as const;
@@ -248,8 +209,8 @@ function backStep(making: ExecutorMaking, _config: BackStepConfig): Executor {
   };
 }
 
-/** The back step's one variation, itself. */
-const VARIATIONS = { "back-step": backStep };
+/** The back step's variations: the sway, and the step out of reach (`retreat`). */
+const VARIATIONS: ExecutorVariations<BackStepConfig> = { "back-step": backStep, retreat };
 
 /**
  * **The back step** (`backStep`): an executor its Option and a person's orders ask on the body

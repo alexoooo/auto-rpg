@@ -62,13 +62,17 @@
  * an Option: one running on was chosen before. H stands in the cap's place, and its lines say it
  * (`on`).
  *
- * With `--rival` (with `--on`), another Mind of the same Options is asked at each of those states
- * too (an entrant, one that differs in what it predicts with, say): each Mind's first decision
- * from the save as it stood, both starting fresh, and only where the two take different Options are
- * those two forked, the state's own Mind playing on from the exit of each. So what one's
- * predictions choose is read against the other's where they choose, under the same nudges, and
- * nothing is forked where they agree. Its `--states` counts the states where they part, and its
- * lines say the rival (`rival`) and what each took (`took`: the state's Mind's, then the rival's).
+ * With `--rival` (with `--on`), another Mind of the same Options is asked too, at each of the first
+ * entrant's states where a strike is on offer, whatever its own Mind did there (`--rival` an
+ * entrant, one that differs in what it predicts with, say): each Mind's first decision from the
+ * save as it stood, both starting fresh, and only where the two begin different strikes are those
+ * two forked, the state's own Mind playing on from the exit of each. A strike and a walk run
+ * together, so what each takes is the strike of the set it makes, not the choice it makes first. So
+ * what one's predictions choose is read against the other's where they choose, under the same
+ * nudges, and nothing is forked where they agree. Its `--states` counts the states where they part,
+ * and its lines say the rival (`rival`), what each took (`took`: the state's Mind's, then the
+ * rival's) and what each had on offer, priced (`asked`, `pricedOf`), under its own seed and then
+ * under others (`SEEDS`): how much of a choice is the luck of which ends its search drew.
  *
  * With `--horizon` H (with `--skill`), a fork is not an Option's run but the fight from there,
  * whether holding the skill makes it better: at each state where one of the skill's Options is on
@@ -160,6 +164,7 @@ const { modelSpec } = await import("../../src/core/bodies/models.ts");
 const { SIDES } = await import("../../src/game/arena/duel.ts");
 const { partLookup } = await import("../../src/app/catalog.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
+const { skillsOf } = await import("../../src/minds/option/assembly/skills.ts");
 const { withVariations } = await import("../../src/core/bodies/spec/body.ts");
 
 const game = gameCommit(), changed = gameChanged(), at = commitOf();
@@ -183,9 +188,10 @@ if (picked && added !== null) throw new Error("--pick forks the bank's own Optio
  * the walk to its window says it the same way. So the low kick's Options, on a body holding
  * `low-kick/swing` alone, are "low-kick foot.right" and "run to low-kick foot.right's window":
  * none says "low-kick/swing". And "kick" is not said by "low-kick foot.right", nor
- * "straight-punch/head" by "straight-punch/moving hand.left".
+ * "straight-punch/head" by "straight-punch/moving hand.left". Its hyphens may be said as
+ * spaces: `back-step`'s Option is "back step".
  */
-const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill}(?:/${variation})?(?![a-z/-])`));
+const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill.replaceAll("-", "[ -]")}(?:/${variation})?(?![a-z/-])`));
 /** Whether an Option is the skill added's, by its name (`says`), and whether it is of the added skill at all, whatever its variation. */
 const [ofAdded, ofKin] = added === null ? [() => false, () => false] : [says(...added.split("/")), says(added.split("/")[0], "[a-z-]+")];
 if (on !== null && (added !== null || only !== null || picked)) throw new Error("--on reads every Option on offer: without --skill, --only or --pick");
@@ -212,7 +218,9 @@ const before = flags.before === undefined ? Infinity : Number(flags.before);
 const wanted = Math.min(flags.states === undefined ? Infinity : Number(flags.states), flags.total === undefined ? Infinity : Math.max(0, Number(flags.total) - had.size));
 /** Whether `state`'s Mind began an Option there: took one that did not run on to it. */
 const begins = (state) => !!state.pick && !(state.running ?? []).some(([i, target]) => i === state.pick[0] && target === state.pick[1]);
-const todo = states.filter((state) => state.time <= before && (on === null || deciderOf(state) === entrants[0] && begins(state)) && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
+/** Whether a strike is on offer at `state`: where a rival is asked, for both Minds are asked there afresh. */
+const strikes = (state) => state.offered.some(([, , , kind]) => kind === "strike");
+const todo = states.filter((state) => state.time <= before && (on === null || deciderOf(state) === entrants[0] && (rival ? strikes(state) : begins(state))) && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, horizon === null && rival === null ? wanted : Infinity);
 if (moments === null) console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; ${horizon !== null ? `each the fight for ${horizon} s from its Option` : `each Option to its exit or ${cap} s, an open one held ${until} s`}, ${nudge} N s, on ${lanes} workers`);
 
@@ -247,12 +255,15 @@ function recipeOf(save, state, point = null) {
 /**
  * Whether the skill added makes no Option of `recipe`'s `side`'s Mind (balance, under every
  * walk and blow): it acts at every state, so under `--horizon` every state is read, where a skill
- * the Mind chooses is read where it is on offer. A side whose recipe names no Mind is read as one
- * whose skill is chosen.
+ * the Mind chooses is read where it is on offer. An Option names its skill in its config, or by its
+ * part alone (`skillsOf`: a back step). A side whose recipe names no Mind is read as one whose skill
+ * is chosen.
  */
 const optionless = (recipe, side) => {
   const mind = recipe.minds?.[side], kind = added.split("/")[0];
-  return !!mind && !optionsOf(mind, partLookup).some((option) => option.skill?.kind === kind);
+  if (!mind) return false;
+  const options = optionsOf(mind, partLookup), spec = { ...modelSpec(recipe[side]), skills: recipe.skills[side] };
+  return !options.some((option) => option.skill?.kind === kind) && !skillsOf(partLookup, spec, options).executors.some((executor) => executor.kind === kind);
 };
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
@@ -263,8 +274,11 @@ const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: r
 const offersOf = (state, save, recipe, cold) => ({ recipe, save, fresh: true, ...cold === null ? {} : { cold }, from: state.from, steps: Math.round(cap * HZ),
   engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } });
 
-/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name, worth and terms (`rollout`'s), the best first, and the one it took; null where it made none. */
-const pricedOf = (row) => row.chose && { took: row.chose.offered.find(([i, target]) => `${i}:${target}` === row.chose.own)?.[2] ?? null,
+/** The strike of the set a Mind made at the decision `row` stopped at (`offersOf`), its key; null where it began none. */
+const strikeOf = (row) => row.chose?.set?.find(([, kind]) => kind === "strike")?.[0] ?? null;
+
+/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name, worth and terms (`rollout`'s), the best first, and the strike it began, null for none; null where it made no decision. */
+const pricedOf = (row) => row.chose && { took: row.chose.offered.find(([i, target]) => `${i}:${target}` === strikeOf(row))?.[2] ?? null,
   offered: row.chose.offered.map(([, , name], k) => [name, row.chose.worths[k], row.chose.terms[k]]) };
 
 /** The recipe `state`'s side plays the rival's Mind under: the save's, its Options the state's own Mind's. */
@@ -274,10 +288,15 @@ function rivalOf(save, state) {
   return { ...save.recipe, minds: { ...save.recipe.minds, [state.side]: rival.mind } };
 }
 
-/** **What the state's own Mind and the rival take at each of `batch`'s states**, each fresh from the save as it stood: their Options' keys, null one that took none. */
-async function tookAt(batch) {
-  const rows = await pool.run(batch.flatMap(({ state, save }) => [offersOf(state, save, save.recipe, state.side), offersOf(state, save, rivalOf(save, state), null)]));
-  return batch.map((_, s) => [rows[2 * s], rows[2 * s + 1]].map((row) => row.chose?.own ?? null));
+/** The seeds each Mind is asked under beside a rival: the bout's own, then so many past it. */
+const SEEDS = Object.freeze([0, 1, 2, 3, 4]);
+
+/** **What the state's own Mind and the rival have on offer and strike with at each of `batch`'s states** (`pricedOf`), each fresh from the save as it stood, a row a seed (`SEEDS`). */
+async function askedAt(batch) {
+  const jobs = batch.flatMap(({ state, save }) => [save.recipe, rivalOf(save, state)].flatMap((recipe) => SEEDS.map((past) =>
+    offersOf(state, save, past ? { ...recipe, seed: (recipe.seed ?? 0) + past >>> 0 } : recipe, state.side))));
+  const rows = await pool.run(jobs), of = (s, mind) => SEEDS.map((_, k) => rows[(2 * s + mind) * SEEDS.length + k]);
+  return batch.map((_, s) => [0, 1].map((mind) => ({ took: strikeOf(of(s, mind)[0]), asked: of(s, mind).map(pricedOf) })));
 }
 
 /**
@@ -347,8 +366,8 @@ try {
       const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), first = done.get(state.file) ?? 0;
       return { state, save, recipe: recipeOf(save, state), trials: Array.from({ length: nudges - first }, (_, k) => first + k) };
     }), from = performance.now();
-    const skill = added ? await addedAt(batch) : null, took = rival ? await tookAt(batch) : null;
-    /** Whether the two Minds asked at the batch's `s`th state took different Options, both one: with no rival, every state is forked. */
+    const skill = added ? await addedAt(batch) : null, asks = rival ? await askedAt(batch) : null, took = asks && asks.map((two) => two.map((one) => one.took));
+    /** Whether the two Minds asked at the batch's `s`th state began different strikes, both one: with no rival, every state is forked. */
     const parts = (s) => !took || took[s].every(Boolean) && took[s][0] !== took[s][1];
     // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
     const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {
@@ -370,7 +389,7 @@ try {
       if (astray) { failed++; console.log(`${state.key} ${state.side} at ${state.t.toFixed(3)} s: ${astray} of ${forks.length} forks did not start on the bank's poses`); }
       for (const { row } of forks) { if (row.chose) row.chose.taken ? taken++ : refused++; if (row.run && !row.run.to) cut++; }
       appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, pick: state.pick, ...settings,
-        trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {}, ...took ? { took: took[s] } : {},
+        trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {}, ...took ? { took: took[s], asked: asks[s].map((one) => one.asked) } : {},
         forks: forks.filter(({ fork }) => !fork.warm && !fork.free && !fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)),
         ...horizon !== null || on !== null ? { free: forks.filter(({ fork }) => fork.free).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
         ...horizon !== null ? { without: forks.filter(({ fork }) => fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},

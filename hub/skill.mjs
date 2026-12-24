@@ -78,7 +78,7 @@
  *   its finish met, else not met with why (`note`): an end that is not a success is said as one.
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
- * record has it and is worked there. A measurement is of the code (`codeKey`), so the hub's own
+ * record has it and is worked there, and may be closed here. A measurement is of the code (`codeKey`), so the hub's own
  * commits of its record move nothing; a code the task has not read (a pull, another task's change)
  * is measured before a change is taken, and its counts beside the last show what the move did. Only
  * committed code is measured: the hub refuses while a file is changed and not committed, as a
@@ -240,7 +240,7 @@ function keptProbes(file) {
   try { kept = JSON.parse(readFileSync(file, "utf8")); } catch { /* none kept yet */ }
   const asked = new Map(Object.entries(kept));
   const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(Object.fromEntries(asked))); };
-  return { all: () => { const all = [...asked.values()]; asked.clear(); save(); return all; }, add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); }, entries: () => [...asked.entries()], };
+  return { add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); }, entries: () => [...asked.entries()], };
 }
 
 /**
@@ -390,8 +390,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
     // Which of its frames are its travel, where its frames say (a gait's: `look.mjs`): balance walk's strip drew 9 of its 14 frames standing before and after its walk, read by its looker as the walk.
     const travel = (s) => { const at = (s.frames ?? []).flatMap((f, k) => f.stage?.endsWith(":travelling") ? [k + 1] : []); return at.length ? `; its frames ${at.join(", ")} of ${s.frames.length} told to travel, the others told to stand or down` : ""; };
-    // Through what span of its trial, where a strip is drawn through one (`Strips.spans`): a dash's start and its stop.
-    const span = (s) => !s.span ? "" : s.span.from === "start" ? `, the ${s.span.seconds} s from its order to travel` : `, the ${s.span.seconds} s from its order to stop`;
+    // Through what span of its trial, where a strip is drawn through one (`Strips.spans`, a fall): a dash's start and its stop.
+    const span = (s) => !s.span ? "" : s.span.from === "fall" ? ", its last moments before it went down" : s.span.from === "start" ? `, the ${s.span.seconds} s from its order to travel` : `, the ${s.span.seconds} s from its order to stop`;
     return strips.map((s) => `${s.strip}: a trial${asked(s)}${span(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did${travel(s)}`);
   };
   /** A look's shape (`shape` in its look.json, `research/shapes.mjs`): each reading a person's motion has, its value and whether it is within a person's. Null where it reads none. */
@@ -487,7 +487,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const named = (of) => Object.fromEntries(Object.entries(read.rungs ?? {}).flatMap(([protocol, rung]) => Object.entries(rung[of] ?? {}).map(([name, one]) => [`${protocol} ${name}`, one])));
     // And draw by draw (`byDraw` by its name in each rung): the draws of each it went down in (`downDraws`) and its counts in each draw, a mean over its draws naming none.
     const feet = named("feet"), byDraw = named("byDraw");
-    return Object.keys(cell).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(Object.keys(byDraw).length ? { byDraw } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
+    return Object.keys(cell).length || Object.keys(feet).length ? { [CELL]: cell, ...(Object.keys(feet).length ? { feet } : {}), ...(Object.keys(byDraw).length ? { byDraw } : {}), ...(read.draws ? { draws: read.draws } : {}) } : null;
   };
 
   /** What a look kept (`look.json`, or `actor.json`: the same trials with the skill's learned actor) counts: its trials, those passed and down, and their mean value, with what they traded and how their blows met the mark. */
@@ -1371,14 +1371,18 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     /**
      * **Go on where the hub stopped**, asked by name (`POST /resume`), never by its starting: a
      * hub started plays, writes and commits nothing (the owner: "starting the hub must not start
-     * any work"). It asks again each probe asked and not ended (`keptProbes`), carries a verdict
+     * any work"). It asks again each probe asked and not ended (`keptProbes`) that neither waits nor plays, carries a verdict
      * to a look that shows strips already judged (`carryKept`, `carryLook`), goes on with a search
      * or a write under way, and reads the fights of a task ready to tune (`readFights`). A task
      * whose code has moved is not measured by it: its measure is about an hour, and waits until
      * someone works the task (it is read by itself, `get`, or taken). The jobs it queued.
      */
     resume: () => {
-      for (const { id, by, ...asked } of probesAsked.all()) probeQueued(id, by, { ...asked, tree: asked.tree === null ? null : resolve(root, asked.tree) });
+      for (const [key, { id, by, ...asked }] of probesAsked.entries()) {
+        if (jobs.has(key) || began.has(key)) continue;
+        probesAsked.delete(key);
+        probeQueued(id, by, { ...asked, tree: asked.tree === null ? null : resolve(root, asked.tree) });
+      }
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
@@ -1789,7 +1793,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: drawn there`);
       if (by !== "owner") return refuse(409, "a task's panel is drawn again at the owner's word alone: it is fixed as the task opens");
       if (s.closed) return refuse(409, "it is closed");
-      if (holders.get(id)?.by === "hub" || queued.has(id) || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
+      // A measure of it that waits is no work begun: it reads the panel as it begins (`measure`).
+      if (holders.get(id)?.by === "hub" || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
       // Those said with it not to fight back (`limp`) are on no panel from here on, this one's first.
       const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {}, at = now();
       if (!Array.isArray(limp) || limp.some((fighter) => !facts().some((e) => e.type === "tried" && e.fighter === fighter))) return refuse(400, "limp: the fighters of the record that do not fight back, or none");
@@ -1854,7 +1859,8 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
      */
     end(id, { by, note }, type) {
       const s = stateOf(id);
-      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
+      // An end starts no work, so any hub that has the record closes any task; one opened again is measured by its own.
+      if (type === "reopened" && !mine(s)) return refuse(409, `it is ${s.task.hub}'s: reopened there`);
       const holder = holders.get(id);
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
       if (type === "reopened" && !s.closed) return refuse(409, "it is not closed");

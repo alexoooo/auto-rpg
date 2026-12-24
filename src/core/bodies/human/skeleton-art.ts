@@ -10,7 +10,7 @@ import { SIDES } from "../bilateral.ts";
  *
  * The file holds one piece per part of the skeleton, its vertices in that part's frame, in the
  * game's left-handed coordinates, which are the body frame's: nothing is converted. A part's place
- * in the body is its bind (`assets/skeleton/bind.json`, the fist build), which is the skeleton
+ * in the body is its bind (`assets/skeleton/bind.bin`, the fist build), which is the skeleton
  * spec's reference pose (`src/core/bodies/human/skeleton.ts`), so a piece holds its bind relative to its
  * segment's reference frame and at the reference pose shows exactly as authored.
  *

@@ -6,13 +6,15 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import bind from "../../../../assets/skeleton/bind.json" with { type: "json" };
 import { loadArtAssets } from "./art-assets.ts";
 import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCompression.js";
 import { parseSkeletonArt, SKELETON_PIECES, type SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import type { DrawnBody, DrawnSegment } from "./drawn-body.ts";
 import type { SkinView } from "./skin-view.ts";
 import { skinReference } from "./body-deformation.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const bind = dataInCode(new URL("../../../../assets/skeleton/bind.bin", import.meta.url));
 
 let loading: Promise<SkeletonArt> | null = null;
 /** The art, fetched once per page. */

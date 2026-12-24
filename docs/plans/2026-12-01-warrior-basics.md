@@ -91,7 +91,7 @@ opening: the seconds until the two first stand within either's reach, and until 
 is begun. Falls, kicks and low strikes pooled over the bouts are in its summary.
 
 *Reading* on the facing start, `option-tuned`'s mirror (`75c6e5266`, 213 of 216 bouts, the budget
-out; `assets/evaluations/scorecard.json`): knockouts within 60 s 0.662 (0.596 to 0.722); downs a
+out; `assets/evaluations/scorecard.bin`): knockouts within 60 s 0.662 (0.596 to 0.722); downs a
 bout 0.68; either body down 0.234 of a bout (pooled 39.9 %), both 0.013 (pooled 2.2 %, 5.6 % of
 the time down); falls on the back 76, 43 stood again (57 %), 44.3 s down on the mean; on the front
 57, 51 (90 %), 10.7 s; on a side 12, 6, 25.1 s; a body down loses 0.003 (0.002 to 0.004) of a
@@ -190,7 +190,7 @@ waits until the walks reach their strike, and is done once.
 4. The refit (`ca86aabf8`): six of the seven assets. The walk times were not written; see gate
    4's opening.
 
-*Reading* at `ca86aabf8` (216 of 216 bouts; `assets/evaluations/scorecard.json`), against gate 0:
+*Reading* at `ca86aabf8` (216 of 216 bouts; `assets/evaluations/scorecard.bin`), against gate 0:
 - knockouts within 60 s 0.838 (0.783 to 0.881), from 0.662: **met**;
 - fall cost 0.031 (0.018 to 0.047) a fall on the mean, from 0.183 (pooled 3.2 % over 161 falls):
   **not met** (a third);

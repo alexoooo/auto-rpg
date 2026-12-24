@@ -14,7 +14,7 @@
  *
  * Body frame (+x right, +y up, +z front), metres at the authored size, rounded to 0.1 mm; the spec
  * scales by the fit scale. `node scripts/humanoid/hand-envelope.mjs` prints a summary; with `--write`
- * it writes `assets/humanoid/<model>-hands.json` for each model.
+ * it writes `assets/humanoid/<model>-hands.bin` for each model.
  *
  * The hulls are convex, for contact on flat ground: the palm's hollow is bridged, and a hand is one
  * rigid piece per pose whose fingers do not bend under load. The bind pose's skin is the unloaded
@@ -29,15 +29,17 @@ import { FIST } from "../../src/core/bodies/human/fist.ts";
 import { convexHull } from "../../src/core/bodies/spec/hull.ts";
 import { add, cross, dot, length, normalize, orthogonalTo, scale, sub } from "../../src/core/bodies/spec/vec.ts";
 import { transcribed } from "./clothed-envelope.mjs";
-import manRig from "../../assets/humanoid/man.json" with { type: "json" };
-import womanRig from "../../assets/humanoid/woman.json" with { type: "json" };
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { readData, writeData } from "../data-file.mjs";
+
+const manRig = readData(new URL("../../assets/humanoid/man.bin", import.meta.url));
+const womanRig = readData(new URL("../../assets/humanoid/woman.bin", import.meta.url));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const RIGS = { man: manRig, woman: womanRig };
 /** The models whose hands are measured: the two humans. */
 const HAND_MODELS = Object.freeze(Object.keys(RIGS));
-const handsFile = (model) => path.join(ROOT, "assets", "humanoid", `${model}-hands.json`);
+const handsFile = (model) => path.join(ROOT, "assets", "humanoid", `${model}-hands.bin`);
 
 /**
  * How far a corner may stand from a piece's supporting plane and belong to its patch, m: the
@@ -168,6 +170,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       console.log(`${model} ${side}: palm ${palm.hull.length} corners, patch ${palm.patch.outline.length} at ${JSON.stringify(palm.patch.centre)}; `
         + `fist ${fist.hull.length}, knuckles ${JSON.stringify(fist.knuckles)}, strike ${JSON.stringify(fist.strike)}`);
     }
-    if (process.argv.includes("--write")) fs.writeFileSync(handsFile(model), `${JSON.stringify(geometry)}\n`);
+    if (process.argv.includes("--write")) writeData(handsFile(model), geometry);
   }
 }

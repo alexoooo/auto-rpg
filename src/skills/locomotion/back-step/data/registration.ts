@@ -9,6 +9,6 @@ declare module "../../../../core/data/store.ts" { interface DataOf { "step-predi
  * profiles (`research/skills/predictors.mjs`).
  */
 export const STEP_PREDICTORS_DATA = {
-  "step-predictors": () => dataAsset(new URL("../../../../../assets/skills/locomotion/step-predictors.json", import.meta.url))
+  "step-predictors": () => dataAsset(new URL("../../../../../assets/skills/locomotion/step-predictors.bin", import.meta.url))
     .then((data) => (data as { readonly predictors: unknown }).predictors),
 } satisfies DataLoaders;

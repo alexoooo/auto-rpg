@@ -19,6 +19,7 @@ import { deserialize } from "node:v8";
 import { writeRecord } from "../../../../research/skills/skill-records.mjs";
 import { quadrupedSpec } from "../../../../src/core/bodies/quadruped/spec.ts";
 import { simulationWorker } from "../../../lanes.mjs";
+import { readData } from "../../../data-file.mjs";
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const MODEL = arg("model", "rat"), GENS = Number(arg("gens", 50)), POP = Number(arg("pop", 24)), WORKERS = Number(arg("workers", 19));
@@ -28,7 +29,7 @@ const STARTS = [...arg("starts", "right:0,right:30,right:135,right:270,left:0,le
   .map((s) => { const [lying, degrees] = s.split(":"); return { lying, heading: Number(degrees) * Math.PI / 180 }; }),
   ...FORKS ? deserialize(readFileSync(FORKS)).map((f, fork) => ({ lying: "fork", fork, gap: f.gap, clock: f.clock })) : []];
 const ROOT = resolve(import.meta.dirname, "../../../..");
-const data = JSON.parse(readFileSync(resolve(ROOT, `assets/${MODEL}/body.json`), "utf8"));
+const data = readData(resolve(ROOT, `assets/${MODEL}/body.bin`));
 const standing = data.segments.find((s) => s.name === "trunk").proximal[1];
 
 // The recipe's settings the search does not choose: the reference pose held 1 s before it reads

@@ -43,7 +43,7 @@ declare module "../../../../core/data/store.ts" {
  */
 export const PRESSURE_DATA = {
   "foe-pressure": () => dataAsset(new URL("../../../../../assets/minds/foe-pressure.json", import.meta.url)).then(unpackedTrees),
-  "observed-foe-pressure": () => dataAsset(new URL("../../../../../assets/minds/observed-foe-pressure.json", import.meta.url)),
+  "observed-foe-pressure": () => dataAsset(new URL("../../../../../assets/minds/observed-foe-pressure.bin", import.meta.url)),
 } satisfies DataLoaders;
 
 /**
@@ -112,6 +112,6 @@ export const CHOICE_DATA = {
   "search-order-prior": () =>
     dataAsset(new URL("../../../../../assets/minds/search-order-prior.json", import.meta.url)).then(unpackedTrees),
   "learned-chooser": () => dataAsset(new URL("../../../../../assets/minds/learned-chooser.json", import.meta.url)),
-  "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.json", import.meta.url)),
+  "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.bin", import.meta.url)),
   "learner-state-chooser": () => dataAsset(new URL("../../../../../assets/minds/learner-state-chooser.json", import.meta.url)),
 } satisfies DataLoaders;

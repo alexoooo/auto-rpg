@@ -1,5 +1,5 @@
 /**
- * **What each part of a fighter is worth** (the frontier plan's part-value model): a fighter's
+ * **What each part of a fighter is worth**: a fighter's
  * strength as the sum of its parts' worth, fitted to every bout of the record's fighters at once,
  * and its compute as the product of its parts' costs. A part is a skill it holds, the kind of its
  * Mind, a setting of that Mind set otherwise than the body's default, its body, its loadout, a
@@ -16,7 +16,7 @@ import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { linearWork, solveLinearTo } from "../../core/math/flat.ts";
 import { defaultMind } from "../catalog.ts";
 import { canonicalText, mindOf, type Configuration, type HubEvent } from "./facts.ts";
-import { changedSettings, computeOf, fittedPool, leavesOf } from "./ratings.ts";
+import { changedSettings, computeOf, fittedPool, leavesOf, optionsApart } from "./ratings.ts";
 
 /** Elo a unit of log-odds. */
 const ELO = 400 / Math.LN10;
@@ -31,14 +31,18 @@ const PRIOR = 1;
  */
 const COST_PRIOR = 0.01;
 
-/** The settings of `c`'s Mind set otherwise than its body's default Mind, each a part; none where its Mind is of another kind. */
+/**
+ * The settings of `c`'s Mind set otherwise than its body's default Mind, each a part, an Option's among them
+ * (`optionsApart`); none where its Mind is of another kind.
+ */
 function settingsOf(c: Configuration): string[] {
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
   const mind = mindOf(c);
   const base = defaultMind(c.body as BodyModel, loadout);
   if (!mind || mind.kind !== base.kind) return [];
-  const to = leavesOf(mind);
-  return changedSettings(base, mind).map((path) => `setting: ${path} ${to.has(path) ? canonicalText(to.get(path)) : "none"}`);
+  const own = optionsApart(mind);
+  const to = leavesOf(own);
+  return changedSettings(optionsApart(base), own).map((path) => `setting: ${path} ${to.has(path) ? canonicalText(to.get(path)) : "none"}`);
 }
 
 /** The parts of configuration `c`, each a name: `kind: what`. */

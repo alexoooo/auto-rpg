@@ -221,15 +221,18 @@ interface Lapses {
    * `touches` it covers. Its range ends before the next change or ending, or runs to the last
    * touch when unfinished. A change in a hand's commit also gives how the hand stood (`handAt`,
    * `hub/lapses.mjs`) and where the foe's arms were (`armsAt`), and `met` how it stood as it
-   * first met the foe, before the touch; all absent from older
-   * readings. An ending also indexes `ends`. A refusal never ran and has only an end.
+   * first met the foe, before the touch; `apart`, how far apart the two centres were on that first
+   * step, m; and `sent`, the foe's segment it was sent at on the first step of its commit (`sentAt`,
+   * `hub/lapses.mjs`); all absent from older readings. An ending also indexes
+   * `ends`. A refusal never ran and has only an end.
    */
   readonly strikePhases?: readonly (readonly [
     id: number, action: string, limb: string, lying: boolean,
     changes: readonly (readonly [time: number, touch: number, phase: string, stage: string,
       hand?: readonly number[] | null, arms?: readonly number[] | null])[],
     ending: readonly [time: number, touch: number, end: number] | null,
-    met?: readonly number[] | null,
+    met?: readonly number[] | null, apart?: number,
+    sent?: string | null,
   ])[];
   /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
   readonly beside?: Readonly<Record<string, number>>;
@@ -440,16 +443,21 @@ export interface Drilled {
 /** A mind as an Arena link carries it whole. */
 const { writeMind } = mindLinks(GAME);
 
+/** Why no hub bout takes `mind`, or null: it holds a research `tuning`, and a link carries none, so its bouts could not be played again. */
+export const tuningRefusal = (mind: MindConfig): string | null =>
+  canonicalText(GAME.withoutTuning(mind)) === canonicalText(mind) ? null : "a research tuning, which an Arena link does not carry";
+
 /**
  * Why the game refuses a fighter in a hub bout, or null: a mind of its own must be a tree rooted in
- * a mind, with no research `tuning` (a link carries none, so its bouts could not be played again).
+ * a mind, with no research `tuning` (`tuningRefusal`).
  */
 export function boutRefusal(c: Configuration): string | null {
   if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
   const mind = mindOf(c);
   if (!mind) return `no mind preset called ${c.mind}`;
   if (!isKind(mind.kind) || partOf(mind).role !== "mind") return `no kind of mind called ${JSON.stringify(mind.kind)}`;
-  if (canonicalText(GAME.withoutTuning(mind)) !== canonicalText(mind)) return "a research tuning, which an Arena link does not carry";
+  const tuned = tuningRefusal(mind);
+  if (tuned) return tuned;
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
   return modelRefusal({ model: c.body as BodyModel, loadout, attributes: c.attributes, skills: c.skills }, mind, FIGHT_ENTRY);
 }
@@ -460,8 +468,13 @@ export function boutRefusal(c: Configuration): string | null {
  * (`control`); a mind of its own is carried whole (`<side>.mind`, `writeMind`), the side's control
  * left to its body's default, as the Arena writes a mind changed in its editor. The hub plays the
  * recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the bout the hub played.
+ * Throws for a mind it would not carry whole (`tuningRefusal`), which would play as another.
  */
 export function boutSearch(left: Configuration, right: Configuration, gap: number): string {
+  for (const c of [left, right]) {
+    const refused = typeof c.mind === "string" ? null : tuningRefusal(c.mind);
+    if (refused) throw new Error(refused);
+  }
   const control = (c: Configuration) => typeof c.mind === "string" ? c.mind : "";
   const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${control(left)},${control(right)}` });
   for (const [side, c] of [["left", left], ["right", right]] as const) {
@@ -525,8 +538,13 @@ interface ComputeReading {
   readonly at: string;
   readonly fighter: string;
   readonly compute: number;
-  /** What each bout of the reading read alone (`hub/play.mjs`); a reading without them is of one. */
+  /**
+   * What each bout of the reading read alone, in the order played (`hub/play.mjs`), the first not counted
+   * (`warmTurns`); a reading without them is of one.
+   */
   readonly turns?: readonly number[];
+  /** How far its bouts started from the gaps a first reading plays, m (`computeDither`); none, those gaps. */
+  readonly dither?: number;
   readonly noop?: number;
   readonly method: string;
 }
@@ -1173,6 +1191,12 @@ export interface Limp {
 }
 
 export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | MomentsKept | Drilled | SkillEvent;
+
+/**
+ * The turns of a compute reading that count: all but the first, which warms the thread. Over the first 14 readings the first was the
+ * dearest in 12, by the middle one a quarter over the mean of the rest and by up to twice, so it moved the middle of them.
+ */
+export const warmTurns = <T>(turns: readonly T[]): readonly T[] => turns.slice(1);
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";

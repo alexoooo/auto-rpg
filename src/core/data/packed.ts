@@ -1,57 +1,60 @@
 /**
  * **A JSON value packed**: its shape as JSON text with each number swapped for the column it went
- * to, and its numbers in three typed columns: every integer int32 holds, every other number float32
- * holds exactly, and the rest as float64, so it comes back exactly as it went. The built game ships
+ * to, and its numbers in typed columns, each in the first that holds it exactly (`COLUMNS`): a byte, an
+ * int32, a float32 or a float64, so it comes back exactly as it went. The built game ships
  * its data assets so (`dataAssets`, `vite.config.ts`), gzipped: a fitted tree's or network's numbers
  * take about half what their text does, and are read faster.
  *
- * Laid out as four uint32 (the shape's bytes and each column's length), the shape, then the
+ * Laid out as uint32s (the shape's bytes and each column's length), the shape, then the
  * columns, each starting on 8 bytes; in the byte order of the machine that packed it, little-endian
  * wherever the game runs.
  */
 
-/** The column a number goes to: the shape holds this in its place. */
-const INT = 0;
-const SINGLE = 1;
-const DOUBLE = 2;
+/** The columns, in the order a number is tried in them: the shape holds its column's place here in the number's. */
+const COLUMNS = [Int8Array, Int32Array, Float32Array, Float64Array] as const;
+
+/** The first column that holds `x` exactly. */
+function columnOf(x: number): number {
+  if ((x | 0) !== x) return Math.fround(x) === x ? 2 : 3;
+  return x << 24 >> 24 === x ? 0 : 1;
+}
 
 const padded = (bytes: number): number => Math.ceil(bytes / 8) * 8;
 
 /** Where the shape and each column start, and where the last ends. */
-function layout(shape: number, ints: number, singles: number, doubles: number): readonly number[] {
-  const at = [16];
-  for (const bytes of [shape, ints * 4, singles * 4]) at.push(at[at.length - 1] + padded(bytes));
-  return [...at, at[3] + doubles * 8];
+function layout([shape, ...lengths]: readonly number[]): readonly number[] {
+  const at = [padded((COLUMNS.length + 1) * 4)];
+  const sizes = lengths.map((length, i) => length * COLUMNS[i].BYTES_PER_ELEMENT);
+  for (const bytes of [shape, ...sizes]) at.push(at[at.length - 1] + padded(bytes));
+  return at;
 }
 
 /** **`value` packed**: a JSON value, as `JSON.stringify` writes it. */
 export function pack(value: unknown): Uint8Array {
-  const columns: [number[], number[], number[]] = [[], [], []];
+  const columns: number[][] = COLUMNS.map(() => []);
   const shape = new TextEncoder().encode(JSON.stringify(value, (_key, x: unknown) => {
     if (typeof x !== "number") return x;
-    const column = (x | 0) === x ? INT : Math.fround(x) === x ? SINGLE : DOUBLE;
+    const column = columnOf(x);
     columns[column].push(x);
     return column;
   }));
-  const lengths = [shape.length, columns[INT].length, columns[SINGLE].length, columns[DOUBLE].length] as const;
-  const at = layout(...lengths);
-  const buffer = new ArrayBuffer(at[4]);
-  new Uint32Array(buffer, 0, 4).set(lengths);
+  const lengths = [shape.length, ...columns.map(({ length }) => length)];
+  const at = layout(lengths);
+  const buffer = new ArrayBuffer(at[at.length - 1]);
+  new Uint32Array(buffer, 0, lengths.length).set(lengths);
   new Uint8Array(buffer).set(shape, at[0]);
-  new Int32Array(buffer, at[1], columns[INT].length).set(columns[INT]);
-  new Float32Array(buffer, at[2], columns[SINGLE].length).set(columns[SINGLE]);
-  new Float64Array(buffer, at[3], columns[DOUBLE].length).set(columns[DOUBLE]);
+  COLUMNS.forEach((Column, i) => new Column(buffer, at[i + 1], columns[i].length).set(columns[i]));
   return new Uint8Array(buffer);
 }
 
 /** **The value `bytes` pack** (`pack`). */
-export function unpack(bytes: Uint8Array): unknown {
+export function unpack(bytes: Uint8Array<ArrayBuffer>): unknown {
   // A column is read in place, so it must start on 8 bytes.
   const { buffer, byteOffset } = bytes.byteOffset % 8 === 0 ? bytes : bytes.slice();
-  const [shape, ints, singles, doubles] = new Uint32Array(buffer, byteOffset, 4);
-  const at = layout(shape, ints, singles, doubles).map((offset) => byteOffset + offset);
-  const columns = [new Int32Array(buffer, at[1], ints), new Float32Array(buffer, at[2], singles), new Float64Array(buffer, at[3], doubles)];
-  const next = [0, 0, 0];
+  const [shape, ...lengths] = new Uint32Array(buffer, byteOffset, COLUMNS.length + 1);
+  const at = layout([shape, ...lengths]).map((offset) => byteOffset + offset);
+  const columns = COLUMNS.map((Column, i) => new Column(buffer, at[i + 1], lengths[i]));
+  const next = COLUMNS.map(() => 0);
   // Walked in the order the replacer met the numbers, the text's; faster than a reviver.
   const filled = (x: unknown): unknown => {
     if (typeof x === "number") return columns[x][next[x]++];

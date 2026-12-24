@@ -3,11 +3,12 @@
 // Poses the scan (`pose.mjs`), decimates it and bakes its look in Blender (`retopo.py`), and writes
 // `assets/art/environment/reptile/reptile.glb`, the mesh skinned to the reptile's segments, and its
 // two 1k maps beside it. What the file holds: docs/art/reptile.md#what-the-file-holds.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { run, tool } from "../art/tools.mjs";
+import { readData } from "../data-file.mjs";
 import { bake, fit, HEAD_RAISE, parts, toPiece } from "./pose.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../.."), WORK = join(ROOT, ".cache/art/build/reptile"), OUT = join(ROOT, "assets/art/environment/reptile");
@@ -53,7 +54,7 @@ for (let t = 0; t < low.indices.length; t += 3) { indices[t] = low.indices[t]; i
 // of the segment's pieces less their thickness (the centreline's span for head, trunk and tail, the
 // leg's pieces for a leg), its weights falling off by `fit.blend` behind its cheapest segment's. The
 // jaw takes, out of the head's share, what lies below the mouth's line and ahead of the hinge.
-const segments = JSON.parse(readFileSync(join(ROOT, "assets/reptile/body.json"), "utf8")).segments.map((s) => s.name);
+const segments = readData(join(ROOT, "assets/reptile/body.bin")).segments.map((s) => s.name);
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 const joints = new Uint8Array(count * 4), shares = new Uint8Array(count * 4);
 for (let v = 0; v < count; v++) {
@@ -108,7 +109,7 @@ const scene = document.createScene("reptile").addChild(document.createNode("rept
 for (const bone of bones) scene.addChild(bone);
 document.getRoot().setExtras({
   frame: "The reptile's body frame at its reference pose, the game's left-handed coordinates: +Y up, +Z forward, +X the body's right. A glTF viewer shows it mirrored.",
-  joints: "One bone a segment of assets/reptile/body.json, by name, each at the body frame's origin.",
+  joints: "One bone a segment of assets/reptile/body.bin, by name, each at the body frame's origin.",
   source: "ffish.asia / floraZia.com, CC0 Japanese grass lizard, CC0 1.0: https://sketchfab.com/3d-models/cc0-japanese-grass-lizard-8ec4811184f34fc5b6699eca34008f68",
 });
 writeFileSync(join(OUT, "reptile.glb"), await new NodeIO().writeBinary(document));

@@ -34,9 +34,10 @@ const TABLE_MIND = "option-ranked";
 /**
  * **How a reading is valued** (its judge, `JUDGES`, `judge.ts`): a way up's seconds an attempt (`way-up`); a move's
  * seconds lost against its orders (`orders`); a blow's life traded a second of its cycle
- * (`strike`); a cover's life lost to the opponent's blows (`cover`).
+ * (`strike`); a cover's life lost to the opponent's blows (`cover`); a step out of a blow's way's share
+ * of the punches thrown at it taken (`evade`).
  */
-export type Judge = "way-up" | "orders" | "strike" | "cover";
+export type Judge = "way-up" | "orders" | "strike" | "cover" | "evade";
 
 /**
  * **What a strike's figure reads of its hit** (`StrikeHit`), beside its value: a fist's speed over
@@ -280,6 +281,13 @@ export const createTableCells = perContext((context: GameContext) => {
         return { ...reading, subject: `${reading.subject}+${swing}` };
       }),
       value: `${BLOW} anywhere on a standing or fallen opponent`,
+    },
+    {
+      name: "back-step",
+      has: (body, loadout) => body === "man" && loadout.left === "empty" && loadout.right === "empty",
+      readings: () => [{ drill: "back-step", protocol: "drilled", subject: TABLE_MIND, judge: "evade" }],
+      value: "against an opponent walked in and ordered to punch, the subject ordered to step back as it comes within 1.05 m, "
+        + "the life each trial lost to its punches; the share of them that left it out of reach beside it",
     },
     {
       name: "bite",

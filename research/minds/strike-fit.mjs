@@ -9,8 +9,8 @@ import { scoreOf } from "./score.mjs";
 import { growJoint } from "./joint-trees.mjs";
 import { STRIKE_ANSWERS, STRIKE_FEATURES } from "../../src/minds/option/predictions/strike-outcome.ts";
 
-/** The trees: two levels deep and past what the budget holds, so a fit stops where they read best held out within it (`heldOutBest`). */
-export const TREES = Object.freeze({ rounds: 150, rate: .3, depth: 2, minLeaf: 40, lambda: 60, steps: 32 });
+/** The trees: four levels deep, which read more of a punch than two or three in the same bytes, and past what the budget holds, so a fit stops where they read best held out within it (`heldOutBest`). */
+export const TREES = Object.freeze({ rounds: 40, rate: .3, depth: 4, minLeaf: 40, lambda: 60, steps: 32 });
 const F = STRIKE_FEATURES.length;
 const BEFORE = Object.freeze(["first", "same", "other"]);
 /** The least strikes a start's stance is the mean of: with fewer, such a strike starts as a first one does. */
@@ -54,9 +54,16 @@ export function fitStrikes(strikes, say = console.log, grow = {}) {
     down: meanOf(ended, (one) => one.down ? 1 : 0), fitted: n, held };
 }
 
-/** What a fit is read on: each answer (`of` a strike's row, `at` in the answers read), and the net a choice between strikes turns on. */
+/** How many times a life dealt weighs one taken where a fit is read as the fighters rated best weigh it (their chooser's `aggression`). */
+const AGGRESSION = 5;
+
+/**
+ * What a fit is read on: each answer (`of` a strike's row, `at` in the answers read), the net a
+ * choice between strikes should turn on, and what their fighters' choices turn on (`AGGRESSION`).
+ */
 const OUTPUTS = Object.freeze([...STRIKE_ANSWERS.map((name, k) => ({ name, of: (one) => one[name], at: (answers) => answers[k] })),
-  { name: "net", of: (one) => one.dealt - one.taken, at: ([, dealt, taken]) => dealt - taken }]);
+  { name: "net", of: (one) => one.dealt - one.taken, at: ([, dealt, taken]) => dealt - taken },
+  { name: "weighed", of: (one) => AGGRESSION * one.dealt - one.taken, at: ([, dealt, taken]) => AGGRESSION * dealt - taken }]);
 
 /** `read`'s score, bias and calibration slope of the output `name`, `of` each of `rows`, and its error over the mean's. */
 function readOutput(rows, { name, of }, read) {

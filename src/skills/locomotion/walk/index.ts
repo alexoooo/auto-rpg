@@ -13,18 +13,26 @@ interface WalkLegsConfig extends Varied {
   readonly kind: "walk";
   /** The carriage it holds where a legs goal names none (`CARRIAGES`); its record's where none. */
   readonly carriage?: CarriageName;
+  /** What a stop sets its feet about (`WalkOptions.stands`): the middle of the feet; the centre of mass where none. */
+  readonly stands?: "feet";
 }
 
 /** **A record of the walk**: the settings one of its variations walks by where its config names none. */
-type WalkRecord = Pick<WalkLegsConfig, "carriage">;
+interface WalkRecord extends Pick<WalkLegsConfig, "carriage"> {
+  /** How it turns on the spot (`WalkOptions.turns`): stepping round as it walks; by placements where none. */
+  readonly turns?: "stepping";
+  /** The variation whose measured stops it stops by (`measuredStops`), where it walks and stops as that one does; its own where none. */
+  readonly stops?: string;
+}
 
 /**
  * The walk's records, each a variation: square, the fighting step in the square carriage, and
- * staggered, with one foot ahead.
+ * staggered, with one foot ahead; and turning, the staggered walk that steps round where it turns on the spot.
  */
 const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
   "square": { carriage: "square" },
   "staggered": { carriage: "staggered" },
+  "turning": { carriage: "staggered", turns: "stepping", stops: "staggered" },
 });
 
 /** The carriage the walk of `variation` as `config` sets it stands in (`CARRIAGES`): its config's, else its record's. */
@@ -45,8 +53,10 @@ const TURN_STEP = 1.6;
  */
 const walk = (variation: string) => (body: Body, config: WalkLegsConfig) => balanceWalk(body, {
   turnStep: TURN_STEP,
+  turns: RECORDS[variation]!.turns,
   carriage: carriageOf(config, variation),
-  stops: measuredStops(body.built.spec, `walk/${variation}`) ?? undefined,
+  stands: config.stands,
+  stops: measuredStops(body.built.spec, `walk/${RECORDS[variation]!.stops ?? variation}`) ?? undefined,
 });
 
 /** The walk's variations: one for each of its records, each walked by the one walk (`walk`). */
@@ -73,8 +83,9 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   // Standing, it turns on the spot (`WalkOptions.turnStep`).
   turnsStanding: () => true,
   gaits: [{ name: "square", label: "Square", legs: { kind: "walk", variation: "square" } },
-    { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } }],
-  keys: { kind: true, variation: true, carriage: true },
+    { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } },
+    { name: "turning", label: "Turning", legs: { kind: "walk", variation: "turning" } }],
+  keys: { kind: true, variation: true, carriage: true, stands: true },
   ...varied({
     skill: "walk",
     label: "walk",
@@ -85,6 +96,7 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   faults: (config) => [
     ...(config.carriage === undefined || isCarriageName(config.carriage)
       ? [] : [`carriage: one of ${Object.keys(CARRIAGES).join(", ")}`]),
+    ...(config.stands === undefined || config.stands === "feet" ? [] : ["stands: feet"]),
   ],
   asSkill: { group: "Travel", ends: ["standing"] },
 });

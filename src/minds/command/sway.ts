@@ -1,14 +1,15 @@
 import { deepFreeze } from "../../core/state.ts";
-import { BACK_STEP_PART, BACK_STEP_SECONDS } from "../../skills/locomotion/back-step/index.ts";
+import { BACK_STEP_HELD, BACK_STEP_PART, BACK_STEP_SECONDS } from "../../skills/locomotion/back-step/index.ts";
 import { explicitEntry, type CommanderConfig } from "./kind.ts";
 import { direction, distance } from "./goals.ts";
 import type { Orders } from "../orders.ts";
-import type { ExplicitCommander, MemberReport, SensedBody, TeamDecision, ExplicitTeamView } from "./team.ts";
+import type { ExplicitCommander, ExplicitMemberView, MemberReport, SensedBody, TeamDecision, ExplicitTeamView } from "./team.ts";
 
 /**
  * **The sway Commander's config**: within `set` m of its foe a member is ordered the gait `set`
  * (its carriage), and out of it again `SET_OFF` beyond; within `range` m and no nearer than `near`
- * it is ordered the back step (`Orders.skill`) for `seconds` s, then stands `rest` s before it may be again;
+ * it is ordered the back step (`Orders.skill`) for `seconds` s, or until it ends where its variation is over then
+ * (`BACK_STEP_HELD`), then stands `rest` s before it may be again;
  * while ordered it, with its foe beyond `follow` m, it is ordered a walk toward it (none where 0).
  * Where it `fight`s the member is its own mind's but while it sways, and the sway is ordered
  * firm (`Orders.firm`), carried out before anything its mind would choose; it does not where its
@@ -36,6 +37,16 @@ interface Swaying {
   phase: "waiting" | "going" | "resting";
   since: number;
   set: boolean
+}
+
+/** The back step's kind, what an order names. */
+const BACK_STEP = BACK_STEP_PART.defaults.kind;
+
+/** Whether `member`'s back step is one over as its action ends (`BACK_STEP_HELD`), and one of its has ended since `since`, s. */
+function stepped(member: ExplicitMemberView, since: number): boolean {
+  const own = member.kit?.find((entry) => entry.kind === BACK_STEP);
+  if (!own || BACK_STEP_HELD[own.variation ?? BACK_STEP] !== null) return false;
+  return member.ended?.some((one) => one.action === own.action && one.ended > since) ?? false;
 }
 
 /**
@@ -70,7 +81,7 @@ function swayCommander(config: Required<SwayConfig>): ExplicitCommander {
           sway.phase = "going";
           sway.since = view.time;
         }
-        else if (sway.phase === "going" && view.time >= sway.since + config.seconds) {
+        else if (sway.phase === "going" && (view.time >= sway.since + config.seconds || stepped(member, sway.since))) {
           sway.phase = "resting";
           sway.since = view.time;
         }
@@ -86,7 +97,7 @@ function swayCommander(config: Required<SwayConfig>): ExplicitCommander {
           move: following ? { kind: "direct", direction: toward } : null,
           face: toward,
           ...(sway.set ? { gait: "set" } : {}),
-          ...(going ? { skill: BACK_STEP_PART.defaults.kind } : {}),
+          ...(going ? { skill: BACK_STEP } : {}),
           ...(config.fight ? { firm: true } : {}),
         });
       }

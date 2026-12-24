@@ -4,8 +4,8 @@ The skeleton is drawn with Blender Studio's realistic human skeleton, cut into r
 one per part of the body, each carried by the core segment its bones belong to
 (`src/app/browser/render/skeleton-skin.ts`). The art is cosmetic: it collides with nothing, is not pickable
 and decides nothing. The core skeleton (`src/core/bodies/human/skeleton.ts`) reads the art's bind,
-`assets/skeleton/bind.json`, and its bones' measure, `assets/skeleton/bones.json`
-(`scripts/skeleton/bone-fit.mjs`). `bind.json` is fixed: nothing regenerates it, and moving a
+`assets/skeleton/bind.bin`, and its bones' measure, `assets/skeleton/bones.bin`
+(`scripts/skeleton/bone-fit.mjs`). `bind.bin` is fixed: nothing regenerates it, and moving a
 joint means refitting the art as well.
 
 ## Source and licence
@@ -41,10 +41,12 @@ the same for `secondary`. `primary` is the body's right (+X), `secondary` its le
 
 ## Rebuilding the GLB
 
-Blender 4.5 LTS, from the repository root. The build starts from the checked-in, stripped source:
+Blender 4.5 LTS, from the repository root. The build starts from the checked-in, stripped source,
+with the bind as text:
 
 ```powershell
-blender --background --disable-autoexec assets/skeleton/skeleton-source.blend --python scripts/skeleton/build-assets.py -- assets/skeleton/bind.json assets/art/environment/skeleton/skeleton.glb .tmp/skeleton
+node scripts/data-file.mjs assets/skeleton/bind.bin .tmp/skeleton/bind.json
+blender --background --disable-autoexec assets/skeleton/skeleton-source.blend --python scripts/skeleton/build-assets.py -- .tmp/skeleton/bind.json assets/art/environment/skeleton/skeleton.glb .tmp/skeleton
 ```
 
 The last argument is optional; with it the script also renders front, side, three-quarter, hand

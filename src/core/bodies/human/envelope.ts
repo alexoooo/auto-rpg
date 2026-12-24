@@ -1,17 +1,19 @@
-import manHull from "../../../../assets/humanoid/man-trunk-hull.json" with { type: "json" };
-import womanHull from "../../../../assets/humanoid/woman-trunk-hull.json" with { type: "json" };
 import type { SourceKey } from "../../sources.ts";
 import { sourced, type Quantity, type Vec3 } from "../../quantity.ts";
 import { vec3 } from "../spec/vec.ts";
 import type { HumanModel } from "./rig.ts";
 import type { Side } from "../bilateral.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const manHull = dataInCode(new URL("../../../../assets/humanoid/man-trunk-hull.bin", import.meta.url));
+const womanHull = dataInCode(new URL("../../../../assets/humanoid/woman-trunk-hull.bin", import.meta.url));
 
 /**
  * **The human models' clothed envelope**, as `scripts/humanoid/clothed-envelope.mjs` measures it
  * from the GLBs: metres at the authored size, rounded to 0.1 mm, body frame.
  *
  * - A trunk segment's surface is the corners of a convex hull, read from
- *   `assets/humanoid/*-trunk-hull.json`, which the script writes.
+ *   `assets/humanoid/*-trunk-hull.bin`, which the script writes.
  * - A foot is the extents of its boot.
  */
 export type TrunkSegment = "upper" | "middle" | "lower";

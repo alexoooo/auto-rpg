@@ -22,7 +22,8 @@
  * kept fighter's body given `nudge` (`[speed, at]`; `NUDGE` as it loads where none is given) m/s
  * across the floor as it loads (`at` "load"), `at` s before its kept row's time (a number; 0 as the
  * step lifts or the fall begins), or as a kept step lands ("landing"), each draw another way round, and prints `{ draws }`,
- * a playing a draw.
+ * a playing a draw. With `trace` (`readMoment`, and the `file` it is kept in), each moment's rows, its first draw's, go to that
+ * file as it ends (`traceFile`, by its moment's file) and are not printed.
  *
  * What it plays again and what not: on the code and fighter that kept it, a moment plays on as its
  * bout did, to the bit, so its kept step comes again; on other code, the fighter from that state
@@ -46,13 +47,25 @@ import { EVERY, KINDS, NUDGE, playedFor, PUNCH_MOST, RUN } from "./drills.mjs";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { watchLapses } from "./lapses.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
-import { keysOf, traceCell, valueAt } from "../research/trace-paths.mjs";
+import { keysOf, traceColumns, traceFile } from "../research/trace-paths.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
 /** How long a bout's saves are held as it plays, s: a step's row is read as it ends, its lift up to 2 s before (a walk's told up to `PUNCH_MOST` after it is asked), its moment a kind's lead before that. */
 const HELD = Math.max(...Object.values(KINDS).map((kind) => kind.lead)) + Math.max(2, PUNCH_MOST);
 
 const round = (x) => Math.round(x * 100) / 100;
+
+/**
+ * `blow` as a trace keeps it: when it landed, s after `from` (its save, on the world's clock), how fast
+ * it closed, m/s, its energy, J, its normal, and of each side, the one of fighter `own` first, the part,
+ * the mass it met the blow with, kg, its share of the energy and the life it lost. It is what the rules
+ * priced, where the state holds only the life gone.
+ */
+function blowRow({ time, normal, sides, closing = null, energy = null }, from, own) {
+  const side = ({ segment, region = null, kg, share, wound }) => ({ segment, region, kg, share, life: wound?.life ?? 0 });
+  const [first, second] = sides[0].fighter === own ? sides : [sides[1], sides[0]];
+  return { time: time - from, closing, energy, normal, own: side(first), foe: side(second) };
+}
 
 /** The fighter's (`left` or not) bout against `o` at `gap`, played whole: each moment of `kinds` it came to, its save written into `into`. */
 async function keepOf({ fighter, o, gap, left, kinds, into }) {
@@ -98,8 +111,8 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * and each of its own steps' lift, s from the save: where two playings of a moment part. With
  * `trace` (`{ paths, every, seconds }`), each `every`th step's value at each dotted path of the bout's
  * state as the fighter's own side sees it (`own`, `foe`: each side's body, mind and pool; `world`),
- * its time from the save first, for `seconds` after its kept row's time (`rows`), and the names
- * that state holds (`keys`): what a goal or a plan did tick by tick from a fault's own state.
+ * its time from the save with them, for `seconds` after its kept row's time (`read`, `traceColumns`), each blow
+ * that landed in them (`blowRow`), and the names that state holds (`keys`): what a goal or a plan did tick by tick from a fault's own state.
  */
 async function readMoment({ fighter, opponent, from, moment, nudge = null, trace = null }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
@@ -113,12 +126,12 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null, trace
     let at = nudge === null ? Infinity : typeof nudge.at === "number" ? moment.lift - nudge.at - 1e-9 : nudge.at === "load" ? -Infinity : Infinity;
     let pending = nudge !== null;
     const lapses = watchLapses(duel), until = duel.clock + playedFor(moment);
-    const seen = trace && { own: duel.state[SIDES[side]], foe: duel.state[SIDES[1 - side]], world: duel.state.world }, traced = trace && { keys: keysOf(seen, 6), rows: [] };
+    const seen = trace && { own: duel.state[SIDES[side]], foe: duel.state[SIDES[1 - side]], world: duel.state.world }, keys = trace && keysOf(seen, 6), traced = trace && traceColumns(trace.paths);
     for (let tick = 0; !duel.verdict && duel.clock < until - 1e-9; tick++) {
       if (pending && duel.clock >= at) { nudged(duel.duelists[SIDES[side]].built, nudge); pending = false; }
       world.step(); lapses.take();
       if (traced && duel.clock <= moment.lift + trace.seconds + 1e-9 && tick % trace.every === 0)
-        traced.rows.push([+(duel.clock - moment.time).toFixed(4), ...trace.paths.map((path) => traceCell(valueAt(seen, path)))]);
+        traced.add(duel.clock - moment.time, seen);
       if (pending && nudge.at === "landing" && lapses.lifts(side).some((row) => Math.abs(row[0] - moment.lift) < 0.006)) at = -Infinity;
     }
     const own = lapses.read()[side], fall = own.falls[0] ?? null;
@@ -131,8 +144,11 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null, trace
     const captured = stepsOf(own.lifts);
     const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 54)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
+    // A blow's time is on the world's clock, a moment's on its fight's, which began later.
+    const saved = moment.time + world.time - duel.clock, last = saved - moment.time + moment.lift + (trace?.seconds ?? 0);
+    const blows = traced && duel.blows.filter(({ time }) => time > saved && time <= last).map((blow) => blowRow(blow, saved, SIDES[side]));
     const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
-    return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts, ...(traced ? { trace: traced } : {}) };
+    return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts, ...(traced ? { trace: { keys, read: { ...traced.read(), blows } } } : {}) };
   } finally { dispose(); }
 }
 
@@ -167,11 +183,20 @@ if (!isMainThread) {
     console.log(JSON.stringify({ moments, bouts: jobs.length }));
   } else {
     const draws = play.draws ?? 1, playings = Array.from({ length: draws }, () => new Array(play.moments.length));
+    let traced = null;
     const jobs = play.moments.flatMap((moment, k) => Array.from({ length: draws }, (_, d) => ({ moment, k, d })));
     await workerJobs(jobs, { ...lanes,
-      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, trace: play.trace ?? null,
+      message: (job, id) => ({ id, play: { fighter: play.fighter, opponent: play.opponents[job.moment.opponent], from: play.from, moment: job.moment, trace: job.d === 0 ? play.trace ?? null : null,
         nudge: play.draws ? { speed: play.nudge?.[0] ?? NUDGE, at: play.nudge?.[1] ?? "load", angle: 2 * Math.PI * job.d / draws } : null } }),
-      result: ({ result, error }, job) => { if (error) throw new Error(error); playings[job.d][job.k] = result; } });
+      result: ({ result, error }, job) => {
+        if (error) throw new Error(error);
+        const { trace, ...read } = result;
+        if (trace) {
+          const { file, ...asked } = play.trace;
+          (traced ??= traceFile(file, { ...asked, keys: trace.keys })).add(job.moment.file, trace.read);
+        }
+        playings[job.d][job.k] = read;
+      } });
     console.log(JSON.stringify(play.draws ? { draws: playings } : { played: playings[0] }));
   }
 }

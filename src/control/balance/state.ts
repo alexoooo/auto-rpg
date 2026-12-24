@@ -276,6 +276,8 @@ interface BalanceScratch {
   };
   /** The body's velocity with what its angular momentum brings it (`carriedVelocity`). */
   readonly carried: Vector3;
+  /** That velocity past the walk asked (`pastWalk`). */
+  readonly pastWalk: Vector3;
   /** What the swing's reaction works in (`swingShiftToRef`). */
   readonly shiftWork: SwingShiftWork;
   /** The turn a swing asks of its foot now (`swingFoot`). */
@@ -433,6 +435,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
       progress: new Vector3(),
       launch: { edge: new Vector3(), heel: new Vector3(), along: new Vector3(), spin: new Vector3(), progress: new Vector3() },
       carried: new Vector3(),
+      pastWalk: new Vector3(),
       swingTurn: new Quaternion(),
       shiftWork: makeSwingShiftWork(),
       bow: { aside: [0, 0], at: 0.5 },

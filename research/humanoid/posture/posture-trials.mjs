@@ -37,8 +37,10 @@ import { createWorld, PHYSICS_HZ } from "../../../src/core/world/world.ts";
 import { freshEngine } from "../../../tests/harness/core-stand.mjs";
 import { risenAt } from "../../skills/recovery/rise-trials.mjs";
 import { yawPitchRollToRef } from "../../yaw-pitch-roll.mjs";
-import MAN from "../../../assets/humanoid/man-contact-geometry.json" with { type: "json" };
 import { SIDES } from "../../../src/core/bodies/bilateral.ts";
+import { readData } from "../../../scripts/data-file.mjs";
+
+const MAN = readData(new URL("../../../assets/humanoid/man-contact-geometry.bin", import.meta.url));
 
 export const STATICS_HARNESS = "Node, statics: the joints' kinematics and the body's dynamics (src/core/bodies/build/dynamics.ts), no world step";
 

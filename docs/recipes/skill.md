@@ -17,6 +17,9 @@ showed a body flinging itself back.
 
 Each step's output is the next step's input. A step that fails goes back to step 1, never on.
 
+**One skill in work at a time, and none begun without the owner's yes**, nor a new version of one (the owner, 2026-12-23: "Normally
+developing just one skill can take a week (to get it to really work well)").
+
 ### 1. Author the movement
 
 - **From how a person does the motion**, in code, as stages and settings. Name the mechanism that
@@ -830,7 +833,7 @@ settings fixed. Changing the estimate itself is a Mind experiment. The hub descr
    a `.report.json` beside the records. It refuses final fights and forks. Inspect errors in reach,
    by opponent and by posture, including the loss over whole spells down. Predictions at adjacent
    times overlap. Their sums check calibration on those samples and are never a bout's damage.
-4. Install the selected fit as `assets/minds/observed-foe-pressure.json`. Send `POST /tasks/pressure`
+4. Install the selected fit as `assets/minds/observed-foe-pressure.bin` (`node scripts/data-file.mjs <fit> <asset>`). Send `POST /tasks/pressure`
    with `by`, `replay` set to a development test id and `minds` listing the comparison presets
    to see three seconds from the same saves. The settings must leave the saved memory
    compatible. Decide in full fights on the reserved starts,
@@ -844,7 +847,7 @@ what a later run reads (a chosen `model-<n>.zip`, `normalize-<n>.pkl`, `policy-<
 `layout.json` and config; rows a comparison reuses) and a README naming each file; it is outside
 Git, and `npm run clean` lists its strays. A dropped run keeps nothing; its reading goes in the
 commit message. `npm run evaluate` keeps played rows in `.cache/evaluations/<id>/` and its results
-in `assets/evaluations/<id>.json` ([the architecture](../architecture.md#evaluations)). A pooled
+in `assets/evaluations/<id>.bin` ([the architecture](../architecture.md#evaluations)). A pooled
 environment's starts (`.cache/starts/`) hold the minds' memory as saved: a layout or skill state
 given a field loads none of them, so move the learner's folders aside with the change.
 

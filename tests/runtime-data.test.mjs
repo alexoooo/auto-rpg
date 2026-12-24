@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
 import { deepFreeze, loadState, saveState } from "../src/core/state.ts";
 import { Vector3 } from "../src/core/math/vector.ts";
 import { encodeExact, decodeExact } from "../src/app/apart/codec.ts";
@@ -503,20 +504,47 @@ test("a state is read by a body of any build's features where its asset names th
 });
 
 /**
+ * Measured tables and networks were kept as JSON, 1.6 MB of text for what 300 KB of packed files hold
+ * (observed 2026-12-24). A table of numbers a program writes is a packed file (`scripts/data-file.mjs`);
+ * left out here are the one written by hand and the Minds' fits, not packed yet.
+ */
+test("a table of numbers is a packed file, not JSON", async () => {
+  const { execFileSync } = await import("node:child_process"), { readFileSync } = await import("node:fs");
+  const MOST = 400, BY_HAND = ["assets/quadruped/authored-body.json"];
+  const numbers = (value) => typeof value === "number" ? 1
+    : value && typeof value === "object" ? Object.values(value).reduce((sum, one) => sum + numbers(one), 0) : 0;
+  const files = execFileSync("git", ["ls-files", "*.json"], { encoding: "utf8" }).split("\n").filter((path) => path && !path.startsWith("assets/minds/") && existsSync(path));
+  const tables = files.filter((path) => numbers(JSON.parse(readFileSync(path, "utf8"))) > MOST);
+  assert.deepEqual(tables, BY_HAND);
+});
+
+/**
+ * A punch shipped a network of 328 KB, two layers of 256 units nobody had chosen by a reading, where a copy
+ * of 7 KB does its work (observed 2026-12-24). Each small copy is held to what a skill and body may take.
+ */
+test("a small copy of a skill's network stays within its budget of bytes", async () => {
+  const { readdirSync, statSync } = await import("node:fs"), BUDGET = 8192, at = "assets/skills";
+  const copies = readdirSync(at, { recursive: true }).filter((name) => name.endsWith("-small.bin"));
+  assert.ok(copies.length > 0, "the copies are read");
+  assert.deepEqual(copies.filter((name) => statSync(`${at}/${name}`).size > BUDGET), []);
+});
+
+/**
  * The game carried 9.1 MB of fitted predictors in place, one of them 3.1 MB, when compact fits of
  * the same rows played no worse: nothing counted their bytes, and a refit was free to grow them.
  * Each is held to what a phone can carry, trees or a table, in place and in every version; those
  * with no compact fit yet are named, and leave the list when they have one.
  */
 test("a fitted predictor stays within its budget of bytes, in place and in every version", async () => {
-  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { readdirSync, statSync } = await import("node:fs"), { readData } = await import("../scripts/data-file.mjs");
   const TREES = 4096, TABLE = 8192;
-  const unfitted = ["learned-chooser", "learner-state-chooser", "observed-foe-pressure", "outcome-chooser"].map((key) => `assets/minds/${key}.json`);
-  const inPlace = readdirSync("assets/minds").filter((name) => name.endsWith(".json")).map((name) => `assets/minds/${name}`);
+  const unfitted = ["learned-chooser.json", "learner-state-chooser.json", "observed-foe-pressure.bin", "outcome-chooser.bin"]
+    .map((name) => `assets/minds/${name}`);
+  const inPlace = readdirSync("assets/minds").filter((name) => /\.(json|bin)$/.test(name)).map((name) => `assets/minds/${name}`);
   const versions = readdirSync("assets/minds/versions").flatMap((version) =>
     readdirSync(`assets/minds/versions/${version}`).map((name) => `assets/minds/versions/${version}/${name}`));
   assert.ok(versions.length > 0, "the versions are read");
   const over = [...inPlace, ...versions].filter((path) =>
-    statSync(path).size > (readFileSync(path, "utf8").includes('"bytes"') ? TREES : TABLE));
+    statSync(path).size > (JSON.stringify(readData(path)).includes('"bytes"') ? TREES : TABLE));
   assert.deepEqual(over.sort(), unfitted);
 });

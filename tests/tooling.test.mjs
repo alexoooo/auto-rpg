@@ -6,7 +6,7 @@ import { workerJobPool, workerJobs } from "../research/worker-jobs.mjs";
 import { lanePool } from "../scripts/lanes.mjs";
 import { Worker } from "node:worker_threads";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -89,7 +89,8 @@ test("closing research workers settles queued work and refuses work after close"
  * the hub beside a fingerprint and a test run, each on 30 workers of some 200 MB, ran a 64 GB
  * machine out of memory and the hub was killed. Verify a lane two takers share goes to only one
  * until it is freed and then becomes available again. A run's results do not show how many
- * workers the machine held while it played.
+ * workers the machine held while it played. A taker waiting wrote and removed a file for each lane at
+ * each look, until one was open in another program and a probe of 400 s was lost: verify it writes none.
  */
 test("a machine's lane is held by one taker at a time", async () => {
   const folder = mkdtempSync(join(tmpdir(), "lanes-"));
@@ -97,7 +98,9 @@ test("a machine's lane is held by one taker at a time", async () => {
     const lanes = lanePool({ folder, lanes: 1 }), first = await lanes.take();
     assert.equal(readFileSync(join(folder, "0"), "utf8"), String(process.pid));
     const waiting = new AbortController();
+    const before = statSync(folder, { bigint: true }).mtimeNs;
     const taking = lanes.take(waiting.signal);
+    assert.equal(statSync(folder, { bigint: true }).mtimeNs, before);
     waiting.abort();
     await assert.rejects(taking, { name: "AbortError" });
     first();
@@ -120,6 +123,19 @@ test("a record's lines are read from its bytes, each whole", async () => {
     writeFileSync(file, '{"a":1}\n\n{"b":"côté — 足"}\n{"c":[2,3]}');
     assert.deepEqual([...jsonLinesOf(file)], [{ a: 1 }, { b: "côté — 足" }, { c: [2, 3] }]);
   } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+/**
+ * A data version put on main named the game anew, so a bank's forks from before it were read apart
+ * from those after, and a rating's bouts were not found again, though no fighter there played
+ * otherwise (observed 2026-12-22). Verify the game is named by the assets in place and by the code
+ * that reads the versions, and by no version nor the list of them.
+ */
+test("a data version is none of the files a bank's game is named by", async () => {
+  const { gameFilesNow } = await import("../research/minds/record.mjs");
+  const files = [...gameFilesNow()];
+  assert.ok(["src/minds/catalog/versioned.ts", "assets/minds/state-value.json"].every((file) => files.includes(file)));
+  assert.deepEqual(files.filter((file) => /versions\/|data-versions/.test(file)), []);
 });
 
 /**
@@ -172,11 +188,13 @@ test("a data version takes a refit above naive, a naive form where the refit is 
  * is named by its assets' content. Verify a version's assets are written under its name, the same
  * assets name the same version and are listed once, a second version is listed after the first, some
  * of a version's assets, or assets of versions apart, make the version they would written alone, a
- * key is named once, and the list in the game is the
- * one the run writes, so the run's next write moves only its own lines.
+ * key is named once, a content whose first eight digits hold no letter (15, below) is named by eight
+ * that do, as an object lists a key of digits alone first, a hub that loaded the list before a
+ * version was made is told which it has not read (it left a rated fighter off the frontier), and the
+ * list in the game is the one the run writes, so the run's next write moves only its own lines.
  */
 test("a data version is named by its assets, written under that name and listed after those before it", async () => {
-  const { versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
+  const { unread, versionOf, versionsText, writeVersion, VERSIONS } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   try {
     const first = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, list);
@@ -186,10 +204,14 @@ test("a data version is named by its assets, written under that name and listed 
     assert.notEqual(second, first);
     assert.deepEqual(JSON.parse(readFileSync(join(root, "assets/minds/versions", first, "walk-arrival-time.json"), "utf8")), { a: 1 });
     assert.equal(readFileSync(list, "utf8"), versionsText([`fall-rate@${first}`, `walk-arrival-time@${first}`, `fall-rate@${second}`]));
+    const loaded = { [`fall-rate@${first}`]: 0, [`walk-arrival-time@${first}`]: 0 };
+    assert.deepEqual(unread(loaded, list), [`fall-rate@${second}`]);
+    assert.deepEqual(unread({ ...loaded, [`fall-rate@${second}`]: 0 }, list), []);
     const part = versionOf([`walk-arrival-time@${first}`], root, list);
     assert.equal(part, writeVersion([["walk-arrival-time", { a: 1 }]], root, list), "some of a version's assets: the version they make");
     const both = versionOf([`walk-arrival-time@${first}`, `fall-rate@${second}`], root, list);
     assert.equal(both, writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 3 }]], root, list), "assets of versions apart: the version they make");
+    assert.match(writeVersion([["fall-rate", { b: 15 }]], root, list), /[a-f]/);
     assert.throws(() => versionOf([`foe-movement@${first}`], root, list), /no asset foe-movement@/);
     assert.throws(() => versionOf([`fall-rate@${first}`, `fall-rate@${second}`], root, list), /fall-rate named twice/);
     const held = [...readFileSync(VERSIONS, "utf8").matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
@@ -204,7 +226,7 @@ test("a data version is named by its assets, written under that name and listed 
  * every listed one, by a thread that asks for the local ones and by no other.
  */
 test("a local data version is kept out of the game's list, and read only by a thread that asks for it", async () => {
-  const { isLocal, listLocal, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
+  const { listLocal, refusedHereAlone, versionOf, versionsText, writeVersion } = await import("../hub/versions.mjs");
   const root = mkdtempSync(join(tmpdir(), "versions-")), list = join(root, "list.ts");
   const game = "../src/minds/catalog/data-versions.ts";
   try {
@@ -212,8 +234,10 @@ test("a local data version is kept out of the game's list, and read only by a th
     const whole = writeVersion([["walk-arrival-time", { a: 1 }], ["fall-rate", { b: 2 }]], root, null);
     const part = versionOf([`fall-rate@${whole}`], root, null);
     assert.equal(readFileSync(list, "utf8"), versionsText([]), "the list is as it was");
-    // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike.
-    assert.deepEqual([whole, "00000000", undefined].map((version) => isLocal(version, root)), [true, false, false]);
+    // The hub's cleanup deletes a deleted Mind's rows first: it took a local version's fighter for one, which the game refuses alike, and one on a version listed since the hub started.
+    const since = writeVersion([["fall-rate", { b: 4 }]], root, list), alone = (held) => [whole, since, "00000000", undefined].map((version) => refusedHereAlone(version, held, root, list));
+    assert.deepEqual(alone({}), [true, true, false, false]);
+    assert.deepEqual(alone({ [`fall-rate@${since}`]: 0 }), [true, false, false, false], "one the hub has read is refused for some other reason");
     assert.throws(() => versionOf([`fall-rate@${whole}`], root, list), /no asset fall-rate@/, "a listed version takes no local asset");
     const listed = Object.keys((await import(game)).VERSION_DATA), hook = listLocal(root);
     try {

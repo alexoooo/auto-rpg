@@ -1,5 +1,3 @@
-import bind from "../../../../assets/skeleton/bind.json" with { type: "json" };
-import bones from "../../../../assets/skeleton/bones.json" with { type: "json" };
 import { derive, sourced, type Quantity, type Vec3 } from "../../quantity.ts";
 import { add, midpoint, normalize, scale, sub, vec3 } from "../spec/vec.ts";
 import type { Extents } from "./envelope.ts";
@@ -9,11 +7,15 @@ import { armsAndLegs, limbSpec } from "./wounds.ts";
 import { dividedTrunk } from "./landmarks.ts";
 import type { BodySpec, ForceVelocitySpec, MuscleSpec } from "../spec/body.ts";
 import { type Side, SIDES } from "../bilateral.ts";
+import { dataInCode } from "../../../core/data/asset.ts";
+
+const bind = dataInCode(new URL("../../../../assets/skeleton/bind.bin", import.meta.url));
+const bones = dataInCode(new URL("../../../../assets/skeleton/bones.bin", import.meta.url)) as BonesFile;
 
 /**
  * **The skeleton as a human figure, fitted to its bones.** Its art is Blender Studio's
  * realistic human skeleton (`docs/art/skeleton.md#source-and-licence`), whose pieces ride the parts whose
- * places `assets/skeleton/bind.json` holds (the fist build: each part's position and turn, body
+ * places `assets/skeleton/bind.bin` holds (the fist build: each part's position and turn, body
  * frame at x1, and its box in its own frame). Its reference pose is that bind: standing, the
  * elbows bent at a right angle with the forearms forward and the fists thumb up, so each piece of
  * the art rides its segment exactly (`src/app/browser/render/skeleton-skin.ts`).
@@ -111,9 +113,20 @@ const measured = <V extends number | Vec3>(value: V, unit: "m" | "m2", where: st
   sourced(value, unit, "skeleton-bones", where);
 const corners = (points: readonly (readonly number[])[], at: string) => points.map((p, i) => measured(vec3(p), "m", `${at}/${i}`));
 
+/** The bones' measure, as `scripts/skeleton/bone-fit.mjs` writes it. */
+interface BonesFile {
+  readonly segments: Readonly<Record<string, SegmentFile>>;
+  readonly feet: Readonly<Record<Side, { readonly min: readonly number[]; readonly max: readonly number[] }>>;
+  readonly hands: Readonly<Record<Side, HandMeasure>>;
+}
+interface HandMeasure {
+  readonly hull: readonly number[][];
+  readonly palm: readonly number[];
+  readonly strike: readonly number[];
+}
 type SegmentFile = { readonly centroid: readonly number[]; readonly hull: readonly (readonly number[])[];
   readonly spread: { readonly diagonal: readonly number[]; readonly off: readonly number[] } };
-const SEGMENTS = bones.segments as Readonly<Record<string, SegmentFile>>;
+const SEGMENTS = bones.segments;
 
 /**
  * The segments whose collider is their bones' hull in place of the body plan's capsule. A hand's

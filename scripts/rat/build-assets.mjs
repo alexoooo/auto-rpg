@@ -11,6 +11,7 @@ import { Document, NodeIO } from "@gltf-transform/core";
 import { MeshoptSimplifier } from "meshoptimizer";
 import { ART, HEAD_RAISE, SCALE, standing, turnUp } from "./landmarks.mjs";
 import { SIDES } from "../../src/core/bodies/bilateral.ts";
+import { readData } from "../data-file.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../.."), CACHE = join(ROOT, ".cache/art/downloads/street_rat");
 const OUT = join(ROOT, "assets/art/environment/rat");
@@ -130,7 +131,7 @@ async function simplified(mesh) {
   return { positions, normals, uvs, indices: kept.map((i) => remap[i]), error };
 }
 
-const body = JSON.parse(await readFile(join(ROOT, "assets/rat/body.json"), "utf8"));
+const body = readData(join(ROOT, "assets/rat/body.bin"));
 const segments = body.segments.map((s) => s.name);
 const mesh = await simplified(await source()), count = mesh.positions.length / 3;
 // Weights are measured in the art's millimetres, before the mesh is scaled.
@@ -207,7 +208,7 @@ const scene = document.createScene("rat").addChild(node);
 for (const bone of bones) scene.addChild(bone);
 document.getRoot().setExtras({
   frame: "The rat's body frame at its reference pose, the game's left-handed coordinates: +Y up, +Z forward, +X the body's right. A glTF viewer shows it mirrored.",
-  joints: "One bone a segment of assets/rat/body.json, by name, each at the body frame's origin.",
+  joints: "One bone a segment of assets/rat/body.bin, by name, each at the body frame's origin.",
   source: "Poly Haven, Street Rat, Sean Buckley, CC0 1.0: https://polyhaven.com/a/street_rat",
 });
 

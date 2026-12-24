@@ -33,6 +33,12 @@ export const ofVersions = (path) => path.startsWith(`${LISTED}/`) || join(ROOT, 
 /** The assets the list `text` names, each `key@version`, in order. */
 const listedIn = (text) => [...text.matchAll(/^ {2}"([a-z-]+@[0-9a-f]+)": \(\) =>$/gm)].map((match) => match[1]);
 
+/**
+ * **The assets the game's list (`list`) holds now and `held`, the list as a hub loaded it, does not**, each `key@version`:
+ * a version made since it started, whose fighters it refuses until it is started again.
+ */
+export const unread = (held, list = VERSIONS) => listedIn(readFileSync(list, "utf8")).filter((one) => !Object.hasOwn(held, one));
+
 /** The local versions' assets under `root`, each `key@version`. */
 export function localAssets(root = ROOT) {
   const folder = join(root, LOCAL);
@@ -41,8 +47,12 @@ export function localAssets(root = ROOT) {
     .flatMap((file) => /^[a-z-]+\.json$/.test(file) ? [`${file.slice(0, -".json".length)}@${version}`] : []));
 }
 
-/** Whether data version `version` is a local one under `root`: the game refuses a fighter on it, and the hub plays it. */
-export const isLocal = (version, root = ROOT) => localAssets(root).some((one) => one.endsWith(`@${version}`));
+/**
+ * **Whether data version `version` is refused by a hub that loaded the list `held` and played by its bouts**, which load
+ * the game as it stands: a local one under `root`, or one listed since the hub started (`unread`).
+ */
+export const refusedHereAlone = (version, held, root = ROOT, list = VERSIONS) =>
+  [...localAssets(root), ...unread(held, list)].some((one) => one.endsWith(`@${version}`));
 
 /**
  * **The text of the game's list of data versions** (`VERSIONS`) holding `stored`, each
@@ -78,13 +88,15 @@ export function versionsText(stored, local = [], root = ROOT) {
 
 /**
  * **A data version of `assets`** (`[key, asset]`, each as a fit made it): named by the first eight
- * hex digits of its assets' content, written under `assets/minds/versions/<version>/` and added to
+ * hex digits in a row of its assets' content with a letter among them (an object lists a key of
+ * digits alone before every other, and `DATA_VERSIONS` is read in the order written), written under
+ * `assets/minds/versions/<version>/` and added to
  * the game's list (`VERSIONS`) after those it holds already; a local one where `list` is null.
  * Its name.
  */
 export function writeVersion(assets, root = ROOT, list = VERSIONS) {
   const texts = [...assets].sort(([a], [b]) => a.localeCompare(b)).map(([key, asset]) => [key, JSON.stringify(asset) + "\n"]);
-  const version = createHash("sha256").update(texts.map(([key, text]) => `${key}\n${text}`).join("")).digest("hex").slice(0, 8);
+  const [version] = /(?!\d{8})[0-9a-f]{8}/.exec(createHash("sha256").update(texts.map(([key, text]) => `${key}\n${text}`).join("")).digest("hex"));
   const folder = join(root, list ? LISTED : LOCAL, version);
   mkdirSync(folder, { recursive: true });
   for (const [key, text] of texts) writeFileSync(join(folder, `${key}.json`), text);

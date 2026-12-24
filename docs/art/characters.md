@@ -22,11 +22,11 @@ use the same exported geometry.
 | `public/assets/generated/` | `npm run assets` | the Character Lab's and gameplay skins through the generated manifest |
 | lossless cached GLBs | `npm run assets` | inspection and measurement scripts, `node scripts/fingerprint.mjs --character` |
 | `assets/humanoid/skin-bounds.json` | exact skin tops transcribed from the lossless source accessors | `src/core/bodies/human/model.ts` |
-| `assets/humanoid/man.json`, `woman.json` | `scripts/humanoid/export-rig.py` | the core's rig (`src/core/bodies/human/rig.ts`), the skins |
-| `assets/humanoid/*-trunk-hull.json` | `node scripts/humanoid/clothed-envelope.mjs --write`, from the lossless cached GLBs (`losslessModelPath`, `scripts/art/paths.mjs`) | the core's envelope (`src/core/bodies/human/envelope.ts`) |
-| `assets/humanoid/*-hands.json` | `node scripts/humanoid/hand-envelope.mjs --write` | the core's hands (`src/core/bodies/human/hands.ts`) |
+| `assets/humanoid/man.bin`, `woman.bin` | `scripts/humanoid/export-rig.py` | the core's rig (`src/core/bodies/human/rig.ts`), the skins |
+| `assets/humanoid/*-trunk-hull.bin` | `node scripts/humanoid/clothed-envelope.mjs --write`, from the lossless cached GLBs (`losslessModelPath`, `scripts/art/paths.mjs`) | the core's envelope (`src/core/bodies/human/envelope.ts`) |
+| `assets/humanoid/*-hands.bin` | `node scripts/humanoid/hand-envelope.mjs --write` | the core's hands (`src/core/bodies/human/hands.ts`) |
 
-The rig JSON, skin bounds, trunk hulls and hands are `SOURCES` entries (`src/core/sources.ts`).
+The rig, skin bounds, trunk hulls and hands are `SOURCES` entries (`src/core/sources.ts`).
 The core reads this exact metadata; compressed web assets never supply anatomical measurements.
 
 ## Building the human models

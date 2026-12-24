@@ -5,10 +5,10 @@
  *
  * - `side` and `time`: whose decision it is, and when, s; `now`, the situation it decides at;
  * - `offered`: each choice on offer whose claims are free, as [its place in the Mind's Options,
- *   its target (0 where it has none), its name], the best first; `worths`, each one's value as the
+ *   its target (0 where it has none), its name, its Option's kind], the best first; `worths`, each one's value as the
  *   selection compared them (its worth, a running one's with what letting it go costs), those it does
  *   not run for being worth no more than resting (`Deciding.aboveRest`) among them;
- * - `pick`: the one the selection takes first, the same three, or null where it takes none;
+ * - `pick`: the one the selection takes first, the same four, or null where it takes none;
  * - `running`: each choice that ran on to this decision, not ended by it, as [its place, its target,
  *   its status there (`Status`), whether it is open, when it took that target (s, the selection's
  *   `since`), its Option's kind];
@@ -22,7 +22,7 @@
  *   whether it was. Refused, it leaves the decision as the game's.
  *
  * And once that decision has made its set, the set is handed to `globalThis.__optionSet`: `side`,
- * `time`, `now` and `running`, each choice that runs from then on, the same three, whether it ran on
+ * `time`, `now` and `running`, each choice that runs from then on, its place, target and name, whether it ran on
  * from before this decision (false where it was begun at it, though it ran before and was over)
  * and its Option's kind, the first chosen first. A choice that is not in it, or that did not run on, or runs at another
  * target, has ended or been let go.
@@ -54,7 +54,7 @@ const BRANCHED = `    const best = this.stream ? this.order.find(this.runnable) 
     if (this.stream && best !== undefined) {
       drawnFirst = drawn(values.map((value, k) => runnable(k) ? value : -Infinity), values[best]! - this.chance.margin, best, this.stream.next);
     }
-    const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i]))], pick = drawnFirst ?? order.find(runnable);
+    const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i])), choices[i].kind], pick = drawnFirst ?? order.find(runnable);
     globalThis.__optionDecision?.({ side: now.sight.view.senses.side, time: now.time, now, choice: (i) => choices[i], offered: order.filter(free).map(keyOf),
       worths: order.filter(free).map((k) => values[k]), overlaps: (i, j) => overlaps(records[i].claims, records[j].claims),
       valueAt: (i, k) => {

@@ -13,6 +13,7 @@ import { compareRises } from "../hub/rises.mjs";
 import { nextOf, notWinning, stagesOf } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { repository } from "../hub/code.mjs";
+import { fielded } from "../hub/search.mjs";
 import { HUB, skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { argumentOf, entrantsOf } from "../research/minds/entrants.mjs";
@@ -24,7 +25,7 @@ import { feetOf } from "../src/control/support.ts";
 import { FeetReader } from "../src/evaluation/feet.ts";
 import { FALL_CAP } from "../src/evaluation/fall.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
-import { CELL, COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { CELL, COMPUTE_METHOD, FIGHT_HORIZON, mindOf } from "../src/app/hub/facts.ts";
 import { frontierOf, ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillTasks } from "../src/app/hub/skill-task.ts";
 
@@ -376,6 +377,58 @@ test("a probe asked on its task's route shows in the probes' list and is withdra
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
+// Six probes asked and the hub then resumed: the withdraw after it found none of the five waiting, and the one playing was queued to play again (2026-12-23).
+test("a resume leaves the probes waiting and playing as they are, still withdrawn by name", async () => {
+  const fixture = listFixture("hub-withdraw-resumed-");
+  let end;
+  try {
+    const queued = [];
+    const { hub } = fixture.started({ look: () => new Promise((_, stop) => { end = () => stop(new Error("ended")); }),
+      run: (job) => { queued.push(job); return () => { queued.splice(queued.indexOf(job), 1); return true; }; } });
+    for (const sets of [2, 3]) assert.equal(hub.probe("t", { by: "owner", to: CELL, sets }).status, 200);
+    const playing = queued.shift()().catch(() => {});
+    for (let turn = 0; turn < 100 && !end; turn++) await new Promise((next) => setImmediate(next));
+    assert.ok(end, "the first plays");
+    hub.resume();
+    assert.deepEqual([queued.length, hub.probesListed().asked.map((one) => [one.asked.sets, one.state])], [1, [[2, "playing"], [3, "waiting"]]]);
+    const { withdrawn, playing: left } = hub.withdraw("t", { by: "owner" }).body;
+    assert.deepEqual([withdrawn.length, left.length, queued.length], [1, 1, 0]);
+    end();
+    await playing;
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
+// The owner's word to draw the moving punch's panel again was refused while its measure waited its turn: it would have played an hour against two fighters that hardly fight (2026-12-23).
+test("a task's panel is drawn again while its measure waits, and no second one is asked", async () => {
+  const fixture = listFixture("hub-redraw-");
+  try {
+    const { hub, jobs } = fixture.started();
+    writeFileSync(join(fixture.root, "skill.mjs"), "export default 2;\n");
+    fixture.commit("the skill's code moves past its baseline");
+    assert.equal(hub.get("t").body.step, "measure");
+    assert.equal(jobs.length, 1, "the fixture reached its case: its measure waits");
+    const warrior = fielded("man", ["empty", "empty"]), mind = mindOf(warrior);
+    for (const [k, aggression] of [1, 2].entries()) fixture.facts.push({ type: "tried", at: new Date().toISOString(), fighter: `f${k}`, games: k ? { f0: [6, 0, 4] } : {},
+      configuration: { ...warrior, mind: { ...mind, chooser: { ...mind.chooser, objective: { ...mind.chooser.objective, aggression } } } } },
+      { type: "compute", at: new Date().toISOString(), fighter: `f${k}`, compute: 2 - k / 2, method: COMPUTE_METHOD });
+    const drawn = hub.redraw("t", { by: "owner" });
+    assert.equal(drawn.status, 200, JSON.stringify(drawn.body));
+    assert.deepEqual([fixture.facts.findLast((e) => e.type === "panel").panel.toSorted(), jobs.length], [["f0", "f1"], 1]);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
+// The front kick's task, opened by a hub no one runs now, stood open for two weeks after its skill left the game: only that hub could close it (2026-12-23).
+test("a task another hub opened is closed here, and opened again only there", () => {
+  const fixture = listFixture("hub-close-");
+  try {
+    fixture.facts[0].hub = "another";
+    const { hub, jobs } = fixture.started();
+    const closed = hub.end("t", { by: "guide", note: "its skill is gone" }, "closed");
+    assert.deepEqual([closed.status, closed.body.step, fixture.facts.at(-1).met], [200, "closed", false], JSON.stringify(closed.body));
+    assert.deepEqual([hub.end("t", { by: "guide" }, "reopened").status, jobs.length], [409, 0]);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 // A withdraw found none of a worker's five probes posted as a list: they stood before the plays its work waited on, and nothing took them off (2026-12-22).
 test("a listed probe is withdrawn while it waits, asked of the queue or not yet, and never plays", async () => {
   const fixture = listFixture("hub-withdraw-list-");
@@ -504,6 +557,31 @@ test("a probe's tree is a worktree standing unchanged on a commit of main's", as
     execFileSync("git", ["-c", "user.email=test@hub.invalid", "-c", "user.name=test", "commit", "-a", "--no-gpg-sign", "-qm", "a trial"], { cwd: beside });
     const off = hub.probe("t", { ...asked, hz: 480 });
     assert.deepEqual([off.status, /stands on [0-9a-f]{9}, which is no commit of main's: a tree plays a commit of main's, unchanged/.test(off.body.error)], [400, true], off.body.error);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(beside, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A traced drill was asked on a worktree of a commit from before a trace was kept in a file: it
+ * played its ten minutes of moments and was recorded undrilled (2026-12-24). It is refused as it is asked.
+ */
+test("a traced drill's tree is refused where its code keeps no trace in columns", () => {
+  const { root, git, commit } = listFixture("hub-traced-"), beside = `${root}-tree`, drills = join(root, "hub/moments.mjs");
+  try {
+    mkdirSync(join(root, "hub"));
+    writeFileSync(drills, "export default 1;\n");
+    git("add", "hub");
+    commit("a drill that prints its trace");
+    git("worktree", "add", "-q", "--detach", beside, "HEAD");
+    writeFileSync(drills, "export const traceColumns = 1;\n");
+    commit("a drill that keeps its trace in columns");
+    const repo = repository(root, []);
+    assert.equal(repo.treeRefusal(beside), null, "a drill with no trace plays on it");
+    assert.match(repo.treeRefusal(beside, true), /keeps no trace in columns: move it to a newer commit of main's$/);
+    git("-C", beside, "checkout", "-q", "--detach", git("rev-parse", "HEAD").trim());
+    assert.equal(repo.treeRefusal(beside, true), null);
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(beside, { recursive: true, force: true });
@@ -718,6 +796,14 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
   }
 });
 
+// The back step's fight reading said it ran in none of its 3840 forks (fact 6182, 2026-12-23): its Option is named "back step", and was looked for as "back-step". No drill shows it: the count is the reader's.
+test("a run is its skill's where its Option says the skill's name with spaces", () => {
+  const line = { side: "left", without: [], free: [{ trial: 0, picks: [[0.5, "back step", "back step"], [2, "walk", "walk to back step's window"]], blows: [[0.8, "left", "head", "hand.right", 0.1]], end: { own: 1, foe: 1 } }] };
+  const runs = runsOf([line], "back-step/retreat", 3);
+  assert.deepEqual(runs.held, { "back step": { begun: 1, whole: 1, dealt: 0, taken: 0.1, dealt2: 0, net2: 0.01, first: { nothing: [1, 0] } } });
+  assert.match(runsText(runs), /holding it, back step, 1 of 1 begun/);
+});
+
 // The head punch's fight reading said it "began the skill in 89%" of its forks and found a gap of 0.004 of a bar (2026-12-06, a2f989574), read as a punch thrown nine times in ten to no effect: the 89% counted
 // each walk to its window, the punch was thrown in 36%, and what a throw did lay in the forks unread (0.036 of a bar dealt, against 0.050 by the trunk punch thrown beside it). Three hours of training were
 // read on that gap, which a change to the throw moves by a third of its error. No drill shows it: it is of the fights' own forks.
@@ -820,6 +906,22 @@ test("the queue says which jobs run now, and none once they end", async () => {
   for (const end of ends.splice(0)) end();
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(said(), []);
+});
+
+// A measure asked after six sets of lapses was thought next, and the machine stood idle for it: GET /measures says null for a run that waits.
+test("the queue says which jobs wait, in the order asked and by what asked them", async () => {
+  const run = scheduler(2), ends = [], job = () => new Promise((done) => ends.push(done)), said = () => run.waiting().map(({ task, what }) => [task, what]);
+  run(job, "a");
+  const withdraw = run(job, "a");
+  run(job, undefined, "jobs", "measures");
+  assert.deepEqual(said(), [["a", undefined], [null, "measures"]]);
+  withdraw();
+  assert.deepEqual(said(), [[null, "measures"]], "one withdrawn waits no more");
+  await new Promise((done) => setImmediate(done));
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual([said(), run.running().map(({ what }) => what)], [[], ["measures"]]);
+  ends.shift()();
 });
 
 // A task's probe asked a minute after two jobs of no lane waited an hour and a quarter behind them, and a job asked could not be withdrawn.

@@ -32,8 +32,13 @@ export function moveRow({ body, skill, loadout }) {
   return { cells, trials: cells.flatMap((cell) => drillTrials(cell, "twin")) };
 }
 
-/** A drill subject's mind `value` with `settings` (`legs`, `gaits`, `balance`) in it; the value itself where they name none. */
-export function moveValue(value, { legs, gaits = {}, balance } = {}) {
+/**
+ * A drill subject's mind `value` with `settings` (`legs`, `gaits`, `balance`) in it; the value itself where they name none.
+ * A setting of no such name is refused: left out in silence, a drill of it plays the body as it stands and reads as no change.
+ */
+export function moveValue(value, { legs, gaits = {}, balance, ...others } = {}) {
+  const unknown = Object.keys(others);
+  if (unknown.length > 0) throw new Error(`a move's settings are legs, gaits and balance, not ${unknown.join(", ")}`);
   let mind = legs === undefined ? value : withLegs(value, legs);
   if (Object.keys(gaits).length > 0) {
     if (legs !== undefined) throw new Error("a gait's tuning goes onto the stock gaits, not onto legs given whole");

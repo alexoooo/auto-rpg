@@ -95,7 +95,7 @@ export class RunLog {
 export class LoggedRuns {
   /**
    * `root` is the main checkout. `node(args, cwd)` starts a Node script as a child process.
-   * `queue(job)` puts a job on the hub's queue. `now()` is the time as the record writes it.
+   * `queue(job, what)` puts a job on the hub's queue, `what` the route that asked it. `now()` is the time as the record writes it.
    */
   constructor({ root, node, queue, now }) {
     this.root = resolve(root);
@@ -137,7 +137,7 @@ export class LoggedRuns {
     const name = createHash("sha1").update(JSON.stringify([kind, asked, since])).digest("hex").slice(0, 12);
     const queued = { ...asked, since, log: `.tmp/${kind}/${name}.log` };
     if (beside) this.run(kind, queued, hours, work).catch((error) => console.error(`a ${kind} run stopped: ${error.stack ?? error}`));
-    else this.queue(() => this.run(kind, queued, hours, work));
+    else this.queue(() => this.run(kind, queued, hours, work), kind);
     return queued;
   }
 

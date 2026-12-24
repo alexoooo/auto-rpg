@@ -193,7 +193,8 @@ const EXPLORATION = handSet({
  * **The tree chooser's config**: its runs a search (`RUNS` unless given), how far it explores
  * (`EXPLORATION` unless given), what its leaves are worth (`LEAVES`, the tail unless given), how
  * far their tail reaches (`tail`, `TailReach`; whole unless given), and whether a run-again's ends
- * are priced where they land (`ends`; held unless given), whether it keeps its work (`keeps`, s:
+ * are priced where they land (`ends`; held unless given), whether an Option's first run prices every
+ * way it can end (`first`; one, drawn by its chance, unless given), whether it keeps its work (`keeps`, s:
  * what its last search found past each Option's first step at its root, `liftOf`, as evidence of as
  * many runs as it stood on, fading by half each so long; none kept unless given), how much a state
  * is worth its best line against the mean of its lines (`best`, its best alone unless given),
@@ -207,6 +208,7 @@ interface TreeConfig extends SearchConfig {
   readonly leaf?: LeafName;
   readonly tail?: TailReach;
   readonly ends?: "landed";
+  readonly first?: "every";
   readonly keeps?: number;
   readonly best?: number;
   readonly prior?: PriorTarget
@@ -264,6 +266,14 @@ const ENDS_FIELD = optionalChoice<TreeConfig, "ends">("ends", "A run-again's end
   [["landed", "Priced where they land"]]);
 
 /**
+ * What an Option's first run in the tree prices (`TreeConfig.first`, `treeSearch`): one way it can
+ * end, drawn by its chance, written as none, or every one by its chance (`every`), which leaves no
+ * luck in the worth of an Option run once.
+ */
+const FIRST_FIELD = optionalChoice<TreeConfig, "first">("first", "An Option's first run prices", "One way it ends, drawn", () =>
+  [["every", "Every way it can end"]]);
+
+/**
  * What guides the tree's runs (`prior`, `treeSearch`): their worths alone (UCT, none), or as well
  * what the body does at each state, learned (PUCT, `searchOrderPrior`), fitted to the Option the
  * selection took (`took`).
@@ -282,13 +292,14 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   fields: [
     ...searchFields<TreeConfig>(),
     ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [],
-    TAIL_FIELD, ENDS_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, PRIOR_FIELD,
+    TAIL_FIELD, ENDS_FIELD, FIRST_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, PRIOR_FIELD,
   ],
   slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "tree" },
   reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["search-order-prior"] as const : []],
   keys: {
-    kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, keeps: true, best: true, prior: true,
+    kind: true, runs: true, exploration: true, leaf: true, tail: true, ends: true, first: true,
+    keeps: true, best: true, prior: true,
     horizon: true, carry: true, keep: true, beside: true, obedience: true, margin: true, objective: true,
   },
   fits: anyBody,
@@ -304,7 +315,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
       options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, optionLifeCorrection, foeMovement,
       lands: config.ends === "landed",
       runs, exploration,
-      best: config.best ?? 1, stream, start: warm?.start ?? COLD,
+      best: config.best ?? 1, stream, everyEnd: config.first === "every", start: warm?.start ?? COLD,
       leaf: LEAVES[config.leaf ?? "tail"].make(body, config.tail ?? "whole", data),
       prior: config.prior ? searchOrderPrior(dataAt("search-order-prior", data), config.prior, body) : null,
     };

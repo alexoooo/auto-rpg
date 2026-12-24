@@ -43,7 +43,8 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * **A straight drive's settings.** It is admitted with the body moving no faster than `pace`
  * m/s, facing the target, with it `reach` of the arm's straight length (shoulder to striking point)
  * from the striking shoulder, no more than `band` m further across the ground and no nearer than
- * `CROWDED` (with `closer`, that many m nearer while the two bodies stand clear), no more than `facing`
+ * `CROWDED` (with `closer`, that many m nearer while the two bodies stand clear), or where the two bodies, going on as they do, bring
+ * it within that in `meets` s, no more than `facing`
  * rad off the way to it where given, and no more than `aside` m (`band` where unset) to either side of the line it faces
  * (with `squared`, of the line the striking shoulder faces along as the drive carries it, so a
  * target is struck from in front of that shoulder rather than across the body),
@@ -88,6 +89,7 @@ export interface StraightDrive {
   readonly band: number;
   readonly aside?: number;
   readonly closer?: number;
+  readonly meets?: number;
   readonly facing?: number;
   readonly squared?: boolean;
   readonly poised?: boolean;
@@ -119,6 +121,8 @@ export interface StraightDrive {
   readonly ahead?: number;
   readonly armSpeed?: number;
   readonly trunkSpeed?: number;
+  readonly spent?: number;
+  readonly coil?: number;
   readonly timed?: { readonly left: readonly TimedPush[]; readonly right: readonly TimedPush[] };
 }
 
@@ -129,8 +133,9 @@ const REQUIRED = [
 
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
-  ...REQUIRED, "aside", "closer", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered", "guarded",
-  "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "timed",
+  ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered",
+  "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "coil",
+  "timed",
 ]);
 
 /**
@@ -146,9 +151,9 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
-    && (["nearer", "turning", "turned", "closer", "facing"] as const)
+    && (["nearer", "turning", "turned", "spent", "closer", "meets", "facing"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
-    && (["speed", "ahead", "armSpeed", "trunkSpeed"] as const)
+    && (["speed", "ahead", "armSpeed", "trunkSpeed", "coil"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
     && (settings.above === undefined || Number.isFinite(settings.above))
@@ -862,7 +867,7 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
  * Whether `hand`'s straight drive at `at` (`technique`'s, with `settings`) can be thrown from where
  * the body stands, facing `heading`: blocked out of the arm's height band; else ready within its
  * window, its stand-off on the ground from the target, or the window to walk to; the window on the
- * body `on` names, where the target is on one.
+ * body `on` names, where the target is on one, that body `foe` as it is sensed.
  */
 function driveReadiness(
   view: BodyView,
@@ -872,6 +877,7 @@ function driveReadiness(
   at: Vec3,
   heading: number,
   clear: number,
+  foe: BodySense | null,
   on: string | undefined,
 ): Readiness {
   const reach = technique.standOff(hand, at[1] - view.head.y);
@@ -888,8 +894,13 @@ function driveReadiness(
     clear,
     ...(on === undefined ? {} : { on }),
     ...(settings.deeper ? { through: settings.deeper } : {}),
+    ...(settings.meets && foe ? { comes: comesIn(settings.meets, view, foe) } : {}),
   });
 }
+
+/** How far `foe` goes over the ground from `view`'s body in `seconds`, each going on as it does, m. */
+const comesIn = (seconds: number, view: BodyView, foe: BodySense): readonly [number, number] =>
+  [(foe.velocity.x - view.legs.velocity.x) * seconds, (foe.velocity.z - view.legs.velocity.z) * seconds];
 
 /**
  * **A straight drive's executor**, the straight punch's and the sword thrust's: an instance owns
@@ -937,16 +948,20 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     technique.enter("return");
   };
   /** Whether `hand`'s drive at `at`, on `target`, can be thrown from where the body stands, facing `heading` (`driveReadiness`). */
-  const readyAt = (view: BodyView, hand: Side, target: TargetRef, at: Vec3, heading: number): Readiness => driveReadiness(
-    view,
-    technique,
-    settings,
-    hand,
-    at,
-    heading,
-    clearAhead(view, at, heading, sensedActionTarget(view, target), clear),
-    target.kind === "body" ? target.body : undefined,
-  );
+  const readyAt = (view: BodyView, hand: Side, target: TargetRef, at: Vec3, heading: number): Readiness => {
+    const foe = sensedActionTarget(view, target);
+    return driveReadiness(
+      view,
+      technique,
+      settings,
+      hand,
+      at,
+      heading,
+      clearAhead(view, at, heading, foe, clear),
+      foe,
+      target.kind === "body" ? target.body : undefined,
+    );
+  };
   /** How far `hand`'s drive, not begun, is from each place of `target`, facing `heading`: the way out of its window there. */
   const fromWindow = (view: BodyView, hand: Side, target: TargetRef, heading: number): Strikable => (at) => {
     const ready = readyAt(view, hand, target, at, heading);

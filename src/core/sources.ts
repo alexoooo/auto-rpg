@@ -59,7 +59,7 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "as down: about half the least clearance those parts keep while a fighter is up.",
   },
   "rat-anatomy": {
-    kind: "asset", file: "assets/rat/body.json",
+    kind: "asset", file: "assets/rat/body.bin",
     what: "The rat's anatomy fitted to Poly Haven's Street Rat (scripts/rat/fit.mjs): trunk, head, jaw, legs under "
       + "the trunk and tail where the art's are, the head and jaw carried .5 rad above the art's so the open jaw "
       + "clears the floor (HEAD_RAISE, scripts/rat/landmarks.mjs), and the body standing .08 m above the art on "
@@ -70,7 +70,7 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "at 1 m/s; the neck's torque scaled by the head and jaw's weighted lever about it.",
   },
   "reptile-anatomy": {
-    kind: "asset", file: "assets/reptile/body.json",
+    kind: "asset", file: "assets/reptile/body.bin",
     what: "The 8 kg sprawling reptile fitted to the grass lizard scan (scripts/reptile/fit.mjs): trunk, head, jaw, "
       + "legs and tail where the posed art's are, its tail shortened to .28 of the scan's so its footprint fits a "
       + "Crypt room three times, and light (weights .15 and .08, peaks 1.5 and .6 N m) so the trot is not dragged to "
@@ -115,22 +115,22 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "scripts/humanoid/clothed-envelope.mjs prints them.",
   },
   "man-rig": {
-    kind: "asset", file: "assets/humanoid/man.json",
+    kind: "asset", file: "assets/humanoid/man.bin",
     what: "The Warrior's rig: bone heads and tails, Blender's frame, metres at the authored size, "
       + "exported from the model's Blender file by scripts/humanoid/export-rig.py.",
   },
   "woman-rig": {
-    kind: "asset", file: "assets/humanoid/woman.json",
+    kind: "asset", file: "assets/humanoid/woman.bin",
     what: "The Rogue's rig, as the Warrior's.",
   },
   "man-trunk-hull": {
-    kind: "asset", file: "assets/humanoid/man-trunk-hull.json",
+    kind: "asset", file: "assets/humanoid/man-trunk-hull.bin",
     what: "The Warrior's trunk segments' surfaces: the convex hull corners of the clothed envelope's "
       + "vertices the trunk's bones weigh most on, body frame, authored size, rounded to 0.1 mm; written "
       + "by scripts/humanoid/clothed-envelope.mjs --write.",
   },
   "woman-trunk-hull": {
-    kind: "asset", file: "assets/humanoid/woman-trunk-hull.json",
+    kind: "asset", file: "assets/humanoid/woman-trunk-hull.bin",
     what: "The Rogue's trunk segments' surfaces, as the Warrior's.",
   },
   "man-bounds": {
@@ -142,17 +142,17 @@ const SOURCES = Object.freeze(ownerQuoted({
     what: "The Rogue's exact skin top at the authored size, with the lossless source's hash and accessor.",
   },
   "man-hands": {
-    kind: "asset", file: "assets/humanoid/man-hands.json",
+    kind: "asset", file: "assets/humanoid/man-hands.bin",
     what: "The Warrior's hands from its bare skin: each open hand's convex hull with its palm patch and "
       + "the patch's centre, and each fist's convex hull, middle knuckle and strike point; body frame, "
       + "authored size, rounded to 0.1 mm; written by scripts/humanoid/hand-envelope.mjs --write.",
   },
   "woman-hands": {
-    kind: "asset", file: "assets/humanoid/woman-hands.json",
+    kind: "asset", file: "assets/humanoid/woman-hands.bin",
     what: "The Rogue's hands from its bare skin, as the Warrior's.",
   },
   "man-contact-geometry": {
-    kind: "asset", file: "assets/humanoid/man-contact-geometry.json",
+    kind: "asset", file: "assets/humanoid/man-contact-geometry.bin",
     what: "The man's contact surfaces from the Warrior's skin: each open hand's and fist's convex hull with "
       + "its palm patch, and each bare foot cut at the ball into a foot and a toe piece with their "
       + "hinge, sole and toe pad; body frame, authored size, rounded to 0.1 mm; written by "
@@ -191,7 +191,7 @@ const SOURCES = Object.freeze(ownerQuoted({
     link: "https://www.bipm.org/en/committees/cg/cgpm/3-1901/resolution-",
   },
   "skeleton-bones": {
-    kind: "asset", file: "assets/skeleton/bones.json",
+    kind: "asset", file: "assets/skeleton/bones.bin",
     what: "The skeleton's bones measured from its art at its bind, body frame, metres: each segment's bones' "
       + "solid volume, centroid, second moment per unit volume about the centroid and low-polygon hull; each "
       + "hand's hull, palm and strike; each foot's extents. Written by scripts/skeleton/bone-fit.mjs --write.",
@@ -207,7 +207,7 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "strength and speed both ways, each at the muscle's peak power, no tendons.",
   },
   "skeleton-bind": {
-    kind: "asset", file: "assets/skeleton/bind.json",
+    kind: "asset", file: "assets/skeleton/bind.bin",
     what: "The skeleton's parts as its art was fitted to them: for each build, each part's position and turn "
       + "(x, y, z, w) in the body frame at x1, facing +z with the soles on 0, and its box's min and max in its "
       + "own frame. Fixed, as the art is.",
@@ -475,7 +475,7 @@ const SOURCES = Object.freeze(ownerQuoted({
     for: "One hit point is 100 J of blunt blow.",
   },
   "walk-envelope": {
-    kind: "asset", file: "assets/skills/locomotion/balance/walk-envelope.json",
+    kind: "asset", file: "assets/skills/locomotion/balance/walk-envelope.bin",
     what: "What the core balance held with each body as a fight plays it (in the guard, under its character's "
       + "steadiness, with a club and empty-handed) at the game's rate: the gait battery's walks at "
       + "0.2-0.7 m/s five ways and the turn battery's half-turns at 0.25-4 rad/s both ways, walking at each "
@@ -490,7 +490,7 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "established by travel confirmation.",
   },
   "run-envelope": {
-    kind: "asset", file: "assets/skills/locomotion/run/run-envelope.json",
+    kind: "asset", file: "assets/skills/locomotion/run/run-envelope.bin",
     what: "How fast the walk and run (src/skills/locomotion/run/run/run.ts) free to run walked each "
       + "way with each body as a fight "
       + "plays it, with each thing held: the fastest speed, 0.2-4.5 m/s, at which every walk held, calm and in the lab's "

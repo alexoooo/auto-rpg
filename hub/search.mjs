@@ -1,18 +1,18 @@
 /**
- * **The frontier search** (`POST /frontier/search`, the frontier plan's decision 5): the hub
+ * **The frontier search** (`POST /frontier/search`): the hub
  * proposing fighters to its own ratings workflow, in series, to find the frontier of a body holding
  * a loadout rather than guess it. Each proposal is one change (`movesOf`) from a fighter of the
  * era's frontier of that body (`frontierOf`, `ERA`): a skill the body is offered added, one it holds
  * dropped or swapped for another variation of its skill, one of its Option Mind's settings moved a
- * step within its range (`SETTINGS`), its chooser another kind, or its data another version it reads
+ * step within its range (`SETTINGS`), its chooser another kind, or its data a version written since
  * (`dataMoves`). Of every such change not yet
- * played, it plays the one a draw of the part model makes the best (`thompsonPick`, the plan's
- * decision 6), drawn by the search's seed and its place, so a run is repeatable and a restart draws
+ * played, it plays the one a draw of the part model makes the best (`thompsonPick`),
+ * drawn by the search's seed and its place, so a run is repeatable and a restart draws
  * the same: what reads well is played near, what is unknown is drawn widely and so tried, and what
  * is known to be bad is left. The first, where the frontier holds none of the body, is the body's character as the
  * game fields it (`fielded`). A configuration played on the era, or refused there, is not proposed
- * again; one the game refuses is recorded refused by the ratings workflow, as any is, and costs no
- * bout and no place in the budget. A fighter of the frontier is played once more against a fresh
+ * again, nor one that plays as it (`playsAs`); one the game refuses is recorded refused by the
+ * ratings workflow, as any is, and costs no bout and no place in the budget. A fighter of the frontier is played once more against a fresh
  * panel (`freshPanel`), opponents it has not met, before the search proposes from it: a panel of six
  * can put a fighter on the frontier by its draw. Asked to search `from` a fighter, it proposes from
  * that one, on the frontier or not, and from those it finds that join the frontier, and plays no
@@ -48,13 +48,14 @@ const rangeOf = (part, key) => {
  * moved a `step` up or down within its `range` (one left out, to either end of it), or one of its
  * `choices`, null leaving it out. Aggression's range is its field's own (`FEW_TERMS_PART`); the other
  * ranges are those the one-setting presets of `option-tuned` tried (`src/entrants/option/mind.ts`
- * before the frontier plan), the steps their spacing: aggression and initiative of its objective, how much a state's best line counts against their mean (`best`),
+ * before 2026-12-19), the steps their spacing: aggression and initiative of its objective, how much a state's best line counts against their mean (`best`),
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
  * it leaves (`ends`), which fit a learned chooser reads (`fit`), and each prediction measured or left
  * to its model (`predictions.*`). A `chooser.` setting moves only a chooser whose kind takes it
- * (`ChooserPart.keys`); the chooser's kind itself is moved by `chooserMoves`.
+ * (`ChooserPart.keys`), and one that only the tail reads (`tailRead`) a chooser whose leaf is the tail; the chooser's kind
+ * itself is moved by `chooserMoves`.
  */
 export const SETTINGS = Object.freeze([
   { path: "chooser.objective.aggression", range: rangeOf(FEW_TERMS_PART, "aggression"), step: 1 },
@@ -67,8 +68,8 @@ export const SETTINGS = Object.freeze([
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
   { path: "chooser.leaf", choices: ["tail", "state-value", "state-value-by-when"] },
-  { path: "chooser.tail", choices: ["arrived", null] },
-  { path: "chooser.ends", choices: ["landed", null] },
+  { path: "chooser.tail", choices: ["arrived", null], tailRead: true },
+  { path: "chooser.ends", choices: ["landed", null], tailRead: true },
   { path: "chooser.fit", choices: ["outcomes", "learner-states", null] },
   ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
@@ -88,7 +89,7 @@ function normal(random) {
 }
 
 /**
- * **The candidate a round of Thompson sampling plays** (the frontier plan's decision 6): each
+ * **The candidate a round of Thompson sampling plays**: each
  * part's worth and compute drawn once from what the part model reads of it (`values`, `PartValue`),
  * a part held by no fitted fighter widely (`NEW_PART`) and one every fighter holds (in `known`, not
  * in `values`) as nothing, and a price of compute drawn from none to `COMPUTE_PRICE`, so each round
@@ -146,13 +147,28 @@ function takes(mind, path) {
   return first !== "chooser" || !!CHOOSERS[mind.chooser?.kind]?.keys[key];
 }
 
+/** Whether nothing of `mind` reads `setting`: one that only the tail reads, where the leaf is another kind. */
+const idle = (setting, mind) => !!setting.tailRead && (mind.chooser?.leaf ?? "tail") !== "tail";
+
+/**
+ * **The fighter `c` plays as**, by id: `c` without the settings nothing of its Mind reads (`idle`).
+ * Two configurations of one such id play every bout alike, so the search plays one, and draws the
+ * changes of the two once.
+ */
+export function playsAs(c) {
+  const mind = mindOf(c);
+  if (mind?.kind !== "option") return fighterId(c);
+  const read = SETTINGS.filter((setting) => idle(setting, mind)).reduce((one, { path }) => setAt(one, path, null), mind);
+  return fighterId({ ...c, mind: namedMind(read) });
+}
+
 /**
  * The values `setting` moves to from `mind`'s, one change each (`SETTINGS`); none where the object
- * it is in is not there or its chooser does not take it.
+ * it is in is not there, its chooser does not take it or its leaf does not read it.
  */
 function movedValues(setting, mind) {
   const { held, value } = at(mind, setting.path);
-  if (!held || !takes(mind, setting.path)) return [];
+  if (!held || !takes(mind, setting.path) || idle(setting, mind)) return [];
   if (setting.choices) return setting.choices.filter((one) => one !== (value ?? null));
   const [least, most] = setting.range, near = (x) => Math.round(x * 1e6) / 1e6;
   if (typeof value !== "number") return [least, most];
@@ -203,16 +219,14 @@ export function movesOf(c) {
 }
 
 /**
- * **`mind` at each other data version** (`DATA_VERSIONS`, none among them) whose refits it reads,
- * each with the change in words: one that changes nothing it reads (`treeData`) is the same fighter
- * in effect, and is left out.
+ * **`mind` at each data version written since the one it reads** (`DATA_VERSIONS`, in the order they were), each with the
+ * change in words: an older one would undo what other changes found, several at once. A version that changes nothing it
+ * reads (`treeData`) is the same fighter in effect, and is left out.
  */
 function dataMoves(mind) {
-  const from = mind.data ?? null, reads = (one) => GAME.treeData(one).join();
-  return [...Object.keys(DATA_VERSIONS), null].filter((version) => version !== from).flatMap((version) => {
-    const { data: _, ...rest } = mind, moved = version === null ? rest : { ...rest, data: version };
-    return reads(moved) === reads(mind) ? [] : [{ change: `data ${said(from)} → ${said(version)}`, mind: moved }];
-  });
+  const from = mind.data ?? null, reads = GAME.treeData(mind).join(), versions = Object.keys(DATA_VERSIONS);
+  return versions.slice(versions.indexOf(from) + 1).map((version) => ({ change: `data ${said(from)} → ${said(version)}`, mind: { ...mind, data: version } }))
+    .filter(({ mind: moved }) => GAME.treeData(moved).join() !== reads);
 }
 
 /** **The body `body` holding `loadout` as the game fields it**: its character's skills and the Mind it plays unless told otherwise (`defaultMind`), named as its preset. */
@@ -284,7 +298,8 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const again = front.find((e) => !state.confirmed.includes(e.fighter) && freshPanel(all, e.fighter, state.seed + 1 >>> 0).length >= PANEL_SIZE);
     if (again) return { kind: "again", fighter: again.fighter, configuration: again.configuration, change: "played again against a fresh panel" };
     if (played() >= state.proposals) return { end: `its budget: ${state.proposals} proposals played` };
-    const tried = new Set([...ofEra(all).filter((e) => e.type === "tried").map((e) => e.fighter), ...state.tried.map((one) => one.fighter)]);
+    const entries = ofEra(all).filter((e) => e.type === "tried");
+    const tried = new Set([...entries.flatMap((e) => [e.fighter, playsAs(e.configuration)]), ...state.tried.map((one) => one.fighter)]);
     const seed = fielded(state.body, state.loadout), id = fighterId(seed);
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
     // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter. It searches the kind of
@@ -295,12 +310,12 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
     // so its bouts would be played for nothing.
     const unfinished = developing(all), seen = new Set(), open = starts.flatMap((from) => movesOf(from.configuration)
-      .filter((move) => !tried.has(fighterId(move.configuration))
+      .filter((move) => !tried.has(fighterId(move.configuration)) && !tried.has(playsAs(move.configuration))
         && !move.configuration.skills.some((variation) => unfinished.has(`${move.configuration.body} ${variation}`)))
       .flatMap((move) => {
-        const fighter = fighterId(move.configuration);
-        if (seen.has(fighter)) return [];
-        seen.add(fighter);
+        const fighter = fighterId(move.configuration), as = playsAs(move.configuration);
+        if (seen.has(as)) return [];
+        seen.add(as);
         return [{ from, move, fighter, parts: partsOf(move.configuration) }];
       }));
     if (!open.length) return { end: "every configuration one change from the frontier played on this era" };

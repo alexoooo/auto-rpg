@@ -36,11 +36,12 @@ export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): nu
   const terms = search.modelAt(pair, at)!;
   const duration = terms.duration;
   if (!(duration > 0) || seconds >= horizon) return -Infinity;
+  const stays = (end: Situation): boolean => end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED;
   let stay = 0;
   let there: Situation | null = null;
   for (let i = 0; i < terms.outcomes.length; i++) {
     const end = search.child(at, terms.outcomes[i]!.leaves, duration);
-    if (end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) {
+    if (stays(end)) {
       stay += terms.outcomes[i]!.chance;
       there = end;
     }
@@ -68,7 +69,7 @@ export function again(search: Rerun, pair: Pair, at: Situation, from: Tally): nu
     for (let i = 0; i < terms.outcomes.length; i++) {
       const outcome = terms.outcomes[i]!;
       const end = search.child(at, outcome.leaves, duration);
-      if (end === there || end.posture === at.posture && Math.abs(end.range - at.range) <= ARRIVED) continue;
+      if (stays(end)) continue;
       worth += left * outcome.chance / (1 - stay) * (search.lands ? search.price(ran, end) : search.leaf(end, "held", ran));
     }
   }

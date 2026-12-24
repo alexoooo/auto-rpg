@@ -1,4 +1,3 @@
-import reptileData from "../../../../assets/reptile/body.json" with { type: "json" };
 import type { BodySpec, JointSpec, LimbSpec, SegmentSpec, ShapeSpec } from "../spec/body.ts";
 import { cuboidMoments, cylinderMoments, massShare } from "../spec/geometry.ts";
 import { derive, sourced, type Quantity, type Vec3 } from "../../quantity.ts";
@@ -6,6 +5,7 @@ import type { SourceKey } from "../../sources.ts";
 import { deepFreeze } from "../../state.ts";
 import { vec3 } from "../spec/vec.ts";
 import { REACTION } from "../senses.ts";
+import type authored from "../../../../assets/quadruped/authored-body.json";
 
 /** What a body file says losing a limb does (`LimbSpec.lost`); a thrown error for anything else. */
 const lostOf = (lost: string): LimbSpec["lost"] => {
@@ -13,8 +13,10 @@ const lostOf = (lost: string): LimbSpec["lost"] => {
   throw new Error(`a limb's loss is out or fights on, not ${lost}`);
 };
 
-/** **A quadruped's body file**: the reptile's layout, which every body of the family shares. */
-type QuadrupedData = typeof reptileData;
+/** **A quadruped's body file**: the authored one's layout, which every body of the family shares. */
+export type QuadrupedData = Omit<typeof authored, "wounds"> & {
+  readonly wounds: Omit<typeof authored.wounds, "whole"> & { readonly brain: readonly string[]; readonly whole: readonly string[] };
+};
 
 /**
  * **A quadruped's segment tree** from its body file `data`, every number read from `source`

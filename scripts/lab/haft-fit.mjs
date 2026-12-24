@@ -18,8 +18,10 @@
 import { Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 import { fistTurns, loadGlb, nelderMead, penetration, restBones, skinHand, summary } from "./fist-probe.mjs";
 import { haftGaps, haftOf } from "./haft.mjs";
-import manRig from "../../assets/humanoid/man.json" with { type: "json" };
-import womanRig from "../../assets/humanoid/woman.json" with { type: "json" };
+import { readData } from "../data-file.mjs";
+
+const manRig = readData(new URL("../../assets/humanoid/man.bin", import.meta.url));
+const womanRig = readData(new URL("../../assets/humanoid/woman.bin", import.meta.url));
 
 const model = process.argv[2] ?? "man";
 const rig = { man: manRig, woman: womanRig }[model];

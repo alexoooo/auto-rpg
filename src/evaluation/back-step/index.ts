@@ -13,9 +13,9 @@ import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createBackStepCases, type BackStepCondition } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 
-/** What the strip shows a trial as: down, or how many punches took a landed blow's life. */
+/** What the strip shows a trial as: down, or how many punches took a landed blow's life; passed where some were thrown and none did. */
 const backStepOutcome = (reading: BackStepReading) => reading.down ? { label: "fell", passed: false }
-  : { label: `${reading.taken} of ${reading.thrown} taken`, passed: reading.taken === 0 };
+  : { label: `${reading.taken} of ${reading.thrown} taken`, passed: reading.thrown > 0 && reading.taken === 0 };
 
 export const createBackStepIndex = perContext((context: GameContext) => {
   const { mindSubjects } = createLocomotionIndex(context);

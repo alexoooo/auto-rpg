@@ -38,7 +38,7 @@ in the script, kept in `.cache/art/downloads/street_rat/`), and writes `rat.glb`
   by each of its segments' poses by its weight, its normal with them. The rest is the art's pose.
 - **Scale.** The source's height (33.86 mm) at the rat's stature, 0.325 m, ×9.6
   (`scripts/rat/landmarks.mjs`).
-- **Bones.** One a segment of `assets/rat/body.json`, named by it, each at the body frame's origin
+- **Bones.** One a segment of `assets/rat/body.bin`, named by it, each at the body frame's origin
   with an identity inverse bind.
 - **Weights.** Up to four segments a vertex, in 255ths. Each segment has line pieces through the
   art's limbs with their half thickness (`influences` in the build script); a vertex's cost for a
@@ -48,7 +48,7 @@ in the script, kept in `.cache/art/downloads/street_rat/`), and writes `rat.glb`
 
 ## The body fitted to the art
 
-`node scripts/rat/fit.mjs --write` writes `assets/rat/body.json` from the art's landmarks
+`node scripts/rat/fit.mjs --write` writes `assets/rat/body.bin` from the art's landmarks
 (`scripts/rat/landmarks.mjs`, read off orthographic views of the source mesh):
 
 | What | From the art |

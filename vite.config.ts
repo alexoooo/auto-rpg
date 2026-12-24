@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import { currentBuildIdentity } from "./scripts/build-identity.mjs";
-import { dataAssets } from "./scripts/data-assets.mjs";
+import { dataAssets, dataInCode } from "./scripts/data-assets.mjs";
 
 const sourcePath = (file: string): string => decodeURIComponent(new URL(file, import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
 const identityModules = ["./src/app/node/build-identity.ts", "./src/app/browser/build-identity.ts"].map(sourcePath);
@@ -36,7 +36,7 @@ export default defineConfig({
   root: "src/app/browser",
   publicDir: "../../../public",
   define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
-  plugins: [identity(), dataAssets()],
+  plugins: [identity(), dataAssets(), dataInCode()],
   // strictPort: when 5180 is taken, usually by a forgotten dev server, fail rather than move to
   // 5181 and leave the old server's stale build on the address you are reading.
   server: {
@@ -53,12 +53,14 @@ export default defineConfig({
   preview: { headers: ISOLATED },
   // The world's worker (`src/app/browser/worker/world.worker.ts`) loads its engine and minds' data
   // as chunks, which the default `iife` worker format cannot bundle.
-  worker: { format: "es", plugins: () => [identity(), dataAssets()] },
+  worker: { format: "es", plugins: () => [identity(), dataAssets(), dataInCode()] },
   build: {
     outDir: "../../../dist",
     emptyOutDir: true,
     target: "es2022",
     chunkSizeWarningLimit: 4096,
+    // A packed file is known by its name (`dataAsset`), so a small one stays a file too.
+    assetsInlineLimit: (file) => file.endsWith(".bin") ? false : undefined,
     // Every page is named here; absolute paths also resolve in the dev dependency scanner.
     rollupOptions: { input: {
       index: sourcePath("./src/app/browser/index.html"),
