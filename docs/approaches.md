@@ -12,6 +12,21 @@ this file at `4599f2449` (`git show 4599f2449:docs/approaches.md`), and of every
 Confidence: *repeated* (shown three or more times), *shown* (once or twice, plainly), *suspected*
 (the cause inferred, not isolated).
 
+## What is broken
+
+What the skills do wrong in the game as it stands (read 2026-12-24). None of it is being worked on until the owner says so.
+
+- **Both punches aim at a named part of the body** and not at what is in the way, and 28% of the moving punch's touch nothing
+  ([the straight punch](#the-straight-punch)). The owner wants a straight one and a high one, told apart by motion and height.
+- **The head punch pushes him aside and folds him over**, and most of its falls follow ([the head punch](#the-head-punch)).
+- **The low kick**: of 12 tries in its drill 7 landed and 2 fell, on the way to it. He still wins no less with it
+  ([the low swing](#the-low-swing-at-an-exposed-surface)).
+- **The back step** is caught between steps when asked again and again: 13 of 21 of its drill's trials pass. Its worth in fights is unread.
+- **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
+- **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
+  a sword and shield he uses the sword.
+- **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
+
 ## Travel
 
 **Where it stands.** The Warrior walks staggered on `balance/thrown` and holds no run by default; the Rogue and the
