@@ -84,6 +84,17 @@ function kickWalks() {
     const sole = view.legs.ends[kick === "foot.left" ? "foot.right" : "foot.left"].middle;
     if (on.there % 30 === 1 && said?.window) on.reads.push([ahead(said.window.at[0], said.window.at[2]), ahead(sole.x, sole.z)].map(seconds)
       .concat(said.window.strike?.segment ?? null, view.legs.phase));
+    // How he stands and the foe lies the first time he is there, so his place may be worked out again from it.
+    const foe = view.senses.others.find(o => o.id === focus);
+    if (on.there === 1 && said?.window && foe) {
+      const place = ({ x, y, z }) => [x, y, z].map(seconds);
+      on.pose = {
+        window: said.window, facing: seconds(view.legs.facing), centre: place(centre), ground: seconds(view.legs.support.y), spot: [at.x, at.z].map(seconds),
+        soles: Object.fromEntries(Object.entries(view.legs.ends).map(([end, { middle }]) => [end, place(middle)])),
+        centreOfFoe: place(foe.centre),
+        foe: Object.fromEntries([...foe.segments].map(([part, { centre, position, rotation: r }]) => [part, [place(centre), place(position), [r.x, r.y, r.z, r.w].map(seconds)]])),
+      };
+    }
     on.missing[missed] = (on.missing[missed] ?? 0) + 1;
   } };
 }
