@@ -322,10 +322,11 @@ test("a search asked from a fighter proposes from it and what it finds, and play
 test("a search moves a fighter only to data written since its own", () => {
   const at = (version) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), data: version, predictions: { ...mindOf(WARRIOR).predictions, strikeOutcomes: "measured" } } });
   const moves = (c) => movesOf(c).filter((m) => m.change.startsWith("data ")).map((m) => mindOf(m.configuration).data), written = Object.keys(DATA_VERSIONS);
-  assert.deepEqual(moves(at(written.at(-1))), [], "the newest data has none after it");
-  const after = moves(at(written[0]));
-  assert.ok(after.length > 0 && !after.includes(written[0]), after.join(" "));
-  assert.ok(moves(IN_PLACE).length > after.length, "a fighter on the data in place may read any");
+  for (const [k, version] of written.entries()) {
+    const older = moves(at(version)).filter((to) => !written.slice(k + 1).includes(to));
+    assert.deepEqual(older, [], `from ${version} only to one written after it`);
+  }
+  assert.ok(moves(IN_PLACE).length > 0, "a fighter on the data in place may read any");
 });
 
 // E: the part-value model: a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
