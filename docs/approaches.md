@@ -1917,8 +1917,8 @@ Works:
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**
   (`state-value-by-when`): 0.575. *Shown.*
 - **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
-  quarter less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), rated 1554 at 2.8 times
-  the no-op's compute for 1604 at 3.7 (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
+  fifth less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), at 2.89 times the no-op's
+  compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1375 (1280 to 1388) for 1437 (1353 to 1443) (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
   times said too long the same leaf won 6.7% for the tail's 57.8: it charges a line for each second,
   which the tail hid. *Shown.*
 
@@ -1982,7 +1982,7 @@ Does not work, and why:
   what the Options do, as the punch's window and timing did. *Shown.*
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
 - **The `valued` chooser as it stands is weaker and dearer than the tree.** It searches every line two Options deep and
-  prices it over the horizon, with no leaf and no prior: 1347 at 7.7 times the no-op's compute for 1408 at 2.6, 8 of
+  prices it over the horizon, with no leaf and no prior: 1347 at 7.7 times the no-op's compute for 1408 at 3.1, 8 of
   their 22 bouts (`59067b` for `9d6765`, whose tree has the state value's leaf); on an earlier fighter 1054 at 10.9.
   Leaf and search changed together, so it does not say which of the two loses. *Shown.*
 - **Nor do more runs or more decisions buy any under the state value's leaf.** 15 runs for 10 rated 1459 for 1466
