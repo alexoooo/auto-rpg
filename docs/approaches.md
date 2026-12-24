@@ -1260,10 +1260,10 @@ Not yet tried:
     further back punch deals less is where it is thrown, not what the lean does. The far punch's roll back is its own curl's:
     punches that touch nothing roll the pelvis as far (4 degrees back to 22), the chest forward and then back past it.
   - **The fist is wound up before it goes out, and that is its speed.** The stroke holds the arm while the trunk goes first, but
-    the learned steer adds its own speed to the hold: over 302 fresh throws, 4 to 10 rad/s at the elbow and 8 to 9 at the shoulder,
-    so the fist goes 12 cm back and then falls 22 as it goes out. With the arm truly held (`steers: "thrown"`, `e74b97e61`, taken
-    out), the first 62 fresh throws peak at 5.3 ±.3 m/s for 7.8, .025 s sooner; at once 3.3 for 6.0. No bout was played. The
-    throws he makes with less wind-up are slower too: 7.2 m/s drawn back 6 cm, 8.1 past 12, the peak at .19 s in all.
+    the learned steer adds its own speed to the hold: in a fresh throw 4 to 10 rad/s at the elbow and 8 to 9 at the shoulder,
+    so the fist goes 13 cm back and then falls 23 as it goes out. With the arm truly held (`steers: "thrown"`, `e74b97e61`, taken
+    out), 50 fresh throws peak at 5.3 ±.3 m/s for 7.9 and no sooner, .19 s; at once 3.6 for 5.9. No bout was played. The throws
+    he makes with less wind-up are slower too: 7.2 m/s drawn back 6 cm, 8.1 past 12.
   - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 180 shared bouts the
     moving punch alone 89.7% (-3.6 ±3.0) and the head punch alone 88.9% (-4.4 ±3.2) for 93.3%. He falls .13 times a bout with the
     moving punch, .34 with the head punch, .25 with both.
@@ -1587,8 +1587,8 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
 
 - **A stroke that does not push the body aside**: 19.6% of the head punches that end at .6 to .9 m/s aside are followed by a fall for 1.0%
   under .3. The other hand held at full strength (`guarded`) is not read. It is one bad punch and no build-up: at every place in a
-  run of them his hips start at .23 m/s aside and end at .26 to .28. In 8,084 of af70f9's, the 728 that end over .6 are followed by
-  going down within .6 s in 2.7%, the rest in 0.0%, and 6.5% end so where nothing touched him. The moving punch's 237 are not.
+  run of them his hips start at .23 m/s aside and end at .26 to .28. Of 3,278 throws of af70f9's 9.3% end over .6, 6.2% where he
+  lost no life in it and 9.9% where he did; of 2,269 moving punches 6.8%. The kept moments hold too few falls to say which of them fell him.
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
