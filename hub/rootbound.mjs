@@ -8,6 +8,8 @@ import { DEFAULT_ENGINE, loadEngine } from "../src/core/physics/engines.ts";
 import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
+import { clearanceExit, footprints } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
@@ -27,6 +29,18 @@ function lying({ ground: g, legs }, offers, options) {
   };
 }
 
+/** A walk the navigator refuses: the room its body asked, m, which solids it stands within that room of, and for each point of
+ * its way which hold it and whether a route from the body reaches it. */
+function refused({ failure, request }, { legs }) {
+  if (!failure || request?.kind !== "place") return null;
+  const { from, radius } = failure, height = legs.centre.y;
+  const solids = footprints([...failure.solids, ...failure.fallen], height, legs.support.y);
+  const holding = ({ x, z }) => solids.filter(one => clearanceExit([x, height, z], radius, [one])).map(one => one.name);
+  return { radius: seconds(radius), by: request.by, at: [seconds(from.x), seconds(from.z)], within: holding(from),
+    way: request.points.map(p => ({ at: [seconds(p.x), seconds(p.z)], held: holding(p),
+      reached: navigationPath(from, p, solids, radius, height).length > 0 })) };
+}
+
 /** One observation per simulated second. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
@@ -36,6 +50,8 @@ function observation(fighter, time, target) {
     navigation: report.navigation?.status, actions: report.actions?.map(a => a.action),
     offers: current?.offers?.filter(o => o.kind === "walk" || o.kind === "strike").map(o => o.name),
     strikes: report.menu?.filter(e => e.foe === (target ?? current?.focus)).map(e => [e.skill, e.limb, e.readiness.kind]),
+    refused: report.navigation?.status === "unreachable"
+      ? refused(fighter.minded.state.mind.skills.navigation, fighter.body.commanded.view) : undefined,
     lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.options) : undefined,
   };
 }
