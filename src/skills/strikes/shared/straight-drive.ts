@@ -973,13 +973,16 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
     .filter(([channel]) => !channel.includes(`.${otherSide(hand)} `) && !throws.leaves[hand].has(channel)));
   return {
     state,
+    letsGo: true,
     needs(_action, effector) { return throws.holds[sideOf(effector)]; },
     readiness(view, action, effector, target, around) {
       if (!actions.includes(action)) return { kind: "blocked", reason: "unknown action" };
       if (effector !== "hand.left" && effector !== "hand.right") return { kind: "blocked", reason: "unsupported effector" };
       if (view.down) return { kind: "blocked", reason: "body is down" };
       if (faces && !faces[sideOf(effector)]) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
-      if (state.live) return { kind: "waiting", reason: `${label} is striking or returning` };
+      if (state.live && !(around.letGo && state.live.phase === "release")) {
+        return { kind: "waiting", reason: `${label} is striking or returning` };
+      }
       const hand = sideOf(effector);
       const at = resolve(view, target, action, effector, fromWindow(view, hand, target, around.heading));
       return at ? readyAt(view, hand, target, at, around.heading) : { kind: "blocked", reason: "target has no aim" };

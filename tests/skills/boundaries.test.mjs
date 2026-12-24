@@ -336,6 +336,8 @@ test("a low quadruped clears its supporting arena floor while retaining real par
 });
 
 import { COVER_GUARD } from "../../src/skills/guard/cover-guard/index.ts";
+import { PUNCH_PART } from "../../src/skills/strikes/straight-punch/index.ts";
+import { actionInstances } from "../../src/skills/framework/action-instances.ts";
 import { LOW_KICK_PART } from "../../src/skills/strikes/low-kick/index.ts";
 import { STAGED_DOWN } from "../../src/skills/recovery/staged-down/index.ts";
 import { stepUpTuning } from "../../src/skills/recovery/shared/staged/records.ts";
@@ -473,6 +475,40 @@ test("a kick set so waits for its standing foot to land and keeps a punch off it
     assert.notEqual(asked(free, "foot.right").reason, waits.reason, "unset, it begins as it did");
     assert.deepEqual([set, free].map((one) => hasResource(one.needs("low-kick", "foot.right"), TRUNK_RESOURCE)), [true, false]);
   } finally { hub.dispose(); body.dispose(); stand.dispose(); }
+});
+
+/**
+ * A punch at its end is let go in the step another is taken, yet it was read as holding its hand: the fighter was offered
+ * that punch again and never the other punch by that hand, nor the same one by his other hand.
+ */
+test("a punch at its end is read as let go by a strike set so, and one on its way out is not", async () => {
+  const stand = await coreStand(stock), body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
+  try {
+    const { view: standing } = body.commanded;
+    const actions = ["moving", "head"].map((name) => ({ name, executor: name, effectors: ["hand.left", "hand.right"] }));
+    const at = [standing.head.x - .12, standing.head.y - .3, standing.head.z + .65];
+    const executors = actions.map((action) => ({ name: action.name, executor: PUNCH_PART.make({ body: body.commanded, aim: () => ({ at }) },
+      { kind: "straight-punch", variation: action.name }, [action]) }));
+    const set = actionInstances(executors, actions, actionResources(body.commanded.muscles.channels.map((one) => one.name),
+      actions[0].effectors.map((segment) => ({ segment, channels: [] })), [], [], stock.segments.map(({ name }) => ({ segment: name, channels: [] }))));
+    const around = { heading: 0, face: 0, lower: 0, walk: null, placed: false }, target = { kind: "point", at };
+    const ask = (id, action, effector) => ({ id, action, effector, target });
+    let view = standing;
+    const step = (request) => { view = { ...view, time: view.time + 1 / 80 }; set.step(view, [request], around, 1 / 80); };
+    const reads = (letGo) => [["head", "hand.left"], ["moving", "hand.right"]]
+      .map(([action, hand]) => set.readiness(view, action, hand, target, { ...around, letGo }).kind === "waiting");
+    const thrown = ask(set.instance(), "moving", "hand.left");
+    const phases = new Set();
+    for (let i = 0; i < 160 && set.live[0]?.phase !== "release"; i++) {
+      step(thrown);
+      const { phase } = set.live[0];
+      phases.add(phase);
+      assert.deepEqual([reads(false), reads(true)], [[true, true], [phase !== "release", phase !== "release"]], phase);
+    }
+    assert.deepEqual([...phases], ["prepare", "commit", "release"]);
+    step(ask(set.instance(), "head", "hand.left"));
+    assert.deepEqual(set.live.map((one) => one.action), ["head"], "taken in the step the other is let go");
+  } finally { body.dispose(); stand.dispose(); }
 });
 
 /**
