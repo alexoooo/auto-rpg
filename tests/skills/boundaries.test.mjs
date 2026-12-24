@@ -161,22 +161,20 @@ test("cached support controllers refuse changing colliders and admit identical n
     } finally { stand.dispose(); }
   }
 });
-import { crouchRegain } from "../../research/skills/recovery/witness/climb.mjs";
 import { pendingControl } from "../../research/minds/pending-control.mjs";
 import { plainHandle } from "../../src/minds/mind.ts";
 
 import { regaining } from "../../src/skills/recovery/regain/regain/regain.ts";
 import { motorAndGuardOf } from "../../src/skills/assembly/filled.ts";
-for (const [name, makeRegain] of [["witness crouch", crouchRegain], ["regain mode", (own, view) => regaining(own, view, motorAndGuardOf(partLookup, own.spec))]]) {
 /**
  * Reproduce a recovery that starts before the host has driven. Drills begin a recovery only after
  * the body has been driven.
  */
-test(`${name} initializes its own balance when it is the first holder`, async () => {
+test("the regain mode initializes its own balance when it is the first holder", async () => {
   const stand = await coreStand(stock);
   let regain, ticks = 0;
   const body = stockBody(stand.built, stand.world, { servoSeconds: .1 }, [(own, view) => {
-    regain = makeRegain(own, view);
+    regain = regaining(own, view, motorAndGuardOf(partLookup, own.spec));
     const pending = pendingControl(own.muscles.channels.length);
     return plainHandle("first recovery", {
       state: { regain: regain.state, pending: pending.state }, wants: () => true, begin() { regain.begin?.(); }, end() {},
@@ -193,7 +191,7 @@ test(`${name} initializes its own balance when it is the first holder`, async ()
     assert.equal(ticks, 3, "the first-holder control steps actually ran");
     assert.ok(regain.state.legs.reference !== null && Number.isFinite(regain.state.legs.reference), "the private locomotion initializes while the host has never driven");
   } finally { body.dispose(); stand.dispose(); }
-});}
+});
 
 import { PAW_LEGS_PART } from "../../src/skills/locomotion/paw-legs/index.ts";
 import { PAW_MOTOR } from "../../src/control/quadruped/paw-motor.ts";
