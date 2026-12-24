@@ -1181,6 +1181,14 @@ strike's asked height is carried by balance alone.
 - **Where the foe's arms are seen does not say which punch gets through.** 72% of the moving punches that touch meet an
   arm first. The arm's distance from the line tells those apart by 0.64, 0.71 with the arms where they truly are (0.5 is
   chance), and foretells nothing the range and the trunk's turn do not. *Shown.*
+- **Bowing the punch round the foe's arms has little to win: they move before it comes.** 1,520 moving punches in the kept moments
+  of 80 bouts: 40% meet an arm first, 32% the body, 28% nothing. Those stopped by an arm alone, 23%, deal .035 of a life for .379
+  where the body is met first. As the arms stand at the touch, the straight line is clear of them for 43% of the arm's and 68% of
+  the body's, and a 5 cm bow clears 17% more of the arm's. But the arm moves 13 cm between the throw and the touch: the least bow
+  read at the throw clears 46% for the straight line's 43 (+.6 to +4.4), read .1 s before the touch 49%, and with his own
+  forearm counted 33% for 30 either way. The arms are taken as capsules, still while the fist passes. *Counted.*
+- **A foe busy with his own punch is no easier to hit.** A punch thrown as he throws deals .06 of a life more, all of it for being
+  nearer: at one distance -.002 for the head punch (-.021 to +.016) and +.006 for the moving one (-.031 to +.043). *Counted.*
 - **A tracking controller cannot throw a blow at a person's speed.** Its lag behind the course is
   the stroke: every tracker reached 4 to 6 m/s against a person's 6.8 (`13439495`, `62420987`,
   `127eb165`, `7d9ee206`, `a340fbac`, `87d13005`). *Repeated.*
