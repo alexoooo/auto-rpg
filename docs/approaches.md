@@ -522,13 +522,15 @@ of 288 bouts when it was new (`fd8ec9d56`), and level without it on the search's
 
 **Where it stands.** Every fighter chooses with a tree search over Options: `option-tuned` for the
 empty-handed man, the shared settings (`option-standard`) for the rest, `option-aggressive` for the
-rat. The empty-handed man's is the strongest the hub had rated when the owner chose it
-(`option-eca297`, 1423 at 3.77 times the no-op's compute, 2026-12-24). It prices each Option from
+rat. The empty-handed man's is the strongest the hub has rated (`option-eca297`, 1355 at 3.63 times the
+no-op's compute, 2026-12-24, its punches on their small networks). It prices each Option from
 measured models (what each strike brought, walk times, the foe's pressure, up and down) and guesses by
 hand of falls and tries on the ground, follows a line that ends lying on to its feet, backs up the mean
 of its lines, and is guided by the search-order prior at 10 runs. Drawing Options by that prior alone
-wins against a foe that stands or collapses, and is not rated yet. Nothing that chooses without a search
-has beaten the tree. With the back step on both sides an earlier default's mirror stood off (16.6 % silent
+(`unsearched`, `option-e30e01`) rates 1031 at 2.90: it won all 44 bouts against a foe that stands or
+collapses, 12 of 22 against the reflex and 5 of 22 against the tree's. Nothing that chooses without a
+search has beaten the tree. **The reflex trips over a foe that lies**: it walked onto the collapsed no-op and fell in
+all 22 bouts, got up in none, and won 14 by bleeding less. With the back step on both sides an earlier default's mirror stood off (16.6 % silent
 against 7.3 %, `76f63b6ec`); this one's has not been read for it.
 
 ### The objective
