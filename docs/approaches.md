@@ -1182,12 +1182,12 @@ strike's asked height is carried by balance alone.
   arm first. The arm's distance from the line tells those apart by 0.64, 0.71 with the arms where they truly are (0.5 is
   chance), and foretells nothing the range and the trunk's turn do not. *Shown.*
 - **Bowing the punch round the foe's arms has little to win: they move before it comes.** 1,520 moving punches in the kept moments
-  of 80 bouts: 40% meet an arm first, 32% the body, 28% nothing. Those stopped by an arm alone, 23%, deal .035 of a life for .379
+  of 80 bouts: 40% meet an arm first, 32% the body, 28% nothing. Those stopped by an arm alone, 23%, deal .035 of a hit point for .379
   where the body is met first. As the arms stand at the touch, the straight line is clear of them for 43% of the arm's and 68% of
   the body's, and a 5 cm bow clears 17% more of the arm's. But the arm moves 13 cm between the throw and the touch: the least bow
   read at the throw clears 46% for the straight line's 43 (+.6 to +4.4), read .1 s before the touch 49%, and with his own
   forearm counted 33% for 30 either way. The arms are taken as capsules, still while the fist passes. *Counted.*
-- **A foe busy with his own punch is no easier to hit.** A punch thrown as he throws deals .06 of a life more, all of it for being
+- **A foe busy with his own punch is no easier to hit.** A punch thrown as he throws deals .06 of a hit point more, all of it for being
   nearer: at one distance -.002 for the head punch (-.021 to +.016) and +.006 for the moving one (-.031 to +.043). *Counted.*
 - **A tracking controller cannot throw a blow at a person's speed.** Its lag behind the course is
   the stroke: every tracker reached 4 to 6 m/s against a person's 6.8 (`13439495`, `62420987`,
@@ -1285,7 +1285,7 @@ Not yet tried:
     by how near the hand's centre came to a line: on these same punches that rule reads 56 and 13, and 52% of what it called an
     arm had touched the body.
   - **From furthest out he throws as the two part, not on a meeting misjudged.** In the fifth thrown with the chests 1.07 to 1.50 m
-    apart, 52% meet nothing and .039 of a life is dealt, for .061 just before. In 52% of that fifth the two are not closing as it
+    apart, 52% meet nothing and .039 of a hit point is dealt, for .061 just before. In 52% of that fifth the two are not closing as it
     begins, and they part another 11 cm in .25 s. About a quarter could begin only by the meeting (`from: "meeting"`), the still
     window's edge taken from punches begun while not closing. Where it foresees over 5 cm of closing, 13 cm foreseen brings 7.7,
     he 6.0 of his 7.5; yet 40% of those meet nothing too. The fifth deals 4% of this punch's damage. *Counted.*
