@@ -411,7 +411,7 @@ export function makeBalance(built: ReadBody, tuning: BalanceTuning, assist: Assi
     built, assist, tuning: resolved, pelvis: feet[0]!.chain[0]!.parent, parts: partsOn(built),
     feet, names: Object.freeze(feet.map((foot) => foot.name)), rest: restWidth(feet), rise, limbs,
     ask: { aim: work.aim, limbs, lever: 0, turn: 0, pitch: { on: false, axis: new Vector3(), centre: new Vector3(), moment: 0, weight: 0 },
-      ankle: false, yaw: 1, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,
+      ankle: false, yaw: 1, meets: tuning.meets ?? false, root: work.aim.root, helped: state.helped, shortfall: state.reading.shortfall,
       asked: feet.map((foot) => state.reading.ends[foot.name]!.asked) },
     state,
     work,

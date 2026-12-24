@@ -56,6 +56,7 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
   keys: { kind: true, variation: true, tuning: true },
   tuning: [
     "seconds", "track", "recovery", "step", "least", "follow", "ahead", "sooner", "quicker", "thrown", "landings", "launch",
+    "meets",
   ],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("balance", "balance", BALANCE_VARIATIONS), unchosenFault("balance", "balance")),
@@ -74,6 +75,8 @@ export const BALANCE_PART = deepFreeze<BalancePart<BalanceConfig>>({
       ? ["balance's sooner is whether a step its leg does not reach lands sooner, true or false"]
     : config.tuning.quicker !== undefined && typeof config.tuning.quicker !== "boolean"
       ? ["balance's quicker is whether a walk's step past reach on its beat is taken on a quicker one, true or false"]
+    : config.tuning.meets !== undefined && typeof config.tuning.meets !== "boolean"
+      ? ["balance's meets is whether a pushed freedom is braced against as its motor moves it, true or false"]
     : config.tuning.thrown !== undefined && !(config.tuning.thrown > 0)
       ? ["balance's thrown is how far past where a catch steps a body going past its walk is caught, in metres above 0"]
     : config.tuning.landings !== undefined && !(Number.isInteger(config.tuning.landings) && config.tuning.landings > 0)

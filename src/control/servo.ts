@@ -89,7 +89,7 @@ export function servoAsk(
   // Each servoed freedom's acceleration: its joint's changes of rate, turned into its speed.
   for (let i = 0; i < count; i++) {
     if (fixed[i]) {
-      accel[i] = 0;
+      accel[i] = (command.velocity[i]! - driver.speed(i)) / dt;
       continue;
     }
     const c = driver.channels[i]!;
@@ -181,7 +181,8 @@ interface ServoFeed {
 
 /**
  * The servo's working state between its halves, by channel: the change of rate asked (NaN where the
- * goal leaves the channel be), the acceleration, the torque, and whether it is fixed.
+ * goal leaves the channel be), the acceleration, the torque, and whether it is fixed: a channel left
+ * be has the acceleration that brings it to its command's speed in the step, until a solve finds its own.
  */
 export interface ServoWork {
   change: Float64Array;

@@ -80,6 +80,11 @@ export interface BalanceTuning {
    */
   readonly thrown?: number;
   /**
+   * Whether what a skill pushes to a speed (a punch's trunk) is braced against as its motor moves it (`WholeBodyAsk.meets`);
+   * none, as pushed at its whole strength.
+   */
+  readonly meets?: boolean;
+  /**
    * Whether a walk's steady steps are launched: none, a step's swing begins from rest as its foot
    * lifts; given, each leaving its trailing foot off its toes (`transferStep`) has its swing's
    * progress begin as the stride's own double support does, the trailing foot turning up about its

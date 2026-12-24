@@ -456,6 +456,7 @@ function drivenAsk(ask: WholeBodyAsk, points: readonly PointLimb[]): WholeBodyAs
     pitch: ask.pitch,
     ankle: ask.ankle,
     yaw: ask.yaw,
+    meets: ask.meets,
     root: ask.root,
     helped: ask.helped,
     shortfall: ask.shortfall,
