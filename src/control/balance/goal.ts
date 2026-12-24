@@ -69,7 +69,7 @@ export interface SteppingGoal extends GoalOf {
    * body (`ownStep`).
    */
   readonly halt?: boolean;
-  /** How many times its own the lever a missed moment is weighed at (`leverOf`): over 1, the push before the trunk's hold. */
+  /** How many times its own the lever a missed moment is weighed at (`leverOf`): under 1, the trunk's hold before the push. */
   readonly lever?: number;
 }
 

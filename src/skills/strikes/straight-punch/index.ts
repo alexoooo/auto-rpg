@@ -72,9 +72,9 @@ const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
 /**
  * **What the ground gives first** under the walk it is thrown on, from its start to its return's end, where one foot cannot
- * give all: the push the walk asks, a missed moment weighed at twice its lever (`StraightDrive.lever`), before the trunk's hold.
+ * give all: the trunk's hold, a missed moment weighed at half its lever (`StraightDrive.lever`), before the push the walk asks.
  */
-const GROUNDS = deepFreeze({ push: { lever: 2 } });
+const GROUNDS = deepFreeze({ hold: { lever: .5 } });
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
@@ -139,7 +139,7 @@ export const PUNCH_PART = strikeSkill({
       ["slowed", "Once its fist has slowed"],
     ]),
     optionalChoice<Config, "ground">("ground", "The ground gives first", "As the balance weighs it", () => [
-      ["push", "The walk's push, before the trunk's hold"],
+      ["hold", "The trunk's hold, before the walk's push"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
