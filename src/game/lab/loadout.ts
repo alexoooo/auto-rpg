@@ -28,11 +28,6 @@ export function loadoutSpec(loadout: LabLoadout): BodySpec {
   return withLoadout(own, { left: loadout.left, right: loadout.right });
 }
 
-/** The steadiness the body of `spec` has, per cent of its weight: `steadiness`, the address's, or its character's own. */
-export function loadoutSteadiness(steadiness: number | null, spec: BodySpec): number {
-  return steadiness ?? spec.attributes.steadiness.value;
-}
-
 /** Admit external Lab attributes and equipment without allocating a world. */
 export function loadoutSpecChecked(loadout: LabLoadout): BodySpec | Refused {
   return modelHoldingChecked(loadout.model, { left: loadout.left, right: loadout.right }, loadoutAttributes(loadout), loadout.skills);

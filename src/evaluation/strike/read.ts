@@ -493,7 +493,7 @@ const LIES = 1 / 3;
 const FREE: DrillStatus = Object.freeze({ phase: "lost", reason: "" });
 
 /** Where the striker's drill is (`DrillStatus`), as its Commander says of its member; lost where it says nothing yet. */
-export const drillOf = (duel: BuiltBout["duel"]): DrillStatus => duel.commanded("left")?.drill ?? FREE;
+const drillOf = (duel: BuiltBout["duel"]): DrillStatus => duel.commanded("left")?.drill ?? FREE;
 
 /**
  * **How a trial's strike is thrown**: by the bout's left side as its drill Commander asks

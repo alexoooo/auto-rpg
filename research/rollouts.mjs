@@ -335,30 +335,3 @@ export function valueOf(row, side) {
   const own = SIDES.indexOf(side), foe = SIDES.indexOf(other(side));
   return row.bars[own] - row.bars[foe] + (row.out.includes(other(side)) ? 1 : 0) - (row.out.includes(side) ? 1 : 0);
 }
-
-/**
- * The responses `side` may try at this instant of `duel`, in the order ties are broken in: its
- * own tactics first (null), then orders made from where the two stand now. Left and right are the
- * body's own, facing its foe.
- */
-export function responsesAt(duel, side) {
-  const o = centreOf(duel.duelists[side]), foe = duel.duelists[other(side)];
-  const f = centreOf(foe), d = Math.max(0.001, Math.hypot(f.x - o.x, f.z - o.z));
-  const toward = { x: (f.x - o.x) / d, z: (f.z - o.z) / d }, right = { x: toward.z, z: -toward.x };
-  return [
-    { name: "own", orders: null },
-    { name: "attack", orders: { move: null, face: toward, foe: foe.id } },
-    { name: "hold", orders: { move: null, face: toward } },
-    { name: "close", orders: { move: { kind: "direct", direction: toward }, face: null } },
-    { name: "back", orders: { move: { kind: "direct", direction: { x: -toward.x, z: -toward.z } }, face: toward } },
-    { name: "left", orders: { move: { kind: "direct", direction: { x: -right.x, z: -right.z } }, face: toward } },
-    { name: "right", orders: { move: { kind: "direct", direction: right }, face: toward } },
-  ];
-}
-
-/** The index of the greatest of `values`; the first of equals, so a response must beat the ones before it. */
-export function chooseResponse(values) {
-  let best = 0;
-  for (let i = 1; i < values.length; i++) if (values[i] > values[best]) best = i;
-  return best;
-}

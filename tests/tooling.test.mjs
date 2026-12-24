@@ -558,7 +558,7 @@ test("the rows kept are keyed by what the rows' worker loads, and by nothing els
  * column more, through V8's writing, and through the array methods a fit reads them by.
  */
 test("the fits' items held as columns come back to the bit", async () => {
-  const { columnsIn, columnsOf, joinColumns, keptColumns, rowsOf, sameColumn, valueAt, withColumns } = await import("../research/minds/columns.mjs");
+  const { columnsOf, joinColumns, keptColumns, rowsOf, sameColumn, valueAt, withColumns } = await import("../research/minds/columns.mjs");
   const { serialize, deserialize } = await import("node:v8");
   const items = [
     { x: [1 / 3, -0, NaN], name: "jab", down: true, after: [{ dealt: 0.1, taken: 0 }, { dealt: 0.2, taken: null }], lines: Float32Array.of(1.5, 2), to: null },
@@ -583,8 +583,6 @@ test("the fits' items held as columns come back to the bit", async () => {
   rows.forEach((one, i) => seen.push(i));
   assert.deepStrictEqual([seen, rows.slice(1).length, rows.flatMap((one) => one.x).length, rows.some((one) => one.to === null)], [[0, 1, 2], 2, 6, true]);
   assert.equal(rows.reduce((sum, one) => sum + one.x.length, 0), 6);
-  const column = columnsOf(items);
-  assert.equal(columnsIn(rowsOf(column)), column, "a list read from columns gives them");
   assert.throws(() => { rows[0] = 1; }, /read only/);
 });
 

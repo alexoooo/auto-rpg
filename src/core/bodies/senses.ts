@@ -37,10 +37,9 @@ export interface Senses {
 
 /**
  * **Another body, as sensed**: everything physical of it, whether it is still in the fight, and
- * its life as a whole, never a part's hit points. A planner's choice of foe reads `side`, `out` and `centre`
- * (`nearestFoe`, `targets.ts`), and the edge of a foe's reach the spec with what the body holds
- * (`placedReach`); the segments' poses, velocities and spins are what a mind that attacks a moving
- * body, blocks or parries reads.
+ * its life as a whole, never a part's hit points. A planner's choice of foe reads `side`, `out` and `centre`,
+ * and the edge of a foe's reach the spec with what the body holds (`placedReach`); the segments'
+ * poses, velocities and spins are what a mind that attacks a moving body, blocks or parries reads.
  */
 export interface BodySense {
   readonly id: string;

@@ -129,8 +129,8 @@ export const FEATURES = deepFreeze([
 ]);
 
 /**
- * The features of `FEATURES` that read an Option by its kind: a reader that reads none (the action
- * prior's, `PRIOR_STATE`) leaves them out.
+ * The features of `FEATURES` that read an Option by its kind: a reader that reads none (the search-order
+ * prior's, `priorStateOf`) leaves them out.
  */
 export const KIND_FEATURES = deepFreeze(["bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "strikeOffers", "bestStrikeDur"]);
 

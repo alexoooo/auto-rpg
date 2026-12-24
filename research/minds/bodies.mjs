@@ -4,16 +4,8 @@
  * (`tests/harness/preload-data.mjs`).
  */
 const { bodyWords, measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
-const { modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
 
 export { bodyWords, measuredBody };
-
-/** **The body a tournament subject plays** (`mind/body/left,right`), as numbers. */
-export function subjectBody(subject) {
-  const spec = modelHoldingChecked(subject.value.model, subject.value.loadout);
-  if (spec.refused) throw new Error(`${subject.id}: ${spec.refused}`);
-  return measuredBody(spec);
-}
 
 /**
  * **A record row's side's body, as numbers** (`record.mjs`): as the row writes it. A row written

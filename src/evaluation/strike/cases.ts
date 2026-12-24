@@ -41,7 +41,7 @@ import { type BodyModel, characterSkills, modelHolding, modelSpec } from "../../
 import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
-import { DRILLED, drillOf, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
+import { DRILLED, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
 import { createDrillOpponents, opposed } from "../drill-opponents.ts";
 import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 import { SIDES } from "../../core/bodies/bilateral.ts";
@@ -760,8 +760,6 @@ export const createStrikeCases = perContext((context: GameContext) => {
           } };
       },
       read: (built, condition) => readStrike(built, { asked: condition, ending: protocol, thrown: DRILLED }),
-      // The fight before the moment is the subject's own bout, whatever the drill then asks.
-      opening: (built) => drillOf(built.duel).phase === "fighting",
     };
   }
 

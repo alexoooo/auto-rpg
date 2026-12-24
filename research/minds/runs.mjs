@@ -80,9 +80,6 @@ export const QUANTITIES = {
     model: (p, run) => p.outcomes.reduce((a, o) => a + o.chance * ((o.posture ?? run.from.posture) === "standing" ? 1 : 0), 0) / p.outcomes.reduce((a, o) => a + o.chance, 0) },
 };
 
-/** How far `a` is from `b` in `quantity`, signed: wrapped for an angle. */
-export const apartIn = (quantity, a, b) => quantity.circular ? turn(a - b) : a - b;
-
 /**
  * A state's table for `quantity`: a row an Option taken under every nudge the state was forked
  * under whose runs the quantity reads, with its readings (`values`, in the nudges' order; an angle

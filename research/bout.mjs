@@ -13,8 +13,6 @@ import { traceOf } from "../src/evaluation/trace.ts";
 export const BOUT_ENGINE = process.env.CORE_ENGINE || DEFAULT_ENGINE;
 if (!isEngineName(BOUT_ENGINE)) throw new Error(`CORE_ENGINE names no engine: ${BOUT_ENGINE}`);
 
-export const BOUT_HARNESS = `Node, core world (src/core/world/world.ts), ${BOUT_ENGINE}, 120 Hz`;
-
 /** A built body's weight in `world`, N: its segments' rigid masses, what they hold included, times gravity. */
 function weightOf(built, world) {
   return [...built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0) * Math.hypot(...world.physics.gravity);
