@@ -42,6 +42,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly free?: keyof typeof FREES;
   /** What carries its trunk (`TRUNKS`); absent, as its record has it. */
   readonly trunk?: keyof typeof TRUNKS;
+  /** What its legs brace against (`BRACES`); absent, its muscles' whole strength. */
+  readonly braces?: keyof typeof BRACES;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -87,6 +89,13 @@ const FREES = deepFreeze({ guard: { guarded: true } });
  */
 const TRUNKS = deepFreeze({ hips: { lean: 0, tip: .2, over: .06 } });
 
+/**
+ * **What its legs brace against**, in its muscles' whole strength's place: what they give (`StraightDrive.braced`). A waist held
+ * at its stop gives little, and legs braced against its whole strength rolled a standing Warrior's pelvis 20 to 35 deg back
+ * by .25 s, his arm not yet thrown; braced against what it gives, it stayed within 5 deg of upright.
+ */
+const BRACES = deepFreeze({ given: { braced: true } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -103,6 +112,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.ends === undefined ? {} : ENDS[config.ends],
     ...config.free === undefined ? {} : FREES[config.free],
     ...config.trunk === undefined ? {} : TRUNKS[config.trunk],
+    ...config.braces === undefined ? {} : BRACES[config.braces],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -155,6 +165,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "trunk">("trunk", "Leans by", "Its spine", () => [
       ["hips", "Its hips, over its front foot"],
+    ]),
+    optionalChoice<Config, "braces">("braces", "Its legs brace against", "Its whole strength", () => [
+      ["given", "What its muscles give"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
