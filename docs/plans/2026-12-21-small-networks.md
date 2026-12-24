@@ -1,8 +1,8 @@
 # Small networks for the skills that steer by one
 
 **Planned 2026-12-21. Step 1 is done (2026-12-23). Step 2 is in work: the moving punch's own motion has been
-read through ([the straight punch](../approaches.md#the-straight-punch)), and `steers: "stroke"` throws it without its
-network.** The owner: "storing a neural network as JSON is extremely
+read through ([the straight punch](../approaches.md#the-straight-punch)); without its network it deals clearly less, so what
+the network adds is being written into the stroke, a piece at a time, on `steers: "drawn"`.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
