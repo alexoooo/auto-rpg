@@ -9,6 +9,7 @@ import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment } from "../src/game/dungeon/map.ts";
 import { clearanceExit, footprints } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
+import { windowMiss } from "../src/skills/intent/action-window.ts";
 import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
@@ -43,35 +44,42 @@ function refused({ failure, request }, { legs }) {
 
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
+/** How near its spot a walk counts as there, m. */
+const THERE = .15;
 
 /**
  * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, how
- * often and how far its spot moved, and as it ended, what was chosen instead, what the two were worth, and what its foot's kick said.
+ * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
 function kickWalks() {
   const walks = [];
-  let on = null, spot = null, was = null;
-  return { walks, read(fighter, time, fallen) {
-    const { report, state } = fighter.minded, { phase, kind, focus, offers } = report.engagement ?? {};
-    const { request, failure } = state.mind.skills.navigation, { centre } = fighter.body.commanded.view.legs;
+  let on = null, spot = null;
+  return { walks, read(fighter, time, focus, fallen) {
+    const { report, state } = fighter.minded, { phase, kind, offers } = report.engagement ?? {};
+    const { view } = fighter.body.commanded, { request, failure } = state.mind.skills.navigation, { centre } = view.legs;
     const name = kind === "walk" && fallen && phase.includes("low-kick") ? phase : null;
     if (on && (name !== on.name || focus !== on.focus)) {
-      const worth = one => offers?.find(o => o.name === one)?.worth ?? null, kick = on.name.match(/foot\.\w+/)[0];
-      const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === on.focus)?.readiness;
-      walks.push({ ...on, to: seconds(time), next: phase, foe: focus, worth: [worth(on.name), worth(phase)], ready: was,
-        now: said && [said.kind, said.reason], down: fighter.body.down, fallen });
+      const worth = one => offers?.find(o => o.name === one)?.worth ?? null;
+      walks.push({ ...on, to: seconds(time), next: phase, foe: focus, worth: [worth(on.name), worth(phase)], down: fighter.body.down, fallen });
       on = null;
     }
     if (!name) return;
     const at = request?.kind === "place" ? request.points.at(-1) : null;
     const left = at && seconds(Math.hypot(at.x - centre.x, at.z - centre.z));
-    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0 }; spot = at; }
+    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0, there: 0, missing: {} }; spot = at; }
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     if (by > MOVED) { on.moves++; on.moved = seconds(on.moved + by); }
     spot = at;
     on.left = left;
     if (failure) on.refused++;
-    was = report.menu?.filter(e => e.skill === "low-kick" && e.foe === focus).map(e => [e.limb, e.readiness.kind]);
+    // At its spot, what its foot's kick is still out by, in steps: the first of its window's terms it misses, else what it says.
+    if (left === null || left > THERE) return;
+    const kick = name.match(/foot\.\w+/)[0];
+    const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
+    const missed = !said ? "not on the menu" : said.kind !== "position" ? said.reason ?? said.kind
+      : windowMiss(view, said.window, report.legs.heading) ?? said.reason ?? "within its window";
+    on.there++;
+    on.missing[missed] = (on.missing[missed] ?? 0) + 1;
   } };
 }
 
@@ -111,7 +119,7 @@ async function dungeon({ seed, cover }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
-      kicks.read(hero.fighter, time, hero.target?.fighter?.body.down);
+      kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
         last = time;
