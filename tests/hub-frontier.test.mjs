@@ -12,7 +12,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
-import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
+import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, listedOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
@@ -185,6 +185,16 @@ test("the Arena lists only the frontier fighters the game can play", () => {
   assert.deepEqual(frontierFor("man", { left: "empty", right: "empty" }, listed).map((one) => one.fighter), [fighterId(WARRIOR)]);
 });
 
+// The game listed 19 fighters, five of them within 50 Elo of the strongest and one that does nothing; a fighter a clean-up retired would hide the playable one it beat (observed 2026-12-24).
+test("the game lists the strongest it can play and, down from it, each over 50 under the last", () => {
+  const at = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } }), noop = { ...WARRIOR, mind: "noop" }, gone = { ...WARRIOR, mind: "deleted-since" };
+  const front = [[noop, 500], [at(5), 400], [at(10), 900], [gone, 1000], [at(20), 1340], [at(30), 1349], [at(40), 1390], [gone, 1430], [at(50), 1400]]
+    .map(([configuration, rating], compute) => ({ fighter: `${rating}`, label: "", rating, compute, configuration }));
+  assert.deepEqual(listedOf(front).map((one) => one.rating), [900, 1349, 1400]);
+  const other = { ...front.at(-1), rating: 1399, configuration: { ...at(50), loadout: ["sword", "empty"] } };
+  assert.deepEqual(listedOf([front.at(-1), other]).map((one) => one.rating), [1400, 1399], "each body and loadout apart");
+});
+
 // C: the frontier search, played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.
 test("the frontier search proposes one change at a time from the frontier, plays a joined fighter again first, and goes on after a restart as it would have", async () => {
   const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
@@ -271,8 +281,8 @@ test("a search moves a fighter only to data written since its own", () => {
   const at = (version) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), data: version, predictions: { ...mindOf(WARRIOR).predictions, strikeOutcomes: "measured" } } });
   const moves = (c) => movesOf(c).filter((m) => m.change.startsWith("data ")).map((m) => mindOf(m.configuration).data), written = Object.keys(DATA_VERSIONS);
   assert.deepEqual(moves(at(written.at(-1))), [], "the newest data has none after it");
-  const between = written.indexOf("88079a89"), after = moves(at("88079a89"));
-  assert.ok(after.length > 0 && after.every((version) => written.indexOf(version) > between), after.join(" "));
+  const after = moves(at(written[0]));
+  assert.ok(after.length > 0 && !after.includes(written[0]), after.join(" "));
   assert.ok(moves(WARRIOR).length > after.length, "a fighter on the data in place may read any");
 });
 
@@ -357,10 +367,7 @@ test("the frontier search moves the Mind's chooser to each other kind offered, a
   for (const m of moves.filter((one) => one.change.startsWith("chooser"))) assert.equal(boutRefusal(m.configuration), null, m.change);
   const valued = moves.find((m) => mindOf(m.configuration).chooser.kind === "valued");
   assert.deepEqual(mindOf(valued.configuration).chooser.objective, mindOf(WARRIOR).chooser.objective, "the settings both choosers take are kept");
-  assert.ok(!moves.some((m) => m.change.startsWith("chooser.fit")), "a tree chooser has no fit");
   const learned = moves.find((m) => mindOf(m.configuration).chooser.kind === "learned").configuration;
-  const fits = movesOf(learned).filter((m) => m.change.startsWith("chooser."));
-  assert.deepEqual(fits.map((m) => m.change).sort(), ["chooser.fit none → learner-states", "chooser.fit none → outcomes"]);
   assert.match(describe(learned), /^Learned values|chooser learned/);
   assert.doesNotMatch(describe(learned), /leaf none|runs none/, "the tree's settings a learned chooser holds none of are no change of their own");
   assert.ok(!partsOf(learned).some((part) => part.startsWith("setting: chooser.leaf")), "nor a part of their own");
@@ -371,14 +378,14 @@ test("the settings only the tail reads are moved only where the leaf is the tail
   const moved = (leaf) => movesOf({ ...WARRIOR, mind: { ...mindOf(WARRIOR), chooser: { kind: "tree", ...leaf ? { leaf } : {} } } })
     .map((m) => m.change.split(" ")[0]).filter((path) => path === "chooser.tail" || path === "chooser.ends");
   assert.deepEqual(moved(null), ["chooser.tail", "chooser.ends"]);
-  assert.deepEqual(moved("state-value"), []);
+  assert.deepEqual(moved("state-value-by-when"), []);
 });
 
 // Observed 2026-12-23: a fighter who played as another stood on the frontier beside him and was the base of four of seven proposals, one of them a third fighter's double.
 test("two fighters who play alike are one to the search: it proposes from one, and nothing that plays as either", async () => {
   const folder = mkdtempSync(join(tmpdir(), "hub-frontier-"));
   try {
-    const having = (chooser) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), chooser: { ...mindOf(WARRIOR).chooser, leaf: "state-value", ...chooser } } });
+    const having = (chooser) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), chooser: { ...mindOf(WARRIOR).chooser, leaf: "state-value-by-when", ...chooser } } });
     const one = having({}), double = having({ ends: "landed" }), tail = having({ leaf: "tail", ends: "landed" });
     assert.equal(playsAs(double), playsAs(one));
     assert.notEqual(playsAs(tail), playsAs(having({ leaf: "tail" })), "the tail reads where its ends are priced");

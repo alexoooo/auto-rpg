@@ -60,12 +60,6 @@ export interface Predictors {
    */
   readonly groundTryOutcome: GroundTryOutcome | null;
   /**
-   * What letting a running Option go costs the body, found by its numbers (`nearestBody`), where
-   * it is priced so (`switchCost`); null where the selection keeps a target a while instead
-   * (`Deciding.keep`), or none of the body's were measured.
-   */
-  readonly switchCost: SwitchCost | null;
-  /**
    * How the body falls, found by its numbers (`nearestBody`), where that is measured (`fallRate`);
    * null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls
    * were measured.
@@ -142,20 +136,6 @@ export interface FoeMovement {
   from(at: Situation): ((seconds: number) => { readonly x: number; readonly z: number }) | null;
   source(at: Situation): Source | null;
 }
-
-/**
- * **Which rival a running choice is let go for**: any that claims what it claims, or one of those
- * at a target of the same name as its own (`same place`: another way to where it goes, a walk's
- * gait).
- */
-export type Rival = "any" | "same place";
-
-/**
- * **What letting a running choice go costs**, in the selection's values (life): of a choice whose
- * Option is of `kind`, run at its target `ran` s, for a rival of `rival`'s sort; null for a kind
- * nothing measured so.
- */
-export type SwitchCost = (kind: string, ran: number, rival: Rival) => number | null;
 
 /**
  * **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it

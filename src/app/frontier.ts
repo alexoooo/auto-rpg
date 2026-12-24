@@ -10,7 +10,7 @@ const frontier = kept as readonly FrontierFighter[];
 
 /**
  * **The frontier for a body of `model` holding `loadout`**, as the hub kept it when this build was
- * made: the fighters no other is both stronger and cheaper than, the cheapest first, those the game
+ * made (`listedOf`): a few of the fighters no other is both stronger and cheaper than, the cheapest first, those the game
  * can play (`boutRefusal`): not one whose Mind was deleted since, or reads a data version kept on the
  * hub's machine alone.
  */

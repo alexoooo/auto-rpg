@@ -22,7 +22,7 @@ const { values } = parseArgs({ options: {
 const count = Number(values.states);
 if (!(Number.isSafeInteger(count) && count > 0 && values.rows && values.output)) throw Error("expected --rows, --output and a positive number of states");
 const bout = JSON.parse(gunzipSync(readFileSync(values.rows))), random = randomStream(bout.seed);
-const candidate = learnedValues(dataOf("learned-chooser"));
+const candidate = learnedValues(dataOf("outcome-chooser"));
 const previous = existsSync(values.output) ? readFileSync(values.output, "utf8").split("\n").filter(Boolean) : [];
 const completed = new Set(previous.map(line => JSON.parse(line).id));
 const key = offer => [offer.index, offer.target].join(":");

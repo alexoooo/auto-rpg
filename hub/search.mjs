@@ -52,7 +52,7 @@ const rangeOf = (part, key) => {
  * its runs a search, how long the foe is carried on (`carry`, s) and its search's work kept (`keeps`,
  * s), how often it decides afresh (`rethink`, s) and looks (`rate`, Hz); whether a prior guides its
  * runs (`prior`), its kind of leaf, how far its tail reaches (`tail`) and where it prices the ends
- * it leaves (`ends`), which fit a learned chooser reads (`fit`), and each prediction measured or left
+ * it leaves (`ends`), and each prediction measured or left
  * to its model (`predictions.*`). A `chooser.` setting moves only a chooser whose kind takes it
  * (`ChooserPart.keys`), and one that only the tail reads (`tailRead`) a chooser whose leaf is the tail; the chooser's kind
  * itself is moved by `chooserMoves`.
@@ -67,11 +67,10 @@ export const SETTINGS = Object.freeze([
   { path: "rethink", range: [0.05, 0.4], step: 0.05 },
   { path: "rate", range: [10, 60], step: 10 },
   { path: "chooser.prior", choices: ["took", null] },
-  { path: "chooser.leaf", choices: ["tail", "state-value", "state-value-by-when"] },
-  { path: "chooser.tail", choices: ["arrived", null], tailRead: true },
+  { path: "chooser.leaf", choices: ["tail", "state-value-by-when"] },
+  { path: "chooser.tail", choices: ["risen", null], tailRead: true },
   { path: "chooser.ends", choices: ["landed", null], tailRead: true },
-  { path: "chooser.fit", choices: ["outcomes", "learner-states", null] },
-  ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "switchCost", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
+  ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
 /**

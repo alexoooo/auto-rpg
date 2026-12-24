@@ -11,7 +11,6 @@ import type { Situation } from "../contract/situation.ts";
 import { randomStream } from "../../../core/math/random.ts";
 import { OBEDIENCE, STEADY } from "./obedience.ts";
 import type { Deciding, Holding } from "./select-set.ts";
-import type { SwitchCost } from "../contract/predictors.ts";
 import { chooser, searching } from "./chooser.ts";
 import { learnedValues } from "./learned.ts";
 import { LEAVES, type LeafName, type TailReach } from "./leaves.ts";
@@ -131,8 +130,8 @@ const searchFaults = (config: SearchConfig): readonly string[] =>
   config.margin === undefined || Number.isFinite(config.margin) && config.margin >= 0 ? [] : ["margin: a finite worth, not negative"];
 
 /** When a searching chooser decides and what it then runs (`Deciding`), as `config` says. */
-const decidingBy = (config: SearchConfig, rethink: number, letGo: SwitchCost | null): Deciding =>
-  ({ rethink, keep: config.keep ?? KEEP, aboveRest: config.beside === "above-rest", letGo });
+const decidingBy = (config: SearchConfig, rethink: number): Deciding =>
+  ({ rethink, keep: config.keep ?? KEEP, aboveRest: config.beside === "above-rest" });
 
 /** A searching chooser's slots: the objective it prices a path by, the few terms (`FEW_TERMS_PART`) where empty. */
 const OBJECTIVE_SLOTS = Object.freeze([slotOne("objective", "Objective", "objective", true)]);
@@ -161,13 +160,13 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, beside: true, obedience: true, margin: true, objective: true },
   fits: anyBody,
   faults: (config: ValuedConfig) => [...depthFaults(config.depth), ...searchFaults(config)],
-  make: ({ config, options, seed, parts, exchange, rethink, letGo, optionLifeCorrection, foeMovement }) => {
+  make: ({ config, options, seed, parts, exchange, rethink, optionLifeCorrection, foeMovement }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
     const searched = {
       options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, optionLifeCorrection, foeMovement,
     };
-    return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: decidingBy(config, rethink, letGo),
+    return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: decidingBy(config, rethink),
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: {} });
   },
 });
@@ -256,7 +255,7 @@ const LEAF_FIELD = choice<TreeConfig, "leaf">("leaf", "Leaf", () => {
  * to each site, written as none.
  */
 const TAIL_FIELD = optionalChoice<TreeConfig, "tail">("tail", "A leaf's tail", "Walks on to each site", () =>
-  [["arrived", "Only what is on offer where it is"], ["risen", "Walks on only while it is down"]]);
+  [["risen", "Walks on only while it is down"]]);
 
 /**
  * Where a leaf's tail prices a way an Option run again leaves the body (`TreeConfig.ends`,
@@ -304,7 +303,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   },
   fits: anyBody,
   faults: searchFaults,
-  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, optionLifeCorrection, foeMovement, data }) => {
+  make: ({ config, options, seed, parts, body, exchange, rethink, optionLifeCorrection, foeMovement, data }) => {
     const { obedience, objective } = pricing(config, parts);
     const horizon = config.horizon ?? HORIZON;
     const runs = config.runs ?? RUNS;
@@ -322,7 +321,7 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     return chooser({
       options,
       appraise: searching((now) => pricedLines(treeSearch(now, searched))),
-      deciding: decidingBy(config, rethink, letGo),
+      deciding: decidingBy(config, rethink),
       chance: { margin: config.margin ?? 0, seed },
       objective,
       holding: FOE_HOLDING,
@@ -331,30 +330,21 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   },
 });
 
-/** Which fit prices the options. The frozen imitation is the base for the outcome fit. */
-const LEARNED_FITS = {
-  outcomes: { key: "outcome-chooser", label: "Paired fight outcomes" },
-  "learner-states": { key: "learner-state-chooser", label: "Tree on learner decisions" },
-} as const;
-type LearnedFit = keyof typeof LEARNED_FITS;
+/** What the learned chooser's prices were fitted to (`fit`): what fights with paired choices came to. */
 interface LearnedConfig {
   readonly kind: "learned";
-  readonly fit?: LearnedFit
+  readonly fit: "outcomes"
 }
-const learnedKey = (config: LearnedConfig) =>
-  config.fit && Object.hasOwn(LEARNED_FITS, config.fit) ? LEARNED_FITS[config.fit].key : "learned-chooser";
 
-/** Prices legal offers directly from the learned Warrior fit. Selection owns the running set,
- * measured switch costs, and the regular cue and rethink schedule. */
+/** Prices legal offers directly from the learned Warrior fit. Selection owns the running set
+ * and the regular cue and rethink schedule. */
 export const LEARNED_CHOOSER = deepFreeze<ChooserPart<LearnedConfig>>({
   role: "chooser", label: "Learned values (unarmed Warrior)", slots: [],
-  fields: [optionalChoice<LearnedConfig, "fit">("fit", "Trained on", "Tree values", () =>
-    Object.entries(LEARNED_FITS).map(([fit, { label }]) => [fit as LearnedFit, label]))],
-  defaults: { kind: "learned" }, keys: { kind: true, fit: true }, reads: config => [learnedKey(config)],
+  fields: [], defaults: { kind: "learned", fit: "outcomes" }, keys: { kind: true, fit: true }, reads: () => ["outcome-chooser"],
   fits: body => body.held?.length ? "The learned values were fitted on empty hands." : null,
-  faults: () => [],
-  make: ({ config, options, seed, rethink, letGo, data }) => chooser({ options, appraise: learnedValues(dataAt(learnedKey(config), data)),
-    deciding: { rethink, keep: KEEP, letGo }, chance: { margin: 0, seed }, objective: null, holding: FOE_HOLDING, own: {} }),
+  faults: (config) => (config.fit as unknown) === "outcomes" ? [] : ["fit: outcomes"],
+  make: ({ options, seed, rethink, data }) => chooser({ options, appraise: learnedValues(dataAt("outcome-chooser", data)),
+    deciding: { rethink, keep: KEEP }, chance: { margin: 0, seed }, objective: null, holding: FOE_HOLDING, own: {} }),
 });
 
 /** The drills' chooser, by kind alone. */

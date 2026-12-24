@@ -237,7 +237,7 @@ setInterval(copyRecord, COPY_EVERY).unref();
 function record(fact) {
   store.record(fact);
   if (!movesFrontier(fact)) return;
-  const kept = keptFrontier(ROOT, facts(), frontierOf(facts()));
+  const kept = keptFrontier(ROOT, facts());
   if (kept !== null) commit(`the frontier the game lists, ${kept} fighters`, [FRONTIER]);
 }
 

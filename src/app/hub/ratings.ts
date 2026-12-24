@@ -412,7 +412,7 @@ function onShippedData(c: Configuration): boolean {
 }
 
 /** Every fighter both rated and read, on the game's data as it is now (`asPlayed`, `onShippedData`), as the frontier holds one. */
-function rated(events: readonly HubEvent[]): FrontierFighter[] {
+export function rated(events: readonly HubEvent[]): FrontierFighter[] {
   const elo = ratingsOf(events);
   const cost = computeOf(events);
   return [...pool(events).fighters].filter(([id, c]) => elo.has(id) && cost.has(id) && onShippedData(c))
@@ -430,6 +430,28 @@ function rated(events: readonly HubEvent[]): FrontierFighter[] {
  * cheaper than, the cheapest first; by default each body, physique and loadout apart.
  */
 export const frontierOf = (events: readonly HubEvent[], group = sameBody): FrontierFighter[] => frontOf(rated(events), group);
+
+/** How far under the last fighter listed the next must rate (`listedOf`), Elo: nearer, the two are hardly told apart. */
+const LISTED_APART = 50;
+
+/**
+ * **The fighters the game lists**, out of `all` it could (`rated`), the cheapest first: of each
+ * body, physique and loadout, the strongest, and down the frontier each that rates over
+ * `LISTED_APART` under the last. The frontier is of those the game plays now (`boutRefusal`): one
+ * retired since would else keep off the list a fighter it beat. One that does nothing is a target,
+ * not one of them, yet it keeps off the list what is weaker than it; the hub's own frontier
+ * (`frontierOf`) holds it, as the scale's anchor (`panelOf`).
+ */
+export function listedOf(all: readonly FrontierFighter[]): FrontierFighter[] {
+  const last = new Map<string, number>();
+  const front = frontOf(all.filter((e) => boutRefusal(e.configuration) === null));
+  return front.filter((e) => mindOf(e.configuration)?.kind !== "noop:mind").reverse().filter(({ configuration, rating }) => {
+    const key = sameBody(configuration);
+    if (rating >= (last.get(key) ?? Infinity) - LISTED_APART) return false;
+    last.set(key, rating);
+    return true;
+  }).reverse();
+}
 
 /** Those of `all` no other of its `group` is both stronger and cheaper than, the cheapest first. */
 function frontOf(all: readonly FrontierFighter[], group = sameBody): FrontierFighter[] {

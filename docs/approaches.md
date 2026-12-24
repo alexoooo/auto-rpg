@@ -1330,7 +1330,8 @@ Not yet tried:
   *Shown.*
 - **Beyond 1.5 m between roots a 3 s fight reading reads the walk in, not the strike.** Two thirds
   of such forks touch nothing in 3 s; the head punch's reading comes from inside 0.87 m (game
-  `73cd53002`). The switch costs (`assets/minds/switch-cost.json`) are 0 for every kind. *Shown.*
+  `73cd53002`). What letting a running Option go costs, read from
+  such forks, was 0 for every kind (`884771168`), so the Mind keeps a target a while (`Deciding.keep`) and reads no cost. *Shown.*
 - **A strike's first runs in fights read a change as its fights do, at half the error in a quarter
   of the time.** Six changes measured both ways never disagreed (`0adeba08e` to `5511d7d0b`). A
   design of 26 settings only finds what to probe: three that summed to +0.0096 read +0.0007 ±
@@ -1844,7 +1845,7 @@ Works:
 - **A price of both punches that rises with his speed as the blows do is truer, and wins nothing more.** At .95 to 1.15 m a
   moving punch dealt .46% of a life coming back and 2.75 coming on fast; `9e0f7a42` said .59 and 2.11, `1443301f`, refitted on
   12 like fighters, .46 and 2.62. On `af70f9` (`d75370`): 92.0% of 300 shared bouts for 92.0 (±2.1), margin +1.1 ±2.4, falls level,
-  .6 ±.2 fewer moving punches in 10 s and .6 ±.3 more at the head. It stays pickable. *Shown.*
+  .6 ±.2 fewer moving punches in 10 s and .6 ±.3 more at the head. It is gone, `23c86232` kept. *Shown.*
 - **Predictors of 4 KB each play as well as the ones of several MB they replaced.** On ten opponents, 180 shared bouts:
   57.2% on 14 MB for 52.8 on the compact version (`c2781a`), the rest alike (+4.4 ±10.1), and 15.6 ±9.0 fewer than
   a fighter all compact (`5ffe3e`). The foe's pressure alone, 43 KB for 4: 53.9% for 57.8 (-3.9 ±9.6), once the small
@@ -2113,7 +2114,7 @@ Works:
 - **Refitted on `option-tuned`'s own play it read him truer and fought better**: 0.606 against
   0.566 (`91054ef50`). *Counted.*
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**
-  (`state-value-by-when`): 0.575. *Shown.*
+  (`state-value-by-when`): 0.575 (`2dbbce2ff`). The even weighing rated 1382 at best for 1429, and is gone. *Shown.*
 - **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
   fifth less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), at 2.89 times the no-op's
   compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1368 (1283 to 1380) for 1430 (1346 to 1436) (`210a6c` for `af70f9`, `d88744954`). They differ in
@@ -2241,7 +2242,7 @@ Does not work, and why:
   Walk and run 967 at 1.91×, off the frontier (`844cde0e6`, the fight and compute record, `hub/log.jsonl` at `e9e102671`, the hub's record before it left Git).
 - **Taught the tree's prices on its own stalled approaches, the learner finds legal strikes but
   wins by drain.** It went from 0 legal strike decisions to 69, chose none, and lost 9–13 to the
-  frozen learner at 3.02× no-op compute (`e5d89360b`). Pickable in the Mind editor; [matched replays, held-out fights and timings](plans/2026-12-02-learned-chooser.md#learning-from-the-warriors-stalled-approaches).
+  frozen learner at 3.02× no-op compute (`e5d89360b`). Gone, as is the learner taught from the tree alone; the one taught by fights' outcomes stays (`option-d6c5cc`, 838 at 1.48×); [matched replays, held-out fights and timings](plans/2026-12-02-learned-chooser.md#learning-from-the-warriors-stalled-approaches).
 - **Option values learned directly from the tuned tree show no advantage over their teacher.** 4 of
   6 and 4 of 8 held-out fights, an outcome update 2 of 6 and 3 of 8 (`e9d705153`; [the learned chooser plan](plans/2026-12-02-learned-chooser.md#pilot-measurements)).
 
@@ -2289,7 +2290,7 @@ What was read:
 - **The tail's gain in rating is not repeated**: 1457 for 1437 on `760dc4` over two plays (`82db53`), 1359 for 1407 on `9d6765` over one (`46c872`, who
   holds `balance/push` and no turning walk). Why is not known. *Counted.*
 - **The tail's reach `arrived` is the cheap tail**: over 125 tries of the one-change search it cut the tail's compute by a third and added 28 ±14 points,
-  and `b05c52` plays by it. *Counted.*
+  but no fighter with it rated over 1056. `risen`, which walks on only while he is down, rated 1429, so `arrived` is gone. *Counted.*
 - **The leaf decides how he falls.** See the state value's leaf above: on the tail he falls about half as often as on a table leaf, with the wins level.
 - **The brace shortens a spell down**: without it 3.2 ±2.6 s a bout longer over 44 bouts, wins level (`b0566f`). *Counted.*
 - **No prior guiding the runs** (`8b3708`): he costs what `faee2a` costs with it (1.00 times, .85 to 1.19, over three rounds) and wins as much (76 of 154 against strong

@@ -538,8 +538,7 @@ test("a small copy of a skill's network stays within its budget of bytes", async
 test("a fitted predictor stays within its budget of bytes, in place and in every version", async () => {
   const { readdirSync, statSync } = await import("node:fs"), { readData } = await import("../scripts/data-file.mjs");
   const TREES = 4096, TABLE = 8192;
-  const unfitted = ["learned-chooser.json", "learner-state-chooser.json", "observed-foe-pressure.bin", "outcome-chooser.bin"]
-    .map((name) => `assets/minds/${name}`);
+  const unfitted = ["observed-foe-pressure.bin", "outcome-chooser.bin"].map((name) => `assets/minds/${name}`);
   const inPlace = readdirSync("assets/minds").filter((name) => /\.(json|bin)$/.test(name)).map((name) => `assets/minds/${name}`);
   const versions = readdirSync("assets/minds/versions").flatMap((version) =>
     readdirSync(`assets/minds/versions/${version}`).map((name) => `assets/minds/versions/${version}/${name}`));

@@ -4,7 +4,6 @@ import { unpackedTrees } from "../../../../core/data/heap-trees.ts";
 import type { PressureModel } from "../exchange/pressure-model.ts";
 import type { ObservedPressure } from "../exchange/observed.ts";
 import type { GroundTryOutcomeFit } from "../ground-try-outcome.ts";
-import type { SwitchCostFit } from "../switch-cost.ts";
 import type { FallRateFit } from "../fall-rate.ts";
 import type { OptionLifeCorrectionFit } from "../option-life-correction.ts";
 import type { FoeMovementFit } from "../foe-movement.ts";
@@ -20,7 +19,6 @@ declare module "../../../../core/data/store.ts" {
     "foe-pressure": PressureModel;
     "observed-foe-pressure": ObservedPressure;
     "ground-try-outcome": GroundTryOutcomeFit;
-    "switch-cost": SwitchCostFit;
     "fall-rate": FallRateFit;
     "option-life-correction": OptionLifeCorrectionFit;
     "foe-movement": FoeMovementFit;
@@ -30,9 +28,7 @@ declare module "../../../../core/data/store.ts" {
     "walk-arrival-time": WalkArrivalTimeFit;
     "state-value": StateValueFit;
     "search-order-prior": SearchOrderPriorFit;
-    "learned-chooser": OptionValues;
     "outcome-chooser": OptionValues;
-    "learner-state-chooser": OptionValues;
   }
 }
 
@@ -53,11 +49,6 @@ export const PRESSURE_DATA = {
 export const GROUND_TRY_OUTCOME_DATA = {
   "ground-try-outcome": () =>
     dataAsset(new URL("../../../../../assets/minds/ground-try-outcome.json", import.meta.url)).then(unpackedTrees),
-} satisfies DataLoaders;
-
-/** What letting a running Option go costs (`SwitchCostFit`), read by a selection that prices it so: every body's (no `identity`). */
-export const SWITCH_COST_DATA = {
-  "switch-cost": () => dataAsset(new URL("../../../../../assets/minds/switch-cost.json", import.meta.url)),
 } satisfies DataLoaders;
 
 /**
@@ -111,7 +102,5 @@ export const STATE_VALUE_DATA = {
 export const CHOICE_DATA = {
   "search-order-prior": () =>
     dataAsset(new URL("../../../../../assets/minds/search-order-prior.json", import.meta.url)).then(unpackedTrees),
-  "learned-chooser": () => dataAsset(new URL("../../../../../assets/minds/learned-chooser.json", import.meta.url)),
   "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.bin", import.meta.url)),
-  "learner-state-chooser": () => dataAsset(new URL("../../../../../assets/minds/learner-state-chooser.json", import.meta.url)),
 } satisfies DataLoaders;

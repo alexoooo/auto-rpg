@@ -136,7 +136,7 @@ export const bytesIn = (path) => { const own = statSync(path); return own.isDire
 /** Where the game lies: what of a run's files is the game, not research. A row's play reads all of it (`gameCommitAt`). */
 const GAME = Object.freeze(["src", "assets", "vendor/rapier", "tests/harness", "package.json", "package-lock.json"]);
 /** The runs that play a bank's bouts and its forks: what they read of `GAME` is what a bank is of. */
-const BANK_RUNS = Object.freeze(["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/minds/fork-keeps.mjs", "research/minds/fork-switch.mjs"]);
+const BANK_RUNS = Object.freeze(["research/minds/bank.mjs", "research/minds/fork-bank.mjs"]);
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
 const inGame = (file) => GAME.some((root) => file === root || file.startsWith(`${root}/`));
 

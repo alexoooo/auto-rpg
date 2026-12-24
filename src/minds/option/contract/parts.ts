@@ -6,7 +6,7 @@ import type { Chooser } from "./chooser.ts";
 import type { OptionContext } from "./context.ts";
 import type { Objective } from "./objective.ts";
 import type { Option } from "./option.ts";
-import type { ExchangePredictor, SwitchCost, OptionLifeCorrection, FoeMovement, Predictors } from "./predictors.ts";
+import type { ExchangePredictor, OptionLifeCorrection, FoeMovement, Predictors } from "./predictors.ts";
 
 /**
  * **What a kind of chooser makes its chooser from** (`ChooserPart.make`): its config, the Options
@@ -23,7 +23,6 @@ export interface ChooserMaking<C extends PartConfig = PartConfig> {
   readonly body: BodySpec;
   readonly exchange: ExchangePredictor;
   readonly rethink: number;
-  readonly letGo: SwitchCost | null;
   readonly optionLifeCorrection: OptionLifeCorrection | null;
   readonly foeMovement: FoeMovement | null;
   /** The Mind's data version (`OptionMindConfig.data`), at which its chooser reads its data (`dataAt`). */
@@ -42,8 +41,7 @@ export interface ChooserPart<C extends PartConfig = PartConfig> extends Part<C> 
    * The chooser over `options`, its chances drawn from `seed`, the parts its slots name found by
    * `parts`, for `body`, deciding afresh unasked every
    * `rethink` s (`Deciding.rethink`). A chooser that searches asks `exchange` where the foe is
-   * later, and charges letting a running choice go what `letGo` says it costs,
-   * where it says (`Deciding.letGo`).
+   * later.
    */
   make(making: ChooserMaking<C>): Chooser;
 }
