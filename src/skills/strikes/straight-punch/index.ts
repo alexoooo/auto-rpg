@@ -38,6 +38,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
+  /** What steers its stroke (`STEERS`); absent, its record's network where it has one. */
+  readonly steers?: keyof typeof STEERS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -68,6 +70,9 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
+/** **What steers its stroke in its network's place**: nothing (`StraightDrive.steered`), the stroke driven as it is authored. */
+const STEERS = deepFreeze({ stroke: { steered: false } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -82,6 +87,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
+    ...config.steers === undefined ? {} : STEERS[config.steers],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -128,6 +134,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
+    ]),
+    optionalChoice<Config, "steers">("steers", "Steered", "By its network", () => [
+      ["stroke", "By its stroke alone"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
