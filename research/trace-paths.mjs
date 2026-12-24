@@ -27,11 +27,62 @@ export const traceCell = (x) => typeof x === "number" ? +x.toFixed(4) : x === un
 export const keysOf = (x, depth) => depth === 0 || x === null || typeof x !== "object" ? typeof x
   : Object.fromEntries((x instanceof Map ? [...x.entries()] : Object.entries(x)).slice(0, 60).map(([key, one]) => [key, keysOf(one, depth - 1)]));
 
+/** The most numbers one traced path may hold: a segment's whole state is under it, a whole body's far past it. */
+const LEAVES = 64;
+
+/** `x`'s numbers, flags and words by name, `name` its own: a structure's each under its dotted key, what is absent left out. */
+function* leavesOf(x, name) {
+  if (x === null || x === undefined) return;
+  if (typeof x !== "object") { yield [name, x]; return; }
+  for (const [key, one] of x instanceof Map ? x : Object.entries(x)) yield* leavesOf(one, `${name}.${key}`);
+}
+
 /**
- * **A trace's file, written as it is played**, a line of JSON each: first `head`, what was traced, then one a play as it ends
- * (`add`), its `name` and its `rows`. Nothing holds the whole, so a trace of any size is kept.
+ * **A trace's rows as columns of 32-bit floats**: `add` reads each of `paths` in `root` at `time`, `read` gives them. A column is a
+ * path, or a number within what it holds (`…centre.x`), or `time`; a flag is 0 or 1, a word its place in `words` (`worded` names
+ * those columns), and what was absent NaN.
+ */
+export function traceColumns(paths) {
+  const columns = new Map(), places = new Map();
+  let ticks = 0;
+  const put = (name, x) => {
+    if (!columns.has(name)) columns.set(name, { word: typeof x === "string", at: [] });
+    const { word, at } = columns.get(name);
+    if (word !== (typeof x === "string")) throw new Error(`${name} is a word at one tick and a number at another`);
+    if (word && !places.has(x)) places.set(x, places.size);
+    at[ticks] = word ? places.get(x) : Number(x);
+  };
+  return {
+    add(time, root) {
+      put("time", time);
+      for (const path of paths) {
+        let held = 0;
+        for (const [name, x] of leavesOf(valueAt(root, path), path)) {
+          if (++held > LEAVES) throw new Error(`${path} holds over ${LEAVES} numbers: trace the parts of it that are read`);
+          put(name, x);
+        }
+      }
+      ticks++;
+    },
+    read() {
+      const data = new Float32Array(columns.size * ticks).fill(NaN);
+      [...columns.values()].forEach(({ at }, c) => at.forEach((x, tick) => { data[c * ticks + tick] = x; }));
+      return { ticks, columns: [...columns.keys()], worded: [...columns].filter(([, { word }]) => word).map(([name]) => name), words: [...places.keys()], data };
+    },
+  };
+}
+
+/**
+ * **A trace's file, written as it is played**: blocks, each its header's length (4 bytes, little-endian), the header, JSON, and
+ * the floats it names, a column after another. First `head`, what was traced, with none; then one a play as it ends (`add`), its
+ * `name` and what it read (`traceColumns`). Nothing holds the whole, so a trace of any size is kept.
  */
 export function traceFile(path, head) {
-  writeFileSync(path, JSON.stringify(head) + "\n");
-  return { add: (name, rows) => appendFileSync(path, JSON.stringify({ name, rows }) + "\n") };
+  const block = (header, data = new Float32Array()) => {
+    const said = Buffer.from(JSON.stringify(header)), length = Buffer.alloc(4);
+    length.writeUInt32LE(said.length);
+    return Buffer.concat([length, said, Buffer.from(data.buffer, data.byteOffset, data.byteLength)]);
+  };
+  writeFileSync(path, block(head));
+  return { add: (name, { data, ...read }) => appendFileSync(path, block({ name, ...read }, data)) };
 }

@@ -567,7 +567,7 @@ test("a probe's tree is a worktree standing unchanged on a commit of main's", as
  * A traced drill was asked on a worktree of a commit from before a trace was kept in a file: it
  * played its ten minutes of moments and was recorded undrilled (2026-12-24). It is refused as it is asked.
  */
-test("a traced drill's tree is refused where its code keeps no trace in a file", () => {
+test("a traced drill's tree is refused where its code keeps no trace in columns", () => {
   const { root, git, commit } = listFixture("hub-traced-"), beside = `${root}-tree`, drills = join(root, "hub/moments.mjs");
   try {
     mkdirSync(join(root, "hub"));
@@ -575,11 +575,11 @@ test("a traced drill's tree is refused where its code keeps no trace in a file",
     git("add", "hub");
     commit("a drill that prints its trace");
     git("worktree", "add", "-q", "--detach", beside, "HEAD");
-    writeFileSync(drills, "export const traceFile = 1;\n");
-    commit("a drill that keeps its trace in a file");
+    writeFileSync(drills, "export const traceColumns = 1;\n");
+    commit("a drill that keeps its trace in columns");
     const repo = repository(root, []);
     assert.equal(repo.treeRefusal(beside), null, "a drill with no trace plays on it");
-    assert.match(repo.treeRefusal(beside, true), /keeps no trace in a file: move it to a newer commit of main's$/);
+    assert.match(repo.treeRefusal(beside, true), /keeps no trace in columns: move it to a newer commit of main's$/);
     git("-C", beside, "checkout", "-q", "--detach", git("rev-parse", "HEAD").trim());
     assert.equal(repo.treeRefusal(beside, true), null);
   } finally {

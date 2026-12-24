@@ -118,8 +118,8 @@ export function repository(root, reads) {
      * changed (`dirty`: every one, not only those a measure reads) and standing on a commit that is
      * the main checkout's HEAD or one before it. A detached copy with a patch applied was played
      * for a week, and days of work stayed off main. For a drill `traced`, one whose own
-     * `hub/moments.mjs` writes its trace to a file (`traceFile`): an older one plays all its moments
-     * and keeps none.
+     * `hub/moments.mjs` keeps its trace in columns (`traceColumns`): an older one keeps none, or as
+     * lines of JSON under a name that says otherwise.
      */
     treeRefusal: (path, traced = false) => {
       const tree = repository(path, []), name = relative(root, path).replaceAll("\\", "/"), changes = tree.dirty();
@@ -127,8 +127,8 @@ export function repository(root, reads) {
       const at = tree.head();
       if (!isAncestor(at, "HEAD")) return `${name} stands on ${at.slice(0, 9)}, which is no commit of main's: ${ON_MAIN}`;
       const drills = join(path, "hub/moments.mjs");
-      return !traced || existsSync(drills) && readFileSync(drills, "utf8").includes("traceFile") ? null
-        : `${name} stands on ${at.slice(0, 9)}, whose hub/moments.mjs keeps no trace in a file: move it to a newer commit of main's`;
+      return !traced || existsSync(drills) && readFileSync(drills, "utf8").includes("traceColumns") ? null
+        : `${name} stands on ${at.slice(0, 9)}, whose hub/moments.mjs keeps no trace in columns: move it to a newer commit of main's`;
     },
     /** The other worktrees of this repository, each by its path. */
     worktrees: () => git(["worktree", "list", "--porcelain"]).split("\n").filter((line) => line.startsWith("worktree "))
