@@ -253,8 +253,8 @@ function aimingFaults(config: AnyStrike, parts: PartLookup): readonly string[] {
 
 /**
  * **The kind of strike by `skill`** (`strike-<skill>`, or `strike-<name>` where given): a strike (`strike`) of each of its actions on its
- * body, one a variation the body has (`strikeSkills`; the one `variation` names, where given, and
- * only on a body holding it), with each of its limbs, one Option a limb (`limbAction`, named by the
+ * body, one a variation the body has (`strikeSkills`; the one `runs` names, where it names one, and
+ * only on a body holding it; its skill set as `runs` says), with each of its limbs, one Option a limb (`limbAction`, named by the
  * action and the limb), each priced by its profile among the strikes' where one is measured as the
  * body reads it (`strikeMeasure`); none where the body does not fit its skill or has no limb of its
  * role.
@@ -263,7 +263,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
   skill: K,
   label: string,
   settings: Omit<StrikeConfig<N>, "kind" | "skill">,
-  { name = skill as string as N, variation }: { readonly name?: N; readonly variation?: string } = {},
+  { name = skill as string as N, runs }: { readonly name?: N; readonly runs?: Omit<ExecutorConfigs[K], "kind"> } = {},
 ): StrikeKindPart<N, K> {
   const of = (config: StrikeConfig<N>, given: OptionContext): readonly Option[] =>
     strikeSkills(given.parts, given.spec, config, given.options).flatMap(({ executor, action }) => {
@@ -299,7 +299,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
     ],
     defaults: {
       kind: `strike-${name}`,
-      skill: { kind: skill, ...variation === undefined ? {} : { variation } },
+      skill: { kind: skill, ...runs },
       ...settings,
     } as StrikeConfig<N>,
     keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true, begun: true } as KeysOf<StrikeConfig<N>>,
@@ -329,37 +329,33 @@ const MIDDLE: readonly Region[] = deepFreeze([{ kind: "mark", mark: "middle" }])
 /** A strike aimed at its region's centre. */
 const CENTRE: ConfigFor<"aim"> = deepFreeze({ kind: "centre", lead: 0 });
 
-/** A strike at the head aimed at its face: its centre is the brow, where the skull begins (`skullPlace`), so beneath it. */
-const FACE = handSet<ConfigFor<"aim">>({
-  name: "FACE", sort: "guess",
-  says: "How far beneath the head's centre, the brow where its skull begins, a strike at the head aims for its face, m.",
-  value: { kind: "centre", lead: 0, below: .05 },
-});
-
-/** Aimed at the trunk's opening as the learned puncher aims. */
+/** Aimed at the trunk's opening. */
 const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
   name: "TRUNK_OPENING", sort: "guess",
-  says: "Where on the trunk a strike aims for an opening: the weights the learned punch aims by, given to every strike at the trunk.",
+  says: "Where on the trunk the sword's thrust aims for an opening.",
   value: { kind: "surface", prefers: { upperTrunk: 1, middleTrunk: -1, square: 4 } },
 });
 
+/** Any part of the foe. */
+const ANYWHERE: readonly Region[] = deepFreeze([{ kind: "mark", mark: "any" }]);
+
+/** How either punch is thrown: at the part of the foe a blow tells most on, its throw timed to meet him and ended once the hand slows. */
+const PUNCHED = deepFreeze({ limbs: "either-hand", regions: ANYWHERE, aim: { kind: "telling" } } as const);
+const PUNCH_TIMING = deepFreeze({ from: "meeting", ends: "slowed" } as const);
+
 /**
  * **The straight punch** (`straight-punch`, `assets/skills/strikes/straight-punch/moving.json`, the
- * Warrior's trained): with either hand at the trunk's opening, aimed as the learned puncher aims.
+ * Warrior's trained): with either hand, as a punch is thrown (`PUNCHED`).
  */
-export const STRAIGHT_PUNCH_OPTION = strikeKind("straight-punch", "Straight punch", {
-  limbs: "either-hand", regions: MIDDLE, aim: TRUNK_OPENING,
-});
+export const STRAIGHT_PUNCH_OPTION = strikeKind("straight-punch", "Straight punch", PUNCHED, { runs: PUNCH_TIMING });
 
 /**
  * **The head punch** (`strike-head-punch`, `straight-punch/head`, `assets/skills/strikes/straight-punch/head.json`):
- * the straight punch's variation at the head, offered only to a body having it, with either hand
- * at the head (the `high` mark), aimed at its face (`FACE`). The straight
- * punch's own Option leaves that variation to it.
+ * the straight punch's variation trained at the head, offered only to a body having it, thrown as the
+ * other is (`PUNCHED`). The straight punch's own Option leaves that variation to it.
  */
-export const HEAD_PUNCH_OPTION = strikeKind("straight-punch", "Head punch", {
-  limbs: "either-hand", regions: [{ kind: "mark", mark: "high" }], aim: FACE,
-}, { name: "head-punch", variation: "head" });
+export const HEAD_PUNCH_OPTION = strikeKind("straight-punch", "Head punch", PUNCHED,
+  { name: "head-punch", runs: { variation: "head", ...PUNCH_TIMING } });
 
 /** **The club's blow** (`club-blow`), with the hand that holds the club, at the trunk's middle. */
 export const CLUB_BLOW_OPTION = strikeKind("club-blow", "Club blow", { limbs: "holding-hand", regions: MIDDLE, aim: CENTRE });
@@ -370,7 +366,7 @@ export const BONK_OPTION = strikeKind("bonk", "Bonk", { limbs: "holding-hand", r
 /**
  * **The sword's thrust** (`sword-thrust`, as its body's record has it,
  * `assets/skills/strikes/sword-thrust/drive.json`): with the hand that holds the sword, aimed at
- * the trunk's opening as the straight punch is.
+ * the trunk's opening.
  */
 export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", {
   limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING,
@@ -378,14 +374,14 @@ export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", {
 
 /** A low swing meets any surface along its drive. Its approach is to the nearest surface. */
 export const LOW_SWING_OPTION = strikeKind("low-kick", "Low swing", {
-  limbs: "either-foot", regions: [{ kind: "mark", mark: "any" }], aim: { kind: "nearest" },
-}, { name: "low-swing", variation: "swing" });
+  limbs: "either-foot", regions: ANYWHERE, aim: { kind: "nearest" },
+}, { name: "low-swing", runs: { variation: "swing", landed: 1, trunk: 1, middle: 1 } });
 
 /**
  * **The bite** (`bite`), with the jaw, at any part of a foe, aimed at the first surface its teeth meet as the jaw closes (`first-exposed`).
  */
 export const BITE_OPTION = strikeKind("bite", "Bite", {
-  limbs: "jaw", regions: [{ kind: "mark", mark: "any" }], aim: { kind: "first-exposed" },
+  limbs: "jaw", regions: ANYWHERE, aim: { kind: "first-exposed" },
 });
 
 declare module "../contract/parts.ts" {

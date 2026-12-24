@@ -48,15 +48,19 @@ const SHARED = deepFreeze({
 }) satisfies OptionMindConfig;
 
 /**
- * `option-tuned`: the shared settings, each state worth its lines' mean (`best` 0) at aggression 4
- * and initiative 0.3, and a walk timed as the record's walks arrived (`walkArrivalTime` measured), as read on
- * the empty-handed man; and, its mirror's search guided by the prior fitted on it, 10 runs a search,
- * which plays as 50 do.
+ * `option-tuned`, the empty-handed Warrior's: the strongest setup the hub's search found for its compute. The shared
+ * settings, but a line is worth the life dealt and taken along it (`leaf` tail), a body lying down walked on until it is
+ * up and at a strike (`tail` risen); each state worth its lines' mean (`best` 0), aggression 5; 10 runs a search, which
+ * play as 50 do. A strike is priced by what followed it whole (`strikeOutcomes`), a walk timed as walks arrived
+ * (`walkArrivalTime`), and what the foe does meanwhile, up or down, by the pressure he was measured to put on
+ * (`pressure`, `downCost`): each fitted on the data version `data`.
  */
 const LEAN = deepFreeze({
   ...SHARED,
-  chooser: { ...SHARED.chooser, best: 0, runs: 10, objective: { kind: "few-terms", aggression: 4, initiative: .3 } },
-  predictions: { ...SHARED.predictions, walkArrivalTime: "measured" },
+  chooser: { kind: "tree", leaf: "tail", tail: "risen", carry: .5, keeps: .5, prior: "took", best: 0, runs: 10,
+    objective: { kind: "few-terms", aggression: 5, initiative: .3 } },
+  predictions: { ...SHARED.predictions, strikeOutcomes: "measured", pressure: "independent", downCost: "pressure", walkArrivalTime: "measured" },
+  data: "23c86232",
 }) satisfies OptionMindConfig;
 
 /**

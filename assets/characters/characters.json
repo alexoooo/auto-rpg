@@ -13,12 +13,11 @@
         "lowered/lowered",
         "move/move",
         "walk/staggered",
-        "run/run",
         "back-step/back-step",
-        "balance/push",
+        "balance/thrown",
         "flatten/flatten",
         "brace/brace",
-        "rock-up/rock-up",
+        "kip-up/kip-up",
         "visibility-navigation/visibility-navigation",
         "local-navigation/local-navigation"
       ]
