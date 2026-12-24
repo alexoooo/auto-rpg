@@ -10,7 +10,6 @@ import { STRAIGHT_DRIVE_KEYS, timedChannelFault, straightDriveExecutor, straight
   type StraightDrive, type StraightDriveOptions } from "../shared/straight-drive.ts";
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
 import { strikeSkill, type StrikeConfig, type StrikeMaker } from "../shared/strike-skill.ts";
-import movingSmallLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving-small.layout.json" with { type: "json" };
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { tunedNetwork, tunedSettings } from "../../framework/records.ts";
@@ -74,26 +73,22 @@ const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 /**
  * **What steers its stroke in its network's place**: nothing (`StraightDrive.steered`), the stroke driven as it is authored
  * with its elbow bent while the arm waits for the trunk and again from the touch on (`Stroke.coil`), so the next punch does
- * not start from a straight arm; or a small copy of its network, by a layout of its own (`SMALL`).
+ * not start from a straight arm; or a small copy of its network, by the same layout (`SMALL`).
  */
 const STEERS = deepFreeze({
   drawn: { steered: false, coil: 1.6 },
   small: {},
 });
 
-/** **A variation's small network**: the records it is read from, the bodies with one and the layout it steers by. */
+/** **A variation's small network**: the records it is read from, and the bodies with one. */
 interface Small {
   readonly records: "straight-punch/moving-small";
   readonly bodies: readonly string[];
-  readonly layout: SteerLayout;
 }
 
 /** The variations with a small network, by the key of their own record. */
 const SMALL: Readonly<Partial<Record<PunchRecordKey, Small>>> = {
-  "straight-punch/moving": {
-    records: "straight-punch/moving-small", bodies: MOVING_SMALL_BODIES,
-    layout: deepFreeze(checkedLayout(movingSmallLayoutFile as SteerLayout)),
-  },
+  "straight-punch/moving": { records: "straight-punch/moving-small", bodies: MOVING_SMALL_BODIES },
 };
 
 /** The small network `config` asks for of the record of `key`, where it asks for one there is. */
@@ -129,8 +124,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
   const small = smallOf(key, config);
   const network = tunedNetwork((small ? dataOf(small.records) : records)[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
-    { label: "straight punch", ...how, ...(small ? { layout: small.layout } : {}),
-      ...(network ? { policy: recoveryNetwork(network) } : {}) });
+    { label: "straight punch", ...how, ...(network ? { policy: recoveryNetwork(network) } : {}) });
 }
 
 /**
