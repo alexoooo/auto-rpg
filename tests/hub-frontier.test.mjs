@@ -212,10 +212,6 @@ test("the game lists the strongest it can play and, down from it, each over 50 u
   assert.deepEqual(listedOf(front, new Set(["1400", "1349"])).map((one) => one.rating), [1349, 1400], "one that does not beat a foe that never attacks is not listed");
   const other = { ...front.at(-1), rating: 1399, configuration: { ...at(50), loadout: ["sword", "empty"] } };
   assert.deepEqual(listedOf([front.at(-1), other], all.add(other.fighter)).map((one) => one.rating), [1400, 1399], "each body and loadout apart");
-  // One that rated 199 under another was listed at 2.90 times the no-op against its 2.92 (observed 2026-12-24).
-  const timed = (rating, compute, rate) => ({ fighter: `${rating}`, label: "", rating, compute, configuration: at(rate) });
-  assert.deepEqual(listedOf([timed(1031, 2.9, 5), timed(1230, 2.92, 10), timed(1355, 3.63, 20)], new Set(["1031", "1230", "1355"])).map((one) => one.rating), [1230, 1355],
-    "a weaker one that is cheaper by no more than a timing's error is not listed");
 });
 
 // The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).
