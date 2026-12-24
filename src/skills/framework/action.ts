@@ -216,14 +216,10 @@ export interface ActionAround extends Around {
   /** The heading the intent asks the legs to face, rad (`Intent.face`); the legs' own where none asks. */
   readonly face: number;
   readonly lower: number;
-  /** Whether an action is read as it stands once each whose release ends as it is let go (`Executor.letsGo`) has been let go. */
-  readonly letGo?: boolean;
 }
 
 /** Motion belongs to executors; identity, ownership and terminal records belong to their set. */
 export interface Executor extends Skill {
-  /** Whether an action of it in its release, asked for no more, ends before the step's new ones are admitted: what it held is theirs. */
-  readonly letsGo?: boolean;
   needs(action: string, effector: string): readonly Resource[];
   readiness(view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness;
   update(view: BodyView, continued: readonly ActionRequest[], around: ActionAround, dt: number): readonly LifecycleUpdate[];

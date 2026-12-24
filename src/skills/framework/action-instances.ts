@@ -213,11 +213,7 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     const needs = needsOf(executor, action, effector);
     const own = executor.readiness(view, action, effector, target, around);
     if (refused(own)) return own;
-    const holding = (item: Live): boolean =>
-      !(around.letGo && item.status.phase === "release" && executors[item.executor]!.executor.letsGo);
-    if (state.live.some(item => holding(item) && resources.overlap(needs, item.status.holds))) {
-      return { kind: "waiting", reason: "resources held" };
-    }
+    if (state.live.some(item => resources.overlap(needs, item.status.holds))) return { kind: "waiting", reason: "resources held" };
     return own;
   };
   const update = (change: LifecycleUpdate, owner: number, time: number): void => {

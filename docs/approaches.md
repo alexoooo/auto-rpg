@@ -1234,6 +1234,12 @@ Not yet tried:
     as much a second, but that was the moment and not the punch: with the head punch begun only from close in (`from: "close"`) he
     threw 3.0 moving punches for 2.0 a moment and 3.0 head punches for 4.6, dealt .30 ±.29% of a life less and took .21 ±.20 more.
     He threw at once all the same, so a step in first is not tried by this.
+  - **A free choice after each punch makes him worse.** At a punch's last step the hand still counts as held, so only the same punch
+    again is on offer, and 80 to 90% of his next punches are that. With the hand read as free there (`after: "let-go"`, `c0ffa493e`,
+    taken out) 38 to 48% are, and over the 2,123 moments he deals 1.49 ±.39% of a life less and takes .73 ±.26% more. He throws 1.1
+    with the other hand a moment for .2, and those bring no more than they cost; the same hand's other punch, 1.9 for .3, brings
+    less a second than the repeat it replaced. What each was priced is what it brought (within .3% of a life), but for the moving
+    punch by the other hand, .7 over: too few to be the loss. Prices true throw by throw do not add up to the best run of throws.
   - **He gains no speed under a punch, and neither the plan nor the foot is at fault.** Against steps with no strike, matched as
     the foot lifts, his mass goes 1.8 cm less over a moving punch's step and 2.0 over a head punch's, and the landing is
     drawn back 7 cm to suit. The ground gives .3 to .7 m/s2 less push than the balance asks, where it gives all with no strike;

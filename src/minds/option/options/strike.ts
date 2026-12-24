@@ -115,9 +115,7 @@ interface Striking {
   readonly guesses: Guesses;
   readonly name: string;
   readonly foe: FoePosture | null;
-  readonly carried: boolean;
-  /** Whether its limbs are read as they stand once each blow at its exit is let go (`ActionAround.letGo`), as taking it lets it go. */
-  readonly follows: boolean;
+  readonly carried: boolean
 }
 
 /**
@@ -164,7 +162,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried, follows }: Striking): StrikeOption {
+export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -260,10 +258,8 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     const focus = now.focus;
     return focus && action.regions && inPosture(focus, foe) ? orderedTargets(now.orders ?? null, focus, action.regions) : [];
   };
-  const readiness = (now: Situation, limb: string, target: TargetRef): Readiness => {
-    const { around } = now.sight.actions;
-    return now.sight.actions.readiness(now.sight.view, action.name, limb, target, follows ? { ...around, letGo: true } : around);
-  };
+  const readiness = (now: Situation, limb: string, target: TargetRef): Readiness =>
+    now.sight.actions.readiness(now.sight.view, action.name, limb, target, now.sight.actions.around);
   type Limb = { readonly limb: string; readonly readiness: Readiness };
   /**
    * The first limb ready at `target`, and the first with a window to walk to (`position`) where none
