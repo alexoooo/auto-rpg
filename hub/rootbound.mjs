@@ -89,7 +89,7 @@ function kickWalks() {
       from = null;
     }
     on.way[1] = way;
-    if (time >= on.from + on.paces.length / 4) on.paces.push([way, Math.hypot(view.legs.velocity.x, view.legs.velocity.z), Math.hypot(...view.legs.pace ?? [NaN])].map(seconds));
+    if (at && time >= on.from + on.paces.length / 4) on.paces.push([way, Math.hypot(view.legs.velocity.x, view.legs.velocity.z), Math.hypot(...view.legs.pace)].map(seconds));
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     const kick = name.match(/foot\.\w+/)[0];
     const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
