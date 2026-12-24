@@ -392,6 +392,26 @@ test("a fighter written under the Mind's old setting names is read under today's
   }
 });
 
+// Every bout's every step was kept for good as text: 14.7 GB of a record whose facts are 66 MB, copied whole at each start (observed 2026-12-24).
+test("the hub's record keeps how every bout ended and the steps of the newest plays alone", async () => {
+  const { DETAILED, openRecord } = await import("../hub/record.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "hub-detail-")), path = join(dir, "record.sqlite");
+  const ended = (k) => ({ opponent: `foe-${k}`, gap: 4, left: true, outcome: "won", ending: "knockout", time: k }), lapses = (k) => [{ falls: [k] }, { falls: [] }];
+  const plays = Array.from({ length: DETAILED + 2 }, (_, k) => ({ type: "lapses", at: `${k}`, bouts: [{ ...ended(k), lapses: lapses(k) }, ended(k)] }));
+  try {
+    const written = openRecord(path);
+    for (const play of plays) written.record(play);
+    written.record({ type: "tried", at: "last", bouts: [ended(0)] });
+    written.close();
+    const read = openRecord(path);
+    read.facts().slice(0, -1).forEach((fact, k) => assert.deepEqual(read.boutsOf(fact), k < 2 ? [ended(k), ended(k)] : plays[k].bouts));
+    assert.deepEqual(read.boutsOf(read.facts().at(-1)), [ended(0)]);
+    read.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // Observed 2026-12-24: the punches' small networks became their one: a fighter that asked for them by name would be refused, and its bouts lost to the fighter it now is.
 test("a fighter that asked its punches for their small network is read as the one that steers by their network", () => {
   const mind = mindOf(WARRIOR), listed = optionsOf(mind, partLookup).filter((option) => option.skill?.kind === "straight-punch");
