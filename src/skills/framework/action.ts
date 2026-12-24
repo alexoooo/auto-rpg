@@ -208,6 +208,11 @@ export interface ActionClaim {
    * navigation resume once no claim holds them so.
    */
   readonly legs?: LegsGoal | null;
+  /**
+   * With the legs left to the walk, how the ground's push is weighed against the trunk's hold under it
+   * (`LegsGoal.lever`). An action that holds the legs is asked none of it.
+   */
+  readonly carried?: Pick<LegsGoal, "lever">;
 }
 
 /** Continuous context at the start of a control step. */

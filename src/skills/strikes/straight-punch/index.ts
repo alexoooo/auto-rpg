@@ -38,6 +38,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
+  /** What the ground gives first under its walk (`GROUNDS`); absent, as the balance weighs them. */
+  readonly ground?: keyof typeof GROUNDS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -68,6 +70,12 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
+/**
+ * **What the ground gives first** under the walk it is thrown on, from its start to its return's end, where one foot cannot
+ * give all: the push the walk asks, a missed moment weighed at twice its lever (`StraightDrive.lever`), before the trunk's hold.
+ */
+const GROUNDS = deepFreeze({ push: { lever: 2 } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -82,6 +90,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
+    ...config.ground === undefined ? {} : GROUNDS[config.ground],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -128,6 +137,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
+    ]),
+    optionalChoice<Config, "ground">("ground", "The ground gives first", "As the balance weighs it", () => [
+      ["push", "The walk's push, before the trunk's hold"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

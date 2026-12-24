@@ -121,6 +121,7 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
     },
     effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
     legs: () => null,
+    carried: settings.lever === undefined ? null : { lever: settings.lever },
   };
 };
 
