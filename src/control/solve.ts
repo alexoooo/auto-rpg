@@ -120,16 +120,13 @@ export interface WholeBodyWork {
   readonly xs: Float64Array;
   /**
    * By freedom: whether a driven limb moves it, whether a bearing one does, whether a driven point's
-   * limb does (`pinFree`), whether it is held at a stop, whether at its push's speed (`holdMet`), its
-   * push's torque's row, the torque it is pinned at (NaN, none), the ground's wrench carried through
-   * it, and its torque.
+   * limb does (`pinFree`), whether it is held at a stop, the torque it is pinned at (NaN, none), the
+   * ground's wrench carried through it, and its torque.
    */
   readonly inLimb: Uint8Array;
   readonly free: Uint8Array;
   readonly carries: Uint8Array;
   readonly stopped: Uint8Array;
-  readonly met: Uint8Array;
-  readonly pushRow: Int32Array;
   readonly pinned: Float64Array;
   readonly contact: Float64Array;
   readonly torque: Float64Array;
@@ -198,8 +195,6 @@ export function makeWholeBody(count: number, limbs: number, free = 0): WholeBody
     free: new Uint8Array(count),
     carries: new Uint8Array(count),
     stopped: new Uint8Array(count),
-    met: new Uint8Array(count),
-    pushRow: new Int32Array(count),
     pinned: f(count),
     contact: f(count),
     torque: f(count),
@@ -312,7 +307,6 @@ export function solveBody(
   }
   pinned.fill(NaN);
   b.stopped.fill(0);
-  b.met.fill(0);
   // The unknowns: the root, and every freedom a limb moves or a push holds; the rest move as the
   // posture asks, known.
   known.fill(NaN, 0, 6);
@@ -339,7 +333,7 @@ export function solveBody(
       rows = torqueRow(b, rows, muscles, i, pinned[i]!, b.contact[i]!);
     }
     solveRows(b, rows);
-    while (holdStops(b, muscles) || holdMet(b, muscles, work)) solveRows(b, rows);
+    while (holdStops(b, muscles)) solveRows(b, rows);
     groundWrenchTo(b, R);
     const last = pass === passes - 1;
     if (!asked && freed && !last && pinFree(b, muscles, work)) continue;
@@ -375,7 +369,7 @@ export function solveBody(
     torques(b, muscles, bearing);
     let clipped = false;
     for (let i = 0; i < n; i++) {
-      if ((work.fixed[i] && !inLimb[i] && !b.met[i]) || !Number.isNaN(pinned[i]!) || b.carries[i] || b.stopped[i]) continue;
+      if ((work.fixed[i] && !inLimb[i]) || !Number.isNaN(pinned[i]!) || b.carries[i] || b.stopped[i]) continue;
       const t = b.torque[i]!;
       const sense = t >= 0 ? 1 : -1;
       const strength = muscles.strength(i, sense);
@@ -459,45 +453,16 @@ function holdStops(b: WholeBodyWork, muscles: MuscleReading): boolean {
   let stoppedAny = false;
   for (let i = 0; i < b.count; i++) {
     if (!inLimb[i] || stopped[i] || !Number.isNaN(pinned[i]!)) continue;
-    if (intoStop(muscles, i, x[6 + i]!)) {
+    const { min, max } = muscles.channels[i]!.dof.spec;
+    const angle = muscles.angle(i);
+    const a = x[6 + i]!;
+    if ((a > 0 && angle >= max.value - STOP_NEAR) || (a < 0 && angle <= min.value + STOP_NEAR)) {
       stopped[i] = 1;
       known[6 + i] = 0;
       stoppedAny = true;
     }
   }
   return stoppedAny;
-}
-
-/** Whether freedom `i`, accelerating at `a`, is going into a stop of its range that it stands at (`STOP_NEAR`). */
-function intoStop(muscles: MuscleReading, i: number, a: number): boolean {
-  const { min, max } = muscles.channels[i]!.dof.spec;
-  const angle = muscles.angle(i);
-  return (a > 0 && angle >= max.value - STOP_NEAR) || (a < 0 && angle <= min.value + STOP_NEAR);
-}
-
-/**
- * Each braced pushed freedom (`ServoWork.braced`) its push's torque takes into a stop it stands at, held there (`stopped`), or
- * past the speed it is pushed to within the step, held to coming to that speed as its motor holds it
- * (`met`): its acceleration known, its torque's row weighed nothing. Whether any was.
- */
-function holdMet(b: WholeBodyWork, muscles: MuscleReading, work: ServoWork): boolean {
-  const { inLimb, met, stopped, known, x } = b;
-  let metAny = false;
-  for (let i = 0; i < b.count; i++) {
-    if (!work.braced[i] || inLimb[i] || met[i] || stopped[i]) continue;
-    const a = x[6 + i]!;
-    const reaching = work.accel[i]!;
-    if (intoStop(muscles, i, a)) {
-      stopped[i] = 1;
-      known[6 + i] = 0;
-    } else if (work.torque[i]! >= 0 ? a > reaching : a < reaching) {
-      met[i] = 1;
-      known[6 + i] = reaching;
-    } else continue;
-    b.w[b.pushRow[i]!] = 0;
-    metAny = true;
-  }
-  return metAny;
 }
 
 /**
@@ -572,10 +537,7 @@ function baseRows(b: WholeBodyWork, muscles: MuscleReading, work: ServoWork, ask
   for (const limb of ask.limbs) if (limb.task.on) rows = limbRows(b, rows, muscles, R, limb);
   // A pushed freedom's torque, the ground giving it nothing (no limb carries it); the rest of the
   // body is the posture's, known.
-  for (let i = 0; i < n; i++) if (!inLimb[i] && work.fixed[i]) {
-    b.pushRow[i] = rows;
-    rows = torqueRow(b, rows, muscles, i, work.torque[i]!, 0);
-  }
+  for (let i = 0; i < n; i++) if (!inLimb[i] && work.fixed[i]) rows = torqueRow(b, rows, muscles, i, work.torque[i]!, 0);
   return rows;
 }
 

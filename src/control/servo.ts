@@ -68,8 +68,7 @@ export function servoAsk(
   const count = driver.channels.length;
   let work = scratch.get(driver);
   if (!work) scratch.set(driver, (work = { change: new Float64Array(count), accel: new Float64Array(count),
-    torque: new Float64Array(count), fixed: new Uint8Array(count),
-    braced: new Uint8Array(count), bias: new Float64Array(count) }));
+    torque: new Float64Array(count), fixed: new Uint8Array(count), bias: new Float64Array(count) }));
   const { change, accel, torque, fixed } = work;
 
   // The change of each freedom's rate asked over the step; NaN where the goal leaves a channel be,
@@ -90,7 +89,7 @@ export function servoAsk(
   // Each servoed freedom's acceleration: its joint's changes of rate, turned into its speed.
   for (let i = 0; i < count; i++) {
     if (fixed[i]) {
-      accel[i] = (command.velocity[i]! - driver.speed(i)) / dt;
+      accel[i] = 0;
       continue;
     }
     const c = driver.channels[i]!;
@@ -182,16 +181,13 @@ interface ServoFeed {
 
 /**
  * The servo's working state between its halves, by channel: the change of rate asked (NaN where the
- * goal leaves the channel be), the acceleration, the torque, and whether it is fixed: a channel left
- * be has the acceleration that brings it to its command's speed in the step, until a solve finds its own,
- * and whether it is `braced` against there (`MusclePush`), its caller's to say.
+ * goal leaves the channel be), the acceleration, the torque, and whether it is fixed.
  */
 export interface ServoWork {
   change: Float64Array;
   accel: Float64Array;
   torque: Float64Array;
   fixed: Uint8Array;
-  braced: Uint8Array;
   bias: Float64Array
 }
 const scratch = new WeakMap<MuscleReading, ServoWork>();

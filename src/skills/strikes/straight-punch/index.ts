@@ -38,12 +38,6 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
-  /** Where its free hand is held (`FREES`); absent, as its record has it. */
-  readonly free?: keyof typeof FREES;
-  /** What carries its trunk (`TRUNKS`); absent, as its record has it. */
-  readonly trunk?: keyof typeof TRUNKS;
-  /** What its legs brace against (`BRACES`); absent, its muscles' whole strength. */
-  readonly braces?: keyof typeof BRACES;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -74,31 +68,6 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
-/**
- * **Where the free hand is held through a punch**, in its record's place: at the guard before the face (`StraightDrive.guarded`).
- * Left to the trunk's turn, a Warrior's ended 195 moving punches .34 m behind his trunk where a head punch, which holds it,
- * ends it .19 m before; and the punch it threw next began from there.
- */
-const FREES = deepFreeze({ guard: { guarded: true } });
-
-/**
- * **What brings its trunk forward**, in its record's spine's place: the hips, with the weight over the front of the feet
- * (`StraightDrive.tip`, `over`), from its start to its return's end. Curled forward on a pelvis nothing holds, a Warrior's
- * spine rolls the pelvis 26 deg back before the arm goes. Of 195 of his moving punches those begun within .4 s of another
- * began 14 deg back, and those thrown leaning back dealt .6% of a life for 4.4 leaning forward. `upright` is the spine left
- * uncurled and nothing in its place: with its legs braced (`BRACES`), 128 drilled punches brought .368 for .205. Its fist gets as
- * far as a curled one's (.88 m from the head, the median), which the curl's .11 m of lean counted, so its arm is counted longer:
- * counted shorter by the curl, a Warrior threw a third as many and dealt .8% of a life less in 2 s.
- */
-const TRUNKS = deepFreeze({ upright: { lean: 0, reach: .97 }, hips: { lean: 0, tip: .2, over: .06 } });
-
-/**
- * **What its legs brace against**, in its muscles' whole strength's place: what they give (`StraightDrive.braced`). A waist held
- * at its stop gives little, and legs braced against its whole strength rolled a standing Warrior's pelvis 20 to 35 deg back
- * by .25 s, his arm not yet thrown; braced against what it gives, it stayed within 5 deg of upright.
- */
-const BRACES = deepFreeze({ given: { braced: true } });
-
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -113,9 +82,6 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
-    ...config.free === undefined ? {} : FREES[config.free],
-    ...config.trunk === undefined ? {} : TRUNKS[config.trunk],
-    ...config.braces === undefined ? {} : BRACES[config.braces],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -162,16 +128,6 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
-    ]),
-    optionalChoice<Config, "free">("free", "Its free hand", "As it was tuned", () => [
-      ["guard", "Held at the guard"],
-    ]),
-    optionalChoice<Config, "trunk">("trunk", "Leans by", "Its spine", () => [
-      ["upright", "Nothing: it stays upright"],
-      ["hips", "Its hips, over its front foot"],
-    ]),
-    optionalChoice<Config, "braces">("braces", "Its legs brace against", "Its whole strength", () => [
-      ["given", "What its muscles give"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

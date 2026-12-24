@@ -3,7 +3,6 @@ import type { MusclePush } from "../../../../control/motor.ts";
 import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 import { chainTo } from "../../../../control/kinematics.ts";
-import { cos, sin } from "../../../../core/math/real.ts";
 import { channelName } from "../../../../core/bodies/muscle/driver.ts";
 import { segmentResource, TRUNK_RESOURCE } from "../../../framework/action.ts";
 import type { Goal, StrokeReach, ThrowMaker, TrunkAt } from "../../shared/straight-drive.ts";
@@ -56,8 +55,8 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
 /**
  * **`moving`'s throw** (`Throw`): its stroke (`drive`), steered as the drive is after it where
  * its settings are `steered`, on legs it leaves to whatever walks them. It holds its hand and the
- * trunk and no legs, gives the legs no goal (no stand, halt or height, no turn of the hips, and a lean
- * and a shift of the weight only with `tip`), and begins its stroke `settle` s after it starts, whatever the balance
+ * trunk and no legs, gives the legs no goal (no stand, halt or height, no turn of the hips and no
+ * shift of the weight), and begins its stroke `settle` s after it starts, whatever the balance
  * does under it; of the guard it returns to and of its pushes it asks its own arm's and the
  * trunk's channels, and none of a limb the body bears on (`BodySpec.ends`, `borneOf`). It is
  * touched by the body it is thrown at, not by a guard it drives through. With `guarded`, it holds
@@ -122,12 +121,6 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
     },
     effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
     legs: () => null,
-    carried(view, face) {
-      if (settings.tip === undefined) return null;
-      const { support } = view.legs;
-      const over = settings.over ?? 0;
-      return { lean: settings.tip, centre: [support.x + over * sin(face), support.z + over * cos(face)] };
-    },
   };
 };
 
@@ -155,12 +148,10 @@ interface Stroke {
   /** The fastest an arm's freedom is driven, rad/s; the trunk's. */
   readonly armSpeed: number;
   readonly trunkSpeed: number;
-  /** Whether the legs brace against what its pushes give (`MusclePush.braced`). */
-  readonly braced: boolean;
 }
 /** The stroke's own timing and speeds, where its record sets none (`Stroke`). */
 const STROKE: Stroke = Object.freeze({
-  nearer: 0.03, turning: 0.14, turned: null, spent: null, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20, braced: false,
+  nearer: 0.03, turning: 0.14, turned: null, spent: null, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20,
 });
 /** The stroke of a record's `settings`: each it sets, else the stroke's own (`STROKE`). */
 const strokeOf = (settings: Partial<Stroke>): Stroke => ({
@@ -172,7 +163,6 @@ const strokeOf = (settings: Partial<Stroke>): Stroke => ({
   ahead: settings.ahead ?? STROKE.ahead,
   armSpeed: settings.armSpeed ?? STROKE.armSpeed,
   trunkSpeed: settings.trunkSpeed ?? STROKE.trunkSpeed,
-  braced: settings.braced ?? STROKE.braced,
 });
 /** The chest's and the waist's turn asked, rad: past either's range, so each is driven to its stop. */
 const TURN = 1;
@@ -220,7 +210,6 @@ const WAIT_LIMIT = 0.5;
  */
 function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
   const { view, touched, kept, stroke } = at;
-  const { braced } = stroke;
   const posture: Record<string, number> = { ...at.guard };
   const reached = at.reach((apart, along) => Math.min(apart + at.through, Math.max(0, along) + stroke.speed * stroke.ahead), "standing");
   const pose = reached.pose;
@@ -237,11 +226,11 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
       left += Math.max(0, sense * ((sense > 0 ? max : min) - (view.angles[channel] ?? 0)));
     }
   }
-  const hold = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0, braced });
+  const hold = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
   const toward = (goal: Goal, speed: number) => {
     const error = goal.angle - (view.angles[goal.channel] ?? 0);
     const v = Math.max(-speed, Math.min(speed, error / stroke.ahead));
-    pushes.push({ channel: goal.channel, sense: v >= 0 ? 1 : -1, level: 1, speed: v, braced });
+    pushes.push({ channel: goal.channel, sense: v >= 0 ? 1 : -1, level: 1, speed: v });
   };
   for (const goal of [...trunk, ...pose]) posture[goal.channel] = goal.angle;
   for (const goal of trunk) {
@@ -275,7 +264,7 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     if (reached.elbow.has(goal.channel) && !opened) hold(goal.channel);
     else if (reached.elbow.has(goal.channel)) {
       const sense = goal.angle >= (view.angles[goal.channel] ?? 0) ? 1 : -1;
-      pushes.push({ channel: goal.channel, sense, level: 1, speed: sense * stroke.armSpeed, braced });
+      pushes.push({ channel: goal.channel, sense, level: 1, speed: sense * stroke.armSpeed });
     } else toward(goal, stroke.armSpeed);
   }
   return posture;

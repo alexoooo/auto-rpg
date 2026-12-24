@@ -1193,13 +1193,26 @@ Not yet tried:
   What is wrong with it, counted on the traced fights of `71dc13` (195 of his, 694 thrown at him):
   - **His free hand is flung behind him.** It ends .34 m behind the trunk, where a head punch, which holds it at the
     guard, ends it .19 m before. The head punch it throws next begins .28 m behind the trunk and deals .28 ±.08% of a
-    life (17), for 1.60 ±.35% (85) after a head punch. This is mended first (`free: "guard"`).
+    life (17), for 1.60 ±.35% (85) after a head punch. Held at the guard (`f32ad3d5c`), 2,123 moments of fights, 2 s each,
+    went worse: he dealt 1.17 ±.36% of a life less and took .40 ±.19% less.
   - **Nothing goes in behind the fist, and he leans back from punch to punch.** The hips go .02 m toward the foe, and the
     trunk is 15 degrees back as the fist is furthest out, for 3 in a head punch; most of that is there before the throw.
     Of 4,165 moving punches of `af70f9`'s, those begun fresh start 3 degrees forward and those after another moving punch
     10 back. At equal distance, 10 degrees more forward at the throw goes with .65 ±.13% of a life more (.45 ±.05 for
     7,813 head punches). In the drill, where he waits to throw, the spine curled forward at full strength rolls the
     pelvis 26 degrees back before the arm goes, for 5 without the curl; thrown at once, the arm tips him.
+  - **Mending that roll won the drill and lost the fights.** The solve braces the legs against the waist's whole strength,
+    not what it gives. Braced against what it gives and the spine uncurled (`2ca6116bb`, `dc88f505b`), the pelvis stays
+    within 5 degrees and 128 drilled punches brought .368 for .205; with the curl left in, .155 for .178. In fights, at
+    equal distance and closing, such a punch deals .79 ±.12% less, and .33 ±.14 less with the curl; he deals 1.08 ±.30%
+    less in 2 s, and 1.53 to 1.83% less with head punches braced too. Leant from the hips instead (`f3276a836`), no
+    better. All of it is taken out. **Judge this punch on fights' moments, not that drill**, which ordered these backwards:
+    it throws one punch from upright at a foe that does not hit back.
+  - **He leans back in close whatever he throws**: 15 to 20 degrees under .9 m, head punches alike, the foe as much.
+  - **A quarter begin with the fist still out** from the same hand's last punch, .57 m before the chest, peak at 2.6 m/s
+    for 7 and deal 1.9% for 2.7. The other hand is no mend: at one distance its punch deals about a third as much.
+  - **Half of those from a metre out are thrown as the two part**: where the foe goes back they deal 1.27 ±.19% and 63%
+    deal nothing, where both do .38 and 70%; 2.88 ±.23 where neither does, and 4.00 ±.63 where he is going in over .3 m/s.
   - **The fist drops** .17 m under the chest before it goes out.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
