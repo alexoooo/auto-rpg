@@ -55,6 +55,18 @@ const HELD = Math.max(...Object.values(KINDS).map((kind) => kind.lead)) + Math.m
 
 const round = (x) => Math.round(x * 100) / 100;
 
+/**
+ * `blow` as a trace keeps it: when it landed, s after `from` (its save, on the world's clock), how fast
+ * it closed, m/s, its energy, J, its normal, and of each side, the one of fighter `own` first, the part,
+ * the mass it met the blow with, kg, its share of the energy and the life it lost. It is what the rules
+ * priced, where the state holds only the life gone.
+ */
+function blowRow({ time, normal, sides, closing = null, energy = null }, from, own) {
+  const side = ({ segment, region = null, kg, share, wound }) => ({ segment, region, kg, share, life: wound?.life ?? 0 });
+  const [first, second] = sides[0].fighter === own ? sides : [sides[1], sides[0]];
+  return { time: time - from, closing, energy, normal: [normal.x, normal.y, normal.z], own: side(first), foe: side(second) };
+}
+
 /** The fighter's (`left` or not) bout against `o` at `gap`, played whole: each moment of `kinds` it came to, its save written into `into`. */
 async function keepOf({ fighter, o, gap, left, kinds, into }) {
   const { world, duel, dispose } = await builtBout(left ? fighter : o.configuration, left ? o.configuration : fighter, gap);
@@ -99,8 +111,8 @@ async function keepOf({ fighter, o, gap, left, kinds, into }) {
  * and each of its own steps' lift, s from the save: where two playings of a moment part. With
  * `trace` (`{ paths, every, seconds }`), each `every`th step's value at each dotted path of the bout's
  * state as the fighter's own side sees it (`own`, `foe`: each side's body, mind and pool; `world`),
- * its time from the save with them, for `seconds` after its kept row's time (`read`, `traceColumns`), and the names
- * that state holds (`keys`): what a goal or a plan did tick by tick from a fault's own state.
+ * its time from the save with them, for `seconds` after its kept row's time (`read`, `traceColumns`), each blow
+ * that landed in them (`blowRow`), and the names that state holds (`keys`): what a goal or a plan did tick by tick from a fault's own state.
  */
 async function readMoment({ fighter, opponent, from, moment, nudge = null, trace = null }) {
   const { world, duel, dispose } = await builtBout(moment.left ? fighter : opponent, moment.left ? opponent : fighter, moment.gap);
@@ -132,8 +144,11 @@ async function readMoment({ fighter, opponent, from, moment, nudge = null, trace
     const captured = stepsOf(own.lifts);
     const steps = own.lifts.flatMap((step) => Object.entries(MOMENT_KINDS).filter(([, kind]) => kind.of === "lift" && kind.is(step)).map(([name]) => [name, round(step[0] - moment.time), ...step.slice(38, 54)]));
     const stubs = own.landings[1].filter((landing) => landing[2] > STUB).length;
+    // A blow's time is on the world's clock, a moment's on its fight's, which began later.
+    const from = moment.time + world.time - duel.clock, last = from - moment.time + moment.lift + (trace?.seconds ?? 0);
+    const blows = traced && duel.blows.filter(({ time }) => time > from && time <= last).map((blow) => blowRow(blow, from, SIDES[side]));
     const lifts = own.lifts.map((step) => round(step[0] - moment.time)), sooner = own.lifts.filter((step) => step[45] !== null).length;
-    return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts, ...(traced ? { trace: { keys, read: traced.read() } } : {}) };
+    return { fell: fall && [round(fall[0] - moment.time), fall[1], fall[5], fall[6]], kinds, stubs, sooner, captured: captured.length ? [Math.min(...captured), Math.max(...captured)] : null, steps, lifts, ...(traced ? { trace: { keys, read: { ...traced.read(), blows } } } : {}) };
   } finally { dispose(); }
 }
 
