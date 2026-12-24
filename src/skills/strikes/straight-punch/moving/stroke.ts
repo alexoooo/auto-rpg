@@ -114,6 +114,7 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
     },
     waits,
     ending(since, touched) {
+      if (settings.unheld && touched === null && state.slowed !== null) return { kind: "completed" };
       const met = touched ?? (state.slowed === null ? null : since - state.slowed);
       if (met !== null && met >= settings.follow || touched === null && time(since) >= settings.longest) return { kind: "completed" };
       if (!waits() || since < WAIT_LIMIT) return null;
@@ -199,8 +200,8 @@ const WAIT_LIMIT = 0.5;
  * - **Held**: from the fist's first touch of the body (a guard it drives through), the arm is held
  *   where it is at full strength, speed nought, for its record's `follow` s, a strut with the
  *   turning trunk behind it.
- * - **Done** `follow` s after its first touch, or after its fist has slowed (`Stroke.spent`) whatever stopped it; with
- *   neither, its record's `longest` s of the stroke's own time.
+ * - **Done** `follow` s after its first touch, or after its fist has slowed (`Stroke.spent`) whatever stopped it, as it
+ *   slows with `unheld`, no body touched to hold against; with neither, its record's `longest` s of the stroke's own time.
  * - **Its joints** as its reach names them (`StrokeReach`): the trunk's turns, chest and waist, and
  *   the elbow.
  *
