@@ -1283,6 +1283,14 @@ Not yet tried:
     -.043 beside the network), takes .289, .313 and .313, and goes down in 2.5, 3.8 and 3.3% of them. Bent while it waits alone, at
     the network's pace or flat out, the fist peaked at 5.2 and 6.0 m/s for the stroke's 2.9, but no more was dealt: a punch after one
     that landed still began from a straight arm. Drawn back, it peaks at 6.7 for the network's 6.6. No bout was played. *Shown.*
+  - **A copy of its network a thirtieth its size gives back most of what is lost.** One layer of 32 units, 2,666 numbers
+    (`steers: "small"`, `6c57b1ae6`), fitted to the network's own answers on its 28,114 decisions in those moments and on the same
+    moved a little, gives 73% of its pushes on bouts held out. A throw deals .194 HP for the network's .213 (-.043 to +.006) and
+    `"drawn"`'s .161 (+.010 to +.056 over it); in 2 s he deals .630 (-.052 to +.004 beside the network), takes .308 (+.003 to
+    +.036) and goes down in 2.9% (-.2 to +1.0 points). 16 units give 66%, 64 79%, a weighted sum of 12 inputs changing over four
+    moments of the punch 38% with 520 numbers. The legs' 20 angles and speeds, which it does not steer, are worth 9 points at 32
+    units, the foe's guard next to nothing. Its weights rounded to 8 bits give the same share, in 3.7 KB; that form is
+    not played yet. No bout was played. *Shown.*
   - **What its network still adds to `"drawn"` is mass behind a fast fist, and no one joint gives it.** Of the .023 HP (.009 to .038)
     its first blows bring a throw more, .017 is what a blow deals at one speed. Above 4 m/s it meets trunk or head with 3.9 kg for 2.8,
     53 J for 41; with the mass equal too, +.010 HP a blow of +.054 is left. Worked again from each blow's pose and muscles, `"drawn"` given

@@ -1,8 +1,8 @@
 # Small networks for the skills that steer by one
 
 **Planned 2026-12-21. Step 1 is done (2026-12-23). Step 2 is in work: the moving punch's own motion has been
-read through ([the straight punch](../approaches.md#the-straight-punch)); without its network it deals clearly less, so what
-the network adds is being written into the stroke, a piece at a time, on `steers: "drawn"`.** The owner: "storing a neural network as JSON is extremely
+read through ([the straight punch](../approaches.md#the-straight-punch)); without its network it deals clearly less, and no
+one authored piece gives what is missing, so small copies of the network are being played, `steers: "small"`.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
@@ -47,20 +47,30 @@ each in a form a mobile game can ship.
      and it shows that width matters.
 3. **Inputs are dropped by reading**: each group (the legs, the foe's guard, the foe's facing) is
    held at its mean and the landing read; one that moves nothing leaves.
-4. **Stored in binary**, one form for every network, read into the arrays the game runs. 32 bits a
-   weight now; then 16, then 8 with a scale a row, the fewest that leave the kept moments' damage
-   unmoved. The game runs what is stored, so a replay is the same on every machine.
+4. **Stored in binary**, one form for every network, read into the arrays the game runs. A small
+   copy's weights are 8 bits with a scale a row (`eightBits`,
+   `src/core/math/learning/recovery-network.ts`), the big networks' 32. The game runs what is
+   stored, so a replay is the same on every machine.
 5. **At most 8 KB a skill and body**, under a test that fails past it, as the predictors have.
 6. **Judged by the skill, not by the copy's error**: fist speed, life dealt and taken and falls on the
    kept moments, then paired bouts and compute. Each enters as a variation with the default unmoved; what it
-   replaces is deleted on the owner's word.
+   replaces is deleted on the owner's word. How much of the big network's pushes a copy gives only
+   picks what is played.
+7. **A copy that falls short is trained on what its punch does** (the owner, 2026-12-24: "Why
+   wouldn't we judge the new punch by how well it works? Shouldn't a neural network be trained?";
+   to finishing the copy, then training it on real fight moments if it falls short: "Yes. Why is
+   that an open question, how else would you do it?"). First the cheaper mends: more units, and a
+   refit on the states the copy itself reaches, answered by the big network. Then training, from
+   the best copy, through the hub within a budget: it practises on the kept moments of some bouts,
+   is rewarded by life dealt less life taken and by falls, never by the old drill, and is judged on
+   bouts it never practised on.
 
 ## Steps
 
 1. Done: the binary form, its reader and its writer, every network in place moved to it exactly.
-2. The moving punch with and without its network (decision 1), then the head punch.
-3. The states of real bouts recorded for the copy, inputs read (decision 3).
-4. The candidates of decision 2, smallest first, stopping at the first that lands as well.
+2. Done for the moving punch: with and without its network (decision 1). The head punch waits.
+3. Done: the states of real bouts recorded for the copy, inputs read (decision 3).
+4. In work: the candidates of decision 2, stopping at the first that lands as well; then decision 7.
 5. The run's `travel` network the same way.
 6. The size test; the old networks deleted once the owner says so.
 
