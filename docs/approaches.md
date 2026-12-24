@@ -1230,6 +1230,10 @@ Not yet tried:
   - **What does tell is the chest going in as it is thrown.** From .95 to 1.25 m and at one speed before, punches whose chest
     goes 4 cm on in the first .1 s deal 1.54 ±.27% more after it (head punches 1.11 ±.13), and no more before (-.04 ±.19).
     15% do. It is speed he brings: the push one foot's sole can give adds .6 cm in that .1 s, 1.2 at the most.
+  - **A moving punch in a head punch's place brings no more.** Where he chose it from 1.00 to 1.10 m it brought two to three times
+    as much a second, but that was the moment and not the punch: with the head punch begun only from close in (`from: "close"`) he
+    threw 3.0 moving punches for 2.0 a moment and 3.0 head punches for 4.6, dealt .30 ±.29% of a life less and took .21 ±.20 more.
+    He threw at once all the same, so a step in first is not tried by this.
   - **He gains no speed under a punch, and neither the plan nor the foot is at fault.** Against steps with no strike, matched as
     the foot lifts, his mass goes 1.8 cm less over a moving punch's step and 2.0 over a head punch's, and the landing is
     drawn back 7 cm to suit. The ground gives .3 to .7 m/s2 less push than the balance asks, where it gives all with no strike;
