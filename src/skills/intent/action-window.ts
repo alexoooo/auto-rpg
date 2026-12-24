@@ -474,15 +474,24 @@ export interface Nearing {
   readonly arrive?: "stopping";
 }
 
-/** How far off the body `id` lies past what the feet of `view`'s keep from it, straight toward its middle, m; 0 where not sensed. */
-function gapTo(view: BodyView, id: string): number {
+/**
+ * The most pace toward `to` that closes on the body `id`, as it lies, no faster than the gap to it (past what the feet of `view`'s
+ * keep from it, straight toward its middle; at least `near`, m) in the route's lookahead, m/s: a walk past that body, or away from
+ * it, is not slowed for it. The gap's own pace where that body is not sensed.
+ */
+function paceBeside(view: BodyView, id: string, to: GroundPoint, near: number): number {
   const lying = view.senses.others.find((other) => other.id === id);
-  if (!lying) return 0;
+  if (!lying) return near / LYING.lead;
   const { x, z } = view.legs.centre;
   const dx = lying.centre.x - x;
   const dz = lying.centre.z - z;
   const distance = hypot(dx, dz);
-  return distance > 0 ? sensedNearest(lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius : 0;
+  const way = hypot(to.x - x, to.z - z);
+  if (!(distance > 0) || !(way > 0)) return near / LYING.lead;
+  const gap = sensedNearest(lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius;
+  // How much of the way there is toward that body.
+  const toward = ((to.x - x) * dx + (to.z - z) * dz) / (way * distance);
+  return toward > 0 ? Math.max(near, gap) / LYING.lead / toward : Infinity;
 }
 
 /**
@@ -500,8 +509,7 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
   const distance = hypot(x, z);
-  // To a place beside a fallen body, travel over the route's lookahead at most the gap to that body, or one arrival radius.
-  if (spot.by !== undefined) ceiling = Math.min(ceiling, Math.max(spot.near, gapTo(view, spot.by)) / LYING.lead);
+  if (spot.by !== undefined) ceiling = Math.min(ceiling, paceBeside(view, spot.by, spot.route?.[0] ?? spot, spot.near));
   const velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;

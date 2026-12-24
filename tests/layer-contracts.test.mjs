@@ -19,7 +19,7 @@ import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navig
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
-import { heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
+import { approachSpot, heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
 import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
 import { LOW_KICK_PATH } from "../src/skills/strikes/low-kick/kick.ts";
 import { strike } from "../src/minds/option/options/strike.ts";
@@ -577,6 +577,21 @@ test("a place beside a fallen foe stays where it is through a stride", () => {
   });
   assert.deepEqual(places[1], places[0]);
   assert.deepEqual(places[2], places[0]);
+});
+
+/**
+ * Going round a fallen foe the Warrior was held to .3 m/s, the pace of a step up to it, all the way: half of the time on
+ * the way to a low kick in the Crypt. The slow pace up to that body is what keeps it off its limbs, and stays.
+ */
+test("a walk past a fallen foe is not slowed for it, and one up to it is", () => {
+  const spec = modelSpec("man"), at = new Vector3(0, .1, .4), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const foe = { id: "foe", down: true, out: false, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([["upperTrunk", { centre: at, position: at, rotation: flat }]]) };
+  const view = { senses: { side: "party", others: [foe], solids: [] }, legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0 } };
+  const pace = (x, z) => approachSpot(view, { x, z, face: 0, near: .1, route: [{ x, z }], by: "foe" }, .7, 0).pace;
+  assert.equal(pace(1.5, 0), .7);
+  assert.equal(pace(0, -1.5), .7);
+  assert.ok(pace(0, 1.5) < .5, `goes up to it at ${pace(0, 1.5)}`);
 });
 
 /**
