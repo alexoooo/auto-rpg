@@ -1629,14 +1629,20 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   - **Bent over on a straight leg is what goes with the rescues.** After a head fold the straighter knee goes from 46° to 14°; after a
     moving one it stays at 35°. In 600 bouts, of the steps lifted past 45° forward, 35% of the head punch's stand on a knee
     under 10° at mid-swing for 14%, and there a rescue follows as often under either, 27 ±6% and 23 ±10%. Given the knee, the
-    head punch's extra rescues among bent steps go from 1.9 times (1.3 to 2.8) to 1.2 (.85 to 2.2). The pelvis goes first: of 44 head folds where it
-    tips 15° and the knee straightens 15°, the pelvis is the earlier in 24, the knee in 8.
+    head punch's extra rescues among bent steps go from 1.9 times (1.3 to 2.8) to 1.2 (.85 to 2.2). The pelvis goes
+    first: of 44 head folds where it tips 15° and the knee straightens 15°, it is the earlier in 24, the knee in 8.
   - **No blow does it.** Before 572 folds between two steps the touches are as many and as hard as before upright steps at one
     distance, and 78 have none in the .45 s before; his forearm is on the foe's a little more, 31% for 20%.
   - **His bearing hip lets him go; it is not beaten.** In a head fold it extends at 8% (5 to 11) of the most it can give at its speed
     from .3 to .1 s before the trunk passes 45°, and at 35% (26 to 43) as it does, 47° flexed; past 80% beforehand in 3% of folds.
     The lumbar pulls at 86% (75 to 95) at the crossing, and that is near its most. The other leg's hip gives under 5%
     of its flexion, and is in swing no more than under an upright punch, so no step drags the pelvis on.
+  - **What folds him under a head punch is what his legs are braced against.** The solve braces them against the waist's whole
+    strength, which the waist does not give. The head punch braced against what it gives (`dc88f505b`, `4439dcac4`, since taken
+    out), over the same 2,123 moments of 80 bouts: .85 folds a minute of it for 8.34 (-9.1 to -6.0), as many head punches, and he
+    goes down in .85% of moments for 2.50 (-2.95 to -.40), untouched in .38 for .71 (-.95 to +.23). It costs: he deals 12% less
+    in 2 s and takes 12% more, both past their error. Why he deals less is not read. The moving punch braced so folds no less
+    (2.5 for 2.0). *Shown on moments; no whole bout of it was played.*
   - **What the ground cannot give comes before part of them.** From upright under a punch he folds within .5 s 7.8% of the time after
     the tenth of moments that miss the most pitching moment, for 2.5% after the rest (+2.6 to +8.3, bouts redrawn): a quarter of
     the folds. A walk's hips hold the trunk beneath every task (`WholeBodyAsk.turn` 0, a run's 10), so it turns with what is
