@@ -1188,7 +1188,7 @@ strike's asked height is carried by balance alone.
   Training it on fight moments failed twice (`d664e869`, `d11e7e9d`, `843a8f8b`). *Suspected.*
 
 Not yet tried:
-- **The moving punch's own motion** (`man-straight-punch-moving-mxy0i3c5`), which waits on the owner. In its drill 14 of 32 land; begun as the
+- **The moving punch's own motion** (`man-straight-punch-moving-mxy0i3c5`), the one skill in work. In its drill 14 of 32 land; begun as the
   bodies meet and from close in, 16, the fist at 7.6 m/s for 3.3, but 10 meet nothing; begun only from close in, none miss.
   What is wrong with it, counted on the traced fights of `71dc13` (195 of his, 694 thrown at him):
   - **His free hand is flung behind him.** It ends .34 m behind the trunk, where a head punch, which holds it at the
@@ -1199,6 +1199,9 @@ Not yet tried:
   - **The fist drops** .17 m under the chest before it goes out.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
+  - **An aim that asks for an open line would change few.** From the fist to the part it goes at, an arm is already in
+    the way of 55% as they are thrown (49% of head punches), and those bring 1.75 ±.21% of a life for 2.83 ±.34% with
+    the line open. But another part was open and within .6 m in 6% (13%), and the arm is met .05 s after the throw.
 
 ### Measuring a strike
 
