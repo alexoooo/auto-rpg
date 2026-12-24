@@ -103,7 +103,9 @@ const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => pos
  * outcome model, what its Mind guesses where nothing is measured, its name, the one posture of
  * the foe it is withheld to, null none (`FoePosture`), and whether it keeps what it claims from the
  * moment its blow is under way (`carried`), else only from its commit: what it is priced to bring is
- * a blow carried through, and one dropped in its wind-up for a walk priced near it brings nothing.
+ * a blow carried through, and one dropped in its wind-up for a walk priced near it brings nothing;
+ * and whether the walk under its blow is sent through its spot from the decision that asks the blow
+ * (`onward`), else only once the blow is live: on that decision the walk is at its spot, so it stops for it.
  */
 interface Striking {
   readonly action: ActionConfig;
@@ -115,7 +117,8 @@ interface Striking {
   readonly guesses: Guesses;
   readonly name: string;
   readonly foe: FoePosture | null;
-  readonly carried: boolean
+  readonly carried: boolean;
+  readonly onward: boolean
 }
 
 /**
@@ -162,7 +165,7 @@ interface Striking {
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried }: Striking): StrikeOption {
+export function strike({ action, skill, walk, throws, measure, guesses, name, foe, carried, onward }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what
     // time, for what focus, and where in its window (`placeInWindow`); and the spot last read with
@@ -421,6 +424,13 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
    */
   const onTheWay = (at: Situation): boolean =>
     state.leaves ??= action.effectors.length > 0 && !claimsLegs(at.sight.actions.needs(action.name, action.effectors[0]!));
+  /** `spot` moved `metres` toward `foe`, no further with none: where a walk under a live blow is sent (`Window.through`). */
+  const through = (spot: Spot, foe: BodySense, metres: number): Spot => {
+    const dx = foe.centre.x - spot.x;
+    const dz = foe.centre.z - spot.z;
+    const apart = hypot(dx, dz);
+    return apart > 0 && metres > 0 ? { ...spot, x: spot.x + dx / apart * metres, z: spot.z + dz / apart * metres } : spot;
+  };
   /**
    * Its site on `side` (`Site`): where no limb is ready, the spot on that side in the window of the
    * first limb that has one (`windowSpot`), read once a step for each focus; none with a limb ready
@@ -444,14 +454,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
           kept.spot = stood && foe
             ? { ...stood.spot, x: stood.spot.x + foe.centre.x - stood.foe[0], z: stood.spot.z + foe.centre.z - stood.foe[1] } : null;
           // Its blow live, the walk is sent its window's `through` past the spot toward the focus, so the body travels into the blow.
-          if (kept.spot && foe && stood && stood.through > 0 && running && !at.sight.view.down) {
-            const dx = foe.centre.x - kept.spot.x;
-            const dz = foe.centre.z - kept.spot.z;
-            const apart = hypot(dx, dz);
-            if (apart > 0) {
-              kept.spot = { ...kept.spot, x: kept.spot.x + dx / apart * stood.through, z: kept.spot.z + dz / apart * stood.through };
-            }
-          }
+          if (kept.spot && foe && stood && running && !at.sight.view.down) kept.spot = through(kept.spot, foe, stood.through);
           kept.place = stood ? stood.place : null;
         } else {
           const { ready, placed } = offer(at);
@@ -472,7 +475,9 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
           }
         }
       }
-      return kept.spot;
+      // Chosen (`begin`), its blow is asked this decision and live only by the next: the walk goes on through it from now.
+      const asks = onward && !running && !at.sight.view.down && state.target !== null && offer(at).ready !== null && onTheWay(at);
+      return asks && foe && kept.spot && kept.stood ? through(kept.spot, foe, kept.stood.through) : kept.spot;
     },
   });
   const sites = SIDES.map(siteOn);
