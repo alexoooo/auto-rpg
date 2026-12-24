@@ -1264,9 +1264,9 @@ Not yet tried:
     so the fist goes 13 cm back and then falls 23 as it goes out. With the arm truly held (`steers: "thrown"`, `e74b97e61`, taken
     out), 50 fresh throws peak at 5.3 ±.3 m/s for 7.9 and no sooner, .19 s; at once 3.6 for 5.9. No bout was played. The throws
     he makes with less wind-up are slower too: 7.2 m/s drawn back 6 cm, 8.1 past 12.
-  - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 180 shared bouts the
-    moving punch alone 89.7% (-3.6 ±3.0) and the head punch alone 88.9% (-4.4 ±3.2) for 93.3%. He falls .13 times a bout with the
-    moving punch, .34 with the head punch, .25 with both.
+  - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 300 shared bouts the
+    moving punch alone 89.2% (-2.8 ±2.4) and the head punch alone 89.3% (-2.7 ±2.3) for 92.0%. He falls .14 times a bout with the
+    moving punch, .33 with the head punch (+.19 ±.04), .26 with both.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
   - **An aim that asks for an open line would change few.** From the fist to the part it goes at, an arm is already in
