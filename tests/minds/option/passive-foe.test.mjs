@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { characterNamed, modelCharacter } from "../../../src/core/bodies/models.ts";
 import { defaultMind } from "../../../src/app/catalog.ts";
+import { Vector3 } from "../../../src/core/math/vector.ts";
 import { builtBout } from "../../../hub/bout.mjs";
 
 const HANDS = { left: "empty", right: "empty" };
@@ -30,10 +31,41 @@ async function reaches(mind) {
 // show it: the foes that came to it were fought.
 test("the reflex walks up to a foe that stands still and hurts it, and the still one never attacks", async () => {
   assert.equal(skills.filter((name) => name.includes("navigation/")).length, 2, "the case: two navigations to choose of");
-  await reaches("reflex");
+  await reaches("option-ranked");
 });
 
 // The chooser before it priced Options by name and knew none of the walks made since: it stood at its guard before a foe that waits,
 // 60 s unhurt on both sides (2026-12-24), and stayed on the game's list, its rating won on foes that came to it.
 test("a Mind that chooses without a search walks up to a foe that stands still and hurts it", () =>
   reaches({ ...defaultMind("man", HANDS), chooser: { kind: "unsearched" } }));
+
+/** How long `mind`, thrown down along (x, z) at 4 m/s beside a foe that does nothing, lies before it has stood a second, s; null where it has not in 20. */
+async function liesFor(mind, x, z) {
+  const { world, duel, dispose } = await builtBout({ ...fighter, mind: "noop" }, { ...fighter, mind }, 5);
+  try {
+    const { segments } = duel.duelists.right.built, head = segments.get("head").pose.position;
+    while (world.time < .5) world.step();
+    for (const { body, rigid, pose } of segments.values()) body.applyImpulse(new Vector3(x, 0, z).scale(4 * rigid.mass), pose.position.clone());
+    let fell = null, stood = null;
+    while (world.time < 20) {
+      world.step();
+      if (head.y < .5) fell ??= world.time;
+      if (fell === null || head.y < 1.35) stood = null;
+      else stood ??= world.time;
+      if (stood !== null && world.time - stood >= 1) return stood - fell;
+    }
+    assert.ok(fell !== null, "the case: it is thrown down");
+    return null;
+  } finally {
+    dispose();
+  }
+}
+
+// Down, the reflex Mind asked for the first ground skill in its kit's order, which was always to brace: of 40 falls in a
+// round of the hub it rose from none, and the opponent named for getting up never did (2026-12-24).
+test("the still opponent and the reflex, thrown on the back, the front and a side, stand again in 12 s and stay up", async () => {
+  for (const mind of ["still", "option-ranked"]) for (const [way, x, z] of [["back", 1, 0], ["front", -1, 0], ["side", 0, 1]]) {
+    const lay = await liesFor(mind, x, z);
+    assert.ok(lay !== null && lay < 12, `${mind}, thrown on its ${way}, lay ${lay} s`);
+  }
+});

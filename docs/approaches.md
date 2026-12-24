@@ -529,9 +529,10 @@ hand of falls and tries on the ground, follows a line that ends lying on to its 
 of its lines, and is guided by the search-order prior at 10 runs. Drawing Options by that prior alone
 (`unsearched`, `option-e30e01`) rates 1031 at 2.90: it won all 44 bouts against a foe that stands or
 collapses, 12 of 22 against the reflex and 5 of 22 against the tree's. Nothing that chooses without a
-search has beaten the tree. **The reflex goes down beside a foe that lies and
-stays down**: against the collapsed no-op it fell once in each of 22 bouts, in 21 of them lying on to the
-last second (up to 104 s), and won 14 by losing less life. With the back
+search has beaten the tree. **The still
+opponent and the reflex are that Option Mind run by rank** (`still`, `option-ranked`), and stand up by its rise in
+5 to 7 s from the back, the front and a side, as the default does. A Mind of its own before them asked for the
+first ground skill in its kit's order, always to brace: of 40 falls in a round it rose from none. With the back
 step on both sides an earlier default's mirror stood off (16.6 % silent against 7.3 %, `76f63b6ec`);
 this one's has not been read for it.
 

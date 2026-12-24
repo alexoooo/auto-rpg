@@ -8,7 +8,7 @@ import { bradleyTerry, ratingIntervals } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { DATA_VERSIONS, versioned } from "../../minds/catalog/versioned.ts";
-import { isOptionMind, optionsOf, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
+import { isOptionMind, optionsOf, strikeless, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { defaultMind, MINDS, partLookup, skillsFor } from "../catalog.ts";
@@ -441,10 +441,10 @@ export const frontierOf = (events: readonly HubEvent[], group = sameBody): Front
 /** How far under the last fighter listed the next must rate (`listedOf`), Elo: nearer, the two are hardly told apart. */
 const LISTED_APART = 50;
 
-/** Whether a fighter of `c` never attacks: its Mind does nothing, or stands and gets up (the reflex's `still`). */
+/** Whether a fighter of `c` never attacks: its Mind does nothing, or holds no Option that strikes (`strikeless`). */
 export function passive(c: Configuration): boolean {
-  const mind = mindOf(c) as { readonly kind?: string; readonly style?: string } | null;
-  return mind?.kind === "noop:mind" || mind?.kind === "reflex:mind" && mind.style === "still";
+  const mind = mindOf(c);
+  return mind !== null && (mind.kind === "noop:mind" || isOptionMind(mind) && strikeless(optionsOf(mind, partLookup), partLookup));
 }
 
 /**

@@ -216,7 +216,7 @@ test("the game lists the strongest it can play and, down from it, each over 50 u
 
 // The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).
 test("a fighter fights where it won most bouts against every opponent that never attacks", () => {
-  const still = { ...WARRIOR, mind: { kind: "reflex:mind", style: "still" } }, limp = { ...WARRIOR, mind: "noop" };
+  const still = { ...WARRIOR, mind: "still" }, limp = { ...WARRIOR, mind: "noop" };
   const after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString(), c = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } });
   const tried = (k, fighter, configuration, games) => ({ type: "tried", at: after(k), fighter, configuration, games });
   const facts = [tried(1, "still", still, {}), tried(2, "limp", limp, { still: [0, 0, 22] }), tried(3, "good", c(5), { still: [20, 0, 2], limp: [22, 0, 0] }),

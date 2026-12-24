@@ -30,7 +30,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, passive, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
 import { FEW_TERMS_PART } from "../src/minds/option/choosers/objectives.ts";
@@ -302,9 +302,9 @@ export function frontierSearch({ file, facts, plays, now = () => new Date().toIS
     const seed = fielded(state.body, state.loadout), id = fighterId(seed);
     if (!tried.has(id)) return { kind: "proposal", fighter: id, configuration: seed, from: null, change: `${state.body} as the game fields it` };
     // On an era with no frontier yet (its first fighter rated by no one), it proposes from that fighter. It searches the kind of
-    // Mind the game fields: a frontier fighter of another kind (the no-op's, the reflex's) is there to ground the ratings, and
-    // chooses among no skills or settings of the search's.
-    const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind);
+    // Mind the game fields: a frontier fighter of another kind (the no-op's), or one that never attacks (`passive`), is
+    // there to ground the ratings, and chooses among no skills or settings of the search's.
+    const kind = mindOf(seed)?.kind, ofKind = front.filter((e) => mindOf(e.configuration)?.kind === kind && !passive(e.configuration));
     const starts = ofKind.length ? ofKind : [{ fighter: id, configuration: seed }];
     // Each frontier fighter's changes not yet played; a fighter holding a variation being developed is not rated (`developing`),
     // so its bouts would be played for nothing.

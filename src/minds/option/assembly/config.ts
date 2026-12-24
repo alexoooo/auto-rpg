@@ -68,6 +68,10 @@ export function standingOptions(mind: OptionMindConfig, parts: PartLookup): read
 }
 
 
+/** Whether none of `options` is of a kind that strikes (`OptionPart.strikes`): a Mind of them never attacks. */
+export const strikeless = (options: readonly ConfigFor<"option">[], parts: PartLookup): boolean =>
+  options.every((option) => !parts.of("option", option).strikes);
+
 /** The chooser and predictions supplied where a config names none. */
 export interface OptionAssembly {
   readonly chooser: ConfigFor<"chooser">;

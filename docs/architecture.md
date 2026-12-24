@@ -308,7 +308,7 @@ memory and what checks them.
   over the models (`treeSearch`) and is the application's default; the valued chooser searches one
   or two deep; the ranked chooser (`RANKED_CHOOSER`) prices nothing and takes firm orders first,
   then the first Option on offer. Every drill and skill search runs `option-ranked`, on the ranked
-  chooser.
+  chooser; the Arena offers it as Reflex, and as Still with the rise and rest alone.
 - **Its config is Options** (`OptionMindConfig`) in rank order: each strike its own kind
   (`strike-<skill>`), one Option a limb; each way up and mode of the ground an Option naming its
   technique (`options/rise.ts`); a walk an Option a gait, to the sites the other Options name.

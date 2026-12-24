@@ -1,5 +1,5 @@
 import type { MindPreset } from "../../minds/index.ts";
-import type { OptionMindConfig } from "../../minds/option/index.ts";
+import { RISE_AND_REST, type OptionMindConfig } from "../../minds/option/index.ts";
 import { deepFreeze } from "../../core/state.ts";
 
 /**
@@ -16,6 +16,9 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({
   chooser: { kind: "tree", leaf: "state-value-by-when", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 } },
   rate: 60,
 });
+
+/** The Option defaults run by their rank, on their priors: nothing priced, searched or drawn. */
+const RANKED: OptionMindConfig = deepFreeze({ ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } });
 
 /**
  * **The settings every body shares** (`option-standard`). A fix, or a gain in scale or speed, is
@@ -69,10 +72,11 @@ const LEAN = deepFreeze({
  * **The presets something needs a name for**: each body's default (`catalog.ts`) and the drills' Mind. Every other way
  * of setting the Option Mind is its config, as the Mind editor builds it.
  *
- * The drills' Mind (`option-ranked`), on no menu: the Option defaults on their priors (`PRIOR_PREDICTIONS`), its
- * options run by their rank (`RANKED_CHOOSER`), nothing priced, searched or drawn. A drill (the table's cells, their
- * opponents, a skill's search) drives a skill fast and the same each time, and no profile decides what its mind does
- * there.
+ * The drills' Mind (`option-ranked`), the Arena's Reflex: the Option defaults on their priors (`PRIOR_PREDICTIONS`),
+ * its options run by their rank (`RANKED_CHOOSER`), nothing priced, searched or drawn. A drill (the table's cells,
+ * their opponents, a skill's search) drives a skill fast and the same each time, and no profile decides what its mind
+ * does there. The still opponent (`still`) is that Mind with the rise and rest alone (`RISE_AND_REST`): it stands,
+ * gets up and never attacks.
  *
  * The bodies' defaults are built on the settings every body shares (`option-standard`), each adding only what was
  * chosen for its situation. The empty-handed man's (`option-tuned`) is the hub's search's (`LEAN`). The rat's
@@ -80,11 +84,8 @@ const LEAN = deepFreeze({
  * 0.3, so it bites the Warrior more often than it waits.
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
-  "option-ranked": {
-    label: "Ranked (drills)",
-    config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } },
-    offered: false,
-  },
+  "option-ranked": { label: "Reflex", config: RANKED, offered: false },
+  still: { label: "Still (stands and gets up)", config: { ...RANKED, options: RISE_AND_REST }, offered: false },
   "option-standard": { label: "Standard", config: SHARED },
   "option-aggressive": {
     label: "Aggressive (tuned on the rat)",
