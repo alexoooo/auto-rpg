@@ -26,10 +26,9 @@ What the skills do wrong in the game as it stands (read 2026-12-24). None of it 
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
   a sword and shield he uses the sword.
 - **In the Dungeon's crypt he stalls against its three skeletons**, empty-handed: one clear in the three diagnosis starts, 1 and 0 kills in
-  the others. **Both of those end with him choosing to lie there**: down at 57 and 59 s and again for good at 89 and 91 s, the Knee
-  spring on offer in 179 of his 196 seconds down and priced level with or under lying braced (0 for 0; -.42 for -.36). Up,
-  his foe lay fallen 173 of 272 s, the low kick ready in 2 of those samples and a place refused by navigation in 8.
-  [The plan](plans/2026-12-21-rootbound.md) says what to do.
+  the others. **Both of those end with him lying there for 90 s by choice**: his target has changed, his strikes remember a spot only for
+  the foe he last stood to, and with none getting up is worth nothing to him. A fallen foe takes a quarter of the
+  damage a second that a standing one does. [The plan](plans/2026-12-24-crypt.md) has the readings and the steps.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
   to rise in; from a side both did. The skeleton's Options run by rank had it up each way in 10 to 15 s, the woman's in 8 to 17.
@@ -53,6 +52,8 @@ trunk back, shuffles with the feet together and drags its swing foot.
   *Repeated.*
 - **Given the run beside his walk the Warrior ends his fights sooner and wins no more**: 90.7% of 300 bouts for 92.0,
   5.0 ±2.1 s shorter, falls .43 a bout for .26, 87 of the 130 in a run to a kick. *Shown.*
+- **Its network is the last one over 8 KB**: `run.bin` is 34 KB, 55 inputs through two layers of 64 to 14, and a small one beside it.
+  It is still to be [copied small](recipes/skill.md#copying-a-network-small), as the punches' were. *Not started.*
 
 **Does not work, and why**
 
