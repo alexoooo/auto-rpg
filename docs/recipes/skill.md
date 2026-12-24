@@ -813,7 +813,7 @@ settings fixed. Changing the estimate itself is a Mind experiment. The hub descr
    a `.report.json` beside the records. It refuses final fights and forks. Inspect errors in reach,
    by opponent and by posture, including the loss over whole spells down. Predictions at adjacent
    times overlap. Their sums check calibration on those samples and are never a bout's damage.
-4. Install the selected fit as `assets/minds/observed-foe-pressure.json`. Send `POST /tasks/pressure`
+4. Install the selected fit as `assets/minds/observed-foe-pressure.bin` (`node scripts/data-file.mjs <fit> <asset>`). Send `POST /tasks/pressure`
    with `by`, `replay` set to a development test id and `minds` listing the comparison presets
    to see three seconds from the same saves. The settings must leave the saved memory
    compatible. Decide in full fights on the reserved starts,

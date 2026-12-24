@@ -525,14 +525,15 @@ test("a table of numbers is a packed file, not JSON", async () => {
  * with no compact fit yet are named, and leave the list when they have one.
  */
 test("a fitted predictor stays within its budget of bytes, in place and in every version", async () => {
-  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { readdirSync, statSync } = await import("node:fs"), { readData } = await import("../scripts/data-file.mjs");
   const TREES = 4096, TABLE = 8192;
-  const unfitted = ["learned-chooser", "learner-state-chooser", "observed-foe-pressure", "outcome-chooser"].map((key) => `assets/minds/${key}.json`);
-  const inPlace = readdirSync("assets/minds").filter((name) => name.endsWith(".json")).map((name) => `assets/minds/${name}`);
+  const unfitted = ["learned-chooser.json", "learner-state-chooser.json", "observed-foe-pressure.bin", "outcome-chooser.bin"]
+    .map((name) => `assets/minds/${name}`);
+  const inPlace = readdirSync("assets/minds").filter((name) => /\.(json|bin)$/.test(name)).map((name) => `assets/minds/${name}`);
   const versions = readdirSync("assets/minds/versions").flatMap((version) =>
     readdirSync(`assets/minds/versions/${version}`).map((name) => `assets/minds/versions/${version}/${name}`));
   assert.ok(versions.length > 0, "the versions are read");
   const over = [...inPlace, ...versions].filter((path) =>
-    statSync(path).size > (readFileSync(path, "utf8").includes('"bytes"') ? TREES : TABLE));
+    statSync(path).size > (JSON.stringify(readData(path)).includes('"bytes"') ? TREES : TABLE));
   assert.deepEqual(over.sort(), unfitted);
 });
