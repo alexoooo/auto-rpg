@@ -148,16 +148,10 @@ interface Stroke {
   /** The fastest an arm's freedom is driven, rad/s; the trunk's. */
   readonly armSpeed: number;
   readonly trunkSpeed: number;
-  /**
-   * How far the elbow is bent, flat out, while the arm waits for the trunk and again from the touch on, rad; null, held as it
-   * is. A punch begun from an elbow the last one left open has no way to gather speed.
-   */
-  readonly coil: number | null;
 }
 /** The stroke's own timing and speeds, where its record sets none (`Stroke`). */
 const STROKE: Stroke = Object.freeze({
   nearer: 0.03, turning: 0.14, turned: null, spent: null, speed: 10, ahead: 0.02, armSpeed: 40, trunkSpeed: 20,
-  coil: null,
 });
 /** The stroke of a record's `settings`: each it sets, else the stroke's own (`STROKE`). */
 const strokeOf = (settings: Partial<Stroke>): Stroke => ({
@@ -169,7 +163,6 @@ const strokeOf = (settings: Partial<Stroke>): Stroke => ({
   ahead: settings.ahead ?? STROKE.ahead,
   armSpeed: settings.armSpeed ?? STROKE.armSpeed,
   trunkSpeed: settings.trunkSpeed ?? STROKE.trunkSpeed,
-  coil: settings.coil ?? STROKE.coil,
 });
 /** The chest's and the waist's turn asked, rad: past either's range, so each is driven to its stop. */
 const TURN = 1;
@@ -205,7 +198,7 @@ const WAIT_LIMIT = 0.5;
  *   elbow opened first swings the fist forward at the height of the elbow.
  * - **Held**: from the fist's first touch of the body (a guard it drives through), the arm is held
  *   where it is at full strength, speed nought, for its record's `follow` s, a strut with the
- *   turning trunk behind it; with `coil`, its elbow is bent again from there, the blow's harm done as it touched.
+ *   turning trunk behind it.
  * - **Done** `follow` s after its first touch, or after its fist has slowed (`Stroke.spent`) whatever stopped it; with
  *   neither, its record's `longest` s of the stroke's own time.
  * - **Its joints** as its reach names them (`StrokeReach`): the trunk's turns, chest and waist, and
@@ -245,10 +238,7 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     else toward(goal, stroke.trunkSpeed);
   }
   const wait = () => {
-    for (const { channel } of pose) {
-      if (stroke.coil !== null && reached.elbow.has(channel)) toward({ channel, angle: stroke.coil }, stroke.armSpeed);
-      else hold(channel);
-    }
+    for (const { channel } of pose) hold(channel);
     return posture;
   };
   if (touched !== null) return wait();

@@ -789,8 +789,9 @@ A trained network is shipped as a copy of it in 8 KB or less (`tests/runtime-dat
    speed limit squared. Inputs centred, scaled and clipped at 5; weights in 8 bits a row (`eightBits`).
 3. **What it gives of the pushes, on bouts held out, only picks what is played.** At 78% (64 units) both punches' copies fought
    level; at 73% (32) one fell short. Taking inputs away cost more than taking units.
-4. **Judged as a variation** (`steers: "small"`): the same kept moments, then 300 bouts beside the network's on the same starts, on two
-   setups, as one setup's reading was -3.8 and the other's +3.3 in a hundred for the same pair. The network goes on the owner's word.
+4. **Judged as a setting of its skill**, taken out again once it is judged: the same kept moments, then 300 bouts beside the network's on the same starts, on two
+   setups, as one setup's reading was -3.8 and the other's +3.3 in a hundred for the same pair. Kept, it takes the network's place in
+   the skill's record, and the network stays in Git to copy from again.
 
 ### Measuring what an opponent costs
 

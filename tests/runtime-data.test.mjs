@@ -516,13 +516,17 @@ test("a table of numbers is a packed file, not JSON", async () => {
 
 /**
  * A punch shipped a network of 328 KB, two layers of 256 units nobody had chosen by a reading, where a copy
- * of 7 KB does its work (observed 2026-12-24). Each small copy is held to what a skill and body may take.
+ * of 7 KB does its work (observed 2026-12-24). Each skill's networks are held to what a skill may take; one with
+ * no small copy yet is named, and leaves the list when it has one.
  */
-test("a small copy of a skill's network stays within its budget of bytes", async () => {
-  const { readdirSync, statSync } = await import("node:fs"), BUDGET = 8192, at = "assets/skills";
-  const copies = readdirSync(at, { recursive: true }).filter((name) => name.endsWith("-small.bin"));
-  assert.ok(copies.length > 0, "the copies are read");
-  assert.deepEqual(copies.filter((name) => statSync(`${at}/${name}`).size > BUDGET), []);
+test("a skill's networks stay within their budget of bytes", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs"), BUDGET = 8192, at = "assets/skills";
+  // A skill's records name each network they store beside them (`stored`).
+  const holdsNetworks = (records) => existsSync(records) && readFileSync(records, "utf8").includes('"stored"');
+  const networks = readdirSync(at, { recursive: true }).map((name) => name.replaceAll("\\", "/"))
+    .filter((name) => name.endsWith(".bin") && holdsNetworks(`${at}/${name.slice(0, -4)}.json`));
+  assert.ok(networks.includes("strikes/straight-punch/moving.bin"), "the networks are read");
+  assert.deepEqual(networks.filter((name) => statSync(`${at}/${name}`).size > BUDGET), ["locomotion/run/run.bin"]);
 });
 
 /**

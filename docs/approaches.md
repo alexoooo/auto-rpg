@@ -323,12 +323,13 @@ punch is the one skill in work (`man-straight-punch-moving-mxy0i3c5`).
   four fighters; he is shut out to the side 1.6 times a bout for 5.8. *Repeated.*
 - **Ended once its fist has slowed, not on its clock** (`ends: "slowed"`, `3cde67a0d`): falls .35 a bout for
   .49, wins level. *Shown.*
-- **Its network copied by one layer of 64 units, 5,322 numbers in 8 bits** (`steers: "small"`, both punches,
-  `7cd11c722`, `e6953f3fe`): 6.5 KB for 88. Over two setups, 600 bouts beside 600 on the same starts, wins −.2
+- **Its network is a copy of the one trained, one layer of 64 units, 5,322 numbers in 8 bits** (both punches,
+  `7cd11c722`, `e6953f3fe`; the trained ones are `git show 9a0c4bfec:assets/skills/strikes/straight-punch/moving.bin` and
+  `head.bin`): 6.5 KB for 328. Over two setups, 600 bouts beside 600 on the same starts, wins −.2
   ±3.3 in a hundred, falls +.03 ±.06, compute 3.6 times the no-op's for 3.7. It gives 78% of the network's pushes. One setup alone read −3.8 and the
   other +3.3 (±4.6), so read a copy on both. 32 units (73%) deal a tenth less a throw. *Shown.*
 - **What its network adds**: without it a throw deals .132 HP for .213. An elbow drawn back wins a third of that
-  back (`"drawn"`, `e7c0c088b`); the rest is mass behind a fast fist, and no one joint gives it. *Shown.*
+  back (`e7c0c088b`, deleted); the rest is mass behind a fast fist, and no one joint gives it. *Shown.*
 
 **What bounds it**
 
@@ -461,7 +462,7 @@ beside a body is past where the leg reaches a flat trunk, .73 to .93 m for .57 t
   other strike would be thrown (+.0248 ±.0044 a throw) and nothing in a trunk punch's place (`b1f6a40cc`). *Shown.*
 - **Its arm let go sooner and its rear hand held firm by the face** are its largest gains: 65.4% of mirrors for 58.5
   (`f5a5152bd`, `5511d7d0b`); the face aim, .05 m under the head's centre, +.006 (`bb3654f6f`). *Shown.*
-- **Its small copy**, 6.5 KB (`e6953f3fe`): [the straight punch](#the-straight-punch).
+- **Its network is a small copy**, 6.5 KB (`e6953f3fe`): [the straight punch](#the-straight-punch).
 
 **Does not work, and why**
 

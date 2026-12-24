@@ -10,6 +10,7 @@ import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { GAME, MINDS, partLookup } from "../src/app/catalog.ts";
 import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
+import { renamedMind } from "../src/minds/catalog/renamed.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
 import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, fightersOf, frontierOf, groundsOf, guessedRating, listedOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
@@ -379,6 +380,14 @@ test("a fighter written under the Mind's old setting names is read under today's
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Observed 2026-12-24: the punches' small networks became their one: a fighter that asked for them by name would be refused, and its bouts lost to the fighter it now is.
+test("a fighter that asked its punches for their small network is read as the one that steers by their network", () => {
+  const mind = mindOf(WARRIOR), listed = optionsOf(mind, partLookup).filter((option) => option.skill?.kind === "straight-punch");
+  assert.ok(listed.length > 0);
+  const asking = { ...mind, options: listed.map((option) => ({ ...option, skill: { ...option.skill, steers: "small" } })) };
+  assert.deepEqual(renamedMind(asking), { ...mind, options: listed });
 });
 
 // B: the frontier search gave its base a second balance; the game took the fighter, his bouts threw, none of his play was recorded and the search of 31 proposals ended at its third.

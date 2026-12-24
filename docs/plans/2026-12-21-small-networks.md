@@ -2,7 +2,7 @@
 
 **Planned 2026-12-21. Both punches' small networks are done: 6.6 and 6.5 KB for 88 each, no loss shown on the kept
 moments or in bouts, 600 beside 600, at no more compute ([the straight punch](../approaches.md#the-straight-punch)), so neither
-needs training. Both are picked by `steers: "small"`; the networks stay the default until the owner says otherwise.** The owner: "storing a neural network as JSON is extremely
+needs training. Each is its punch's one network since 2026-12-24, on the owner's word; the run's is left.** The owner: "storing a neural network as JSON is extremely
 wasteful"; "most likely 32bit is too much"; "256^2 weights seems like a bad design (but i'm not
 sure what the better one would be...)". The goal is the same skills, landing as well, from a few KB
 each in a form a mobile game can ship.
@@ -11,8 +11,8 @@ each in a form a mobile game can ship.
 
 | Asset | Network | Weights and biases | Stored |
 | --- | --- | --- | --- |
-| `straight-punch/moving.bin`, man | 74 > 256 > 256 > 10 | 87,562 | 328 KB |
-| `straight-punch/head.bin`, man | 74 > 256 > 256 > 10 | 87,562 | 328 KB |
+| `straight-punch/moving.bin`, man | 74 > 256 > 256 > 10, now 74 > 64 > 10 | 87,562, now 5,322 | 328 KB, now 6.6 |
+| `straight-punch/head.bin`, man | the same | the same | 328 KB, now 6.5 |
 | `run/run.bin`, man, `travel` and `reference` | 55 > 64 > 64 > 14; 49 > 6 > 12 | 8,654; 384 | 34 KB |
 
 - Each was JSON, 1.8 and 3.1 MB for the punches'. A record's networks are now kept packed and
@@ -71,7 +71,7 @@ each in a form a mobile game can ship.
 2. Done for the moving punch: with and without its network (decision 1). The head punch goes straight to its copy.
 3. Done: the states of real bouts recorded for the copy, inputs read (decision 3).
 4. Done for both punches: 64 units, the first that lands as well; decision 7 was not needed.
-5. Done: the size test. The old networks are deleted once the owner says so.
+5. Done: the size test, and the old networks deleted (2026-12-24).
 6. The run's `travel` network the same way, in the next phase.
 
 The switched punch's repair changes the stroke these networks steer, so it lands first.
