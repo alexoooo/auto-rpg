@@ -922,7 +922,10 @@ and steps landed outside 0.064 more. *Shown.*
   440 bouts against fighters that fight (untouched +.05 ±.06), and wins level within ten in a hundred: 42 of the 88
   bouts the four pairs played, 22 a pair, and -3.4 ±5.6 on the 352 starts they shared. *Shown.*
 - **A step lifted only once its weight is handed over is worse in bouts**, for all that slow steps lifted under load are the
-  ones that stagger: wins -8.7 ±7.0 over 300, falls .68 for .49 (+.19 ±.13). Removed (`9ab5ba3ce`). *Shown.*
+  ones that stagger: wins -8.7 ±7.0 over 300, falls .68 for .49 (+.19 ±.13). Removed (`9ab5ba3ce`).
+  It did not do what it was for: beside the fighter that differs in it alone, a walk's step lifted with the weight over .16 m out
+  came 3.4 times a bout for 1.8 (+1.6 ±.3), and untouched falls .35 for .25 (+.10 ±.09), of them from a punching step .03 for .02.
+  *Shown.*
 - **A body out past its standing foot is held by the near foot, not the far one.** Stepped with the far one an untouched fall
   follows within 1 s 24 to 33% of the time at .15 to .25 m out, for 6.6 ±4.4 with the near. A walk takes its feet strictly in
   turn, and a catch may choose only while both feet hold. *Counted*, not tried.
