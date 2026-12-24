@@ -70,13 +70,14 @@ export interface Clearance {
    */
   keepClear(view: BodyView, heading: number, move: readonly [number, number] | null): readonly [number, number] | null;
   /**
-   * The ground direction out of the clearance the body stands in, of a solid sensed or, by a navigator, of a fallen body other than
-   * `beside`: what it has no room within (`room`). Null where it stands in none.
+   * The ground direction out of the clearance the body stands in, of a solid sensed or, by a navigator, of a fallen body where
+   * `beside` names none: what it has no room within (`room`). Null where it stands in none.
    */
   exit(view: BodyView, beside: string | null): readonly [number, number] | null;
   /**
    * Whether the body has room to stand at a ground point: none within the clearance of a solid sensed, or, as a navigator routes
-   * round them, of a fallen body other than `beside`, which it means to stand by. A walk to a place without it is refused.
+   * round them, of a fallen body. Where `beside` names a fallen body it means to stand by, the fallen bodies are not counted: who
+   * asks keeps its feet clear of them, limb by limb. A walk to a place without room is refused.
    */
   room(view: BodyView, beside: string | null): (x: number, z: number) => boolean;
   /** Where the body's feet stand about its centre, standing square: each its x and z in the body's frame, m. */

@@ -252,12 +252,15 @@ function lyingUnder(view: BodyView, window: Window): BodySense | null {
   return view.senses.others.find((other) => other.id === window.on && other.down) ?? null;
 }
 
+/** The bodies `view` senses lying or out of the fight. */
+const lyingBodies = (view: BodyView): readonly BodySense[] => view.senses.others.filter((other) => other.down || other.out);
+
 /** The body lying or out of the fight nearest `window`'s target, but the one that target is on; null with none. */
 function lyingNear(view: BodyView, window: Window): BodySense | null {
   let nearest: BodySense | null = null;
   let least = Infinity;
-  for (const other of view.senses.others) {
-    if (other.id === window.on || !(other.down || other.out)) continue;
+  for (const other of lyingBodies(view)) {
+    if (other.id === window.on) continue;
     const off = hypot(other.centre.x - window.at[0], other.centre.z - window.at[2]);
     if (off < least) {
       nearest = other;
@@ -301,7 +304,7 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * they stay put while it lies still,
  * those the body has room to stand at, as at every corner of its way there (`Clearance.room`), and
  * where each foot, as the body stands square (`Clearance.feet`), keeps `LYING.footRadius` clear
- * of that body's colliders over its column (`stepObstacle`), backed off from the window's middle
+ * of the colliders of every body lying over its column (`stepObstacle`), backed off from the window's middle
  * `LYING.back` m a ring at a time where no place in the ring clears (so no place is over that body,
  * and where none in the window clears, the nearest clear one stands outside it), on `side` of that
  * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
@@ -322,8 +325,7 @@ function besideLying(
   going?: MovementRequest | null,
 ): Beside | null {
   const room = clearance.room(view, lying.id);
-  const obstacle = stepObstacle(view, lying);
-  const clear = obstacle.clear;
+  const obstacles = lyingBodies(view).map((body) => stepObstacle(view, body));
   const axis = lyingAxis(lying);
   const { centre, velocity } = view.legs;
   const y = view.legs.support.y;
@@ -334,7 +336,7 @@ function besideLying(
   const stands = (x: number, z: number): boolean => {
     for (let h = 0; h <= 2; h++) {
       const foot: Vec3 = [x, y + h * LYING.column / 2, z];
-      if (!clear(foot, foot, LYING.footRadius)) return false;
+      if (!obstacles.every((body) => body.clear(foot, foot, LYING.footRadius))) return false;
     }
     return true;
   };
@@ -345,9 +347,9 @@ function besideLying(
     for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
     return feet.length > 0 || stands(x, z);
   };
-  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round that body; null with none.
+  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying; null with none.
   const wayTo = (x: number, z: number, face: number): readonly Vec3[] | null => {
-    const route = groundRoute(obstacle, from, [x, y, z], face, LYING.footRadius, LYING.column, spread);
+    const route = groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread);
     return route && route.every((point) => room(point[0], point[2])) ? route : null;
   };
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
@@ -475,28 +477,30 @@ export interface Nearing {
 }
 
 /**
- * The most pace toward `to` that closes on the body `id`, as it lies, no faster than the gap to it (past what the feet of `view`'s
- * keep from it, straight toward its middle; at least `near`, m) in the route's lookahead, m/s: a walk past that body, or away from
- * it, is not slowed for it. The gap's own pace where that body is not sensed.
+ * The most pace toward `to` that closes on no body lying faster than the gap to it (past what the feet of `view`'s keep from it,
+ * straight toward its middle; at least `near`, m) in the route's lookahead, m/s: a walk past a body, or away from it, is not slowed
+ * for it.
  */
-function paceBeside(view: BodyView, id: string, to: GroundPoint, near: number): number {
-  const lying = view.senses.others.find((other) => other.id === id);
-  if (!lying) return near / LYING.lead;
+function paceBeside(view: BodyView, to: GroundPoint, near: number): number {
   const { x, z } = view.legs.centre;
-  const dx = lying.centre.x - x;
-  const dz = lying.centre.z - z;
-  const distance = hypot(dx, dz);
   const way = hypot(to.x - x, to.z - z);
-  if (!(distance > 0) || !(way > 0)) return near / LYING.lead;
-  const gap = sensedNearest(lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius;
-  // How much of the way there is toward that body.
-  const toward = ((to.x - x) * dx + (to.z - z) * dz) / (way * distance);
-  return toward > 0 ? Math.max(near, gap) / LYING.lead / toward : Infinity;
+  let most = Infinity;
+  for (const lying of lyingBodies(view)) {
+    const dx = lying.centre.x - x;
+    const dz = lying.centre.z - z;
+    const distance = hypot(dx, dz);
+    // How much of the way there is toward that body.
+    const toward = ((to.x - x) * dx + (to.z - z) * dz) / (way * distance);
+    if (!(toward > 0)) continue;
+    const gap = sensedNearest(lying, ownShapesOf(lying.spec), x, z, dx / distance, dz / distance) - LYING.footRadius;
+    most = Math.min(most, Math.max(near, gap) / LYING.lead / toward);
+  }
+  return most;
 }
 
 /**
  * **A walk to `spot`** (`Spot`), facing its way: a place goal there (its route where it has one,
- * round the body it names, which is not kept off as a fallen one, `MovementRequest`'s `by`) under
+ * round the bodies lying, which are not kept off besides, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
  * there (`approachPace`); or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
  * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
@@ -509,7 +513,7 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
   const distance = hypot(x, z);
-  if (spot.by !== undefined) ceiling = Math.min(ceiling, paceBeside(view, spot.by, spot.route?.[0] ?? spot, spot.near));
+  if (spot.by !== undefined) ceiling = Math.min(ceiling, paceBeside(view, spot.route?.[0] ?? spot, spot.near));
   const velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;

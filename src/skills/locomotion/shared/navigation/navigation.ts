@@ -140,9 +140,21 @@ export function routeWalker(spec: BodySpec): Navigator {
      */
     published: { status: "stopped", remaining: null, goal: null, route: [], request: null } as NavigationReport };
   const stock = stockClearance(spec);
-  /** The footprint of each fallen body but `beside`, as it is routed round. */
+  /**
+   * The fallen bodies it routes round, but the `focus` it ranges about: none where `beside` is one, as the place beside it was found
+   * clear of the limbs of them all.
+   */
+  const fallenAbout = (
+    view: { readonly senses: Pick<BodyView["senses"], "side" | "others"> },
+    beside: string | null,
+    focus: string | null = null,
+  ): readonly SolidSense[] => {
+    const fallen = fallenSolids(view.senses, focus, state.lying);
+    return view.senses.others.some((other) => other.id === beside && (other.down || other.out)) ? NO_SOLIDS : fallen;
+  };
+  /** The footprint of each of them. */
   const lyingAbout = (view: BodyView, beside: string | null): readonly SolidSense[] => {
-    const fallen = fallenSolids(view.senses, beside, state.lying);
+    const fallen = fallenAbout(view, beside);
     return fallen.length ? footprints(fallen, view.legs.centre.y, view.legs.support.y) : NO_SOLIDS;
   };
   const update = (status: NavigationStatus, remaining: number | null, goal: GroundPoint | null) => {
@@ -168,9 +180,9 @@ export function routeWalker(spec: BodySpec): Navigator {
     const here = { x: centre.x, z: centre.z };
     const sensed = view.senses.solids ?? NO_SOLIDS;
     let solids = printsOf(sensed, centre.y, view.legs.support?.y);
-    // The fallen bodies, foe or friend, are fixed solids to route round, but the body it ranges about or goes to a place by.
-    const by = request?.kind === "range" ? request.focus : request?.kind === "place" ? request.by ?? null : null;
-    const fallen = fallenSolids(view.senses, by, state.lying);
+    // The fallen bodies, foe or friend, are fixed solids to route round, but the one it ranges about, and all on the way to a place by one.
+    const by = request?.kind === "place" ? request.by ?? null : null;
+    const fallen = fallenAbout(view, by, request?.kind === "range" ? request.focus : null);
     const lying = fallen.length ? footprints(fallen, centre.y, view.legs.support?.y) : NO_SOLIDS;
     if (lying.length) solids = [...solids, ...lying];
     const radius = radiusOf(view);

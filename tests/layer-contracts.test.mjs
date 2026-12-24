@@ -667,6 +667,35 @@ test("a foe standing over a fallen body has a place to strike it from, and the n
 });
 
 /**
+ * With another body lying 1.15 m from a fallen foe, that body counted as one block over its whole length, so the Warrior was sent
+ * where the low kick falls short, or nowhere, and stood by two foes in the Crypt until the clock ran out. The Arena has no third body.
+ */
+test("a fallen foe with another body lying near it is struck from a place in reach, clear of both, and walked to", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lie = (id, across) => {
+    const parts = [["lowerTrunk", 0, 2.6], ["middleTrunk", 0, 2.8], ["upperTrunk", 0, 3], ["head", 0, 3.4], ["thigh.left", -.1, 2.2],
+      ["thigh.right", .1, 2.2], ["forearm.left", -.25, 2.7], ["forearm.right", .25, 2.7]];
+    return { id, down: true, out: false, spec, centre: new Vector3(across, .1, 2.9), velocity: new Vector3(),
+      segments: new Map(parts.map(([name, x, z]) => {
+        const at = new Vector3(across + x, .1, z);
+        return [name, { centre: at, position: at, rotation: flat }];
+      })) };
+  };
+  const window = { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [lie("foe", 0), lie("other", 1.15)], solids: [] },
+    legs: { centre: new Vector3(.5, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const spot = windowSpot(view, window, 0, 1, navigation);
+  assert.ok(spot, "there is a place between them");
+  const alone = windowSpot({ ...view, reading: { stamp: 1 }, senses: { ...view.senses, others: [lie("foe", 0)] } }, window, 0, 1, navigation);
+  const off = ({ x, z }) => +Math.hypot(x - window.at[0], z - window.at[2]).toFixed(3);
+  assert.ok(off(spot) <= off(alone) + .1, `${off(spot)} m off the target, ${off(alone)} with no other body there`);
+  const request = { kind: "place", points: spot.route, near: spot.near, by: spot.by };
+  navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
+  assert.equal(navigation.report.status, "moving");
+});
+
+/**
  * A body was routed round a fallen one by the room it takes and pushed off it by another distance,
  * so at a place between the two it stood 146 s in the Crypt, sent there and sent away. The Arena has no third body.
  */

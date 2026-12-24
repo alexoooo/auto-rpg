@@ -25,16 +25,16 @@ export function feetClearance(clear: FootClearance, spread: number): FootClearan
 }
 
 /**
- * Bounded visibility search around an observed body's envelope (`sensedObstacle`): from `from` to
- * `to` by the envelope's corners and, where `to` is inside the envelope, by the point where the
+ * Bounded visibility search around the envelopes of the bodies lying, `foes` (`sensedObstacle`): from `from` to
+ * `to` by each envelope's corners and, where `to` is inside one, by the point where the
  * line straight back from `to`, as a body standing there faces (`facing`, rad), leaves it. A place
- * between that body's limbs is open the way it faces, and no corner sees into it. The envelope is
+ * between a body's limbs is open the way it faces, and no corner sees into it. An envelope is
  * grown by `radius` and by `spread`, so the nearer foot of a walk along its side clears it. Every
- * edge checks the body's actual colliders along the feet's lines `spread` m either side of it
+ * edge checks every body's actual colliders along the feet's lines `spread` m either side of it
  * (`feetClearance`), at `from`'s height and at the middle and the top of `column` over it.
  */
 export function groundRoute(
-  foe: SensedObstacle,
+  foes: readonly SensedObstacle[],
   from: Vec3,
   to: Vec3,
   facing: number,
@@ -42,33 +42,34 @@ export function groundRoute(
   column: number,
   spread: number,
 ): readonly Vec3[] | null {
-  const sweep = feetClearance(foe.clear, spread);
+  const sweep = feetClearance((a, b, r) => foes.every((foe) => foe.clear(a, b, r)), spread);
   const lift = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
   const clear = (a: Vec3, b: Vec3, r: number): boolean =>
     sweep(a, b, r) && sweep(lift(a, column / 2), lift(b, column / 2), r) && sweep(lift(a, column), lift(b, column), r);
   if (!clear(to, to, radius)) return null;
   if (clear(from, to, radius)) return [to];
   const margin = spread + ROUTE_MARGIN;
-  const bounds = foe.bounds;
-  const low = [Infinity, Infinity];
-  const high = [-Infinity, -Infinity];
-  for (const b of bounds) {
-    if (b.kind !== "box") throw new Error("collider bounds must be boxes");
-    for (const [i, k] of [[0, 0], [1, 2]] as const) {
-      low[i] = Math.min(low[i]!, b.centre[k] - b.size[k] / 2 - radius - margin);
-      high[i] = Math.max(high[i]!, b.centre[k] + b.size[k] / 2 + radius + margin);
-    }
-  }
   const nodes: Vec3[] = [from, to];
-  for (const x of [low[0]!, high[0]!]) for (const z of [low[1]!, high[1]!]) nodes.push([x, from[1], z]);
-  if (to[0] > low[0]! && to[0] < high[0]! && to[2] > low[1]! && to[2] < high[1]!) {
-    // How far straight back from `to` the envelope's edge is, along x and along z: the nearer is where the line leaves it.
-    const backX = -sin(facing);
-    const backZ = -cos(facing);
-    const alongX = backX > 0 ? (high[0]! - to[0]) / backX : backX < 0 ? (low[0]! - to[0]) / backX : Infinity;
-    const alongZ = backZ > 0 ? (high[1]! - to[2]) / backZ : backZ < 0 ? (low[1]! - to[2]) / backZ : Infinity;
-    const out = Math.min(alongX, alongZ);
-    nodes.push([to[0] + backX * out, from[1], to[2] + backZ * out]);
+  for (const { bounds } of foes) {
+    const low = [Infinity, Infinity];
+    const high = [-Infinity, -Infinity];
+    for (const b of bounds) {
+      if (b.kind !== "box") throw new Error("collider bounds must be boxes");
+      for (const [i, k] of [[0, 0], [1, 2]] as const) {
+        low[i] = Math.min(low[i]!, b.centre[k] - b.size[k] / 2 - radius - margin);
+        high[i] = Math.max(high[i]!, b.centre[k] + b.size[k] / 2 + radius + margin);
+      }
+    }
+    for (const x of [low[0]!, high[0]!]) for (const z of [low[1]!, high[1]!]) nodes.push([x, from[1], z]);
+    if (to[0] > low[0]! && to[0] < high[0]! && to[2] > low[1]! && to[2] < high[1]!) {
+      // How far straight back from `to` the envelope's edge is, along x and along z: the nearer is where the line leaves it.
+      const backX = -sin(facing);
+      const backZ = -cos(facing);
+      const alongX = backX > 0 ? (high[0]! - to[0]) / backX : backX < 0 ? (low[0]! - to[0]) / backX : Infinity;
+      const alongZ = backZ > 0 ? (high[1]! - to[2]) / backZ : backZ < 0 ? (low[1]! - to[2]) / backZ : Infinity;
+      const out = Math.min(alongX, alongZ);
+      nodes.push([to[0] + backX * out, from[1], to[2] + backZ * out]);
+    }
   }
   const distance = nodes.map(() => Infinity);
   const previous = nodes.map(() => -1);
