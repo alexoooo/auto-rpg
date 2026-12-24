@@ -66,7 +66,7 @@ const THERE = .15;
  */
 function kickWalks() {
   const walks = [];
-  let on = null, spot = null;
+  let on = null, spot = null, from = null;
   return { walks, read(fighter, time, focus, fallen) {
     const { report, state } = fighter.minded, { phase, kind, offers } = report.engagement ?? {};
     const { view } = fighter.body.commanded, { request, failure } = state.mind.skills.navigation, { centre } = view.legs;
@@ -79,16 +79,25 @@ function kickWalks() {
     if (!name) return;
     const at = request?.kind === "place" ? request.points.at(-1) : null;
     const left = at && seconds(Math.hypot(at.x - centre.x, at.z - centre.z));
-    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [] }; spot = at; }
+    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [], dropped: [] }; spot = at; from = null; }
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
-    if (by > MOVED) { on.moves++; on.moved = seconds(on.moved + by); }
+    const kick = name.match(/foot\.\w+/)[0];
+    const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
+    const foe = view.senses.others.find(o => o.id === focus);
+    // What a held spot is dropped for (`besideLying`): its age, how far the kick's target and the foe have gone since, else the feet.
+    const now = { time, at: said?.window?.at, part: said?.window?.strike?.segment, foe: foe && [foe.centre.x, foe.centre.z] };
+    const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
+    if (by > MOVED) {
+      on.moves++;
+      on.moved = seconds(on.moved + by);
+      on.dropped.push([by, time - from.time, gone(from.at, now.at), gone(from.foe, now.foe)].map(n => n === null ? n : seconds(n)).concat(from.part ?? null, now.part ?? null, view.legs.phase));
+    }
+    if (by > .001 || !from) from = now;
     spot = at;
     on.left = left;
     if (failure) on.refused++;
     // At its spot, what its foot's kick is still out by, in steps: the first of its window's terms it misses, else what it says.
     if (left === null || left > THERE) return;
-    const kick = name.match(/foot\.\w+/)[0];
-    const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
     const missed = !said ? "not on the menu" : said.kind !== "position" ? said.reason ?? said.kind
       : `${said.reason}, ${windowMiss(view, said.window, view.legs.facing) ?? "within its window"}`;
     on.there++;
@@ -98,7 +107,6 @@ function kickWalks() {
     if (on.there % 30 === 1 && said?.window) on.reads.push([ahead(said.window.at[0], said.window.at[2]), ahead(sole.x, sole.z)].map(seconds)
       .concat(said.window.strike?.segment ?? null, view.legs.phase));
     // How he stands and the foe lies the first time he is there, so his place may be worked out again from it.
-    const foe = view.senses.others.find(o => o.id === focus);
     if (on.there === 1 && said?.window && foe) {
       const place = ({ x, y, z }) => [x, y, z].map(seconds);
       on.pose = {
