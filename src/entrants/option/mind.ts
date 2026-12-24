@@ -59,7 +59,9 @@ const LEAN = deepFreeze({
   ...SHARED,
   chooser: { kind: "tree", leaf: "tail", tail: "risen", carry: .5, keeps: .5, prior: "took", best: 0, runs: 10,
     objective: { kind: "few-terms", aggression: 5, initiative: .3 } },
-  predictions: { ...SHARED.predictions, strikeOutcomes: "measured", pressure: "independent", downCost: "pressure", walkArrivalTime: "measured" },
+  predictions: {
+    ...SHARED.predictions, strikeOutcomes: "measured", pressure: "independent", downCost: "pressure", walkArrivalTime: "measured",
+  },
   data: "23c86232",
 }) satisfies OptionMindConfig;
 

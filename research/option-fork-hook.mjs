@@ -40,7 +40,7 @@ const SELECTION = "/src/minds/option/choosers/select-set.ts";
 const FIRST = `    const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
       for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
-      this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
+      this.take(drawn(this.values, floorOf(this.chance, this.values[best]!), best, this.stream.next));
     }
 `;
 
@@ -49,7 +49,7 @@ const BRANCHED = `    const best = this.stream ? this.order.find(this.runnable) 
     const { choices, order, values, records, aimed, free, runnable } = this;
     let drawnFirst, forced;
     if (this.stream && best !== undefined) {
-      drawnFirst = drawn(values.map((value, k) => runnable(k) ? value : -Infinity), values[best]! - this.chance.margin, best, this.stream.next);
+      drawnFirst = drawn(values.map((value, k) => runnable(k) ? value : -Infinity), floorOf(this.chance, values[best]!), best, this.stream.next);
     }
     const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i])), choices[i].kind], pick = drawnFirst ?? order.find(runnable);
     globalThis.__optionDecision?.({ side: now.sight.view.senses.side, time: now.time, now, choice: (i) => choices[i], offered: order.filter(free).map(keyOf),

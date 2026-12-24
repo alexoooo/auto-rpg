@@ -9,13 +9,17 @@ const HANDS = { left: "empty", right: "empty" };
 const skills = characterNamed(modelCharacter("man")).skills;
 const fighter = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills };
 
-/** `mind` against the foe that stands and gets up and never attacks, 3 m apart: it reaches the foe and hurts it in 12 s. */
+/** `mind` against the foe that stands and gets up and never attacks, 3 m apart: it reaches the foe and hurts it in 12 s, and the foe strikes at nothing. */
 async function reaches(mind) {
   const { world, duel, dispose } = await builtBout({ ...fighter, mind }, { ...fighter, mind: "still" }, 3);
   try {
-    for (let step = 0; step < 120 * 12 && duel.life("right") === 1; step++) world.step();
+    let attacks = 0;
+    for (let step = 0; step < 120 * 12 && duel.life("right") === 1; step++) {
+      world.step();
+      attacks += duel.duelists.right.minded.report?.actions?.filter((action) => action.target.kind === "body").length ?? 0;
+    }
     assert.ok(duel.life("right") < 1, "it reached the foe and hurt it in 12 s");
-    assert.equal(duel.life("left"), 1, "the still one did not hurt it");
+    assert.equal(attacks, 0, "the still one never attacks");
   } finally {
     dispose();
   }

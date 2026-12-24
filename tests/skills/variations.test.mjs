@@ -29,7 +29,7 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const stock = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const base = { ...stock, skills: [...stock.skills, "staged-down/staged-down"] };
+  const base = { ...stock, skills: [...stock.skills, "staged-down/staged-down", "run/run"] };
   for (const dropped of ["staged-down/staged-down", "run/run"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.ok(spec.skills.length < base.skills.length, `the fixture must actually remove ${dropped}`);
@@ -105,7 +105,8 @@ test("the mind can choose every enabled guard and restore the chosen posture", a
  * report; a successful route with one planner cannot establish the other's availability.
  */
 test("selected navigation choices keep separate routes and restore the active planner", () => {
-  const spec = resolveCharacter({ model: "man" }).spec, configs = parts.selected("navigation", spec), navigation = navigationRepertoire(parts, spec, configs);
+  const man = resolveCharacter({ model: "man" }).spec, spec = { ...man, skills: [...man.skills, "run/run"] };
+  const configs = parts.selected("navigation", spec), navigation = navigationRepertoire(parts, spec, configs);
   const given = { spec, parts, legs: parts.fitting("locomotion", spec), sites: { all: [], names: [] }, walk: {} };
   const options = WALK_OPTION.make(WALK_OPTION.defaults, given);
   // The gaits its legs walk by that the man's character holds: Move lists every stock gait, a body walks by those it holds.
@@ -152,11 +153,11 @@ const config = MINDS["option-standard"].config, parts = treeLookup(config);
 
 /**
  * A Warrior with several gait variations stopped at startup when the picker could not
- * choose a variation. Add a third walk and check that every walk and the run remain available.
+ * choose a variation. Add a second walk and the run and check that each is available.
  */
 test("a character holding several variations of a walk builds each one's gait", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const spec = { ...base, skills: [...base.skills, "walk/square"] };
+  const spec = { ...base, skills: [...base.skills, "walk/square", "run/run"] };
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));

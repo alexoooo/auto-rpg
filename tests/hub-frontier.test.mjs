@@ -21,6 +21,8 @@ import { arenaAttributes } from "../src/game/arena/matchup.ts";
 const SINCE = ERA > DATA_SINCE ? ERA : DATA_SINCE;
 
 const WARRIOR = fielded("man", ["empty", "empty"]);
+/** The Warrior reading the data in place, not a version's. */
+const IN_PLACE = { ...WARRIOR, mind: { ...mindOf(WARRIOR), data: undefined } };
 /** `config` with its keys in the reverse order, every object of it. */
 const reversed = (config) => config && typeof config === "object" && !Array.isArray(config)
   ? Object.fromEntries(Object.entries(config).reverse().map(([key, value]) => [key, reversed(value)])) : config;
@@ -87,9 +89,8 @@ test("a compute's interval narrows with bouts of its own, not with the same ones
 
 // Observed 2026-12-22: with the data in place replaced, the hub read the compute of 97 fighters whose plays were all set aside, some 70 minutes, before it played one bout.
 test("the hub reads the compute of the fighters whose rating stands, and of none whose data was replaced since they played", () => {
-  assert.equal(mindOf(WARRIOR).data ?? null, null, "the fielded Warrior reads its data in place");
   const at = (time, k) => new Date(Date.parse(time) + k * 1000).toISOString();
-  const tried = (time, fighter, games) => ({ type: "tried", at: time, fighter, configuration: WARRIOR, games });
+  const tried = (time, fighter, games) => ({ type: "tried", at: time, fighter, configuration: IN_PLACE, games });
   const facts = [tried(at(ERA, 1), "replaced", {}), tried(at(SINCE, 1), "read", {}),
     { type: "compute", at: at(SINCE, 2), fighter: "read", compute: 2, method: COMPUTE_METHOD }, tried(at(SINCE, 3), "unread", { read: [1, 1, 0] })];
   assert.deepEqual(unread(facts).map(([id]) => id), ["unread"]);
@@ -297,14 +298,14 @@ test("a search moves a fighter only to data written since its own", () => {
   assert.deepEqual(moves(at(written.at(-1))), [], "the newest data has none after it");
   const after = moves(at(written[0]));
   assert.ok(after.length > 0 && !after.includes(written[0]), after.join(" "));
-  assert.ok(moves(WARRIOR).length > after.length, "a fighter on the data in place may read any");
+  assert.ok(moves(IN_PLACE).length > after.length, "a fighter on the data in place may read any");
 });
 
 // E: the part-value model: a part's worth must come from the bouts of every fighter holding it, or a skill held by many fighters reads nothing better than one held by one.
 test("each part's worth is fitted from every bout of the fighters holding it, its cost from their compute", async () => {
-  const clock = clockOf(), facts = [], skill = "kip-up/kip-up";
+  const clock = clockOf(), facts = [], skill = "rock-up/rock-up";
   // Eight fighters apart: holding the skill or not, the run and flatten held either way alike.
-  const fighter = (k, holds) => ({ ...WARRIOR, skills: [...WARRIOR.skills.filter((s) => (s !== "run/run" || k % 2) && (s !== "flatten/flatten" || k % 4 < 2)), ...holds ? [skill] : []] });
+  const fighter = (k, holds) => ({ ...WARRIOR, skills: [...WARRIOR.skills.filter((s) => s !== "flatten/flatten" || k % 4 < 2), ...k % 2 ? ["run/run"] : [], ...holds ? [skill] : []] });
   const all = Array.from({ length: 8 }, (_, k) => fighter(k, k >= 4));
   for (const [k, c] of all.entries()) {
     const games = Object.fromEntries(all.slice(0, k).map((o, j) => [fighterId(o), (k >= 4) === (j >= 4) ? [5, 0, 5] : k >= 4 ? [8, 0, 2] : [2, 0, 8]]));
@@ -312,20 +313,20 @@ test("each part's worth is fitted from every bout of the fighters holding it, it
       { type: "compute", at: clock(), fighter: fighterId(c), compute: k >= 4 ? 3 : 2, method: COMPUTE_METHOD });
   }
   const parts = new Map(partValuesOf(facts).map((p) => [p.part, p]));
-  const kip = parts.get(`skill: ${skill}`), run = parts.get("skill: run/run");
-  assert.equal(kip.held, 4);
-  assert.ok(kip.worth > 2 * kip.worthError, `its worth ${kip.worth} ± ${kip.worthError} told apart from none`);
+  const rock = parts.get(`skill: ${skill}`), run = parts.get("skill: run/run");
+  assert.equal(rock.held, 4);
+  assert.ok(rock.worth > 2 * rock.worthError, `its worth ${rock.worth} ± ${rock.worthError} told apart from none`);
   assert.ok(Math.abs(run.worth) < 2 * run.worthError + 1, `the run, held either side alike, ${run.worth} ± ${run.worthError}`);
-  assert.ok(Math.abs(kip.cost - 1.5) < 0.1, `its cost ${kip.cost}, the 3 against 2 of its holders' compute`);
+  assert.ok(Math.abs(rock.cost - 1.5) < 0.1, `its cost ${rock.cost}, the 3 against 2 of its holders' compute`);
   assert.ok(!parts.has("body: man"), "a part every fighter holds is told by no bout");
 });
 
 // E: a Mind's Options were one part whole, so the punch timing that took a fighter from 1416 to 1634 was credited to a list no other fighter held.
 test("each setting of an Option is a part of its own, the same in every fighter that sets it", () => {
   const mind = mindOf(WARRIOR), listed = optionsOf(mind, partLookup);
-  const timed = (options) => ({ ...WARRIOR, mind: { ...mind, options: options.map((o) => o.kind === "strike-straight-punch" ? { ...o, skill: { ...o.skill, from: "meeting" } } : o) } });
+  const timed = (options) => ({ ...WARRIOR, mind: { ...mind, options: options.map((o) => o.kind === "strike-straight-punch" ? { ...o, skill: { ...o.skill, from: "close" } } : o) } });
   const settings = (c) => partsOf(c).filter((part) => part.startsWith("setting: options"));
-  const timing = 'setting: options.strike-straight-punch straight-punch.skill.from "meeting"';
+  const timing = 'setting: options.strike-straight-punch straight-punch.skill.from "close"';
   assert.deepEqual(settings(timed(listed)), [timing]);
   const fewer = settings(timed(listed.filter((o) => o.kind !== "strike-low-swing")));
   assert.ok(fewer.includes(timing) && fewer.length > 1, "beside another Option left out, the same part");
@@ -335,7 +336,7 @@ test("each setting of an Option is a part of its own, the same in every fighter 
 // F: the predictors renamed (`renamedMind`): a fighter's id is its configuration's hash, so one written under the old names would be a fighter of no bouts, its rating lost, and every bout against it an opponent the record does not name.
 test("a fighter written under the Mind's old setting names is read under today's, its id moved and its bouts counted for both sides", async () => {
   const { openRecord } = await import("../hub/record.mjs");
-  const today = mindOf(WARRIOR), OLD = { walkArrivalTime: "walks" };
+  const fielded = mindOf(WARRIOR), today = { ...fielded, chooser: { ...fielded.chooser, leaf: "state-value-by-when" } }, OLD = { walkArrivalTime: "walks" };
   const old = { ...today, chooser: { ...today.chooser, leaf: "fitted-when" },
     predictions: Object.fromEntries(Object.entries(today.predictions).map(([key, value]) => [OLD[key] ?? key, value])) };
   assert.notDeepEqual(Object.keys(old.predictions).sort(), Object.keys(today.predictions).sort(), "the fixture names no setting by its old name");

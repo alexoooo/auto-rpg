@@ -36,10 +36,11 @@ test("invalid authored settings return refusals before the implementation consum
   assert.equal(validStraightDrivePart(null), false);
   assert.equal(validStepUp({ settle: { speed: .1, seconds: .2 }, climb: 1, stages: { stage: { scale: 1, progress: { near: .1 } } } }), true);
   assert.equal(validStepUp({ settle: { speed: .1, seconds: .2 }, climb: 1, stages: {}, roll: {} }), false);
+  const runner = { ...stock, skills: [...stock.skills, "run/run"] };
   const joints = stock.joints.map(joint => joint.name === "hip.left" ? { ...joint, name: "hip.port" } : joint);
   const ends = stock.ends.map(end => end.from === "hip.left" ? { ...end, from: "hip.port" } : end);
-  assert.match(RUN_PART.fits({ ...stock, joints, ends }, RUN_PART.defaults), /bilateral/);
-  assert.equal(RUN_PART.fits(stock, RUN_PART.defaults), null);
+  assert.match(RUN_PART.fits({ ...runner, joints, ends }, RUN_PART.defaults), /bilateral/);
+  assert.equal(RUN_PART.fits(runner, RUN_PART.defaults), null);
 });
 
 /**

@@ -100,6 +100,9 @@ interface Choice {
   claims: readonly Resource[];
 }
 
+/** The worth a choice must pass to be drawn, `best` the most any is worth (`Chance.margin`). */
+const floorOf = ({ margin }: Chance, best: number): number => margin === null ? 0 : best - margin;
+
 /** Whether two claims share a resource, the whole sharing every one. */
 const overlaps = (a: readonly Resource[], b: readonly Resource[]): boolean =>
   hasResource(a, BODY_RESOURCE) && b.length > 0 || hasResource(b, BODY_RESOURCE) && a.length > 0
@@ -249,12 +252,11 @@ export class Selection implements Chooser {
       if (at !== now) this.appraiseAt(at);
     } else this.appraiseAt(now);
     this.floor = this.deciding.aboveRest ? this.restWorth() : -Infinity;
-    // The first, by chance where a margin is given: one drawn among those free worth more than the best free less the margin.
+    // The first, by chance where it draws: one of those free worth more than the floor, by what it is worth above it.
     const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
       for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
-      const { margin } = this.chance;
-      this.take(drawn(this.values, margin === null ? 0 : this.values[best]! - margin, best, this.stream.next));
+      this.take(drawn(this.values, floorOf(this.chance, this.values[best]!), best, this.stream.next));
     }
     for (const i of this.order) if (!this.chosen.includes(i) && this.runnable(i)) this.take(i);
     for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();

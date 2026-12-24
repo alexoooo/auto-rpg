@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { LONE_WORLD } from '../../../src/app/node/evaluation.ts';
 import { defaultMind, partLookup } from '../../../src/app/catalog.ts';
 import { DEFAULT_ENGINE } from '../../../src/core/physics/engines.ts';
+import { characterNamed, modelCharacter } from '../../../src/core/bodies/models.ts';
 import { massCentreToRef, massOf } from '../../../src/core/bodies/read-motion.ts';
 import { Vector3 } from '../../../src/core/math/vector.ts';
 import { exp, sin, cos } from '../../../src/core/math/real.ts';
@@ -69,7 +70,7 @@ export async function travelEnvironment(configuration) {
   const mind = { ...base, tuning: { ...base.tuning, parts: { ...base.tuning?.parts, legs: { ...GOING,
     gaits: stockGaits(partLookup).map(gait => gait.legs.kind === 'run' ? { ...gait, legs: { ...gait.legs, tuning } } : gait) } } } };
   const built = await LONE_WORLD.build({ kind: 'lone', engine: o.engine ?? DEFAULT_ENGINE, lone: {
-    model: o.model, mind, floorSize: 400, steadiness: 0, heading: heading + yaw, seed: o.seed, loadout,
+    model: o.model, mind, floorSize: 400, skills: characterNamed(modelCharacter(o.model)).skills.concat('run/run'), steadiness: 0, heading: heading + yaw, seed: o.seed, loadout,
     script: yaw === 0 && lower === 0 ? [] : [{ at: 0, orders: { move: null, face: { x: sin(heading), z: cos(heading) }, ...(lower > 0 ? { lower } : {}) } }],
     ...(o.gusts ? { gusts: true } : {}),
   } });

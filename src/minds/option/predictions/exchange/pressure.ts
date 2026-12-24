@@ -46,7 +46,7 @@ export function pressureBy(seen: Seen, { phase, striker, struck, placing, guesse
   return { model: readings, phase, struck, peak, latency: RETHINK + seen.delay / seen.hz + fastest, reads, source: weakestOf(reads) };
 }
 
-/** The weakest of what a pressure reads (`PressureFields.source`); not priced where it reads nothing, which is a foe that strikes with no limb. */
+/** The weakest of what a pressure reads (`PressureFields.source`); not priced against a foe that strikes with no limb. */
 export const weakestOf = (reads: readonly Read[]): Source => weakest(reads) ?? NOTHING_READ;
 const NOTHING_READ = notPriced("the foe strikes with no limb");
 

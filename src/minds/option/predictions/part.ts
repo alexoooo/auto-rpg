@@ -118,7 +118,9 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read));
     return {
       outcomes,
-      exchange: new ProfileExchange({ pressure: measuredPressure(config.pressure, data), down: config.downCost ?? "posture", guesses: UNFAMILIAR }),
+      exchange: new ProfileExchange({
+        pressure: measuredPressure(config.pressure, data), down: config.downCost ?? "posture", guesses: UNFAMILIAR,
+      }),
       walkStart: config.walkStart ?? "speed",
       walkArrivalTime: config.walkArrivalTime === "measured"
         ? measured("walk-arrival-time", validWalkArrivalTime, walkArrivalTime, body, data) : null,
