@@ -1641,8 +1641,13 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
     strength, which the waist does not give. The head punch braced against what it gives (`dc88f505b`, `4439dcac4`, since taken
     out), over the same 2,123 moments of 80 bouts: .85 folds a minute of it for 8.34 (-9.1 to -6.0), as many head punches, and he
     goes down in .85% of moments for 2.50 (-2.95 to -.40), untouched in .38 for .71 (-.95 to +.23). It costs: he deals 12% less
-    in 2 s and takes 12% more, both past their error. Why he deals less is not read. The moving punch braced so folds no less
-    (2.5 for 2.0). *Shown on moments; no whole bout of it was played.*
+    in 2 s and takes 12% more, both past their error. The moving punch braced so folds no less (2.5 for 2.0). That the hip lets
+    him go for this reason is *inferred*: that trial kept no torques.
+  - **What the braced head punch loses is forward lean.** It is thrown 8° back for upright. At one distance a throw deals .040 less
+    (.026 to .055, of .163); at one lean after the throw, no less (-.006 to +.026). The fist is as fast, 4.4 m/s for 4.3, and
+    thrown from 4 cm nearer, but comes 2.5 cm less near. The plain punch deals 42% of its damage leant 15 to 45° forward, in 33%
+    of its throws, for 12% of throws braced; folded past 45°, only 12% of it. So the damage is the lean's, not the fold's.
+    *Shown on moments; no whole bout of it was played.*
   - **What the ground cannot give comes before part of them.** From upright under a punch he folds within .5 s 7.8% of the time after
     the tenth of moments that miss the most pitching moment, for 2.5% after the rest (+2.6 to +8.3, bouts redrawn): a quarter of
     the folds. A walk's hips hold the trunk beneath every task (`WholeBodyAsk.turn` 0, a run's 10), so it turns with what is
