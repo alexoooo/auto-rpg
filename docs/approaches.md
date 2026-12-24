@@ -1259,7 +1259,14 @@ Not yet tried:
     2,123 moments he deals the same (-.02 ±.25% of a life), takes .11 ±.19% more and goes down in 2.3% for 1.6%. That a
     further back punch deals less is where it is thrown, not what the lean does. The far punch's roll back is its own curl's:
     punches that touch nothing roll the pelvis as far (4 degrees back to 22), the chest forward and then back past it.
-  - **The fist drops** .17 m under the chest before it goes out.
+  - **The fist is wound up before it goes out, and that is its speed.** The stroke holds the arm while the trunk goes first, but
+    the learned steer adds its own speed to the hold: over 302 fresh throws, 4 to 10 rad/s at the elbow and 8 to 9 at the shoulder,
+    so the fist goes 12 cm back and then falls 22 as it goes out. With the arm truly held (`steers: "thrown"`, `e74b97e61`, taken
+    out), the first 62 fresh throws peak at 5.3 ±.3 m/s for 7.8, .025 s sooner; at once 3.3 for 6.0. No bout was played. The
+    throws he makes with less wind-up are slower too: 7.2 m/s drawn back 6 cm, 8.1 past 12, the peak at .19 s in all.
+  - **Either punch alone wins about as often as the other**, and neither shown to win less than both: over 180 shared bouts the
+    moving punch alone 89.7% (-3.6 ±3.0) and the head punch alone 88.9% (-4.4 ±3.2) for 93.3%. He falls .13 times a bout with the
+    moving punch, .34 with the head punch, .25 with both.
   - **It is aimed true and stopped by an arm.** 56% end on an arm, for 2.3% of a life, and 6% on the head or trunk, for
     5.9%; 31% meet nothing, the fist a median .20 m short, and 6% go nowhere.
   - **An aim that asks for an open line would change few.** From the fist to the part it goes at, an arm is already in
@@ -1579,7 +1586,9 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
 **Not yet tried**
 
 - **A stroke that does not push the body aside**: 19.6% of the head punches that end at .6 to .9 m/s aside are followed by a fall for 1.0%
-  under .3. The other hand held at full strength (`guarded`) is not read.
+  under .3. The other hand held at full strength (`guarded`) is not read. It is one bad punch and no build-up: at every place in a
+  run of them his hips start at .23 m/s aside and end at .26 to .28. In 8,084 of af70f9's, the 728 that end over .6 are followed by
+  going down within .6 s in 2.7%, the rest in 0.0%, and 6.5% end so where nothing touched him. The moving punch's 237 are not.
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.

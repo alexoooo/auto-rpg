@@ -38,8 +38,6 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
-  /** From when its steer moves its arm (`STEERS`); absent, from its start. */
-  readonly steers?: keyof typeof STEERS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -70,12 +68,6 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
-/**
- * **From when its steer moves its arm, in its start's place**: once the arm is thrown (`StraightDrive.still`). The stroke holds
- * the arm while the trunk goes first, and the steer moved it all the same: back and up, to come down as it went out.
- */
-const STEERS = deepFreeze({ thrown: { still: true } });
-
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -90,7 +82,6 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
-    ...config.steers === undefined ? {} : STEERS[config.steers],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -137,9 +128,6 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
-    ]),
-    optionalChoice<Config, "steers">("steers", "Steers its arm", "From its start", () => [
-      ["thrown", "Once it is thrown"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
