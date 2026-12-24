@@ -3,6 +3,7 @@ import type { MusclePush } from "../../../../control/motor.ts";
 import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
 import { chainTo } from "../../../../control/kinematics.ts";
+import { cos, sin } from "../../../../core/math/real.ts";
 import { channelName } from "../../../../core/bodies/muscle/driver.ts";
 import { segmentResource, TRUNK_RESOURCE } from "../../../framework/action.ts";
 import type { Goal, StrokeReach, ThrowMaker, TrunkAt } from "../../shared/straight-drive.ts";
@@ -55,8 +56,8 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
 /**
  * **`moving`'s throw** (`Throw`): its stroke (`drive`), steered as the drive is after it where
  * its settings are `steered`, on legs it leaves to whatever walks them. It holds its hand and the
- * trunk and no legs, gives the legs no goal (no stand, halt or height, no turn of the hips and no
- * shift of the weight), and begins its stroke `settle` s after it starts, whatever the balance
+ * trunk and no legs, gives the legs no goal (no stand, halt or height, no turn of the hips, and a lean
+ * and a shift of the weight only with `tip`), and begins its stroke `settle` s after it starts, whatever the balance
  * does under it; of the guard it returns to and of its pushes it asks its own arm's and the
  * trunk's channels, and none of a limb the body bears on (`BodySpec.ends`, `borneOf`). It is
  * touched by the body it is thrown at, not by a guard it drives through. With `guarded`, it holds
@@ -121,6 +122,12 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) =
     },
     effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
     legs: () => null,
+    carried(view, face) {
+      if (settings.tip === undefined) return null;
+      const { support } = view.legs;
+      const over = settings.over ?? 0;
+      return { lean: settings.tip, centre: [support.x + over * sin(face), support.z + over * cos(face)] };
+    },
   };
 };
 

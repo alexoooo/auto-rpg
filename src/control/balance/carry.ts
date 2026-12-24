@@ -103,7 +103,7 @@ export function carryPlan(s: CarryPiece, goal: BalanceGoal | null, bearing: read
 /** The root's aims toward the plan `carried`, the pelvis facing `heading`, and its bearing feet held. */
 export function carryAims(s: CarryPiece, heading: number, carried: Carried): void {
   const e = 1 / s.tuning.track;
-  aimRoot(s, heading, carried.planned, carried.height, e, carried.lean);
+  aimRoot(s, heading, carried.planned, carried.height, e, PELVIS_LEAN * carried.lean + (s.work.lean ?? 0));
   holdBalance(s, carried.balance, e);
 }
 
@@ -622,7 +622,7 @@ export function flightAims(s: CarryPiece, heading: number): void {
 /**
  * The root's aims: its turn (`turnRoot`), and its centre of mass's acceleration, the plan's
  * (`planned`), its errors from the plan taken up critically damped at the rate `e`, one over
- * `BALANCE_TRACK`. `height` is the centre of mass's over the stance soles.
+ * `BALANCE_TRACK`. `height` is the centre of mass's over the stance soles, `lean` the pelvis's forward, rad.
  */
 function aimRoot(
   s: CarryPiece, heading: number, planned: readonly [number, number, number], height: number, e: number, lean: number,
@@ -635,7 +635,7 @@ function aimRoot(
   const vel = reading.velocity;
   const [ax, ay, az] = planned;
   const gain = damping(e, s.work.dt);
-  turnRoot(s, heading, PELVIS_LEAN * lean);
+  turnRoot(s, heading, lean);
   aim.centre.set(ax + gain.error * (r.x - c.x) + gain.rate * (u.x - vel.x), ay + gain.error * (r.y - height) + gain.rate * (u.y - vel.y),
     az + gain.error * (r.z - c.z) + gain.rate * (u.z - vel.z));
   aim.on = true;

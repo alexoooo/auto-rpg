@@ -38,6 +38,8 @@ interface Config extends StrikeConfig<"straight-punch", StraightDrive> {
   readonly from?: keyof typeof WINDOWS;
   /** What ends a blow no touch has ended (`ENDS`); absent, its record's longest time. */
   readonly ends?: keyof typeof ENDS;
+  /** What holds its trunk forward beside its spine (`TRUNKS`); absent, as its record has it. */
+  readonly trunk?: keyof typeof TRUNKS;
 }
 
 /** What the punch's part makes of one of its variations: its executor's maker. */
@@ -68,6 +70,14 @@ const WINDOWS = deepFreeze({ close: CLOSE, meeting: { ...CLOSE, meets: .25 } });
  */
 const ENDS = deepFreeze({ slowed: { spent: 1.5 } });
 
+/**
+ * **What holds its trunk forward** beside its record's spine: the hips, with the weight over the front of the feet
+ * (`StraightDrive.tip`, `over`), from its start to its return's end. The spine curled forward on a pelvis nothing holds
+ * rolls the pelvis back, and nothing brings him forward again before the next punch: over 1,352 moving punches of a
+ * Warrior's thrown one after another the head goes from .10 m behind the hips to .15, where a head punch brings it back.
+ */
+const TRUNKS = deepFreeze({ hips: { tip: .2, over: .06 } });
+
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
 
@@ -82,6 +92,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
     ...config.throws === undefined ? {} : TRIGGERS[config.throws],
     ...config.from === undefined ? {} : WINDOWS[config.from],
     ...config.ends === undefined ? {} : ENDS[config.ends],
+    ...config.trunk === undefined ? {} : TRUNKS[config.trunk],
   };
   const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
@@ -128,6 +139,9 @@ export const PUNCH_PART = strikeSkill({
     ]),
     optionalChoice<Config, "ends">("ends", "Stops driving", "By the clock", () => [
       ["slowed", "Once its fist has slowed"],
+    ]),
+    optionalChoice<Config, "trunk">("trunk", "Leans by", "Its spine alone", () => [
+      ["hips", "Its spine and hips, over its front foot"],
     ]),
   ],
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },

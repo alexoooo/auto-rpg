@@ -384,15 +384,16 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   /**
-   * The legs' layer. The legs are asked the goal of the action that holds the balance; an empty
-   * goal where no action writes the balance; and nothing where an action holds the legs with no
-   * balance. The intent completes the goal (`legsGoal`), and the legs answer with balance, a support or a drive of their
-   * own (`layOwnDrive`). On the step an action lets go of legs it held with no balance, the
-   * services begin again first.
+   * The legs' layer. The legs are asked the goal of the action that holds the balance; where no action
+   * writes the balance, how an action that leaves them asks to be carried (`ActionClaim.carried`), or an
+   * empty goal; and nothing where an action holds the legs with no balance. The intent completes the goal
+   * (`legsGoal`), and the legs answer with balance, a support or a drive of their own (`layOwnDrive`). On
+   * the step an action lets go of legs it held with no balance, the services begin again first.
    */
   const layLegs = (view: BodyView, intent: Intent, dt: number, draft: CommandDraft): void => {
     const legOwner = balanceClaim();
-    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.balance) ? {} : null;
+    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs
+      : available(resources.balance) ? claims.find(({ claim }) => claim.carried)?.claim.carried ?? {} : null;
     const pushedLegs = legOwner?.claim.legs === null;
     if (state.pushedLegs && !pushedLegs) resumeServices(view);
     state.pushedLegs = pushedLegs;

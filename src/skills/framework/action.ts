@@ -208,6 +208,11 @@ export interface ActionClaim {
    * navigation resume once no claim holds them so.
    */
   readonly legs?: LegsGoal | null;
+  /**
+   * With the legs left to the walk, how it asks the walk to carry its body: the pelvis's lean and the centre's place
+   * (`LegsGoal`). An action that holds the legs is asked none of it.
+   */
+  readonly carried?: Pick<LegsGoal, "lean" | "centre">;
 }
 
 /** Continuous context at the start of a control step. */

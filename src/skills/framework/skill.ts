@@ -28,7 +28,7 @@ export interface Skill<V = BodyView> {
  *   legs keep their own); `centre`, the centre of mass's place over the ground, world (x, z), m,
  *   null for the middle of the bearing feet; `pose`, a supported root pitch, its anchors keyed by
  *   end; `swing`, an end not bearing carried to a landing place; `halt`, a step not yet lifted not
- *   taken.
+ *   taken; `lean`, the pelvis's forward from upright, rad, held by the bearing hips.
  */
 export interface LegsGoal {
   readonly walk?: readonly [forward: number, right: number] | null;
@@ -45,12 +45,13 @@ export interface LegsGoal {
   readonly pose?: BalanceGoal["pose"];
   readonly swing?: SwingGoal | null;
   readonly halt?: boolean;
+  readonly lean?: number;
 }
 
 /** Every field of a legs goal, in `LegsGoal`'s order. */
 export const LEGS_FIELDS = Object.freeze([
   "walk", "face", "facing", "footing", "destination", "carriage", "gait", "feet", "height", "heading",
-  "centre", "pose", "swing", "halt",
+  "centre", "pose", "swing", "halt", "lean",
 ] as const satisfies readonly (keyof LegsGoal)[]);
 
 /** A legs goal's field's name (`LEGS_FIELDS`). */
