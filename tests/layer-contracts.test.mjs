@@ -19,7 +19,7 @@ import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navig
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
-import { windowSpot } from "../src/skills/intent/action-window.ts";
+import { heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
 import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
 import { LOW_KICK_PATH } from "../src/skills/strikes/low-kick/kick.ts";
 import { strike } from "../src/minds/option/options/strike.ts";
@@ -574,6 +574,28 @@ test("a place beside a fallen foe stays where it is through a stride", () => {
       legs: { centre: new Vector3(2.3, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends } };
     const { x, z } = windowSpot(view, window, 0, null, navigation);
     return [x, z];
+  });
+  assert.deepEqual(places[1], places[0]);
+  assert.deepEqual(places[2], places[0]);
+});
+
+/**
+ * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
+ * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. No drill follows a walk's place.
+ */
+test("a place held beside a fallen foe stays as the kick's window goes to another part of him", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.7], ["forearm.left", -.45, 3], ["forearm.right", .45, 3]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.85), velocity: new Vector3(), segments: new Map(lay) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults), kept = heldBeside();
+  const places = [[0, .2, 3], [0, .2, 2.7], [.1, .2, 3.3]].map((at, k) => {
+    const view = { time: k / 60, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(1.2 - k * .1, 1, 2.6), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+    const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, null, navigation, kept);
+    return [x, z].map(v => +v.toFixed(6));
   });
   assert.deepEqual(places[1], places[0]);
   assert.deepEqual(places[2], places[0]);
