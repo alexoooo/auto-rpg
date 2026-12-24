@@ -30,7 +30,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { characterNamed, isBodyModel, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 import { randomStream, seedOf } from "../src/core/math/random.ts";
 import { boutRefusal, mindOf, namedMind } from "../src/app/hub/facts.ts";
-import { computeOf, developing, fittedPool, frontierOf, ofEra, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
+import { computeOf, developing, fittedPool, frontierOf, groundsOf, ofEra, PANEL_SIZE, panelOf, pool, ratingsOf } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { CHOOSERS } from "../src/app/registration/option-choosers.ts";
 import { FEW_TERMS_PART } from "../src/minds/option/choosers/objectives.ts";
@@ -242,17 +242,17 @@ function metBy(facts, id) {
 /**
  * **A fresh panel for `id`** (`seed`, a draw of its own): up to `PANEL_SIZE` fighters of the era it
  * has not met, from the frontier of every body, those rated nearest its own rating beside the
- * scale's anchor (`panelOf`), filled where it holds too few from the other fighters rated, the
+ * opponents that ground the scale (`groundsOf`), filled where it holds too few from the other fighters rated, the
  * nearest it.
  */
 export function freshPanel(facts, id, seed) {
   const met = metBy(facts, id), unmet = (fighter) => fighter !== id && !met.has(fighter), ratings = ratingsOf(facts), near = ratings.get(id);
   const front = frontierOf(facts, () => "").filter((e) => unmet(e.fighter)), on = new Set(front.map((e) => e.fighter));
-  const first = panelOf(front, id, PANEL_SIZE, seed, near);
+  const first = panelOf(front, id, PANEL_SIZE, seed, near, groundsOf(facts).filter(unmet));
   // A rating of a fighter as it stood on data replaced since (`DATA_SINCE`) names none that can be played.
   const held = pool(facts).fighters;
   const rest = [...ratings].filter(([fighter]) => held.has(fighter) && unmet(fighter) && !on.has(fighter)).sort(([a], [b]) => a.localeCompare(b)).map(([fighter, rating]) => ({ fighter, rating }));
-  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near, false)];
+  return [...first, ...panelOf(rest, id, PANEL_SIZE - first.length, seed, near)];
 }
 
 /** Whether configuration `c` is of `one`'s body and loadout, its physique the body's own. */

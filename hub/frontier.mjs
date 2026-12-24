@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { listedOf, rated } from "../src/app/hub/ratings.ts";
+import { fightersOf, listedOf, rated } from "../src/app/hub/ratings.ts";
 
 /** Where the frontier is kept, from the repository's root. */
 export const FRONTIER = "hub/frontier.json";
@@ -20,7 +20,7 @@ const frontierText = (listed) => `[\n${listed.map((fighter) => JSON.stringify(fi
 
 /** Write what the game lists of the record's `facts` under `root` where it differs from what is there: how many fighters it lists, or null where it was the same. */
 export function keptFrontier(root, facts) {
-  const file = resolve(root, FRONTIER), listed = listedOf(rated(facts)), text = frontierText(listed);
+  const file = resolve(root, FRONTIER), listed = listedOf(rated(facts), fightersOf(facts)), text = frontierText(listed);
   if (existsSync(file) && readFileSync(file, "utf8") === text) return null;
   writeFileSync(file, text);
   return listed.length;

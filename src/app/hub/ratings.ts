@@ -434,18 +434,46 @@ export const frontierOf = (events: readonly HubEvent[], group = sameBody): Front
 /** How far under the last fighter listed the next must rate (`listedOf`), Elo: nearer, the two are hardly told apart. */
 const LISTED_APART = 50;
 
+/** Whether a fighter of `c` never attacks: its Mind does nothing, or stands and gets up (the reflex's `still`). */
+export function passive(c: Configuration): boolean {
+  const mind = mindOf(c) as { readonly kind?: string; readonly style?: string } | null;
+  return mind?.kind === "noop:mind" || mind?.kind === "reflex:mind" && mind.style === "still";
+}
+
+/**
+ * **The fighters that ground the ratings**, by id: of each Mind that never attacks (`passive`), the
+ * one played last the game still plays. Every fighter rated meets them (`panelOf`): a rating read
+ * only between fighters that wait for each other says nothing of whether they can fight.
+ */
+export function groundsOf(events: readonly HubEvent[]): string[] {
+  const by = new Map<string, string>();
+  for (const [id, c] of fittedPool(events).fighters) {
+    if (passive(c) && boutRefusal(c) === null) by.set(JSON.stringify(mindOf(c)), id);
+  }
+  return [...by.values()];
+}
+
+/** The fighters that won over half their bouts against every one of `groundsOf`, by id: who has not met one has not shown it. */
+export function fightersOf(events: readonly HubEvent[]): Set<string> {
+  const { fighters, games } = fittedPool(events);
+  const beat = (id: string, ground: string) => games.some(({ a, b, won, drawn, lost }) =>
+    (a === id && b === ground && 2 * won > won + drawn + lost) || (b === id && a === ground && 2 * lost > won + drawn + lost));
+  const grounds = groundsOf(events);
+  return new Set([...fighters.keys()].filter((id) => !grounds.includes(id) && grounds.every((ground) => beat(id, ground))));
+}
+
 /**
  * **The fighters the game lists**, out of `all` it could (`rated`), the cheapest first: of each
  * body, physique and loadout, the strongest, and down the frontier each that rates over
- * `LISTED_APART` under the last. The frontier is of those the game plays now (`boutRefusal`): one
- * retired since would else keep off the list a fighter it beat. One that does nothing is a target,
- * not one of them, yet it keeps off the list what is weaker than it; the hub's own frontier
- * (`frontierOf`) holds it, as the scale's anchor (`panelOf`).
+ * `LISTED_APART` under the last. The frontier is of those the game plays now (`boutRefusal`), one
+ * retired since would else keep off the list a fighter it beat, that `fight` (`fightersOf`): one
+ * that waits for its foe draws with a foe that waits. One that never attacks is a target, not one
+ * of them, yet it keeps off the list what is weaker than it.
  */
-export function listedOf(all: readonly FrontierFighter[]): FrontierFighter[] {
+export function listedOf(all: readonly FrontierFighter[], fight: ReadonlySet<string>): FrontierFighter[] {
   const last = new Map<string, number>();
-  const front = frontOf(all.filter((e) => boutRefusal(e.configuration) === null));
-  return front.filter((e) => mindOf(e.configuration)?.kind !== "noop:mind").reverse().filter(({ configuration, rating }) => {
+  const front = frontOf(all.filter((e) => boutRefusal(e.configuration) === null && (passive(e.configuration) || fight.has(e.fighter))));
+  return front.filter((e) => !passive(e.configuration)).reverse().filter(({ configuration, rating }) => {
     const key = sameBody(configuration);
     if (rating >= (last.get(key) ?? Infinity) - LISTED_APART) return false;
     last.set(key, rating);
@@ -520,7 +548,7 @@ function panelRefusal(c: Configuration): string | null {
  * drawn from too, and so on: one strong fighter's frontier was itself, a reflex and two no-ops, and
  * the low kick was to be read against those three. The strongest of them, because the frontier
  * always holds its cheapest
- * fighter, a body lying limp, its lowest-rated, and none said not to fight back (`Limp`): a skill
+ * fighter, a body lying limp, and none that never attacks (`passive`) or is said not to (`Limp`): a skill
  * that hits a body lying still reads as helping. Only those the game and the bank play now:
  * the record keeps fighters whose Mind or skills have since left the game, rated and on the frontier, and a fight
  * reading that names one fails whole (the head punch's, on `option-imitator-forked`). A fighter
@@ -533,7 +561,7 @@ function panelRefusal(c: Configuration): string | null {
  */
 export function strongest(events: readonly HubEvent[], body: string, against: string | null = null, size = PANEL_SIZE): string[] {
   const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
-  let left = rated(events).filter((e) => !limp.has(e.fighter) && !panelRefusal(e.configuration));
+  let left = rated(events).filter((e) => !limp.has(e.fighter) && !passive(e.configuration) && !panelRefusal(e.configuration));
   const front: FrontierFighter[] = [];
   while (left.length && front.length < size) {
     front.push(...frontOf(left));
@@ -566,35 +594,34 @@ export function barRefusal(events: readonly HubEvent[], against: string, variati
 }
 
 /**
- * **The fighters a submission `id` plays**, out of `front` (`frontierOf`, cheapest first, each
- * with its rating), in the frontier's order. Where the frontier holds `size` others or fewer, it
- * plays all of them. Otherwise, where its strength is guessed (`near`, a rating:
- * `guessedRating`), it plays the `size - 1` others rated nearest it, whose bouts against it are
- * the least sure and so say the most of it, and, `anchored`, the lowest-rated, the scale's anchor
- * (a no-op fighter's): a panel drawn at random spent two or three of six on the no-op and reflex
- * fighters a fighter of 1100 beats 20 to 2, and read it ±100. Unguessed, it plays `size` of them
- * drawn at random. Ties and draws are by `id` as the seed: the same fighter submitted again draws
+ * **The fighters a submission `id` plays**, `size` at most: first the `grounds` (`groundsOf`), on
+ * the frontier or not, then those of `front` (`frontierOf`, cheapest first, each with its rating) in
+ * its order, all of them where they fit. Where they do not and its strength is guessed (`near`, a
+ * rating: `guessedRating`), it plays those rated nearest it, whose bouts against it are the least
+ * sure and so say the most of it: a panel drawn at random spent two or three of six on the no-op and
+ * reflex fighters a fighter of 1100 beats 20 to 2, and read it ±100. Unguessed, it plays some drawn
+ * at random. Ties and draws are by `id` as the seed: the same fighter submitted again draws
  * the same ones, and different fighters draw different ones. This keeps a submission's bouts fixed
  * however large the frontier grows. Another `seed` draws a fresh panel of the same fighter (the
  * frontier search's second play of one that joined, `hub/search.mjs`).
  */
 export function panelOf(front: readonly Pick<FrontierFighter, "fighter" | "rating">[], id: string, size = PANEL_SIZE, seed = 0,
-  near: number | undefined = undefined, anchored = true): string[] {
-  const others = front.filter((e) => e.fighter !== id);
+  near: number | undefined = undefined, grounds: readonly string[] = []): string[] {
+  const seated = grounds.filter((ground) => ground !== id);
+  const others = front.filter((e) => e.fighter !== id && !seated.includes(e.fighter));
+  const free = Math.max(0, size - seated.length);
   const ids = others.map((e) => e.fighter);
   const draw = randomStream(seedOf(seed, id));
-  if (near === undefined || ids.length <= size) {
-    while (ids.length > size) ids.splice(Math.floor(draw.next() * ids.length), 1);
-    return ids;
+  if (near === undefined || ids.length <= free) {
+    while (ids.length > free) ids.splice(Math.floor(draw.next() * ids.length), 1);
+    return [...seated, ...ids];
   }
-  const lowest = others.reduce((a, b) => b.rating < a.rating ? b : a).fighter;
-  const anchor = anchored ? [lowest] : [];
-  const nearest = others.filter((e) => !anchor.includes(e.fighter))
+  const nearest = others
     .map((e) => ({ fighter: e.fighter, gap: Math.abs(e.rating - near), tie: draw.next() }))
     .sort((a, b) => a.gap - b.gap || a.tie - b.tie)
-    .slice(0, size - anchor.length)
+    .slice(0, free)
     .map((e) => e.fighter);
-  return ids.filter((fighter) => anchor.includes(fighter) || nearest.includes(fighter));
+  return [...seated, ...ids.filter((fighter) => nearest.includes(fighter))];
 }
 
 /** A configuration's settings as leaves, each its path and its value as text; a skill held, a leaf of its own. */

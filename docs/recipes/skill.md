@@ -186,10 +186,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
   setting apart, two of them the same fights, and the head punch was read in its own mirror. Where
   it holds fewer than a panel, the frontier of the fighters left is drawn from too. Its
-  strongest, because the frontier always holds its cheapest fighter, a body lying limp, its
-  lowest-rated. A fighter the owner has said does not fight back (a `limp` fact, said with a
-  redraw: `limp`, its fighters) is on no panel drawn after: the game admits a limp body to a
-  fight, so nothing but that word tells it apart. A fighter holding a variation being developed, one whose
+  strongest, because the frontier always holds its cheapest fighter, a body lying limp. One whose
+  Mind never attacks (`passive`) is on no panel, nor is one the owner has said does not fight back
+  (a `limp` fact, said with a redraw: `limp`, its fighters). A fighter holding a variation being developed, one whose
   task has not closed done, is that task's reading and is not rated (`developing`), so a skill is
   developed against the fighters there were before it and its holders join the ratings once it
   works. One the body's own character holds is rated: its holder is read as it is, against itself

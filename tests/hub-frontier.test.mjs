@@ -12,7 +12,7 @@ import { DATA_VERSIONS } from "../src/minds/catalog/versioned.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { frontierFor } from "../src/app/frontier.ts";
 import { boutRefusal, boutSearch, COMPUTE_METHOD, mindOf, namedMind, tuningRefusal } from "../src/app/hub/facts.ts";
-import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, frontierOf, guessedRating, listedOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
+import { computeDither, computeIntervalsOf, computeOf, DATA_SINCE, describe, developing, ERA, fightersOf, frontierOf, groundsOf, guessedRating, listedOf, PANEL_SIZE, panelOf, pool, ratingIntervalsOf, ratingsOf, unread } from "../src/app/hub/ratings.ts";
 import { partsOf, partValuesOf } from "../src/app/hub/parts.ts";
 import { recipeOf } from "../src/app/node/setup.ts";
 import { arenaAttributes } from "../src/game/arena/matchup.ts";
@@ -132,10 +132,11 @@ test("two fighters' bouts count once, by their latest play, whichever of them wa
 });
 
 // D: a panel drawn at random spent two or three of six opponents on the no-op and reflex fighters a fighter of 1100 beats 20 to 2: one play read it ±100, and two versions of data 130 apart could not be told apart
-test("a fighter whose strength is guessed plays those rated nearest it beside the lowest-rated, the guess its own rating or its nearest configuration's", () => {
+test("a fighter whose strength is guessed plays those rated nearest it beside the grounds, the guess its own rating or its nearest configuration's", () => {
   const front = [["noop", 650], ["reflex", 780], ["a", 1000], ["b", 1090], ["c", 1120], ["d", 1150], ["e", 1180], ["f", 1300]].map(([fighter, rating]) => ({ fighter, rating }));
-  assert.deepEqual(panelOf(front, "x", 4, 0, 1140), ["noop", "c", "d", "e"]);
-  assert.deepEqual(panelOf(front, "x", 4, 0, 1140, false), ["b", "c", "d", "e"]);
+  assert.deepEqual(panelOf(front, "x", 4, 0, 1140, ["still", "noop"]), ["still", "noop", "c", "d"], "the grounds first, on the frontier or not");
+  assert.deepEqual(panelOf(front, "still", 4, 0, 1140, ["still", "noop"]), ["noop", "c", "d", "e"], "a ground meets the others");
+  assert.deepEqual(panelOf(front, "x", 4, 0, 1140), ["b", "c", "d", "e"]);
   assert.equal(panelOf(front, "x", 4).length, 4, "unguessed, drawn at random as it was");
   assert.deepEqual(panelOf(front.slice(0, 3), "x", 4, 0, 1140), ["noop", "reflex", "a"], "a frontier of no more than the panel, all of it");
   const after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString(), c = (skills) => ({ ...WARRIOR, skills });
@@ -190,9 +191,22 @@ test("the game lists the strongest it can play and, down from it, each over 50 u
   const at = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } }), noop = { ...WARRIOR, mind: "noop" }, gone = { ...WARRIOR, mind: "deleted-since" };
   const front = [[noop, 500], [at(5), 400], [at(10), 900], [gone, 1000], [at(20), 1340], [at(30), 1349], [at(40), 1390], [gone, 1430], [at(50), 1400]]
     .map(([configuration, rating], compute) => ({ fighter: `${rating}`, label: "", rating, compute, configuration }));
-  assert.deepEqual(listedOf(front).map((one) => one.rating), [900, 1349, 1400]);
+  const all = new Set(front.map((one) => one.fighter));
+  assert.deepEqual(listedOf(front, all).map((one) => one.rating), [900, 1349, 1400]);
+  assert.deepEqual(listedOf(front, new Set(["1400", "1349"])).map((one) => one.rating), [1349, 1400], "one that does not beat a foe that never attacks is not listed");
   const other = { ...front.at(-1), rating: 1399, configuration: { ...at(50), loadout: ["sword", "empty"] } };
-  assert.deepEqual(listedOf([front.at(-1), other]).map((one) => one.rating), [1400, 1399], "each body and loadout apart");
+  assert.deepEqual(listedOf([front.at(-1), other], all.add(other.fighter)).map((one) => one.rating), [1400, 1399], "each body and loadout apart");
+});
+
+// The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).
+test("a fighter fights where it won most bouts against every opponent that never attacks", () => {
+  const still = { ...WARRIOR, mind: { kind: "reflex:mind", style: "still" } }, limp = { ...WARRIOR, mind: "noop" };
+  const after = (k) => new Date(Date.parse(SINCE) + k * 1000).toISOString(), c = (rate) => ({ ...WARRIOR, mind: { ...mindOf(WARRIOR), rate } });
+  const tried = (k, fighter, configuration, games) => ({ type: "tried", at: after(k), fighter, configuration, games });
+  const facts = [tried(1, "still", still, {}), tried(2, "limp", limp, { still: [0, 0, 22] }), tried(3, "good", c(5), { still: [20, 0, 2], limp: [22, 0, 0] }),
+    tried(4, "waits", c(10), { still: [0, 22, 0], limp: [22, 0, 0] }), tried(5, "unmet", c(20), { limp: [22, 0, 0] })];
+  assert.deepEqual(groundsOf(facts).sort(), ["limp", "still"]);
+  assert.deepEqual([...fightersOf(facts)], ["good"]);
 });
 
 // C: the frontier search, played on a made workflow: a search that proposed a configuration twice, from no frontier fighter, or before a joined fighter's second panel, or drew otherwise after a restart, would spend a night's bouts on nothing.
