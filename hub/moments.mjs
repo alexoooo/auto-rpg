@@ -64,7 +64,7 @@ const round = (x) => Math.round(x * 100) / 100;
 function blowRow({ time, normal, sides, closing = null, energy = null }, from, own) {
   const side = ({ segment, region = null, kg, share, wound }) => ({ segment, region, kg, share, life: wound?.life ?? 0 });
   const [first, second] = sides[0].fighter === own ? sides : [sides[1], sides[0]];
-  return { time: time - from, closing, energy, normal: [normal.x, normal.y, normal.z], own: side(first), foe: side(second) };
+  return { time: time - from, closing, energy, normal, own: side(first), foe: side(second) };
 }
 
 /** The fighter's (`left` or not) bout against `o` at `gap`, played whole: each moment of `kinds` it came to, its save written into `into`. */

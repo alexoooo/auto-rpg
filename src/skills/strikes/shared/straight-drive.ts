@@ -123,8 +123,6 @@ export interface StraightDrive {
   readonly trunkSpeed?: number;
   readonly spent?: number;
   readonly coil?: number;
-  readonly coiling?: number;
-  readonly draws?: boolean;
   readonly timed?: { readonly left: readonly TimedPush[]; readonly right: readonly TimedPush[] };
 }
 
@@ -136,7 +134,7 @@ const REQUIRED = [
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
   ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered",
-  "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "coil", "coiling", "draws",
+  "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent", "coil",
   "timed",
 ]);
 
@@ -150,12 +148,12 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && (settings[key] >= 0 || key === "chamber"))
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
     && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
-    && flag(settings.guarded) && flag(settings.draws)
+    && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (["nearer", "turning", "turned", "spent", "closer", "meets", "facing"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
-    && (["speed", "ahead", "armSpeed", "trunkSpeed", "coil", "coiling"] as const)
+    && (["speed", "ahead", "armSpeed", "trunkSpeed", "coil"] as const)
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
     && (settings.above === undefined || Number.isFinite(settings.above))
