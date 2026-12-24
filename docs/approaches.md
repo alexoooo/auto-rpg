@@ -1611,10 +1611,16 @@ a lying foe within reach. A landed one took 0.26 to 0.29 of a fallen Warrior's l
   1.3 m, out of reach, 4.0 ±1.4 for 1.0 ±.7. Of the 1.3 more, 1.0 are steps lifted with the weight in its usual place. It holds
   with and without a touch in the step, and for either foot. The head punch comes sooner after the last (a step lifts over .2 s
   into it 23% of the time for 53%) and in longer runs (the fifth or later 48% for 34%), and at the same place in a run it is still
-  about 1.5 times. The fighter with both punches (300 starts) shows it too: rescues 3.5 ±.6 for 2.2 ±.5, falls 4.4 ±2.1 a thousand
-  (17) for .9 ±1.0 (3); a moving punch thrown after a head punch is rescued as often as one, 4.9 ±2.1, and after another moving
-  one 2.3 ±.6. The centre's speed, height and distance from its plan over the half second from the commit are within .07 m/s and
-  .004 m of each other. His Mind picks which to throw, so what it picks a head punch on may be part of it. *Counted.*
+  about 1.5 times. Two fighters with both punches (`af70f9`, `d75370`, 600 bouts) show it too:
+  rescues 3.3 ±.4 for 2.2 ±.4, falls 3.0 ±1.2 a thousand (24) for .5 ±.5 (3). The centre's speed, height and distance from its
+  plan over the half second from the commit are within .07 m/s and .004 m of each other. His Mind picks which to throw, so what
+  it picks a head punch on may be part of it. *Counted.*
+- **He doubles over in a run of punches, and most of its falls follow.** In those 600 bouts 8% of the steps taken while punching lift
+  with the upper trunk over 45° forward, the bearing hip bent 51° for 8°, the chest .2 m lower: 2% at a run's first punch, 10%
+  from the third. With the head punch 16 ±3 in a hundred of those need a rescue and 18 of the 24 falls follow one; with the
+  moving punch 9 ±3, and all 3. Under 30° it is 1.7 and 1.5. The bend is there first: two steps before he leans 7°, his
+  weight at the lift is in its usual place, and 94% had no rescue in the second before. The foe stands in nearly all, and the
+  punches are sent as high as the others. What bends him is not read. *Counted.*
 - **The bodies' poses at the pick** (a foe's arm across the line), in the bank's saves alone.
 - **A shoulder and hip turn into the blow**, which lookers find missing, and a rear hand that stays
   up after the stroke lets go.
