@@ -28,12 +28,15 @@ each in a form a mobile game can ship.
 
 ## Decisions
 
-1. **First, whether the network is needed.** The man's punch is read on its drill and in bouts
-   with its network and without, its settings searched again without it. Where the authored stroke
-   lands as well, the network goes.
+1. **First, whether the network is needed.** The man's punch is read with its network and without
+   on the kept moments of its fights, then in bouts. Where the authored stroke lands as well, the
+   network goes. Its settings are not searched again without it: its drill has ordered this punch's
+   changes backwards ([the straight punch](../approaches.md#the-straight-punch)), so a search on it
+   ranks on nothing its fights reward. Where the stroke alone loses, what the network adds is split
+   into what is the same in every punch, which goes into the stroke as numbers, and what is left.
 2. **Then the smallest thing that does its work**, each candidate copying the network in place on
-   the states real bouts reach, then tuned on the drill, for a copy alone drifts to states it never
-   saw. In order:
+   the states real bouts reach, then judged on the kept moments, for a copy alone drifts to states it
+   never saw. In order:
    - **Gains over the stroke**: each output a weighted sum of the errors that matter (fist to aim,
      fist speed, trunk turn), the weights changing over three or four moments of the punch. It is
      the usual form for a short fast movement about an authored path: 10 outputs, 12 inputs and 4
