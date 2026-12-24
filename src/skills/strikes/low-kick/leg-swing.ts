@@ -84,7 +84,9 @@ export function legSwing({ spec, side, path, reach }: {
       if (!foe || target.kind !== "body") return { kind: "blocked", reason: "no sensed opponent" };
       const forward = sin(view.legs.facing);
       const right = cos(view.legs.facing);
-      const y = bearing.y - sole[1] - path.lower - around.lower;
+      // How high the swing is carried over the sole under it.
+      const over = -sole[1] - path.lower - around.lower;
+      const y = bearing.y + over;
       const samples = stroke.map(sample => ({
         time: sample.time - (launching ? path.transferSeconds : 0) + Math.max(0, view.time - (foe.time ?? view.time)),
         points: sample.points.map(([x, h, z]): Vec3 => [
@@ -100,7 +102,9 @@ export function legSwing({ spec, side, path, reach }: {
       const meets = hit && hit.closing > 0 && region.includes(hit.segment)
         && (region.length === 1 || !foe.spec.wounds.bareExtremities?.includes(hit.segment));
       const centre = view.legs.centre;
-      const goal = !meets && foe.down ? driveTarget(foe, region, [centre.x, y + toeAtDrive[1], centre.z]) : null;
+      // The walk is aimed as the kick swings with its sole down: a stride lifts the sole, and its toe over one part and the next.
+      const driven = view.legs.support.y + over + toeAtDrive[1];
+      const goal = !meets && foe.down ? driveTarget(foe, region, [centre.x, driven, centre.z]) : null;
       const segment = meets ? hit.segment
         : goal?.part ?? nearestSurface(view.senses, approach, () => true, foe.id, target.region)?.part;
       const window = {

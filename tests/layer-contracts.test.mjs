@@ -20,6 +20,8 @@ import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed
 import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
 import { windowSpot } from "../src/skills/intent/action-window.ts";
+import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
+import { LOW_KICK_PATH } from "../src/skills/strikes/low-kick/kick.ts";
 import { strike } from "../src/minds/option/options/strike.ts";
 import { walkTerms } from "../src/minds/option/options/places.ts";
 import { CLINCHED } from "../src/minds/option/predictions/by-hand.ts";
@@ -575,6 +577,28 @@ test("a place beside a fallen foe stays where it is through a stride", () => {
   });
   assert.deepEqual(places[1], places[0]);
   assert.deepEqual(places[2], places[0]);
+});
+
+/**
+ * The walk to a low kick on a fallen foe was aimed at the toe's height over a sole the stride had lifted, so its target went from
+ * the trunk to a thigh or the head and back, .4 m a time. No drill follows a walk's target from step to step.
+ */
+test("the walk to a low kick on a fallen foe keeps its target as a stride lifts the sole", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 3, .12], ["head", 3.4, .2], ["thigh.left", 2.2, .15]].map(([name, z, y]) => {
+    const at = new Vector3(0, y, z);
+    return [name, { centre: at, position: at, velocity: new Vector3(), spin: new Vector3(), rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 3), velocity: new Vector3(), segments: new Map(lay) };
+  const swing = legSwing({ spec, side: "left", path: LOW_KICK_PATH, reach: .9 });
+  const aimed = [0, .06, .12, .2].map(lifted => {
+    const view = { time: 0, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(3, 1, 3), velocity: new Vector3(), facing: 0, support: new Vector3(3, 0, 3) } };
+    const said = swing.readiness({ view, target: { kind: "body", body: "foe", region: { kind: "mark", mark: "any" } }, around: { lower: 0 }, approach: [0, .2, 3],
+      bearing: new Vector3(3, lifted, 3) });
+    return said.window.strike.segment;
+  });
+  assert.equal(new Set(aimed).size, 1, `aimed at ${aimed.join(", ")}`);
 });
 
 /**
