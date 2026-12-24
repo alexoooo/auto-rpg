@@ -1894,7 +1894,9 @@ Does not work, and why:
 - **The square walk added beside the walk loses beside the thrown balance.** Rated 1330 for 1446 (`37c2f1` on
   `210a6c`, 6 of their 22 bouts), 1295 for 1429 (`5beb24` on `760dc4`, 7 of 22) and 1421 for 1451 (`c8b629` on
   `faee2a`, 10 of 22), a play each. It takes over most of the walking, and `5beb24` falls .13 times a bout for .36, so
-  falls are not why. Beside `balance/push` it has not lost and is still being read (`4b428d`). *Repeated.*
+  falls are not why. Beside `balance/push` it ends bouts sooner and is not shown to win more (`4b428d` on `9d6765`, 300 shared
+  starts): 30.7 s for 39.6 (-8.9 ±2.3), 8.6 ±2.6 fewer punches, wins 87.7% for 89.3 (-1.7 ±5.2), falls .42 for .51
+  (-.09 ±.11). *Repeated.*
 
 Not yet tried:
 - **A second round of the truer models**, fitted from a Mind level with the game's.
