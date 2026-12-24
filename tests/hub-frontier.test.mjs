@@ -222,6 +222,8 @@ test("the game lists fighters across the range they rate: a gap in the frontier 
   assert.deepEqual(listed(strong, weak, near, middling), [685, 1031, 1276]);
   assert.deepEqual(listed(strong, weak), [685, 1276]);
   assert.deepEqual(listed(strong, middling), [1276], "off the frontier and in no gap");
+  const idle = { ...one(380, 1, 5), configuration: { ...WARRIOR, mind: "still" } };
+  assert.deepEqual(listed(strong, middling, idle), [1031, 1276], "the range goes down to the one that never attacks, itself not listed");
 });
 
 // The game listed two fighters that never walked up to a foe that waits: each drew every bout with it, and neither the rating nor the list said so (observed 2026-12-24).

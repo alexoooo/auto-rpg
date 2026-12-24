@@ -476,7 +476,8 @@ export function fightersOf(events: readonly HubEvent[]): Set<string> {
  * **The fighters the game lists**, out of `all` it could (`rated`), the weakest first: a few of each
  * body, physique and loadout, across the range they rate. The strongest, and down the frontier each
  * that rates over `LISTED_APART` under the last; and between two over `LISTED_GAP` apart, the one
- * that rates nearest their middle, on the frontier or not. The frontier is of those the game plays now
+ * that rates nearest their middle, on the frontier or not, the range going down to the strongest that
+ * never attacks. The frontier is of those the game plays now
  * (`boutRefusal`), one retired since would else keep off the list a fighter it beat, that `fight`
  * (`fightersOf`): one that waits for its foe draws with a foe that waits. One that never attacks is a
  * target, not one of them, yet it keeps off the frontier what is weaker than it.
@@ -490,8 +491,11 @@ export function listedOf(all: readonly FrontierFighter[], fight: ReadonlySet<str
     const last = down.at(-1);
     if (!last || e.rating < last.rating - LISTED_APART) listed.set(sameBody(e.configuration), [...down, e]);
   }
-  return [...listed].flatMap(([body, down]) => spread(down, fighters.filter((e) => sameBody(e.configuration) === body)))
-    .sort((a, b) => a.rating - b.rating);
+  return [...listed].flatMap(([body, down]) => {
+    const own = played.filter((e) => sameBody(e.configuration) === body);
+    const idle = own.filter((e) => passive(e.configuration)).sort((a, b) => b.rating - a.rating);
+    return spread([...down, ...idle.slice(0, 1)], own.filter((e) => fighters.includes(e)));
+  }).filter((e) => fighters.includes(e)).sort((a, b) => a.rating - b.rating);
 }
 
 /** `listed`, the strongest first, with one of `fighters` between each two of it over `LISTED_GAP` apart that has one (`listedOf`). */
