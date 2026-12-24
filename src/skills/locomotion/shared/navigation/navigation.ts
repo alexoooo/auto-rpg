@@ -3,7 +3,7 @@ import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../../core/quantity.ts";
 import { bodyClearance } from "./sensed-bounds.ts";
 import { carriedClearance } from "./carried-clearance.ts";
-import { clearanceExit, clearMove, clearStep, stockClearance, footprinter, footprints, NO_SOLIDS } from "./clear-step.ts";
+import { clearanceExit, clearMove, clearStep, stockClearance, footprinter, footprints, NO_SOLIDS, roomAmong } from "./clear-step.ts";
 import { crowdWalk, fallenSolids, type FallenMemory } from "./crowd.ts";
 import { copyMovement, sameMovement, stands, type MovementRequest, type GroundPoint } from "../../../framework/movement.ts";
 import type {
@@ -496,6 +496,11 @@ export function routeWalker(spec: BodySpec): Navigator {
     return { move: walk.move, face: walk.face ?? atan2(next.x - here.x, next.z - here.z), destination: remaining };
   };
   return { state, get report() { return reported(); }, ...stockClearance(spec),
+    room(view, beside) {
+      const { centre, support } = view.legs;
+      const solids = [...view.senses.solids ?? NO_SOLIDS, ...fallenSolids(view.senses, beside, state.lying)];
+      return roomAmong(footprints(solids, centre.y, support.y), centre.y, radiusOf(view));
+    },
     steer(view: NavigationSight["view"], heading: number, move: readonly [number, number] | null) {
       return clearMove(
         view.legs.centre,

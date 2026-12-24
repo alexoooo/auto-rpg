@@ -456,7 +456,8 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
           const { ready, placed } = offer(at);
           const window = ready === null ? placed?.readiness.kind === "position" ? placed.readiness.window : null
             : onTheWay(at) && ready.readiness.kind === "ready" ? ready.readiness.window ?? null : null;
-          kept.spot = window ? windowSpot(at.sight.view, window, at.sight.report.legs.heading, side, kept.beside) : null;
+          const { view, report, navigation } = at.sight;
+          kept.spot = window ? windowSpot(view, window, report.legs.heading, side, navigation.clearance, kept.beside) : null;
           kept.place = window && kept.spot ? placeInWindow(window, kept.spot.x, kept.spot.z, kept.spot.face) : null;
           if (kept.spot && foe) {
             // Its place and how it is come to there: moved as the focus has moved, it has no velocity or way there of its own.

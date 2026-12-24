@@ -28,7 +28,7 @@ export const skillOf = (kit: readonly KitEntry[], action: string): string | null
  * (`Readiness`: ready; out of position, with the window; waiting; refused, with the reason); where
  * it names a window, where the body would stand to act (`spot`, `SpotFinder`, chosen afresh at each
  * read on the side the walk under way goes to), which a leader can walk it to. Out of position where no place
- * beside the body lying clears the feet, it is refused (`NO_PLACE`).
+ * to stand has room, it is refused (`NO_PLACE`).
  */
 export interface MenuEntry {
   readonly skill: string;
@@ -40,10 +40,10 @@ export interface MenuEntry {
 }
 
 /**
- * The refusal of a choice out of position whose window is over a body lying, with no place beside
- * that body clearing the feet (`SpotFinder`).
+ * The refusal of a choice out of position with no place about its target the body has room to stand
+ * at, clear of that body where it lies (`SpotFinder`).
  */
-const NO_PLACE: Readiness = deepFreeze({ kind: "blocked", reason: "no place beside the body lying clears the feet" });
+const NO_PLACE: Readiness = deepFreeze({ kind: "blocked", reason: "nowhere to stand for it has room" });
 
 /** The target of an action on the body itself: none; its executor reads the body. */
 const SELF: TargetRef = deepFreeze({ kind: "point", at: [0, 0, 0] });
@@ -145,6 +145,6 @@ export interface Spot extends Footing {
 /**
  * **Where a body stands to act on `window`**, facing `heading` now: its middle, or beside a body
  * lying, with the way round it, on the side `going`, the walk under way, goes to; null where no
- * place beside that body clears the feet. The composition supplies it.
+ * place about its target has room. The composition supplies it.
  */
 export type SpotFinder = (view: BodyView, window: Window, heading: number, going: MovementRequest | null) => Spot | null;

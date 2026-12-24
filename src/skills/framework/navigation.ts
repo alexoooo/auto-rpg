@@ -61,8 +61,8 @@ export interface NavigationStep {
 
 /**
  * **Keeping clear of the solids sensed**, as a planner asks it of its body's navigator
- * (`Navigator`): a walk kept clear over the next stretch, and the way out of a solid's clearance
- * the body stands in. Replacing the navigator replaces both for every planner.
+ * (`Navigator`): a walk kept clear over the next stretch, the way out of a solid's clearance
+ * the body stands in, and where it has room to stand. Replacing the navigator replaces them for every planner.
  */
 export interface Clearance {
   /**
@@ -71,6 +71,11 @@ export interface Clearance {
   keepClear(view: BodyView, heading: number, move: readonly [number, number] | null): readonly [number, number] | null;
   /** The ground direction out of a solid's clearance the body stands in, or null where it stands in none. */
   exit(view: BodyView): readonly [number, number] | null;
+  /**
+   * Whether the body has room to stand at a ground point: none within the clearance of a solid sensed, or, as a navigator routes
+   * round them, of a fallen body other than `beside`, which it means to stand by. A walk to a place without it is refused.
+   */
+  room(view: BodyView, beside: string | null): (x: number, z: number) => boolean;
 }
 
 /**

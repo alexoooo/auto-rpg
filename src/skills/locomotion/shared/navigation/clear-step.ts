@@ -105,6 +105,16 @@ export function stockClearance(spec: BodySpec): Clearance {
       const centre = view.legs.centre;
       return clearanceExit([centre.x, centre.y, centre.z], radius, solidsOf(view));
     },
+    room: (view) => roomAmong(solidsOf(view), view.legs.centre.y, radius),
+  };
+}
+
+/** Whether a ground point is out of the clearance `radius` of every one of `solids`, footprints at `height` (`Clearance.room`). */
+export function roomAmong(solids: readonly SolidSense[], height: number, radius: number): (x: number, z: number) => boolean {
+  const w = new Float64Array(SWEEP);
+  return (x, z) => {
+    for (let i = 0; i < solids.length; i++) if (occupies(w, solids[i]!, x, height, z, radius)) return false;
+    return true;
   };
 }
 

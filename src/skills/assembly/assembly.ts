@@ -49,6 +49,7 @@ export function makeSkills(
   const guard = guardRepertoire(parts, made.built, config.guards);
   const legs = legsOf(parts, made, config.legs);
   const navigation = config.navigation && navigatorOf(parts, made.built.spec, config.navigation);
+  const clearance = navigation ?? stockClearance(made.built.spec);
   // Read each time an action aims, which is after the skills are made.
   const ledger = (): readonly Ended[] => skills.report.ledger;
   const skills: Skills = skillSet(made, {
@@ -56,9 +57,9 @@ export function makeSkills(
     gaits: parts.of("locomotion", config.legs).gaits?.(config.legs, made.built.spec, parts) ?? [],
     navigation,
     planner: config.navigation,
-    clearance: navigation ?? stockClearance(made.built.spec),
+    clearance,
     guard,
-    spot: windowSpotFinder,
+    spot: windowSpotFinder(clearance),
     aims,
     executors: [
       ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, aims),
