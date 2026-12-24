@@ -102,8 +102,7 @@
  * `offers.jsonl`, written once a game, of the first decision each Mind makes from the save as it
  * stood (no nudge), starting as its forks do: what the Mind holding the skill had on offer, each
  * Option's name, its worth as the selection compared them and its first step as the search priced
- * it (`rollout`'s `terms`: open, seconds, dealt, taken, and its own model's where `optionLifeCorrection`
- * corrected them), the best first, and the one it took
+ * it (`rollout`'s `terms`: open, seconds, dealt, taken), the best first, and the one it took
  * (`held`: `offered`, `took`), and the same of the Mind not holding it (`without`).
  *
  * With `--moments` G (with `--skill` and `--horizon`), the moments of the fights read on game G

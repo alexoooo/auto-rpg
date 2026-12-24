@@ -36,10 +36,11 @@ function nextDecision(deciding: Deciding, now: number): number {
 /**
  * **Choosing by chance**: among the choices worth more than the best less `margin` (in the worth's
  * unit), one drawn in proportion to what each is worth above that floor, from a stream begun at
- * `seed`. A margin of 0 draws nothing and takes the best.
+ * `seed`. A margin of 0 draws nothing and takes the best; null is for worths that are chances, each
+ * choice drawn by its own.
  */
 export interface Chance {
-  readonly margin: number;
+  readonly margin: number | null;
   readonly seed: number
 }
 
@@ -188,7 +189,7 @@ export class Selection implements Chooser {
   private result: Decided | null = null;
 
   constructor({ choices, appraise, deciding, cue, chance, memory, holding }: Selecting) {
-    if (!(chance.margin >= 0) || !Number.isFinite(chance.margin)) {
+    if (chance.margin !== null && (!(chance.margin >= 0) || !Number.isFinite(chance.margin))) {
       throw new Error(`a selection's margin is finite and not negative, not ${chance.margin}`);
     }
     this.choices = choices;
@@ -197,7 +198,7 @@ export class Selection implements Chooser {
     this.cue = cue;
     this.chance = chance;
     this.holding = holding;
-    this.stream = chance.margin > 0 ? randomStream(chance.seed) : null;
+    this.stream = chance.margin === 0 ? null : randomStream(chance.seed);
     this.state = {
       running: [], decided: -Infinity, next: -Infinity, event: "", exiting: false, offers: [],
       aims: choices.map(() => -1), since: choices.map(() => -Infinity),
@@ -252,7 +253,8 @@ export class Selection implements Chooser {
     const best = this.stream ? this.order.find(this.runnable) : undefined;
     if (this.stream && best !== undefined) {
       for (const k of this.order) if (!this.runnable(k)) this.values[k] = -Infinity;
-      this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
+      const { margin } = this.chance;
+      this.take(drawn(this.values, margin === null ? 0 : this.values[best]! - margin, best, this.stream.next));
     }
     for (const i of this.order) if (!this.chosen.includes(i) && this.runnable(i)) this.take(i);
     for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();

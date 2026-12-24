@@ -15,10 +15,7 @@ import { BODY_FEATURES, FEATURES, featuresOf } from "../../src/minds/option/pred
 import { walkFeatures } from "../../src/minds/option/predictions/walk-arrival-time.ts";
 import { drainOf, GAME_ENDS } from "../../src/game/arena/end-rule.ts";
 import { PRIOR_BODY_FEATURES, PRIOR_FEATURES, PRIOR_LINES, priorFeatures } from "../../src/minds/option/predictions/search-order-prior.ts";
-import { fallFeatures } from "../../src/minds/option/predictions/fall-rate.ts";
-import { optionLifeFeatures } from "../../src/minds/option/predictions/option-life-correction.ts";
-import { beforeOf, STRIKE_OUTCOMES, strikeStance, strikeState } from "../../src/minds/option/predictions/strike-outcome.ts";
-import { frameOf, foeMovementFeatures } from "../../src/minds/option/predictions/foe-movement.ts";
+import { beforeOf, frameOf, STRIKE_OUTCOMES, strikeStance, strikeState } from "../../src/minds/option/predictions/strike-outcome.ts";
 import { startVelocity, trialExit } from "../../src/skills/framework/profile/numbers.ts";
 
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
@@ -49,10 +46,10 @@ export const priorSet = () => process.env.AUTO_RPG_PRIOR_SET === "lines" ? PRIOR
   : stateSet() === BODY_FEATURES ? PRIOR_BODY_FEATURES : PRIOR_FEATURES;
 
 /** What `statesOf` reads of each row, each item of it marked with whether its bout is held out, its weight and its matchup's folder. */
-export const ITEMS = Object.freeze(["states", "walks", "tries", "priors", "falls", "landings", "brings", "goes", "strikes", "pressure", "exposures"]);
+export const ITEMS = Object.freeze(["states", "walks", "priors", "strikes", "pressure", "exposures"]);
 
-/** The forks of a matchup's bank each fit reads (`matchupRows`): its walks', its tries' on the ground and its Options' runs'. */
-export const FORKED = Object.freeze(["forkedWalks", "forkedTries", "forkedBrings"]);
+/** The forks of a matchup's bank each fit reads (`matchupRows`): its walks'. */
+export const FORKED = Object.freeze(["forkedWalks"]);
 
 /**
  * **What the fits read of one matchup** (`statesOf`, each matchup in a worker of its own,
@@ -65,11 +62,8 @@ export async function matchupRows(matchup, asked, before, { skip = {}, forks = t
   for await (const row of rowsIn(join(RECORD, matchup.name), { skip, counts })) {
     if (matchup.newest && playOf(row) !== matchup.play || !shapedRow(row) || before !== undefined && !(row.date <= before)) continue;
     const states = asked.includes("state-value") ? row.roots.map((root) => ({ x: featuresOf(readingOf(root), stateSet()), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) })) : [];
-    const falls = asked.includes("fall-rate");
     const items = { states,
-      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], tries: asked.includes("ground-try-outcome") ? triesOf(row) : [], priors: asked.includes("search-order-prior") ? [priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, priorSet()), readingOf)].filter(Boolean) : [],
-      falls: falls ? fallTriesOf(row, fallFeatures, readingOf) : [], landings: falls ? landingsOf(row).map((posture) => ({ posture })) : [], brings: asked.includes("option-life-correction") ? bringsOf(row, (r, line) => optionLifeFeatures(r, line, stateSet()), readingOf, drained) : [],
-      goes: asked.includes("foe-movement") ? goesOf(row, (r) => foeMovementFeatures(r, stateSet()), frameOf, readingOf) : [],
+      walks: asked.includes("walk-arrival-time") ? walksOf(row, walkFeatures) : [], priors: asked.includes("search-order-prior") ? [priorRootsOf(row, (reading, lines) => priorFeatures(reading, lines, priorSet()), readingOf)].filter(Boolean) : [],
       strikes: Object.values(STRIKE_OUTCOMES).some((key) => asked.includes(key)) ? strikesOf(row, readingOf, drained) : [],
       pressure: asked.includes("foe-pressure") ? rowMomentsOf(row, sideBody, followed, drained) : [],
       exposures: asked.includes("foe-pressure") ? exposuresOf(row, followed, drained) : [] };
@@ -78,12 +72,11 @@ export async function matchupRows(matchup, asked, before, { skip = {}, forks = t
       ...Object.fromEntries(ITEMS.map((kind) => [kind, columnsOf(items[kind])])) });
   }
   const forked = (fit, read) => columnsOf(forks && asked.includes(fit) ? forkedOf([matchup], read).rows : []);
-  return { rows, counts, forkedWalks: forked("walk-arrival-time", (line) => forkedWalksOf(line, walkFeatures)), forkedTries: forked("ground-try-outcome", forkedTriesOf),
-    forkedBrings: forked("option-life-correction", (line) => forkedBringsOf(line, (r, l) => optionLifeFeatures(r, l, stateSet()), readingOf)) };
+  return { rows, counts, forkedWalks: forked("walk-arrival-time", (line) => forkedWalksOf(line, walkFeatures)) };
 }
 
 /**
- * **What `read` finds in the newest bank's forks of each of `matchups`** (`forkedTriesOf`, `forkedWalksOf`), of
+ * **What `read` finds in the newest bank's forks of each of `matchups`** (`forkedWalksOf`), of
  * the bank's own Options on every game it was forked on (`runsOf`, `fork-bank.mjs`'s settings),
  * under its nudges and under none (a bout's first decision as it stood, `--before`), each held out
  * as its bout is (`HELD`) and marked with its matchup; none of a matchup with no bank or no forks. Of
@@ -178,45 +171,6 @@ export function forkedWalksOf(line, features) {
   });
 }
 
-// The ground tries' (`ground-fit.mjs`).
-
-/** The kinds of Option whose tries are read, and whether each goes on where it is taken again. */
-const GROUND_KINDS = Object.freeze({ "way up": false, regain: true, brace: true });
-
-/**
- * **The ground tries of a record's `row`**, each `{ name, from, seconds, end }`: its Option's name,
- * the posture it was begun lying in, its seconds and the posture it ended in.
- */
-export function triesOf(row) {
-  const tries = [];
-  for (const side of ["left", "right"]) {
-    let open = null;
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      const name = root.ran ? row.options[root.ran[0]] : null;
-      if (open && name !== null && !(name === open.name && open.goesOn)) {
-        tries.push({ name: open.name, from: open.from, seconds: root.t - open.t + open.regained, end: root.reading.posture });
-        open = null;
-      }
-      if (open || name === null) continue;
-      const line = root.lines.find((l) => l[0] === root.ran[0] && l[1] === root.ran[1]), kind = line?.[2];
-      if (kind in GROUND_KINDS) open = { name, from: root.reading.posture, t: root.t, regained: root.reading.regained ?? 0, goesOn: GROUND_KINDS[kind] };
-    }
-  }
-  return tries;
-}
-
-/**
- * **The ground tries of a bank's forks** (`fork-bank.mjs`'s `runs.jsonl`, a state's `line`), each
- * `{ name, from, seconds, end }` as `triesOf`'s: each fork of a way up taken and run to its end
- * (`rollout`'s `run`), begun lying as its run's start reads the body, ending as its end does. A way
- * up is committed, so its run is a try as the record counts one; a regain's or a brace's is not
- * read, its run not counting what it had held. One cut at the fork's cap or the bout's end is not
- * read.
- */
-export const forkedTriesOf = (line) => line.forks.filter((fork) => fork.chose?.taken && fork.predicted?.kind === "way up" && fork.run?.to && fork.run.ended !== "cap" && fork.run.ended !== "verdict")
-  .map((fork) => ({ name: fork.name, from: fork.run.from.posture, seconds: fork.run.seconds, end: fork.run.to.posture }));
-
 // The search-order prior's (`prior-fit.mjs`).
 
 /**
@@ -239,152 +193,6 @@ export function priorRootsOf(row, features, readingOf) {
     for (let k = 0; k < lines.length; k++) took.push(picked < 0 ? NaN : k === picked ? 1 : 0);
   }
   return { x: Float32Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) } };
-}
-
-// The falls' (`fall-fit.mjs`).
-
-/** The kinds of Option a try is read of: those whose model prices a fall as a clinch does. */
-const FALL_KINDS = Object.freeze(["walk", "hold"]);
-/** How long before a fall a blow taken makes it the blow's, s. */
-const STRUCK = 0.5;
-/**
- * **The tries of a record's `row`** (`KINDS`), each `{ x, seconds, fell }`: its features as it was
- * begun (`features`, the game's `fallFeatures`, of the root as `readingOf` gives it back), its
- * seconds, and whether it ended in a fall unstruck.
- */
-export function fallTriesOf(row, features, readingOf) {
-  const tries = [];
-  const lifeAt = (side, t) => { let life = 1; for (const [c, l, r] of row.lives) { if (c > t) break; life = side === "left" ? l : r; } return life; };
-  for (const side of ["left", "right"]) {
-    let open = null;
-    const close = (root, fell) => { tries.push({ x: open.x, seconds: root.t - open.t, fell: fell && !(lifeAt(side, root.t) < lifeAt(side, root.t - STRUCK)) }); open = null; };
-    let last = null;
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      last = root;
-      if (open && root.reading.down) { close(root, true); continue; }
-      if (open && root.ran && !(root.ran[0] === open.option && root.ran[1] === open.target)) close(root, false);
-      if (open || !root.ran || root.reading.down) continue;
-      const line = root.lines.find((l) => l[AT.option] === root.ran[0] && l[AT.target] === root.ran[1]);
-      if (!line || !FALL_KINDS.includes(line[AT.kind])) continue;
-      const end = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] };
-      open = { option: root.ran[0], target: root.ran[1], t: root.t, x: features(readingOf(root), line[AT.seconds], end) };
-    }
-    if (open && last) close({ t: row.end }, false);
-  }
-  return tries.filter((one) => one.seconds > 0);
-}
-
-/**
- * **Where the falls of a record's `row` came to rest**, the posture of each: a fall is a root that
- * reads the body down after one of its side that read it up, and it rests at the first root of its
- * side after that reads it down in a posture other than tumbling (`between`). A fall the body stood
- * up from before resting, or the bout's end cut, is not read.
- */
-export function landingsOf(row) {
-  const landings = [];
-  for (const side of ["left", "right"]) {
-    let up = false, falling = false;
-    for (const root of row.roots) {
-      if (root.side !== side) continue;
-      const down = root.reading.down;
-      if (down && up) falling = true;
-      if (falling && (!down || root.reading.posture !== "between")) { if (down) landings.push(root.reading.posture); falling = false; }
-      up = !down;
-    }
-  }
-  return landings;
-}
-
-// The measured bringing's (`option-life-correction-fit.mjs`).
-
-/** The line's own price of `field` (`Terms.own`), not `optionLifeCorrection`' output; a line played before it was kept holds only the search's price, already `optionLifeCorrection`' since `6637a887c`. */
-const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken] ?? line[AT[field]];
-/**
- * **The roots of a record's `row`** where a body, standing or lying, ran an Option it weighed, each
- * `{ x, down, seconds, dealt, taken, priced: { dealt, taken }, kind, p }`: its features (`features`, the
- * game's `optionLifeFeatures`, of the root as `readingOf` gives it back), whether the body lay, the
- * seconds the Option ran on from it, the life dealt and taken meanwhile (`drained` the end rules' drain), its model's price
- * of those over as long, its kind (to say the readings by, never read), and where its play explored, the chance it
- * took the Option (`p`, `trace.mjs`).
- */
-export function bringsOf(row, features, readingOf, drained) {
-  const roots = [];
-  for (const side of ["left", "right"]) {
-    const mine = row.roots.filter((root) => root.side === side);
-    for (let i = 0; i < mine.length; i++) {
-      const root = mine[i];
-      if (!root.ran || root.until === undefined) continue;
-      const line = root.lines.find((l) => l[AT.option] === root.ran[0] && l[AT.target] === root.ran[1]);
-      if (!line || !(line[AT.seconds] > 0)) continue;
-      let until = Math.min(root.until, row.end);
-      for (let j = i + 1; j < mine.length && mine[j].t < until; j++) if (mine[j].reading.down !== root.reading.down) { until = mine[j].t; break; }
-      const seconds = Math.min(line[AT.seconds], until - root.t);
-      if (!(seconds > 0)) continue;
-      const where = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] }, share = seconds / line[AT.seconds];
-      const after = followed(row.lives, row.end, side, root.t, seconds, drained);
-      roots.push({ x: features(readingOf(root), { seconds: line[AT.seconds], dealt: own(line, "dealt"), taken: own(line, "taken"), open: line[AT.open] === 1, where }),
-        down: root.reading.down, seconds, dealt: after.dealt, taken: after.taken, priced: { dealt: own(line, "dealt") * share, taken: own(line, "taken") * share }, kind: line[AT.kind],
-        name: row.options[root.ran[0]], ...root.p !== undefined ? { p: root.p } : {} });
-    }
-  }
-  return roots;
-}
-
-/**
- * **The forks of a bank state** (`runsOf`'s state of `fork-bank.mjs`'s rows), each as `bringsOf`
- * gives a record's root, by `features` (`optionLifeFeatures`) of its state as `readingOf` gives it
- * back: each fork that took its Option where its decision's search ran, read as that search's
- * first step priced it (an open one held to the horizon, its own model's dealt and taken before
- * `optionLifeCorrection`), over the seconds it ran, no longer than its price's; and the life dealt and taken
- * meanwhile, the bars' (the drain not in it).
- */
-export function forkedBringsOf(line, features, readingOf) {
-  return line.forks.flatMap((fork) => {
-    const predicted = fork.predicted, searched = predicted?.searched, run = fork.run;
-    if (!fork.chose?.taken || !predicted?.reading || !searched || !run || !(searched.duration > 0)) return [];
-    const seconds = Math.min(run.seconds, searched.duration);
-    if (!(seconds > 0)) return [];
-    const dealt = searched.own?.dealt ?? searched.dealt, taken = searched.own?.taken ?? searched.taken, share = seconds / searched.duration;
-    const end = searched.outcomes.reduce((a, b) => b.chance > a.chance ? b : a), where = end?.x == null ? null : { x: end.x, z: end.z }, reading = readingOf({ reading: predicted.reading });
-    return [{ x: features(reading, { seconds: searched.duration, dealt, taken, open: predicted.open, where }), down: reading.down, seconds,
-      dealt: run.dealt, taken: run.taken, priced: { dealt: dealt * share, taken: taken * share }, kind: predicted.kind, name: fork.name }];
-  });
-}
-
-// Where foes went (`foe-movement-fit.mjs`).
-
-/** The seconds on a foe's place is fitted at, and how near a root must be to that time to stand for it, s. */
-export const GOES_HORIZONS = Object.freeze([0.25, 0.5, 1, 2, 3]);
-const NEAR = 0.06;
-
-/** The root of `mine` (by time) nearest `t`, within `NEAR` s; none where none is. */
-function rootAt(mine, t) {
-  let lo = 0, hi = mine.length - 1;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (mine[m].t < t) lo = m + 1; else hi = m; }
-  const best = [mine[lo - 1], mine[lo]].filter(Boolean).reduce((x, y) => Math.abs(y.t - t) < Math.abs(x.t - t) ? y : x);
-  return Math.abs(best.t - t) <= NEAR ? best : null;
-}
-
-/**
- * **The roots of a record's `row`** that see a foe, each `{ x, velocity, to }`: its features
- * (`features`, the game's `foeMovementFeatures`, of the root as `readingOf` gives it back), the foe's
- * velocity along the line from the body to him and across it (`frame`), and how far he had moved
- * so, at each of `GOES_HORIZONS` s on (null where the side has no root then).
- */
-export function goesOf(row, features, frame, readingOf) {
-  const roots = [];
-  for (const side of ["left", "right"]) {
-    const mine = row.roots.filter((root) => root.side === side);
-    for (const root of mine) {
-      const reading = readingOf(root);
-      if (!reading.foeAt) continue;
-      const { into } = frame(reading);
-      const to = GOES_HORIZONS.map((h) => { const then = rootAt(mine, root.t + h); return then?.reading.foeAt ? into(then.reading.foeAt[0] - reading.foeAt[0], then.reading.foeAt[1] - reading.foeAt[1]) : null; });
-      roots.push({ x: features(reading), velocity: into(reading.foeVelocity[0], reading.foeVelocity[1]), to });
-    }
-  }
-  return roots;
 }
 
 // What strikes brought (`strike-fit.mjs`).

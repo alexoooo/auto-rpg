@@ -1,5 +1,5 @@
 /**
- * **What a fit reads where it has forks** (`walk-fit.mjs`, `option-life-correction-fit.mjs`): a fork holds the
+ * **What a fit reads where it has forks** (`walk-fit.mjs`): a fork holds the
  * Option it took to its end, so it measures every run of it; the record measures only the runs
  * the Mind kept, a run going badly let go for another at a look before. So a fit reads its forks,
  * and of the record only the states beyond their span.
@@ -14,7 +14,7 @@ export const within = (x, span) => x.every((read, f) => read >= span[f][0] && re
 /**
  * **The states a fit reads** (`states`): `forked`, and of `recorded` those outside the span of
  * `featureCount` features their group's forks not held out cover (`beyond`), each state's group
- * `groupOf(state)` (a gait, a posture); all of a group no fork has.
+ * `groupOf(state)` (a gait); all of a group no fork has.
  */
 export function forkedFirst(recorded, forked, featureCount, groupOf) {
   const groups = new Set(forked.map(groupOf)), spans = new Map([...groups].map((group) => [group, spanOf(forked.filter((s) => groupOf(s) === group && !s.held), featureCount)]));

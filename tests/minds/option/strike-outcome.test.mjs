@@ -39,7 +39,7 @@ test("a search counts each fitted strike where a walk ends, the body at rest the
       measure: { spec, measured: null, act: null, falls: CLINCHED, fitted: strikeOutcomes(fits, spec)(skill, limb) } });
     for (const speed of [0, 1.2]) {
       const arrived = situationAfter(root, { velocity: { x: 0, z: speed } }, 1);
-      assert.ok(option.model(arrived, 0)?.whole, `${skill} is not priced by its fit`);
+      assert.equal(option.model(arrived, 0)?.from.dealt.kind, "measured", `${skill} is not priced by its fit`);
       const worth = again(search, { option, target: 0 }, arrived, { dealt: 0, taken: 0, orders: 0, seconds: 1 });
       assert.ok(Number.isFinite(worth), `${skill} at ${speed} m/s is worth ${worth} at a walk's end`);
     }

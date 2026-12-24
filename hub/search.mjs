@@ -70,7 +70,7 @@ export const SETTINGS = Object.freeze([
   { path: "chooser.leaf", choices: ["tail", "state-value-by-when"] },
   { path: "chooser.tail", choices: ["risen", null], tailRead: true },
   { path: "chooser.ends", choices: ["landed", null], tailRead: true },
-  ...["optionLifeCorrection", "foeMovement", "fallRate", "groundTryOutcome", "walkArrivalTime", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
+  ...["walkArrivalTime", "strikeOutcomes"].map((reading) => ({ path: `predictions.${reading}`, choices: ["measured", null] })),
 ].map((setting) => Object.freeze(setting)));
 
 /**

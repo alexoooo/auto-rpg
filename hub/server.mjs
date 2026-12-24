@@ -122,7 +122,7 @@
  * With `forks` (true, or how many states), the matchup is banked first (`bank.mjs`: its bouts played
  * into the record, every tenth decision saved) and forked (`fork-bank.mjs`: each save's own pick held
  * to its end under four nudges, that many states of them where a number; the bouts' first decisions
- * forked whole), the forks the walks, ground and brings fits read held to their end. With `only`
+ * forked whole), the forks the walks' fit reads held to their end. With `only`
  * (`"low-kick"`), the forks alone, of the Options whose names begin so, wherever on offer and
  * whatever the Mind took: what a skill brings where the Mind would not have it to its end. With `on`
  * (s, `forks` a number), every Option on offer at that many states where the first entrant's Mind
@@ -711,7 +711,7 @@ async function drawStrip(asked, out) {
 }
 
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
-const FITS = Object.freeze(["state-value", "walk-arrival-time", "ground-try-outcome", "search-order-prior", "fall-rate", "option-life-correction", "foe-movement", ...Object.values(STRIKE_OUTCOMES)]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
+const FITS = Object.freeze(["state-value", "walk-arrival-time", "search-order-prior", ...Object.values(STRIKE_OUTCOMES)]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
 
 /**
  * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In

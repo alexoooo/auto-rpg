@@ -590,10 +590,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`option-tuned/man/empty,empty+straight-punch/head`), named in `PREDICTOR_BANKS`: its Minds fight
   with it warm, where `--skill` adds it cold at each state. Every Option forked is fitted, not
   the Mind's picks alone: a Mind picks a strike where it did well (fitted on the picks, the
-  punch's done read 0.20 high, `adfba534e`). Then what Options bring is measured again on the
-  prices it makes (`npm run measure -- <entrant> --fits option-life-correction --write`): the Tuned fighters read
-  new predictors under the old `optionLifeCorrection` 7-0-15 against their originals, and even once it was
-  measured (`5a923e2a7`).
+  punch's done read 0.20 high, `adfba534e`).
 - **Read its predictor where it was not fitted** (`node research/skills/predictor-read.mjs
   <entrant>`): on the bank's forks held out by state, against the predictor in place, one fitted
   on the picks alone and the forks' mean; each quantity's bias and error with how sure each is,

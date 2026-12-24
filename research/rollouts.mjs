@@ -67,9 +67,9 @@ const placeOf = (now) => ({ x: now.where.x, z: now.where.z, face: now.where.face
   vx: now.velocity.x, vz: now.velocity.z, range: now.range, apart: now.apart, phase: now.phase,
   ...(now.focus ? { foe: { x: now.focus.centre.x, z: now.focus.centre.z, vx: now.focus.velocity.x, vz: now.focus.velocity.z } } : {}) });
 
-/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes (and its own model's, `own`, where `optionLifeCorrection` corrected them), and each way it ends with its chance, its leaves flat. Null for none. */
+/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes, and each way it ends with its chance, its leaves flat. Null for none. */
 const termsOf = (terms) => terms && {
-  duration: terms.duration, dealt: terms.dealt, taken: terms.taken, ...(terms.own ? { own: { dealt: terms.own.dealt, taken: terms.own.taken } } : {}),
+  duration: terms.duration, dealt: terms.dealt, taken: terms.taken,
   outcomes: terms.outcomes.map(({ chance, leaves: { where, around, posture, velocity, grace, phase } }) => ({
     chance, ...(where ? { x: where.x, z: where.z, face: where.face } : {}), ...(around === undefined ? {} : { around }),
     ...(posture === undefined ? {} : { posture }), ...(velocity ? { vx: velocity.x, vz: velocity.z } : {}),
@@ -105,8 +105,7 @@ const termsOf = (terms) => terms && {
  * [its place, its target, its name, its Option's kind], the best first; `worths`, each one's value as the selection
  * compared them; `set`, each choice that then runs, as [its key, its Option's kind], the first chosen first;
  * `terms`, each one's first step as that decision's search priced it: whether it is
- * open, its seconds, the life it deals and takes, and its own model's where `optionLifeCorrection` corrected them
- * (`own`), null where that search did not run or did not price it). That needs the option fork's hook
+ * open, its seconds and the life it deals and takes, null where that search did not run or did not price it). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
@@ -116,8 +115,7 @@ const termsOf = (terms) => terms && {
  * - `predicted`: what the Option's model said at the decision it was taken at, as that decision's
  *   search asked it (`modelAt`; an open one asked over `until` s): its kind, whether it is open,
  *   its seconds, the life it deals and takes, and each way it ends with its chance (`Terms`);
- *   as the search's first step priced it (`searched`, an open one held to the horizon), with its
- *   own model's dealt and taken where `optionLifeCorrection` corrected them (`own`); and the decision's state as
+ *   as the search's first step priced it (`searched`, an open one held to the horizon); and the decision's state as
  *   the record keeps a root's (`reading`, `rootReading`); null where that decision's search did
  *   not run;
  * - `run`: what it did, measured, with nothing estimated: the seconds from that decision to the
@@ -230,7 +228,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           const own = searches[0]?.root.time === decision.time ? searches[0] : null;
           const terms = decision.offered.map(([i, k]) => {
             const choice = decision.choice(i), pair = own && choice ? own.space.pairAt(choice, k) : null, priced = pair && own.space.modelAt(pair, own.root) ? own.space.termsOf(pair, own.root, 0) : null;
-            return priced && { open: choice.open === true, duration: priced.duration, dealt: priced.dealt, taken: priced.taken, ...(priced.own ? { own: { dealt: priced.own.dealt, taken: priced.own.taken } } : {}) };
+            return priced && { open: choice.open === true, duration: priced.duration, dealt: priced.dealt, taken: priced.taken };
           });
           chose = { time: decision.time, own: picked, taken: false, offered: decision.offered, worths: decision.worths, terms };
           return;

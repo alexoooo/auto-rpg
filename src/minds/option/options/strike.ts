@@ -376,7 +376,6 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
       orders: 0,
       outcomes: exitOutcomes(at, fitted.exit, rest * fitted.down, measure.falls.lands(at), fitted.leaves(at)),
       from: wholeFrom(source),
-      whole: true,
     };
   };
   const wholeFrom = remembered((source: Source): TermSources =>

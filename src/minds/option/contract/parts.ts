@@ -6,7 +6,7 @@ import type { Chooser } from "./chooser.ts";
 import type { OptionContext } from "./context.ts";
 import type { Objective } from "./objective.ts";
 import type { Option } from "./option.ts";
-import type { ExchangePredictor, OptionLifeCorrection, FoeMovement, Predictors } from "./predictors.ts";
+import type { ExchangePredictor, Predictors } from "./predictors.ts";
 
 /**
  * **What a kind of chooser makes its chooser from** (`ChooserPart.make`): its config, the Options
@@ -23,8 +23,6 @@ export interface ChooserMaking<C extends PartConfig = PartConfig> {
   readonly body: BodySpec;
   readonly exchange: ExchangePredictor;
   readonly rethink: number;
-  readonly optionLifeCorrection: OptionLifeCorrection | null;
-  readonly foeMovement: FoeMovement | null;
   /** The Mind's data version (`OptionMindConfig.data`), at which its chooser reads its data (`dataAt`). */
   readonly data: string | null;
 }

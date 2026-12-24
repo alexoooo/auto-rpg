@@ -335,7 +335,7 @@ test("each setting of an Option is a part of its own, the same in every fighter 
 // F: the predictors renamed (`renamedMind`): a fighter's id is its configuration's hash, so one written under the old names would be a fighter of no bouts, its rating lost, and every bout against it an opponent the record does not name.
 test("a fighter written under the Mind's old setting names is read under today's, its id moved and its bouts counted for both sides", async () => {
   const { openRecord } = await import("../hub/record.mjs");
-  const today = mindOf(WARRIOR), OLD = { optionLifeCorrection: "brings", foeMovement: "goes", fallRate: "falls", groundTryOutcome: "ground", walkArrivalTime: "walks" };
+  const today = mindOf(WARRIOR), OLD = { walkArrivalTime: "walks" };
   const old = { ...today, chooser: { ...today.chooser, leaf: "fitted-when" },
     predictions: Object.fromEntries(Object.entries(today.predictions).map(([key, value]) => [OLD[key] ?? key, value])) };
   assert.notDeepEqual(Object.keys(old.predictions).sort(), Object.keys(today.predictions).sort(), "the fixture names no setting by its old name");
@@ -412,8 +412,9 @@ test("two fighters who play alike are one to the search: it proposes from one, a
     const search = frontierSearch({ file: join(folder, "search.json"), facts: () => facts, plays: madeWorkflow(facts, clock), now: clock });
     assert.equal(search.start({ by: "test", body: "man", loadout: ["empty", "empty"], proposals: 12, seed: 3 }).status, 202);
     await search.settled();
-    const from = new Set(search.shown().tried.map((entry) => entry.from).filter((id) => ids.includes(id)));
-    assert.equal(from.size, 1, "one of the two is proposed from");
+    // The one change that parts them: `double` given the leaf that reads `ends` plays as nothing of `one`'s does.
+    const alike = search.shown().tried.filter((entry) => !entry.change.startsWith("chooser.leaf"));
+    assert.equal(new Set(alike.map((entry) => entry.from).filter((id) => ids.includes(id))).size, 1, "one of the two is proposed from");
     const played = new Map(facts.filter((e) => e.type === "tried").map((e) => [e.fighter, playsAs(e.configuration)]));
     assert.equal(new Set(played.values()).size, played.size - 1, "no other two play alike");
   } finally { rmSync(folder, { recursive: true, force: true }); }

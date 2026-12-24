@@ -1765,13 +1765,12 @@ silent 10 points more where the bar allowed 8.
 
 **Where it stands.** Every fighter chooses with a tree search over Options: `option-tuned` for the
 empty-handed man, the shared settings (`option-standard`) for the rest, `option-aggressive` for the
-rat. It prices each Option from measured models (skill predictors fitted on forks of fights, what
-Options bring, walk times, falls, ground tries, the foe's pressure and where he goes), backs up the
-mean of its lines onto a fitted leaf, and is guided by the search-order prior at 10 runs. It beats the
+rat. It prices each Option from measured models (what each strike brought, walk times, the foe's
+pressure) and guesses by hand of falls and tries on the ground, backs up the
+mean of its lines, and is guided by the search-order prior at 10 runs. It beats the
 Mind before that measurement 0.851 on `warrior-drawn` (`5959a6019`), and the shared timings beat
 the old ones 0.653 (`f3743dea2`). Not working yet: with the back step on both sides the mirror
-stands off (16.6 % silent against 7.3 %, `76f63b6ec`); strikes are priced about 1.5 times what
-they give; the Warrior prices the Skeleton as a foe that out-hits him; nothing
+stands off (16.6 % silent against 7.3 %, `76f63b6ec`); the Warrior prices the Skeleton as a foe that out-hits him; nothing
 that chooses without a search has beaten the tree.
 
 ### The objective
@@ -1990,7 +1989,7 @@ Works:
   `matchupsIn`). A new body needs bouts against its mirror and one other; rat on man reads 4 to 7
   times off from 6 s on. *Shown.*
 - **Where the foe goes is read better from the state than from his velocity, and plays even.**
-  0.061 m off 0.5 s on against 0.083; 0.500 installed (`assets/minds/foe-movement.json`). *Installed.*
+  0.061 m off 0.5 s on against 0.083, and 0.500: removed. *Shown even.*
 - **Two foes cost a little less than the sum of each, and the Mind prices two men so** (0.79,
   `16d74daf4`). *Shown.* Skeletons it prices about 20 times over, likely by the strikes' rate
   (*suspected*).
@@ -2014,21 +2013,18 @@ Not yet tried:
 ### What Options bring, falls and the ground
 
 Works:
-- **Every Option dealing and taking what the record's did while it ran, each its own line, beats
-  the game's Mind; either alone plays it even.** Trees from the state, never the kind (`optionLifeCorrection`,
-  `assets/minds/option-life-correction.json`), read dealt where the price read none; both 0.581 (0.515 to 0.642),
-  where one line for Options of one model had won 0.576 before it (`6565b9d93`). *Installed.*
-- **A lying body's Options on trees of their own play no worse and price far truer.** A way up
-  priced to take 0.0206 a second against 0.0013 taken; 0.577 and 0.611. *Installed.*
+- **A strike priced by what followed it, whole, needs no correction laid over a base price.** The correction (trees
+  from the state on what every Option dealt and took) had won 0.581 (0.515 to 0.642) over prices that read no dealt;
+  with the strikes' own outcomes the fighter without it wins the same (57.8% each, ±9.3; `b901d6`) and no longer guards
+  out of reach. Then he must be told what rising is for: he lay braced, 58% of his spells down ending on his feet for
+  some 90, and a tail that walks on to a strike only while the body is down (`tail: "risen"`, `b50392f08`) has him up in
+  85%, level (-1.7 ±4.5); walking on while he stands too lost 17.8 ±11.0. *Shown; the correction removed.*
 - **What an Option takes is priced right on the mean**, 0.0167 against 0.0148, though it reads
   little root to root (correlation 0.347). *Shown.*
-- **Falls and their landings measured read the record far better than the clinch and play even.**
-  Unstruck falls come from walking fast and the `run` gait; 0.496 and 0.486 (`fallRate`, `75a53e39e`).
-  *Installed.*
-- **Tries on the ground priced as the record's are truer and play even with the guesses.** Ways up,
-  regains, the brace and the roll back forked (2.46 s where the guess said 5) leave no guess
-  (`groundTryOutcome`, `56a63959b`, `f4ed97333`). Even again on two of the search's Minds, each 11 of 22 against
-  the fighter without it (`160c77`, `893bb7`). *Installed.*
+- **Falls, tries on the ground and where the foe goes, measured, read truer than the guesses by hand and win nothing.**
+  Each played even alone; the three left out at once, 13 KB, -1.7 ±9.8 in a hundred, rated 1346 each (`8982b3` on
+  `406ee9`). Unstruck falls come from walking fast and the `run` gait. The search-order prior cannot go with them: he
+  kicked 38 times for 134 (-9.4 ±9.9). *Shown; removed.*
 - **The measured models beat the Mind before them on `warrior`**: 0.604, margin 0.114, and 0.510
   on `warrior-drawn` (`e2519b3aa`). *Read.*
 
@@ -2039,13 +2035,6 @@ Does not work, and why:
   1.96 against 1.76 priced, +0.0017 ± 0.0058 forked (`4b3cc5878`). *Shown.*
 - **The cover cannot be told from the hold where the blows coming are small** (± 0.0053), so
   `STOPS` stays by hand; it is chosen 5 times in 45,000. *Shown.*
-- **With the strikes priced by their own outcomes, the correction is not needed, but then he must be told what rising is for.**
-  Without it he wins the same (57.8% each, ±9.3; `b901d6`) and no longer guards out of reach, which it had priced at 1.1%
-  of a life a second for .04. He also lay braced: 58% of his spells down ended on his feet for some 90. A tail that walks on to
-  a strike only while the body is down (`tail: "risen"`, `b50392f08`) has him up in 85%, wins level (-1.7 ±4.5); walking on
-  while he stands too lost 17.8 ±11.0. *Shown.*
-- **Foe movement, fall rate and ground tries can all go at once, 13 KB, with no loss shown** (`8982b3` on `406ee9`): -1.7 ±9.8 in a hundred,
-  rated 1346 each. The search-order prior cannot go with them: without all four he kicked 38 times for 134 (-9.4 ±9.9). *Shown.*
 - **A second down priced by the foe's pressure plays level with one priced by posture** (`downCost: "pressure"`,
   `aa7add154`): -1.7 ±8.1. So one price does for a body up and down. *Shown.*
 - **A flatten kept off offer where the body already lies there does not beat it on offer**: 0.483
@@ -2053,13 +2042,6 @@ Does not work, and why:
 
 Not yet tried:
 - **Forking the cover at states with a blow worth covering.**
-- **Trees reading what an Option brings itself, by what the Option is.** Fitted on the life a
-  second, one fit a body pooled over every Option and foe, reading the Option's own numbers
-  (seconds, its price, where it ends) and its kind's place in the asset's `kinds`, its name only
-  where it reads clearly better held out (`reads: "the life"`, `OptionLifeCorrectionFit.kinds`).
-  No authored baseline beneath them: the price reads what an Option takes (correlation 0.77) but
-  not what it deals (-0.01), so it is one feature among the rest; an Option the record never saw
-  is read as those like it, an unseen kind at -1 (`optionPlaces`). Not yet rated.
 
 ### Walks
 
@@ -2188,6 +2170,10 @@ Does not work, and why:
   the forks and read on the other half brings +.4 ±1.0% of a life over 3 s and +.6 ±1.5 over 6 beyond the Mind left free. More wins come from
   what the Options do, as the punch's window and timing did. *Shown.*
 - **Unguided, runs buy no strength between 50 and 300**: 0.473 and 0.507. *Shown.*
+- **A chooser that searches nothing must draw by the prior's chances, not take the likeliest.** The prior says how often each
+  Option is taken a look, so what is taken at many looks (the brace, lying down) hid what is taken at one (rocking up,
+  .23): he lay braced for good after his first fall. Drawing by the chances (`unsearched`) he beats the opponent that
+  stands and the one that collapses, 7 of 7 inside 90 s. *Shown; not yet rated.*
 - **The `valued` chooser as it stands is weaker and dearer than the tree.** It searches every line two Options deep and
   prices it over the horizon, with no leaf and no prior: 1347 at 7.7 times the no-op's compute for 1408 at 3.1, 8 of
   their 22 bouts (`59067b` for `9d6765`, whose tree has the state value's leaf); on an earlier fighter 1054 at 10.9.

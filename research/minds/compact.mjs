@@ -15,7 +15,7 @@ import { NO_FEATURE } from "../../src/core/data/heap-trees.ts";
 export const BUDGET = 4096;
 
 /**
- * The most bytes of JSON a fitted asset with no trees holds (a table, the ground's tries): a model
+ * The most bytes of JSON a fitted asset with no trees holds (a table): a model
  * is a few KB (the owner), and a table grows with the record where nothing bounds it.
  */
 export const TABLE_BUDGET = 8192;
@@ -132,7 +132,7 @@ export const STEP = 5;
 /**
  * **The asset of the best held-out score** among `make(count)` for counts `STEP` apart from none to
  * the most the budget holds, and that most (`mostWithin`), each read by `scoreOf`: the rounds a
- * fit's forests stop at. Where `make` holds no trees (a table, the ground's tries), its one asset,
+ * fit's forests stop at. Where `make` holds no trees (a table), its one asset,
  * refused past `TABLE_BUDGET`. The asset, its count of trees and its score.
  */
 export function heldOutBest(make, most, scoreOf) {

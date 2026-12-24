@@ -66,12 +66,10 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /**
  * What each of a root's `lines` holds, in order: its Option by its place in the row's `options`, and
  * the rest: where its likeliest end leaves the body (`x`, `z`; null where it says none, and absent
- * from a row played before they were kept), a walk's spot; last the life it deals and takes as its
- * own model prices them (`ownDealt`, `ownTaken`, `Terms.own`), where `dealt` and `taken` are what
- * `optionLifeCorrection` made of them, absent from a row played before they were kept. A row the
- * hub played (`hub/play.mjs`) has `runs` and `worth` null: no fit reads them.
+ * from a row played before they were kept), a walk's spot. A row the hub played (`hub/play.mjs`) has `runs` and `worth` null: no fit reads them. A row of
+ * before the Option life correction went holds two more, which nothing reads.
  */
-export const LINE = Object.freeze(["option", "target", "kind", "open", "seconds", "dealt", "taken", "price", "runs", "worth", "x", "z", "ownDealt", "ownTaken"]);
+export const LINE = Object.freeze(["option", "target", "kind", "open", "seconds", "dealt", "taken", "price", "runs", "worth", "x", "z"]);
 
 /**
  * What each Option on offer in a root's `reading` holds, in order (`Offered`): the same as `LINE`'s

@@ -24,7 +24,6 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { OPTION_PRESETS } from "../src/entrants/option/mind.ts";
 import { fitsOf } from "../research/minds/fits.mjs";
 import { matchupsWhere } from "../research/minds/record.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
@@ -43,9 +42,6 @@ const told = (line) => {
 /** Where the last reading is kept, for `GET /predictors`. */
 export const READING = join(ROOT, ".cache/hub/predictors.json");
 
-/** How long the Warrior's default Mind carries the foe on where his going is not measured, s: what a measured going is read against. */
-const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
-
 /**
  * **The learning curves' trees** (`--curves`): each depth and rate grown to the most of `counts`,
  * and each fit's trees as grown before the budget (6574cfa0d), unbounded, beside them; each read
@@ -53,8 +49,7 @@ const CARRY = OPTION_PRESETS["option-tuned"].config.chooser?.carry ?? 0;
  */
 export const CURVES = Object.freeze({
   settings: [2, 3, 4].flatMap((depth) => [.1, .2, .3].map((rate) => ({ depth, rate, rounds: 160 }))),
-  unbounded: { "option-life-correction": { depth: 5, rate: .05, rounds: 300 }, "search-order-prior": { depth: 5, rate: .1, rounds: 200 },
-    "fall-rate": { depth: 4, rate: .05, rounds: 200 }, "foe-movement": { depth: 5, rate: .075, rounds: 200 },
+  unbounded: { "search-order-prior": { depth: 5, rate: .1, rounds: 200 },
     "state-value": { depth: 4, rate: .03, rounds: 300 }, "walk-arrival-time": { depth: 4, rate: .05, rounds: 200 },
     "foe-pressure": { depth: 4, rate: .03, rounds: 300 } },
   counts: [5, 10, 20, 40, 80, 160],
@@ -126,7 +121,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
   const matchups = (await matchupsWhere((_, protocol) => protocol === "hub")).filter((one) => named.has(one.name));
   console.log(`learning curves of ${keys.join(", ")} on ${matchups.length} pairings of the hub's rated bouts${BEFORE ? `, their rows recorded by ${BEFORE}` : ""}; no budget`);
   const rows = named.delete("--rows");
-  const jobs = keys.map((key) => ({ matchups, carry: CARRY, key, before: BEFORE, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
+  const jobs = keys.map((key) => ({ matchups, key, before: BEFORE, ...rows ? { rows: join(ROWS, `${key}.jsonl`) } : {}, curves: { counts: CURVES.counts,
     settings: [...CURVES.settings, ...CURVES.unbounded[key] ? [CURVES.unbounded[key]] : []] } }));
   // One fit at a time, each with the heap its rows take (a million roots and more); its settings fitted at once (`curvesOf`).
   const read = await workerJobs(jobs, { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
@@ -151,12 +146,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const matchups = hub.filter((one) => begun.names.includes(one.name)).map((one) => STRIKERS ? { ...one, newest: true } : one);
   if (!matchups.length) throw new Error(`none of the ${named.size} matchups named is the hub's in the record`);
-  const fits = fitsOf({ carry: CARRY }).filter((fit) => !ONLY || ONLY.includes(fit.key));
-  if (ONLY && fits.length !== ONLY.length) throw new Error(`--fits ${ONLY.join(",")}: ${fitsOf({ carry: CARRY }).map((fit) => fit.key).join(", ")}`);
+  const fits = fitsOf().filter((fit) => !ONLY || ONLY.includes(fit.key));
+  if (ONLY && fits.length !== ONLY.length) throw new Error(`--fits ${ONLY.join(",")}: ${fitsOf().map((fit) => fit.key).join(", ")}`);
   console.log(`reading ${fits.length} predictors on ${matchups.length} pairings of the hub's rated bouts recorded by ${begun.before}`
     + (goesOn ? `, going on with the refit begun then (${REFIT})` : ""));
   // Each fit in turn, reading the record on the machine's lanes (`statesOf`) and growing its trees on its threads (`boost`).
-  const [{ reads }] = await workerJobs([{ matchups, carry: CARRY, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
+  const [{ reads }] = await workerJobs([{ matchups, keys: fits.map((fit) => fit.key), write: false, each: false, assets: write,
     before: begun.before, kept: REFIT, grow: GROW, strikers: STRIKERS }],
     { lanes: 1, create: () => fitWorker({ resourceLimits: { maxOldGenerationSizeMb: CURVES_HEAP } }), progress: told });
   const read = reads.map((one) => ({ read: one }));
@@ -165,7 +160,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const version = assets.length ? writeVersion(assets) : null;
   if (write) console.log(version ? `\ndata version ${version}: ${fits.map((fit, k) => `${fit.key} ${taken[k] ?? "in place"}`).join(", ")}`
     : "\nno data version: no fit makes a refit or a naive form");
-  const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, carry: CARRY, version, ...STRIKERS ? { strikers: STRIKERS } : {},
+  const reading = { from, at: new Date().toISOString(), commit: commitOf(), pairings: matchups.length, version, ...STRIKERS ? { strikers: STRIKERS } : {},
     predictors: fits.map((fit, k) => {
       const { assets: _, ...one } = read[k].read;
       return { key: fit.key, asset: fit.asset, ...one, ...write ? { taken: taken[k] } : {} };

@@ -181,7 +181,7 @@ export function stateSetOf(features: unknown, made = (set: readonly string[]): r
 
 /**
  * The features of `set` that read the state alone, not the Options on offer (`OFFER_FEATURES`):
- * what a measured bringing and a measured foe's going read of it.
+ * what a fitted strike reads of it.
  */
 export const stateOnly = remembered((set: readonly string[]): readonly string[] =>
   deepFreeze(set.filter((name) => !OFFER_FEATURES.includes(name))));

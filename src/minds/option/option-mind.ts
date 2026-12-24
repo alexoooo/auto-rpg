@@ -197,7 +197,7 @@ export class OptionMind extends CommandingMind<Intent> {
   }
 
   /**
-   * OptionLifeCorrectionFit its report up to the decision at `now`: what the legs and the motor left undone
+   * Brings its report up to the decision at `now`: what the legs and the motor left undone
    * (`details`), and what it reads to price the fight (`reads`). Each is built again only where
    * what it is built from has changed, or the list in the report is not the one built last (`SaidFrom`).
    */

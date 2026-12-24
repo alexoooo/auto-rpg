@@ -68,9 +68,7 @@ export interface TermSources {
  * it walks as ordered; the ways it ends (`Outcome`), whose chances sum to one; and, where it runs
  * and may be let go now, before its point of no return, what letting it go leaves: the seconds
  * until its body could begin it again, and its own life lost meanwhile. It says where its answers
- * come from (`from`), so no price is built without its sources. Where what was measured to follow
- * replaced the life it deals and takes (`brought`), the Option's own are kept (`own`): what a
- * measure of what follows is fitted on, never on its own output.
+ * come from (`from`), so no price is built without its sources.
  */
 export interface Terms {
   readonly duration: number;
@@ -80,9 +78,6 @@ export interface Terms {
   readonly outcomes: readonly Outcome[];
   readonly from: TermSources;
   readonly letGo?: { readonly seconds: number; readonly taken: number };
-  readonly own?: { readonly dealt: number; readonly taken: number };
-  /** Whether one model fitted to what followed gave every answer (`StrikeOutcome`), so nothing corrects it. */
-  readonly whole?: true;
 }
 
 /**

@@ -472,7 +472,6 @@ test("the search-order prior reads each Option beside the others on offer where 
 test("a state is read by a body of any build's features where its asset names them", async () => {
   const sv = await import("../src/minds/option/predictions/value/state-value.ts");
   const { bodyShape } = await import("../src/skills/perception/body-shape.ts");
-  const { validFoeMovement, goingFeaturesOf } = await import("../src/minds/option/predictions/foe-movement.ts");
   const { validSearchOrderPrior, PRIOR_BODY_FEATURES } = await import("../src/minds/option/predictions/search-order-prior.ts");
   const { readFileSync } = await import("node:fs");
   const v = (x, y, z) => ({ x, y, z });
@@ -497,9 +496,6 @@ test("a state is read by a body of any build's features where its asset names th
   assert.deepEqual([any.foeDown, any.foeLift, any.foeClosing, any.foeReach, any.focusIncoming, any.range], [1, 0.4, 3, 2, 0, 1]);
   assert.ok(!["foePosture", "phase", "striking", "incoming", "ward", "contact", "foeStagger", "grace"].some((name) => name in any));
   const asset = (name) => unpackedTrees(JSON.parse(readFileSync(`assets/minds/${name}.json`, "utf8")));
-  const going = asset("foe-movement");
-  assert.ok(validFoeMovement(going) && validFoeMovement({ ...going, features: goingFeaturesOf(sv.BODY_FEATURES) }));
-  assert.ok(!validFoeMovement({ ...going, features: sv.BODY_FEATURES }));
   assert.ok(validSearchOrderPrior({ ...asset("search-order-prior"), features: PRIOR_BODY_FEATURES }));
 });
 

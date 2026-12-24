@@ -4,7 +4,11 @@
  * link, a fighter in the hub's record) names them as they were, and is read under today's names.
  */
 
-/** Each predictions setting's name before it was renamed, and its name today (`MeasuredConfig`). */
+/**
+ * Each predictions setting's name before it was renamed, and its name since (`MeasuredConfig`). Of
+ * these only `walkArrivalTime` is a setting still; the others stay so that a fighter of the hub's
+ * record, written under both, is one fighter.
+ */
 const PREDICTIONS: Readonly<Record<string, string>> = Object.freeze({
   brings: "optionLifeCorrection",
   goes: "foeMovement",

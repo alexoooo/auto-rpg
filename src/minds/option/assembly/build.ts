@@ -77,8 +77,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
     const record = optionRecord();
     const options = makeOptions(config.options, {
       spec, hz, rate, delay: body.delay, parts, walk, legs, guards, outcomes: predictors.outcomes, guesses: predictors.guesses,
-      tries: predictors.groundTryOutcome, falls: predictors.fallRate ?? CLINCHED,
-      strikes: predictors.strikeOutcomes, record,
+      falls: CLINCHED, strikes: predictors.strikeOutcomes, record,
     });
     const exchange = predictors.exchange;
     const reader = situationReader({
@@ -87,7 +86,6 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
     });
     const chooser = chooserOf(parts, config.chooser, {
       options, seed: host.seed, body: spec, exchange, rethink: config.rethink ?? RETHINK,
-      optionLifeCorrection: predictors.optionLifeCorrection, foeMovement: predictors.foeMovement,
       data: config.data ?? null,
     });
 

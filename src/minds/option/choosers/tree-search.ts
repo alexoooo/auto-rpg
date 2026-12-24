@@ -51,7 +51,7 @@ export function priorLines(root: Situation, searched: Searched, priorOf: (root: 
   const steps = at.pairsAt(root).map((pair) => ({ pair, step: at.stepOf(pair, root, UNBEGUN) }));
   const prior = priorOf(root);
   const chances = prior && steps.length ? chancesAt(prior, at, root, graceAt(root), steps) : null;
-  const foe = foeSource(root, searched);
+  const foe = foeSource(searched);
   return steps.map(({ pair, step }, i) =>
     ({ pair, worth: chances ? chances[i]! : at.price(step, root), terms: step.terms, foe, end: END_UNPRICED }));
 }
@@ -382,7 +382,7 @@ export function treeSearch(root: Situation, searched: TreeSearched): PricedLine[
   const edges = top.edges!;
   started.keep(edges);
   // A line cut at its first step is priced by where that step leaves the body (`cutWorth`) and reaches no leaf, so its end is not priced.
-  const foe = foeSource(root, searched);
+  const foe = foeSource(searched);
   const line = (pair: Pair, edge: TreeEdge): PricedLine =>
     ({ pair, worth: edge.worth, terms: edge.step.terms, foe, end: edge.step.cut ? END_UNPRICED : leafAt.source });
   return edges.map((edge) => line(edge.pair, edge));
