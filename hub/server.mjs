@@ -452,7 +452,7 @@ function recordGroup(fighters, ids) {
 
 /**
  * Prune the rows the hub's ratings recorded (`pruneRecord`): each body and loadout's to the record's
- * budget for one, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
+ * budget for one and the whole to its own, the matchups of a fighter no longer playable on this code (a deleted skill or Mind)
  * first, then the oldest. One on a data version this hub alone refuses is playable (`refusedHereAlone`). A matchup of two bodies or loadouts is a group of its own.
  */
 async function pruneTraced() {

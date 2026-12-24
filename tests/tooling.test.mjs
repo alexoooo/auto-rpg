@@ -141,8 +141,8 @@ test("a data version is none of the files a bank's game is named by", async () =
 /**
  * The hub's rated bouts write their decisions to the fight record, some 30 MB a rating, so it prunes
  * them by a budget for each body and loadout. Verify a group past its budget loses the pairings of a
- * fighter the game refuses first, then the oldest, and that another group and the measuring
- * command's matchups are left as they are.
+ * fighter the game refuses first, then the oldest, leaving another group and the measuring command's
+ * matchups; and that the whole record past its own loses those of a fighter not known, then the oldest of all.
  */
 test("the hub's recorded pairings past their group's budget are deleted, the refused first, then the oldest", async () => {
   const { pruneRecord } = await import("../research/minds/record.mjs");
@@ -163,6 +163,10 @@ test("the hub's recorded pairings past their group's budget are deleted, the ref
     const deleted = await pruneRecord({ protocol: "hub", record, budget: 2500, groupOf: (ids) => ids.includes("e") ? "other" : "man", doomed: (ids) => ids.includes("old") });
     assert.deepEqual(deleted.sort(), ["a_v_b", "a_v_old"]);
     assert.deepEqual(readdirSync(record).sort(), ["a_v_c", "a_v_d", "e_v_f", "measured"]);
+    // A renamed fighter's rows were of no group and never deleted: 6.3 GB of a budget of 1 (observed 2026-12-24).
+    matchup("a_v_renamed", "hub/0/a v renamed", 1000, 500);
+    const whole = await pruneRecord({ protocol: "hub", record, whole: 7500, groupOf: (ids) => ids.includes("renamed") ? null : "man", doomed: () => false });
+    assert.deepEqual(whole, ["a_v_renamed", "measured"]);
   } finally { rmSync(record, { recursive: true, force: true }); }
 });
 

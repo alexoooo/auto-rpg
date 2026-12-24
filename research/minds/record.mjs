@@ -95,14 +95,14 @@ export const keyOf = (protocol, index, left, right, explore = 0) => `${protocol}
 /** A matchup's name as a folder's: its two entrants in order, as a file name may hold them. */
 const matchupOf = (entrants) => [...entrants].sort().join(" v ").replace(/[^\w.-]+/g, "_");
 
-/** Where the record keeps its matchups' folders, and how many bytes they may hold before a play warns. */
+/** Where the record keeps its matchups' folders, and how many bytes they may hold: past it the hub deletes the oldest (`pruneRecord`), and a play by hand warns. */
 export const RECORD = join(ROOT, ".cache/record"), RECORD_BUDGET = 1 << 30;
 
 /**
  * Where the forked record's banks are kept, a folder a matchup and in it a folder a commit; and how
- * many bytes their saves may hold before `npm run clean` deletes the oldest bank's saves.
+ * many bytes their saves may hold before the oldest bank's are deleted (`pruneBanks`).
  */
-export const BANKS = join(ROOT, ".cache/bank"), BANK_BUDGET = 20 * 2 ** 30;
+export const BANKS = join(ROOT, ".cache/bank"), BANK_BUDGET = 5 * 2 ** 30;
 
 /** The folder a matchup's rows are kept in. */
 export const folderOf = (entrants) => join(RECORD, matchupOf(entrants));
@@ -127,6 +127,21 @@ export const bankFor = (entrants, commit) => {
   if (!found.length) throw new Error("no bank of this matchup: node research/minds/bank.mjs first");
   return found[0];
 };
+
+/**
+ * Delete the saves of the banks past `budget` bytes, the newest banks' kept first and the newest's always, whatever it holds; a
+ * bank's rows stay. It gives each bank whose saves go, with how many and their bytes; `dry`, it deletes nothing.
+ */
+export function pruneBanks({ folder = BANKS, budget = BANK_BUDGET, dry = false } = {}) {
+  let held = 0;
+  return (existsSync(folder) ? banksIn(folder) : []).flatMap((bank, k) => {
+    const saves = readdirSync(bank).filter((name) => name.endsWith(".v8.gz")), bytes = saves.reduce((sum, name) => sum + bytesIn(join(bank, name)), 0);
+    held += bytes;
+    if (k === 0 || held <= budget || !saves.length) return [];
+    if (!dry) for (const name of saves) rmSync(join(bank, name));
+    return [{ bank, saves: saves.length, bytes }];
+  });
+}
 
 /** How many bytes `path` holds, everything under it counted. */
 export const bytesIn = (path) => { const own = statSync(path); return own.isDirectory() ? readdirSync(path).reduce((sum, name) => sum + bytesIn(join(path, name)), 0) : own.size; };
@@ -404,32 +419,34 @@ export function hubTraces(value) {
 /**
  * **Prune the matchups whose rows a play of `protocol` wrote** (the hub's, `hub/play.mjs`), each
  * group of them to `budget` bytes: a matchup's group is `groupOf(ids)`, its entrants' ids as its
- * first row's key names them (none where it gives null, which is left as it is). Of a group past
- * its budget, the matchups `doomed(ids)` (a fighter the game refuses on this code) are deleted
- * first, then the oldest by their newest file, until it is within it. It gives each matchup deleted.
+ * first row's key names them (none where it gives null: a fighter not known, or renamed since). Of a
+ * group past its budget, the matchups `doomed(ids)` (a fighter the game refuses on this code) are deleted
+ * first, then the oldest by their newest file, until it is within it. Then **the whole record to `whole`
+ * bytes**, whoever wrote its rows: those of no group first, then the oldest. It gives each matchup deleted.
  * It prunes the fight record unless given another folder of matchups (`record`).
  */
-export async function pruneRecord({ protocol, groupOf, doomed, budget = GROUP_BUDGET, record = RECORD }) {
-  const groups = new Map();
+export async function pruneRecord({ protocol, groupOf, doomed, budget = GROUP_BUDGET, whole = RECORD_BUDGET, record = RECORD }) {
+  const groups = new Map(), every = [];
   for (const name of existsSync(record) ? readdirSync(record) : []) {
-    const folder = join(record, name), key = await firstKey(folder);
-    if (!key?.startsWith(`${protocol}/`)) continue;
-    const ids = key.split("/").slice(2).join("/").split(" v "), group = groupOf(ids);
-    if (group === null) continue;
-    const one = { name, folder, bytes: bytesIn(folder), doomed: doomed(ids), at: Math.max(...filesIn(folder).map((file) => statSync(file).mtimeMs)) };
-    (groups.get(group) ?? groups.set(group, []).get(group)).push(one);
+    const folder = join(record, name), key = await firstKey(folder), own = key?.startsWith(`${protocol}/`) ?? false;
+    const ids = own ? key.split("/").slice(2).join("/").split(" v ") : [], group = own ? groupOf(ids) : null;
+    const one = { name, folder, bytes: bytesIn(folder), doomed: own && (group === null || doomed(ids)), at: Math.max(0, ...filesIn(folder).map((file) => statSync(file).mtimeMs)) };
+    every.push(one);
+    if (group !== null) (groups.get(group) ?? groups.set(group, []).get(group)).push(one);
   }
-  const deleted = [];
-  for (const matchups of groups.values()) {
+  const deleted = new Set();
+  const prune = (matchups, most) => {
     let bytes = matchups.reduce((sum, one) => sum + one.bytes, 0);
     for (const one of matchups.sort((a, b) => Number(b.doomed) - Number(a.doomed) || a.at - b.at)) {
-      if (bytes <= budget) break;
+      if (bytes <= most) break;
       rmSync(one.folder, { recursive: true, force: true });
       bytes -= one.bytes;
-      deleted.push(one.name);
+      deleted.add(one);
     }
-  }
-  return deleted;
+  };
+  for (const matchups of groups.values()) prune(matchups, budget);
+  prune(every.filter((one) => !deleted.has(one)), whole);
+  return [...deleted].map((one) => one.name);
 }
 
 /** A row as written: its numbers to `places` places, four unless given, so a row is about half as long, and its key first. */
