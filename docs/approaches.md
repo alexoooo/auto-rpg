@@ -1918,7 +1918,8 @@ Works:
   (`state-value-by-when`): 0.575. *Shown.*
 - **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
   fifth less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), at 2.89 times the no-op's
-  compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1368 (1283 to 1380) for 1430 (1346 to 1436) (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
+  compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1368 (1283 to 1380) for 1430 (1346 to 1436) (`210a6c` for `af70f9`, `d88744954`). They differ in
+  data (`23c86232` for `9e0f7a42`) and measured walk times too; the leaf alone is `82db53` beside `760dc4`, below. On walk
   times said too long the same leaf won 6.7% for the tail's 57.8: it charges a line for each second,
   which the tail hid. *Shown.*
 
@@ -2059,11 +2060,12 @@ starts for the best and three more rounds of their compute:
 | `dfbb15` | 623 | 1.36 | the reflex Mind |
 | `d6c5cc` | 838 | 1.48 | the learned chooser, which searches nothing |
 | `b9fffc`, `b05c52`, `af9740`, `8982b3` | 1036 to 1087 | 2.23 to 2.77 | the tree on the tail, before the punch waited for the foe (`from: "meeting"`) |
-| `c8b629`, `b6672d`, `b0566f`, `9ef3ed`, `893bb7`, `6e95aa`, `9d6765` | 1347 to 1391 | 2.78 to 3.06 | the tree on the state value's leaf, a part or more apart |
-| `210a6c`, not listed | about 1360 | 2.89 | the same, and level with those seven |
-| `8b3708`, `160c77` | 1401, 1404 | 3.09, 3.29 | on the leaf by when; the first has no prior, the second a turning walk and measured ground tries |
-| `af70f9` | 1421 | 3.69 | the tree on the tail |
-| `eca297` | 1429 | 3.77 | `af70f9` on the newer data, with walk times measured |
+| `b6672d`, `9ef3ed`, `6e95aa` | 1360 to 1382 | 2.84 to 2.99 | the tree on the state value's leaf |
+| `210a6c`, not listed | about 1360 | 2.89 | the same, a part or more from each of the three |
+| `c8b629`, `b0566f`, `893bb7`, `9d6765` | 1347 to 1391 | 2.78 to 3.06 | the tree on the state value weighed by when |
+| `8b3708`, `160c77` | 1401, 1404 | 3.09, 3.29 | the same leaf by when; the first has no prior, the second a turning walk and measured ground tries |
+| `af70f9` | 1421 | 3.69 | the tree on the tail, on data `9e0f7a42`, its walk times not measured |
+| `eca297` | 1429 | 3.77 | `af70f9` on the newer data `23c86232`, with walk times measured |
 
 Two are named, on the rows above and the shared starts:
 
