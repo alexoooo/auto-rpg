@@ -1918,7 +1918,7 @@ Works:
   (`state-value-by-when`): 0.575. *Shown.*
 - **Read from the two bodies alone (4 KB) and beside refit walk times, it keeps the tail's wins for a
   fifth less compute.** 93.0% of 300 shared bouts for 92.0 (+1.0 ±4.2), at 2.89 times the no-op's
-  compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1375 (1280 to 1388) for 1437 (1353 to 1443) (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
+  compute (2.69 to 3.10) for 3.69 (3.44 to 3.96), rated 1368 (1283 to 1380) for 1430 (1346 to 1436) (`210a6c` for `af70f9`, data 23c86232, `d88744954`). On walk
   times said too long the same leaf won 6.7% for the tail's 57.8: it charges a line for each second,
   which the tail hid. *Shown.*
 
@@ -2045,6 +2045,60 @@ Does not work, and why:
   frozen learner at 3.02× no-op compute (`e5d89360b`). Pickable in the Mind editor; [matched replays, held-out fights and timings](plans/2026-12-02-learned-chooser.md#learning-from-the-warriors-stalled-approaches).
 - **Option values learned directly from the tuned tree show no advantage over their teacher.** 4 of
   6 and 4 of 8 held-out fights, an outcome update 2 of 6 and 3 of 8 (`e9d705153`; [the learned chooser plan](plans/2026-12-02-learned-chooser.md#pilot-measurements)).
+
+### The frontier of the empty-handed man
+
+A fighter is a configuration: a body, its loadout, its skills and its Mind's settings. The frontier is the fighters no other is both
+stronger than (rating) and cheaper than (compute, times the no-op Mind's), on the game as it stands. The hub lists it
+(`GET /frontier`) and the game offers it. As listed on 2026-12-23, after a search of 31 one-part changes from `210a6c`, 300 shared
+starts for the best and three more rounds of their compute:
+
+| Fighter | Rating | Compute | What it is |
+| --- | --- | --- | --- |
+| `ce2d73`, `22bfd3` | 497, 501 | 1.02 | the no-op Mind |
+| `dfbb15` | 623 | 1.36 | the reflex Mind |
+| `d6c5cc` | 838 | 1.48 | the learned chooser, which searches nothing |
+| `b9fffc`, `b05c52`, `af9740`, `8982b3` | 1036 to 1087 | 2.23 to 2.77 | the tree on the tail, before the punch waited for the foe (`from: "meeting"`) |
+| `c8b629`, `b6672d`, `b0566f`, `9ef3ed`, `893bb7`, `6e95aa`, `9d6765` | 1347 to 1391 | 2.78 to 3.06 | the tree on the state value's leaf, a part or more apart |
+| `210a6c`, not listed | about 1360 | 2.89 | the same, and level with those seven |
+| `8b3708`, `160c77` | 1401, 1404 | 3.09, 3.29 | on the leaf by when; the first has no prior, the second a turning walk and measured ground tries |
+| `af70f9` | 1421 | 3.69 | the tree on the tail |
+| `eca297` | 1429 | 3.77 | `af70f9` on the newer data, with walk times measured |
+
+Two are named, on the rows above and the shared starts:
+
+- **The cheap one is `210a6c`**: the state value's leaf, 93.0% won, .51 falls a bout. The list goes by the middle figures alone, so it
+  shows seven others about his price and not him; none is told apart from him in rating or compute. Of those seven `9ef3ed` and `9d6765` played the shared
+  starts, and won 88.3% and 89.3% with the same falls.
+- **The steady one is `af70f9`**: the tail, 92.0% won and .26 falls a bout, at 1.22 times the cheap one's compute (.86 to 1.73 on the three rounds
+  alone; apart by the hub's intervals over every reading). `82db53` is level with him on wins, falls and compute and has two skills more. `eca297` is level in
+  rating and compute and did not play the shared starts.
+
+What was read:
+
+- **No gain is shown for any fighter the search found on a table leaf.** Over 300 shared starts against ten opponents, less `210a6c` (93.0% won,
+  .51 falls a bout): `9ef3ed` (the foe carried on .25 s for .5) wins -4.7 ±4.6, falls +.01 ±.10; `faee2a` (and the leaf by when) -3.3 ±4.4, -.02 ±.12;
+  `760dc4` -4.7 ±4.6, -.11 ±.11; `9d6765` -3.7 ±4.5, .00 ±.12; `4b428d` -5.3 ±4.9, -.09 ±.12. All five share his 300 bouts, and at 88 to 93% won
+  this set reads falls well and strength poorly. The ratings, which read strength, lean the other way on the carry: `9ef3ed` 1385 (1298 to 1403) for
+  `210a6c` 1368 (1283 to 1380), fitted over every body. Those intervals overlap, so the two readings lean apart and the carry is unproven. *Shown.*
+- **The search's other changes are level or worse in the ratings.** Level: the roll beside the ways up,
+  begun twice in 110 bouts; the rest beside the guard, never begun in 132; Rock up beside Knee spring; more runs or decisions; ground tries
+  measured. Worse: the strikes' outcomes left out, the square walk beside the thrown balance, the `valued` chooser. *Shown.*
+- **`balance/push` is no gain on `balance/thrown` in the ratings**: it rated 1545 for 1550 (`fefdf2` on `210a6c`), 1425 for 1430 (`297a35` on
+  `82db53`) and 1410 for 1467 (`11f0e0` on `9ef3ed`), a play each. *Counted.*
+- **The tail's gain in rating is not repeated**: 1457 for 1437 on `760dc4` over two plays (`82db53`), 1359 for 1407 on `9d6765` over one (`46c872`, who
+  holds `balance/push` and no turning walk). Why is not known. *Counted.*
+- **The tail's reach `arrived` is the cheap tail**: over 125 tries of the one-change search it cut the tail's compute by a third and added 28 ±14 points,
+  and `b05c52` plays by it. *Counted.*
+- **The leaf decides how he falls.** See the state value's leaf above: on the tail he falls about half as often as on a table leaf, with the wins level.
+- **The brace shortens a spell down**: without it 3.2 ±2.6 s a bout longer over 44 bouts, wins level (`b0566f`). *Counted.*
+- **No prior guiding the runs** (`8b3708`): he costs what `faee2a` costs with it (1.00 times, .85 to 1.19, over three rounds) and wins as much (76 of 154 against strong
+  opponents for 75). *Counted.*
+- **No leader ever takes the lowered stance** (0 in 172 to 242 bouts each); without it both named fighters play level.
+  `210a6c` won 63 of 132 for 59 with it (`a823f3`, 1383 for 1368), `af70f9` 68 for 74 (`3fd90d`, 1412 for 1430), against the same six; no saving shows. *Counted.*
+- **One reading of compute misleads.** `9d6765` read 2.52 and 2.67, then 3.22, 3.31 and 3.26; `79d482`, who plays as he does bout for bout, 2.61 and
+  2.63, then 3.28, 3.21 and 3.32, which took him off the list; `210a6c` 2.84, 2.83 and 3.29 in the three rounds. Two
+  fighters read three times each are told apart past about 10%, so the list's small steps between neighbours are not differences. *Repeated.*
 
 ### Measuring a Mind
 
