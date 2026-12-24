@@ -61,7 +61,8 @@ const MOVED = .15;
 const THERE = .15;
 
 /**
- * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, how
+ * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, straight
+ * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked (`paces`), how
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
 function kickWalks() {
@@ -79,7 +80,16 @@ function kickWalks() {
     if (!name) return;
     const at = request?.kind === "place" ? request.points.at(-1) : null;
     const left = at && seconds(Math.hypot(at.x - centre.x, at.z - centre.z));
-    if (!on) { on = { name, focus, from: seconds(time), far: left, left, moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [], dropped: [] }; spot = at; from = null; }
+    // How long the way he is sent is, through its corners, m.
+    const way = at && seconds(request.points.reduce(([sum, past], p) => [sum + Math.hypot(p.x - past.x, p.z - past.z), p], [0, centre])[0]);
+    if (!on) {
+      on = { name, focus, from: seconds(time), far: left, left, way: [way, way], paces: [], moves: 0, moved: 0, refused: 0, there: 0,
+        missing: {}, reads: [], dropped: [] };
+      spot = at;
+      from = null;
+    }
+    on.way[1] = way;
+    if (time >= on.from + on.paces.length / 4) on.paces.push([way, Math.hypot(view.legs.velocity.x, view.legs.velocity.z), Math.hypot(...view.legs.pace ?? [NaN])].map(seconds));
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     const kick = name.match(/foot\.\w+/)[0];
     const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
