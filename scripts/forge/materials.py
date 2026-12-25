@@ -282,7 +282,7 @@ def room_materials(banner):
     return {
         'stone': stone('stone', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.05, bright=8, wear=.5, rough=(.08, .55), moss=.8),
         # What the fires stand in and on: harder and darker, handled until its edges shine.
-        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.06, wear=.5, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.009, cracks=3.2, bright=8, deep=.85),
+        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.035, wear=.8, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=2.4, bright=10, deep=.7),
         'mortar': mortar('mortar', (.1, .1, .1)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),

@@ -156,7 +156,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
  * and not wholly metal, so that it has a colour of its own where nothing is reflected, as in the Tactical view.
  */
 const CARRIED = Object.freeze({
-  wood: { colour: new Color3(.45, .3, .17), metallic: 0, roughness: .75 },
+  wood: { colour: new Color3(.36, .26, .17), metallic: 0, roughness: .85 },
   metal: { colour: new Color3(.6, .63, .66), metallic: .5, roughness: .42 },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */

@@ -103,7 +103,9 @@ def column():
     box('base',(0,.1,0),(.8,.2,.8),'trim',.03)
     box('plinth',(0,.26,0),(.68,.14,.68),'trim',.02)
     # Stretched once they are worn, so that they reach the capital and no other piece is worn otherwise.
-    for i in range(6):box('shaft',(0,.495+i*.327,0),(.49,.29,.49),'trim',.018).scale.z=1.24
+    # No two are of one width or laid quite true.
+    for i,(w,turn) in enumerate([(.49,0),(.462,.05),(.48,-.02),(.455,-.06),(.476,.03),(.46,-.04)]):
+        box('shaft',(0,.495+i*.327,0),(w,.29,w),'trim',.018,turn).scale.z=1.24
     box('capital',(0,2.39,0),(.64,.2,.64),'trim',.025)
     box('abacus',(0,2.58,0),(.8,.14,.8),'trim',.025)
 

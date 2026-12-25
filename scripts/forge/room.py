@@ -37,9 +37,10 @@ def low_wall(piece, turn, rng):
     left = s0 + opening if turn == 30 else s0
     right = s1 - opening if turn == 15 else s1
     course(piece, panel, s0, s1, 0, .19, .0, .3, rng, long=(.8, 1.3), push=.012, edge=.024, chip=.07, rough=.025, cuts=3, deep=.08, keep='flrt', ledge=.2, shade=(1.1, 1.7))
+    joints = ()
     for y0, y1 in [(.19, .525), (.525, .86)]:
-        course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.5, 1), push=.04, edge=.03, chip=.05, rough=.026, deep=.1, cuts=4,
-               shade=(.8, 1.45), step=.05)
+        joints = course(piece, panel, left, right, y0, y1, .14, .42, rng, long=(.5, 1), push=.04, edge=.03, chip=.05, rough=.026, deep=.1, cuts=4,
+               shade=(.95, 1.3), step=.05, below=joints)
     course(piece, panel, s0, s1, .86, WALL['height'], .0, .5, rng, long=(.9, 1.4), push=.02, edge=.022, chip=.1, rough=.03, cuts=7, fall=.12,
            keep='flrtb', ledge=.44, joint=.007, step=.035, shade=(1.9, 3.1), mat='carved')
     # What is seen through the joints.
@@ -215,16 +216,16 @@ def banner(piece, turn, rng):
 
 
 def brazier(piece, turn, rng):
-    """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl, coals heaped in it."""
+    """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl whose lip slopes to the fire, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.45, .335), (.4, .36)]
-    shaft = [(.38, .37), (.35, .9)]
-    collar = [(.36, .91), (.42, .915), (.435, .95), (.42, .985), (.37, .99)]
-    bowl = [(.375, 1.0), (.385, 1.04), (.435, 1.16), (.48, 1.28), (.49, 1.35), (.54, 1.36), (.549, 1.37), (.549, 1.485), (.54, 1.5), (.47, 1.5),
+    foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.43, .335), (.36, .36)]
+    shaft = [(.335, .37), (.3, .9)]
+    collar = [(.31, .91), (.385, .915), (.4, .95), (.385, .985), (.32, .99)]
+    bowl = [(.32, 1.0), (.33, 1.03), (.39, 1.14), (.47, 1.25), (.485, 1.33), (.54, 1.34), (.549, 1.35), (.549, 1.43), (.5, 1.495), (.47, 1.5),
             (.45, 1.41)]
-    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.04, rough=.007,
-          joints=(1.0,), round_edge=.05, shade=3.2, mat='carved')
+    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.03, rough=.003,
+          joints=(1.0,), round_edge=.05, shade=2.3, mat='carved')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]

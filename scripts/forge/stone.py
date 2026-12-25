@@ -224,13 +224,19 @@ def lengths(total, low, high, rng, first=None):
     return [c * scale for c in cuts]
 
 
-def course(piece, panel, s0, s1, y0, y1, d0, d1, rng, *, long=(.5, .85), joint=.006, push=.02, **how):
-    """A course of stones from `s0` to `s1`, their faces a little in or out of line by `push`."""
+def course(piece, panel, s0, s1, y0, y1, d0, d1, rng, *, long=(.5, .85), joint=.006, push=.02, below=(), **how):
+    """A course of stones from `s0` to `s1`, their faces a little in or out of line by `push`; none of its joints, which it returns, stands over one of the course `below`."""
+    for _ in range(60):
+        cuts = lengths(s1 - s0, *long, rng)
+        joints = [s0 + sum(cuts[:i]) for i in range(1, len(cuts))]
+        if all(abs(a - b) > .13 for a in joints for b in below):
+            break
     s = s0
-    for length in lengths(s1 - s0, *long, rng):
+    for length in cuts:
         out = rng.uniform(0, push)
         block(piece, panel, (s + joint / 2, y0 + joint / 2, d0 + out), (s + length - joint / 2, y1 - joint / 2, d1), rng, **how)
         s += length
+    return joints
 
 
 def wedge(piece, panel, centre, inner, outer, a0, a1, d0, d1, rng, *, step=.07, joint=.006, **how):

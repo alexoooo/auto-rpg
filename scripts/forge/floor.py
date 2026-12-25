@@ -136,11 +136,13 @@ def slab(sheet, moss_sheet, ring, rng, top):
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
     chip = .003 + .014 * ramp(noise(at, 5, seed), .5, .9) + .02 * ramp(noise(at, 13, seed + 1), .52, .8)
+    # A slab's half width, more or less: what is drawn in from two sides must not meet, or a small slab folds over itself.
+    half = area(ring) / np.linalg.norm(ahead, axis=1).sum()
+    chip = np.minimum(chip, .25 * half)
     rim = p + inward * chip[:, None]
-    face = p + inward * (chip + .01)[:, None]
-    # How far in from the joints moss and dirt reach, less in a small slab.
-    reach = min(.11, .5 * area(ring) / np.linalg.norm(ahead, axis=1).sum())
-    middle = p + inward * (chip + .01 + reach * (.5 + noise(at, 6, seed + 2)))[:, None]
+    face = p + inward * (chip + min(.01, .1 * half))[:, None]
+    # How far in from the joints moss and dirt reach.
+    middle = p + inward * np.minimum(chip + .01 + min(.11, .5 * half) * (.5 + noise(at, 6, seed + 2)), .6 * half)[:, None]
     for line in (rim, face, middle):
         # Toward a sharp corner the two sides' insets cross: what has turned back is drawn together.
         for _ in range(12):
@@ -239,9 +241,9 @@ def paving(rng):
     return sheet, moss_sheet
 
 
-def strip(sheet, left, right, crown, base, colour, rng, scale=1.0, dull=.34):
-    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims rubbed bright and its
-    middle as `dull` as this share of them."""
+def strip(sheet, left, right, crown, base, colour, rng, scale=1.0, plain=False):
+    """Metal let into a groove: a bar between two lines, dark where it meets the stone, its rims rubbed bright; a `plain`
+    one is lit alike all over."""
     left, right = np.array(left), np.array(right)
     middle = (left + right) / 2
     count = len(left)
@@ -252,8 +254,10 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0, dull=.34):
     places, normals, colours, maps = [], [], [], []
     # Across it: its place, height, lean and light. Its rims are wide enough to be seen as lines from across the ring.
     high = base + crown
-    profile = [(-1, base, -.3, .08), (-.94, high, -.5, 1), (-.72, high, -.2, .92), (-.6, high, -.1, dull),
-               (.6, high, .1, dull), (.72, high, .2, .92), (.94, high, .5, 1), (1, base, .3, .08)]
+    # What is drawn a pixel or two wide has no lines along it, which would break into steps.
+    profile = [(-1, base, 0, .7), (-.9, high, 0, .8), (.9, high, 0, .8), (1, base, 0, .7)] if plain else [
+               (-1, base, -.2, .4), (-.94, high, -.3, .9), (-.72, high, -.15, .86), (-.6, high, -.1, .42),
+               (.6, high, .1, .42), (.72, high, .15, .86), (.94, high, .3, .9), (1, base, .2, .4)]
     for across_it, y, lean, light in profile:
         side, share = math.copysign(1, across_it), abs(across_it)
         edge = left if side < 0 else right
@@ -279,9 +283,7 @@ def inlay(rng):
 
             def edge(sign):
                 return [((radius + sign * width / 2) * math.sin(a), (radius + sign * width / 2) * math.cos(a)) for a in turns]
-            # The far rings are drawn a pixel or two wide, where a bright rim by a dull middle would break into steps.
-            far = radius > 8
-            strip(brass, edge(-1), edge(1), .006, -.0015, (.62, .59, .53) if far else (1, .95, .85), rng, dull=.8 if far else .34)
+            strip(brass, edge(-1), edge(1), .006, -.0015, (.62, .59, .53) if radius > 8 else (1, .95, .85), rng, plain=radius > 8)
     bounds = [(0, 0, 8)] + RINGS + [(EDGE, 0, 0)]
     for (r0, w0, count), (r1, w1, _) in zip(bounds, bounds[1:]):
         r0, r1 = r0 + w0 / 2, r1 - w1 / 2
