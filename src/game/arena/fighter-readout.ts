@@ -282,20 +282,26 @@ export interface FighterReading {
   readonly reports: boolean;
 }
 
+/** A fighter's readings as its world steps (`fighterReading`). */
+export interface FighterReader {
+  /** Sample at `time`, the bout's s; the actions too where `actions` (a feed stopped samples none). */
+  sample(time: number, { actions }: { readonly actions: boolean }): void;
+  read(time: number): FighterReading;
+}
+
 /**
  * `fighter`'s damage, by its pool and the blows of `blows`, and its recent actions, sampled after
  * each step (`sample`) and read as its HUD shows them (`read`).
  */
-export function fighterReading(fighter: Combatant, blows: () => readonly LandedBlow[]) {
+export function fighterReading(fighter: Combatant, blows: () => readonly LandedBlow[]): FighterReader {
   const damage = damageReadout(fighter, blows);
   const history = actionFeed();
   return {
-    /** Sample at `time`, the bout's s; the actions too where `actions` (a feed stopped samples none). */
-    sample(time: number, { actions }: { readonly actions: boolean }): void {
+    sample(time, { actions }) {
       damage.sample(time);
       if (actions) history.sample(fighter.minded.report, time);
     },
-    read(time: number): FighterReading {
+    read(time) {
       return {
         parts: damage.read(),
         feed: history.read(time),

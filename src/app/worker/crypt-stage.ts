@@ -14,6 +14,8 @@ import { debrisCues, type SoundCue, type SoundPoint } from "../../game/audio/cue
 import { hearRun } from "../../game/dungeon/hearing.ts";
 import { cellKey, type DungeonMap } from "../../game/dungeon/map.ts";
 import { DungeonRun, prepareDungeonCharacters, runParticipants, type Participant, type RunStatus } from "../../game/dungeon/run.ts";
+import { fighterReading, type FighterReader, type FighterReading } from "../../game/arena/fighter-readout.ts";
+import type { MenuEntry } from "../../skills/framework/menu.ts";
 import { inspectedOf, type Inspected } from "./inspection.ts";
 import { frameLayout, packFrame, type FramedBody } from "./frame.ts";
 import type { Stage, StageRuntime } from "./stage.ts";
@@ -41,8 +43,23 @@ export type CryptInput =
   | { readonly kind: "select"; readonly ids: readonly string[] | null }
   /** The person's lead, read every step until the next. */
   | { readonly kind: "lead"; readonly lead: PlayerLead }
-  /** The body whose mind the page inspects, or none: the news carries it (`CryptNews.inspected`). */
-  | { readonly kind: "look"; readonly id: string | null };
+  /** The bodies the page's HUD shows: the news carries them (`CryptNews.looked`). */
+  | { readonly kind: "look"; readonly bodies: readonly BodyLook[] };
+
+/** A body a page's HUD shows, and whether its choices and its mind are open there. */
+export interface BodyLook {
+  readonly id: string;
+  readonly menu: boolean;
+  readonly mind: boolean;
+}
+
+/** What a page's HUD shows of a body it looks at: its damage and actions, and what the look opens. */
+export interface LookedNews {
+  readonly id: string;
+  readonly hud: FighterReading;
+  readonly menu?: readonly MenuEntry[] | null;
+  readonly inspected?: Inspected;
+}
 
 /** An input as a run's tape keeps it: applied when the world had taken `step` steps. */
 export interface CryptTapeEntry {
@@ -90,10 +107,10 @@ export interface CryptNews {
   /** The air of each body the party sees now (`RunHearing.airs`). */
   readonly air: readonly { readonly id: string; readonly speed: number; readonly at: SoundPoint }[];
   /**
-   * The mind the page inspects, where it inspects one that is built, as the HUD refreshes it: every
-   * `INSPECTED_HZ` times a second and at once after a look; absent between.
+   * The bodies the page looks at that are built, as the HUD refreshes them: `LOOKED_HZ` times a
+   * second and at once after a look; absent between.
    */
-  readonly inspected?: { readonly id: string; readonly inspected: Inspected } | null;
+  readonly looked?: readonly LookedNews[];
 }
 
 /** A body of a Crypt stage as the page draws it: who it is. */
@@ -154,8 +171,8 @@ function cryptInput(run: DungeonRun): (input: CryptInput) => void {
   };
 }
 
-/** How often the news carries the inspected mind, a second: as the HUD refreshes. */
-const INSPECTED_HZ = 10;
+/** How often the news carries the bodies looked at, a second: as the HUD refreshes. */
+const LOOKED_HZ = 10;
 
 /** Where a frame puts a body's segment before it is built: at the origin, unturned. */
 const UNBUILT = Object.freeze({ pose: Object.freeze({ position: Object.freeze({ x: 0, y: 0, z: 0 }),
@@ -208,15 +225,32 @@ export async function cryptStage(
         centre: () => actor.fighter ? read().centre : { x: actor.home.x, y: 0, z: actor.home.z },
       };
     });
-    let looked: string | null = null;
+    // Each body's readings from the step it is built, so a blow before a look is no flash after it.
+    const readers = new Map<string, FighterReader>();
+    let looks: readonly BodyLook[] = [];
     let lookedNow = false;
+    const sample = (): void => {
+      for (const { id, fighter } of run.actors) {
+        if (!fighter) continue;
+        let reader = readers.get(id);
+        if (!reader) readers.set(id, reader = fighterReading(fighter, () => run.blows));
+        reader.sample(run.clock, { actions: looks.some((look) => look.id === id) });
+      }
+    };
     let explored = 0;
     let visible: ReadonlySet<number> | null = null;
-    const inspectedEvery = Math.round(run.world.hz / INSPECTED_HZ);
-    const inspected = (): CryptNews["inspected"] => {
-      const fighter = run.actors.find((actor) => actor.id === looked)?.fighter;
-      return fighter && looked !== null ? { id: looked, inspected: inspectedOf(fighter) } : null;
-    };
+    const lookedEvery = Math.round(run.world.hz / LOOKED_HZ);
+    const looked = (): LookedNews[] => looks.flatMap(({ id, menu, mind }) => {
+      const fighter = run.actors.find((actor) => actor.id === id)?.fighter;
+      const reader = readers.get(id);
+      return !fighter || !reader ? [] : [{
+        id,
+        hud: reader.read(run.clock),
+        ...menu ? { menu: fighter.minded.report?.menu ?? null } : {},
+        ...mind ? { inspected: inspectedOf(fighter) } : {},
+      }];
+    });
+    sample();
     const news = (): CryptNews => {
       const cells = run.explored.size === explored ? [] : [...run.explored].slice(explored);
       explored = run.explored.size;
@@ -246,19 +280,23 @@ export async function cryptStage(
         }),
         doors: run.map.doors.filter((door) => door.open).map((door) => door.id), explored: cells, visible: seen,
         cues: cues.splice(0), air,
-        ...told || run.world.steps % inspectedEvery === 0 ? { inspected: inspected() } : {},
+        ...told || run.world.steps % lookedEvery === 0 ? { looked: looked() } : {},
       };
     };
     return {
       hz: run.world.hz, roster,
-      step: () => run.step(),
+      step() {
+        run.step();
+        sample();
+      },
       frame: (into) => packFrame(bodies, into ?? new Float64Array(length), run.world.time, run.world.steps),
       news: () => ({ crypt: news(), hits: hits().filter(cue => run.visible.has(cellKey(run.map, { x: cue.point[0], z: cue.point[2] }))) }),
       over: () => run.status !== "playing",
       input(input) {
         if (input.kind === "look") {
-          looked = input.id;
+          looks = input.bodies;
           lookedNow = true;
+          sample();
           return;
         }
         // A run that has ended takes no more: its tape ends where it did.

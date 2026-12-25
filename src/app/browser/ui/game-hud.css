@@ -1,0 +1,226 @@
+/* The HUD of every screen of the game (`game-hud.ts`), the same at every size of window: a side to the left and the right, the bar between them. */
+.game-hud {
+  --ink: var(--ui-ink);
+  --dim: var(--ui-dim);
+  --edge: #8e713f66;
+  --panel: #101419ed;
+  --hot: #e8bc70;
+  --cut: #7fc98a;
+  --flat: #6f8bb5;
+  --bad: #d0705e;
+  --font: system-ui, sans-serif;
+  color: var(--ink);
+  accent-color: var(--hot);
+  font-family: var(--font);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  font-size: 12px;
+  line-height: 1.45;
+  transition: opacity 160ms ease;
+}
+
+.game-hud[hidden], .game-hud [hidden] { display: none !important; }
+
+:where(.game-hud) .hud-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(292px, 100%);
+  min-width: 0;
+}
+:where(.game-hud) .hud-col[data-side="right"] { justify-self: end; }
+:where(.game-hud) .hud-col small { max-width: 280px; color: var(--dim); }
+/* A side shows its damage figure alone until a click on it opens the rest. Its name and its bar keep their room, so the figure stays under the pointer. */
+:where(.game-hud) .hud-col[data-side]:not(.is-open) > :is(strong, progress) { visibility: hidden; }
+:where(.game-hud) .hud-col[data-side]:not(.is-open) > :not(strong, progress, .fighter-readout, .hud-kept),
+:where(.game-hud) .hud-col[data-side]:not(.is-open) .fighter-readout > :not(.fighter-damage),
+:where(.game-hud) .hud-col[data-side]:not(.is-open) .fighter-damage > :not(.damage-figure) { display: none; }
+:where(.game-hud) .hud-col[data-side="right"] { align-items: flex-end; text-align: right; }
+
+/* Names and health bars carry the same colour as each character's silhouette. */
+/* A name keeps to one line, so the two figures stand level. */
+:where(.game-hud) .hud-col[data-side] > strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--side-colour); }
+:where(.game-hud) .hud-col progress { accent-color: var(--side-colour); width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: #171b23; }
+:where(.game-hud) .hud-col progress::-webkit-progress-bar { background: #171b23; }
+:where(.game-hud) .hud-col progress::-webkit-progress-value { background: var(--side-colour); }
+:where(.game-hud) .hud-col progress::-moz-progress-bar { background: var(--side-colour); }
+
+/* Each part keeps its place where a side is hidden. */
+.game-hud > * { grid-row: 1; }
+.game-hud > .hud-middle { grid-column: 2; }
+.game-hud > .hud-middle ~ * { grid-column: 3; }
+:where(.game-hud) .hud-middle { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
+:where(.game-hud) .hud-middle > div { border-radius: 3px; background: linear-gradient(125deg, #1e2227f5, #101317f5 55%, #181a1cf5); box-shadow: inset 0 1px #e4be7320, 0 12px 40px #0006; }
+/* What the screen says stands under the bar, and gives its place to a strip. */
+:where(.game-hud) .hud-line { margin: 0; max-width: min(420px, calc(100vw - 150px)); padding: 4px 10px; border-radius: 3px; background: #0a0e16b0; text-align: center; }
+:where(.game-hud) .hud-middle:has(.hud-strip:not(.gone, [hidden])) .hud-line { visibility: hidden; }
+:where(.game-hud) .hud-reel { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 280px; text-align: center; color: var(--ink); }
+:where(.game-hud) .hud-reel label, :where(.game-hud) .hud-reel button { pointer-events: auto; }
+:where(.game-hud) .hud-reel button { width: auto; margin-top: 0; padding: 6px 12px; }
+/* The bar, one line at every size of window: the pause, the clock, the settings' button and the step rate, whose panels float over the page (`floatingPanel`). */
+:where(.game-hud) .hud-tools { pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+:where(.game-hud) .hud-button { display: grid; place-items: center; width: 44px; height: 40px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; pointer-events: auto; }
+:where(.game-hud) .hud-button svg { width: 22px; height: 22px; fill: currentColor; }
+:where(.game-hud) .hud-button:hover { background: none; }
+:where(.game-hud) .hud-button:hover, :where(.game-hud) .hud-button[aria-expanded="true"] { color: var(--hot); }
+:where(.game-hud) .hud-time { min-width: 6ch; padding: 0 6px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* Of the frame meter the bar shows the step rate alone, its number over its unit; its panel has the rest. */
+:where(.game-hud) .hud-tools .frame-meter > button { display: grid; place-items: center; width: 48px; height: 40px; padding: 0; }
+:where(.game-hud) .hud-tools .frame-meter > button::before, :where(.game-hud) .hud-tools .frame-rate { display: none; }
+:where(.game-hud) .hud-tools .step-rate { display: grid; justify-items: center; font: 9px/1.2 var(--font); }
+:where(.game-hud) .hud-tools .step-rate > b { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+:where(.game-hud) .hud-mind { pointer-events: auto; width: min(300px, calc(50vw - 40px)); max-height: calc(100dvh - 220px); overflow-y: auto; padding: 6px 10px; background: #0a0e16c0; border-radius: 4px; text-align: left; }
+:where(.game-hud) .hud-mind summary { cursor: pointer; color: var(--dim); }
+/* A side's choices: each entry and its readiness; while the person picks, the ones they can order are buttons. */
+:where(.game-hud) .hud-choices { pointer-events: auto; width: min(300px, calc(50vw - 40px)); max-height: calc(50dvh - 60px); overflow-y: auto; padding: 6px 10px; background: #0a0e16c0; border-radius: 4px; text-align: left; font-size: 11px; }
+:where(.game-hud) .hud-choices summary { cursor: pointer; color: var(--dim); }
+:where(.game-hud) .hud-choices p { margin: 3px 0; color: var(--dim); }
+:where(.game-hud) .hud-choices [data-readiness="ready"] { color: var(--cut); }
+:where(.game-hud) .hud-choices button { display: block; width: 100%; margin: 4px 0; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 4px;
+  background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+:where(.game-hud) .hud-choices .choice-row { margin: 6px 0; padding-left: 6px; border-left: 2px solid var(--edge); }
+:where(.game-hud) .hud-choices .choice-row[data-readiness="ready"] { border-left-color: var(--cut); }
+:where(.game-hud) .hud-choices .choice-row[data-readiness="ready"] p { color: var(--cut); }
+:where(.game-hud) .hud-choices .choice-row p { color: var(--ink); }
+:where(.game-hud) .hud-choices .choice-limbs { display: flex; flex-wrap: wrap; gap: 4px; }
+:where(.game-hud) .hud-choices .choice-limbs button { display: inline-block; width: auto; margin: 0; padding: 3px 8px; }
+:where(.game-hud) .hud-choices .choice-rest { margin-top: 6px; }
+:where(.game-hud) .hud-choices .choice-rest summary { font-size: 10px; }
+:where(.game-hud) .hud-choices button:hover { background: rgba(255, 255, 255, .06); }
+:where(.game-hud) .hud-choosing { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 240px; text-align: center; color: var(--hot); }
+:where(.game-hud) .hud-choosing button { pointer-events: auto; width: auto; margin-top: 0; padding: 6px 12px; }
+:where(.game-hud) .hud-mind select { max-width: 100%; }
+
+:where(.game-hud) .fighter-readout { display: grid; grid-template-columns: 82px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 6px 12px; width: 100%; min-height: 182px; }
+:where(.game-hud) .fighter-damage { position: relative; grid-row: 1 / span 2; text-align: center; min-width: 0; }
+/* The figure stands at the window's edge on both sides. */
+:where(.game-hud) .hud-col[data-side="right"] .fighter-readout { grid-template-columns: minmax(0, 1fr) 82px; }
+:where(.game-hud) .hud-col[data-side="right"] .fighter-damage { grid-column: 2; }
+:where(.game-hud) .hud-col[data-side="right"] :is(.fighter-now, .fighter-feed, .feed-unavailable) { grid-column: 1; }
+:where(.game-hud) .damage-figure { display: block; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+:where(.game-hud) .damage-figure:hover { background: none; filter: brightness(1.2); }
+/* The skills always on that run now, its gait and its guard: round chips, lit while each is at work. */
+:where(.game-hud) .fighter-now { display: flex; flex-wrap: wrap; gap: 4px 12px; grid-column: 2; list-style: none; margin: 0; padding: 2px 0 0; min-width: 0; }
+:where(.game-hud) .fighter-now:empty { display: none; }
+/* A side's line says in words what it is doing only where it has no chips that show it. */
+:where(.game-hud) .hud-col > small[data-kind="doing"] { display: none; }
+:where(.game-hud) .hud-col[data-side="right"] .fighter-now { flex-direction: row-reverse; }
+:where(.game-hud) .fighter-now li { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 11px; line-height: 1.4; }
+:where(.game-hud) .hud-col[data-side="right"] .fighter-now li { flex-direction: row-reverse; }
+:where(.game-hud) .fighter-now .feed-chip { border-radius: 50%; border-color: #59616b; color: var(--dim); }
+:where(.game-hud) .fighter-now li[data-working="true"] { color: var(--ink); }
+:where(.game-hud) .fighter-now li[data-working="true"] .feed-chip { border-color: var(--side-colour); background: color-mix(in srgb, var(--side-colour) 40%, #0a0e16); color: #fff; }
+:where(.game-hud) .damage-diagram { display: block; width: 72px; height: 146px; border-bottom: 1px solid var(--side-colour); }
+:where(.game-hud) .damage-diagram path { stroke: #a5b4be; stroke-width: .8; }
+:where(.game-hud) .damage-diagram text { fill: var(--dim); font: 9px var(--font); text-anchor: middle; }
+:where(.game-hud) .damage-diagram path.is-missing { fill: transparent; stroke: #ee7979; stroke-dasharray: 3 2; stroke-width: 1.4; }
+:where(.game-hud) .damage-diagram path.is-crippled { stroke: #e1a13f; stroke-dasharray: 1.5 1.5; stroke-width: 1.4; }
+:where(.game-hud) .damage-diagram path.is-flashing { stroke: #ffe1a3; stroke-width: 2.5; filter: brightness(1.6); }
+:where(.game-hud) .hud-col.is-open .damage-diagram path:hover { stroke: #fff; stroke-width: 2.5; }
+:where(.game-hud) .damage-caption { display: block; min-height: 30px; margin-top: 4px; font-size: 10px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+:where(.game-hud) .damage-details { pointer-events: auto; font-size: 10px; text-align: left; }
+:where(.game-hud) .damage-details summary { cursor: pointer; white-space: nowrap; color: var(--dim); }
+:where(.game-hud) .damage-details ul { position: absolute; z-index: 12; top: 100%; left: 0; margin: 4px 0 0; padding: 10px; list-style: none; width: 220px; max-height: 220px; overflow: auto; background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; }
+:where(.game-hud) .hud-col[data-side="right"] .damage-details ul { left: auto; right: 0; }
+:where(.game-hud) .fighter-feed { grid-column: 2; list-style: none; margin: 0; padding: 2px 0; min-width: 0; overflow-wrap: anywhere; }
+:where(.game-hud) .fighter-feed li { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; padding: 3px 6px; border-left: 2px solid var(--side-colour); border-radius: 2px; background: #0a0e16b8; color: var(--ink); font-size: 11px; line-height: 1.4; }
+:where(.game-hud) .hud-col[data-side="right"] .fighter-feed li { flex-direction: row-reverse; }
+/* An action's chip: its skill's picture and its limb's side. Its line's state marks it: dashed while it prepares, lit while it
+   strikes, dim while it recovers; then green for a contact, blue for a block, struck through for a miss. */
+:where(.game-hud) .feed-chip { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--side-colour); border-radius: 4px;
+  background: #0a0e16; color: var(--ink); font-weight: 600; text-transform: uppercase; }
+:where(.game-hud) .feed-chip svg { width: 18px; height: 18px; fill: currentColor; fill-rule: evenodd; }
+:where(.game-hud) .feed-limb { position: absolute; right: 1px; bottom: 0; font: 700 8px/1 var(--font); color: var(--side-colour); text-shadow: 0 0 2px #000, 0 0 2px #000; }
+:where(.game-hud) li[data-state="prepare"] .feed-chip { border-style: dashed; color: var(--dim); }
+:where(.game-hud) li[data-state="commit"] .feed-chip { background: color-mix(in srgb, var(--side-colour) 40%, #0a0e16); color: #fff; }
+:where(.game-hud) li[data-state="release"] .feed-chip, :where(.game-hud) li[data-state="over"] .feed-chip { border-color: #59616b; color: var(--dim); }
+:where(.game-hud) li[data-state="contact"] .feed-chip { border-color: var(--cut); color: var(--cut); }
+:where(.game-hud) li[data-state="blocked"] .feed-chip { border-color: var(--flat); color: var(--flat); }
+:where(.game-hud) li[data-state="missed"] .feed-chip { border-color: #59616b; color: var(--dim); }
+:where(.game-hud) li[data-state="missed"] .feed-chip::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--bad) calc(50% - 1px), var(--bad) calc(50% + 1px), transparent calc(50% + 1px)); }
+:where(.game-hud) .feed-unavailable { align-self: start; grid-column: 2; grid-row: 1; padding-top: 4px; font-size: 10px; }
+
+/* The settings' panel, which floats under its button and leaves the rest of the readout where it is. */
+:where(.game-hud) .hud-settings { position: fixed; inset: auto; margin: 0; width: min(330px, calc(100vw - 16px)); max-height: calc(100dvh - 72px); overflow-y: auto; padding: 4px 12px 12px; border: 1px solid var(--edge); border-radius: 3px; background: var(--panel); backdrop-filter: blur(6px); color: var(--ink); font: 12px/1.4 var(--font); text-align: left; pointer-events: auto; }
+:where(.game-hud) .hud-settings .field { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 8px; margin: 8px 0 0; }
+:where(.game-hud) .hud-settings .label { color: var(--dim); margin: 0; }
+:where(.game-hud) .hud-settings select { width: 100%; border: 1px solid #8e713f70; border-radius: 2px; background: #13171b; color: #e7dfd0; min-height: 36px; padding: 6px 8px; }
+:where(.game-hud) .hud-settings .options { display: flex; flex-wrap: wrap; gap: 5px; }
+:where(.game-hud) .hud-settings .options button { flex: auto; min-width: 0; padding: 7px; border: 1px solid var(--edge); border-radius: 3px;
+  background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+:where(.game-hud) .hud-settings .options button[aria-pressed="true"] { color: var(--hot); border-color: var(--hot); }
+:where(.game-hud) .hud-settings .options button:hover { background: rgba(255, 255, 255, .06); }
+/* A small window, a phone either way up, keeps the fight in view: each side is its name, its bar, its diagram at the window's edge with its
+   actions' chips beside it, and one line of what its mind does; its lists open as a sheet along the bottom. */
+@media (max-width: 700px), (max-height: 500px) {
+  .game-hud { padding: 8px; gap: 6px; }
+  .game-hud .hud-col { gap: 4px; }
+  .game-hud .hud-middle { text-align: center; }
+  /* A side's parts each take a row, but its lists, which stand side by side. */
+  .game-hud .hud-col[data-side] { flex-flow: row wrap; align-items: flex-start; align-content: flex-start; }
+  .game-hud .hud-col[data-side="right"] { justify-content: flex-end; text-align: right; }
+  .game-hud .hud-col[data-side] > * { flex: 0 0 100%; }
+  .game-hud .hud-col[data-side] > details { flex: 0 0 auto; }
+  .game-hud progress { width: 100%; }
+  :where(.game-hud) .fighter-readout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; min-height: 0; }
+  :where(.game-hud) .fighter-now { order: 1; flex: 0 0 100%; gap: 4px; padding: 0; }
+  :where(.game-hud) .hud-col[data-side="right"] .fighter-readout { flex-direction: row-reverse; }
+  :where(.game-hud) .fighter-damage { flex: none; width: 56px; }
+  :where(.game-hud) .damage-diagram { width: 48px; height: 98px; }
+  :where(.game-hud) .damage-caption { min-height: 0; font-size: 9px; }
+  :where(.game-hud) .damage-details summary { font-size: 9px; }
+  :where(.game-hud) .hud-col[data-side="right"] .damage-details { display: flex; flex-direction: column; align-items: flex-end; }
+  :where(.game-hud) .fighter-feed { display: flex; flex-direction: column; gap: 4px; max-height: 98px; overflow: hidden; padding: 0; }
+  :where(.game-hud) .fighter-feed li, :where(.game-hud) .hud-col[data-side="right"] .fighter-feed li { margin: 0; padding: 0; border: 0; background: none; }
+  :where(.game-hud) .feed-words { display: none; }
+  :where(.game-hud) .feed-chip { width: 30px; height: 30px; }
+  :where(.game-hud) .feed-chip svg { width: 22px; height: 22px; }
+  :where(.game-hud) .feed-limb { font-size: 9px; }
+  :where(.game-hud) .hud-col > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%; font-size: 10px; line-height: 1.3; }
+  :where(.game-hud) .hud-choices, :where(.game-hud) .hud-mind { width: auto; padding: 5px 10px; font-size: 11px; }
+  :where(.game-hud) .hud-choices[open], :where(.game-hud) .hud-mind[open] { position: fixed; z-index: 13; left: 8px; right: 8px; bottom: 8px; max-height: 45dvh; border-top: 2px solid var(--side-colour); background: #0a0e16f0; }
+  /* One sheet at a time: while one is open, the other lists' buttons are away. Its own summary, in the sheet, closes it. */
+  .game-hud:has(:is(.hud-choices, .hud-mind)[open]) :is(.hud-choices, .hud-mind):not([open]) { visibility: hidden; }
+}
+
+/* ---------- the strips: the pause menu, and the end ---------- */
+
+/* Each floats under the bar, at every size of window, and moves nothing of the readout. Its buttons
+   wrap where they have no room on one line. */
+.hud-strip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px;
+  border: 1px solid var(--side-colour, var(--edge));
+  border-radius: 3px;
+  background: linear-gradient(125deg, #1e2227f5, #101317f5 55%, #181a1cf5);
+  box-shadow: inset 0 1px #e4be7320, 0 12px 40px #0006;
+  pointer-events: auto;
+}
+.hud-strip.gone, .hud-strip:not(.gone, [hidden]) ~ .hud-strip { display: none; }
+.hud-strip .action { display: inline-grid; place-items: center; width: auto; min-height: 36px; margin: 0; padding: 6px 10px; font-size: 12px; }
+/* The end: what came of it, and how. */
+.hud-result { display: flex; flex-direction: column; padding: 0 6px; text-align: center; font-size: 12px; }
+.hud-result > strong { color: var(--side-colour, var(--ink)); font-size: 17px; line-height: 1.25; }
+
+/* A narrow window has room for the strip between the two damage figures, and none beside a side's open details: it lies along the bottom then. */
+@media (max-width: 700px) {
+  .hud-strip { max-width: calc(100vw - 136px); }
+  .game-hud:has(.hud-col.is-open) .hud-strip { position: fixed; top: auto; bottom: 8px; max-width: calc(100vw - 16px); }
+}

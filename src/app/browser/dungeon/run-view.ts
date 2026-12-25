@@ -10,7 +10,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
 import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import { bodyBetween, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
-import { type ActorNews, type CryptCard, type CryptNews } from "../../worker/crypt-stage.ts";
+import type { ActorNews, BodyLook, CryptCard, CryptNews, LookedNews } from "../../worker/crypt-stage.ts";
 import { BODY_HEAD } from "../../worker/frame.ts";
 import { CAMERA_PITCH } from "../../../game/dungeon/bearing.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
@@ -47,6 +47,9 @@ export interface ViewActor {
   feet(): Point;
 }
 
+/** Each side's colour, on its life bars and in the HUD. */
+export const TEAM_COLOURS = Object.freeze({ party: "#74e1b5", enemy: "#ff7768" });
+
 /** Whether a frame holds a body at `offset` not yet built: its first segment at the origin, unturned (`cryptStage`). */
 const unbuilt = (frame: Float64Array, offset: number): boolean => {
   const at = offset + BODY_HEAD;
@@ -78,8 +81,8 @@ export class RunView {
   notice = "";
   /** Which party members the person's commands go to, by id. */
   selected: ReadonlySet<string> = new Set();
-  /** The mind the page looks at (`look`), as the run last said. */
-  inspected: CryptNews["inspected"] = null;
+  /** The bodies the page looks at (`look`), by id, as the run last said. */
+  looked: ReadonlyMap<string, LookedNews> = new Map();
   /** The air of each body the party sees, as the run last said. */
   air: CryptNews["air"] = [];
   /** Why the run's worker failed, or null while it has not. */
@@ -90,7 +93,8 @@ export class RunView {
   /** Live movement sent to the worker in world coordinates. */
   lead: PlayerLead = { keys: null, walk: false };
   private leaderId = HERO_ID;
-  private looked: string | null = null;
+  /** The look last sent. */
+  private sentLook = "[]";
   private running = false;
   private disposed = false;
   /** The lead last sent. */
@@ -182,7 +186,7 @@ export class RunView {
     this.level.opened(news.doors);
     for (const cue of news.cues) this.heard(cue);
     this.air = news.air;
-    if (news.inspected !== undefined) this.inspected = news.inspected;
+    if (news.looked) this.looked = new Map(news.looked.map((said) => [said.id, said]));
     news.actors.forEach((said, k) => {
       const actor = this.actors[k]!;
       actor.news = said;
@@ -197,7 +201,7 @@ export class RunView {
       bodyBetween(actor.offset, { from: newest, to: newest, share: 1 }, actor.centre);
       this.built(actor);
       this.bars.add({
-        puppet, centre: actor.centre, colour: actor.side === "party" ? "#74e1b5" : "#ff7768",
+        puppet, centre: actor.centre, colour: TEAM_COLOURS[actor.side],
         life: () => actor.alive && this.shown(actor) ? actor.vitality : 0,
       });
     });
@@ -251,11 +255,12 @@ export class RunView {
     this.link.input({ kind: "command", command });
   }
 
-  /** Show the mind of the body `id` in the news (`inspected`), or none. */
-  look(id: string | null): void {
-    if (id === this.looked) return;
-    this.looked = id;
-    this.link.input({ kind: "look", id });
+  /** Asks the news to carry `bodies` (`looked`), told only where they change. */
+  look(bodies: readonly BodyLook[]): void {
+    const text = JSON.stringify(bodies);
+    if (text === this.sentLook) return;
+    this.sentLook = text;
+    this.link.input({ kind: "look", bodies });
   }
 
   /** Send the lead when it changes. */
@@ -268,7 +273,8 @@ export class RunView {
     }
   }
 
-  private shown(actor: ViewActor): boolean {
+  /** Whether the party sees `actor`: always one of its own. */
+  shown(actor: ViewActor): boolean {
     return actor.side === "party" || this.visible.has(cellKey(this.map, actor.feet()));
   }
 

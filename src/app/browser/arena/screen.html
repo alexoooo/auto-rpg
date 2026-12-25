@@ -1,12 +1,8 @@
 <canvas id="stage" tabindex="0" aria-label="Arena game"></canvas>
 <!-- Each side's column, and the bar with the bout's clock; filled by src/app/browser/arena/main.ts. -->
 <div id="hud"></div>
-<!-- What a bout is watched and led with, behind one button of the bar: the same at every size of window. -->
+<!-- What a bout is watched and led with: the rows of the settings, behind one button of the bar. -->
 <div id="arena-settings">
-  <button id="arena-settings-button" type="button" title="Settings: control, view and sound" aria-label="Settings">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8v2H4ZM16 6h4v2h-4ZM13 4h2v6h-2ZM4 11h3v2H4ZM11 11h9v2h-9ZM8 9h2v6H8ZM4 16h10v2H4ZM18 16h2v2h-2ZM15 14h2v6h-2Z"/></svg>
-  </button>
-  <div id="arena-settings-panel" role="group" aria-label="Settings">
     <label class="field" title="Who you control">
       <span class="label">Control</span>
       <select id="you">
@@ -22,7 +18,6 @@
     <div id="arena-view-fields"></div>
     <div class="field"><span class="label">Audio</span><div id="arena-sound"></div></div>
     <div class="field" title="Left / right" hidden><span class="label">Assist</span><span id="arena-help-line"></span></div>
-  </div>
 </div>
 <!-- Setup covers the arena because no bout exists yet. Pause does not: its compact sibling
      below leaves the frozen arena visible. While setup shows, the stage is the band at the top,
@@ -53,7 +48,7 @@
     </footer>
   </div>
 </div>
-<aside id="pause-menu" class="gone" aria-label="Game paused">
+<aside id="pause-menu" class="hud-strip gone" aria-label="Game paused">
   <button id="resume" class="action" type="button">Resume</button>
   <button id="restart" class="action quiet" type="button">Replay</button>
   <button id="random-replay" class="action quiet" type="button">Random replay</button>
@@ -62,8 +57,8 @@
   <button id="pause-help" class="action quiet" type="button" title="Controls (?)" aria-label="Controls">?</button>
 </aside>
 <!-- The end of a bout: the verdict, then the same fight again or the right side redrawn. -->
-<aside id="bout-end" class="gone" aria-label="Bout over">
-  <div class="bout-result" role="status" aria-live="polite" aria-atomic="true">
+<aside id="bout-end" class="hud-strip gone" aria-label="Bout over">
+  <div class="hud-result" role="status" aria-live="polite" aria-atomic="true">
     <strong id="bout-verdict"></strong>
     <span id="bout-ending"></span>
   </div>

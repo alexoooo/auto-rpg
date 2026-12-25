@@ -487,6 +487,11 @@ any page.
 screen's HTML from beside its UI code, selected by `?play=` (`src/game/route.ts`). The Character
 Lab has its own `index.html`.
 
+The Arena, the crowd fight and the Crypt play under one HUD, `src/app/browser/ui/game-hud.ts`: the bar
+(pause, clock, settings, step rate), the strip under it for the pause and the end, and a column at
+each side, where a body shows as its damage figure until a click opens its details (`HudColumn`). A
+change to it is a change to every one of them; a screen fills it and adds only what is its own.
+
 | Screen | Where | What it is |
 |---|---|---|
 | Arena | `src/game/arena/` | two bodies under a `Duel`, to a verdict; a person may lead a side |

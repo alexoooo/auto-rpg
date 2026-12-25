@@ -39,7 +39,6 @@ import { loadSkeletonArt } from "../render/skeleton-skin.ts";
 import { controllerLabel, linkedMind, mindsSearch, readControls, recipeOf, unreadMinds } from "../setup.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
 import { choice, following, when, type Control } from "../ui/controls.ts";
-import { floatingPanel } from "../ui/floating-panel.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
 import { playerControls } from "../ui/player-controls.ts";
@@ -47,7 +46,7 @@ import type { ScreenContext } from "../ui/screen.ts";
 import { viewControls } from "../ui/view-controls.ts";
 import { readPlayback, type ArenaWorld, type Between, type WorldLink } from "../worker/client.ts";
 import { BoutCast } from "./bout-cast.ts";
-import { BoutHud, type HudColumn } from "./bout-hud.ts";
+import { BoutHud } from "./bout-hud.ts";
 import { arenaCameraRig } from "./camera.ts";
 import type { Covered } from "../render/camera-math.ts";
 import { barRoom, LIFE_BAR } from "../render/life-bars.ts";
@@ -280,13 +279,13 @@ class ArenaPage {
     context.own(() => this.levelView.dispose());
     this.levelView.picker.addEventListener("change", () => this.levelPicked());
 
-    this.wireSettings();
+    this.wireView();
     document.addEventListener("visibilitychange", () => this.sync(), { signal: context.signal });
     context.own(() => this.end());
 
     this.meter = frameMeter(this.engine, this.speed, context.signal);
     this.hud = new BoutHud(this.need("hud"), {
-      settings: this.need("arena-settings"),
+      settings: [...this.need("arena-settings").children] as HTMLElement[],
       meter: this.meter.element,
       pauseMenu: this.need("pause-menu"),
       boutEnd: this.need("bout-end"),
@@ -505,13 +504,8 @@ class ArenaPage {
     for (const control of this.viewFields) control.refresh();
   }
 
-  /** The settings' button and its panel, which floats under it, with the view's fields in it. */
-  private wireSettings(): void {
-    const settings = this.need("arena-settings");
-    const button = this.need<HTMLButtonElement>("arena-settings-button");
-    floatingPanel(button, this.need("arena-settings-panel"), this.context.signal);
-    button.addEventListener("click", () => button.blur());
-    for (const type of ["pointerdown", "pointermove", "wheel"]) settings.addEventListener(type, (event) => event.stopPropagation());
+  /** The view's fields, in the settings. */
+  private wireView(): void {
     const choose = (patch: Partial<ArenaView>) => this.chooseView(patch);
     // The focus is asked only of a camera that offers more than one.
     const focus = following(() => this.view.camera, (mode) => {
@@ -564,8 +558,8 @@ class ArenaPage {
     this.choosing = this.paused && why === "choice";
     this.show("pause-menu", this.paused && !this.choosing);
     this.hud.showChoosing(this.choosing);
-    this.hud.pauseButton.hidden = !this.bout || decided;
-    this.hud.showPaused(this.paused);
+    this.hud.frame.pauseButton.hidden = !this.bout || decided;
+    this.hud.frame.showPaused(this.paused);
     this.audio.setActive(!this.paused && this.bout !== null && !decided);
     this.sync();
     this.requestFrame();
@@ -700,17 +694,16 @@ class ArenaPage {
     this.controlField.hidden = given !== null;
     this.showControl();
     const minds = duelMinds(bout.recipe, defaultMind);
-    for (const column of this.hud.columns) {
-      const side = column.side;
-      column.condition.bind(bout.specs[side]);
-      column.inspect(mindInspector(minds[side], bout.specs[side], () => this.bout === bout ? bout.inspected[side] : null));
+    for (const side of SIDES) {
+      const inspector = mindInspector(minds[side], bout.specs[side], () => this.bout === bout ? bout.inspected[side] : null);
+      this.hud.columns[side].bind(bout.specs[side], inspector);
     }
     if (given && reel) {
       const read = given.outcome === null ? "" : `; read as ${given.outcome}`;
       this.hud.showTrial(`Trial ${reel.at + 1} of ${reel.trials.length}: ${given.condition}${read}`, reel.at + 1 < reel.trials.length);
     } else this.hud.showTrial(null, false);
     for (const id of ["random-replay", "bout-end-random"]) this.need(id).hidden = given !== null;
-    this.hud.shown = true;
+    this.hud.frame.shown = true;
     this.show("curtain", false);
     this.show("bout-end", false);
     this.setPaused(false);
@@ -759,11 +752,11 @@ class ArenaPage {
       this.you = sideOf(this.youPicker.value);
       void this.begin(this.fromPickers());
     });
-    for (const button of [hud.pauseButton, this.need("resume")]) {
-      for (const type of ["pointerdown", "pointermove"]) button.addEventListener(type, (event) => event.stopPropagation());
+    const { pauseButton } = hud.frame;
+    for (const button of [pauseButton, this.need("resume")]) {
       button.addEventListener("click", () => {
         button.blur();
-        this.setPaused(button === hud.pauseButton && !this.paused);
+        this.setPaused(button === pauseButton && !this.paused);
       });
     }
     for (const id of ["restart", "bout-end-replay"]) this.need(id).addEventListener("click", () => this.replay());
@@ -846,9 +839,9 @@ class ArenaPage {
     this.routes.update([]);
     bout.link.input({ kind: "control", side: next });
     this.showControl();
-    for (const column of this.hud.columns) {
-      column.choices.reset();
-      this.sides[column.side].nameControl();
+    for (const side of SIDES) {
+      this.hud.columns[side].choices.reset();
+      this.sides[side].nameControl();
     }
     context.replace(youSearch(context.address.search, this.you) + context.address.hash);
     this.setPaused(this.paused);
@@ -857,8 +850,9 @@ class ArenaPage {
 
   private keyed(event: KeyboardEvent): void {
     if (event.target instanceof HTMLElement && event.target.matches("input, select, textarea")) return;
-    if (event.key === "?") {
-      this.show("help", this.need("help").classList.contains("gone"));
+    const helping = !this.need("help").classList.contains("gone");
+    if (event.key === "?" || event.key === "Escape" && helping) {
+      this.show("help", !helping);
       return;
     }
     if (!this.bout) return;
@@ -928,8 +922,8 @@ class ArenaPage {
     this.routes.update(route);
     this.showDraining(bout, news);
     const time = news.start + (news.verdict?.time ?? news.clock);
-    for (const column of this.hud.columns) this.showSide(column, bout, news, time);
-    this.hud.showClock(`${(news.verdict?.time ?? news.clock).toFixed(1)} s${trial ? " · replay" : ""}`);
+    for (const side of SIDES) this.showSide(side, bout, news, time);
+    this.hud.frame.showClock(`${(news.verdict?.time ?? news.clock).toFixed(1)} s${trial ? " · replay" : ""}`);
     const help = this.helpText(bout, news);
     this.helpLine.textContent = help;
     this.helpLine.parentElement!.hidden = help === "";
@@ -952,27 +946,26 @@ class ArenaPage {
    * Shows a side's column at the bout's `time`, and tells the worker what the page looks at of the
    * side. The column is open where a click on its figure opened it, and while its person picks a choice from it.
    */
-  private showSide(column: HudColumn, bout: Bout, news: DuelNews, time: number): void {
-    const side = news.sides[column.side];
-    const leads = bout.person === column.side && !news.verdict;
+  private showSide(of: Side, bout: Bout, news: DuelNews, time: number): void {
+    const column = this.hud.columns[of];
+    const side = news.sides[of];
+    const leads = bout.person === of && !news.verdict;
     const picking = leads && this.choosing;
-    const open = column.opened || picking;
-    column.expand(open);
-    // What the worker sends of the side: its choices while their list is open or opens, its mind while inspected.
-    const look = { menu: open && column.choices.element.open || picking, mind: open && column.mind.open };
+    const open = column.expand(picking);
+    const look = column.look(picking);
     const looked = JSON.stringify(look);
-    if (looked !== this.looksSent[column.side]) {
-      this.looksSent[column.side] = looked;
-      bout.link.input({ kind: "look", side: column.side, ...look });
+    if (looked !== this.looksSent[of]) {
+      this.looksSent[of] = looked;
+      bout.link.input({ kind: "look", side: of, ...look });
     }
-    column.condition.render({ ...side.hud, parts: bout.damage[column.side] }, time);
+    column.condition.render({ ...side.hud, parts: bout.damage[of] }, time);
     if (!open) return;
-    column.bar.value = this.cast.fighters.get(column.side)?.body.life ?? 1;
+    column.bar.value = this.cast.fighters.get(of)?.body.life ?? 1;
     // What its line says: the verdict, its time down, or what it is doing, which the style sheet hides where its chips show it.
     const saying = news.verdict ? "verdict" : side.down ? "down" : side.hud.now.length ? "doing" : "plain";
     if (column.status.dataset.kind !== saying) column.status.dataset.kind = saying;
-    column.status.textContent = this.statusText(column.side, bout, news);
-    if (column.mind.open) column.inspector?.refresh();
+    column.status.textContent = this.statusText(of, bout, news);
+    column.refreshMind();
     column.target.hidden = !leads || side.target === null;
     column.target.textContent = side.target === null ? "" : `Target: ${ARENA_SIDES[side.target as Side]?.name ?? side.target}`;
     column.choices.refresh(() => side.menu ?? null, { picks: leads, opens: picking });
@@ -1018,13 +1011,13 @@ class ArenaPage {
     this.need("bout-ending").textContent = `${trial.condition} · ${decided}${news.clock.toFixed(1)} s`;
     this.show("bout-end", true);
     this.audio.setActive(false);
-    this.hud.pauseButton.hidden = true;
+    this.hud.frame.pauseButton.hidden = true;
     if (reel.auto && !last) this.playNextSoon(reel);
   }
 
   /** Shows the bout's verdict. */
   private showVerdict({ winner, ending, time }: Verdict): void {
-    this.hud.pauseButton.hidden = true;
+    this.hud.frame.pauseButton.hidden = true;
     this.verdictShown = true;
     this.arena.drawing?.reset();
     this.need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");

@@ -1,6 +1,7 @@
 /** The persistent shell mounts one screen and owns each navigation's lifetime. */
 import "./app.css";
 import "./menu.css";
+import "./ui/game-hud.css";
 import "./ui/mind.css";
 import "./ui/attributes.css";
 import "./ui/skills.css";
