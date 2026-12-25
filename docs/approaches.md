@@ -491,6 +491,10 @@ the margins, and lets no other work wait for it.
 - **Its falls are on the way to it**: with the foe up 1.2% of those walks end in a kick and 11% down; the kick itself
   adds 2.2 ±1.4 in 100. Kept for a fallen foe (`foe: "lying"`) it moves the falls to the back step and the punch's walk
   and lessens none; off by default. *Repeated.*
+- **The foot passes outside the point it is aimed at**: .08 m to its own side as it gets there, over .1 in 4 of 10 (913 kicks at a fallen
+  foe, 96 crypts, `745f12235`). The drive is solved once, from the pelvis as it starts, and the pelvis then rolls away from the kicking
+  leg: about half of it. Within .1 m outside a kick does .12 of a life, past .2 m .065. Of 972 that drove 302 did no harm: 158 met nothing,
+  93 of them past .1 m outside, and 82 had the leg on him already. Read only, not mended. *Counted.*
 - **`lean`, `ahead`, and a Mind made to carry every kick through** each cost the blow or the bouts (29.4% for 43.9; 36.7%
   for 51.1). Refits of a shared model beside it left fighters standing without a strike: check whole bouts after a fit
   (`28a36ca92`). *Shown.*
