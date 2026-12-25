@@ -165,10 +165,13 @@ function gamesOf(plays: readonly Tried[]): { names: string[]; scored: { i: numbe
   return { names, scored };
 }
 
-/** Each fighter's rating as the bouts of `plays` (`fielded`) fit it (`bradleyTerry`, mean 1000), by name. */
-function eloOf(plays: readonly Tried[]): Map<string, number> {
+/**
+ * Each fighter's rating as the bouts of `plays` (`fielded`) fit it (`bradleyTerry`, mean 1000), by
+ * name; `near`, ratings close to them, to begin from.
+ */
+function eloOf(plays: readonly Tried[], near: ReadonlyMap<string, number> = new Map()): Map<string, number> {
   const { names, scored } = gamesOf(plays);
-  const elos = names.length ? bradleyTerry(names.length, scored, { mean: 1000 }) : [];
+  const elos = names.length ? bradleyTerry(names.length, scored, { mean: 1000, from: names.map((name) => near.get(name) ?? 1000) }) : [];
   return new Map(names.map((name, i) => [name, Math.round(elos[i]!)]));
 }
 
@@ -194,17 +197,17 @@ export function ratingHistory(events: readonly HubEvent[]): { fighter: string; a
   const tries = fielded(events).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const points = [];
   const last = new Map<string, number>();
+  let elos = new Map<string, number>();
   for (let k = 0; k < tries.length; k++) {
     const tried = tries[k]!;
-    const elos = eloOf(tries.slice(0, k + 1));
+    elos = eloOf(tries.slice(0, k + 1), elos);
     for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) {
       points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
       last.set(fighter, elos.get(fighter)!);
     }
   }
-  const now = eloOf(tries);
   const at = tries.at(-1)?.at;
-  for (const [fighter, elo] of now) if (last.get(fighter) !== elo) points.push({ fighter, at: at!, elo });
+  for (const [fighter, elo] of elos) if (last.get(fighter) !== elo) points.push({ fighter, at: at!, elo });
   return points;
 }
 

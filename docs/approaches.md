@@ -561,7 +561,7 @@ no-op's compute, 2026-12-24, its punches on their small networks); `option-8b370
 and 3.11. It prices each Option from measured models (what each strike brought, walk times, the foe's
 pressure, up and down) and guesses by hand of falls and tries on the ground, follows a line that ends lying
 on to its feet, backs up the mean of its lines, and is guided by the search-order prior at 10 runs.
-**Without a search**: the Options run by their rank (`option-ranked`, the Arena's Reflex) rate 1180 at 2.85,
+**Without a search**: the Options run by their rank (`option-ranked`; the Arena's Reflex, with the run) rate 1180 at 2.85,
 won all 44 bouts against a foe that stands or collapses and 7 to 9 of 22 against each tree fighter; drawn by
 the search-order prior alone (`unsearched`, `option-e30e01`) they rate 1084 at 2.90 and won 5 of 22 against
 the default's tree. Neither has beaten the tree, and neither is much cheaper than it: the search is the

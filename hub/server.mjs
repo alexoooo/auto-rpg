@@ -162,8 +162,14 @@
  * (`GET /waiting`): the jobs asked and not begun, in the order asked, a logged run's by its route
  * (`what`: `measures`). A job of no lane holds back every one after it.
  *
- * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
- * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
+ * **What the page reads** is little and asked for as it is opened: `GET /tasks` lists each task
+ * where it stands with its last few facts, `GET /tasks/<id>/history` is one with every fact, summed
+ * over its trials (`GET /tasks/<id>?full` has each apart), and `GET /ratings/latest` each fighter's
+ * rating now, by its id.
+ *
+ * **This hub's name and when its record last grew** (`GET /hub`, `{ name, last }`): its machine's,
+ * as each skill task it opens names it (`HUB`), so its page tells its own tasks from those another
+ * machine's hub opened.
  *
  * **Compute in ms on this machine** (`GET /compute`): a fighter's compute, a multiple of the no-op
  * mind's, times what the no-op costs here on its body (`baselines`): read when first asked for
@@ -260,7 +266,7 @@ const once = (read) => {
 };
 const pool = once(ratings.pool), computeOf = once(ratings.computeOf), computeIntervals = once(ratings.computeIntervalsOf), ratingsOf = once(ratings.ratingsOf), frontierOf = once(ratings.frontierOf), ofEra = once(ratings.ofEra);
 const ratingHistory = once(ratings.ratingHistory), belowFrontier = once(ratings.belowFrontier), ratingIntervals = once(ratings.ratingIntervalsOf), partValues = once(partValuesOf);
-const { describe, groundsOf, guessedRating, PANEL_SIZE, panelOf } = ratings;
+const { groundsOf, guessedRating, PANEL_SIZE, panelOf } = ratings;
 
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 const now = () => new Date().toISOString();
@@ -285,6 +291,18 @@ const task = { id: "ratings", workflow: "ratings", step: "propose", holder: null
 const results = () => facts().filter((e) => e.type === "tried")
   .map(({ by, at, commit, fighter, configuration, games, refused }) => ({ by, at, commit, data: { fighter, configuration, ...games ? { games } : {}, ...refused ? { refused } : {} } }));
 const shown = () => ({ ...task, results: results() });
+
+/** What a skill task's fact holds of each trial apart, by its key: read by the hub from the record, drawn on no page, and most of a task's bytes. */
+const BY_TRIAL = new Set(["feet", "footing", "files", "bySet", "short"]);
+/** `facts` without what they hold of each trial apart (`BY_TRIAL`). */
+const summed = (facts) => JSON.parse(JSON.stringify(facts, (key, value) => BY_TRIAL.has(key) ? undefined : value));
+/** A skill task as `GET /tasks` lists it: where it stands and its last few facts, its instruction only while it is open. */
+const listed = ({ baseline: _, foretold: __, facts: all, input: { instruction, ...input }, ...one }) =>
+  ({ ...one, input: one.step === "closed" ? input : { ...input, instruction }, facts: summed(all.slice(-5)) });
+/** When the record last grew: its last fact's time. */
+const lastAt = () => facts().at(-1)?.at ?? null;
+/** What each fighter the hub tried is in words, by its id. */
+const fighterNames = once((all) => Object.fromEntries(all.filter((e) => e.type === "tried").map((e) => [e.fighter, ratings.describe(e.configuration)])));
 
 /**
  * The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those, each
@@ -771,7 +789,7 @@ createServer(async (request, response) => {
   try {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
-    if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
+    if (request.method === "GET" && path === "/tasks") return send(response, 200, [task, ...skills.list().map(listed)]);
     if (path === "/tasks/rootbound") {
       const sets = ["diagnosis", "development", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
@@ -845,8 +863,9 @@ createServer(async (request, response) => {
       if (!file.startsWith(LOOKS + "\\") && !file.startsWith(LOOKS + "/") || !type || !existsSync(file)) return send(response, 404, { error: "not found" });
       return send(response, 200, readFileSync(file), type);
     }
-    if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB });
+    if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB, last: lastAt() });
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
+    if (request.method === "GET" && path === "/ratings/latest") return send(response, 200, Object.fromEntries(ratingsOf(facts())));
     if (request.method === "GET" && path === "/parts") return send(response, 200, partValues(facts()));
     if (request.method === "GET" && path === "/ratings/intervals") return send(response, 200, Object.fromEntries(ratingIntervals(facts())));
     if (request.method === "GET" && path === "/compute") {
@@ -867,10 +886,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(facts()));
     if (request.method === "GET" && path === "/frontier/below") return send(response, 200, Object.fromEntries(belowFrontier(facts())));
     if (request.method === "GET" && first === "bouts" && id) return send(response, 200, boutsOf(id));
-    if (request.method === "GET" && path === "/fighters") {
-      const tried = facts().filter((e) => e.type === "tried");
-      return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
-    }
+    if (request.method === "GET" && path === "/fighters") return send(response, 200, fighterNames(facts()));
     if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
     if (request.method === "GET" && path === "/moments") return send(response, 200, { now: drilling, sets: setsOf() });
     if (request.method === "GET" && first === "moments" && id) return send(response, 200, setsOf(id)[0] ?? { error: `no set of moments called ${id}` });
@@ -1126,6 +1142,11 @@ createServer(async (request, response) => {
     if (request.method === "GET" && ["regression", "rises", "entangled"].includes(action) && id && id !== task.id) {
       const got = skills[action](id);
       return send(response, got.status, got.body);
+    }
+    if (request.method === "GET" && action === "history" && id !== task.id) {
+      if (!skills.has(id)) return send(response, 404, { error: `no task ${id}` });
+      const seen = skills.seen(id);
+      return send(response, 200, { ...seen, facts: summed(seen.facts) });
     }
     if (request.method === "GET" && action === "repeats" && id !== task.id) {
       const read = repeatsOf(store, id, Object.fromEntries(new URL(request.url, `http://localhost:${PORT}`).searchParams));

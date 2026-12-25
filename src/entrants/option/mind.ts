@@ -85,11 +85,11 @@ const LEAN = deepFreeze({
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-ranked": { label: "Reflex", config: RANKED, offered: false },
-  still: { label: "Still (stands and gets up)", config: { ...RANKED, options: RISE_AND_REST }, offered: false },
+  still: { label: "Dummy", config: { ...RANKED, options: RISE_AND_REST }, offered: false },
   "option-standard": { label: "Standard", config: SHARED },
   "option-aggressive": {
     label: "Aggressive (tuned on the rat)",
     config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } },
   },
-  "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
+  "option-tuned": { label: "Planner", config: LEAN },
 });

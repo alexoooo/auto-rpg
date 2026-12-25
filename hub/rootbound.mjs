@@ -81,6 +81,24 @@ function footing({ body, minded }, time) {
     })) };
 }
 
+/**
+ * A step of a low kick, kept for how it ends: when, its stage, the centre's height, speed up and level, the support's height,
+ * what the legs do and whose step it is, each sole's height and load, how high its toes point (1 straight up) and the body it
+ * touches, and how far the swinging sole is from where its step asks it, level.
+ */
+function stroke({ body, minded }, time) {
+  const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
+  // The way a foot's toes point, up: its +z axis turned as the root and it have turned.
+  const toes = ({ rotation: q }) => {
+    const r = root.rotation, x = 2 * (q.x * q.z + q.w * q.y), y = 2 * (q.y * q.z - q.w * q.x), z = 1 - 2 * (q.x * q.x + q.y * q.y);
+    return 2 * (r.x * r.y + r.w * r.z) * x + (1 - 2 * (r.x * r.x + r.z * r.z)) * y + 2 * (r.y * r.z - r.w * r.x) * z;
+  };
+  const off = Math.min(...Object.values(balance.ends).map(({ middle }) => Math.hypot(middle.x - balance.swingPath.x, middle.z - balance.swingPath.z)));
+  return kick && [seconds(time), kick.stage, ...[balance.centre.y, balance.velocity.y, Math.hypot(balance.velocity.x, balance.velocity.z), balance.support.y].map(seconds),
+    balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)]),
+    ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off)];
+}
+
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
 /** How many of a run's places let go for another are kept, with how everything lay the step before and the step it was let go. */
@@ -210,6 +228,8 @@ async function dungeon({ seed, cover, single, mind }) {
     // Each time he goes down: when, for how long, and what he had chosen last on his feet.
     const falls = [];
     let doing = null, fell = false, trace = [];
+    const strokes = [];
+    let kicking = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
@@ -217,6 +237,9 @@ async function dungeon({ seed, cover, single, mind }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
+      const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time);
+      if (stepped) (kicking ? strokes.at(-1) : strokes[strokes.push([]) - 1]).push(stepped);
+      kicking = !!stepped;
       if (hero.fighter.body.down) {
         if (!fell) falls.push({ at: seconds(time), doing, down: 0, trace });
         falls.at(-1).down = seconds(time - falls.at(-1).at);
@@ -251,7 +274,7 @@ async function dungeon({ seed, cover, single, mind }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
