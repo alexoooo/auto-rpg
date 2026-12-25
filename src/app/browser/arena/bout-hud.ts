@@ -1,8 +1,9 @@
 /**
  * **The Arena's HUD** (`BoutHud`): a column for each side (`HudColumn`: its name, life, condition,
- * what it is doing, its target, its choices and its mind) either side of the bout's clock, hidden
- * until the page shows it. Under the clock stand the bout's tools, the pause on a choice, and a
- * reel's line. It owns the DOM only: the page says what each shows, and hears its controls.
+ * what it is doing, its target, its choices and its mind) either side of the bout's clock. A column
+ * shows its damage figure alone until it is opened. Under the clock stand the bout's tools, the
+ * pause on a choice, and a reel's line. It owns the DOM only: the page says what each shows, and
+ * hears its controls.
  */
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { SIDES } from "../../../game/arena/duel.ts";
@@ -55,18 +56,22 @@ export class HudColumn {
   /** Its choices, listed (`choicePanel`). */
   readonly choices;
   inspector: MindInspector | null = null;
+  /** Whether a click on the damage figure opened the column: it stays so from bout to bout. */
+  opened = false;
 
   constructor(side: Side, host: HudHost) {
     this.side = side;
     const { label, colour } = ARENA_SIDES[side];
     this.element.className = "hud-col";
     this.element.dataset.side = side;
-    this.element.hidden = true;
     this.bar.max = 1;
     this.bar.value = 1;
     this.element.style.setProperty("--side-colour", colour);
     this.target.hidden = true;
-    this.condition = fighterHud(label, (kind) => allParts()[kind]);
+    this.condition = fighterHud(label, (kind) => allParts()[kind], () => {
+      this.opened = !this.opened;
+      host.toggled();
+    });
     const summary = document.createElement("summary");
     this.mind.className = "hud-mind";
     summary.textContent = "Mind";
@@ -75,6 +80,12 @@ export class HudColumn {
     this.choices = choicePanel((foe) => ARENA_SIDES[foe as Side]?.name ?? foe, host.pick);
     for (const panel of [this.mind, this.choices.element]) panel.addEventListener("toggle", host.toggled, { signal: host.signal });
     this.element.append(this.label, this.bar, this.condition.element, this.status, this.target, this.choices.element, this.mind);
+  }
+
+  /** Shows the whole column, or its damage figure alone. */
+  expand(open: boolean): void {
+    this.element.classList.toggle("is-open", open);
+    this.condition.figure.setAttribute("aria-expanded", String(open));
   }
 
   /** Shows `inspector` as the side's mind. */

@@ -1,6 +1,7 @@
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { damageDiagram, type FighterReading } from "../../../game/arena/fighter-readout.ts";
 import { SVG, svgIcon } from "../dom.ts";
+import { buttonInput } from "../ui/inputs.ts";
 
 /** Damage moves from a neutral body through amber to red, independently of side colours. */
 function damageColour(remaining: number): string {
@@ -39,16 +40,22 @@ function feedChip(label: string, icon: string | null, limb: string | null): HTML
 
 /**
  * One fighter's diagram and its two streams own DOM only: what they show is read where the bout
- * steps (`fighterReading`). The feed is its recent actions, each a line of its chip (`feedChip`)
- * and its words; the row above it is the skills always on that run now, its gait and its guard,
- * each a round chip, lit while it is at work. A narrow window shows the chips alone. `skill` gives
- * a skill's part by its kind, for its picture and its label (`Part.icon`, `Part.label`).
+ * steps (`fighterReading`). The diagram stands in a button, `figure`, which calls `press`. The
+ * feed is its recent actions, each a line of its chip (`feedChip`) and its words; the row above it
+ * is the skills always on that run now, its gait and its guard, each a round chip, lit while it is
+ * at work. A narrow window shows the chips alone. `skill` gives a skill's part by its kind, for its
+ * picture and its label (`Part.icon`, `Part.label`).
  */
-export function fighterHud(side: string, skill: (kind: string) => { readonly label: string; readonly icon?: string } | undefined) {
+export function fighterHud(
+  side: string,
+  skill: (kind: string) => { readonly label: string; readonly icon?: string } | undefined,
+  press: () => void,
+) {
   const element = document.createElement("section");
   const damage = document.createElement("div");
   const feed = document.createElement("ol");
   const diagram = document.createElementNS(SVG, "svg");
+  const figure = buttonInput("", press, { title: "Show or hide details", ariaLabel: `${side} fighter body damage and details` });
   const caption = document.createElement("output");
   const details = document.createElement("details");
   const summary = document.createElement("summary");
@@ -60,8 +67,9 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
   damage.className = "fighter-damage";
   diagram.classList.add("damage-diagram");
   diagram.setAttribute("viewBox", "0 0 100 204");
-  diagram.setAttribute("role", "group");
-  diagram.setAttribute("aria-label", `${side} fighter body damage`);
+  diagram.setAttribute("aria-hidden", "true");
+  figure.className = "damage-figure";
+  figure.append(diagram);
   caption.className = "damage-caption";
   caption.textContent = "No damage";
   details.className = "damage-details";
@@ -75,7 +83,7 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
   unavailable.hidden = true;
   now.className = "fighter-now";
   now.setAttribute("aria-label", `${side} fighter gait, navigation and guard`);
-  damage.append(diagram, caption, details);
+  damage.append(figure, caption, details);
   element.append(damage, now, feed, unavailable);
   for (const type of ["pointerdown", "pointermove", "wheel"]) element.addEventListener(type, event => event.stopPropagation());
   element.addEventListener("keydown", event => { if (event.key !== "Escape") event.stopPropagation(); });
@@ -87,13 +95,11 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
   let parts: readonly { readonly name: string; readonly label: string; readonly path: string }[] | null = null;
   let reading: FighterReading | null = null;
   let selected: string | null = null;
-  let pinned: string | null = null;
   let description = "";
   const reset = () => {
     parts = null;
     reading = null;
     selected = null;
-    pinned = null;
     description = "";
     nodes.clear();
     entries.clear();
@@ -108,11 +114,11 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
   };
   const labelOf = (name: string) => parts?.find(part => part.name === name)?.label ?? name;
   const describe = () => {
-    const part = reading?.parts.find(part => part.name === (selected ?? pinned));
+    const part = reading?.parts.find(part => part.name === selected);
     const text = part ? partText(labelOf(part.name), part) : description;
     if (caption.textContent !== text) caption.textContent = text;
   };
-  return { element, reset,
+  return { element, figure, reset,
     /** Draw `spec`'s diagram, every part whole. */
     bind(spec: BodySpec): void {
       reset();
@@ -121,7 +127,6 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
         const text = document.createElementNS(SVG, "text");
         text.setAttribute("x", String(x));
         text.setAttribute("y", "11");
-        text.setAttribute("aria-hidden", "true");
         text.textContent = label;
         diagram.append(text);
       }
@@ -130,33 +135,14 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
         const text = document.createElement("li");
         path.setAttribute("d", part.path);
         path.dataset.part = part.name;
-        path.setAttribute("tabindex", "0");
-        path.setAttribute("role", "button");
-        const show = () => {
+        path.addEventListener("pointerenter", () => {
           selected = part.name;
           describe();
-        };
-        path.addEventListener("pointerenter", show);
-        path.addEventListener("focus", show);
+        });
         path.addEventListener("pointerleave", () => {
           selected = null;
           describe();
         });
-        path.addEventListener("blur", () => {
-          selected = null;
-          describe();
-        });
-        const pin = () => {
-          pinned = pinned === part.name ? null : part.name;
-          selected = null;
-          path.blur();
-          describe();
-        };
-        path.addEventListener("click", pin);
-        path.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          pin();
-        } });
         diagram.append(path);
         list.append(text);
         nodes.set(part.name, { path, text, previous: "" });
@@ -181,7 +167,6 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
         node.previous = signature;
         const text = partText(labelOf(part.name), part);
         node.path.setAttribute("fill", damageColour(part.remaining));
-        node.path.setAttribute("aria-label", text);
         node.path.dataset.remaining = part.remaining.toFixed(4);
         node.path.dataset.attached = String(part.attached);
         node.path.classList.toggle("is-missing", !part.attached);

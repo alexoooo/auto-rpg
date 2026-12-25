@@ -514,12 +514,7 @@ class ArenaPage {
       const picker = choice("Focus", focuses, () => this.view.focus, (picked) => choose({ focus: picked }));
       return when(() => cameraFocuses(mode).length > 1, picker);
     });
-    const shown = [
-      { value: false, name: "Hidden" },
-      { value: true, name: "Shown", title: "Each side's condition, actions, choices and mind" },
-    ];
-    const details = choice("Details", shown, () => this.view.details, (picked) => choose({ details: picked }));
-    this.viewFields.push(...viewControls(() => this.view, choose), focus, details);
+    this.viewFields.push(...viewControls(() => this.view, choose), focus);
     controls.append(...this.viewFields.map((control) => control.element));
   }
 
@@ -930,24 +925,24 @@ class ArenaPage {
 
   /**
    * Shows a side's column at the bout's `time`, and tells the worker what the page looks at of the
-   * side. The column shows where the view asks for details, and while its person picks a choice from it.
+   * side. The column is open where a click on its figure opened it, and while its person picks a choice from it.
    */
   private showSide(column: HudColumn, bout: Bout, news: DuelNews, time: number): void {
     const side = news.sides[column.side];
     const leads = bout.person === column.side && !news.verdict;
     const picking = leads && this.choosing;
-    const shown = this.view.details || picking;
-    column.element.hidden = !shown;
+    const open = column.opened || picking;
+    column.expand(open);
     // What the worker sends of the side: its choices while their list is open or opens, its mind while inspected.
-    const look = { menu: shown && column.choices.element.open || picking, mind: shown && column.mind.open };
+    const look = { menu: open && column.choices.element.open || picking, mind: open && column.mind.open };
     const looked = JSON.stringify(look);
     if (looked !== this.looksSent[column.side]) {
       this.looksSent[column.side] = looked;
       bout.link.input({ kind: "look", side: column.side, ...look });
     }
-    if (!shown) return;
-    column.bar.value = this.cast.fighters.get(column.side)?.body.life ?? 1;
     column.condition.render({ ...side.hud, parts: bout.damage[column.side] }, time);
+    if (!open) return;
+    column.bar.value = this.cast.fighters.get(column.side)?.body.life ?? 1;
     // What its line says: the verdict, its time down, or what it is doing, which the style sheet hides where its chips show it.
     const saying = news.verdict ? "verdict" : side.down ? "down" : side.hud.now.length ? "doing" : "plain";
     if (column.status.dataset.kind !== saying) column.status.dataset.kind = saying;

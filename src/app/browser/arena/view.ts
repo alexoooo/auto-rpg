@@ -2,11 +2,7 @@ import { readViewSettings, viewSearch, type CameraMode, type ViewSettings } from
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 
 export type ArenaFocus = "both" | Side;
-export interface ArenaView extends ViewSettings {
-  readonly focus: ArenaFocus;
-  /** Whether each side's column of the HUD shows: its condition, actions, choices and mind. */
-  readonly details: boolean;
-}
+export interface ArenaView extends ViewSettings { readonly focus: ArenaFocus }
 
 /** Chase follows one fighter and Side frames both; other cameras can do either. */
 export function cameraFocuses(camera: CameraMode): readonly ArenaFocus[] {
@@ -40,14 +36,11 @@ export function readArenaView(search: string, you: Side | null): ArenaView {
   return normalizeArenaView({
     ...readViewSettings(search, ARENA_VIEW),
     focus: cameraFocuses("free").find(value => value === query.get("focus")) ?? "both",
-    details: query.get("details") === "1",
   }, you);
 }
 
 export function arenaViewSearch(search: string, view: ArenaView): string {
   const query = new URLSearchParams(viewSearch(search, view));
   query.set("focus", view.focus);
-  if (view.details) query.set("details", "1");
-  else query.delete("details");
   return `?${query.toString().replace(/%2C/g, ",")}`;
 }
