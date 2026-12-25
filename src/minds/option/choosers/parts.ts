@@ -19,13 +19,14 @@ import { searchOrderPrior, type PriorTarget } from "../predictions/search-order-
 import { dataAt } from "../../catalog/versioned.ts";
 
 /**
- * How long a searching chooser keeps the target an option runs at (`Deciding.keep`) unless its
- * config says (`SearchConfig.keep`), s: one left sooner, for another near alike, was chosen for a
- * worth it was never given the time to earn, and two such are walked toward by turns.
+ * How far behind the end it was chosen for a searching chooser lets the target an option runs at
+ * fall before it takes another (`Deciding.keep`), unless its config says (`SearchConfig.keep`), s: one
+ * left sooner, for another near alike, was chosen for a worth it was never given the time to earn,
+ * and two such are walked toward by turns.
  */
 const KEEP = handSet({
   name: "KEEP", sort: "preference", field: "keep",
-  says: "How long a chooser keeps the target an Option runs at before it may take another, s.",
+  says: "How far behind the end it was chosen for the target an Option runs at falls before its chooser may take another, s.",
   value: 1,
 });
 
@@ -102,7 +103,7 @@ interface ValuedConfig extends SearchConfig {
  * none where it is what a config that leaves it out means: its obedience (`OBEDIENCE`, steady),
  * how far ahead it looks (`horizon`, `HORIZON` s), how long the focus keeps moving in the states
  * it reads (`carry`, s: none, standing where it is), how long a running Option's target is
- * kept before another may be taken (`keep`, `KEEP` s), and which Options run beside others (`beside`:
+ * kept, by how far behind it may fall (`keep`, `KEEP` s), and which Options run beside others (`beside`:
  * every one whose claims are free).
  */
 function searchFields<C extends SearchConfig>(): readonly PartField<C>[] {
@@ -149,7 +150,7 @@ function pricing(config: SearchConfig, parts: PartLookup): { readonly obedience:
 /**
  * **Valued**: each option worth its lines in life, searched to its depth over its horizon (`searching`), each path
  * priced by its objective (`Objective.worth`), its orders at its obedience; a running option with
- * targets keeps the one it runs at as long as its config says (`keep`), `KEEP` s unless given.
+ * targets keeps the one it runs at until it falls as far behind as its config says (`keep`), `KEEP` s unless given.
  */
 export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   role: "chooser", label: "By worth",
@@ -283,7 +284,7 @@ const PRIOR_FIELD = optionalChoice<TreeConfig, "prior">("prior", "Runs are guide
  * **By tree**: each option worth the mean of its runs in a Monte Carlo tree search over its
  * horizon (`treeSearch`), each path priced by its objective (`Objective.worth`), its orders at its
  * obedience; its draws from one stream begun at its seed, kept in its state; a running option with
- * targets keeps the one it runs at as long as its config says (`keep`), `KEEP` s unless given.
+ * targets keeps the one it runs at until it falls as far behind as its config says (`keep`), `KEEP` s unless given.
  */
 export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   role: "chooser", label: "By tree",
