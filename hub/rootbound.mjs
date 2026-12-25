@@ -257,6 +257,29 @@ function leaving({ body, minded }, time) {
         balance.unheld === null ? null : seconds(balance.unheld)]);
 }
 
+/**
+ * What his Mind priced each strike at that was open to him where he stood, by its name, as last weighed since `take` was last called:
+ * its foe and whether that foe lay, the life it deals and takes, how long it lasts, s, and what answered for each of the two lives.
+ * It reads what each decision reported (`Engagement.offers`) and asks his Mind nothing, so it changes no play.
+ */
+function strikePrices() {
+  let last = null, priced = {};
+  return {
+    read({ minded }, fallen) {
+      const { offers, focus } = minded.report.engagement ?? {};
+      if (!offers || offers === last) return;
+      last = offers;
+      for (const { name, kind, terms } of offers) if (kind === "strike" && terms)
+        priced[name] = [focus, fallen(focus), ...[terms.dealt, terms.taken, terms.duration].map(seconds), terms.from.dealt.kind, terms.from.taken.kind];
+    },
+    take() {
+      const said = priced;
+      priced = {};
+      return said;
+    },
+  };
+}
+
 /** One observation per simulated second; its `foes`, whether each living one is down and how far off, m. Damage intervals below are read on every step. */
 function observation(fighter, time, target) {
   const report = fighter.minded.report;
@@ -289,7 +312,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
-    const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks();
+    const life = enemies.map(e => e.vitality), gaps = [], observations = [], kicks = kickWalks(), prices = strikePrices();
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     // Each second of his walk out, on his feet once every foe is dead; and how everything lies the first time five of them take him nowhere.
     const out = [];
@@ -329,6 +352,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       }
       fell = hero.fighter.body.down;
       kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
+      prices.read(hero.fighter, id => enemies.find(e => e.id === id)?.fighter.body.down ?? null);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
         last = time;
@@ -342,7 +366,7 @@ async function dungeon({ seed, cover, single, mind, skills, party }) {
       if (time >= observations.length) {
         const target = hero.target ?? (cover ? enemies[0] : null);
         observations.push({ ...observation(hero.fighter, time, target?.id), target: target?.id, fallen: target?.fighter?.body.down,
-          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life], own: hero.vitality,
+          blocked: target && !clearSegment(layout, hero.feet(), target.feet(), 0, true), life: [...life], own: hero.vitality, priced: prices.take(),
           // What his Mind expects of each foe a second, in the enemies' order: the life it deals and the life it takes; null for one not weighed.
           prospects: enemies.map(e => {
             const said = hero.fighter.minded.report.prospects?.find(one => one.foe === e.id);
