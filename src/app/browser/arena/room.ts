@@ -1,245 +1,84 @@
-import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
-import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
-import type { Scene } from "@babylonjs/core/scene.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 
-// `Mesh.createInstance` is registered by this module rather than by Mesh itself.
-import "@babylonjs/core/Meshes/instancedMesh.js";
-
+import type { SolidSense } from "../../../core/bodies/object-senses.ts";
+import type { Vec3 } from "../../../core/quantity.ts";
 import { cos, sin } from "../../../core/math/real.ts";
 import { assembleCryptKit } from "../environment/crypt-kit.ts";
 import { levelDefinition, type ArenaLevel } from "../../../game/arena/levels.ts";
-import { ARENA_POSTS, ROOM, arenaSolids, arenaWalls } from "../../../game/arena/solids.ts";
-
-export interface RoomMaterials {
-  ground: Material;
-  wall: Material;
-  banner: Material;
-  /** The posts. */
-  wood: Material;
-}
-
-interface VisualColliderPair {
-  visual: string;
-  collider: string;
-}
-
-interface RoomPlacement {
-  name: string;
-  role: "wall" | "banner" | "furniture";
-  position: readonly [number, number, number];
-  rotationY: number;
-  /** Axis-aligned half extent after rotation, used by the admission check. */
-  halfExtent: readonly [number, number, number];
-  solid: boolean;
-  collider: string | null;
-}
-
-/** What a piece of the room is: its mesh and its material follow from it. */
-type RoomRole = RoomPlacement["role"];
-
-interface RoomGroup {
-  role: RoomRole;
-  metresPerRepeat: number;
-  placements: readonly RoomPlacement[];
-}
+import { arenaSolids } from "../../../game/arena/solids.ts";
+import type { RoomPiece } from "./forge-room.ts";
 
 interface ShadowRegistry {
   add(mesh: AbstractMesh): void;
   remove(mesh: AbstractMesh): void;
 }
 
-export interface RoomOcclusionTarget {
-  readonly point: { x: number; y: number; z: number };
-  /** Whether the target counts now; an inactive target keeps no sight line clear. */
-  readonly active?: () => boolean;
+/** A place in the scene, m. */
+export interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
 }
 
-const NO_SHADOWS: ShadowRegistry = Object.freeze({ add: () => {}, remove: () => {} });
 const CARTESIAN_AXES = Object.freeze(["x", "y", "z"] as const);
 
-/** The parapet's sections as placements: drawn where `arenaWalls` stands them, each naming its collider. */
-const roomWalls = (): readonly RoomPlacement[] => arenaWalls().map(({ index, collider, centre, turn }) => {
-  const c = cos(turn);
-  const s = sin(turn);
-  return {
-    name: `room.wall.${index}`, role: "wall", solid: true, collider, position: centre, rotationY: turn,
-    halfExtent: [Math.abs(c) * ROOM.wallWidth / 2 + Math.abs(s) * ROOM.wallThickness / 2,
-      ROOM.wallHeight / 2, Math.abs(s) * ROOM.wallWidth / 2 + Math.abs(c) * ROOM.wallThickness / 2],
-  };
-});
+/** The corners of a solid, which is the space between them. */
+function corners(solid: SolidSense): readonly Vec3[] {
+  if (solid.kind === "hull") return solid.points;
+  const [x, y, z] = solid.centre;
+  const [c, s] = [cos(solid.turn ?? 0), sin(solid.turn ?? 0)];
+  return [-.5, .5].flatMap(i => [-.5, .5].flatMap(j => [-.5, .5].map((k): Vec3 => {
+    const [across, along] = [i * solid.size[0], k * solid.size[2]];
+    return [x + across * c + along * s, y + j * solid.size[1], z - across * s + along * c];
+  })));
+}
 
-const placed = (
-  name: string,
-  role: RoomRole,
-  position: readonly [number, number, number],
-  halfExtent: readonly [number, number, number],
-  solid = true,
-  rotationY = 0,
-): RoomPlacement => ({ name, role, position, rotationY, halfExtent, solid, collider: null });
+/** The ways a drawn piece is measured against its solid: up, down, and round about at every turn the room's solids face. */
+const MEASURED: readonly Vec3[] = Object.freeze([[0, 1, 0], [0, -1, 0],
+  ...Array.from({ length: 48 }, (_, i): Vec3 => [sin(i * Math.PI / 24), 0, cos(i * Math.PI / 24)])]);
+/** How far a drawn piece may stand out of its solid, m. */
+const STANDS_OUT = .01;
 
 /**
- * The room's cosmetic placements. Nothing solid is admitted below the reach
- * ceiling (`ROOM.maxReachHeight`) unless it names one of the arena's colliders
- * (`validateRoomPlacements`). A fighter can move beyond the slab, so distance
- * admits nothing; only overhead solids may go without a collider. Where each piece stands is set by
- * eye.
+ * What is wrong with the pairs of a drawn mesh and the solid it stands for: one whose solid is not in the arena, or that
+ * stands out of it, so that a body would pass through what is seen.
  */
-export const ROOM_GROUPS: readonly RoomGroup[] = Object.freeze([
-  { role: "wall", metresPerRepeat: ROOM.wallMetresPerRepeat, placements: roomWalls() },
-  { role: "banner", metresPerRepeat: ROOM.bannerMetresPerRepeat,
-    placements: Array.from({ length: 8 }, (_, index) => {
-      const angle = (index + .5) * Math.PI / 4;
-      return placed(`room.banner.${index}`, "banner",
-        [sin(angle) * 13.55, -.15, cos(angle) * 13.55], [.6, .9, .6], false, angle);
-    }),
-  },
-]);
-
-/** The name of every collider the arena has (`arenaSolids`). */
-const existingColliders = new Set(arenaSolids().map((solid) => solid.name));
-
-export function validateRoomPlacements(
-  groups: readonly RoomGroup[],
-  registeredColliders: ReadonlySet<string> = existingColliders,
+export function validateSolidVisuals(
+  pairs: readonly { readonly mesh: AbstractMesh; readonly collider: string }[],
+  solids: readonly SolidSense[],
 ): string[] {
-  const failures: string[] = [];
-  for (const group of groups) {
-    for (const placement of group.placements) {
-      if (placement.role !== group.role) failures.push(`${placement.name} is in the ${group.role} instance group`);
-      if (placement.collider && !registeredColliders.has(placement.collider)) {
-        failures.push(`${placement.name} names missing collider ${placement.collider}`);
-      }
-      if (!placement.solid || placement.collider) continue;
-      const aboveReach = placement.position[1] - placement.halfExtent[1] >= ROOM.maxReachHeight;
-      if (!aboveReach) {
-        failures.push(`${placement.name} is an opaque solid below reach clearance`);
-      }
+  const farthest = (points: readonly Vec3[], way: Vec3) =>
+    points.reduce((most, p) => Math.max(most, p[0] * way[0] + p[1] * way[1] + p[2] * way[2]), -Infinity);
+  return pairs.flatMap(({ mesh, collider }) => {
+    const solid = solids.find(one => one.name === collider);
+    if (!solid) return [`${mesh.name} stands for ${collider}, which is not in the arena`];
+    const world = mesh.computeWorldMatrix(true);
+    const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+    const drawn: Vec3[] = [];
+    for (let i = 0; i < positions.length; i += 3) {
+      const at = Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world);
+      drawn.push([at.x, at.y, at.z]);
     }
-  }
-  return failures;
+    const held = corners(solid);
+    const out = Math.max(...MEASURED.map(way => farthest(drawn, way) - farthest(held, way)));
+    return out > STANDS_OUT ? [`${mesh.name} stands ${out.toFixed(3)} m out of ${collider}`] : [];
+  });
 }
 
-/** Whether `mesh` stands for a collider: a fixed collider in the core's world stands behind it (`buildArenaColliders`). */
-const isCollider = (mesh: AbstractMesh): boolean => mesh.metadata?.isCollider === true;
-
-/**
- * Check each pair against the scene's meshes, not the placement table: its collider exists, has a
- * physics body, and overlaps its visual.
- */
-export function validateVisualColliderPairs(
-  scene: Scene,
-  pairs: readonly VisualColliderPair[],
-): string[] {
-  const failures: string[] = [];
-  for (const pair of pairs) {
-    const visual = scene.getMeshByName(pair.visual);
-    const collider = scene.getMeshByName(pair.collider);
-    if (!visual) {
-      failures.push(`${pair.visual} does not resolve to a visual mesh`);
-      continue;
-    }
-    if (!collider) {
-      failures.push(`${pair.visual} names missing collider ${pair.collider}`);
-      continue;
-    }
-    if (!isCollider(collider)) {
-      failures.push(`${pair.visual} names ${pair.collider}, which has no physics body`);
-      continue;
-    }
-    visual.computeWorldMatrix(true);
-    collider.computeWorldMatrix(true);
-    const a = visual.getBoundingInfo().boundingBox;
-    const b = collider.getBoundingInfo().boundingBox;
-    const tolerance = 0.01;
-    const overlaps = a.minimumWorld.x <= b.maximumWorld.x + tolerance && a.maximumWorld.x + tolerance >= b.minimumWorld.x
-      && a.minimumWorld.y <= b.maximumWorld.y + tolerance && a.maximumWorld.y + tolerance >= b.minimumWorld.y
-      && a.minimumWorld.z <= b.maximumWorld.z + tolerance && a.maximumWorld.z + tolerance >= b.minimumWorld.z;
-    if (!overlaps) failures.push(`${pair.visual} does not geometrically overlap collider ${pair.collider}`);
-  }
-  return failures;
-}
-
-/** Map generated primitive UVs from local metres, independent of mesh aspect. */
-function mapUvsInMetres(mesh: Mesh, metresPerRepeat: number): void {
-  const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
-  const normals = mesh.getVerticesData(VertexBuffer.NormalKind);
-  if (!positions || !normals) throw new Error(`${mesh.name} has no position/normal basis for metre UVs`);
-  const uvs = new Array<number>((positions.length / 3) * 2);
-  for (let vertex = 0; vertex < positions.length / 3; vertex += 1) {
-    const p = vertex * 3;
-    const uv = vertex * 2;
-    const x = positions[p];
-    const y = positions[p + 1];
-    const z = positions[p + 2];
-    const nx = Math.abs(normals[p]);
-    const ny = Math.abs(normals[p + 1]);
-    const nz = Math.abs(normals[p + 2]);
-    if (ny >= nx && ny >= nz) [uvs[uv], uvs[uv + 1]] = [x / metresPerRepeat, z / metresPerRepeat];
-    else if (nx >= nz) [uvs[uv], uvs[uv + 1]] = [z / metresPerRepeat, y / metresPerRepeat];
-    else [uvs[uv], uvs[uv + 1]] = [x / metresPerRepeat, y / metresPerRepeat];
-  }
-  mesh.setVerticesData(VertexBuffer.UVKind, uvs, false, 2);
-  mesh.metadata = { ...(mesh.metadata ?? {}), metresPerRepeat };
-}
-
-function roomSource(scene: Scene, group: RoomGroup): Mesh {
-  const name = group.placements[0].name;
-  let mesh: Mesh;
-  switch (group.role) {
-    case "wall":
-      mesh = MeshBuilder.CreateBox(name, { width: ROOM.wallWidth, height: ROOM.wallHeight, depth: ROOM.wallThickness }, scene);
-      break;
-    case "banner":
-      mesh = MeshBuilder.CreatePlane(name, { width: 1.2, height: 1.8, sideOrientation: 2 }, scene);
-      break;
-    case "furniture": throw new Error("furniture geometry comes from the Crypt kit");
-    default: {
-      const never: never = group.role;
-      throw new Error(`unknown room role ${JSON.stringify(never)}`);
-    }
-  }
-  mapUvsInMetres(mesh, group.metresPerRepeat);
-  return mesh;
-}
-
-function place(mesh: AbstractMesh, placement: RoomPlacement): void {
-  mesh.name = placement.name;
-  mesh.position.set(...placement.position);
-  mesh.rotation.y = placement.rotationY;
-  mesh.receiveShadows = true;
-  mesh.metadata = {
-    ...(mesh.metadata ?? {}),
-    roomPlacement: {
-      role: placement.role,
-      solid: placement.solid,
-      collider: placement.collider,
-      halfExtent: [...placement.halfExtent],
-    },
-  };
-}
-
-function segmentIntersectsMesh(
-  from: { x: number; y: number; z: number },
-  toX: number,
-  toY: number,
-  toZ: number,
-  mesh: AbstractMesh,
-): boolean {
-  mesh.computeWorldMatrix(true);
+/** Whether the way from `from` to `to` passes through the box round `mesh`. */
+function standsBetween(from: Place, to: Place, mesh: AbstractMesh): boolean {
   const bounds = mesh.getBoundingInfo().boundingBox;
-  const to = { x: toX, y: toY, z: toZ };
   let first = 0;
   let last = 1;
   for (const axis of CARTESIAN_AXES) {
     const start = from[axis];
-    const end = to[axis];
     const low = bounds.minimumWorld[axis];
     const high = bounds.maximumWorld[axis];
-    const delta = end - start;
+    const delta = to[axis] - start;
     if (Math.abs(delta) < 1e-9) {
       if (start < low || start > high) return false;
       continue;
@@ -253,200 +92,55 @@ function segmentIntersectsMesh(
   return true;
 }
 
-interface ArenaColliders {
-  readonly meshes: readonly Mesh[];
-  readonly pairs: readonly VisualColliderPair[];
-  dispose(): void;
+/** The Arena's room in a scene, and the furniture of its level. */
+export interface ArenaRoom {
+  /** Stands `level`'s furniture up in place of the last one's, and gives its meshes. */
+  setLevel(level: ArenaLevel, kit: AssetContainer | undefined): readonly AbstractMesh[];
+  /** Shows the walls the camera is on the inner side of, and what stands in the ring but where it is before a target. */
+  updateOcclusion(camera: Place, targets: readonly Place[]): void;
 }
 
 /**
- * The arena's solids (`arenaSolids`) as meshes: the ground and walls invisible, the brazier pedestals drawn. The
- * world that steps the bout holds them as fixed colliders (`addArenaSolids`, `src/game/arena/solids.ts`).
+ * The room of `pieces`. The world that steps the bout holds the solids (`addArenaSolids`, `src/game/arena/solids.ts`);
+ * here each piece that stands for one is held to it (`validateSolidVisuals`).
  */
-function buildArenaColliders(
-  scene: Scene,
-  materials: RoomMaterials,
-  shadows: ShadowRegistry = NO_SHADOWS,
-  solids = arenaSolids(),
-): ArenaColliders {
-  const meshes: Mesh[] = [];
-  const pairs: VisualColliderPair[] = [];
-  // A mesh a collider stands behind says so, for the checks that ask what is solid (`isCollider`).
-  const mark = (mesh: Mesh) => { mesh.metadata = { ...mesh.metadata, isCollider: true }; };
-  for (const solid of solids) {
-    if (solid.kind === "box") {
-      const box = MeshBuilder.CreateBox(solid.name, { width: solid.size[0], height: solid.size[1], depth: solid.size[2] }, scene);
-      box.position.set(...solid.centre);
-      box.rotation.y = solid.turn ?? 0;
-      box.isVisible = false;
-      if (solid.name === "ground") box.material = materials.ground;
-      mark(box);
-      meshes.push(box);
-      continue;
-    }
-    const { height, diameter, sides } = ARENA_POSTS;
-    const post = MeshBuilder.CreateCylinder(solid.name, { height, diameter, tessellation: sides }, scene);
-    post.position.set(...solid.centre);
-    mark(post);
-    post.material = materials.wood;
-    post.receiveShadows = true;
-    shadows.add(post);
-    meshes.push(post);
-    pairs.push({ visual: post.name, collider: post.name });
-  }
+export function arenaRoom(pieces: readonly RoomPiece[], furniture: Material, shadows: ShadowRegistry): ArenaRoom {
+  const refuse = (faults: readonly string[]) => {
+    if (faults.length) throw new Error(faults.join("\n"));
+  };
+  refuse(validateSolidVisuals(
+    pieces.flatMap(({ meshes, collider }) => collider ? [{ mesh: meshes[0]!, collider }] : []), arenaSolids()));
+  let removeFurniture = () => {};
   return {
-    meshes,
-    pairs,
-    dispose: () => {
-      for (const mesh of meshes) {
-        if (mesh.name.startsWith("post")) shadows.remove(mesh);
-      }
-      for (let index = meshes.length - 1; index >= 0; index -= 1) {
-        if (!meshes[index].isDisposed()) meshes[index].dispose(false, false);
-      }
-    },
-  };
-}
-
-interface CosmeticRoom {
-  readonly meshes: readonly AbstractMesh[];
-  readonly pairs: readonly VisualColliderPair[];
-  dispose(): void;
-}
-
-function buildCosmeticRoom(
-  scene: Scene,
-  materials: RoomMaterials,
-  shadows: ShadowRegistry = NO_SHADOWS,
-  groups: readonly RoomGroup[] = ROOM_GROUPS,
-): CosmeticRoom {
-  const refused = validateRoomPlacements(groups);
-  if (refused.length) throw new Error(refused.join("\n"));
-  const meshes: AbstractMesh[] = [];
-  const radius = ROOM.wallHalfExtent + ROOM.wallThickness;
-  const floor = MeshBuilder.CreateDisc("room.floor", { radius, tessellation: 96, sideOrientation: 2 }, scene);
-  floor.rotation.x = Math.PI / 2;
-  floor.position.y = 0.003;
-  floor.material = materials.ground;
-  floor.receiveShadows = true;
-  mapUvsInMetres(floor, ROOM.floorMetresPerRepeat);
-  floor.metadata = { ...floor.metadata, roomPlacement: { role: "floor", solid: true, collider: "ground" } };
-  meshes.push(floor);
-  const pairs: VisualColliderPair[] = [{ visual: floor.name, collider: "ground" }];
-
-  const dressed: Readonly<Record<RoomRole, Material>> = {
-    wall: materials.wall, banner: materials.banner, furniture: materials.wall,
-  };
-  for (const group of groups) {
-    const source = roomSource(scene, group);
-    source.material = dressed[group.role];
-    place(source, group.placements[0]);
-    meshes.push(source);
-    if (group.placements[0].collider) {
-      pairs.push({ visual: source.name, collider: group.placements[0].collider });
-    }
-    if (group.placements[0].solid) shadows.add(source);
-    for (const placement of group.placements.slice(1)) {
-      const instance = source.createInstance(placement.name);
-      place(instance, placement);
-      meshes.push(instance);
-      if (placement.collider) pairs.push({ visual: instance.name, collider: placement.collider });
-      if (placement.solid) shadows.add(instance);
-    }
-  }
-  return {
-    meshes,
-    pairs,
-    dispose: () => {
-      for (const mesh of meshes) {
-        const placement = mesh.metadata?.roomPlacement as { solid?: boolean } | undefined;
-        if (placement?.solid && mesh.name !== "room.floor") shadows.remove(mesh);
-      }
-      for (let index = meshes.length - 1; index >= 0; index -= 1) {
-        if (!meshes[index].isDisposed()) meshes[index].dispose(false, false);
-      }
-    },
-  };
-}
-
-/** The Arena's room and its solids' meshes in a scene (`buildArenaWorld`). */
-export interface ArenaRoom {
-  setLevel(level: ArenaLevel, kit: AssetContainer | undefined): readonly AbstractMesh[];
-  updateOcclusion(camera: { x: number; y: number; z: number }, targets: readonly RoomOcclusionTarget[]): void;
-}
-
-export function buildArenaWorld(
-  scene: Scene,
-  materials: RoomMaterials,
-  shadows: ShadowRegistry,
-): ArenaRoom {
-  const colliders = buildArenaColliders(scene, materials, shadows);
-  const room = buildCosmeticRoom(scene, materials, shadows);
-  const alignmentFailures = validateVisualColliderPairs(scene, [...colliders.pairs, ...room.pairs]);
-  if (alignmentFailures.length) {
-    room.dispose();
-    colliders.dispose();
-    throw new Error(alignmentFailures.join("\n"));
-  }
-  let removeFurniture: (() => void) | undefined;
-  const setLevel = (level: ArenaLevel, kit: AssetContainer | undefined) => {
-    const placements = levelDefinition(level).furniture;
-    if (!placements.length) {
-      removeFurniture?.();
-      removeFurniture = undefined;
-      return [];
-    }
-    if (!kit) throw new Error(`${level} needs the Crypt kit`);
-    const solids = placements.map(entry => entry.solid);
-    if (solids.some(solid => solid.kind !== "box")) throw new Error("Crypt furniture must have a box footprint");
-    const props = assembleCryptKit(kit, placements.map(entry => entry.placement), { merge: false });
-    const boxes = buildArenaColliders(scene, materials, shadows, solids);
-    const pairs = props.map(mesh => {
-      const placement = mesh.metadata.kitPlacement;
-      mesh.material = materials.wall;
-      mesh.receiveShadows = true;
-      shadows.add(mesh);
-      mesh.metadata = { ...mesh.metadata, roomPlacement: { role: "furniture", solid: true, collider: placement.obstacleId } };
-      return { visual: mesh.name, collider: placement.obstacleId as string };
-    });
-    const dispose = () => {
+    setLevel(level, kit) {
+      const placements = levelDefinition(level).furniture;
+      if (placements.length && !kit) throw new Error(`${level} needs the Crypt kit`);
+      const props = kit && placements.length ? assembleCryptKit(kit, placements.map(entry => entry.placement), { merge: false }) : [];
       for (const mesh of props) {
-        shadows.remove(mesh);
-        mesh.dispose(false, false);
+        mesh.material = furniture;
+        mesh.receiveShadows = true;
+        shadows.add(mesh);
       }
-      boxes.dispose();
-    };
-    const faults = validateVisualColliderPairs(scene, pairs);
-    if (faults.length) {
-      dispose();
-      throw new Error(faults.join("\n"));
-    }
-    removeFurniture?.();
-    removeFurniture = dispose;
-    return [...boxes.meshes, ...props];
-  };
-  const updateOcclusion = (
-    camera: { x: number; y: number; z: number },
-    targets: readonly RoomOcclusionTarget[],
-  ): void => {
-    for (const mesh of room.meshes) {
-      const placement = mesh.metadata?.roomPlacement as { role?: string } | undefined;
-      if (placement?.role !== "wall") continue;
-      mesh.isVisible = true;
-      for (const target of targets) {
-        if (target.active && !target.active()) continue;
-        const point = target.point;
-        if (segmentIntersectsMesh(
-          camera, point.x, point.y, point.z, mesh,
-        )) {
-          mesh.isVisible = false;
-          break;
+      const remove = () => {
+        for (const mesh of props) {
+          shadows.remove(mesh);
+          mesh.dispose(false, false);
         }
+      };
+      const faults = validateSolidVisuals(
+        props.map(mesh => ({ mesh, collider: mesh.metadata.kitPlacement.obstacleId as string })), placements.map(entry => entry.solid));
+      if (faults.length) remove();
+      refuse(faults);
+      removeFurniture();
+      removeFurniture = remove;
+      return props;
+    },
+    updateOcclusion(camera, targets) {
+      for (const { meshes, side } of pieces) {
+        const shown = side ? camera.x * side.x + camera.z * side.z < side.radius
+          : !targets.some(target => standsBetween(camera, target, meshes[0]!));
+        for (const mesh of meshes) mesh.isVisible = shown;
       }
-    }
-  };
-  return {
-    setLevel,
-    updateOcclusion,
+    },
   };
 }

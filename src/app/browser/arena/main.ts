@@ -884,9 +884,9 @@ class ArenaPage {
     this.rig.frame(this.screen, this.cast.subjects, seconds, this.engine.getAspectRatio(camera));
     this.audio.setView(camera.position, { x: Math.sin(this.rig.azimuth), z: Math.cos(this.rig.azimuth) });
     if (this.levelView.profile.view !== "world") return;
-    this.arena.updateRoomOcclusion(fighting ? SIDES.map((side) => {
-      const drawn = this.cast.fighters.get(side)!;
-      return { point: drawn.head?.position ?? drawn.body.centre };
+    this.arena.updateRoomOcclusion(fighting ? SIDES.flatMap((side) => {
+      const { head, body } = this.cast.fighters.get(side)!;
+      return [body.centre, ...(head ? [head.position] : [])];
     }) : []);
   }
 

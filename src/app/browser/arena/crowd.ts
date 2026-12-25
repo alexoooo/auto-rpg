@@ -222,7 +222,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       pose(link.between(now));
       rig.frame("fight", subjects, seconds, engine.getAspectRatio(camera));
       if (!paused) arena.burn(seconds);
-      arena.updateRoomOcclusion(bodies.filter((body) => !body.out).map((body) => ({ point: body.centre })));
+      arena.updateRoomOcclusion(bodies.filter((body) => !body.out).map((body) => body.centre));
       scene.render();
     });
   });
