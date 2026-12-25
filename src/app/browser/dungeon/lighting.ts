@@ -32,7 +32,7 @@ const DUNGEON_LOOK = Object.freeze({
   /** Contact shadow at the foot of walls and bodies, sized for a camera that stands 30 m off. */
   ssao: Object.freeze({ ratio: 0.5, radius: 0.35, totalStrength: 1.1, samples: 8 }),
   clearColor: Object.freeze([0.008, 0.010, 0.016] as const),
-  /** How a torch burns. Its cutoff, the lantern's too, is a sixth of a generated level's ambient: 14.8 m for a torch, 17.3 for the lantern. */
+  /** How a torch burns. The cutoff, the lantern's too, is a sixth of a generated level's ambient: 14.8 m for a torch. */
   burning: Object.freeze({ flicker: 0.6, rate: 8, cutoff: 0.03 }),
 });
 
