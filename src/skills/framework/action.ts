@@ -72,6 +72,11 @@ export interface Window {
    * off that body where it lies (`windowSpot`).
    */
   readonly on?: string;
+  /**
+   * Whether it would strike that body, as it lies, from a body standing square at a ground point (`x`, `z`) facing `face`: a place
+   * to stand for it is one where it does (`windowSpot`). None on a body standing, which its window says enough of.
+   */
+  readonly lands?: (x: number, z: number, face: number) => boolean;
   readonly along: readonly [number, number];
   readonly across: readonly [number, number];
   readonly facing: number;

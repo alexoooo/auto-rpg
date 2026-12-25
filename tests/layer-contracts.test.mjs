@@ -667,6 +667,33 @@ test("a foe standing over a fallen body has a place to strike it from, and the n
 });
 
 /**
+ * The place for a low kick on a fallen foe was picked by the window's rectangle, and from 47 of 182 such places read in the
+ * Crypt its swing met nothing it may strike, so the Warrior stood there. No drill has a foe lie as a fight leaves it.
+ */
+test("a fallen foe is struck from where the strike says it lands, at another part of him where it would miss its target", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.8], ["thigh.left", -.1, 2.2]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.8), velocity: new Vector3(), segments: new Map(lay) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
+    legs: { centre: new Vector3(1, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const at = (lands, kept) => windowSpot(view, { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe", lands }, 0, 1,
+    navigation, kept);
+  const only = (x, z) => Math.hypot(x + .1, z - 2.2) < .6 && Math.hypot(x, z - 3) > .6;
+  const spot = at(only);
+  assert.ok(spot && only(spot.x, spot.z), `goes to ${JSON.stringify(spot)}`);
+  let asked = 0;
+  const kept = heldBeside(), never = () => { asked++; return false; };
+  assert.equal(at(never, kept), null);
+  const once = asked;
+  assert.equal(at(never, kept), null);
+  assert.equal(asked, once, "that there is none is held too");
+});
+
+/**
  * With another body lying 1.15 m from a fallen foe, that body counted as one block over its whole length, so the Warrior was sent
  * where the low kick falls short, or nowhere, and stood by two foes in the Crypt until the clock ran out. The Arena has no third body.
  */
