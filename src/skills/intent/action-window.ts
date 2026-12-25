@@ -271,9 +271,10 @@ function lyingNear(view: BodyView, window: Window): BodySense | null {
   return nearest;
 }
 
-/** `window` about each part of the body `foe`, at its target's height. */
+/** `window` about each part of the body `foe`, the heaviest first, at its target's height. */
 const aimsOn = (foe: BodySense, window: Window): readonly Window[] => foe.spec.segments
   .filter((segment) => foe.segments.has(segment.name))
+  .sort((a, b) => b.mass.value - a.mass.value)
   .map((segment) => {
     const { x, z } = foe.segments.get(segment.name)!.centre;
     return { ...window, at: [x, window.at[1], z] };
@@ -314,8 +315,9 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * those the body has room to stand at, as at every corner of its way there (`Clearance.room`), and
  * where each foot, as the body stands square (`Clearance.feet`), keeps `LYING.footRadius` clear
  * of the colliders of every body lying over its column (`stepObstacle`), and from where the strike lands
- * (`Window.swing`), on rings `LYING.back` m apart back from the window's middle to its end, or at its middle about another
- * part of that body, all alike; or, where its window carries no swing, the nearest ring with a clear place, outside the
+ * (`Window.swing`), backed off from the window's middle `LYING.back` m a ring at a time where no place in
+ * the ring does (so no place is over that body), about each other part of that body in turn where none about
+ * the target does; or, where its window carries no swing, the nearest clear place, outside the
  * window where none in it clears; on `side` of that
  * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
  * under way to a place beside that body, goes to), the one whose way
@@ -384,51 +386,33 @@ function besideLying(
   let least = Infinity;
   // Whether a place was passed over for having no way clear of every body lying.
   let shut = false;
-  // The rings back from the window's middle, `LYING.back` m apart: to the window's end, or, where only its feet say, past it.
-  const rings = (farthest: number): number[] =>
-    Array.from({ length: Math.floor(farthest / LYING.back) + 1 }, (_, ring) => ring * LYING.back);
-  // What is tried together, the cheapest to walk to taken: wherever its swing lands from, about its target or another part of that
-  // body; with no swing, each ring in turn, the nearest first.
-  const tiers = swing
-    ? [[
-      ...rings((window.along[1] - window.along[0]) / 2).map((back) => ({ aim: window, back })),
-      ...aimsOn(target, window).map((aim) => ({ aim, back: 0 })),
-    ]]
-    : rings(LYING.farthest).map((back) => [{ aim: window, back }]);
+  // About its target first, then, where its window carries its swing, about each other part of that body, the heaviest first.
+  const aims = swing ? [window, ...aimsOn(target, window)] : [window];
+  // How far back from the window's middle a place is tried: to the window's end, or, where only its feet say, past it.
+  const farthest = swing ? (window.along[1] - window.along[0]) / 2 : LYING.farthest;
   // How far a point stands to one side of that body's length, m; the side its place is held on.
   const across = (x: number, z: number): number => (x - lying.centre.x) * cos(axis) - (z - lying.centre.z) * sin(axis);
   const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;
   const wanted = side ?? (end ? across(end.x, end.z) : 0);
-  // On its side, and where it names none, then on either; one that does wherever a walk there ends (`ARRIVED`), so a foe's twitch
-  // does not lose it, then one that does itself; one walked to clear of every body lying, and where there is none, by whatever way
-  // costs least.
+  // About each part, a place that does wherever a walk there ends (`ARRIVED`), so a twitch of the foe's does not lose it, before one
+  // that only does itself. The nearest ring back from the window's middle where a place clears and it lands from; on its side, and
+  // where it names none, then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
   const sides = side === null ? [true, false] : [true];
-  // The places of each tier, each with the least it could cost, straight there and turned, the cheapest first; and whether it does
-  // itself, read once.
-  const places = tiers.map((tier) => tier.flatMap(({ aim, back }) => Array.from({ length: LYING.bearings }, (_, k) => {
-    const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
-    const { face } = middle;
-    const at: Offset = { x: middle.x - back * sin(face), z: middle.z - back * cos(face), face };
-    const turn = LYING.turn * Math.abs(wrap(face - heading));
-    const bound = hypot(centre.x + at.x - from[0], centre.z + at.z - from[2]) + turn;
-    return { at, turn, bound, itself: null as boolean | null };
-  })).sort((a, b) => a.bound - b.bound));
-  const search = [false, true].flatMap((forced) => [ARRIVED, 0].flatMap((spare) =>
-    sides.flatMap((sided) => places.map((tier) => ({ forced, spare, sided, tier })))));
-  for (const { forced, spare, sided, tier } of search) {
-    if (best || forced && !shut) break;
-    for (const place of tier) {
-      const { at, turn, bound } = place;
-      if (bound >= least) break;
-      const { face } = at;
+  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.flatMap((aim) =>
+    [ARRIVED, 0].map((spare) => ({ forced, sided, aim, spare })))));
+  for (const { forced, sided, aim, spare } of search) for (let back = 0; !best && (!forced || shut) && back <= farthest; back += LYING.back) {
+    for (let k = 0; k < LYING.bearings; k++) {
+      const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
+      const face = middle.face;
+      const at: Offset = { x: middle.x - back * sin(face), z: middle.z - back * cos(face), face };
       const x = centre.x + at.x;
       const z = centre.z + at.z;
       if (sided && across(x, z) * wanted < 0) continue;
-      if (!(place.itself ??= room(x, z) && does(x, z, face, 0)) || spare > 0 && !does(x, z, face, spare)) continue;
+      if (!room(x, z) || !does(x, z, face, spare)) continue;
       const way = wayTo(x, z, face, forced);
       shut ||= !way;
       if (!way) continue;
-      const cost = way.cost + turn;
+      const cost = way.cost + LYING.turn * Math.abs(wrap(face - heading));
       if (cost < least) {
         best = { offset: at, route: way.points, by: lying.id };
         least = cost;
