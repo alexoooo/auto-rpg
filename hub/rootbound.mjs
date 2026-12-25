@@ -83,12 +83,20 @@ function footing({ body, minded }, time) {
 
 /**
  * A step of a low kick, kept for how it ends: when, its stage, the centre's height, speed up and level, the support's height,
- * what the legs do and whose step it is, and each sole's height and load.
+ * what the legs do and whose step it is, each sole's height and load, how high its toes point (1 straight up) and the body it
+ * touches, and how far the swinging sole is from where its step asks it, level.
  */
 function stroke({ body, minded }, time) {
-  const { balance } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
+  const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
+  // The way a foot's toes point, up: its +z axis turned as the root and it have turned.
+  const toes = ({ rotation: q }) => {
+    const r = root.rotation, x = 2 * (q.x * q.z + q.w * q.y), y = 2 * (q.y * q.z - q.w * q.x), z = 1 - 2 * (q.x * q.x + q.y * q.y);
+    return 2 * (r.x * r.y + r.w * r.z) * x + (1 - 2 * (r.x * r.x + r.z * r.z)) * y + 2 * (r.y * r.z - r.w * r.x) * z;
+  };
+  const off = Math.min(...Object.values(balance.ends).map(({ middle }) => Math.hypot(middle.x - balance.swingPath.x, middle.z - balance.swingPath.z)));
   return kick && [seconds(time), kick.stage, ...[balance.centre.y, balance.velocity.y, Math.hypot(balance.velocity.x, balance.velocity.z), balance.support.y].map(seconds),
-    balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)])];
+    balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)]),
+    ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off)];
 }
 
 /** How far a spot moves between two steps before it counts as another, m. */
