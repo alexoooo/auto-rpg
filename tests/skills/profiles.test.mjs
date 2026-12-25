@@ -22,7 +22,7 @@ test("a bout's first decision prices a measured strike by its predictor", async 
   const recipe = recipeOf("?matchup=man,man&control=option-tuned,option-tuned&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const bout = await buildBout(recipe);
   try {
-    bout.world.step(1);
+    bout.world.step(2); // the decision is made in the first step, and carried out and told of in the second
     const punch = reportNow(bout.duel.duelists.left.minded.report).engagement?.reads?.find((read) => read.what.startsWith("straight-punch"))?.source;
     assert.ok(punch, "the fixture's mind must have decided and said what its punch reads");
     assert.equal(punch.kind, "measured", "the punch is priced by its measured predictor at a bout's start");
