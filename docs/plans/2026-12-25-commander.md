@@ -15,8 +15,9 @@ have total control of the entire codebase?"
   stalled fight or a foe who stays down, and keeps together, because its forecast says so and not by a rule for each.
   The owner says whether the old one goes.
 
-`leaving()`, which picks the fallen body a walk to the exit goes round, comes out of `Team` when the crypt runs show the
-navigator does without it.
+`leaving()`, which picks the fallen body a walk to the exit goes round, comes out of `Team` if the navigator does without
+it. It acts only after the last kill, so take the starts of step 2's one-foe side where it stepped in (an `out` row whose `by`
+names it; 7 of 96 at `817be93ba`), play those again on the same commit without it, and compare whether and when he gets out.
 
 ## Step 2: the Mind chooses among its foes
 
