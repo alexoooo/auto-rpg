@@ -49,7 +49,7 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * (with `squared`, of the line the striking shoulder faces along as the drive carries it, so a
  * target is struck from in front of that shoulder rather than across the body),
  * the target no more than `reach` of the arm above or below the shoulder, nor more than `above` m
- * above it where given, and with `poised` its balance already quiet (`quietToStrike`), so that it never
+ * above it nor `below` m below it where given, and with `poised` its balance already quiet (`quietToStrike`), so that it never
  * waits to settle while a foe closes (`driveReadiness`: the mind brings the body there), and stands for `settle` s with
  * both feet bearing (no foot swinging in a step), its striking point set on the
  * line from the shoulder to the target `chamber` m from the shoulder (none at 0). Then the hips
@@ -94,6 +94,7 @@ export interface StraightDrive {
   readonly squared?: boolean;
   readonly poised?: boolean;
   readonly above?: number;
+  readonly below?: number;
   readonly settle: number;
   readonly through: number;
   readonly hips: number;
@@ -132,8 +133,8 @@ const REQUIRED = [
 
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([
-  ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "rise", "halts", "fire", "deeper", "inside", "steered",
-  "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent",
+  ...REQUIRED, "aside", "closer", "meets", "facing", "squared", "poised", "above", "below", "rise", "halts", "fire", "deeper", "inside",
+  "steered", "guarded", "nearer", "turning", "turned", "speed", "ahead", "armSpeed", "trunkSpeed", "spent",
   "timed",
 ]);
 
@@ -156,6 +157,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
       .every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] > 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
     && (settings.above === undefined || Number.isFinite(settings.above))
+    && (settings.below === undefined || Number.isFinite(settings.below) && settings.below >= 0)
     && (settings.rise === undefined || Number.isFinite(settings.rise))
     && (settings.timed === undefined
       || HANDS.every((hand) => Array.isArray(settings.timed![hand]) && settings.timed![hand].every(validPush)));
@@ -587,12 +589,15 @@ export class StraightTechnique {
 
   /**
    * Whether a target `up` m above the head is in the height band of `hand`'s arm: no more than
-   * `reach` of the arm above or below the shoulder, nor more than `above` m above it where set.
+   * `reach` of the arm above or below the shoulder, nor more than `above` m above it nor `below` m
+   * below it where set. With no such least height a Warrior punched at the raised shins of a foe on
+   * the floor, its trunk too low to aim at: of 256 punches over .3 m down at one lying, 9% met it.
    */
   heightFits(hand: Side, up: number): boolean {
     const settings = this.settings;
     const over = up - this.state.shoulders[hand][1];
-    return Math.abs(over) <= settings.reach * this.limbs[hand].arm && (settings.above === undefined || over <= settings.above);
+    return Math.abs(over) <= settings.reach * this.limbs[hand].arm && (settings.above === undefined || over <= settings.above)
+      && (settings.below === undefined || -over <= settings.below);
   }
 
   /** The motion is over: it has no hand and no phase, and its learner asks nothing more. */

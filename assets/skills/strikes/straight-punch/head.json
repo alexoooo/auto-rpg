@@ -23,6 +23,7 @@
       "squared": true,
       "poised": false,
       "above": 0.5,
+      "below": 0.25,
       "fire": 0.2194164944323229,
       "timed": {
         "left": [
