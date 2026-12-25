@@ -1,23 +1,28 @@
 /** POST /tasks/rootbound. The clock limits observation only. A run still playing is incomplete.
  * The Arena pairs and single-foe cover probe never count towards the stock Dungeon results. */
-import { isMainThread, parentPort } from "node:worker_threads";
-import "../tests/harness/preload-data.mjs";
-import { createDungeonRun } from "../src/app/node/game.ts";
-import { buildBout } from "../src/app/node/evaluation.ts";
-import { DEFAULT_ENGINE, loadEngine } from "../src/core/physics/engines.ts";
-import { EMPTY_LOADOUT } from "../src/core/bodies/items/carried.ts";
-import { referenceChamber } from "../src/game/dungeon/reference.ts";
-import { clearSegment } from "../src/game/dungeon/map.ts";
-import { clearanceExit, footprints } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
-import { windowMiss } from "../src/skills/intent/action-window.ts";
-import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
-import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
-import { navigationPath } from "../src/skills/locomotion/shared/navigation/route-search.ts";
+import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 
-const DIAGNOSIS = [858824858, 13, 177013];
-const RESERVED = [1874131591, 406861439, 3164527817];
+/** The game as the checkout asked for has it, loaded by the workers alone, so one reading reads any commit's play. */
+const game = async paths => Object.assign({}, ...await Promise.all(paths.map(path => import(new URL(path, workerData.tree)))));
+if (!isMainThread) await game(["tests/harness/preload-data.mjs"]);
+const {
+  createDungeonRun, buildBout, DEFAULT_ENGINE, loadEngine, EMPTY_LOADOUT, referenceChamber, clearSegment, clearanceExit, footprints, windowMiss,
+  fallenSolids, bodyClearance, navigationPath,
+} = isMainThread ? {} : await game([
+  "src/app/node/game.ts", "src/app/node/evaluation.ts", "src/core/physics/engines.ts", "src/core/bodies/items/carried.ts",
+  "src/game/dungeon/reference.ts", "src/game/dungeon/map.ts", "src/skills/locomotion/shared/navigation/clear-step.ts",
+  "src/skills/intent/action-window.ts", "src/skills/locomotion/shared/navigation/crowd.ts",
+  "src/skills/locomotion/shared/navigation/sensed-bounds.ts", "src/skills/locomotion/shared/navigation/route-search.ts",
+]);
+
+/** The stock starts of each set: three followed one by one, three of the same kind kept unseen, enough to tell two commits apart by, and
+ * the last ones, played once when the work is done. */
+const range = (from, count) => Array.from({ length: count }, (_, k) => from + k);
+const STARTS = {
+  diagnosis: [858824858, 13, 177013], reserved: [1874131591, 406861439, 3164527817], development: range(1001, 24), fresh: range(2001, 20),
+};
 const TARGET = { kind: "clearer" };
 const seconds = t => +t.toFixed(4);
 
@@ -172,6 +177,9 @@ async function dungeon({ seed, cover }) {
     let last = 0, longest = 0, killed = null, opened = null, early = false;
     // How everything lies the first time he holds three seconds on end by a fallen target with every kick refused.
     let idle = 0, stuck = null;
+    // Each time he goes down: when, for how long, and what he had chosen last on his feet.
+    const falls = [];
+    let doing = null, fell = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
@@ -179,6 +187,11 @@ async function dungeon({ seed, cover }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
+      if (hero.fighter.body.down) {
+        if (!fell) falls.push({ at: seconds(time), doing, down: 0 });
+        falls.at(-1).down = seconds(time - falls.at(-1).at);
+      } else doing = hero.fighter.minded.report.engagement?.phase ?? null;
+      fell = hero.fighter.body.down;
       kicks.read(hero.fighter, time, hero.target?.id, hero.target?.fighter?.body.down);
       if (enemies.some((e, i) => e.vitality < life[i])) {
         interval(time);
@@ -204,7 +217,7 @@ async function dungeon({ seed, cover }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, stuck, kickWalks: kicks.walks,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, stuck, kickWalks: kicks.walks,
     } };
   } finally { run.dispose(); }
 }
@@ -226,13 +239,13 @@ async function arena({ right, gap, command }) {
 }
 
 if (isMainThread) {
-  const set = process.argv[2];
+  const [, , set, tree] = process.argv;
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
-    : set === "cover" ? [{ seed: DIAGNOSIS[0], cover: true }]
-    : (set === "reserved" ? RESERVED : DIAGNOSIS).map(seed => ({ seed }));
+    : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
+    : STARTS[set].map(seed => ({ seed }));
   await workerJobs(jobs, {
-    lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal }),
+    lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
     message: (job, id) => ({ job, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);

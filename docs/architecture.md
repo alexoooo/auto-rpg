@@ -353,10 +353,13 @@ Level-clearer leads the free members and takes each back as its order ends or is
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
 
-The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound` with `by` and `set`.
-`diagnosis` and `reserved` measure the stock solo battle on separate seeds. Keep `reserved`
+The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound` with `by`, `set` and, to
+play another commit's game with the same reading, `tree` (a worktree on a commit of main's).
+`diagnosis`, `development`, `reserved` and `fresh` measure the stock solo battle on separate seeds.
+One change moves three starts by two kills of nine either way, so a change is judged on
+`development`'s 24, against the commit before it. Keep `reserved` and `fresh`
 unseen during tuning. The log records damage gaps over ten seconds from the start through
-the last kill, gate opening and exit. A fight still active after 180 seconds is incomplete.
+the last kill, each fall, gate opening and exit. A fight still active after 180 seconds is incomplete.
 `cover` isolates an obstructed opponent. `arena` pairs free combat and target assignment.
 Neither contributes to the stock clear count.
 
