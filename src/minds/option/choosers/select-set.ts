@@ -14,9 +14,9 @@ import { NOTHING } from "../options/readiness.ts";
  * fight decide within a step of one another, each on its own step (`BodyHost.phase`): bodies a
  * part of a period apart see each other's choices at unlike ages, and a mirror bout leans to one
  * side. A running choice with targets keeps the
- * one it runs at until it is `keep` s behind the end it was priced to have as it was chosen (0 keeps none): it, and each
- * choice that claims what it claims, is priced at that target alone (by name) where it has it on offer, so two targets
- * near alike are not taken by turns, nor one target and another by two choices with both. With `aboveRest`, a choice
+ * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
+ * target alone (by name) where it has it on offer, so two targets near alike are not taken by
+ * turns, nor one target and another by two choices with both. With `aboveRest`, a choice
  * that no rest choice on offer (`Option.rest`) shares a claim with is run only where it is worth more
  * than the best of them: none claims a hand, so without it every punch on offer runs. One that shares
  * a claim is weighed against that rest choice by the claim, and beside the others: a body walks in
@@ -117,8 +117,7 @@ interface Stream {
 /**
  * **A selection's memory**, plain data: which choices run (their places in its choices, the first
  * chosen first), the target each runs at or last ran at (-1 for one with no targets, or not yet
- * run at one), when it was to end as it was chosen and when it is to by its last price, when it decided,
- * when it next rethinks, the event at the situation
+ * run at one) and since when, when it decided, when it next rethinks, the event at the situation
  * it chose as it decided, whether the first chosen was at its exit, the offers it chose from, its
  * stream's word where it draws, and each other situation's best held where it holds them. What it
  * is made with (`Selecting.memory`) is kept beside them.
@@ -131,8 +130,7 @@ interface Remembered {
   exiting: boolean;
   offers: Offer[];
   aims: number[];
-  due: number[];
-  ends: number[];
+  since: number[];
   random?: object;
   others?: Record<string, { held: Held; best: number }>;
 }
@@ -176,8 +174,6 @@ export class Selection implements Chooser {
   private readonly records: Choice[];
   /** The target the last pricing found best for each choice, -1 where it has none or none was on offer. */
   private readonly aimed: number[];
-  /** How long the last pricing found each choice to run at that target, s: 0 where it has no terms. */
-  private readonly lasts: number[] = [];
   /** Each choice's worth as the last pricing compared them, by its place: -Infinity where it is not on offer. */
   private readonly values: number[] = [];
   /** The choices the last pricing found on offer, the best first. */
@@ -208,7 +204,7 @@ export class Selection implements Chooser {
     this.stream = chance.margin === 0 ? null : randomStream(chance.seed);
     this.state = {
       running: [], decided: -Infinity, next: -Infinity, event: "", exiting: false, offers: [],
-      aims: choices.map(() => -1), due: choices.map(() => -Infinity), ends: choices.map(() => Infinity),
+      aims: choices.map(() => -1), since: choices.map(() => -Infinity),
       ...(this.stream ? { random: this.stream.state } : {}),
       ...(holding ? { others: {} } : {}),
       ...memory,
@@ -264,18 +260,15 @@ export class Selection implements Chooser {
     }
     for (const i of this.order) if (!this.chosen.includes(i) && this.runnable(i)) this.take(i);
     for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();
-    // Each choice begun, or chosen again at another target, is told its target and keeps it (`Deciding.keep`); one kept no
-    // longer and chosen again is chosen for what it is priced at now.
+    // Each choice begun, or chosen again at another target, is told its target and keeps it from now (`Deciding.keep`).
     for (const i of this.chosen) {
       const moved = this.aimed[i]! >= 0 && this.aimed[i] !== state.aims[i];
-      const goesOn = state.running.includes(i) && !moved;
+      if (state.running.includes(i) && !moved) continue;
       if (this.aimed[i]! >= 0) {
-        const kept = goesOn && at === now && this.keeps(i);
         state.aims[i] = this.aimed[i]!;
-        state.ends[i] = now.time + this.lasts[i]!;
-        if (!kept) state.due[i] = state.ends[i]!;
+        state.since[i] = now.time;
       }
-      if (!goesOn) this.choices[i]!.begin(at, this.runsAt(i));
+      this.choices[i]!.begin(at, this.runsAt(i));
     }
     state.running = [...this.chosen];
     state.exiting = this.exitingOf(at);
@@ -296,15 +289,9 @@ export class Selection implements Chooser {
     return entry.readiness.kind === "ready";
   }
 
-  /** Whether the running choice at `i` keeps its target: by its last price it ends less than `Deciding.keep` after it was to. */
-  private keeps(i: number): boolean {
-    const { keep } = this.deciding;
-    return keep > 0 && this.state.ends[i]! - this.state.due[i]! < keep;
-  }
-
   /**
-   * The index among the targets of the choice at `i` of the one a running choice keeps (`keeps`),
-   * by name, where the choice would claim there what the
+   * The index among the targets of the choice at `i` of the one a running choice has kept since
+   * less than `Deciding.keep` before `now`, by name, where the choice would claim there what the
    * running one claims; -1 where none is kept or it has not that one. The choice's entry is asked
    * here, since nothing it answered at an earlier decision is kept.
    */
@@ -313,7 +300,7 @@ export class Selection implements Chooser {
     for (const r of state.running) {
       const running = this.choices[r]!;
       const k = state.aims[r]!;
-      if (k < 0 || !this.keeps(r)) continue;
+      if (k < 0 || now.time - state.since[r]! >= this.deciding.keep) continue;
       const at = this.choices[i]!.targets.indexOf(running.targets[k]!);
       if (at >= 0 && overlaps(this.records[r]!.claims, this.choices[i]!.entry(now, at).claims)) return at;
     }
@@ -420,8 +407,8 @@ export class Selection implements Chooser {
   /**
    * The choice at `i` priced at `now`, unless it is chosen already: at each of its targets where it
    * has them, its best worth and target kept (`values`, `aimed`) and its place added to those on
-   * offer (`order`) where it is on offer at one. While a running choice keeps
-   * its target (`keeps`), it and each choice claiming what it claims are priced at that target alone where
+   * offer (`order`) where it is on offer at one. Within `Deciding.keep` of a running choice taking
+   * its target, it and each choice claiming what it claims are priced at that target alone where
    * they have it on offer.
    */
   private appraiseChoice(i: number, now: Situation): void {
@@ -429,7 +416,6 @@ export class Selection implements Chooser {
     const choice = this.choices[i]!;
     this.values.push(-Infinity);
     this.aimed[i] = -1;
-    this.lasts[i] = 0;
     if (this.chosen.includes(i)) return;
     const targets = choice.targets.length;
     const kept = targets > 0 ? this.keptTarget(i, now) : -1;
@@ -447,7 +433,6 @@ export class Selection implements Chooser {
         if (!(value > best)) continue;
         best = value;
         at = k;
-        this.lasts[i] = offer.terms?.duration ?? 0;
       }
     }
     if (at < 0) return;

@@ -81,29 +81,6 @@ test("a strike carried through keeps its legs in its wind-up from a walk worth m
 });
 
 /**
- * In the Crypt a walk to one foot's kick was left for a walk to the other's as each second of its keep ran out, and back:
- * 1,409 s of 5,443 went so, 710 m walked for 1 m less to go. Every fight had its kicks and most were won, so none showed it.
- */
-test("a walk on time keeps its target from one near alike, and one that falls behind lets it go", () => {
-  const walk = { ...option("walk", LEGS), targets: ["left", "right"] };
-  // Each second the walk not under way is priced a little better than the one that is.
-  const targets = (pace) => {
-    let on = 0;
-    const appraise = (choice, _i, { time }, target) => ({ name: "walk", kind: "walk", worth: target === on ? 1 : 1.1, moves: null, letGo: 0,
-      terms: { duration: 6 - pace * time } });
-    const selection = new Selection({
-      choices: [{ ...walk, begin(_now, target) { on = target; } }], appraise, deciding: { rethink: 0.1, keep: 1 }, cue: { event: () => "" },
-      chance: { margin: 0, seed: 1 }, memory: {}, holding: null,
-    });
-    const ran = [];
-    for (let k = 0; k <= 50; k++) ran.push(selection.decide({ time: k / 10 }).set[0].target);
-    return ran.filter((target, k) => k && target !== ran[k - 1]).length;
-  };
-  assert.equal(targets(1), 0, "on time, walked to its end");
-  assert.ok(targets(0) >= 3, "getting no nearer, left for the other as it falls a second behind");
-});
-
-/**
  * The hook that records and forks a Mind's decisions rewrites the selection by its text. A reworded line
  * of the selection stopped every bout the hub plays for its lapses, with types, tests and build passing.
  */

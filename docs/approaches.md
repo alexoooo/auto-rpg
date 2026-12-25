@@ -749,6 +749,9 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
   bouts (`e5eacbb22`); the prior .619, as strong at 10 runs as 50. Warm starts keep only what a search found past each first step (.565).
   *Installed.*
 - **Works: a chooser keeps a running walk's target its second** (none .397); no measured charge for switching replaced it. *Shown.*
+- **Does not: keeping it while the walk is on time by its own price** (`17a97f4d5`), so he would not go from one foot's kick to the other's:
+  as much of the fight went on changed walks (25% for 27) since the spot itself was what jumped, and 37 of 48 crypts were won for 44,
+  and 45 with a number nudged. Mirror falls .233 for .210 a side ±.06. Taken out. *Shown.*
 - **Does not: a perfect choice at each state would bring almost nothing**, +.4 ±1.0% of a life over 3 s, over 80 states with every Option forked 16
   or 32 times. More wins come from what the Options do, as the punch's window and timing did. *Shown.*
 - **More runs or decisions buy nothing**, on the tail or the leaf (15 for 10, 30 a second for 20, 300 for 50). Nor do priors from each Option's own
