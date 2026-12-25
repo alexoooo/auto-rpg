@@ -4,7 +4,8 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Puppet } from "./puppet.ts";
 import type { ViewSettings } from "../../../game/appearance/view.ts";
 import {
-  CHASE_BETA, followCameraAngles, ISO_ALPHA, ISO_BETA, orthoExtents, SIDE_BETA, sideFrame, VIEW_CAMERA, type CameraFacing, type CameraSpan,
+  CHASE_BETA, clearOf, followCameraAngles, ISO_ALPHA, ISO_BETA, orthoExtents, SIDE_BETA, sideFrame, VIEW_CAMERA,
+  type CameraFacing, type CameraSpan, type Covered,
 } from "./camera-math.ts";
 
 /** Orbit angles, distance and pointer sensitivity, set by eye. Distances scale with the opening frame. */
@@ -46,6 +47,8 @@ export interface OrbitCamera {
   orbit(dx: number, dy: number): void;
   /** Multiply the camera's distance by `factor`, kept between its nearest and its farthest. */
   zoom(factor: number): void;
+  /** Holds what it follows clear of what is `covered` of the frame; null, nothing is. */
+  cover(covered: Covered | null): void;
   readonly azimuth: number;
   readonly pitch: number;
   /** Half the height the camera holds in view at what it looks at, m. */
@@ -71,6 +74,7 @@ export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: 
     pitch: beta === null ? ORBIT.pitch as number : Math.PI / 2 - beta,
     free: { azimuth: ORBIT.azimuth as number, pitch: ORBIT.pitch as number },
     facing: { x: 0, z: 1 }, following: false,
+    covered: null as Covered | null,
   };
   const target = new Vector3();
   const look = new Vector3();
@@ -99,13 +103,17 @@ export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: 
       state.shown.lift *= zoomed / state.distance;
       state.distance = zoomed;
     },
+    cover(covered: Covered | null) { state.covered = covered; },
     get azimuth() { return Math.atan2(look.x - camera.position.x, look.z - camera.position.z); },
     get pitch() { return state.pitch; },
     get extent() { return state.shown.distance * Math.tan(camera.fov / 2); },
     frame(wanted: Vector3, subject: CameraSubject | null, dt: number, aspect: number, span: CameraSpan | null = null) {
       const side = state.view.camera === "side" ? sideFrame(span, camera.fov, aspect) : null;
       const zoom = state.distance / distance;
-      const asked = side ? { distance: side.distance * zoom, lift: side.lift * zoom } : { distance: state.distance, lift: 0 };
+      const framing = side ? { distance: side.distance * zoom, lift: side.lift * zoom } : { distance: state.distance, lift: 0 };
+      const asked = state.covered
+        ? clearOf(framing, state.covered, { pitch: state.pitch, slope: Math.tan(camera.fov / 2), zoom })
+        : framing;
       if (!state.following) {
         target.copyFrom(wanted);
         state.shown = asked;

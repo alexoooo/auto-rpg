@@ -104,6 +104,32 @@ export function sideFrame(span: CameraSpan | null, fov: number, aspect: number):
   return { distance: half / Math.tan(fov / 2), lift: half * SIDE_FRAME.lift };
 }
 
+/** The shares of the frame's height a panel covers, from its top edge and from its bottom one. */
+export interface Covered {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** The body the uncovered frame holds, standing or lying either way from the point followed, m, with a little room, set by eye. */
+const HELD = Object.freeze({ half: 1.05, along: 1 });
+
+/**
+ * `framing`, of a camera `pitch` over level with half its field of view's tangent `slope`, moved so
+ * that what `covered` leaves of the frame holds a body, standing or lying: farther back only where
+ * that is too small, and then up or down no more than it takes. `zoom` is the person's own zoom,
+ * which scales how far back that is.
+ */
+export function clearOf(framing: { readonly distance: number; readonly lift: number }, covered: Covered,
+  { pitch, slope, zoom }: { readonly pitch: number; readonly slope: number; readonly zoom: number }): { distance: number; lift: number } {
+  const held = HELD.half * Math.cos(pitch) + HELD.along * Math.sin(pitch);
+  const half = Math.max(framing.distance * slope, zoom * held / (1 - covered.top - covered.bottom));
+  const least = held - half * (1 - 2 * covered.top);
+  const most = half * (1 - 2 * covered.bottom) - held;
+  // Zoomed in closer than the body fits, its middle stands in the middle of what is left.
+  const up = least > most ? (least + most) / 2 : Math.min(most, Math.max(least, framing.lift * Math.cos(pitch)));
+  return { distance: half / slope, lift: up / Math.cos(pitch) };
+}
+
 /**
  * The orthographic extents that frame what the perspective camera frames at the target, `radius`
  * away with vertical field of view `fov`: switching projection keeps the body its size.

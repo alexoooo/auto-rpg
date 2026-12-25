@@ -443,15 +443,18 @@
 
 /* ---------- pause inside the arena ---------- */
 
-/* Under the bout's tools, by the button that opens it, floating over the arena and moving
-   nothing of the readout. Not `inset: 0`: a paused bout stays in view. */
-:where(#screen-root[data-screen="arena"]) #pause-menu {
+/* The pause menu and the bout's end stand under the bout's tools, floating over the arena and
+   moving nothing of the readout: the fighters stay in view under them. */
+:where(#screen-root[data-screen="arena"]) :is(#pause-menu, #bout-end) {
   position: absolute;
   top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
   pointer-events: auto;
+}
+
+:where(#screen-root[data-screen="arena"]) #pause-menu {
   text-align: left;
   width: min(430px, calc(100vw - 36px));
   padding: 12px 13px 11px;
@@ -469,11 +472,6 @@
   pointer-events: none;
 }
 
-/* A narrow window has no room under its tools: the pause menu lies along the bottom, over the
-   sound panel, and a side's lists open over it. */
-@media (max-width: 700px) {
-  :where(#screen-root[data-screen="arena"]) #pause-menu { position: fixed; top: auto; left: 8px; right: 8px; bottom: 58px; transform: none; width: auto; }
-}
 
 :where(#screen-root[data-screen="arena"]) .pause-copy {
   display: flex;
@@ -522,20 +520,15 @@
 
 /* ---------- the end of a bout ---------- */
 
-/* The result and replay controls stay below the fighters, leaving the centre open for the aftermath. */
+/* The result and the replay controls. The camera holds the fighters clear of them (`coveredByEnd`, main.ts). */
 :where(#screen-root[data-screen="arena"]) #bout-end {
-  position: fixed;
-  left: 50%;
-  bottom: 58px;
-  transform: translateX(-50%);
-  z-index: 11;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  width: min(680px, calc(100vw - 24px));
+  width: min(520px, calc(100vw - 24px));
   gap: 10px;
-  padding: 14px;
+  padding: 12px;
   border: 1px solid var(--side-colour, var(--hot));
   border-radius: 3px;
   background: rgba(12, 13, 16, 0.82);
@@ -567,9 +560,17 @@
   text-transform: uppercase;
 }
 
+/* A narrow window has no room under its tools: both lie along the bottom, over the sound panel,
+   and a side's lists open over them. */
 @media (max-width: 700px) {
-  :where(#screen-root[data-screen="arena"]) #bout-end { width: calc(100vw - 24px); max-width: 500px; flex-wrap: wrap; }
+  :where(#screen-root[data-screen="arena"]) :is(#pause-menu, #bout-end) { position: fixed; top: auto; left: 8px; right: 8px; bottom: 58px; transform: none; width: auto; }
   :where(#screen-root[data-screen="arena"]) #bout-end .action { flex: 1; padding: 8px; }
+}
+/* A low one, a phone on its side, has the result beside its buttons. */
+@media (min-width: 701px) and (max-height: 500px) {
+  :where(#screen-root[data-screen="arena"]) #bout-end { flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 24px); padding: 6px 12px; }
+  :where(#screen-root[data-screen="arena"]) .bout-result { flex: 0 1 auto; gap: 0; }
+  :where(#screen-root[data-screen="arena"]) #bout-verdict { font-size: 16px; }
 }
 
 /* ---------- the controls, on their own overlay ---------- */

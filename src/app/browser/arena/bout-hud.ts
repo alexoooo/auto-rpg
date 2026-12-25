@@ -106,6 +106,8 @@ interface HudTools {
   readonly meter: HTMLElement;
   /** The pause menu, which floats under the tools, by the button that opens it. */
   readonly pauseMenu: HTMLElement;
+  /** The bout's end, which floats where the pause menu does. */
+  readonly boutEnd: HTMLElement;
 }
 
 export class BoutHud {
@@ -157,7 +159,7 @@ export class BoutHud {
     const row = document.createElement("div");
     row.className = "hud-tools";
     row.append(tools.controlField, pause, tools.speed, tools.viewPanel, tools.meter);
-    clockColumn.append(this.clock, row, this.choiceLabel, this.choosingLine, tools.pauseMenu);
+    clockColumn.append(this.clock, row, this.choiceLabel, this.choosingLine, tools.pauseMenu, tools.boutEnd);
     element.insertBefore(clockColumn, this.columns[1]!.element);
 
     this.autoBox = checkBox(auto);

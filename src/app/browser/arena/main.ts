@@ -48,6 +48,7 @@ import { readPlayback, type ArenaWorld, type Between, type WorldLink } from "../
 import { BoutCast } from "./bout-cast.ts";
 import { BoutHud, type HudColumn } from "./bout-hud.ts";
 import { arenaCameraRig } from "./camera.ts";
+import type { Covered } from "../render/camera-math.ts";
 import { caseSearch, readReel, reelHash, unshown, type LinkedReel } from "./case-link.ts";
 import { arenaContenders, type Contenders } from "./contenders.ts";
 import { LevelView } from "./level-view.ts";
@@ -108,6 +109,9 @@ const TRIAL_BEAT_MS = 1000;
  * little to see, and enough: a millimetre is already another bout.
  */
 const REPLAY_SPREAD = .05;
+
+/** The room a life bar takes under a fighter, px, set by eye. */
+const BAR_ROOM = 28;
 
 /** What the camera's focuses are called. */
 const FOCUS_NAMES = { both: "Both", left: "Left", right: "Right" } satisfies Record<ArenaFocus, string>;
@@ -284,6 +288,7 @@ class ArenaPage {
       speed: this.speed.element,
       meter: this.meter.element,
       pauseMenu: this.need("pause-menu"),
+      boutEnd: this.need("bout-end"),
     }, reel?.auto ?? false, {
       signal: context.signal,
       // A choice orders an attack on the person's side and resumes the bout.
@@ -879,6 +884,7 @@ class ArenaPage {
     const { camera } = this.arena;
     const fighting = this.screen === "fight" && this.bout !== null;
     if (still) this.rig.reset();
+    this.rig.cover(this.coveredByEnd());
     const seconds = still ? Infinity : this.engine.getDeltaTime() / 1000;
     this.rig.frame(this.screen, this.cast.subjects, seconds, this.engine.getAspectRatio(camera));
     this.audio.setView(camera.position, { x: Math.sin(this.rig.azimuth), z: Math.cos(this.rig.azimuth) });
@@ -887,6 +893,20 @@ class ArenaPage {
       const drawn = this.cast.fighters.get(side)!;
       return { point: drawn.head?.position ?? drawn.body.centre };
     }) : []);
+  }
+
+  /**
+   * What the bout's end covers of the stage, from the edge it lies nearer, with room under the
+   * fighters for their life bars; null while it is not shown.
+   */
+  private coveredByEnd(): Covered | null {
+    if (!this.verdictShown && !this.trialShown) return null;
+    const stage = this.canvas.getBoundingClientRect();
+    const end = this.need("bout-end").getBoundingClientRect();
+    const above = end.bottom - stage.top;
+    const below = stage.bottom - end.top;
+    const covered = above < below ? { top: above, bottom: BAR_ROOM } : { top: 0, bottom: below + BAR_ROOM };
+    return { top: covered.top / stage.height, bottom: covered.bottom / stage.height };
   }
 
   /** Poses every body between `at`'s frames. */
@@ -1032,9 +1052,10 @@ class ArenaPage {
       this.firstFrame = false;
       if (bout) this.drawBout(bout, still);
       if (!still && this.levelView.profile.view === "world") this.arena.burn(seconds);
+      // The bout's end shows before the camera frames what it leaves uncovered.
+      this.readout();
       this.frame(still);
       if (!this.context.busy) this.steer();
-      this.readout();
       this.audio.update();
       this.overlay?.update();
       scene.render(true, still);
@@ -1070,8 +1091,8 @@ class ArenaPage {
     await bout.link.step(steps);
     const newest = bout.link.newest;
     this.pose({ from: newest, to: newest, share: 1 });
-    this.frame();
     this.readout();
+    this.frame();
     this.arena.scene.render();
   }
 

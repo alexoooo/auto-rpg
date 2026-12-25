@@ -24,7 +24,7 @@ export function arenaCameraRig(camera: FreeCamera, initial: ArenaView) {
       view = next;
       rig.choose(next);
     },
-    reset: rig.reset, orbit: rig.orbit, zoom: rig.zoom,
+    reset: rig.reset, orbit: rig.orbit, zoom: rig.zoom, cover: rig.cover,
     get azimuth() { return rig.azimuth; },
     frame(screen: "setup" | "fight", subjects: ArenaSubjects | null, dt: number, aspect: number) {
       if (screen === "setup") {
