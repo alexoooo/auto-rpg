@@ -182,20 +182,21 @@ def slab(sheet, moss_sheet, ring, rng, top):
     sheet.add(places, normals, colours, maps, faces)
     thick = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
     for i in np.flatnonzero(thick > .3):
-        if rng.random() < .5 * thick[i]:
-            clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .05)), rng.uniform(.08, .28), top, rng)
+        if rng.random() < .75 * thick[i]:
+            clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .025)), along[i], rng.uniform(.14, .42), top, rng)
 
 
-def clump(sheet, at, size, top, rng):
-    """A patch of moss, `size` m across, lying over a joint or on the stone beside it."""
-    turn, long, light = rng.uniform(0, math.tau), rng.uniform(.5, 1), rng.uniform(.5, 1) * shelter(np.array([at]))[0]
-    c, s = math.cos(turn) * size / 2, math.sin(turn) * size / 2
+def clump(sheet, at, way, size, top, rng):
+    """A streak of moss, `size` m long, grown along a joint that runs `way` and over the stone beside it."""
+    long, light = rng.uniform(.3, .6), rng.uniform(.5, 1) * shelter(np.array([at]))[0]
+    c, s = np.asarray(way) * size / 2
+    flip, over = rng.choice((-1, 1)), rng.choice((-1, 1))
     sheet.add([(at[0] + x * c - z * long * s, top + .0025, at[1] + x * s + z * long * c) for x, z in CORNERS], [(0, 1, 0)] * 4,
-              [(light, light, light)] * 4, [(x / 2 + .5, z / 2 + .5) for x, z in CORNERS], [(0, 1, 2, 3)])
+              [(light, light, light)] * 4, [(flip * x / 2 + .5, over * z / 2 + .5) for x, z in CORNERS], [(0, 1, 2, 3)])
 
 
 def arc(radius, a0, a1):
-    n = max(1, int(abs(a1 - a0) * radius / .22))
+    n = max(1, int(abs(a1 - a0) * max(radius / .22, 13)))
     return [(radius * math.sin(a0 + (a1 - a0) * k / n), radius * math.cos(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
 
 
@@ -271,7 +272,7 @@ def inlay(rng):
         # It was laid in bars, and shows a joint between two.
         bars = round(math.tau * radius / 1.4)
         for bar in range(bars):
-            turns = np.linspace(bar * math.tau / bars + .003 / radius, (bar + 1) * math.tau / bars - .003 / radius, 8)
+            turns = np.linspace(bar * math.tau / bars + .003 / radius, (bar + 1) * math.tau / bars - .003 / radius, max(8, 1 + 96 // bars))
 
             def edge(sign):
                 return [((radius + sign * width / 2) * math.sin(a), (radius + sign * width / 2) * math.cos(a)) for a in turns]

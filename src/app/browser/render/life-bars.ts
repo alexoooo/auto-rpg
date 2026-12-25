@@ -28,7 +28,7 @@ const SIZED_STAGE = Object.freeze({ width: 1280, height: 720 });
  */
 export const LIFE_BAR = Object.freeze({
   duel: Object.freeze({ width: 160, height: 16, least: .55, thin: 11 }),
-  crowd: Object.freeze({ width: 50, height: 7, least: 1, thin: 8 }),
+  crowd: Object.freeze({ width: 50, height: 7, least: .8, thin: 8 }),
 }) satisfies Record<string, BarSize>;
 
 /**

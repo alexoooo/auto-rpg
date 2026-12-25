@@ -128,19 +128,19 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   block.metallicTexture = null;
   block.metallic = 0;
   block.roughness = .82;
-  // The moss is cut out by its map's alpha, and does not shine.
+  // The moss thins out by its map's alpha, and does not shine.
   const moss = material("moss");
   moss.albedoTexture = map("forge/moss.png", true, 1);
   moss.albedoTexture.hasAlpha = true;
-  moss.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
-  moss.alphaCutOff = .5;
+  moss.useAlphaFromAlbedoTexture = true;
+  moss.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
   moss.metallic = 0;
   moss.roughness = 1;
   moss.specularIntensity = .1;
   const materials = {
     arcade: baked("arcade"), parapet: baked("parapet"), mortar, block, moss,
-    slab: lit("slab", [.68, .74, .8], ...slab),
-    brass: lit("brass", [.8, .66, .6], ...metal),
+    slab: lit("slab", [.6, .65, .7], ...slab),
+    brass: lit("brass", [.78, .74, .62], ...metal),
     bronze: lit("bronze", [.15, .09, .062], ...metal),
   };
   await Promise.all(loads);

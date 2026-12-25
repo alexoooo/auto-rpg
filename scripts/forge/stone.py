@@ -244,7 +244,7 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
             ledges.append(len(rows))
         rows += [(r0 + (r1 - r0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
     rows.append(profile[-1])
-    around = sides * 6
+    around = sides * 12
     verts, wear, shades = [], [], []
     seed = rng.randrange(1, 9999)
     for r, y in rows:
@@ -253,7 +253,7 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
             local = (a - turn) % (math.tau / sides) - math.pi / sides
             flat = r * math.cos(math.pi / sides) / math.cos(local)
             verts.append((centre[0] + math.sin(a) * flat, y, centre[1] + math.cos(a) * flat))
-            wear.append(.55 * ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
+            wear.append(.8 * ramp(abs(local) / (math.pi / sides), 1 - round_edge * 2, 1))
     verts, wear = np.array(verts), np.array(wear, dtype=float)
     for row in ledges:
         wear[row * around:(row + 1) * around] = 1
@@ -268,7 +268,7 @@ def lathe(piece, centre, profile, sides, turn, rng, *, step=.05, chip=.02, rough
         bite = bite + .02 * near
         wear = np.maximum(wear, near * .2)
     # Where a piece has broken off, the break is bright.
-    wear = np.maximum(wear, .5 * ramp(noise(verts, 6, seed + 1), .52, .58) * (1 - ramp(noise(verts, 6, seed + 1), .6, .68)))
+    wear = np.maximum(wear, .6 * ramp(noise(verts, 6, seed + 1), .52, .58) * (1 - ramp(noise(verts, 6, seed + 1), .6, .68)))
     verts = verts - away * bite[:, None]
     faces = [(i * around + k, i * around + (k + 1) % around, (i + 1) * around + (k + 1) % around, (i + 1) * around + k)
              for i in range(len(rows) - 1) for k in range(around)]

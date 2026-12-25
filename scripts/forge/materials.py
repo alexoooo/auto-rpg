@@ -78,11 +78,11 @@ class Nodes:
 def sooted(n, place, colour):
     """`colour` lost in the dark as the wall rises, so that nothing is left to see where it ends, and how much is left of it."""
     height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
-    left = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=3.5, _2=5.6, _3=1.0, _4=0.0).outputs[0]
+    left = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=4.2, _2=6.5, _3=1.0, _4=0.0).outputs[0]
     return n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=left, Green=left, Blue=left).outputs[0]), left
 
 
-def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2):
+def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6):
     """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter."""
     n = Nodes(name)
     shade = n.attribute('shade')
@@ -102,7 +102,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     crack = n.node('ShaderNodeMapRange', None, Value=crack, _1=.0, _2=.022, _3=1.0, _4=.0).outputs[0]
     kept = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=2.3, Detail=2.0).outputs[0]
     crack = n.math('MULTIPLY', crack, n.node('ShaderNodeMapRange', None, Value=kept, _1=.46, _2=.56).outputs[0])
-    dark = n.math('SUBTRACT', 1.0, n.math('MULTIPLY', crack, .6))
+    dark = n.math('SUBTRACT', 1.0, n.math('MULTIPLY', crack, deep))
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=dark, Green=dark, Blue=dark).outputs[0])
     # What sticks out is rubbed bright: the block's rim as it was worn, and in a thin broken line every edge of it.
     broken = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=14.0, Detail=5.0, Roughness=.7).outputs[0]
@@ -112,7 +112,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     edge = n.node('ShaderNodeMapRange', None, Value=turned, _1=.008, _2=.07).outputs[0]
     edge = n.math('MULTIPLY', edge, n.node('ShaderNodeMapRange', None, Value=broken, _1=.36, _2=.55).outputs[0])
     worn = n.math('MAXIMUM', n.math('MULTIPLY', n.attribute('wear'), wear), edge)
-    lighter = n.mix('MULTIPLY', 1.0, colour, (5.2, 4.9, 4.5, 1))
+    lighter = n.mix('MULTIPLY', 1.0, colour, (bright, bright * .94, bright * .87, 1))
     colour = n.mix('MIX', worn, colour, lighter)
     broad = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=1.3, Detail=5.0, Roughness=.6).outputs[0]
     stain = n.node('ShaderNodeMapRange', None, Value=broad, _1=.35, _2=.7, _3=.55, _4=1.12).outputs[0]
@@ -277,9 +277,9 @@ def cloth(name, span):
 def room_materials(banner):
     """The room's materials by name; `banner` is its cloth's span (`room.py`)."""
     return {
-        'stone': stone('stone', 'rock_face_03', 1.5, (.195, .2, .205), .15, bump=.09, wear=.5, rough=(.08, .55), moss=.8),
+        'stone': stone('stone', 'rock_face_03', 1.5, (.14, .146, .152), .12, bump=.09, bright=8, wear=.5, rough=(.08, .55), moss=.8),
         # What the fires stand in and on: harder and darker, handled until its edges shine.
-        'carved': stone('carved', 'rock_face_03', .9, (.17, .168, .165), .2, bump=.1, wear=1.0, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.016, cracks=2.6),
+        'carved': stone('carved', 'rock_face_03', .9, (.1, .1, .1), .15, bump=.1, wear=1.0, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.009, cracks=3.2, bright=10, deep=.85),
         'mortar': mortar('mortar', (.1, .1, .1)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),

@@ -80,7 +80,7 @@ def ring(made):
             bpy.context.collection.objects.link(copy)
 
 
-def lit_room(fire=170, spill=150, rake=110, key=190, fill=.045):
+def lit_room(fire=170, spill=150, rake=75, key=190, fill=.045):
     """Builds the room and its light; returns the pieces of the eighth that is kept, by name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pieces, span = octant()

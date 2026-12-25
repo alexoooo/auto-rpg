@@ -11,7 +11,7 @@ inlaid with brass. `scripts/forge/` makes all of it, the same each time from the
   (`scripts/forge/bake.py`, and the same in `src/app/browser/arena/forge-assets.ts`).
 - `floor.glb` with the `slab-` and `bronze-` maps: the floor, lit in the game, so that the fires' streaks move with the eye.
   Colour maps are sRGB; normal and packed (occlusion, roughness, metalness) maps are linear.
-- `moss.png`: the clumps of moss in the floor's joints, cut out by its alpha.
+- `moss.png`: the moss in the floor's joints, thinned out by its alpha.
 
 What stands in the ring stays inside the solids that stop a body there (`src/game/arena/solids.ts`); the page refuses a piece
 that does not. The arches are beyond them, out of reach.

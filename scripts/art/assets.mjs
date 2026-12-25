@@ -93,9 +93,19 @@ async function compressTextures(document, folder, ktx, profile) {
   }
 }
 
-/** A texture's `dimension` in the catalogue is the largest side it is delivered at, where that is not the profile's. */
+/** WebP's quality for a map of baked light. */
+const LIGHT_QUALITY = 90;
+
+/**
+ * A texture's `dimension` in the catalogue is the largest side it is delivered at, where that is not the profile's. A map of
+ * baked `light` holds a dark scene's finest marks, which the colour maps' encoding smears, so it is delivered as WebP.
+ */
 async function standaloneTexture(asset, folder, ktx, profile) {
   const original = await readFile(join(ROOT, asset.source));
+  if (asset.kind === "light") {
+    const uri = await put(folder, await sharp(original).webp({ quality: LIGHT_QUALITY, smartSubsample: true }).toBuffer(), "webp", "textures/");
+    return { uri, resources: [uri] };
+  }
   const encoded = await encodeTexture(original, asset.kind, ktx, { ...profile, maxTextureDimension: asset.dimension ?? profile.maxTextureDimension });
   const smaller = encoded.length < original.length;
   const uri = await put(folder, smaller ? encoded : original, smaller ? "ktx2" : asset.source.split(".").at(-1), "textures/");

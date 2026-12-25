@@ -81,14 +81,14 @@ def slab_maps():
     grey = grey / smooth(grey, 40)
     normal = pixels(scan('rock_face', 'nor_gl')) * 2 - 1
     patch = np.clip((tiled(6, 21) * .4 + tiled(15, 22) * .35 + tiled(41, 23) * .25 - .28) * 2.2, 0, 1)
-    small, curl = flakes(47, 3, 61)
-    pale = curl * np.clip((tiled(19, 32) - .52) * 5, 0, 1)
-    grain = .8 + .4 * tiled(300, 33)
-    light = .15 * np.power(grey, 1.3) * (.5 + 1.0 * patch) * grain * (1 + 1.6 * pale)
+    small, curl = flakes(38, 4, 61)
+    pale = curl * np.clip((tiled(19, 32) - .4) * 4, 0, 1)
+    grain = .7 + .6 * tiled(340, 33)
+    light = .15 * np.power(grey, 2.2) * (.78 + .44 * patch) * grain * (1 + 1.7 * pale)
     warm = (tiled(7, 41) - .5) * .12
     save('slab-color', np.sqrt(np.clip(light, 0, 1))[:, :, None] * np.stack([1.02 + warm / 2, .985 * np.ones_like(warm), .985 - warm / 2], axis=2), True)
-    dy, dx = np.gradient(small * 1.1 + patch * 5)
-    normal[:, :, :2] = normal[:, :, :2] * .6 - np.stack([dx, dy], axis=2)
+    dy, dx = np.gradient(small * 2.4 + patch * 2)
+    normal[:, :, :2] = normal[:, :, :2] * .85 - np.stack([dx, dy], axis=2)
     save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
     # Where feet have been it shines; between those places it is dull.
     rough = np.clip(.42 - .18 * patch + .1 * (tiled(9, 27) - .5), .22, 1)
@@ -108,14 +108,14 @@ def tiled(cells, seed):
 
 
 def moss_map():
-    """A patch of moss: tufts, thick in its middle and ragged at its rim, clear between them."""
+    """A patch of moss: tufts, thick in its middle, thinning to a stain at its rim."""
     y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE * 2 - 1
     tuft = tiled(9, 71) * .4 + tiled(23, 72) * .35 + tiled(61, 73) * .25
     thick = tuft + .62 - 1.15 * np.hypot(x, y)
     leaf = tiled(110, 74) * .5 + tiled(43, 75) * .5
     light = np.clip(.35 + thick * .9, 0, 1) * (.25 + 1.3 * np.clip(leaf - .2, 0, 1) ** 1.5)
-    colour = light[:, :, None] * np.array([.43, .47, .18])
-    save('moss', halved(halved(colour)), True, halved(halved(np.clip((thick - .5) * 9 + .5, 0, 1)[:, :, None]))[:, :, 0])
+    colour = light[:, :, None] * np.array([.3, .34, .13])
+    save('moss', halved(halved(colour)), True, halved(halved((np.clip((thick - .35) * 2.6, 0, 1) * np.clip(leaf * 2.6 - .5, 0, 1))[:, :, None]))[:, :, 0])
 
 
 def scratches(count, seed):
@@ -183,7 +183,7 @@ def main():
     arcade = [o for name, o in pieces.items() if name.startswith('arcade')]
     parapet = [o for name, o in pieces.items() if not name.startswith('arcade')]
     # The wall over the arches is far from every eye and goes into the dark.
-    bake(arcade, 2048, 'arcade', OUT, lambda name, height: .6 if height > 5.2 else 1)
+    bake(arcade, 2048, 'arcade', OUT, lambda name, height: .6 if height > 6.2 else 1)
     # The braziers stand nearest, and are what an eye goes to.
     bake(parapet, 2048, 'parapet', OUT, lambda name, height: 1.9 if name == 'brazier' else 1)
     for o in pieces.values():

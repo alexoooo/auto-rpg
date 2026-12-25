@@ -70,14 +70,12 @@
   "textures": {
     "forge/arcade-light.png": {
       "source": "assets/art/environment/forge/arcade-light.png",
-      "kind": "colour",
-      "dimension": 2048,
+      "kind": "light",
       "licence": "assets/forge/README.md"
     },
     "forge/parapet-light.png": {
       "source": "assets/art/environment/forge/parapet-light.png",
-      "kind": "colour",
-      "dimension": 2048,
+      "kind": "light",
       "licence": "assets/forge/README.md"
     },
     "forge/slab-color.png": {
