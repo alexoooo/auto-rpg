@@ -1,6 +1,6 @@
 # Deciding apart from moving
 
-**Planned 2026-12-09, none of it built. It waits for [the crypt](2026-12-24-crypt.md).** The owner asked “how can we really get to a steady state 120 steps/s”. On
+**Planned 2026-12-09, none of it built.** The owner asked “how can we really get to a steady state 120 steps/s”. On
 how: “the implementation must be done in a simple and general way, without any ad-hoc hard-coded
 hacks. for example, it shouldn't only work in the Arena, and it should be configurable”; “not all
 minds will have slow thinking, we already have fast-thinking minds (i.e. that don't do any tree
