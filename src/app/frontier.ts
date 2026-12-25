@@ -8,12 +8,11 @@ import type { FrontierFighter } from "./hub/ratings.ts";
 
 export type { FrontierFighter } from "./hub/ratings.ts";
 
-/** The fighters the hub lists for the game (`hub/frontier.mjs`), the weakest first. */
+/** The fighters the Arena lists, the weakest first, each with its rating as it was chosen: a list set by hand, which no reading changes. */
 const frontier = kept as readonly FrontierFighter[];
 
 /**
- * **The frontier for a body of `model` holding `loadout`**, as the hub kept it when this build was
- * made (`listedOf`): a few fighters across the range they rate, the weakest first, those the game
+ * **The fighters listed for a body of `model` holding `loadout`**, the weakest first, those the game
  * can play (`boutRefusal`): not one whose Mind was deleted since, or reads a data version kept on the
  * hub's machine alone.
  */

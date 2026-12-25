@@ -11,8 +11,7 @@
  *   the no-op's there, ms a second of the bout, each side's share;
  * - `lapses`: a fighter's bouts against others played again for what they show of how the bodies
  *   move and finish (`LapsesRead`); nothing of the ratings.
- * Ratings, their history and the frontier are fitted from every bout; the hub page reads them,
- * and the Arena the frontier the hub keeps for it (`hub/frontier.mjs`).
+ * Ratings, their history and the frontier are fitted from every bout, and the hub page reads them.
  *
  * The skill workflow's facts, each of one task (`task`), its every fact written by the hub that
  * opened it (`hub`), so their times are one clock's:

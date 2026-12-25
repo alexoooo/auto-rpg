@@ -7,8 +7,7 @@
  * Its record is the facts only (`src/app/hub/facts.ts`): each fighter tried and each reading of a
  * fighter's compute, and the skill workflow's facts, kept in a SQLite file Git does not see
  * (`hub/record.mjs`), one hub's alone. It commits none of it: what it commits is what a fact names
- * to be kept in Git (a look's files), and the frontier the game lists (`hub/frontier.mjs`) when
- * it moves. Ratings, their history and the frontier are worked out from it, once for the facts as
+ * to be kept in Git (a look's files). What the Arena lists (`hub/frontier.json`) no rating changes. Ratings, their history and the frontier are worked out from it, once for the facts as
  * they stand. What is in flight (who holds the task, the fighter being played) is this
  * hub's alone and never written: started, the hub is idle, playing, writing and committing nothing
  * until asked; stopped, what was in flight is gone, to be proposed again, or for a skill task asked
@@ -30,7 +29,7 @@
  *   the same game against the same opponents it is not played again.
  *
  * **The era** (`ERA`, `src/app/hub/ratings.ts`): ratings (`GET /ratings`), compute (`GET /compute`),
- * the frontier (`GET /frontier`, `GET /frontier/below`, `hub/frontier.json`) and the panel a fighter
+ * the frontier (`GET /frontier`, `GET /frontier/below`) and the panel a fighter
  * is drawn are fitted over the plays and readings since the game's cleanup landed; a fighter of before
  * stays in the record, named, its bouts played again by id (`GET /fighters`, `/bouts`, `/lapses`).
  *
@@ -197,7 +196,6 @@ import { staleFits } from "./stale.mjs";
 import { refusedHereAlone, unread, VERSIONS, versionOf } from "./versions.mjs";
 import { fighterId } from "./fighter.mjs";
 import { FIGHT_BOUTS } from "./fights.mjs";
-import { FRONTIER, keptFrontier, movesFrontier } from "./frontier.mjs";
 import { repository } from "./code.mjs";
 import { besideParted, decidedRead, drillRead, drillsBeside, KINDS, NUDGE, replays } from "./drills.mjs";
 import { besidePlays, DITHERS, lapsesRead } from "./lapses.mjs";
@@ -239,13 +237,8 @@ const copyRecord = () => store.copy().then((to) => console.log(`the record copie
 copyRecord();
 setInterval(copyRecord, COPY_EVERY).unref();
 
-/** Append a fact to the record; one that moves the frontier the game lists (`hub/frontier.mjs`) writes it again where it differs, and commits it. */
-function record(fact) {
-  store.record(fact);
-  if (!movesFrontier(fact)) return;
-  const kept = keptFrontier(ROOT, facts());
-  if (kept !== null) commit(`the frontier the game lists, ${kept} fighters`, [FRONTIER]);
-}
+/** Append a fact to the record. */
+const record = (fact) => store.record(fact);
 
 /** Say what the hub did, `message`, and commit `paths` (a look's verdict and counts) with it, those files alone, where it names any. */
 function commit(message, paths = []) {

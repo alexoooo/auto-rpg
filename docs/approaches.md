@@ -826,9 +826,8 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
 ### The frontier of the empty-handed man
 
 A fighter is a configuration: a body, its loadout, its skills and its Mind's settings. The frontier is the fighters no other is both
-stronger than (rating) and cheaper than (compute, times the no-op Mind's), on the game as it stands. The hub reckons it (`GET /frontier`),
-and the game offers a few that work across the range they rate, no two within 50 of each other
-([`hub/frontier.json`](../hub/frontier.json); the rule is `listedOf`, `src/app/hub/ratings.ts`). What the search of
+stronger than (rating) and cheaper than (compute, times the no-op Mind's), on the game as it stands. The hub reckons it (`GET /frontier`).
+The Arena offers the few the owner chose, listed by hand in [`hub/frontier.json`](../hub/frontier.json); no rating changes that list. What the search of
 December 2026 left:
 
 - **Two kinds of fighter**: the tree on the tail (`eca297`, 1339 at 3.63 times the no-op's compute, .26 falls a bout) and on the state
