@@ -217,6 +217,11 @@ without that table the Rogues stood two minutes without a strike.
 - **A caught body not walked back against its throw changes nothing** (`ee25d4446`, taken out): a second
   catch with the walk asked against the throw falls 33 to 42% of the time for 5 to 22% along it, but that
   goes with being thrown far; mirror falls .223 for .217 a side ±.06, 36 of 48 crypts won for 40. *Shown.*
+- **A walk's heading held within half a radian of his facing gains nothing** (`924805ad9`, taken out): the
+  further the heading leads, the oftener the next step is thrown (1% within 10 degrees, 17% past 90), yet
+  held there he backs away 6 s a bout for 1.5 and deals 1.6 lives a minute up for 2.4; mirror falls .170
+  for .217 a side ±.05, 37 of 48 crypts won for 40. With only the steps' heading held (`3ab101cb3`) he
+  fell .293. *Shown.*
 - **A body out past its standing foot is held by the near foot**: stepped with the far one, 24 to 33% fall
   within 1 s, for 6.6 ±4.4. A walk takes its feet strictly in turn. *Counted*, not tried.
 - **Its look is still no** (`238e06ded338`): a deep-kneed crouch with the trunk back, the feet together and
