@@ -7,6 +7,8 @@ import { modelSpec } from "../../src/core/bodies/models.ts";
 import { createSenses } from "../../src/core/world/senses.ts";
 import { createWorld } from "../../src/core/world/world.ts";
 import { enlist } from "../../src/game/combatant.ts";
+import { referenceChamber } from "../../src/game/dungeon/reference.ts";
+import { dungeonSolids } from "../../src/game/dungeon/solids.ts";
 import { placeMovement } from "../../src/skills/framework/movement.ts";
 import { freshEngine } from "../harness/core-stand.mjs";
 
@@ -36,4 +38,21 @@ test("a body turned aside against a wall walks away from it, whichever foot is b
       world.dispose();
     }
   }
+});
+
+/**
+ * The Crypt's side walls were a box a cell: a hand pressed in at a joint was pushed aside by both boxes and out by neither, and
+ * the Warrior, held by it, stepped on the spot for good. No drill has a wall in pieces.
+ */
+test("no straight stretch of the Crypt's wall has a joint in it", () => {
+  const map = referenceChamber(), walls = dungeonSolids(map).solids.filter(solid => solid.part === "wall");
+  const covers = ({ centre, size }, x, z) => Math.abs(x - centre[0]) < size[0] / 2 && Math.abs(z - centre[2]) < size[2] / 2;
+  const stands = (x, z) => walls.some(wall => covers(wall, x, z));
+  let joints = 0;
+  for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size; x++) for (const [dx, dz] of [[1, 0], [0, 1]]) {
+    if (!stands(x, z) || !stands(x + dx, z + dz)) continue;
+    joints++;
+    assert.ok(walls.some(wall => covers(wall, x, z) && covers(wall, x + dx, z + dz)), `a joint between ${x},${z} and ${x + dx},${z + dz}`);
+  }
+  assert.ok(joints > 30, "the chamber must have walls to read");
 });
