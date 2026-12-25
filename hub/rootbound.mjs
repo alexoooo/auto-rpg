@@ -245,12 +245,16 @@ function kickWalks() {
   } };
 }
 
-/** A second of the walk out: when, where he is and how fast he goes, his facing, how far he has left and where he goes next, and each
- * of his parts against another body's. */
+/** A second of the walk out: when, where he is and how fast he goes, his facing, how far he has left and where he goes next, each of
+ * his parts against another body's and each that something fixed pushes on; the way he asked the navigator to go, and what his legs do
+ * about it: the pace asked of them, what they are at, where each sole is, how high and how loaded, and how far out his weight is. */
 function leaving({ body, minded }, time) {
-  const { centre, velocity, facing } = body.commanded.view.legs, { status, remaining, route } = minded.report.navigation ?? {};
+  const { legs: { centre, velocity, facing, pace, phase }, balance } = body.commanded.view;
+  const { status, remaining, route } = minded.report.navigation ?? {}, { request } = minded.state.mind.skills.navigation;
   return [time, centre.x, centre.z, velocity.x, velocity.z, facing].map(seconds)
-    .concat([status, remaining && seconds(remaining), route?.slice(0, 2).map(({ x, z }) => [seconds(x), seconds(z)]), against(body.built)]);
+    .concat([status, remaining && seconds(remaining), route?.slice(0, 2).map(({ x, z }) => [seconds(x), seconds(z)]), against(body.built), propped(body.built)],
+      [structuredClone(request), [...pace].map(seconds), phase, Object.values(balance.ends).map(({ middle: { x, y, z }, load }) => [x, y, z, load].map(seconds)),
+        balance.unheld === null ? null : seconds(balance.unheld)]);
 }
 
 /** One observation per simulated second. Damage intervals below are read on every step. */
