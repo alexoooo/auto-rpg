@@ -1,4 +1,3 @@
-import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { BACK_STEP_PART } from "../../../skills/locomotion/back-step/index.ts";
@@ -6,7 +5,6 @@ import type { OptionContext } from "../contract/context.ts";
 import type { OptionBody, OptionPart } from "../contract/parts.ts";
 import { choice, optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
-import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { covers } from "./cover.ts";
 import { backStepping } from "./back-step.ts";
@@ -49,12 +47,11 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
 });
 
 /**
- * A walk's gait, and how it nears its site (`Nearing`, `ARRIVE_FIELD`); with none
- * named, the enabled gait its rule picks for each way (`picks`, `GAIT_RULES`; `GAIT_RULE` unless given).
+ * How a walk picks among its body's gaits for each way (`picks`, `GAIT_RULES`; `GAIT_RULE` unless
+ * given), and how it nears its site (`Nearing`, `ARRIVE_FIELD`). Which gaits those are is its legs' to say.
  */
 export interface WalkConfig extends Nearing {
   readonly kind: "walk-to";
-  readonly gait?: GaitName;
   readonly picks?: GaitRuleName;
 }
 
@@ -68,25 +65,22 @@ const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
 );
 
 /**
- * **The walk** (`walkTo`): one Option, by the gait the config names or the enabled one its rule picks for
- * its way. It moves the body to a site (`Sites`) by its navigator's route.
+ * **The walk** (`walkTo`): one Option, by the gait of its body's its rule picks for its way. It moves
+ * the body to a site (`Sites`) by its navigator's route.
  */
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
   fields: [
-    optionalChoice<WalkConfig, "gait">("gait", "Gait", "Whichever its rule picks", gaitChoices, { checks: false }),
     choice<WalkConfig, "picks">("picks", "Picks its gait by",
       () => Object.entries(GAIT_RULES).map(([name, rule]) => [name as GaitRuleName, rule.label] as const), { preset: GAIT_RULE }),
     ARRIVE_FIELD,
   ],
   slots: [], defaults: { kind: "walk-to" },
-  keys: { kind: true, gait: true, picks: true, arrive: true }, fits: anyBody,
+  keys: { kind: true, picks: true, arrive: true }, fits: anyBody,
   faults: () => [],
-  applicable: (config: WalkConfig, { parts, legs, spec }) =>
-    legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
+  applicable: (_config: WalkConfig, { parts, legs, spec }) => legs === null || gaitsOf(parts, legs, spec).length > 0,
   make: (config: WalkConfig, given: OptionContext) => {
-    const [first, ...rest] = gaitsOf(given.parts, given.legs, given.spec)
-      .filter(gait => config.gait === undefined || gait.name === config.gait);
+    const [first, ...rest] = gaitsOf(given.parts, given.legs, given.spec);
     return first && navigates(given.parts, given.spec)
       ? [walkTo([first, ...rest], given.sites, given.walk, given.spec, given.falls, config)] : [];
   },

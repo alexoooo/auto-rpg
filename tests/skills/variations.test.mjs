@@ -161,7 +161,6 @@ test("a gait added gives no more walks, and a way is priced and gone by the gait
       return terms.way === undefined ? "its one gait" : names[terms.way];
     };
     assert.equal(goes({}), "run", "a long way is quickest run");
-    assert.equal(goes({ gait: "square" }), "its one gait", "a walk set to one gait has no other");
     // Worth more the longer it takes: the rule follows what the search says a price is worth, not the time.
     const slowest = { worth: (_at, terms) => terms.duration };
     assert.equal(goes({}, slowest), "run", "the quickest rule asks no worth");
