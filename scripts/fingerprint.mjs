@@ -87,6 +87,7 @@ import { createMind } from "../src/minds/seat/create-mind.ts";
 import { generateCryptDungeon } from "../src/game/dungeon/crypt-dungeon.ts";
 import { CryptWeathering } from "../src/app/browser/dungeon/crypt-weathering.ts";
 import { generateLevel } from "../src/game/dungeon/level.ts";
+import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { clearSegment, distance, findPath, reveal, walkable } from "../src/game/dungeon/map.ts";
 import { cutawayShader, REFERENCE_LOOK } from "../src/app/browser/dungeon/reference-look.ts";
 import { createDungeonRun, crowdFight, labActor } from "../src/app/node/game.ts";
@@ -405,17 +406,39 @@ function faceToFace(seed, gap) {
   throw new Error(`seed ${seed}: no open floor ${gap} m from the first spawn`);
 }
 
-/** 12 s of the crypt from 4 m off its first enemy, nobody ordered: every body built so far, each step. */
-async function cryptFight(seed) {
-  const run = admitted(createDungeonRun({ seed, engine: await freshEngine(), layout: faceToFace(seed, 4) }));
+/** `seconds` of the crypt `options` make, each of `told` (a second, and what a person does to the run then) done as its second comes: every body built so far, each step. */
+async function cryptFight(options, { seconds = 12, told = [] } = {}) {
+  const run = admitted(createDungeonRun({ ...options, engine: await freshEngine() }));
   try {
     const trace = traceOf({ *[Symbol.iterator]() { for (const actor of run.actors) if (actor.fighter) yield actor.fighter.built; } });
-    for (let i = 0; i < 12 * run.world.hz && run.status === "playing"; i++) { run.step(); trace.take(); }
+    let next = 0;
+    for (let i = 0; i < seconds * run.world.hz && run.status === "playing"; i++) {
+      for (; next < told.length && told[next][0] * run.world.hz <= i; next++) told[next][1](run);
+      run.step();
+      trace.take();
+    }
     const fighters = run.actors.flatMap((actor) => actor.fighter ? [actor.fighter] : []), pose = trace.digest();
     return { line: `${run.status} at step ${run.world.steps}, bodies ${fighters.length}, blows ${run.blows.length}, pose ${pose}`,
       record: { pose, blows: run.blows.length, variations: variationsOf(fighters) } };
   } finally { run.dispose(); }
 }
+
+/** A point `x`, `z` m from where the run's party starts. */
+const fromStart = (run, x, z) => ({ x: run.map.start.x + x, z: run.map.start.z + z });
+
+/** What a person tells a party of two, one after another: every command there is, to both, to one and by the keys. */
+const TOLD = [
+  [.5, (run) => run.command({ kind: "go", destination: fromStart(run, 1, 1) })],
+  [3, (run) => { run.select([run.hero.id]); run.command({ kind: "hold" }); }],
+  [4, (run) => run.command({ kind: "face", turn: Math.PI / 4 })],
+  [5, (run) => run.command({ kind: "stop" })],
+  [6, (run) => { run.select([run.party[1].id]); run.command({ kind: "go", route: { drawing: false, points: [fromStart(run, 1, 0), fromStart(run, 0, 1)] } }); }],
+  [9, (run) => run.command({ kind: "follow", member: run.hero.id })],
+  [10, (run) => { run.select([run.hero.id]); run.lead = { keys: { x: 0, z: 1 }, walk: true }; }],
+  [11, (run) => { run.lead = { keys: null, walk: false }; }],
+  [12, (run) => { run.select(null); run.command({ kind: "attack", foe: run.enemies[0].id }); }],
+  [17, (run) => run.command({ kind: "regroup" })],
+];
 
 /** `model` round the lab's circle for 10 s. */
 async function labRun(model) {
@@ -740,7 +763,12 @@ const CASES = [
   { name: "bare: seeded nonzero network", run: () => arena(seededBareRecipe()) },
   ...entrantRecipes().map(({ name, recipe }) => ({ name, run: () => arena(recipe) })),
   ...[...HUMANOID_MODELS, "reptile"].map((model) => ({ name: `stand ${model}`, run: () => stand(model) })),
-  ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight(seed) })),
+  ...[1, 2].map((seed) => ({ name: `crypt fight, seed ${seed}`, run: () => cryptFight({ seed, layout: faceToFace(seed, 4) }) })),
+  { name: "crypt, the Level-clearer in a battle", run: () => cryptFight({ seed: 1201, layout: referenceChamber(1201), party: { kind: "clearer" } }, { seconds: 20 }) },
+  { name: "crypt, the Level-clearer leading two out", run: () => cryptFight({ seed: 1, companions: ["woman"], party: { kind: "clearer" } }, { seconds: 24 }) },
+  { name: "crypt, the Level-clearer outnumbered", run: () => cryptFight({ seed: 2, layout: faceToFace(2, 4), party: { kind: "clearer" } }, { seconds: 24 }) },
+  { name: "crypt, two led by a person", run: () => cryptFight({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"] }, { seconds: 20, told: TOLD }) },
+  { name: "crypt, two led by a person and the Level-clearer", run: () => cryptFight({ seed: 1, layout: faceToFace(1, 6), companions: ["woman"], party: { kind: "clearer" } }, { seconds: 20, told: TOLD }) },
   ...["man", "woman"].flatMap((model) => [
     { name: `lab run, circle, ${model}`, run: () => labRun(model) },
   ]),
