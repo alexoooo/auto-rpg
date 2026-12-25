@@ -306,7 +306,6 @@ export function biteExecutor(body: Body, actions: readonly string[], T: BiteTuni
       if (!actions.includes(action)) return { kind: "blocked", reason: "unknown action" };
       if (limb !== effector) return { kind: "blocked", reason: "unsupported effector" };
       if (view.down) return { kind: "blocked", reason: "body is down" };
-      if (state.live) return { kind: "waiting", reason: "a bite is under way" };
       mouthToRef(view, jaw, mouth);
       const centre = view.legs.centre;
       const heading = around.heading;

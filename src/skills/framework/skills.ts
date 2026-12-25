@@ -69,10 +69,11 @@ export interface SkillsActions {
    */
   menu(): readonly MenuEntry[];
   /**
-   * Whether `action` can begin with `effector` on `target`, the skills beside it as `around` says; like the menu, asking changes
-   * nothing of the skills.
+   * Whether `action` can begin with `effector` on `target`, the skills beside it as `around` says and the actions of `beside` under
+   * way (those that are, unless given); like the menu, asking changes nothing of the skills.
    */
-  readiness(view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness;
+  readiness(view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround,
+    beside?: readonly ActionStatus[]): Readiness;
   /** What `action` holds with `effector` once admitted (`Executor.needs`): none for one it does not bind. */
   needs(action: string, effector: string): readonly Resource[];
   /** What an action reads of the skills beside it, as they are now with no walk asked (`ActionAround`). */

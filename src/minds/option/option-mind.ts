@@ -182,8 +182,8 @@ export class OptionMind extends CommandingMind<Decided> {
         said: { prospects: [], details: [], reads: [], foe: "clear" },
       },
     };
-    const { legs, navigation, actions } = parts.skills;
-    this.sight = sightOf(parts.layers.body, { report: this.asked.report, legs, navigation, actions }, state.decision);
+    const { legs, navigation } = parts.skills;
+    this.sight = sightOf(parts.layers.body, { report: this.asked.report, legs, navigation, actions: this.asked.actions }, state.decision);
   }
 
   protected override regained(view: BodyView): void {
@@ -226,7 +226,7 @@ export class OptionMind extends CommandingMind<Decided> {
     // legs, else no walk, facing as the Mind faces.
     const intent = intentOfSet(chosen.set.map((run) => ({ claims: run.claims, ...run.option.step(chosen.at, dt) })),
       () => ({ move: null, face: this.facing(chosen.at) }));
-    this.asked.ask(this.sight.view, intent.actions ?? []);
+    this.asked.ask(intent.actions ?? []);
     this.report(chosen.at);
     return { intent, next: this.chooser.next, told: this.told() };
   }

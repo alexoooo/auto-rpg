@@ -363,7 +363,6 @@ export function lowKickExecutor(
       if (!actions.includes(action)) return { kind: "blocked", reason: "unknown action" };
       if (effector !== "foot.left" && effector !== "foot.right") return { kind: "blocked", reason: "unsupported effector" };
       if (view.down) return { kind: "blocked", reason: "body is down" };
-      if (state.live) return { kind: "waiting", reason: "a kick is under way" };
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);

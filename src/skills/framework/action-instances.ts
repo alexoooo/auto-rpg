@@ -204,7 +204,12 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     record(item, ending, time);
     state.live.splice(state.live.indexOf(item), 1);
   };
-  const readiness = (view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness => {
+  /**
+   * Whether `action` can begin with the actions of `beside` under way, those live unless given: an
+   * executor carries out one at a time, and no two hold one resource.
+   */
+  const readiness = (view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround,
+    beside: readonly ActionStatus[] = published()): Readiness => {
     const binding = bindings.get(action);
     if (!binding || !binding.effectors.includes(effector)) return { kind: "blocked", reason: "unknown action or effector" };
     if (!attached(effector)) return { kind: "blocked", reason: "effector cut off" };
@@ -212,7 +217,10 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     const needs = needsOf(executor, action, effector);
     const own = executor.readiness(view, action, effector, target, around);
     if (refused(own)) return own;
-    if (state.live.some(item => resources.overlap(needs, item.status.holds))) return { kind: "waiting", reason: "resources held" };
+    if (beside.some(item => bindings.get(item.action)?.executor === binding.executor)) {
+      return { kind: "waiting", reason: `${binding.executor} is under way` };
+    }
+    if (beside.some(item => resources.overlap(needs, item.holds))) return { kind: "waiting", reason: "resources held" };
     return own;
   };
   const update = (change: LifecycleUpdate, owner: number, time: number): void => {

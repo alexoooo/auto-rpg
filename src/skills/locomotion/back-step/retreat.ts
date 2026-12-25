@@ -165,8 +165,7 @@ export function retreat(making: ExecutorMaking): Executor {
     state,
     needs: (_action, effector) => holds(effector),
     readiness(view): Readiness {
-      if (view.down) return { kind: "blocked", reason: "body is down" };
-      return state.live ? { kind: "waiting", reason: "a retreat is under way" } : { kind: "ready" };
+      return view.down ? { kind: "blocked", reason: "body is down" } : { kind: "ready" };
     },
     start(_view, request) {
       if (state.live) throw new Error("two retreats at once");

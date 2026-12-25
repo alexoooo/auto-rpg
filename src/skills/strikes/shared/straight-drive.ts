@@ -985,7 +985,6 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       if (effector !== "hand.left" && effector !== "hand.right") return { kind: "blocked", reason: "unsupported effector" };
       if (view.down) return { kind: "blocked", reason: "body is down" };
       if (faces && !faces[sideOf(effector)]) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
-      if (state.live) return { kind: "waiting", reason: `${label} is striking or returning` };
       const hand = sideOf(effector);
       const at = resolve(view, target, action, effector, fromWindow(view, hand, target, around.heading));
       return at ? readyAt(view, hand, target, at, around.heading) : { kind: "blocked", reason: "target has no aim" };

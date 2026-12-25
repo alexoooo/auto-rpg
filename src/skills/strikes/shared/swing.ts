@@ -219,7 +219,6 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
       const hand = sideOf(effector);
       const face = faces[hand];
       if (!face) return { kind: "blocked", reason: "the hand holds nothing it strikes with" };
-      if (state.live) return { kind: "waiting", reason: "a swing is under way or returning" };
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       if (!placedHeightFits(spec, hand, at[1] - view.head.y, face.point)) {
