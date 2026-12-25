@@ -265,6 +265,9 @@ struggles at 480 Hz.
   13.88 s, the Skeleton 15.93 → 14.10; at 480 Hz the Rogue 30.00 (none stood) → 21.60. *Shown.*
 - **A roll that goes over the other side next time** gets free of a foe lying beside the body more often:
   not stood in 20 s, 28% to 19% (`3f6c4b31c`). *Shown.*
+- **How far the first curl has turned him says whether Knee spring's roll goes over**: of 334 rolls off the back in 144 crypt starts 1 of 88 under
+  40 degrees did, 86% of 195 past 60, there from .8 s on. It ran 1.65 s and then the reach either way; it now ends as the turn
+  stops (`1bfb50966`). *Shown.*
 
 **Does not work, and why**
 
@@ -289,7 +292,8 @@ struggles at 480 Hz.
 
 **Not yet tried**
 
-- **A way off the side when pinned**: a body blocked there repeats the roll up to eight times of 1.5 s.
+- **A roll toward the open side.** Lying flat with one side blocked by a fallen body (54 of 238 such rolls) Knee spring goes over 26 ±15%
+  of the time toward it and 65 ±19% away. A body already leaning goes the way it leans.
 - **Knee spring turning to the foe the near way on purpose**; it does so by chance (`kip-up/toward`, begun, held).
 - **The learned rise** steering step-up's settings, 62 of 64 on its day's target (`68e9ea71`), deleted unread.
 - **A Rogue's rise by a route that does not push up on the arms.**
@@ -458,10 +462,15 @@ the margins, and lets no other work wait for it.
 - **The body stood over the sole's own middle, its toes' share in** (`d9bfad9d9`): the kick had read the foot's box and held him 30 mm
   behind it. On the 48 `wide` crypt starts 46 won for 40, 25 s in gaps over 10 s for 39 (−14 ±11); falls 2.21 a run for 2.69 (−.48
   ±.64) and 300 mirror sides (.223 falls for .217) not told apart. *Shown.*
-- **A place beside a fallen foe held while it is good, not for a second** (`fba4044f1`): the spot moves 1.2 times a second for 1.7. Not
+- **A place beside a fallen foe held while it is good, not for a second** (`fba4044f1`): the spot moves less often. Not
   shown to pay: 44 of 48 crypts won for 46, 32 s in gaps for 25 (+7 ±10), mirror falls .210 for .223. *Shown.*
 - **One play of the 48 starts is one draw**: that same fighter won 44, then 45 and 39 with a number of his Mind's moved by .01, 128 of
   144 in all. The changes below read against the 44 alone, at 36 to 38 won, are each −.10 to −.14 ±.13 against the three. *Shown.*
+- **That place not let go for a limb while he is over .5 m off, and a step in that ends as its foot lands** (`4e6c37652`, `3eb7ca4ec`), three
+  plays against three: 119 of 144 crypts won for 128 (−.06 ±.08), falls 2.17 for 2.28, steps in cut in the air .36 a start for .74 (−.38
+  ±.22). Not shown to pay; kept, as each ends a fault. *Shown.*
+- **A kick at a fallen foe pays by how near his place he begins it**: within .3 m of it .11 of a life each (537 kicks), over .5 m off .047 (689),
+  and 1.6 s either way. At the .18 m/s he closes at, walking on pays no more a second than the poor kick. *Shown.*
 
 **Does not work, and why**
 
@@ -752,7 +761,7 @@ from a delayed view, so adding or removing a skill cannot change what a fighter 
   *Installed.*
 - **Works: a chooser keeps a running walk's target its second** (none .397); no measured charge for switching replaced it. *Shown.*
 - **Does not: keeping it while the walk is on time by its own price** (`17a97f4d5`), so he would not go from one foot's kick to the other's:
-  as much of the fight went on changed walks (25% for 27) since the spot itself was what jumped. 37 of 48 crypts won for 128 of 144
+  as much of the fight went on changed walks (25% for 27), for the spot jumped too and put him behind. 37 of 48 crypts won for 128 of 144
   (−.12 ±.13), mirror falls .233 for .210 a side ±.06: neither told apart. Taken out, as it did not do what it was for. *Shown.*
 - **Does not: a perfect choice at each state would bring almost nothing**, +.4 ±1.0% of a life over 3 s, over 80 states with every Option forked 16
   or 32 times. More wins come from what the Options do, as the punch's window and timing did. *Shown.*
