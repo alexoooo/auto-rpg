@@ -122,9 +122,9 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   mortar.albedoColor = new Color3(.013, .0145, .006);
   const slab = [map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
     map("forge/slab-normal.png", false, SPAN.slab)] as const;
-  // Furniture is of the slabs' stone, dry, and no foot has polished it.
+  // Furniture is of the slabs' stone, dry, and rougher than the floor, which feet have worn.
   const block = lit("block", [.86, .66, .5], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
-  block.bumpTexture!.level = .8;
+  block.bumpTexture!.level = 2.2;
   block.metallicTexture = null;
   block.metallic = 0;
   block.roughness = .82;
