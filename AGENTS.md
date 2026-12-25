@@ -66,7 +66,7 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 | --- | --- |
 | [the skill recipe](docs/recipes/skill.md) | how a skill is made and judged. Read before work on a skill, an Option or a body's control |
 | [training](docs/recipes/training.md) | how a skill's learned part is trained. Read before a training run |
-| [the approaches](docs/approaches.md) | what each approach to travel, standing up, unarmed and weapon strikes, guarding and minds has done and has not, with its evidence commits. Read before work on any of those |
+| [the approaches](docs/approaches.md) | what the skills and Minds do wrong now, and a document an area of what has been tried and what it showed. Read the area's before work on it |
 | [the code recipe](docs/recipes/code.md) | simulation and source boundaries, code conventions. Read before changing code |
 | [the traps](docs/traps.md) | what has bitten in Babylon, Rapier, a browser and the tools on Windows. Read its tools section every session; the rest before code that calls Rapier or Babylon, handles a pointer or is checked in a browser |
 | [the test rules](tests/README.md) | what a test may be; each test's own reason is the comment above it. Read before changing a test |
