@@ -36,7 +36,7 @@ function lying({ ground: g, legs }, offers, options) {
     position: g.position, raw: g.raw, settled: g.settled, onFeet: g.onFeet, against: seconds(g.against), height: seconds(g.height),
     upright: seconds(g.upright), spin: seconds(g.spin), speed: seconds(g.velocity.length()), at: [seconds(legs.centre.x), seconds(legs.centre.z)],
     worth: offers?.map(o => [o.name, seconds(o.worth)]),
-    spots: options.flatMap(o => o?.sides ?? []).map(k => [k.focus, k.spot !== null]),
+    spots: options.flatMap(o => o?.site ?? []).map(k => [k.focus, k.spot !== null]),
   };
 }
 
@@ -175,8 +175,9 @@ function kickWalks() {
     // How long the way he is sent is, through its corners, m.
     const way = at && seconds(request.points.reduce(([sum, past], p) => [sum + Math.hypot(p.x - past.x, p.z - past.z), p], [0, centre])[0]);
     if (!on) {
-      on = { name, focus, from: seconds(time), far: null, left: null, way: [null, null], paces: [], moves: 0, moved: 0, refused: 0, there: 0,
-        missing: {}, reads: [], dropped: [] };
+      // `priced`: how long it was expected to take as it was chosen, s.
+      on = { name, focus, from: seconds(time), priced: offers?.find(o => o.name === name)?.terms?.duration ?? null,
+        far: null, left: null, way: [null, null], paces: [], moves: 0, moved: 0, refused: 0, there: 0, missing: {}, reads: [], dropped: [] };
       spot = from = null;
       // The step a walk is chosen, the navigator still has the request before it.
       return;
@@ -199,7 +200,7 @@ function kickWalks() {
     const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
     // The place it walks to, as its option holds it beside the fallen body (`HeldBeside`), let go for another or for none.
     if (jumps.length < JUMPS) {
-      const places = state.mind.options.flatMap(({ sides }) => sides ?? []);
+      const places = state.mind.options.flatMap(({ site }) => site ?? []);
       const near = ([x, z]) => at && Math.hypot(at.x - x, at.z - z) < .01;
       const kept = before && places[before.k].beside;
       if (kept && kept.held.made !== before.beside.held.made
