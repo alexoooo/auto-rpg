@@ -597,9 +597,10 @@ test("a walk past a fallen foe is not slowed for it, and one up to it is", () =>
 
 /**
  * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
- * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. No drill follows a walk's place.
+ * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. Later a second passing lost it, or a limb that
+ * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs. No drill follows a walk's place.
  */
-test("a place held beside a fallen foe stays as the kick's window goes to another part of him", () => {
+test("a place held beside a fallen foe stays as the kick's window goes to another part of him, time passes or a limb stirs", () => {
   const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
   const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.7], ["forearm.left", -.45, 3], ["forearm.right", .45, 3]].map(([name, x, z]) => {
     const at = new Vector3(x, .1, z);
@@ -607,14 +608,30 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
   });
   const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.85), velocity: new Vector3(), segments: new Map(lay) };
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults), kept = heldBeside();
-  const places = [[0, .2, 3], [0, .2, 2.7], [.1, .2, 3.3]].map((at, k) => {
-    const view = { time: k / 60, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
-      legs: { centre: new Vector3(1.2 - k * .1, 1, 2.6), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const place = (at, k, time, from = [1.2 - k * .1, 2.6]) => {
+    const view = { time, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(from[0], 1, from[1]), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
     const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, null, navigation, kept);
     return [x, z].map(v => +v.toFixed(6));
-  });
-  assert.deepEqual(places[1], places[0]);
-  assert.deepEqual(places[2], places[0]);
+  };
+  const first = place([0, .2, 3], 0, 0);
+  assert.deepEqual(place([0, .2, 2.7], 1, 1 / 60), first);
+  assert.deepEqual(place([.1, .2, 3.3], 2, 2 / 60), first);
+  // His forearms drawn away open a place at either side, nearer him, seconds later.
+  const drawn = (z) => ["left", "right"].forEach((side) => { foe.segments.get(`forearm.${side}`).centre.z = z; });
+  drawn(1);
+  assert.deepEqual(place([0, .2, 3], 6, 5, [-1.2, 2.6]), first, "good, it is held however long he is on his way");
+  drawn(3);
+  // A forearm brought toward where a foot would stand, 1 cm at a time: how near its middle is as the place is let go.
+  const [x, z, face] = kept.place, [dx, dz] = navigation.feet[0], was = structuredClone(kept);
+  const foot = [x + dx * Math.cos(face) + dz * Math.sin(face), z - dx * Math.sin(face) + dz * Math.cos(face)];
+  let near = 60;
+  for (; near >= 0; near--) {
+    foe.segments.get("forearm.left").centre.set(foot[0], .1, foot[1] + near / 100);
+    Object.assign(kept, structuredClone(was));
+    if (Math.hypot(...place([0, .2, 3], 100 - near, 5).map((v, k) => v - first[k])) > .01) break;
+  }
+  assert.ok(near > 0 && near < 13, `let go with a limb ${near} cm from his foot`);
 });
 
 /**
