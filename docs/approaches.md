@@ -287,6 +287,11 @@ struggles at 480 Hz.
   the foe he loses 9 to 13% of a life in 4 s, for .2 to .3% a second lying. Rock up leaves him 2 rad off. Knee
   spring in its place leads without proof (+2.7 ±3.9 in a hundred over 300 bouts), and turning on the spot after
   it is level. *Shown.*
+- **Rock up offered beside Knee spring keeps him down longer among bodies**: thrown onto two skeletons 49 times 10.8 s a fall for 7.8, not up in
+  20 s 9 for 1; beside them 8.7 s for 7.1, along a wall 6.8 for 6.3. Both rolls offered as well are level: 7.5, 7.4 and 6.3 s. A way up is
+  priced from falls on bare floor, and is marked down only by his own failed tries. *Shown.*
+- **What a fallen man touches is what holds him**: of 2,967 tries at Knee spring in 528 crypts .62 stood him up touching neither body nor
+  wall, .38 on a body, .33 on a wall and .18 on both. In the 19 of 96 crypts lost he lies 51 s for 16. *Counted.*
 - **The Rogue cannot press her chest up**: 23 to 27 N m at the elbow for the Warrior's 57; ten stage changes
   stood no more (`bff75d1b`). *Shown.*
 - **An assist helps only a feedback controller** (`4ebb4d8d`), Rapier cannot carry a light hinged toe under
