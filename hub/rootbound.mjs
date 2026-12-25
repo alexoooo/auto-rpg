@@ -87,7 +87,9 @@ function footing({ body, minded }, time) {
 /**
  * A step of a low kick, kept for how it ends: when, its stage, the centre's height, speed up and level, the support's height,
  * what the legs do and whose step it is, each sole's height and load, how high its toes point (1 straight up) and the body it
- * touches, and how far the swinging sole is from where its step asks it, level.
+ * touches, and how far the swinging sole is from where its step asks it, level; then where the centre, each sole and the place
+ * asked are over the ground, that place's height, how far out he is (`BalanceReading.unheld`), and each of his parts against
+ * another body's.
  */
 function stroke({ body, minded }, time) {
   const { balance, effectors, root } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
@@ -99,7 +101,16 @@ function stroke({ body, minded }, time) {
   const off = Math.min(...Object.values(balance.ends).map(({ middle }) => Math.hypot(middle.x - balance.swingPath.x, middle.z - balance.swingPath.z)));
   return kick && [seconds(time), kick.stage, ...[balance.centre.y, balance.velocity.y, Math.hypot(balance.velocity.x, balance.velocity.z), balance.support.y].map(seconds),
     balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)]),
-    ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off)];
+    ...Object.keys(balance.ends).flatMap(end => [seconds(toes(effectors[end])), effectors[end].feedback?.contact?.target.body ?? null]), seconds(off),
+    [balance.centre, ...Object.values(balance.ends).map(({ middle }) => middle), balance.swingPath].map(({ x, z }) => [seconds(x), seconds(z)]),
+    seconds(balance.swingPath.y), balance.unheld === null ? null : seconds(balance.unheld), against(body.built)];
+}
+
+/** Each part of `built` against a part of another body, by both names. */
+function against({ segments, physics }) {
+  const parts = [...segments.values()], own = new Set(parts.map(({ body }) => body));
+  return parts.flatMap(({ body, spec }) => physics.contactsOf(body, other => other !== null && !own.has(other))
+    .map(({ other }) => [spec.name, other.pose.name]));
 }
 
 /** How far a spot moves between two steps before it counts as another, m. */
