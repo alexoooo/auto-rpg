@@ -193,7 +193,9 @@ export type FastLanding = readonly [time: number, foot: string, knee: number | n
  * knee's most bend over it, deg, beside its bend at the middle (`stance`): the crouch a looker sees;
  * and at its middle the bearing hip's flexion, deg, and the upper trunk's lean forward along the facing
  * as it began from upright, deg (null, a swing with no middle); and whether it was launched, the foot
- * turned up about its front edge in the double support before it (`TransferSwing.peak`). A joint's bend is read from straight:
+ * turned up about its front edge in the double support before it (`TransferSwing.peak`); and how far
+ * the heading asked lay from the way the pelvis faced as it began, deg, to the right above 0 (null,
+ * none asked). A joint's bend is read from straight:
  * its angle from the reference pose, which stands with each knee and hip a little bent, and that
  * pose's own (`DofSpec.bind`).
  */
@@ -210,7 +212,7 @@ export type Lift = readonly [
   whose: string | null, took: number, aimedMiddle: number, aimedLate: number, shortAlong: number, offWay: number,
   unheld: number | null, reached: boolean | null,
   rise: number, missAhead: number | null, missAside: number | null, stanceMost: number,
-  stanceHip: number | null, lean: number | null, launched: boolean,
+  stanceHip: number | null, lean: number | null, launched: boolean, turn: number | null,
 ];
 /**
  * A start: when, the pace asked as it ended, m/s, the seconds to it (null, never reached), the
@@ -419,6 +421,8 @@ interface Swing {
   readonly whose: string | null;
   /** Whether it was launched (`TransferSwing.peak`). */
   readonly launched: boolean;
+  /** How far the heading asked lay from its facing as it began, deg; null, none asked. */
+  readonly turn: number | null;
   /** As it began, how far its capture point lay past where a catch steps, m, and whether a walk's pace reached (`BalanceReading`). */
   readonly unheld: number | null;
   readonly reached: boolean | null;
@@ -829,8 +833,9 @@ export class FeetReader {
       const sole = [end.middle.x, end.middle.z] as const;
       const unheld = balance.unheld === null ? null : round(balance.unheld);
       const launched = "peak" in swinging && swinging.peak !== undefined;
+      const turn = seen.goal ? round(off(seen.goal.heading, balance.facing) * 180 / PI) : null;
       const aims = [] as [number, number, number][];
-      const aiming = { whose: balance.whose, start: sole, aims, unheld, reached: balance.reached, launched };
+      const aiming = { whose: balance.whose, start: sole, aims, unheld, reached: balance.reached, launched, turn };
       const planned = swinging.capture ?? null;
       const wanted = swinging.wanted ?? null;
       const frame = { bearer: [bearer.x, bearer.z, right, facing] as const, aimed: swinging.to, sole, foreseen: ahead, planned, wanted,
@@ -1016,7 +1021,7 @@ export class FeetReader {
       round(askUp), kneeCeiling === null ? null : round(kneeCeiling),
       pulls && pulls[0].map((one) => round(one)), pulls && round(pulls[2]), caught, aside, ...about, ...landedOf(swing, balance),
       cm(swing.high - swing.low), ...missOf(swing, balance), swing.stanceMost, ...(swing.bowed ?? [null, null]),
-      swing.launched]);
+      swing.launched, swing.turn]);
   }
 
   /** A spell its capture point lay past where a catch steps (`Unheld`): begun, read on, or ended (a fall ends it unended, `fell`). */
