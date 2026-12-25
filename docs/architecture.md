@@ -37,9 +37,9 @@ are ranked too, general below specific.
 Every module outside `node/` or `browser/` is runtime-neutral, including what it imports.
 `src/app/node/` reads build identity and hosts Node workers; `src/app/browser/` owns DOM, rendering,
 input and browser workers. Gameplay and evaluations receive the `GameContext` (`src/game/context.ts`:
-catalog, Commander registry, build identity, techniques, default mind and why a model is refused a
+catalog, Commander and script registries, build identity, techniques, default mind and why a model is refused a
 mind) as an argument, and what they make of it is made once a context (`perContext`). Registrations of
-motors, balances, gaits, guards, executors, techniques and Commanders live in
+motors, balances, gaits, guards, executors, techniques, Commanders and scripts live in
 `src/app/registration/`.
 
 Shared libraries never import entrants; application composition imports their public manifests.
@@ -339,14 +339,18 @@ The two contracts in [team.ts](../src/minds/command/team.ts) share a clock, memo
   or follow a teammate. Travel serves exploration, regrouping, withdrawal, a last sighting or
   the exit. A destination must never track a foe to position a fighter for a blow.
 - An **ExplicitCommander** reads the detailed reports and live input (`ExplicitTeamView`) and
-  issues [orders](../src/minds/orders.ts). The player's controls, Drill, Stand, Sway and Beats
-  use this contract. A plain attack names only the foe. The player can specify a skill, limb
+  issues [orders](../src/minds/orders.ts). The player's controls use this contract. A plain attack names only the foe. The player can specify a skill, limb
   or aim. A hold lasts until cancelled or replaced.
 
 [Delivery](../src/minds/command/delivery.ts) projects the narrow view for autonomous policies.
 An engagement becomes exactly `{ foe: id, face: null }`. Omitting `move` leaves footwork to the
 Mind. A null move would ask it to stop. The Mind chooses its skills, range, facing and timing,
 and its navigator finds a route. The Arena tape records the orders actually delivered.
+
+A drill's opponent and its subject are led by no Commander. Each is given its orders by a
+**script** ([OrderScript](../src/game/arena/order-script.ts)): Drill, Stand, Sway and Beats, in
+`src/evaluation/scripts/`, registered in `SCRIPTS` and named by a bout's recipe
+(`DuelRecipe.scripts`).
 
 The [party](../src/minds/command/party.ts) gives player input priority per member. The
 Level-clearer leads the free members and takes each back as its order ends or is cancelled.

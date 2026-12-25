@@ -54,7 +54,7 @@ export function pursuit({ level }: TeamHost, assign: (attackers: readonly Attack
       return !mind || mind.target === null && mind.alertedUntil <= time;
     },
     report(member) {
-      return { target: state.members[member]?.target ?? null, task: "", drill: null, forced: false, selected: false };
+      return { target: state.members[member]?.target ?? null, task: "", forced: false, selected: false };
     },
     notice: "",
   };

@@ -285,7 +285,7 @@ async function dungeon({ seed, cover, single, mind, skills }) {
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
     ...mind && { mind: actor => actor.id === "hero" ? mind : null },
     ...skills && { skills: actor => actor.id === "hero" ? skills : null },
-    ...cover && { enemies: { kind: "stand" }, party: TARGET } });
+    ...cover && { enemies: null, party: TARGET } });
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
@@ -364,12 +364,15 @@ async function dungeon({ seed, cover, single, mind, skills }) {
   } finally { run.dispose(); }
 }
 
+/** The orders that name his foe and nothing else, step after step. */
+const AT_HIM = { kind: "beats", beats: [{ seconds: 1, move: { kind: "strike" } }] };
+
 /** The same open Arena fight with the Warrior left free or given just the opponent's id. */
 async function arena({ right, gap, command, mind }) {
   const { duel, world, dispose } = await buildBout({ left: "man", right, gap,
     loadouts: { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT },
     ...mind && { minds: { left: mind, right: defaultMind(right, EMPTY_LOADOUT) } },
-    ...command && { commanders: { left: TARGET } } });
+    ...command && { scripts: { left: AT_HIM } } });
   try {
     const observations = [];
     while (!duel.verdict) {

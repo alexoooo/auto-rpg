@@ -56,7 +56,7 @@ export type BackStepReading = {
   readonly back: number;
   readonly down: boolean;
   readonly seconds: number;
-  /** Where its protocol records them (`drilled-sways`), each sway its Commander ordered and saw through (`Sway`). */
+  /** Where its protocol records them (`drilled-sways`), each sway its script ordered and saw through (`Sway`). */
   readonly sways?: readonly Sway[];
 };
 
@@ -180,7 +180,7 @@ type Going = Pick<Sway, "at" | "phase" | "foeAt" | "own"> & { lost: number; down
 type Settling = { readonly sway: Omit<Sway, "down" | "facing">; readonly facing: Facing | null; readonly until: number; down: boolean };
 
 /**
- * **The subject's sways as a trial records them** (`Sway`): one begins as its Commander orders it
+ * **The subject's sways as a trial records them** (`Sway`): one begins as its script orders it
  * (its task `swaying`), and ends as that stops; each is kept once `SETTLE` s past its end. `afterStep` is given
  * the step's time and the life its blows took, HP.
  */
@@ -255,7 +255,7 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
   return {
     sways,
     afterStep(now, lost) {
-      const swaying = duel.commanded("left")?.task === "swaying";
+      const swaying = duel.scripted("left")?.phase === "going";
       if (going) {
         going.lost += lost;
         going.down ||= subject.body.down;
@@ -284,7 +284,7 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
 
 /**
  * **What a trial's reader reads**: the punches for `seconds` s, or `after` s past the first punch's
- * fire where it is given; and each sway its Commander ordered (`sways`, `BackStepReading.sways`).
+ * fire where it is given; and each sway its script ordered (`sways`, `BackStepReading.sways`).
  */
 export type BackStepReads = { readonly seconds: number; readonly after?: number; readonly sways: boolean };
 

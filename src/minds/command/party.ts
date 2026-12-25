@@ -510,10 +510,10 @@ function partyCommander(host: TeamHost, { picks, automatic }: { picks: boolean; 
       const selected = state.selected === null || state.selected.includes(member);
       if (automatic && state.assistance?.members.includes(member)) {
         const { target, task } = automatic.report(member);
-        return { target, task: `AI · ${task}`, selected, forced: false, drill: null };
+        return { target, task: `AI · ${task}`, selected, forced: false };
       }
       const doing = task(order, { post: mind?.post ?? null, leads: member === state.leader });
-      return { target: mind?.target ?? null, task: order.kind === "idle" && mind?.target ? "fighting" : doing, drill: null,
+      return { target: mind?.target ?? null, task: order.kind === "idle" && mind?.target ? "fighting" : doing,
         forced: order.kind === "force", selected };
     },
     get notice() { return state.notice; },

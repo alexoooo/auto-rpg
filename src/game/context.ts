@@ -1,4 +1,5 @@
 import type { CommanderRegistry } from "../minds/command/commander.ts";
+import type { ScriptRegistry } from "./arena/order-script.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
 import type { Loadout } from "../core/bodies/items/carried.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
@@ -22,6 +23,7 @@ export interface BodyAsked {
 export interface GameContext {
   readonly catalog: Catalog;
   readonly commanders: CommanderRegistry;
+  readonly scripts: ScriptRegistry;
   readonly build: string;
   readonly techniques: Readonly<Record<string, TechniquePart>>;
   defaultMind(model: BodyModel, loadout: Loadout): MindConfig;

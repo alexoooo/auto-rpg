@@ -9,7 +9,8 @@ import { isRefused, type Refused } from "../../core/refusal.ts";
  * as the game's, and only this reading knows the price.
  */
 import type { CommanderConfig } from "../../minds/command/kind.ts";
-import { commanderFaults, commanderOf } from "../../minds/command/commander.ts";
+import { commanderFaults } from "../../minds/command/commander.ts";
+import { kindOf } from "../../parts/kinds.ts";
 import { envelopePace } from "../../control/balance/walk-envelope.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
@@ -112,7 +113,7 @@ function faultsOf(context: GameContext, value: Json): readonly string[] {
   const faults = commanderFaults(context.commanders, value);
   if (faults.length > 0) return faults;
   const kind = (value as CommanderConfig & Json).kind;
-  return commanderOf(context.commanders, kind)!.sides.includes("party") ? [] : [`the ${kind} Commander leads no party`];
+  return kindOf(context.commanders, kind)!.sides.includes("party") ? [] : [`the ${kind} Commander leads no party`];
 }
 
 export const createCryptClearCases = perContext((context: GameContext) => {

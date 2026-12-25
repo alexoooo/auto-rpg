@@ -246,7 +246,7 @@ test("recorded orders accept configured gait names across JSON transport", () =>
  */
 test("a bout's save made on another build loads its bodies, and starts fresh a mind whose memory is built otherwise", async () => {
   const recipe = { ...recipeOf("?matchup=man,man&control=option-standard,option-standard&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
-    commanders: { left: { kind: "drill", after: 0 } } };
+    scripts: { left: { kind: "drill", after: 0 } } };
   const original = await buildBout(recipe), fork = await buildBout(recipe), woken = await buildBout(recipe);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {

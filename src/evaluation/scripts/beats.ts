@@ -1,11 +1,11 @@
-import { STAND_ORDERS, type Orders } from "../orders.ts";
-import { explicitEntry, type CommanderConfig } from "./kind.ts";
-import type { ExplicitCommander, MemberReport, SensedBody, TeamDecision, ExplicitTeamView } from "./team.ts";
+import { STAND_ORDERS, type Orders } from "../../minds/orders.ts";
+import type { SensedBody } from "../../minds/command/team.ts";
+import { scriptEntry, type OrderScript, type ScriptConfig } from "../../game/arena/order-script.ts";
 
 /**
- * **A beat's move**: the member's own judgement (`own`, no orders), standing (`stand`), holding a
+ * **A beat's move**: the body's own judgement (`own`, no orders), standing (`stand`), holding a
  * range of the foe from `near` to `far` m (`range`), or attacking the foe (`strike`). The foe is
- * the first body its team senses that is still in the fight.
+ * the first other body that is still in the fight.
  */
 type BeatMove =
   | { readonly kind: "own" }
@@ -20,11 +20,10 @@ interface Beat {
 }
 
 /**
- * **A beats Commander's config**: each beat's move given every member as orders for the beat's
- * seconds, in turn and round again from the team's first step; with no beats, its members are
- * left to their own judgement throughout.
+ * **Beats' config**: each beat's move given as orders for the beat's seconds, in turn and round
+ * again from the bout's first step; with no beats, the body is left to its own judgement throughout.
  */
-export interface BeatsConfig extends CommanderConfig {
+export interface BeatsConfig extends ScriptConfig {
   readonly kind: "beats";
   readonly beats: readonly Beat[];
 }
@@ -61,7 +60,7 @@ function moveAt(beats: readonly Beat[], seconds: number): BeatMove | null {
   return beats[beats.length - 1]!.move;
 }
 
-/** `move` as orders on `foe`: none for the member's own judgement; standing where it names a foe and none is sensed. */
+/** `move` as orders on `foe`: none for the body's own judgement; standing where it names a foe and none is sensed. */
 function ordersOf(move: BeatMove, foe: SensedBody | undefined): Orders | null {
   switch (move.kind) {
     case "own": return null;
@@ -75,32 +74,26 @@ function ordersOf(move: BeatMove, foe: SensedBody | undefined): Orders | null {
   }
 }
 
-/** **A beats Commander** (`BeatsConfig`): it keeps no memory but what its members are told now. */
-function beatsCommander(config: BeatsConfig): ExplicitCommander {
-  const state = { task: "" };
+/** **Beats** (`BeatsConfig`): it keeps no memory but which move it is on. */
+function beating({ beats }: BeatsConfig): OrderScript {
+  const state = { phase: "" };
   return {
     state,
-    hear() {},
-    decide(view: ExplicitTeamView): TeamDecision {
-      const orders = new Map<string, Orders>();
-      const move = moveAt(config.beats, view.time);
-      const given = move && ordersOf(move, view.others.find((other) => other.fighting));
-      state.task = move?.kind ?? "";
-      if (given) for (const member of view.members) orders.set(member.id, given);
-      return { orders, looked: true };
+    orders({ time, others }) {
+      const move = moveAt(beats, time);
+      state.phase = move?.kind ?? "";
+      return move && ordersOf(move, others.find((other) => other.fighting));
     },
-    idle() { return false; },
-    report(): MemberReport { return { target: null, task: state.task, drill: null, forced: false, selected: false }; },
-    get notice() { return ""; },
+    get status() { return { phase: state.phase, reason: "" }; },
   };
 }
 
 /**
- * **Beats** (`beatsCommander`): what a drill's opponent is led by, a script of moves; as it starts,
- * pressing forward, half a metre to 0.7 m off the foe. It leads no side of a Crypt run.
+ * **Beats** (`beating`): what a drill's opponent is ordered by, a script of moves; as it starts,
+ * pressing forward, half a metre to 0.7 m off the foe.
  */
-export const BEATS = explicitEntry<BeatsConfig>({
-  label: "Beats", sides: [], defaults: { kind: "beats", beats: [{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }] },
+export const BEATS = scriptEntry<BeatsConfig>({
+  defaults: { kind: "beats", beats: [{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }] },
   keys: { kind: true, beats: true }, faults: beatsFaults,
-  create: (_host, config) => beatsCommander(config),
+  create: beating,
 });

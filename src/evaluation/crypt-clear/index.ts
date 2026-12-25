@@ -5,7 +5,7 @@
  * share cleared (the hero standing at the exit) and the time taken. The subject is the party's
  * Commander; the reference is the level-clearer.
  */
-import { commanderOf } from "../../minds/command/commander.ts";
+import { kindOf } from "../../parts/kinds.ts";
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { recordingKey } from "../../core/world/recording.ts";
 import type { Evaluation, Json, Subject } from "../evaluation.ts";
@@ -35,7 +35,7 @@ export const createCryptClearIndex = perContext((context: GameContext) => {
     subjects(choice) {
       return (choice.length > 0 ? choice : ["clearer"]).map((one) => {
         if (typeof one !== "string") return commanderSubject(one.id, one.label, one.value);
-        const kind = commanderOf(COMMANDERS, one);
+        const kind = kindOf(COMMANDERS, one);
         if (kind) return commanderSubject(one, kind.label, kind.defaults as CommanderConfig & Json);
         throw new Error(`${one} is no Commander: name a kind (${Object.keys(COMMANDERS).join(", ")}), or a config`);
       });

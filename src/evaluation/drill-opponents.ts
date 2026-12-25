@@ -1,6 +1,6 @@
 import type { MindConfig } from "../minds/catalog/config.ts";
-import type { BeatsConfig } from "../minds/command/beats.ts";
-import type { CommanderConfig } from "../minds/command/kind.ts";
+import type { BeatsConfig } from "./scripts/beats.ts";
+import type { ScriptConfig } from "../game/arena/order-script.ts";
 import { optionsOf, standingOptions, type OptionMindConfig } from "../minds/option/assembly/config.ts";
 import { ORDERS_OPTION } from "../minds/option/options/kinds.ts";
 import { BONK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeKindPart } from "../minds/option/options/strike-kinds.ts";
@@ -11,24 +11,24 @@ import { type GameContext, perContext } from "../game/context.ts";
 const RHYTHM = [{ seconds: 2, move: { kind: "strike" } }, { seconds: 1, move: { kind: "stand" } }] as const;
 
 /**
- * **A drill's opponent**: what it is called, its mind, and the Commander that leads it on its rhythm (`BeatsConfig`), where it keeps one.
+ * **A drill's opponent**: what it is called, its mind, and the script that leads it on its rhythm (`BeatsConfig`), where it keeps one.
  */
 interface DrillOpponent {
   readonly label: string;
   readonly mind: MindConfig;
-  readonly commander?: CommanderConfig;
+  readonly script?: ScriptConfig;
 }
 
-/** Beats as a Commander's config (`BEATS`). */
+/** Beats as a script's config (`BEATS`). */
 const beats = (list: BeatsConfig["beats"]): BeatsConfig => ({ kind: "beats", beats: list });
 
 /**
- * The bout recipe's right side as `opponent` plays it, beside the left's mind and Commander: its
- * mind, and its Commander where it keeps one.
+ * The bout recipe's right side as `opponent` plays it, beside the left's mind and script: its
+ * mind, and its script where it keeps one.
  */
-export function opposed(left: { readonly mind: MindConfig; readonly commander?: CommanderConfig }, opponent: DrillOpponent) {
+export function opposed(left: { readonly mind: MindConfig; readonly script?: ScriptConfig }, opponent: DrillOpponent) {
   return { minds: { left: left.mind, right: opponent.mind },
-    commanders: { ...(left.commander ? { left: left.commander } : {}), ...(opponent.commander ? { right: opponent.commander } : {}) } };
+    scripts: { ...(left.script ? { left: left.script } : {}), ...(opponent.script ? { right: opponent.script } : {}) } };
 }
 
 export const createDrillOpponents = perContext((context: GameContext) => {
@@ -88,13 +88,13 @@ export const createDrillOpponents = perContext((context: GameContext) => {
    */
   const DRILL_OPPONENTS: Readonly<Record<string, DrillOpponent>> = deepFreeze({
     "drill-stand": { label: "Drill: stand, arms lowered", mind: STANDS },
-    "drill-punch": { label: "Drill: punch on a rhythm", mind: PUNCHES, commander: beats(RHYTHM) },
-    "drill-club": { label: "Drill: club on a rhythm", mind: striking([BONK_OPTION]), commander: beats(RHYTHM) },
-    "drill-sword": { label: "Drill: sword on a rhythm", mind: striking([SWORD_THRUST_OPTION]), commander: beats(RHYTHM) },
+    "drill-punch": { label: "Drill: punch on a rhythm", mind: PUNCHES, script: beats(RHYTHM) },
+    "drill-club": { label: "Drill: club on a rhythm", mind: striking([BONK_OPTION]), script: beats(RHYTHM) },
+    "drill-sword": { label: "Drill: sword on a rhythm", mind: striking([SWORD_THRUST_OPTION]), script: beats(RHYTHM) },
     "drill-press": {
       label: "Drill: press forward",
       mind: MOVES,
-      commander: beats([{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }]),
+      script: beats([{ seconds: 1, move: { kind: "range", near: .5, far: .7 } }]),
     },
   });
 

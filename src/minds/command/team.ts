@@ -6,7 +6,6 @@ import type { ActionStatus, Ended } from "../../skills/framework/action.ts";
 import type { KitEntry, MenuEntry } from "../../skills/framework/menu.ts";
 import type { Prospect } from "../report.ts";
 import type { Command } from "./commands.ts";
-import type { DrillStatus } from "./drill.ts";
 
 /** What each member is to accomplish. The fighter chooses how to engage a foe. */
 export type Objective = (
@@ -53,8 +52,6 @@ export interface MemberReport {
   readonly target: string | null;
   /** What it was told, or does untold, in a word or two for a person; "" where it has none. */
   readonly task: string;
-  /** Where its drill is with it, where its Commander is a drill (`DrillStatus`); null under any other. */
-  readonly drill: DrillStatus | null;
   /** Whether it walks a route its leader drew, past any foe. */
   readonly forced: boolean;
   /** Whether its leader's commands go to it. */

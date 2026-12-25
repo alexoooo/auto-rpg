@@ -267,7 +267,7 @@ function clearLevel(host: TeamHost): Commander {
     idle: () => false,
     notice: "",
     report(member: string) {
-      return { target: state.members[member]?.target ?? null, task: task(member), selected: false, forced: false, drill: null };
+      return { target: state.members[member]?.target ?? null, task: task(member), selected: false, forced: false };
     },
   };
 }

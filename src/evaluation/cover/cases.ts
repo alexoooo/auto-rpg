@@ -1,6 +1,6 @@
 /**
  * **The Cover drill's cases**: the subject's mind, ordered to stand facing its foe and strike nothing
- * (the stand Commander), covers as it chooses against a drill opponent striking on its script: rung 1 (`punched`) closing
+ * (the stand script), covers as it chooses against a drill opponent striking on its script: rung 1 (`punched`) closing
  * to punch (`drill-punch`), two seconds striking and one standing, round again. The subject is a
  * Warrior empty-handed; the opponent starts the condition's gap ahead and offset across, the two on the
  * stage's own axis as a bout's spawns are, so the Arena's camera sees them side on. Nothing ends a
@@ -58,7 +58,7 @@ const SWORD = deepFreeze({ ...CLUBBED, opponent: "drill-sword", foe: { left: "em
 /** What the subject holds, as a loadout. */
 const loadoutOf = ({ held: carried, left }: Pick<CoverCondition, "held" | "left">): Loadout => ({ left: left ?? "empty", right: carried });
 
-/** The Commander that leads the subject: stand facing the foe, and strike nothing. */
+/** The script that leads the subject: stand facing the foe, and strike nothing. */
 const STANDING = deepFreeze({ kind: "stand" });
 
 export const createCoverCases = perContext((context: GameContext) => {
@@ -113,7 +113,7 @@ export const createCoverCases = perContext((context: GameContext) => {
             loadouts: { left: loadoutOf(condition), right: protocol.foe },
             // Along +x, as the open stage's spawns are.
             start: { left: { at: [-gap / 2, 0], heading: Math.PI / 2 }, right: { at: [gap / 2, across], heading: -Math.PI / 2 } },
-            ...opposed({ mind: mindOf(value), commander: STANDING }, opponentOf(protocol.opponent)!) } };
+            ...opposed({ mind: mindOf(value), script: STANDING }, opponentOf(protocol.opponent)!) } };
       },
       read: (built) => readCover(built, protocol),
     };

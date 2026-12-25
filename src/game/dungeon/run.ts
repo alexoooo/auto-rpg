@@ -53,7 +53,7 @@ import type { GameContext } from "../context.ts";
  * that carries out its team's orders. Each side is a team under a Commander (`src/minds/command/`):
  * the party under the level's ExplicitCommander, hearing `Command`s and live movement input (`PlayerLead`),
  * unless the run is given another (`DungeonRunOptions.party`); the enemies under a mob
- * (`MOB`) unless given another (`DungeonRunOptions.enemies`). The run is their host: it answers for the map
+ * (`MOB`) unless given another, or nobody (`DungeonRunOptions.enemies`). The run is their host: it answers for the map
  * (`TeamLevel`), asks the party's Commander and then the enemies' once a step, before every mind,
  * has the enemies look when the party looks, and gives each mind the orders its Commander gave.
  * The run keeps the map, who is built, each body's level, the doors that open, and its status.
@@ -93,6 +93,8 @@ function equipped(map: DungeonMap, options: Pick<DungeonRunOptions, "loadout">, 
 export const HERO_ID = "hero";
 /** The most companions a hero takes into a run, as the setup offers them. */
 export const MOST_COMPANIONS = 3;
+/** What is said of a body nobody leads. */
+const UNLED: MemberReport = Object.freeze({ target: null, task: "", forced: false, selected: false });
 /** The id of a run's `i`th companion. */
 const allyId = (i: number): string => `ally-${i}`;
 /** The party's ids with `companions` companions, as its participants carry them: the hero's, then each companion's in turn. */
@@ -200,8 +202,8 @@ export interface DungeonRunOptions {
   readonly levels?: LevelRule;
   /** The party's Commander, otherwise the battle's or the person's (`party`). */
   readonly party?: CommanderConfig;
-  /** The enemies' Commander; a mob (`mob`) unless given. */
-  readonly enemies?: CommanderConfig;
+  /** The enemies' Commander; a mob (`mob`) unless given, and null where nobody leads them: they stand. */
+  readonly enemies?: CommanderConfig | null;
   /** Where its minds run (`World.minds`); in the world's thread unless given. */
   readonly minds?: MindPlace;
 }
@@ -325,7 +327,7 @@ export class DungeonRun {
   private readonly senses: SensesHub;
   /** The party's Commander and the enemies', and the orders each last gave by member id: a body given none stands. */
   private readonly team: ExplicitCommander;
-  private readonly foes: ExplicitCommander;
+  private readonly foes: ExplicitCommander | null;
   private readonly groundLevel: TeamLevel;
   private get given(): Map<string, Orders> { return this.state.given; }
   /** The levels' rule with its lines that let a fixed body go `AHEAD_METRES` farther: where an enemy is built (`wake`). */
@@ -351,9 +353,10 @@ export class DungeonRun {
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     const party = options.party ?? this.map.battle?.party ?? RUN_COMMANDERS.party;
     this.team = createCommander(context.commanders, { level: this.groundLevel }, party);
-    this.foes = createCommander(context.commanders, { level: this.ground(() => {}) }, options.enemies ?? RUN_COMMANDERS.enemies);
+    const enemies = options.enemies === undefined ? RUN_COMMANDERS.enemies : options.enemies;
+    this.foes = enemies && createCommander(context.commanders, { level: this.ground(() => {}) }, enemies);
     this.state.team = this.team.state;
-    this.state.foes = this.foes.state;
+    this.state.foes = this.foes?.state ?? null;
     // As the step is prepared, before any body's own hooks, so each body's mind reads this step's orders.
     this.lifetime.own(this.world.prepare(() => this.plan()));
     const run = this;
@@ -478,7 +481,7 @@ export class DungeonRun {
 
   /** Whether `actor` waits: an enemy in the fight with no target, not alerted, standing at its home. */
   private waiting(actor: DungeonActor): boolean {
-    return actor.side === "enemy" && actor.alive && this.foes.idle(actor.id, this.clock) &&
+    return actor.side === "enemy" && actor.alive && this.foes?.idle(actor.id, this.clock) === true &&
       distance(actor.feet(), actor.home) < HOME_METRES;
   }
 
@@ -579,7 +582,9 @@ export class DungeonRun {
   command(command: Command): void { this.team.hear(command, this.partyView(false)); }
 
   /** What `actor`'s team's Commander says of it: whom it fights, what it is doing (`MemberReport`). */
-  report(actor: DungeonActor): MemberReport { return (actor.side === "party" ? this.team : this.foes).report(actor.id); }
+  report(actor: DungeonActor): MemberReport {
+    return (actor.side === "party" ? this.team : this.foes)?.report(actor.id) ?? UNLED;
+  }
 
   /** What the party's Commander tells the person of the party's movement, or "". */
   get notice(): string { return this.team.notice; }
@@ -599,7 +604,8 @@ export class DungeonRun {
     const party = this.team.decide(this.partyView(this.clock >= this.nextPerception));
     if (party.looked) this.nextPerception = this.clock + RUN_TIMING.perceive;
     for (const [id, orders] of party.orders) this.given.set(id, orders);
-    for (const [id, orders] of this.foes.decide(this.view(this.enemies, this.party, party.looked, null)).orders) this.given.set(id, orders);
+    const foes = this.foes?.decide(this.view(this.enemies, this.party, party.looked, null));
+    for (const [id, orders] of foes?.orders ?? []) this.given.set(id, orders);
     // A recovering party member keeps the run alive; reaching the exit requires an upright body.
     const alive = this.party.filter(member => member.alive);
     if (!alive.length) this.status = "dead";
