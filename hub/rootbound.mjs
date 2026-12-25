@@ -71,6 +71,8 @@ function posed({ legs, senses, time }) {
 
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
+/** How many of a run's moved spots are kept with how everything lay the step before and the step it moved. */
+const JUMPS = 8;
 /** How near its spot a walk counts as there, m. */
 const THERE = .15;
 
@@ -80,9 +82,9 @@ const THERE = .15;
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
 function kickWalks() {
-  const walks = [];
-  let on = null, spot = null, from = null;
-  return { walks, read(fighter, time, focus, fallen) {
+  const walks = [], jumps = [];
+  let on = null, spot = null, from = null, before = null;
+  return { walks, jumps, read(fighter, time, focus, fallen) {
     const { report, state } = fighter.minded, { phase, kind, offers } = report.engagement ?? {};
     const { view } = fighter.body.commanded, { request, failure } = state.mind.skills.navigation, { centre } = view.legs;
     const name = kind === "walk" && fallen && phase.includes("low-kick") ? phase : null;
@@ -111,6 +113,13 @@ function kickWalks() {
     // What a held spot is dropped for (`besideLying`): its age, how far the kick's target and the foe have gone since, else the feet.
     const now = { time, at: said?.window?.at, part: said?.window?.strike?.segment, foe: foe && [foe.centre.x, foe.centre.z] };
     const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
+    // Where a walk's option holds its places beside a fallen body, and since when.
+    const held = state.mind.options.flatMap(({ sides }, option) => sides?.some(({ beside }) => beside.place.length)
+      ? [{ option, sides: sides.map(({ beside, spot: at }) => ({ ...structuredClone(beside), spot: at && [at.x, at.z, at.face] })) }] : []);
+    const after = jumps.length < JUMPS && on.paces.length % 2 && { at: seconds(time), name, focus, spot: at && [at.x, at.z], window: said?.window, held,
+      velocity: [view.legs.velocity.x, view.legs.velocity.z], heading: report.legs.heading, ...posed(view) };
+    if (by > MOVED && before && after) jumps.push({ before, after });
+    before = after || null;
     if (by > MOVED) {
       on.moves++;
       on.moved = seconds(on.moved + by);
@@ -217,7 +226,7 @@ async function dungeon({ seed, cover }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, stuck, kickWalks: kicks.walks,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
