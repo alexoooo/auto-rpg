@@ -543,7 +543,7 @@ for (const down of [true, false]) test(`the place to strike a foe ${down ? "down
   const viewAmong = solids => ({ time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids },
     legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: feet } });
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
-  const spotIn = view => windowSpot(view, window, 0, 1, navigation);
+  const spotIn = view => windowSpot(view, window, 0, navigation);
   const open = spotIn(viewAmong([]));
   assert.ok(open, "the fixture must have a place with nothing beside the foe");
   const view = viewAmong([{ name: "block", kind: "box", centre: [open.x, .5, open.z], size: [.2, 1, .2] }]);
@@ -573,7 +573,7 @@ test("a place beside a fallen foe stays where it is through a stride", () => {
     const ends = { "foot.left": { middle: new Vector3(2.2, 0, 3 + ahead) }, "foot.right": { middle: new Vector3(2.4, 0, 3 - ahead) } };
     const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
       legs: { centre: new Vector3(2.3, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends } };
-    const { x, z } = windowSpot(view, window, 0, null, navigation);
+    const { x, z } = windowSpot(view, window, 0, navigation);
     return [x, z];
   });
   assert.deepEqual(places[1], places[0]);
@@ -611,7 +611,7 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
   const place = (at, k, time, from = [1.2 - k * .1, 2.6]) => {
     const view = { time, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
       legs: { centre: new Vector3(from[0], 1, from[1]), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
-    const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, null, navigation, kept);
+    const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, navigation, kept);
     return [x, z].map(v => +v.toFixed(6));
   };
   const first = place([0, .2, 3], 0, 0);
@@ -632,6 +632,31 @@ test("a place held beside a fallen foe stays as the kick's window goes to anothe
     if (Math.hypot(...place([0, .2, 3], 100 - near, 5).map((v, k) => v - first[k])) > .01) break;
   }
   assert.ok(near > 0 && near < 13, `let go with a limb ${near} cm from his foot`);
+});
+
+/**
+ * A kick had a place on each side of a fallen foe, chosen between afresh each second: in 144 Crypt runs the Warrior went to a foe's
+ * other side 1,494 times on his way to a kick, a third of them over half a metre farther. No drill follows a walk round a body.
+ */
+test("a kick's place beside a fallen foe is on the side he is on his way to, the nearest where he is on his way to none", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["head", 0, 3.4], ["upperTrunk", 0, 3], ["middleTrunk", 0, 2.7], ["thigh.left", 0, 2.3], ["shin.left", 0, 1.9]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.85), velocity: new Vector3(), segments: new Map(lay) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults), kept = heldBeside();
+  const going = (x, by = "foe") => ({ kind: "place", points: [{ x, y: 0, z: 2.85 }], near: .1, by });
+  let k = 0;
+  const side = (to, held = kept, from = .9) => {
+    const view = { time: ++k / 60, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(from, 1, 2.85), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+    const window = { at: [0, .2, 2.85], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+    return Math.sign(windowSpot(view, window, 0, navigation, held, to).x);
+  };
+  assert.deepEqual([side(null, heldBeside()), side(null, heldBeside(), -.9)], [1, -1], "the nearest");
+  assert.deepEqual([side(null), side(going(-.8)), side(going(-.8)), side(going(.8))], [1, -1, -1, 1], "one held goes with him");
+  assert.equal(side(going(-.8, "another")), 1, "a walk beside another body says nothing of this one");
 });
 
 /**
@@ -687,7 +712,7 @@ test("a foe standing over a fallen body has a place to strike it from, and the n
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe, corpse], solids: [] },
     legs: { centre: new Vector3(2.5, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: feet } };
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
-  const spot = windowSpot(view, window, 0, 1, navigation);
+  const spot = windowSpot(view, window, 0, navigation);
   assert.ok(spot, "there is a place about it");
   const request = { kind: "place", points: spot.route ?? [spot], near: spot.near, ...(spot.by ? { by: spot.by } : {}) };
   const step = navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
@@ -711,7 +736,7 @@ test("a fallen foe is struck from where the strike says it lands, at another par
     legs: { centre: new Vector3(1, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
   const path = [0, .1].map((time) => ({ time, points: [[0, 0, 5 * time]] }));
   const at = (strikes, kept) => windowSpot(view, { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe",
-    swing: { path, height: .1, after: 0, strikes } }, 0, 1, navigation, kept);
+    swing: { path, height: .1, after: 0, strikes } }, 0, navigation, kept);
   const spot = at(["thigh.left"]);
   assert.ok(spot && Math.hypot(spot.x + .1, spot.z - 2.2) < .6, `goes to ${JSON.stringify(spot)}`);
   const kept = heldBeside();
@@ -743,9 +768,9 @@ test("a fallen foe with another body lying near it is struck from a place in rea
   const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [lie("foe", 0), lie("other", 1.15)], solids: [] },
     legs: { centre: new Vector3(.5, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
-  const spot = windowSpot(view, window, 0, 1, navigation);
+  const spot = windowSpot(view, window, 0, navigation);
   assert.ok(spot, "there is a place between them");
-  const alone = windowSpot({ ...view, reading: { stamp: 1 }, senses: { ...view.senses, others: [lie("foe", 0)] } }, window, 0, 1, navigation);
+  const alone = windowSpot({ ...view, reading: { stamp: 1 }, senses: { ...view.senses, others: [lie("foe", 0)] } }, window, 0, navigation);
   const off = ({ x, z }) => +Math.hypot(x - window.at[0], z - window.at[2]).toFixed(3);
   assert.ok(off(spot) <= off(alone) + .1, `${off(spot)} m off the target, ${off(alone)} with no other body there`);
   const request = { kind: "place", points: spot.route, near: spot.near, by: spot.by };
@@ -769,7 +794,7 @@ test("a body shut in between two fallen ones has a way out to a third", () => {
   const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others, solids: [] },
     legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
   const window = { at: [2.5, .1, 0], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
-  const spot = windowSpot(view, window, 0, null, VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults));
+  const spot = windowSpot(view, window, 0, VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults));
   assert.ok(spot, "there is a way");
   assert.ok(Math.abs(spot.route[0].x) < .3 && Math.abs(spot.route[0].z) > .5, `out along the lane, not over a body: ${JSON.stringify(spot.route)}`);
 });
