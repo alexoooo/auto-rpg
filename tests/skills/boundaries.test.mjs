@@ -476,6 +476,29 @@ test("a kick set so waits for its standing foot to land and keeps a punch off it
 });
 
 /**
+ * In the Crypt the step a kick takes first ran out its second with that foot in the air 71 times in 262, and the kick asked for his
+ * weight on it: 24% of the steps cut short came to a swing, 84% of those let finish. No drill starts a kick from so wide a stance.
+ */
+test("a kick whose standing foot is in the air as its step in runs out of time lets the foot land first", async () => {
+  const stand = await coreStand(stock, { posture: { "hip.left abduction": .35, "hip.right abduction": .35 } });
+  const body = stockBody(stand.built, stand.world, { servoSeconds: .1 }), hub = createSenses(stand.world);
+  try {
+    hub.add({ id: "foe", side: "foe", built: stand.built, out: () => false });
+    const senses = hub.add({ id: "kicker", side: "kicker", built: stand.built, out: () => false })();
+    const stage = (phase) => {
+      const kick = LOW_KICK_PART.make({ body: body.commanded, aim: () => ({ at: [0, 0, 1] }) }, { kind: "low-kick" }, [{ name: "low-kick" }]);
+      const still = body.commanded.view, view = { ...still, down: false, senses, legs: { ...still.legs, phase, own: null } };
+      const request = { id: 1, action: "low-kick", effector: "foot.right", target: { kind: "body", body: "foe", region: { kind: "segment", segment: "upperTrunk" } } };
+      kick.start(view, request, { lower: 0 });
+      assert.equal(kick.state.live.stage, "gather", "so wide a stance is stepped in first");
+      for (let k = 0; k < 126; k++) kick.update(view, [request], { lower: 0 }, 1 / 120);
+      return kick.state.live.stage;
+    };
+    assert.deepEqual(["shift", "swing"].map(stage), ["transfer", "gather"]);
+  } finally { hub.dispose(); body.dispose(); stand.dispose(); }
+});
+
+/**
  * In the Crypt he stood over a fallen foe with an arm on a tomb, shifted his weight for the kick 35 times and never swung, each settle
  * running out its time too: the arm counted as a hand or a knee on the floor. An empty Arena has nothing of that height to lean on.
  */

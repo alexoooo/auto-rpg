@@ -140,7 +140,7 @@ export function kickRefusal(spec: BodySpec): string | null {
 /**
  * **The step a kick takes first where its weight stands far to the side of its standing foot**:
  * further than half the body's own balance, the standing foot steps in toward the weight. Its time,
- * s, its lift, m, and the most it is waited for, s, before the kick goes on without it. A body can
+ * s, its lift, m, and the most it is waited for to lift, s, before the kick goes on without it. A body can
  * bring its weight that far across onto one foot only by a lurch, which the balance catches with a
  * step of its own.
  */
@@ -448,11 +448,12 @@ export function lowKickExecutor(
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "gather": {
-          // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s; the transfer
-          // then reads the standing sole where it landed.
+          // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s, a foot then in
+          // the air first coming down; the transfer then reads the standing sole where it landed.
           const step = live.gather!;
-          if (view.legs.phase === "swing" && (view.legs.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
-          if (step.lifted && view.legs.phase === "stand" || live.time >= GATHER.most) {
+          const swinging = view.legs.phase === "swing" && (view.legs.own?.foot ?? nameOf(other)) === nameOf(other);
+          if (swinging) step.lifted = true;
+          if (step.lifted && view.legs.phase === "stand" || live.time >= GATHER.most && !swinging) {
             live.bearing = footing(view, other);
             stage("transfer");
           }
