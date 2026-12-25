@@ -46,8 +46,9 @@ import type { Subject } from "../../evaluation/evaluation.ts";
 import type { FeetMean, FeetMeasure } from "../../evaluation/feet.ts";
 import { characterNamed, modelCharacter, modelHolding, NO_VARIATION, type BodyModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/carried.ts";
-import { FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partOf, skillsFor } from "../catalog.ts";
+import { FIGHT_ENTRY, GAME, isKind, MINDS, modelRefusal, partLookup, partOf, skillsFor } from "../catalog.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
+import { isOptionMind, optionsOf } from "../../minds/option/assembly/config.ts";
 import { mindLinks } from "../../minds/catalog/config-link.ts";
 import { renamedMind } from "../../minds/catalog/renamed.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
@@ -72,6 +73,10 @@ export const canonicalText = (value: unknown): string => JSON.stringify(value, (
   if (!v || typeof v !== "object" || Array.isArray(v)) return v;
   return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
 });
+
+/** A Mind's config as a key (`canonicalText`), the Options it leaves to the game's own written in: two that play the same are one. */
+export const mindKey = (mind: MindConfig): string =>
+  canonicalText(isOptionMind(mind) ? { ...mind, options: optionsOf(mind, partLookup) } : mind);
 
 /** The Mind configuration `c` plays: its preset's, or its own; null for a preset the game has not. */
 export const mindOf = (c: Configuration): MindConfig | null =>

@@ -14,7 +14,7 @@ import type { EntryRule } from "../../../minds/catalog/catalog.ts";
 import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { GAME_MINDS, MINDS, partOf, skillsFor, treeData, treeObeys } from "../../catalog.ts";
 import { frontierFor } from "../../frontier.ts";
-import { canonicalText } from "../../hub/facts.ts";
+import { mindKey } from "../../hub/facts.ts";
 import type { PlayerPanel } from "./player-panel.ts";
 import { CONTROLS, controlCharacter, controlName, controlsFor, defaultControl } from "../setup.ts";
 import { attributeEditor } from "./attribute-editor.ts";
@@ -257,7 +257,7 @@ export class PlayerSetup {
     this.host.warm?.(this.editor.faults.length ? [] : treeData(this.editor.config));
     for (const one of this.controlPicker.options) {
       // A frontier fighter of a mind of its own is named by its own name while its mind stands as it was picked.
-      const kept = one.dataset.mind === canonicalText(this.editor.config);
+      const kept = one.dataset.mind === mindKey(this.editor.config);
       const named = one.selected && !kept ? controlName(one.value, this.editor.config) : CONTROLS[one.value]!;
       one.textContent = named === CONTROLS[one.value] ? one.dataset.label ?? named : named;
     }
@@ -377,12 +377,12 @@ export class PlayerSetup {
     const options = front.map((one) => {
       const label = `${one.label} · ${one.rating} · ${one.compute.toFixed(1)}× no-op`;
       const element = labelled(controlOf(one.configuration.mind), label, one.fighter);
-      if (typeof one.configuration.mind !== "string") element.dataset.mind = canonicalText(one.configuration.mind);
+      if (typeof one.configuration.mind !== "string") element.dataset.mind = mindKey(one.configuration.mind);
       return element;
     });
     const attributes = key(Object.entries(this.attributes).map(String));
     const at = front.findIndex(({ configuration: c }) => {
-      const same = typeof c.mind === "string" ? c.mind === preset : canonicalText(c.mind) === canonicalText(this.editor.config);
+      const same = typeof c.mind === "string" ? c.mind === preset : mindKey(c.mind) === mindKey(this.editor.config);
       return same && skillsKey(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes;
     });
     for (const entry of Array.from(this.controlPicker.options)) {
