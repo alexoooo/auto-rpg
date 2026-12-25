@@ -2,12 +2,11 @@ import { PlaybackSpeed } from "../ui/playback-speed.ts";
 import "@babylonjs/core/Culling/ray.js";
 import { unhookConsole } from "../console-hook.ts";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
 import { MENU_HREF } from "../../../game/route.ts";
-import { drawBody, drawCarried } from "../render/body-shapes.ts";
+import { drawCarried } from "../render/body-shapes.ts";
 import { dresserFor } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody } from "../render/puppet.ts";
@@ -74,12 +73,10 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     const puppet = puppetBody(teamSpec(recipe[card.side]), scene);
     const hands = handsOf(puppet.configurations.state);
     const skin = dress(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
-    const shapes = drawBody(puppet, scene, Color3.FromHexString(ARENA_SIDES[card.side].colour));
     const carried = drawCarried(puppet, scene);
     for (const mesh of carried.meshes) shadows.addShadowCaster(mesh);
     context.own(() => {
       skin.dispose();
-      shapes.dispose();
       carried.dispose();
       puppet.dispose();
     });
