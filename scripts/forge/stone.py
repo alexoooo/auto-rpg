@@ -81,9 +81,13 @@ class Piece:
 
 
 class Panel:
-    """A flat panel of the ring at `turn` degrees, its face at `radius` from the centre."""
+    """
+    A flat panel of the ring at `turn` degrees, its face at `radius` from the centre. One of `step` degrees to a panel folds
+    where the next begins: what is laid past its end lies on the next one's face.
+    """
 
-    def __init__(self, turn, radius):
+    def __init__(self, turn, radius, step=None):
+        self.turn, self.step = turn, step
         a = math.radians(turn)
         self.out = np.array([math.sin(a), 0, math.cos(a)])
         self.along = np.array([math.cos(a), 0, -math.sin(a)])
@@ -91,6 +95,18 @@ class Panel:
 
     def world(self, p):
         p = np.asarray(p, dtype=np.float64)
+        if self.step:
+            end = (self.radius + p[:, 2]) * math.tan(math.radians(self.step / 2))
+            placed = self.flat(p)
+            for side in (-1, 1):
+                past = side * p[:, 0] > end
+                on = p[past]
+                on[:, 0] -= side * 2 * end[past]
+                placed[past] = Panel(self.turn + side * self.step, self.radius).flat(on)
+            return placed
+        return self.flat(p)
+
+    def flat(self, p):
         return self.along * p[:, :1] + np.array([0, 1, 0]) * p[:, 1:2] + self.out * (self.radius + p[:, 2:3])
 
 

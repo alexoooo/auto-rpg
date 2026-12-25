@@ -70,17 +70,17 @@
   "textures": {
     "forge/arcade-light.png": {
       "source": "assets/art/environment/forge/arcade-light.png",
-      "kind": "light",
+      "kind": "fine",
       "licence": "assets/forge/README.md"
     },
     "forge/parapet-light.png": {
       "source": "assets/art/environment/forge/parapet-light.png",
-      "kind": "light",
+      "kind": "fine",
       "licence": "assets/forge/README.md"
     },
     "forge/slab-color.png": {
       "source": "assets/art/environment/forge/slab-color.png",
-      "kind": "colour",
+      "kind": "fine",
       "licence": "assets/forge/README.md"
     },
     "forge/slab-normal.png": {

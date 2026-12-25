@@ -85,7 +85,7 @@ def split(ring, rng, gap):
 
     def jag(tau):
         q = np.stack([np.asarray(tau), np.zeros(len(tau)), np.zeros(len(tau))], axis=1)
-        return .13 * (noise(q, 1.7, seed) - .5) + .06 * (noise(q, 6, seed + 1) - .5) + .03 * (noise(q, 21, seed + 2) - .5)
+        return .13 * (noise(q, 1.7, seed) - .5) + .06 * (noise(q, 6, seed + 1) - .5) + .045 * (noise(q, 21, seed + 2) - .5) + .025 * (noise(q, 48, seed + 3) - .5)
     tau = (p - c) @ t
     off = (p - c) @ n - jag(tau)
     above = off > 0
@@ -103,9 +103,11 @@ def split(ring, rng, gap):
         up = 1 if above[start] else -1
         ends = [crossing(end % len(p)), crossing(start)]
         t0, t1 = [float((q - c) @ t) for q in ends]
-        count = max(3, int(abs(t1 - t0) / .085))
+        count = max(3, int(abs(t1 - t0) / .055))
         line = np.linspace(t0, t1, count + 1)[1:-1]
-        points = c + line[:, None] * t + (jag(line) + up * gap / 2)[:, None] * n
+        # It opens and all but closes as it runs.
+        wide = gap * (.2 + 1.6 * noise(np.stack([line, line * 0, line * 0], axis=1), 4, seed + 4))
+        points = c + line[:, None] * t + (jag(line) + up * wide / 2)[:, None] * n
         halves.append(side + [tuple(q) for q in [ends[0], *points, ends[1]]])
     if min(area(h) for h in halves) < .12:
         return None
@@ -133,7 +135,7 @@ def slab(sheet, moss_sheet, ring, rng, top):
         inward = -inward
     seed = rng.randrange(1, 9999)
     at = np.stack([p[:, 0], np.zeros(len(p)), p[:, 1]], axis=1)
-    chip = .003 + .014 * ramp(noise(at, 5, seed), .5, .9) + .02 * ramp(noise(at, 13, seed + 1), .55, .85)
+    chip = .003 + .014 * ramp(noise(at, 5, seed), .5, .9) + .02 * ramp(noise(at, 13, seed + 1), .52, .8)
     rim = p + inward * chip[:, None]
     face = p + inward * (chip + .01)[:, None]
     # How far in from the joints moss and dirt reach, less in a small slab.
@@ -158,7 +160,7 @@ def slab(sheet, moss_sheet, ring, rng, top):
     shift = np.array([rng.uniform(0, 7), rng.uniform(0, 7)])
     out = np.hypot(p[:, 0], p[:, 1])
     # Moss and dirt gather in the joints, more of it toward the wall.
-    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .4, .75)[:, None]
+    grown = ramp(noise(at, .8, 77) + .35 * ramp(out, 6, 13), .34, .68)[:, None]
     moss = np.array([.5, .62, .16])
     dirt = np.array([.42, .37, .31])
     struck = 1 + .75 * ramp(noise(at, 23, seed + 4), .6, .72)[:, None]
@@ -183,12 +185,12 @@ def slab(sheet, moss_sheet, ring, rng, top):
     thick = grown[:, 0] * ramp(noise(at, 2.3, 78), .42, .62)
     for i in np.flatnonzero(thick > .3):
         if rng.random() < .75 * thick[i]:
-            clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .025)), along[i], rng.uniform(.14, .42), top, rng)
+            clump(moss_sheet, p[i] + inward[i] * abs(rng.gauss(0, .025)), along[i], rng.uniform(.12, .36), top, rng)
 
 
 def clump(sheet, at, way, size, top, rng):
     """A streak of moss, `size` m long, grown along a joint that runs `way` and over the stone beside it."""
-    long, light = rng.uniform(.3, .6), rng.uniform(.5, 1) * shelter(np.array([at]))[0]
+    long, light = rng.uniform(.16, .36), rng.uniform(.5, 1) * shelter(np.array([at]))[0]
     c, s = np.asarray(way) * size / 2
     flip, over = rng.choice((-1, 1)), rng.choice((-1, 1))
     sheet.add([(at[0] + x * c - z * long * s, top + .0025, at[1] + x * s + z * long * c) for x, z in CORNERS], [(0, 1, 0)] * 4,
@@ -249,8 +251,8 @@ def strip(sheet, left, right, crown, base, colour, rng, scale=1.0):
     places, normals, colours, maps = [], [], [], []
     # Across it: its place, height, lean and light. A crest runs along it, off its middle, where feet have worn it bright.
     high = base + crown
-    profile = [(-1, base, -.3, .1), (-.92, high, -.5, .8), (-.8, high, -.1, .5), (-.34, high, -.1, .4), (-.27, high + .001, -.3, 1),
-               (-.17, high + .001, .1, 1), (-.1, high, .2, .36), (.8, high, .1, .5), (.92, high, .5, 1), (1, base, .3, .1)]
+    profile = [(-1, base, -.3, .08), (-.94, high, -.5, 1), (-.84, high, -.3, 1), (-.78, high, -.1, .36), (-.34, high, -.1, .32), (-.27, high + .001, -.3, 1),
+               (-.17, high + .001, .1, 1), (-.1, high, .2, .3), (.78, high, .1, .38), (.84, high, .3, 1), (.94, high, .5, 1), (1, base, .3, .08)]
     for across_it, y, lean, light in profile:
         side, share = math.copysign(1, across_it), abs(across_it)
         edge = left if side < 0 else right

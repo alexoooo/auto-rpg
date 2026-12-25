@@ -70,6 +70,8 @@ its kind or running those tools.
   matrix is not computed until asked. Each face has shaders of its own: wait for
   `isReadyForRendering()`. A target with `refreshRate = 0` that was drawn by hand is drawn again by
   the scene, over the filtered image, unless `_shouldRender()` was asked first.
+- **A colour map's alpha does not thin a `PBRMaterial` out** by `hasAlpha` and a blending `transparencyMode` alone: without
+  `useAlphaFromAlbedoTexture` it is drawn as a solid patch.
 - **Thin bright lines alias before tone mapping**: a slab's rim that leans toward a light turns into
   a broken white line far off. Keep the lean small and the rim dark.
 
@@ -107,6 +109,9 @@ its kind or running those tools.
   and a list kept from before a publish names files the publish replaced. Their requests fail,
   and a body whose skin does not load is drawn as its plain shapes (`dresserFor`), which looks
   like the Tactical view; the Arena's setup then says so.
+- **Two pages' frame times compare only from the front tab**: a page in a tab behind another draws up to twice as slowly here,
+  even headless and visible to itself. Bring each page to the front (`Page.bringToFront`) before each of its readings, and
+  time one page against itself first.
 - `Material.isReady(mesh)` is false outside a render pass; use `mesh.material`, not
   `scene.materials`; after a hot reload, navigate.
 

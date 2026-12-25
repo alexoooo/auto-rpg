@@ -260,16 +260,15 @@ def cloth(name, span):
     share = n.math('MULTIPLY', share, n.node('ShaderNodeMapRange', None, Value=worn, _1=.34, _2=.5, _3=.35, _4=1.0).outputs[0])
     weave = n.node('ShaderNodeTexWave', None, Vector=uv, Scale=60.0, Distortion=1.5, Detail=3.0).outputs[1]
     dirt = n.node('ShaderNodeTexNoise', None, Vector=uv, Scale=5.0, Detail=7.0, Roughness=.65).outputs[0]
-    dirt = n.node('ShaderNodeMapRange', None, Value=dirt, _1=.3, _2=.7, _3=.45, _4=1.1).outputs[0]
+    dirt = n.node('ShaderNodeMapRange', None, Value=dirt, _1=.32, _2=.66, _3=.35, _4=1.1).outputs[0]
     dirt = n.math('MULTIPLY', dirt, n.node('ShaderNodeMapRange', None, Value=weave, _3=.93, _4=1.0).outputs[0])
-    colour = n.mix('MIX', share, (.13, .008, .008, 1), (.62, .45, .21, 1))
+    colour = n.mix('MIX', share, (.095, .007, .007, 1), (.62, .45, .21, 1))
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=dirt, Green=dirt, Blue=dirt).outputs[0])
     # A fold's hollow keeps the dark, its crest takes the light.
     fold = n.attribute('shade')
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=fold, Green=fold, Blue=fold).outputs[0])
     n.put(n.surface.inputs['Base Color'], colour)
     n.put(n.surface.inputs['Roughness'], .82)
-    n.put(n.surface.inputs['Sheen Weight'], .25)
     n.put(n.surface.inputs['Normal'], n.node('ShaderNodeBump', None, Strength=.3, Distance=.003, Height=share).outputs[0])
     return n.material
 
@@ -277,9 +276,9 @@ def cloth(name, span):
 def room_materials(banner):
     """The room's materials by name; `banner` is its cloth's span (`room.py`)."""
     return {
-        'stone': stone('stone', 'rock_face_03', 1.5, (.14, .146, .152), .12, bump=.09, bright=8, wear=.5, rough=(.08, .55), moss=.8),
+        'stone': stone('stone', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.065, bright=8, wear=.5, rough=(.08, .55), moss=.8),
         # What the fires stand in and on: harder and darker, handled until its edges shine.
-        'carved': stone('carved', 'rock_face_03', .9, (.1, .1, .1), .15, bump=.1, wear=.7, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.009, cracks=3.2, bright=6, deep=.85),
+        'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.08, wear=.7, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.009, cracks=3.2, bright=6, deep=.85),
         'mortar': mortar('mortar', (.1, .1, .1)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),

@@ -16,6 +16,10 @@ inlaid with brass. `scripts/forge/` makes all of it, the same each time from the
 What stands in the ring stays inside the solids that stop a body there (`src/game/arena/solids.ts`); the page refuses a piece
 that does not. The arches are beyond them, out of reach.
 
+Where two sections meet no stone may run into the other's: a mirrored section stands beside another neighbour than the one it
+was baked beside, and what was buried in the bake is black. The arcade's courses fold round the corner instead (`Panel`,
+`scripts/forge/stone.py`).
+
 ## The stone
 
 Two scans from [Poly Haven](https://polyhaven.com/license), CC0:

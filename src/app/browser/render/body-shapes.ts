@@ -160,7 +160,7 @@ const CARRIED = Object.freeze({
   metal: { colour: new Color3(.6, .63, .66), metallic: .5, roughness: .42 },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
-const GROUND = .45;
+const GROUND = .7;
 
 /** Shades `mesh` as rounded across its two shorter sides (`GROUND`). */
 function groundFaces(mesh: Mesh): void {

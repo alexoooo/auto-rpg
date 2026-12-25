@@ -14,7 +14,7 @@ import { isTactical } from "./scene-profile.ts";
  * part that touches it makes it, `spread` how far past the part the shade runs, `margin` that too, m, and `over` is how high
  * over the floor it is drawn, m.
  */
-const SHADE = Object.freeze({ reach: .5, strength: .95, spread: 1.8, margin: .08, over: .012 });
+const SHADE = Object.freeze({ reach: .5, strength: .95, spread: 2, margin: .13, over: .012 });
 
 /** A soft round spot, black in its middle and clear at its rim. */
 function spot(scene: Scene): StandardMaterial {

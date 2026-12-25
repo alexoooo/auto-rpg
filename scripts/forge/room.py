@@ -143,11 +143,13 @@ def pillar(piece, turn, rng):
 
 def bay(piece, turn, rng):
     """One arch of the arcade: a ring of wedge stones, the wall over it, and the back of its niche."""
-    face, back = Panel(turn, ARCADE['face']), Panel(turn, ARCADE['back'])
+    face, back = Panel(turn, ARCADE['face'], STEP), Panel(turn, ARCADE['back'])
     s0, s1 = -half_width(ARCADE['back']), half_width(ARCADE['back'])
-    # The wall's stones end where its faces meet. A section has different neighbours to its two sides, and what one of them
-    # buried as the light was baked would show black beside the other.
-    end = half_width(ARCADE['face'])
+    # The wall's stones bond round the corner between two sections: in every other course this one's reach over it. The courses
+    # are as high in every section, and none is buried in its neighbour, which would show black where the mirror image stands.
+    end, bond = half_width(ARCADE['face']), .3
+    rows = random.Random(5)
+    over = turn // STEP % 2
     spring, inner, outer = ARCADE['spring'], ARCADE['arch'], ARCADE['arch'] + ARCADE['ring']
     count = 9
     for i in range(count):
@@ -155,18 +157,22 @@ def bay(piece, turn, rng):
         key = i == count // 2
         wedge(piece, face, (0, spring), inner - (.03 if key else 0), outer + (.07 if key else rng.uniform(-.015, .025)), a0, a1,
               -.1 - (.045 if key else rng.uniform(0, .018)), ARCADE['back'] - ARCADE['face'], rng, edge=.014, chip=.04, rough=.016, cuts=2)
-    # It runs on behind its neighbours, so that no joint between two sections is open.
-    spandrel(piece, face, s0 - .08, s1 + .08, spring, ARCADE['top'], outer - .1, .075)
+    # A single sheet, it cannot fold round the corner, so it ends there.
+    corner = half_width(ARCADE['face'] + .075)
+    spandrel(piece, face, -corner, corner, spring, ARCADE['top'], outer - .1, .075)
     y = spring
     while y < ARCADE['top']:
-        high = rng.uniform(.46, .58)
-        course(piece, face, -end, end, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.035, edge=.009, chip=.035, rough=.03, deep=.08, cuts=3, step=.075, shade=(.45, 1.1),
+        high = rows.uniform(.44, .62)
+        over = 1 - over
+        reach = end + (bond if over else -bond)
+        course(piece, face, -reach, reach, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.035, edge=.009, chip=.035, rough=.03, deep=.08, cuts=3, step=.075, shade=(.45, 1.1),
                hole=(0, spring, outer - .06), keep='flrtb')
         y += high
     y = ARCADE['foot'] - .02
     while y < spring + inner:
         high = rng.uniform(.5, .64)
-        course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, edge=.008, chip=.03, rough=.035, deep=.08, cuts=3, step=.085)
+        course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, edge=.008, chip=.03, rough=.035, deep=.08, cuts=3, step=.085,
+               shade=(.35, .72))
         y += high
     backing(piece, back, s0, s1, ARCADE['foot'], spring + inner + .3, .1)
     # The ledge between the parapet and the arcade.
@@ -217,7 +223,7 @@ def brazier(piece, turn, rng):
     bowl = [(.335, 1.0), (.37, 1.06), (.43, 1.15), (.47, 1.22), (.48, 1.27), (.54, 1.275), (.548, 1.285), (.548, 1.48), (.54, 1.5), (.45, 1.5),
             (.435, 1.41)]
     lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.06, rough=.009,
-          joints=(.385, .66, 1.0), round_edge=.05, shade=2.9, mat='carved')
+          joints=(.385, .66, 1.0), round_edge=.05, shade=2.2, mat='carved')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]
