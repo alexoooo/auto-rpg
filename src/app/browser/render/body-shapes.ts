@@ -157,20 +157,30 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
  */
 const CARRIED = Object.freeze({
   wood: { colour: new Color3(.36, .26, .17), metallic: 0, roughness: .85 },
-  metal: { colour: new Color3(.62, .65, .68), metallic: .65, roughness: .36 },
+  metal: { colour: new Color3(.62, .65, .68), metallic: .55, roughness: .45 },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
 const GROUND = .7;
 
-/** Shades `mesh` as rounded across its two shorter sides (`GROUND`). */
-function groundFaces(mesh: Mesh): void {
-  const { extendSize, center } = mesh.getBoundingInfo().boundingBox;
-  const [half, middle] = [extendSize.asArray(), center.asArray()];
-  const longest = half.indexOf(Math.max(...half));
-  const places = mesh.getVerticesData(VertexBuffer.PositionKind)!;
-  const normals = Array.from(mesh.getVerticesData(VertexBuffer.NormalKind)!, (along, i) =>
-    i % 3 === longest ? along : along + GROUND * (places[i]! - middle[i % 3]!) / half[i % 3]!);
-  mesh.setVerticesData(VertexBuffer.NormalKind, normals);
+/** Shades `parts`, the pieces of one item, as rounded about the way the item is longest (`GROUND`): its shine runs on
+ * from piece to piece. */
+function groundFaces(parts: readonly Mesh[]): void {
+  const boxes = parts.map((mesh) => {
+    const { minimum, maximum } = mesh.getBoundingInfo();
+    return { mesh, low: minimum.asArray(), high: maximum.asArray() };
+  });
+  const reach = [0, 1, 2].map((axis) =>
+    Math.max(...boxes.map(({ mesh, high }) => high[axis]! + mesh.position.asArray()[axis]!)) -
+    Math.min(...boxes.map(({ mesh, low }) => low[axis]! + mesh.position.asArray()[axis]!)));
+  const longest = reach.indexOf(Math.max(...reach));
+  for (const { mesh, low, high } of boxes) {
+    const places = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+    const normals = Array.from(mesh.getVerticesData(VertexBuffer.NormalKind)!, (along, i) => {
+      const axis = i % 3;
+      return axis === longest ? along : along + GROUND * (2 * (places[i]! - low[axis]!) / (high[axis]! - low[axis]!) - 1);
+    });
+    mesh.setVerticesData(VertexBuffer.NormalKind, normals);
+  }
 }
 
 /**
@@ -182,6 +192,7 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
   const materials = new Map<string, PBRMaterial>();
   const meshes: Mesh[] = [];
   for (const segment of built.segments.values()) {
+    const items = new Map<object, Mesh[]>();
     segment.rigid.shapes.slice(1).forEach((shape, i) => {
       const owner = segment.rigid.owners[i + 1]!;
       if (owner.kind !== "carried" && owner.kind !== "carried-region") return;
@@ -196,11 +207,13 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
         materials.set(substance, material);
       }
       const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
-      groundFaces(mesh);
       mesh.parent = segment.node;
       mesh.material = material;
       meshes.push(mesh);
+      const parts = items.get(owner.carried);
+      if (parts) parts.push(mesh); else items.set(owner.carried, [mesh]);
     });
+    items.forEach(groundFaces);
   }
   return {
     meshes,

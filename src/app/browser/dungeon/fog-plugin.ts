@@ -119,17 +119,21 @@ vec2 dungeonAt = vPositionW.xz;
 ivec2 dungeonLast = ivec2(int(fogBand.w) - 1);
 ivec2 dungeonCell = clamp(ivec2(floor(dungeonAt + 0.5)), ivec2(0), dungeonLast);
 if (texelFetch(fogMaskSampler, dungeonCell, 0).r < ${FOG_SAMPLE.drawnFrom.toFixed(3)}) discard;
-float dungeonFog = texture2D(fogMaskSampler, (dungeonAt + 0.5) / fogBand.w).r;
-// Interpolate known coverage separately from brightness: fade to the unseen inside the
-// revealed boundary, never expose fragments on the other side of a wall/door.
+// Known coverage is interpolated apart from brightness: a surface fades to the unseen inside the
+// revealed boundary, and never shows what is on the other side of a wall or door.
 ivec2 dungeonBase = ivec2(floor(dungeonAt));
 vec2 dungeonFraction = fract(dungeonAt);
-float dungeonKnown00 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase, ivec2(0), dungeonLast), 0).r);
-float dungeonKnown10 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,0), ivec2(0), dungeonLast), 0).r);
-float dungeonKnown01 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(0,1), ivec2(0), dungeonLast), 0).r);
-float dungeonKnown11 = step(${f(SOLID / 2 / 255)}, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,1), ivec2(0), dungeonLast), 0).r);
-float dungeonCoverage = mix(mix(dungeonKnown00, dungeonKnown10, dungeonFraction.x),
-  mix(dungeonKnown01, dungeonKnown11, dungeonFraction.x), dungeonFraction.y);
+vec4 dungeonBeside = vec4(
+  texelFetch(fogMaskSampler, clamp(dungeonBase, ivec2(0), dungeonLast), 0).r,
+  texelFetch(fogMaskSampler, clamp(dungeonBase + ivec2(1, 0), ivec2(0), dungeonLast), 0).r,
+  texelFetch(fogMaskSampler, clamp(dungeonBase + ivec2(0, 1), ivec2(0), dungeonLast), 0).r,
+  texelFetch(fogMaskSampler, clamp(dungeonBase + ivec2(1, 1), ivec2(0), dungeonLast), 0).r);
+vec4 dungeonNear = vec4((1.0 - dungeonFraction.x) * (1.0 - dungeonFraction.y), dungeonFraction.x * (1.0 - dungeonFraction.y),
+  (1.0 - dungeonFraction.x) * dungeonFraction.y, dungeonFraction.x * dungeonFraction.y);
+float dungeonCoverage = dot(dungeonNear, step(vec4(${f(SOLID / 2 / 255)}), dungeonBeside));
+// Solid rock is known and has no brightness of its own: a wall beside it is as bright as its other neighbours.
+float dungeonRock = dungeonCoverage - dot(dungeonNear, step(vec4(${f(FOG_SAMPLE.drawnFrom)}), dungeonBeside));
+float dungeonFog = dot(dungeonNear, dungeonBeside) / max(1.0 - dungeonRock, 0.0001);
 vec2 dungeonAhead = vPositionW.xz - fogHero;
 float dungeonAlong = dot(dungeonAhead, fogToward), dungeonAcross = dungeonAhead.x * fogToward.y - dungeonAhead.y * fogToward.x;
 float dungeonUp = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - dungeonAlong * fogBand.y;
@@ -228,9 +232,9 @@ function solidCells(map: DungeonMap): readonly number[] {
 /** One mask texture for a level, and the plugin on each material that reads it. */
 export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   const bytes = new Uint8Array(map.size * map.size);
-  // Bilinear, so fog edges are soft; no mipmaps, since a level is drawn at one scale; clamped at the rim.
+  // Read cell by cell: the shader blends the cells itself. Clamped at the rim.
   const texture = RawTexture.CreateRTexture(bytes, map.size, map.size, scene, false, false,
-    Constants.TEXTURE_BILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+    Constants.TEXTURE_NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   texture.name = "dungeon fog mask";
   texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
   const view: FogView = { size: map.size, hero: { x: map.start.x, z: map.start.z }, pitch: Math.PI / 6,
