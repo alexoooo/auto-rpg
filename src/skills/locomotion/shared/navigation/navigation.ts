@@ -5,7 +5,7 @@ import type { Vec3 } from "../../../../core/quantity.ts";
 import { bodyClearance } from "./sensed-bounds.ts";
 import { carriedClearance } from "./carried-clearance.ts";
 import { clearanceExit, clearMove, clearStep, stockClearance, footprinter, footprints, NO_SOLIDS, roomAmong } from "./clear-step.ts";
-import { crowdWalk, fallenSolids, type FallenMemory } from "./crowd.ts";
+import { crowdWalk, lyingNow, lyingSolids, type FallenMemory } from "./crowd.ts";
 import { copyMovement, sameMovement, stands, type MovementRequest, type GroundPoint } from "../../../framework/movement.ts";
 import type {
   NavigationAsk,
@@ -81,6 +81,12 @@ function sameSolids(a: readonly SolidSense[], b: readonly SolidSense[]): boolean
 }
 
 
+/** The most room what a body carries took of late, m from its centre, and when it last took it, s of the world's clock. */
+interface Reach {
+  readonly radius: number;
+  readonly at: number;
+}
+
 /**
  * **A walker**: a navigator (`Navigator`) for a body of `spec` that keeps the shortest route to
  * a place round what it senses, and for a range finds the nearest open spot with an unobstructed line to its
@@ -90,12 +96,13 @@ function sameSolids(a: readonly SolidSense[], b: readonly SolidSense[]): boolean
 export function routeWalker(spec: BodySpec): Navigator {
   const baseRadius = bodyClearance(spec) + NAV.margin;
   const carriedRadius = carriedClearance(spec);
-  const radiusOf = (view: NavigationSight["view"]) => {
+  /** The most room what it carries takes (`state.reach`) as `view` shows it. A step keeps it; a question of its room writes nothing. */
+  const reachNow = (view: NavigationSight["view"]): Reach => {
     const now = carriedRadius(view);
-    const reach = state.reach;
-    if (reach === null || now >= reach.radius || view.time - reach.at > NAV.hold) state.reach = { radius: now, at: view.time };
-    return Math.max(baseRadius, state.reach!.radius + NAV.margin);
+    const { reach } = state;
+    return reach === null || now >= reach.radius || view.time - reach.at > NAV.hold ? { radius: now, at: view.time } : reach;
   };
+  const radiusOf = (reach: Reach) => Math.max(baseRadius, reach.radius + NAV.margin);
   const printsOf = footprinter();
   const router = createRouter();
   /**
@@ -125,7 +132,7 @@ export function routeWalker(spec: BodySpec): Navigator {
     lastTime: null as number | null,
     clearance: baseRadius,
     /** The most room what it carries took over the last `NAV.hold` s, m from its centre, and when it last took it. */
-    reach: null as { radius: number; at: number } | null,
+    reach: null as Reach | null,
     /** Whether its own side's bodies held its walk back at the last step (`crowdWalk`). */
     held: false, lying: new Map() as FallenMemory,
     /** Whether it stood at its goal at its last step (`stands`). */
@@ -144,17 +151,11 @@ export function routeWalker(spec: BodySpec): Navigator {
    * The fallen bodies it routes round, but the `focus` it ranges about: none where `beside` is one, as the place beside it was found
    * clear of the limbs of them all.
    */
-  const fallenAbout = (
-    view: { readonly senses: Pick<BodyView["senses"], "side" | "others"> },
-    beside: string | null,
-    focus: string | null = null,
-  ): readonly SolidSense[] => {
-    const fallen = fallenSolids(view.senses, focus, state.lying);
-    return view.senses.others.some((other) => other.id === beside && (other.down || other.out)) ? NO_SOLIDS : fallen;
-  };
+  const fallenAbout = (lying: FallenMemory, beside: string | null, focus: string | null = null): readonly SolidSense[] =>
+    beside !== null && lying.has(beside) ? NO_SOLIDS : lyingSolids(lying, focus);
   /** The footprint of each of them. */
   const lyingAbout = (view: BodyView, beside: string | null): readonly SolidSense[] => {
-    const fallen = fallenAbout(view, beside);
+    const fallen = fallenAbout(lyingNow(view.senses, state.lying), beside);
     return fallen.length ? footprints(fallen, view.legs.centre.y, view.legs.support.y) : NO_SOLIDS;
   };
   const update = (status: NavigationStatus, remaining: number | null, goal: GroundPoint | null) => {
@@ -182,10 +183,12 @@ export function routeWalker(spec: BodySpec): Navigator {
     let solids = printsOf(sensed, centre.y, view.legs.support?.y);
     // The fallen bodies, foe or friend, are fixed solids to route round, but the one it ranges about, and all on the way to a place by one.
     const by = request?.kind === "place" ? request.by ?? null : null;
-    const fallen = fallenAbout(view, by, request?.kind === "range" ? request.focus : null);
+    state.lying = lyingNow(view.senses, state.lying);
+    const fallen = fallenAbout(state.lying, by, request?.kind === "range" ? request.focus : null);
     const lying = fallen.length ? footprints(fallen, centre.y, view.legs.support?.y) : NO_SOLIDS;
     if (lying.length) solids = [...solids, ...lying];
-    const radius = radiusOf(view);
+    state.reach = reachNow(view);
+    const radius = radiusOf(state.reach);
     const previous = state.request;
     const same = sameMovement(request, previous);
     const following = request?.kind === "place" && previous?.kind === "place" && request.near === previous.near
@@ -522,15 +525,16 @@ export function routeWalker(spec: BodySpec): Navigator {
     room(view, beside) {
       const { centre, support } = view.legs;
       const solids = footprints(view.senses.solids ?? NO_SOLIDS, centre.y, support.y);
-      return roomAmong([...solids, ...lyingAbout(view, beside)], centre.y, radiusOf(view));
+      return roomAmong([...solids, ...lyingAbout(view, beside)], centre.y, radiusOf(reachNow(view)));
     },
     steer(view: NavigationSight["view"], heading: number, move: readonly [number, number] | null) {
+      state.reach = reachNow(view);
       return clearMove(
         view.legs.centre,
         printsOf(view.senses.solids ?? NO_SOLIDS, view.legs.centre.y, view.legs.support?.y),
         heading,
         move,
-        radiusOf(view),
+        radiusOf(state.reach),
         .5,
       );
     },

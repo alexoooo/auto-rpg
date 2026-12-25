@@ -77,7 +77,7 @@ export interface Clearance {
   /**
    * Whether the body has room to stand at a ground point: none within the clearance of a solid sensed, or, as a navigator routes
    * round them, of a fallen body. Where `beside` names a fallen body it means to stand by, the fallen bodies are not counted: who
-   * asks keeps its feet clear of them, limb by limb. A walk to a place without room is refused.
+   * asks keeps its feet clear of them, limb by limb. A walk to a place without room is refused. Asking changes nothing it remembers.
    */
   room(view: BodyView, beside: string | null): (x: number, z: number) => boolean;
   /** Where the body's feet stand about its centre, standing square: each its x and z in the body's frame, m. */

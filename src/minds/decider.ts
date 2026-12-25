@@ -37,10 +37,21 @@ export interface Sight {
   readonly navigation: Skills["navigation"];
   /** Whether an action can begin and what it would hold (`SkillsActions`). */
   readonly actions: Skills["actions"];
+  /** A new id for an action it is about to ask (`Intent.actions`), after every one it asked before. */
+  instance(): number;
 }
 
-/** **What deciding for `body` sees** with `skills` (`Sight`). */
-export const sightOf = (body: Pick<Body, "view" | "envelope">, skills: Pick<Skills, "report" | "legs" | "navigation" | "actions">): Sight =>
+/** How many actions whoever decides has asked: the last id its `Sight` gave. Its state (`src/core/state.ts`). */
+export interface ActionCount {
+  issued: number;
+}
+
+/** **What deciding for `body` sees** with `skills` (`Sight`), its actions numbered on from `count`. */
+export const sightOf = (
+  body: Pick<Body, "view" | "envelope">,
+  skills: Pick<Skills, "report" | "legs" | "navigation" | "actions">,
+  count: ActionCount,
+): Sight =>
   ({
     view: body.view,
     walkEnvelope: body.envelope,
@@ -48,4 +59,5 @@ export const sightOf = (body: Pick<Body, "view" | "envelope">, skills: Pick<Skil
     legs: skills.legs,
     navigation: skills.navigation,
     actions: skills.actions,
+    instance: () => ++count.issued,
   });

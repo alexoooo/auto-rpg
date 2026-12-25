@@ -514,7 +514,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         services.aims,
         () => menuOf(kit, body.view, around, instances.readiness, services.spot, navigation?.report.request ?? null),
       ),
-      instance: instances.instance, readiness: instances.readiness, needs: instances.needs, around,
+      readiness: instances.readiness, needs: instances.needs, around,
     },
     release(view: BodyView, reason: "takeover" | "idle" | "replaced" = "takeover") {
       instances.interrupt(view, reason);

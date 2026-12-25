@@ -157,7 +157,6 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
   }
   // `statuses` is what `live` publishes, a new array whenever a status in it is replaced; `ledger` is replaced at each ending.
   const state = {
-    issued: 0,
     seen: 0,
     sequence: 0,
     observedStep: -1,
@@ -244,10 +243,6 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
     get live(): readonly ActionStatus[] { return published(); },
     /** The last endings, oldest first: a new array at each ending. */
     get ledger(): readonly Ended[] { return state.ledger; },
-    instance(): number {
-      if (!Number.isSafeInteger(state.issued + 1)) throw new Error("action ids exhausted");
-      return ++state.issued;
-    },
     readiness,
     /** What `action` holds with `effector` (`Executor.needs`): none for an action or effector it does not bind. */
     needs(action: string, effector: string): readonly Resource[] {
@@ -263,7 +258,7 @@ export function actionInstances(executors: readonly ExecutorBinding[], actions: 
       const ids = new Set<number>();
       let latest = state.seen;
       for (const request of requests) {
-        if (!Number.isSafeInteger(request.id) || request.id <= 0 || request.id > state.issued) throw new Error("unissued action id");
+        if (!Number.isSafeInteger(request.id) || request.id <= 0) throw new Error("invalid action id");
         if (ids.has(request.id)) throw new Error("duplicate action id");
         ids.add(request.id);
         if (request.id > state.seen) {

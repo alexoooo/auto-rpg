@@ -102,7 +102,7 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
       const move = now.orders?.move;
       const round = move?.kind === "place" ? move.by ?? null : null;
       const act = actOrdered(now);
-      state.id = act ? state.id ?? now.sight.actions.instance() : null;
+      state.id = act ? state.id ?? now.sight.instance() : null;
       const actions = act && state.id !== null ? [{ id: state.id, action: act.action, effector: act.limbs[0]!, target: HERE }] : [];
       const kept = walk.kept(now, { ...ordered, actions }, round);
       const gait = by(now).gait;

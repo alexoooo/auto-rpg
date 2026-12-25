@@ -593,7 +593,7 @@ export function strike({ action, skill, walk, throws, measure, guesses, name, fo
     state.launch = chosen.readiness.kind === "ready" && chosen.readiness.window?.strike
       ? expected(now, readingAt(now), state.place) ?? guesses.strike(now, guessed, 0) : undefined;
     state.brings = fitted?.brings(now) ?? null;
-    state.id = now.sight.actions.instance();
+    state.id = now.sight.instance();
     return { ...still, actions: [{ id: state.id, action: action.name, effector: chosen.limb, target: structuredClone(state.target) }] };
   }
 }

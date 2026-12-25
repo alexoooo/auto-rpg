@@ -68,8 +68,6 @@ export interface SkillsActions {
    * changes nothing of the skills: its aims keep nothing they find (`keepingNothing`).
    */
   menu(): readonly MenuEntry[];
-  /** A new id for an action a mind is about to ask (`Intent.actions`). */
-  instance(): number;
   /** Whether `action` can begin with `effector` on `target`, the skills beside it as `around` says. */
   readiness(view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness;
   /** What `action` holds with `effector` once admitted (`Executor.needs`): none for one it does not bind. */
