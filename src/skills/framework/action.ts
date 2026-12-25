@@ -63,6 +63,18 @@ export interface StrikeForecast {
   readonly closing?: number;
 }
 
+/**
+ * **A swing as plain data**: its path about a ground point it is made from, facing 0, the points of its striking edge at each
+ * time from its beginning, s; the world height, m, that path is carried at; how long from now it begins, s; and the parts of a
+ * body it strikes, where it meets one first.
+ */
+export interface Swing {
+  readonly path: readonly { readonly time: number; readonly points: readonly Vec3[] }[];
+  readonly height: number;
+  readonly after: number;
+  readonly strikes: readonly string[];
+}
+
 /** The entry geometry an approach controller must satisfy before admission. */
 export interface Window {
   readonly strike?: StrikeForecast;
@@ -72,6 +84,12 @@ export interface Window {
    * off that body where it lies (`windowSpot`).
    */
   readonly on?: string;
+  /**
+   * On a body lying, its swing, made from where a body stands square: a place to stand for it is one where that strikes the body
+   * (`windowSpot`). None on a body standing, which its window says enough of. Plain data, as all a window holds: it is copied
+   * between threads.
+   */
+  readonly swing?: Swing;
   readonly along: readonly [number, number];
   readonly across: readonly [number, number];
   readonly facing: number;

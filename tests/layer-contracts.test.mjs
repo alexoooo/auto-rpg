@@ -19,7 +19,9 @@ import { VISIBILITY_NAVIGATION } from "../src/skills/locomotion/visibility-navig
 import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { clearStep, keepOut } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
-import { windowSpot } from "../src/skills/intent/action-window.ts";
+import { approachSpot, heldBeside, windowSpot } from "../src/skills/intent/action-window.ts";
+import { legSwing } from "../src/skills/strikes/low-kick/leg-swing.ts";
+import { LOW_KICK_PATH } from "../src/skills/strikes/low-kick/kick.ts";
 import { strike } from "../src/minds/option/options/strike.ts";
 import { walkTerms } from "../src/minds/option/options/places.ts";
 import { CLINCHED } from "../src/minds/option/predictions/by-hand.ts";
@@ -29,6 +31,7 @@ import { orderedIntent } from "../src/minds/ordered.ts";
 import { facesTravel } from "../src/skills/framework/intent.ts";
 import { MOB } from "../src/minds/command/mob.ts";
 import { INDEPENDENT } from "../src/minds/command/independent.ts";
+import { stoppingWithin } from "../src/skills/locomotion/shared/travel.ts";
 import { CLEARER } from "../src/minds/command/clearer.ts";
 import { referenceChamber } from "../src/game/dungeon/reference.ts";
 import { dungeonSolids } from "../src/game/dungeon/solids.ts";
@@ -551,6 +554,204 @@ for (const down of [true, false]) test(`the place to strike a foe ${down ? "down
   const step = navigation.step({ sight, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
   assert.equal(navigation.report.status, "moving");
   assert.ok(step.move);
+});
+
+/**
+ * A place beside a fallen foe was cleared by where a stride had the feet, so it moved .35 m ten times a second as the Warrior
+ * walked to it, and he turned from one to the next. No drill follows a walk's place from step to step.
+ */
+test("a place beside a fallen foe stays where it is through a stride", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 0, 3], ["forearm.left", -.45, 3], ["forearm.right", .45, 3]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 3), velocity: new Vector3(), segments: new Map(lay) };
+  const window = { at: [0, .2, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const places = [0, .2, .4].map(ahead => {
+    const ends = { "foot.left": { middle: new Vector3(2.2, 0, 3 + ahead) }, "foot.right": { middle: new Vector3(2.4, 0, 3 - ahead) } };
+    const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(2.3, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends } };
+    const { x, z } = windowSpot(view, window, 0, null, navigation);
+    return [x, z];
+  });
+  assert.deepEqual(places[1], places[0]);
+  assert.deepEqual(places[2], places[0]);
+});
+
+/**
+ * Going round a fallen foe the Warrior was held to .3 m/s, the pace of a step up to it, all the way: half of the time on
+ * the way to a low kick in the Crypt. The slow pace up to that body is what keeps it off its limbs, and stays.
+ */
+test("a walk past a fallen foe is not slowed for it, and one up to it is", () => {
+  const spec = modelSpec("man"), at = new Vector3(0, .1, .4), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const foe = { id: "foe", down: true, out: false, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([["upperTrunk", { centre: at, position: at, rotation: flat }]]) };
+  const view = { senses: { side: "party", others: [foe], solids: [] }, legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0 } };
+  const pace = (x, z) => approachSpot(view, { x, z, face: 0, near: .1, route: [{ x, z }], by: "foe" }, .7, 0).pace;
+  assert.equal(pace(1.5, 0), .7);
+  assert.equal(pace(0, -1.5), .7);
+  assert.ok(pace(0, 1.5) < .5, `goes up to it at ${pace(0, 1.5)}`);
+});
+
+/**
+ * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
+ * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. No drill follows a walk's place.
+ */
+test("a place held beside a fallen foe stays as the kick's window goes to another part of him", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.7], ["forearm.left", -.45, 3], ["forearm.right", .45, 3]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.85), velocity: new Vector3(), segments: new Map(lay) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults), kept = heldBeside();
+  const places = [[0, .2, 3], [0, .2, 2.7], [.1, .2, 3.3]].map((at, k) => {
+    const view = { time: k / 60, reading: { stamp: k }, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(1.2 - k * .1, 1, 2.6), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+    const { x, z } = windowSpot(view, { at, along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" }, 0, null, navigation, kept);
+    return [x, z].map(v => +v.toFixed(6));
+  });
+  assert.deepEqual(places[1], places[0]);
+  assert.deepEqual(places[2], places[0]);
+});
+
+/**
+ * The walk to a low kick on a fallen foe was aimed at the toe's height over a sole the stride had lifted, so its target went from
+ * the trunk to a thigh or the head and back, .4 m a time. No drill follows a walk's target from step to step. What it says is copied
+ * between the game's threads: a function in its window stopped a Crypt run, and the browser's menus are copied the same way.
+ */
+test("the walk to a low kick on a fallen foe keeps its target as a stride lifts the sole", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 3, .12], ["head", 3.4, .2], ["thigh.left", 2.2, .15]].map(([name, z, y]) => {
+    const at = new Vector3(0, y, z);
+    return [name, { centre: at, position: at, velocity: new Vector3(), spin: new Vector3(), rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 3), velocity: new Vector3(), segments: new Map(lay) };
+  const swing = legSwing({ spec, side: "left", path: LOW_KICK_PATH, reach: .9 });
+  const aimed = [0, .06, .12, .2].map(lifted => {
+    const view = { time: 0, senses: { side: "party", others: [foe], solids: [] },
+      legs: { centre: new Vector3(3, 1, 3), velocity: new Vector3(), facing: 0, support: new Vector3(3, 0, 3) } };
+    const said = swing.readiness({ view, target: { kind: "body", body: "foe", region: { kind: "mark", mark: "any" } }, around: { lower: 0 }, approach: [0, .2, 3],
+      bearing: new Vector3(3, lifted, 3) });
+    return structuredClone(said).window.strike.segment;
+  });
+  assert.equal(new Set(aimed).size, 1, `aimed at ${aimed.join(", ")}`);
+});
+
+/**
+ * No rate the Warrior's walk was measured to brake at stops it within the .1 m a kick's place allows, so it was braked at its slowest,
+ * .1 m/s², though that overran by twice what .3 m/s² did: he was asked .45 m/s with 1.3 m to go. No drill reads the pace asked.
+ */
+test("a place nearer than any rate stops within is braked for at the rate that overruns least", () => {
+  const stop = { below: Infinity, lag: .38, rates: [[.1, .296], [.2, .297], [.3, .145], [.4, .168], [.8, .71]].map(([stopping, past]) => ({ stopping, past })) };
+  assert.equal(stoppingWithin(stop, .1), .3);
+  assert.equal(stoppingWithin(stop, .3), .4, "the fastest within it, where they stop within it");
+});
+
+/**
+ * A foe standing over a body killed earlier had no place about it with room, that body's footprint covering each, so every strike
+ * was refused and the Warrior held 130 s in the Crypt with two foes up. The Arena has no third body.
+ */
+test("a foe standing over a fallen body has a place to strike it from, and the navigator goes there", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["lowerTrunk", 0, 2.6], ["middleTrunk", 0, 2.8], ["upperTrunk", 0, 3], ["head", 0, 3.4], ["thigh.left", -.4, 2.3], ["thigh.right", .4, 2.3],
+    ["forearm.left", -.5, 3.3], ["forearm.right", .5, 3.3]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, rotation: flat }];
+  });
+  const corpse = { id: "corpse", down: false, out: true, spec, centre: new Vector3(0, .1, 2.9), velocity: new Vector3(), segments: new Map(lay) };
+  const at = new Vector3(.2, 1.2, 3);
+  const foe = { id: "foe", down: false, out: false, spec, centre: at, velocity: new Vector3(),
+    segments: new Map([["upperTrunk", { centre: at, position: at, rotation: Quaternion.Identity() }]]) };
+  const window = { at: [.2, 1.2, 3], along: [.5, .7], across: [-.1, .1], facing: .2, speed: 1, on: "foe" };
+  const feet = Object.fromEntries([-1, 1].map(side => [side, { middle: new Vector3(2.5 + side * .1, 0, 3) }]));
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe, corpse], solids: [] },
+    legs: { centre: new Vector3(2.5, 1, 3), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: feet } };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const spot = windowSpot(view, window, 0, 1, navigation);
+  assert.ok(spot, "there is a place about it");
+  const request = { kind: "place", points: spot.route ?? [spot], near: spot.near, ...(spot.by ? { by: spot.by } : {}) };
+  const step = navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
+  assert.equal(navigation.report.status, "moving");
+  assert.ok(step.move);
+});
+
+/**
+ * The place for a low kick on a fallen foe was picked by the window's rectangle, and from 47 of 182 such places read in the
+ * Crypt its swing met nothing it may strike, so the Warrior stood there. No drill has a foe lie as a fight leaves it.
+ */
+test("a fallen foe is struck from where the strike says it lands, at another part of him where it would miss its target", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lay = [["upperTrunk", 0, 3], ["middleTrunk", 0, 2.8], ["thigh.left", -.1, 2.2]].map(([name, x, z]) => {
+    const at = new Vector3(x, .1, z);
+    return [name, { centre: at, position: at, velocity: new Vector3(), rotation: flat }];
+  });
+  const foe = { id: "foe", down: true, out: false, spec, centre: new Vector3(0, .1, 2.8), velocity: new Vector3(), segments: new Map(lay) };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [foe], solids: [] },
+    legs: { centre: new Vector3(1, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const path = [0, .1].map((time) => ({ time, points: [[0, 0, 5 * time]] }));
+  const at = (strikes, kept) => windowSpot(view, { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe",
+    swing: { path, height: .1, after: 0, strikes } }, 0, 1, navigation, kept);
+  const spot = at(["thigh.left"]);
+  assert.ok(spot && Math.hypot(spot.x + .1, spot.z - 2.2) < .6, `goes to ${JSON.stringify(spot)}`);
+  const kept = heldBeside();
+  assert.equal(at([], kept), null);
+  view.time = .5;
+  assert.equal(at([], kept), null);
+  assert.equal(kept.held.made, 0, "that there is none is held too");
+});
+
+/**
+ * With another body lying 1.15 m from a fallen foe, that body counted as one block over its whole length, so the Warrior was sent
+ * where the low kick falls short, or nowhere, and stood by two foes in the Crypt until the clock ran out. The Arena has no third body.
+ */
+test("a fallen foe with another body lying near it is struck from a place in reach, clear of both, and walked to", () => {
+  const spec = modelSpec("man"), flat = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lie = (id, across) => {
+    const parts = [["lowerTrunk", 0, 2.6], ["middleTrunk", 0, 2.8], ["upperTrunk", 0, 3], ["head", 0, 3.4], ["thigh.left", -.1, 2.2],
+      ["thigh.right", .1, 2.2], ["forearm.left", -.25, 2.7], ["forearm.right", .25, 2.7]];
+    return { id, down: true, out: false, spec, centre: new Vector3(across, .1, 2.9), velocity: new Vector3(),
+      segments: new Map(parts.map(([name, x, z]) => {
+        const at = new Vector3(across + x, .1, z);
+        return [name, { centre: at, position: at, rotation: flat }];
+      })) };
+  };
+  const window = { at: [0, .1, 3], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+  const navigation = VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults);
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others: [lie("foe", 0), lie("other", 1.15)], solids: [] },
+    legs: { centre: new Vector3(.5, 1, 1), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const spot = windowSpot(view, window, 0, 1, navigation);
+  assert.ok(spot, "there is a place between them");
+  const alone = windowSpot({ ...view, reading: { stamp: 1 }, senses: { ...view.senses, others: [lie("foe", 0)] } }, window, 0, 1, navigation);
+  const off = ({ x, z }) => +Math.hypot(x - window.at[0], z - window.at[2]).toFixed(3);
+  assert.ok(off(spot) <= off(alone) + .1, `${off(spot)} m off the target, ${off(alone)} with no other body there`);
+  const request = { kind: "place", points: spot.route, near: spot.near, by: spot.by };
+  navigation.step({ sight: { view, report: { legs: { heading: 0 } } }, request, gait: NAVIGATING, ceiling: 1, dt: 1 / 120, available: true });
+  assert.equal(navigation.report.status, "moving");
+});
+
+/**
+ * Standing in the lane between two dead skeletons, a foot's width too narrow for both feet's lines, the Warrior had no way to the
+ * third 2 m off: every kick was refused and he held 89 s in the Crypt until the clock ran out. The Arena has no third body.
+ */
+test("a body shut in between two fallen ones has a way out to a third", () => {
+  const spec = modelSpec("man"), along = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lie = (id, x, z, out) => ({ id, down: true, out, spec, centre: new Vector3(x, .1, z), velocity: new Vector3(),
+    segments: new Map([["lowerTrunk", -.2], ["middleTrunk", 0], ["upperTrunk", .2], ["head", .5], ["thigh.left", -.5], ["shank.left", -.9]]
+      .map(([name, dz]) => {
+        const at = new Vector3(x, .1, z + dz);
+        return [name, { centre: at, position: at, velocity: new Vector3(), rotation: along }];
+      })) });
+  const others = [lie("foe", 2.5, 0, false), lie("left", -.42, 0, true), lie("right", .42, 0, true)];
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others, solids: [] },
+    legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const window = { at: [2.5, .1, 0], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+  const spot = windowSpot(view, window, 0, null, VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults));
+  assert.ok(spot, "there is a way");
+  assert.ok(Math.abs(spot.route[0].x) < .3 && Math.abs(spot.route[0].z) > .5, `out along the lane, not over a body: ${JSON.stringify(spot.route)}`);
 });
 
 /**

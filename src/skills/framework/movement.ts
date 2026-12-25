@@ -8,8 +8,8 @@ export interface GroundPoint {
 export type MovementRequest =
   | { readonly kind: "direct"; readonly direction: GroundPoint }
   /**
-   * `by`, the body it is a place by: navigation does not keep off that body where it lies
-   * (`fallenSolids`); the points are the way round it. `drift`, how fast the place moves along the
+   * `by`, the body lying it is a place by: navigation keeps off no fallen body besides
+   * (`fallenSolids`); the points are the way round them all. `drift`, how fast the place moves along the
    * way to it, m/s (away more than none): the speed rule brakes to stop at it as it moves
    * (`Going.drift`).
    */
