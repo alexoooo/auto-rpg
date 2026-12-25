@@ -10,8 +10,15 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/Shaders/ShadersInclude/packingFunctions.js";
 
+/** A flame volume's sides, m. */
+export interface FlameSize {
+  readonly width: number;
+  readonly height: number;
+  readonly depth: number;
+}
+
 /** A small world-aligned volume above the basket, m, set by eye. */
-const FLAME_VOLUME = Object.freeze({ width: .48, height: .82, depth: .48 });
+const FLAME_VOLUME: FlameSize = Object.freeze({ width: .48, height: .82, depth: .48 });
 
 Effect.ShadersStore.volumeFireVertexShader = `precision highp float;
 attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 flamePosition;
@@ -137,7 +144,7 @@ export function flames(scene: Scene) {
   });
   return {
     /** A world-aligned flame volume, scaled in metres independently of its density field. */
-    create(name: string, at: Vector3, size: Readonly<{ width: number; height: number; depth: number }> = FLAME_VOLUME) {
+    create(name: string, at: Vector3, size: FlameSize = FLAME_VOLUME) {
       const flame = MeshBuilder.CreateBox(name, { ...FLAME_VOLUME }, scene);
       flame.position.copyFrom(at);
       flame.scaling.set(size.width / FLAME_VOLUME.width, size.height / FLAME_VOLUME.height, size.depth / FLAME_VOLUME.depth);

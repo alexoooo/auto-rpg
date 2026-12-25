@@ -221,6 +221,8 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       meter.world(link.received(), link.newest[2]!);
       pose(link.between(now));
       rig.frame("fight", subjects, seconds, engine.getAspectRatio(camera));
+      if (!paused) arena.burn(seconds);
+      arena.updateRoomOcclusion(bodies.filter((body) => !body.out).map((body) => ({ point: body.centre })));
       scene.render();
     });
   });
@@ -231,7 +233,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     pose({ from: newest, to: newest, share: 1 });
     scene.render();
   };
-  Object.assign(window, { __crowd: { world: link, scene, engine, step } });
+  Object.assign(window, { __crowd: { world: link, scene, engine, puppets: bodies.map((body) => body.puppet), step } });
   context.own(() => unhookConsole("__crowd", engine));
   pose(link.between(performance.now()));
   await warmScene(scene, context.signal);

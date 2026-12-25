@@ -12,8 +12,9 @@ import type { Engine } from "@babylonjs/core/Engines/engine.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 
-import { dressForgeRoom, paintArenaBanners, type ForgeFire } from "./forge-room.ts";
+import { dressForgeRoom, paintArenaBanners } from "./forge-room.ts";
 import { loadForgeStyle, paveForge } from "./forge-style.ts";
+import type { BurningLights } from "../render/burning-lights.ts";
 import { GRADE, postPipeline } from "../render/post.ts";
 import { buildArenaWorld, type ArenaRoom, type RoomMaterials, type RoomOcclusionTarget } from "./room.ts";
 import { sceneModel } from "../render/asset-cache.ts";
@@ -43,8 +44,8 @@ export interface Arena {
 }
 
 /**
- * The arena's light and its camera's lens, set by eye: a
- * cool fill from the sky over a warm bounce from the ground, a warm sun with its shadow map, and
+ * The arena's light beside its fires' (`dressForgeRoom`) and its camera's lens, set by eye: a dim fill that keeps a dark side
+ * readable, one soft key from above, dimmer than the fires on the floor by them and the only light with a shadow map, and
  * the image the metal and the stone reflect. Colours are red, green and blue from 0 to 1;
  * directions and places are the world's, m.
  */
@@ -55,10 +56,10 @@ const ARENA_LIGHT = Object.freeze({
   /** Where the camera is made, before the page's orbit places it; its vertical field of view, rad; its near and far planes, m. */
   camera: { start: [0, 2, -4], fov: 0.95, near: 0.05, far: 220 },
   /** The reflected image: its cube's side, px, and its strength. */
-  environment: { size: 256, intensity: 0.85 },
-  sky: { direction: [0.2, 1, 0.1], intensity: 0.45, diffuse: [0.72, 0.78, 0.92], ground: [0.24, 0.2, 0.16] },
-  sun: { direction: [-0.45, -1, 0.62], position: [9, 16, -12], intensity: 2.6, diffuse: [1, 0.85, 0.66] },
-  /** The sun's shadow map: its side, px, and the two biases that keep a lit face from shadowing itself. */
+  environment: { size: 256, intensity: 0.2 },
+  sky: { direction: [0.2, 1, 0.1], intensity: 0.2, diffuse: [0.8, 0.8, 0.88], ground: [0.3, 0.2, 0.13] },
+  sun: { direction: [-0.35, -1, 0.3], position: [7, 20, -6], intensity: 1.5, diffuse: [1, 0.86, 0.7] },
+  /** The key's shadow map: its side, px, and the two biases that keep a lit face from shadowing itself. */
   shadow: { size: 2048, bias: 0.0015, normalBias: 0.012 },
 } as const);
 
@@ -106,7 +107,7 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   } });
 
   let world: ArenaRoom | undefined;
-  let fire: ForgeFire | undefined;
+  let fire: BurningLights | undefined;
   let roomVisuals: Presentation | undefined;
   let props: Presentation | undefined;
   let shown = true;
@@ -159,7 +160,10 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
       roomVisuals?.setEnabled(on);
       props?.setEnabled(on);
     },
-    burn(seconds) { fire?.burn(seconds); },
+    burn(seconds) {
+      fire?.burn(seconds);
+      fire?.keepNearest(camera.getTarget());
+    },
     updateRoomOcclusion: targets => world?.updateOcclusion(camera.position, targets),
   };
 }

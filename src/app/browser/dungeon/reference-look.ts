@@ -28,7 +28,7 @@ import { assembleCryptKit } from "../environment/crypt-kit.ts";
 import type { TorchPlacement } from "../../../game/dungeon/dressing.ts";
 import type { Point } from "../../../game/dungeon/map.ts";
 import { cameraToward } from "../../../game/dungeon/bearing.ts";
-import { nearestLights } from "./lighting.ts";
+import { nearestLights } from "../render/burning-lights.ts";
 import { valueNoise } from "../render/glsl-noise.ts";
 
 export type ReferenceQuality = "high" | "reduced";

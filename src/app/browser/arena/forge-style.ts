@@ -2,9 +2,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import type { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { loadTemplates, forgeMaterials, type ForgeMaterials } from "./forge-assets.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 // These materials are always on screen. Register their shaders with the initial
@@ -128,9 +127,10 @@ export function paveForge(scene: Scene, material: PBRMaterial, bronze: PBRMateri
   const floor = scene.getMeshByName("room.floor");
   if (floor) {
     floor.position.y = -.01;
-    const mortar = new StandardMaterial("forge.mortar", scene);
-    mortar.diffuseColor = Color3.FromHexString("#171313");
-    mortar.specularColor = Color3.Black();
+    const mortar = new PBRMaterial("forge.mortar", scene);
+    mortar.albedoColor = Color3.FromHexString("#171313").toLinearSpace();
+    mortar.metallic = 0;
+    mortar.roughness = 1;
     floor.material = mortar;
   }
 }

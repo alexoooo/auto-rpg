@@ -1,7 +1,6 @@
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
-import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
@@ -9,7 +8,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { ROOM_GROUPS, validateRoomPlacements, validateVisualColliderPairs } from "./room.ts";
 import { ARENA_POSTS, ROOM } from "../../../game/arena/solids.ts";
 import type { ForgeStyle } from "./forge-style.ts";
-import { flames } from "../render/fire.ts";
+import { BurningLights, type Fire } from "../render/burning-lights.ts";
 
 /**
  * The walls' masonry, set by eye: the courses up a wall, the
@@ -20,26 +19,15 @@ const FORGE_MASONRY = Object.freeze({ courses: 3, columns: 4, joint: [.008, .006
 /** Bronze strips replace the stone surface at these heights, m. */
 const FORGE_BANDS = Object.freeze({ centres: [.12, 1.35, 1.65], height: .09 });
 
-/** The posts' fire, set by eye. */
+/** The fire on every post, set by eye: its flame's volume, m, its light's colour and strength, and how it burns. */
 const FORGE_FIRE = Object.freeze({
-  /** A flame burns on every post of this stride round the ring, and a light with it on the posts named. */
-  every: 1, lit: [1, 5],
-  /** A flame's volume, m. */
-  width: 1.05, height: 1.6, depth: 1.05,
-  /** A light's colour and its range, m. */
-  colour: [1, .42, .12], range: 16,
-  /** The flicker: about `mean`, by `swing` either way, at `rate` rad/s, a radian apart from one light to the next. */
-  mean: 13, swing: .8, rate: 8,
+  size: { width: 1.05, height: 1.6, depth: 1.05 },
+  colour: [1, .42, .12], intensity: 24,
+  burning: { flicker: 1.5, rate: 8, cutoff: .03 },
 } as const);
 
-/** The forge's fire: its flames and their lights, at a time of their own that only `burn` moves. */
-export interface ForgeFire {
-  /** Burns the fire the `seconds` a frame took: the flames move on and each light flickers. A page that is paused does not call it. */
-  burn(seconds: number): void;
-}
-
 /** Masonry fills the circular parapet's colliders; each pedestal carries a brazier flame. */
-export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
+export function dressForgeRoom(scene: Scene, forge: ForgeStyle): BurningLights {
   const wall = scene.getMeshByName("room.wall.0");
   if (wall instanceof Mesh) {
     const placements = ROOM_GROUPS.filter(group => group.role === "wall").map(group => ({ ...group,
@@ -83,6 +71,8 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
     geometry.uvs = uvs;
     geometry.indices = indices;
     geometry.applyToMesh(wall);
+    // The kit's triangles turn the way glTF's do, the other way from Babylon's own boxes.
+    wall.sideOrientation = 0;
     for (let index = 0; index < ROOM.wallCount; index++) {
       const mesh = scene.getMeshByName(`room.wall.${index}`)!;
       mesh.metadata = { ...mesh.metadata, forgeOpaqueWall: true,
@@ -93,11 +83,8 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
     if (failures.length) throw new Error(failures.join("\n"));
   }
 
-  const fire = flames(scene);
-  scene.onDisposeObservable.addOnce(() => fire.dispose());
-  const lights: PointLight[] = [];
-  const lit: readonly number[] = FORGE_FIRE.lit;
-  for (let i = 0; i < ARENA_POSTS.count; i += FORGE_FIRE.every) {
+  const fires: Fire[] = [];
+  for (let i = 0; i < ARENA_POSTS.count; i++) {
     const post = scene.getMeshByName(`post${i}`);
     if (!(post instanceof Mesh)) continue;
     // Adjacent stone and bronze sections share the collider's surface without overlapping faces.
@@ -121,21 +108,13 @@ export function dressForgeRoom(scene: Scene, forge: ForgeStyle): ForgeFire {
     bowl.position.set(post.position.x, 1.55, post.position.z);
     bowl.material = forge.materials.brazierBronze;
     bowl.metadata = { roomPlacement: { role: "brazier", solid: true, collider: post.name } };
-    const flame = fire.create(`forge.torch.${i}`, post.position.add(new Vector3(0, (height + FORGE_FIRE.height) / 2, 0)), FORGE_FIRE);
-    if (lit.includes(i)) {
-      const light = new PointLight(`forge.torchlight.${i}`, flame.position, scene);
-      light.diffuse = new Color3(...FORGE_FIRE.colour);
-      light.intensity = FORGE_FIRE.mean;
-      light.range = FORGE_FIRE.range;
-      lights.push(light);
-    }
+    const { size, colour, intensity } = FORGE_FIRE;
+    const flame = post.position.add(new Vector3(0, (height + size.height) / 2, 0));
+    fires.push({ flame, light: flame, size, intensity, colour: new Color3(...colour) });
   }
-  return {
-    burn(seconds) {
-      const time = fire.burn(seconds);
-      lights.forEach((light, i) => light.intensity = FORGE_FIRE.mean + Math.sin(time * FORGE_FIRE.rate + i) * FORGE_FIRE.swing);
-    },
-  };
+  const burning = new BurningLights(scene, "forge", fires, FORGE_FIRE.burning);
+  scene.onDisposeObservable.addOnce(() => burning.dispose());
+  return burning;
 }
 
 /** The banners' painted seal, a circle crossed by a spear. */

@@ -1,3 +1,4 @@
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -149,10 +150,14 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   };
 }
 
-/** Wood, for what a hand holds, set by eye. */
-const WOOD = new Color3(0.45, 0.3, 0.17);
-/** Neutral steel keeps equipment legible against either character's skin. */
-const METAL = new Color3(.62, .67, .72);
+/**
+ * What a hand holds, as a surface, set by eye. The steel is neutral, to keep it legible against either character's skin,
+ * and not wholly metal, so that it has a colour of its own where nothing is reflected, as in the Tactical view.
+ */
+const CARRIED = Object.freeze({
+  wood: { colour: new Color3(.45, .3, .17), metallic: 0, roughness: .75 },
+  metal: { colour: new Color3(.62, .67, .72), metallic: .6, roughness: .38 },
+});
 
 /**
  * Draw what `built`'s hands hold, as the solver has it: each segment's rigid body is its own shape
@@ -160,7 +165,7 @@ const METAL = new Color3(.62, .67, .72);
  * The skin has no mesh for a carried item, so World shows these too.
  */
 export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
-  const materials = new Map<string, StandardMaterial>();
+  const materials = new Map<string, PBRMaterial>();
   const meshes: Mesh[] = [];
   for (const segment of built.segments.values()) {
     segment.rigid.shapes.slice(1).forEach((shape, i) => {
@@ -169,9 +174,11 @@ export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
       const substance = owner.carried.item.substance;
       let material = materials.get(substance);
       if (!material) {
-        material = new StandardMaterial(`${built.spec.model}.view.carried.${substance}`, scene);
-        material.diffuseColor = substance === "metal" ? METAL : WOOD;
-        material.specularColor = new Color3(SHEEN, SHEEN, SHEEN);
+        const { colour, metallic, roughness } = substance === "metal" ? CARRIED.metal : CARRIED.wood;
+        material = new PBRMaterial(`${built.spec.model}.view.carried.${substance}`, scene);
+        material.albedoColor = colour.toLinearSpace();
+        material.metallic = metallic;
+        material.roughness = roughness;
         materials.set(substance, material);
       }
       const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
