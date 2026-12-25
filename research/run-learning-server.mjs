@@ -21,7 +21,7 @@
  * or null for a mind learnt whole, no skill's) and gives `workers`, `each` and `seed`; its other
  * keys override the file's settings. A run starts only once the look at the movement it trains says
  * it works some of the time, and what it does without its actor (`requireLook`;
- * [the skill recipe](../docs/recipes/skill.md#training)). Environment i is seeded `seed + i`. Unset, 8 workers of 4
+ * [training](../docs/recipes/training.md)). Environment i is seeded `seed + i`. Unset, 8 workers of 4
  * environments.
  */
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';

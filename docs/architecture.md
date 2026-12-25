@@ -361,18 +361,6 @@ A drill's opponent and its subject are led by no Commander. Each is given its or
 An expedition can bypass a fight. In a battle the last enemy's defeat opens the gate.
 An upright survivor must cross it to win.
 
-The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound`. Send `by` and `set`
-(one of them, or the seeds of a few starts to look into, `"1112,1147"`),
-optionally a Warrior `mind` config, the `party`'s Commander config and a `tree` (a worktree on a commit of main) to play that
-checkout's game with the same diagnostics. Compare the 24 `development` starts against the
-previous commit. The smaller `diagnosis`, `reserved` and `additional` sets have all been read.
-Keep `reserved` out of tuning and save the 20 unseen `fresh` starts for final validation.
-The log records gaps over ten seconds from the start through the last kill, each fall, gate
-opening and exit. A fight still active after 180 seconds is incomplete. The controls are
-`single` (one active skeleton), `cover` (an obstructed stationary opponent) and `arena`
-(free combat paired with target assignment). Keep controls separate from clears.
-See the [comparison procedure](recipes/skill.md#rootbound-comparisons).
-
 ## One world step
 
 `createWorld(engine)` (`src/core/world/world.ts`) makes a world with one fixed step (`PHYSICS_HZ`). A

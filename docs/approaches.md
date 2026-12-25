@@ -14,7 +14,7 @@ Confidence: *repeated* (shown three or more times), *shown* (once or twice, plai
 
 ## What is broken
 
-What the skills do wrong in the game as it stands (read 2026-12-24). None of it is being worked on until the owner says so.
+What the skills do wrong in the game as it stands (read 2026-12-24).
 
 - **Both punches aim at a named part of the body** and not at what is in the way, and 28% of the moving punch's touch nothing
   ([the straight punch](#the-straight-punch)). The owner wants a straight one and a high one, told apart by motion and height.
@@ -56,7 +56,7 @@ trunk back, shuffles with the feet together and drags its swing foot.
 - **Given the run beside his walk the Warrior ends his fights sooner and wins no more**: 90.7% of 300 bouts for 92.0,
   5.0 ±2.1 s shorter, falls .43 a bout for .26, 87 of the 130 in a run to a kick. *Shown.*
 - **Its network is the last one over 8 KB**: `run.bin` is 34 KB, 55 inputs through two layers of 64 to 14, and a small one beside it.
-  It is still to be [copied small](recipes/skill.md#copying-a-network-small), as the punches' were. *Not started.*
+  It is still to be [copied small](recipes/training.md#copying-a-network-small), as the punches' were. *Not started.*
 
 **Does not work, and why**
 
@@ -454,8 +454,7 @@ and awkward stomp"). Every front kick was removed on the owner's word: `kick/pus
 **Where it stands.** `low-kick/swing` is the Warrior's one low attack, at a standing leg or a fallen body: the foot
 folds back, sweeps forward and returns under the hip, asking for contact into whatever surface it first crosses
 ([the shared sweep](../src/skills/perception/sweep.ts)). It costs falls and wins more: without it he falls .36 a
-bout for .45 and wins 84.3% for 90.0 (−5.7 ±5.4). The owner suspects it is simply broken, wants it tweaked only at
-the margins, and lets no other work wait for it.
+bout for .45 and wins 84.3% for 90.0 (−5.7 ±5.4).
 
 **Works**
 
@@ -667,7 +666,6 @@ this one's has not been read for it.
   a skill was added.
 - **A state the search imagines is read by what came before it**: read as fresh, a punch after the other hand is priced .013 to .015
   of a life too high.
-- **The empty-handed Warrior's strikes alone, until another body's or an item's are developed.**
 - **A data version is a set of these fits named by its content** (`assets/minds/versions/`, written by the hub's
   `POST /predictors/version`), read by a Mind that names it in `data`, and never the default unread.
 

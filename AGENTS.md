@@ -9,11 +9,7 @@ better than the game stays pickable in the game and is reported first; nothing s
 measured or collected is removed without the owner's word. A setting or variation added only to
 test something is not covered: remove it once the test is read.
 
-[README](README.md) says what the game is, the documents below the rest. Work toward the owner's
-goal runs unattended, overnight included. A second session that reviews it reads the worker's task
-read-only and sends a note only with its evidence, never asking the work to wait for the owner or
-adding to the owner's bar; it builds the hub's fixes and improvements itself. The worker answers a
-note with a reading and keeps going.
+[README](README.md) says what the game is, the documents below the rest.
 
 ## Commands
 
@@ -55,9 +51,8 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 - **Servers**: leave none running. Port 5180 may be the owner's: never restart or kill it; use
   `npm run preview` on another port and kill it by PID (`netstat -ano | findstr :<port>`; killing
   `npx` leaves `vite` running).
-- **Skill and Mind development is done in the hub's workflows** (the owner, 2026-12-08: "100% of
-  skill and Mind dvelopment work must be done via the hub workflows"): a change to a skill or a
-  Mind is a change of a hub task, never made beside one.
+- **Skill and Mind development is done in the hub's workflows**: a change to a skill or a Mind is a
+  change of a hub task ([its less common requests](docs/reference/hub.md)).
 - **What plays the game for research runs through the hub**, never by hand: a skill's looks,
   search and install runs (`INSTALL`, `hub/recipe.mjs`). `.claude/settings.json` refuses an
   agent's shell every `research/` script, `evaluate`, `match`, `measure` and `look`, and edits
@@ -69,7 +64,8 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 
 | Document | Holds |
 | --- | --- |
-| [the skill recipe](docs/recipes/skill.md) | the procedure every skill follows (author, look, make it work some of the time, then tune) and the rules each step binds. Read before work on a skill, an Option, a body's control, a table cell or a training run |
+| [the skill recipe](docs/recipes/skill.md) | how a skill is made and judged. Read before work on a skill, an Option or a body's control |
+| [training](docs/recipes/training.md) | how a skill's learned part is trained. Read before a training run |
 | [the approaches](docs/approaches.md) | what each approach to travel, standing up, unarmed and weapon strikes, guarding and minds has done and has not, with its evidence commits. Read before work on any of those |
 | [the code recipe](docs/recipes/code.md) | simulation and source boundaries, code conventions. Read before changing code |
 | [the traps](docs/traps.md) | what has bitten in Babylon, Rapier, a browser and the tools on Windows. Read its tools section every session; the rest before code that calls Rapier or Babylon, handles a pointer or is checked in a browser |
@@ -80,5 +76,4 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 | `docs/art/`, asset and vendor READMEs | where each asset comes from and how to rebuild it |
 
 A document says what is true of the code now, once; a wrong one is corrected or deleted. The
-story of a change goes in its commit message; a finding goes in the document above that holds its
-kind, never in an agent's own memory.
+story of a change goes in its commit message.

@@ -95,11 +95,7 @@ of a test.
   decisions), and must end on straight play's save. A fresh bout drops what a Mind or a skill
   keeps in a field or a closure outside `state`. It does not drop a module's map; it plays only
   the arena's fights; it compares only the saves the two end on; and it loads only into a bout
-  that has not played. It found three ways the rule above breaks: a punch that kept one commit's
-  memory in a closure (`MOVING_THROW`); an empty posture every motor's state pointed at that
-  was not frozen, so a load wrote one motor's pose into all of them (`initialGuardPosture`);
-  and a goal that held the state's arrays from when it was made, where a load had put new ones
-  (`rightingByRoutes`). *Shown.*
+  that has not played.
 - **The step's dear functions work in arrays made once**, which carry nothing between calls,
   under the step's allocation ceilings (`tests/core-step-cost.test.mjs`); a
   speed rewrite does the same operations in the same order, moves no fingerprint, and reads its
@@ -111,16 +107,14 @@ of a test.
   be run on every such change: fights of 6 s, a few minutes in all, and nothing played where the
   code and data are those of a run already kept. `--full` plays every loadout, 25 ranges and
   every table reading with fights of 30 s, over half an hour, for a change to arithmetic every
-  bout runs: a few fixed bouts alone missed a change that moved only states they never reach
-  (`98bbd2ae8` moved 3 of 144 mirror bouts by rounding). *Shown.*
+  bout runs.
 - **A "reshaped" case is a change to what a save holds**, and every bank's saves were made on the
   old shape: a fight reading forks from them and refuses each one (`Duel.load`, "built otherwise
   by this code"). A change that reshapes a body's state where it moves nothing keeps the old
   shape for every body it does not change (a tendon's memory only in a body with a tendon). One
   that must reshape it (a physics package, a part's memory) costs every bank: the hub's fight
   reading banks its panel again where a fork refuses its saves (`hub/fights.mjs`), an hour or
-  more before the first task's fights read. A driver that kept every body's tendon memory left
-  one measure's fights unread (`aac6a3951`, mended in `1248ea932`). *Shown.*
+  more.
 - **A number set by hand that prices a fight is a registry entry** (`handSet`,
   `src/core/hand-set.ts`): where the code reads it, with its name, its sort (a guess of what
   happens in a fight, a preference a player sets, or the Mind's own working) and a sentence that
@@ -167,8 +161,8 @@ of a test.
 - **A fix adds no flag, cast, optional parameter or second copy.** A field every maker gives is
   required; what two modules need is one export of the module that owns it; a cast a type could
   carry is that type (a generic over the config, a type guard).
-- **An experiment is a kind behind its contract**, selected by a config, or it is deleted on the
-  owner's word; never a flag, a string or an optional parameter in the code every kind shares.
+- **An experiment is a kind behind its contract**, selected by a config;
+  never a flag, a string or an optional parameter in the code every kind shares.
 - **A list beside a registry is the registry**: what the registered parts offer (a Mind's Options,
   Move's gaits) is read from them, never written again by hand, so a part registered is a part in
   use; a test guards only what structure cannot.

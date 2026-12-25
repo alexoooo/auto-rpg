@@ -16,13 +16,7 @@ its kind or running those tools.
 - **Zero self-contacts proves only that no pair was admitted**: measure clearance geometrically.
 - **A muscle's velocity motor is a servo whose gain the step sets**: with infinite damping it
   takes the joint to its asked speed within each step, up to its ceiling, so the same activation
-  and ceiling deliver another torque at another rate. The man's stock run on the dash (32 trials;
-  reach to 2, 3 and 4 m/s, s): 2.05, 3.30, 5.33 at 120 Hz; 2.75, 4.54 and never at 240; 2.74,
-  8.32, never at 480; 2.96, never, never at 960. One stance at 2.4 m/s, 120 against 480: the same
-  activations; the bearing hip delivered −81 against −43 N m (its ceiling 431 against 423), the
-  knee −95 against −91, the ankle −74 against −66, at its ceiling 49% against 67% of the stance.
-  The skill reads nothing in ticks: its pace leads its speed by the same 0.39 to 0.41 m/s at both,
-  and its strides at a speed match. A motion tuned at 120 Hz is read at 120 Hz; a search's
+  and ceiling deliver another torque at another rate. A motion tuned at 120 Hz is read at 120 Hz; a search's
   confirmation at 480 reads the body's other answer, not the skill's luck.
 - **Fixed boxes set end to end trap a small part at their joint**: a hand pressed in there is pushed sideways by both and out by
   neither. Make a straight wall one box, or let its boxes overlap (`wallRuns`, [solids.ts](../src/game/dungeon/solids.ts)).
@@ -45,9 +39,7 @@ its kind or running those tools.
 - **An environment map's brightest pixel must fit a half float** (65504): Babylon filters the map
   into half-float textures, and a phone uploads it as them. A desktop GPU clamps a brighter
   value; a phone's makes it infinite, and every surface whose reflection reaches it loses that
-  channel. A clear sky's sun at 75776 red and 71168 green, with its blue under the limit, drew
-  the Arena's floor and fighters saturated blue in blocks on a phone and nothing wrong on a
-  desktop. `node scripts/art/radiance.mjs cap` dims such pixels, and `npm run assets:check`
+  channel. `node scripts/art/radiance.mjs cap` dims such pixels, and `npm run assets:check`
   refuses them.
 - **The Tactical view turns the scene's textures off** (`scene.texturesEnabled`): a standard
   material that is nothing but its textures then draws a black quad. What must read in both views
@@ -94,14 +86,8 @@ its kind or running those tools.
 ## Tools on Windows
 
 - **In Claude Code's auto mode a command can be refused by the session's own permission check,
-  which is not this repository's rule, and not the same way twice.** On 2026-12-08 a call to a
-  new hub route that runs `research/minds/measure.mjs` (a script `.claude/settings.json`
-  refuses an agent's shell), the commit of that route and two `git revert`s restoring it were
-  each refused as "undermining oversight", and the same `git revert` then passed. The owner
-  had asked for the route: "You *must* be able to use the hub to to develop skills and other
-  mind work". A refusal is said once, with its message word for word, and the work goes on with
-  what does not need the command; the owner can run it (`! <command>` at the prompt). It is
-  not a reason to take the change back out or to hand the choice to the owner again.
+  which is not this repository's rule, and not the same way twice.** The owner can run what it refuses
+  (`! <command>` at the prompt).
 - **PowerShell runs `npm` as `npm.ps1`, which its execution policy refuses** (`Restricted`):
   call `npm.cmd` there, with the same arguments; the policy is left as it is.
 
@@ -129,11 +115,6 @@ its kind or running those tools.
 - **A worktree keeps what it played in its own `.cache/evaluations/`**, not the main checkout's,
   so deleting the tree deletes every row it played. Copy that folder (and the tree's `.tmp/`) under
   `research/runs/<task>/` first.
-- **A worktree at a commit before `c8dce4e31` reads three `.blend` files as modified**
-  (`chamber.blend`, `forge.blend`, `skeleton-source.blend`: plain blobs there, LFS-tracked by the
-  attributes Git applies), so its build is "uncommitted" and `evaluate --write` (and `table
-  --fresh`, which writes) refuses to keep what it played. `git status --porcelain` shows them;
-  `git update-index --assume-unchanged` on the three makes it clean.
 - **Python's `open(path, 'w')` writes cp1252**: Vite's build then refuses the file while `tsc` and
   `npm test` pass. Pass `encoding='utf-8'`.
 - **Python's text mode writes `\r\n`**: Git commits the file as LF, so the commit looks right, but
@@ -156,11 +137,6 @@ its kind or running those tools.
   restore `cp` among them, over whatever was set in its place since. A chain is stopped by its
   tree's PID (`taskkill /PID <pid> /T /F`), and a chain that restores a file is not left to run
   past a change to that file.
-- **A child of the hub that fails to start is its probe's answer**: Windows refused to start
-  `git rev-parse HEAD^{tree}` (exit 3221225794, `0xC0000142`). A git or node child that never
-  started says so in words ("git rev-parse HEAD^{tree} failed to start: ...", `unstarted`,
-  `hub/code.mjs`, `hub/runs.mjs`), the listed probe that met it is answered with those words at
-  `GET /probes`, and the list plays its next. A probe lost so is posted again.
 - **A hub started again holds a listed probe of the main tree until it has measured main's
   committed code**: the task's step reads "measure" where its baseline's code is not HEAD's, a
   probe of the main tree waits on that step, and the measure refuses a main tree with a change not
@@ -168,18 +144,13 @@ its kind or running those tools.
   the files). A probe of a worktree to its cell does not wait: it plays beside the measure, on a
   commit of main's (`treeRefusal`).
 - **The laptop sustains about half its CPU for simulation**: its lanes are set once to half its
-  hardware threads (`setx AUTO_RPG_LANES 50%`). A run on 18 workers crashed it.
-- **Every simulation worker holds the game and a physics world, some 150 to 200 MB**: runs that
-  each took every lane at once (the hub's measures and probes beside a fingerprint and a test
-  run) ran the 64 GB desktop out of memory, and the hub was killed. `AUTO_RPG_LANES` is the
-  machine's lanes, shared by every run on it (`simulationWorker`, `scripts/lanes.mjs`): its
+  hardware threads (`setx AUTO_RPG_LANES 50%`).
+- **Every simulation worker holds the game and a physics world, some 150 to 200 MB.** `AUTO_RPG_LANES`
+  is the machine's lanes, shared by every run on it (`simulationWorker`, `scripts/lanes.mjs`): its
   workers are never more than that, whatever runs.
-- **A bout's thread CPU time is not its own on a loaded machine**: a fighter's compute, its mirror
-  bout's thread CPU time over the no-op Mind's (`process.threadCpuUsage`), read beside a refit
-  and the search's bouts (2026-12-21) was 1.2 to 2.3 times its quiet reading (reflex-dfbb15 2.72
-  against 1.36, option-c18162 5.90 against 3.01), where two quiet readings differ by a median
-  1.2%. Cores that share caches and a clock slow each other's threads, and the thread's time
-  counts it. Compute is read alone, in the ratings job.
+- **A bout's thread CPU time is not its own on a loaded machine**: cores that share caches and a clock
+  slow each other's threads, and it reads up to twice its quiet figure. Compute is read alone, in the
+  ratings job.
 - **A bare `python` is the Microsoft Store stub**: it is not on `PATH`, and the stub can hang a
   command rather than fail. Python is `py`.
 - **A saved evaluation result is found again when only the foe's character changed**: a strike
@@ -189,13 +160,7 @@ its kind or running those tools.
 - **A change to code alone finds the rows played before it**: a row's key holds the question and
   the mind data it loads, not the code (`keyOf`, `run.ts`), so a reading of a code change made in
   place, committed or not, or of a worktree moved from one commit to another, reads the old code's
-  rows as the new code's. A records change plays fresh rows; a code change does not. The header
-  says it (`0 cases to play, 1200 found`, then "4 of the 1200 rows found from other code played
-  again: 3 read as kept", the one other a row the new code no longer plays). An A/B of code is
+  rows as the new code's. A records change plays fresh rows; a code change does not. An A/B of code is
   read where its header says `0 found`, or with `--fresh`.
-- **A shared array posted to a worker past 4 GB arrives cut short, and nothing says so** (Node
-  24): a `Float32Array` of 1.1 billion numbers, 4.4 GB, arrived with 26 million, its length taken
-  modulo 2^32 bytes. The prior's lines laid out whole were past it, and every curve read 0.000:
-  the trees were fitted on their binned copy, under 4 GB, and read on lines cut short. Rows past
-  it are kept in blocks under 1 GB (`priorLaid`), and the curves refuse to post an array past it
-  (`curvesOf`).
+- **A shared array posted to a worker past 4 GB arrives cut short, and nothing says so** (Node 24): its
+  length is taken modulo 2^32 bytes. Such rows are kept in blocks under 1 GB (`priorLaid`).
