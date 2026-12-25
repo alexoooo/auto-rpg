@@ -78,9 +78,9 @@ export function legSwing({ spec, side, path, reach }: {
   });
   // The joint paths move fastest halfway through extension. Aim the walk at the toe's height then.
   const toeAtDrive = stroke[(stroke.length - 1) / 2]!.points[1]!;
-  /** The stroke, as it is carried (`behind`), about the ground point under a body whose bearing sole is (`x`, `z`) from it, facing 0. */
+  /** The stroke about the ground point under a body whose bearing sole stands at (`x`, `z`) from it, facing 0. */
   const about = (x: number, z: number): readonly SweepSample[] => stroke.map(({ time, points }) => ({
-    time, points: points.map(([px, h, pz]): Vec3 => [x + px, h, z + (pz - sole[2] + path.ahead - path.behind)]),
+    time, points: points.map(([px, h, pz]): Vec3 => [x + px, h, z + (pz - sole[2] + path.ahead)]),
   }));
   const fromSole = about(0, 0);
   // As the body stands square, the other foot, which bears the weight, stands here from its centre.

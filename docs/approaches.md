@@ -25,8 +25,8 @@ What the skills do wrong in the game as it stands (read 2026-12-24). None of it 
 - **Balance under a push** stops and settles short: 31 of 128 trials pass, none falls.
 - **A Warrior with a sword or a club and the other hand empty only punches**, one bout each against the still opponent. With
   a sword and shield he uses the sword.
-- **In the Dungeon's crypt he is slow against its three skeletons**, empty-handed: he wins 46 of 48 `wide` starts, but only a quarter
-  without a gap over 10 s between damage, the longest 16 s on average, and falls 2.2 times a run, half of them at a kick.
+- **In the Dungeon's crypt he is slow against its three skeletons**, empty-handed: he wins 44 of 48 `wide` starts, but only 8 of
+  them without a gap over 10 s between damage, the longest 17 s on average, and falls 2.3 times a run, half of them at a kick.
   [The plan](plans/2026-12-24-crypt.md) has the readings and the steps.
 - **The woman, the skeleton and the reptile, empty-handed, did not beat the still opponent** in 90 s, one bout each. They were never developed.
 - **The woman and the skeleton under their own Minds do not get up** from the back or the front, one throw each way and 20 s
@@ -458,11 +458,19 @@ the margins, and lets no other work wait for it.
 - **The body stood over the sole's own middle, its toes' share in** (`d9bfad9d9`): the kick had read the foot's box and held him 30 mm
   behind it. On the 48 `wide` crypt starts 46 won for 40, 25 s in gaps over 10 s for 39 (−14 ±11); falls 2.21 a run for 2.69 (−.48
   ±.64) and 300 mirror sides (.223 falls for .217) not told apart. *Shown.*
+- **A place beside a fallen foe held while it is good, not for a second** (`fba4044f1`): the spot moves 1.2 times a second for 1.7. Not
+  shown to pay: 44 of 48 crypts won for 46, 32 s in gaps for 25 (+7 ±10), mirror falls .210 for .223. *Shown.*
 
 **Does not work, and why**
 
 - **Waiting until he is not tipping back over the standing foot**: before that mend it could not come to pass, and 1,248 of 1,554 weight
   shifts ran out their second (24 of 48 crypts for 40). After it, no gain: 43 won for 46, 2.21 falls for 2.21. Taken out. *Shown.*
+- **Forecasting the swing as far as the foot really goes**: he kicks from a crouch, hips behind the standing sole, so the foot is .09 to
+  .20 m short of its forecast. Forecast 150 mm shorter (`fb15a8a06`), fewer kicks met nothing (12% for 17%), but he stood nearer, his
+  leg more often on the foe before it drove (176 of 499 kicks for 145 of 474), and each did .084 of a life for .107: 36 of 48 crypts
+  won for 44 (−.17 ±.15). Taken out. *Shown.*
+- **With it, a place where the kick meets the heaviest part it is about** (`fa4fc56a0`): the chest was still met first in 8%, 38 of 48
+  won. Taken out; never read with the old forecast. *Shown.*
 - **At a standing foe the step in before the kick is what loses**: 9% of 892 kicks, 1.2 s to the swing for .2, −6.1
   ±2.4% of a life each for +.93 ±.35 of the rest. *Counted.*
 - **What it meets decides what it brings, and the part it is sent at does not foretell it**: trunk or head 15.8% of a

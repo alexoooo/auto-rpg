@@ -16,7 +16,6 @@
       "posed": 0,
       "hold": 0.025,
       "lower": 0,
-      "behind": 0.15,
       "follow": 0.03,
       "alongNear": 0.28,
       "alongFar": 0.58,

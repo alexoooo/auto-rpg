@@ -76,11 +76,6 @@ const KICK_STAGES = Object.freeze({
   hold: .03,
   /** How far the pelvis is lowered on the standing leg. */
   lower: .03,
-  /**
-   * How far behind the swing of a body standing upright over its sole the foot is carried, m, as the drive goes: he kicks with his
-   * knees bent and his hips behind that sole. Measured, for the forecast alone: it moves no joint.
-   */
-  behind: 0,
   /** How long the drive runs on after the foot touches. */
   follow: .08,
   /**
@@ -106,7 +101,7 @@ const validStages = (tuning: StageTuning): boolean => Object.values(tuning).ever
   && [
     tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing,
   ].every((v) => v > 0)
-  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture, tuning.behind].every((v) => v >= 0)
+  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
   && [tuning.landed, tuning.trunk, tuning.middle, tuning.posed].every((v) => v === 0 || v === 1)
   && tuning.alongFar > tuning.alongNear;
 
