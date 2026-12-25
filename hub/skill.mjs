@@ -461,7 +461,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub, maxUntouched } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
-    const { regression, rising } = s.task, search = pairedTask(s.task) ? null : searchOf(variation, code);
+    const { regression, rising } = s.task, search = s.closed || pairedTask(s.task) ? null : searchOf(variation, code);
     const paired = rising ? `POST /tasks/${id}/rises for paired training falls. After an independent motion verdict, confirm on committed code with { by, confirm: true }. GET /tasks/${id}/rises for both readings.` : regression && `Take and report a fix as usual. After the motion verdict, POST /lapses for ${regression.fighter} against ${regression.against} at ${regression.starts} starts on clean main. GET /tasks/${id}/regression for the paired result before close.`;
     const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     const measuring = underway.get(id) ?? null;
@@ -469,7 +469,7 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
     const measuringSaid = measuring ? `the hub is measuring ${measuring.commit.slice(0, 9)}, its ${measuring.on}, since ${measuring.since}` : null;
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, measuring, measuringSaid,
       next: mine(s) ? nextOf(id, step, stages, { paired, holder: holders.get(id) ?? null, measuring, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { regression, rising, instruction: paired ?? instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: paired ? [CELL] : LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: paired ? [] : searchesOf(variation, code) },
+      input: { regression, rising, instruction: paired ?? instruction(id, { bar: s.task.bar, maxUntouched, feet: s.task.feet, search, runs: installOf(s) }), body, variation, cell, hub, curriculum: paired ? [CELL] : LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, maxUntouched, feet: s.task.feet ?? null, trade: s.task.trade ?? null, with: s.task.with ?? [], search, searches: s.closed || paired ? [] : searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -1357,9 +1357,18 @@ export function skillWorkflow({ root, facts, boutsOf, record, commitRecord, run,
   }
 
   const workflow = {
-    /** Every skill task, as this hub sees it. */
-    list: () => { const code = codeKey(); return skillTasks(facts()).map((s) => shown(s, code)); },
+    /** Every skill task, as this hub sees it (`shown`); a closed one by what it was and its facts alone, as reading the code to place it takes seconds. */
+    list: () => {
+      const all = skillTasks(facts()), code = all.some((s) => !s.closed) ? codeKey() : null;
+      return all.map((s) => {
+        if (!s.closed) return shown(s, code);
+        const { task: id, body, variation, cell, hub } = s.task;
+        return { id, workflow: "skill", step: "closed", holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null, input: { body, variation, cell, hub }, facts: s.facts };
+      });
+    },
     has: (id) => stateOf(id) !== null,
+    /** A task as it stands, for a page to show: nothing asked for or queued by reading it. */
+    seen: (id) => { const s = stateOf(id); return s.closed ? shown(s, s.baseline?.code ?? "") : shown(s); },
     /** A task as it stands; read at "measure", the measure it waits on is queued (as `take` does), unless the last one stopped on an error other than a file not committed (`unclean`). */
     get: (id) => {
       const s = stateOf(id);

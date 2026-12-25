@@ -82,7 +82,7 @@
     <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
     <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
   </select> the frontier <small id="shown"></small></label></header>
-<section><h2>The frontier <label id="axis">compute <select><option value="log" selected>logarithmic</option><option value="linear">linear</option></select></label></h2><div id="scatter"></div></section>
+<section><h2>The frontier <label id="axis">compute axis <select><option value="log" selected>logarithmic</option><option value="linear">linear</option></select></label></h2><div id="scatter"></div></section>
 <details class="part"><summary>The frontier's fighters <small id="frontier-said"></small></summary><div id="frontier"></div></details>
 <details class="part"><summary>What each part is worth <small id="parts-said"></small></summary><div id="parts"></div></details>
 <details class="part"><summary>Frontier search <small id="search-said"></small></summary><div id="search"></div></details>
@@ -142,6 +142,23 @@ const fold = (key, summary, open, ...children) => {
   return details;
 };
 
+/** A fold whose inside is drawn by `draw` once opened, for what is read only then; `Reading…` stands in it meanwhile. */
+const foldRead = (key, summary, open, draw) => {
+  const inside = el("div", {}, note("Reading…")), details = fold(key, summary, open, inside);
+  let read = false;
+  const fill = async () => { if (!details.open || read) return; read = true; inside.replaceChildren(...(await draw()).filter(Boolean)); };
+  details.addEventListener("toggle", fill);
+  void fill();
+  return details;
+};
+/** A skill task with every fact it has (`GET /tasks/<id>/history`), read again only once it has moved. */
+const histories = new Map();
+const historyOf = (task) => {
+  const key = `${task.id} ${task.step} ${task.facts.at(-1).at}`;
+  if (!histories.has(key)) histories.set(key, ask(`/tasks/${task.id}/history`));
+  return histories.get(key);
+};
+
 /** The facts of `list` within the span the owner picked (the last one where none is), and how many came before them. */
 const inSpan = (list) => {
   const since = Date.now() - Number(document.querySelector("#span select").value) * 3_600_000, recent = list.filter((f) => Date.parse(f.at) >= since);
@@ -193,8 +210,8 @@ const inFlight = (tasks) => {
   // What a task is for, as far as it says: its drill, and what it is judged on (its feet's readings, or a bar in fights).
   const forText = (task) => `its ${task.input.cell} drill${task.input.feet ? `, judged on ${task.input.feet.join(", ")}` : task.input.bar ? `, held to beat ${task.input.bar.against}` : ""}`;
   const whereOf = (task) => { const at = currentOf(task); return at ? `${PHASES[at.phase]}: ${at.name}, ${STATES[at.state]}` : "closed"; };
-  const charts = new Map(open.map((task) => [task.id, fold(`flight ${task.id}`, [named(task), machineOf(task), el("small", { textContent: `${whereOf(task)} · ${task.input.cell} cell` })],
-    task.next?.who === "hub" || task.holder !== null, workflowChart(task), progressChart(task), foretoldTable(task))]));
+  const charts = new Map(open.map((task) => [task.id, foldRead(`flight ${task.id}`, [named(task), machineOf(task), el("small", { textContent: `${whereOf(task)} · ${task.input.cell} cell` })],
+    task.next?.who === "hub" || task.holder !== null, async () => { const all = await historyOf(task); return [workflowChart(all), progressChart(all), foretoldTable(all)]; })]));
   const show = (task) => (event) => {
     event.preventDefault();
     const details = charts.get(task.id);
@@ -439,6 +456,10 @@ const foretoldTable = (task) => !task.foretold?.length ? null : el("div", {},
     task.foretold.map((row) => [row.level, row.read, row.agreed, row.opposed, row.missed, row.alone])),
   note("Whether each cheaper reading of the skill says what its fights then say, over every change measured: a reading tells a change where it moved past twice its error. One that tells as the fights told is a reading to try changes on in minutes; one that tells nothing where the fights told, or the other way, is not."));
 
+/** A skill task in the list, folded: opened, it is read whole and drawn (`skillTask`). */
+const taskFold = (task) => foldRead(`task ${task.id}`, [`${task.input.body}'s ${task.input.variation} `, machineOf(task), el("small", { textContent: task.step })],
+  task.step === "look", async () => [skillTask(await historyOf(task))]);
+
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
   const { body, variation, cell } = task.input, said = el("p", { className: "note error" }), why = el("input", { placeholder: "why it ends here, if not done", style: "width: 18em" });
@@ -476,7 +497,7 @@ const skillTask = (task) => {
         el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })]))) : null);
 };
 
-/** The ratings task in a line, each open skill task as `skillTask` draws it, the closed ones folded away beneath, and the form that opens one, held to a bar where its opponent is named. */
+/** The ratings task in a line, each open skill task folded (`taskFold`), the closed ones folded away beneath, and the form that opens one, held to a bar where its opponent is named. */
 const allTasks = (tasks) => {
   const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true }), bar = (name, hint) => el("input", { name, placeholder: hint });
   const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
@@ -490,16 +511,15 @@ const allTasks = (tasks) => {
   const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
   const open = skills.filter((task) => task.step !== "closed"), closed = skills.filter((task) => task.step === "closed");
   return el("div", {}, table(["Task", "Workflow", "Step", "Held by"], ratings.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""])),
-    ...byMachine(open, skillTask), closed.length ? fold("closed tasks", `Closed tasks (${closed.length})`, false, ...byMachine(closed, skillTask)) : null, form);
+    ...byMachine(open, taskFold), closed.length ? fold("closed tasks", `Closed tasks (${closed.length})`, false, ...byMachine(closed, taskFold)) : null, form);
 };
 
 /**
  * Each fighter the hub played and `near` shows, newest first: one row, its skills folded away, and
  * how far below the frontier it stands. The fighters the game refused are folded away beneath.
  */
-const fighters = (tasks, ratings, below, near) => {
-  const elo = new Map(ratings.map((r) => [r.fighter, r.elo]));
-  const tried = tasks.filter((task) => task.workflow === "ratings").flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
+const fighters = (results, elo, below, near) => {
+  const tried = results.filter((r) => r.data.fighter).reverse();
   const played = tried.filter((r) => !r.data.refused), refused = tried.filter((r) => r.data.refused);
   const folded = refused.length === 0 ? null : el("details", { className: "refused" },
     el("summary", { textContent: `${refused.length} refused by the game` }),
@@ -550,12 +570,16 @@ const boutsOf = (fighter, games) => {
 let picked = null;
 const pick = (fighter) => {
   picked = picked === fighter ? null : fighter;
+  standOut();
+  void named().then(() => saidOf(picked));
+};
+/** Every mark of the fighter picked standing out and the rest faded, or each as it was where none is. */
+const standOut = () => {
   for (const node of document.querySelectorAll("[data-fighter]")) {
     const mine = node.dataset.fighter === picked, base = Number(node.dataset.opacity ?? 1);
     if (node.tagName === "TR") node.classList.toggle("picked", mine);
     else node.style.opacity = String(picked === null ? base : mine ? Math.min(1, base * 2.5) : base * 0.12);
   }
-  saidOf(picked);
 };
 
 /**
@@ -627,9 +651,8 @@ const ratingsChart = (ratings, colorOf) => {
  * mind's, from 0, and in ms on this machine (that multiple times what the no-op costs here), on the
  * axis where every fighter shown shares one body and so one no-op.
  */
-const scatterChart = (ratings, compute, intervals, front, colorOf) => {
-  const latest = new Map([...ratings].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map((r) => [r.fighter, r]));
-  const rated = [...latest.values()].filter((r) => compute[r.fighter] !== undefined);
+const scatterChart = (elos, compute, intervals, front, colorOf) => {
+  const rated = Object.entries(elos).map(([fighter, elo]) => ({ fighter, elo })).filter((r) => compute[r.fighter] !== undefined);
   if (rated.length === 0) return note("No fighter's compute is read yet.");
   const width = 1000, height = 360, { add, done } = chart(width, height);
   const cs = rated.flatMap((r) => [compute[r.fighter].times, ...compute[r.fighter].within ?? []]);
@@ -787,50 +810,74 @@ const saidShown = (options, data) => {
 
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
-/** What the hub gave at the last refresh: its task, the ratings over time, names, compute, how far below the frontier each fighter stands, and the frontier search. */
-let tasks, ratings, names, compute, below, searching, front, intervals, parts, predictors;
-// This hub's machine, named in the header: the tasks it works on are its own.
-const here = (await ask("/hub")).name;
-document.getElementById("here").textContent = `this machine: ${here}`;
-/** Read the hub and draw everything again, keeping the fighter picked. */
+/** What the hub gave since the last refresh, by path: each asked for once, when the first part drawn reads it. */
+const given = new Map();
+const give = (path) => given.get(path) ?? given.set(path, ask(path)).get(path);
+/** Each fighter in words, by its id (`GET /fighters`), once a part that names them is drawn. */
+let names = {};
+/** Whether a fighter is within the distance of the frontier picked. */
+const nearest = async () => { const below = await give("/frontier/below"), within = Number(document.querySelector("#near select").value); return (fighter) => (below[fighter] ?? Infinity) <= within; };
+/** Each fighter its own hue, in the order the hub lists them, the golden angle apart so neighbours differ most; the same whichever are shown. */
+const colors = async () => { const at = new Map(Object.keys(await give("/ratings/latest")).map((fighter, k) => [fighter, k])); return (fighter) => `hsl(${((at.get(fighter) ?? 0) * 137.508) % 360} 65% 65%)`; };
+const said = (id, text) => { document.getElementById(id).textContent = text; };
+
+/** **What each part of the page draws**, by its element: read and drawn when it is open, a folded one once it is opened. */
+const PARTS = {
+  scatter: async () => {
+    const [elos, compute, front, near, colorOf] = await Promise.all([give("/ratings/latest"), give("/compute"), give("/frontier"), nearest(), colors()]);
+    const shown = Object.fromEntries(Object.entries(elos).filter(([fighter]) => near(fighter)));
+    said("shown", `${Object.keys(shown).length} of ${Object.keys(elos).length} rated`);
+    said("frontier-said", `${front.length}, cheapest first`);
+    // The ratings' bars take the hub longest: the points are drawn without them first.
+    if (!given.has("/ratings/intervals")) put("scatter", scatterChart(shown, compute, {}, front, colorOf));
+    return scatterChart(shown, compute, await give("/ratings/intervals"), front, colorOf);
+  },
+  frontier: async () => frontierShown(...await Promise.all([give("/frontier"), give("/ratings/intervals"), named()])),
+  parts: async () => { const parts = await give("/parts"); said("parts-said", `${parts.length} parts`); return partsShown(parts); },
+  search: async () => { const [searching] = await Promise.all([give("/frontier/search"), named()]); return searchShown(searching); },
+  predictors: async () => predictorsShown(await give("/predictors")),
+  fighters: async () => {
+    const [task, elos, below, near] = await Promise.all([give("/tasks/ratings"), give("/ratings/latest"), give("/frontier/below"), nearest(), named()]);
+    return fighters(task.results, new Map(Object.entries(elos)), below, near);
+  },
+  ratings: async () => { const [ratings, near, colorOf] = await Promise.all([give("/ratings"), nearest(), colors()]); return ratingsChart(ratings.filter((r) => near(r.fighter)), colorOf); },
+  flight: async () => inFlight(await give("/tasks")),
+  tasks: async () => allTasks(await give("/tasks")),
+};
+const named = async () => { names = await give("/fighters"); };
+const isOpen = (id) => document.getElementById(id).closest("details")?.open ?? true;
+/** Put `shown` in the part `id`, the fighter picked standing out in it as in the rest. */
+const put = (id, shown) => {
+  document.getElementById(id).replaceChildren(shown);
+  if (picked !== null) standOut();
+};
+/** Draw the parts of `ids` that are open. */
+const draw = (ids = Object.keys(PARTS)) => Promise.all(ids.filter(isOpen).map(async (id) => {
+  const at = document.getElementById(id);
+  if (!at.hasChildNodes()) at.replaceChildren(note("Reading…"));
+  put(id, await PARTS[id]());
+}));
+/** Read the hub again and draw what is open, keeping the fighter picked. */
 const refresh = async () => {
-  [tasks, ratings, names, compute, below, searching, front, intervals, parts, predictors] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below"), ask("/frontier/search"), ask("/frontier"), ask("/ratings/intervals"), ask("/parts"), ask("/predictors")]);
-  draw();
-  // The hub's last change: the latest time any task was reported on or taken, or a rating made.
-  const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
-  document.getElementById("times").textContent = `refreshed ${clock(Date.now())} · last update ${changes.length ? clock(Math.max(...changes)) : "none"}`;
+  given.clear();
+  const { name, last } = await give("/hub");
+  // This hub's machine, named in the header: the tasks it works on are its own.
+  said("here", `this machine: ${name}`);
+  said("times", `refreshed ${clock(Date.now())} · last update ${last ? clock(Date.parse(last)) : "none"}`);
+  await draw();
 };
-/** Draw what was read, only the fighters within the distance of the frontier picked; every one at any distance. */
-const draw = () => {
-  const within = Number(document.querySelector("#near select").value), near = (fighter) => (below[fighter] ?? Infinity) <= within;
-  const all = [...new Set(ratings.map((r) => r.fighter))], shown = ratings.filter((r) => near(r.fighter));
-  // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most; the same whichever are shown.
-  const colorOf = (fighter) => `hsl(${(all.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
-  document.getElementById("shown").textContent = `${all.filter(near).length} of ${all.length} rated`;
-  document.getElementById("frontier").replaceChildren(frontierShown(front, intervals));
-  document.getElementById("frontier-said").textContent = `${front.length}, cheapest first`;
-  document.getElementById("parts").replaceChildren(partsShown(parts));
-  document.getElementById("parts-said").textContent = `${parts.length} parts`;
-  document.getElementById("flight").replaceChildren(inFlight(tasks));
-  document.getElementById("search").replaceChildren(searchShown(searching));
-  document.getElementById("predictors").replaceChildren(predictorsShown(predictors));
-  document.getElementById("ratings").replaceChildren(ratingsChart(shown, colorOf));
-  document.getElementById("scatter").replaceChildren(scatterChart(shown, compute, intervals, front, colorOf));
-  document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, below, near));
-  document.getElementById("tasks").replaceChildren(allTasks(tasks));
-  if (picked !== null) { const again = picked; picked = null; pick(again); }
-};
+for (const id of Object.keys(PARTS)) document.getElementById(id).closest("details")?.addEventListener("toggle", () => void draw([id]));
 saidOf(null);
 document.getElementById("refresh").addEventListener("click", () => void refresh());
-document.querySelector("#near select").addEventListener("change", draw);
-document.querySelector("#axis select").addEventListener("change", draw);
-document.querySelector("#span select").addEventListener("change", () => document.getElementById("flight").replaceChildren(inFlight(tasks)));
+document.querySelector("#near select").addEventListener("change", () => void draw(["scatter", "fighters", "ratings"]));
+document.querySelector("#axis select").addEventListener("change", () => void draw(["scatter"]));
+document.querySelector("#span select").addEventListener("change", () => void draw(["flight"]));
 await refresh();
-/** Every 10 s while the page is seen: what is in flight read again and drawn in place, the rest left as it is. */
-setInterval(async () => {
-  if (document.hidden) return;
-  tasks = await ask("/tasks");
-  document.getElementById("flight").replaceChildren(inFlight(tasks));
+/** Every 10 s while it is seen: what is in flight read again and drawn in place, the rest left as it is. */
+setInterval(() => {
+  if (document.hidden || !isOpen("flight")) return;
+  given.delete("/tasks");
+  void draw(["flight"]);
 }, 10_000);
 </script>
 </body>
