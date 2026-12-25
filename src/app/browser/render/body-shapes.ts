@@ -161,29 +161,31 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
  */
 const CARRIED = Object.freeze({
   wood: { colour: new Color3(.44, .31, .2), metallic: 0, roughness: .7 },
-  metal: { colour: new Color3(.62, .65, .68), metallic: .55, roughness: .45 },
+  metal: { colour: new Color3(.58, .61, .64), metallic: .8, roughness: .5 },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
-const GROUND = .7;
+const GROUND = 1.2;
 
-/** Shades `parts`, the pieces of one item, as rounded about the way the item is longest (`GROUND`): its shine runs on
- * from piece to piece. */
+/** Shades `parts`, the pieces of one item, as rounded about the item's middle line the way it is longest (`GROUND`): its
+ * shine runs on from piece to piece. */
 function groundFaces(parts: readonly Mesh[]): void {
-  const boxes = parts.map((mesh) => {
+  const placed = parts.map((mesh) => {
     const { minimum, maximum } = mesh.getBoundingInfo();
-    return { mesh, low: minimum.asArray(), high: maximum.asArray() };
+    return { mesh, at: mesh.position.asArray(), low: minimum.add(mesh.position).asArray(), high: maximum.add(mesh.position).asArray() };
   });
-  const reach = [0, 1, 2].map((axis) =>
-    Math.max(...boxes.map(({ mesh, high }) => high[axis]! + mesh.position.asArray()[axis]!)) -
-    Math.min(...boxes.map(({ mesh, low }) => low[axis]! + mesh.position.asArray()[axis]!)));
+  const low = [0, 1, 2].map((axis) => Math.min(...placed.map((part) => part.low[axis]!)));
+  const high = [0, 1, 2].map((axis) => Math.max(...placed.map((part) => part.high[axis]!)));
+  const reach = high.map((end, axis) => end - low[axis]!);
   const longest = reach.indexOf(Math.max(...reach));
-  for (const { mesh, low, high } of boxes) {
-    const places = mesh.getVerticesData(VertexBuffer.PositionKind)!;
-    const normals = Array.from(mesh.getVerticesData(VertexBuffer.NormalKind)!, (along, i) => {
+  const middle = high.map((end, axis) => (end + low[axis]!) / 2);
+  for (const part of placed) {
+    const half = middle.map((centre, axis) => Math.max(part.high[axis]! - centre, centre - part.low[axis]!));
+    const places = part.mesh.getVerticesData(VertexBuffer.PositionKind)!;
+    const normals = Array.from(part.mesh.getVerticesData(VertexBuffer.NormalKind)!, (along, i) => {
       const axis = i % 3;
-      return axis === longest ? along : along + GROUND * (2 * (places[i]! - low[axis]!) / (high[axis]! - low[axis]!) - 1);
+      return axis === longest ? along : along + GROUND * (places[i]! + part.at[axis]! - middle[axis]!) / half[axis]!;
     });
-    mesh.setVerticesData(VertexBuffer.NormalKind, normals);
+    part.mesh.setVerticesData(VertexBuffer.NormalKind, normals);
   }
 }
 

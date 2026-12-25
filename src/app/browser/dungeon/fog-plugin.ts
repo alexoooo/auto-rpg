@@ -20,9 +20,9 @@ import { CAMERA_AZIMUTH, cameraToward } from "../../../game/dungeon/bearing.ts";
 /** What ground out of sight is drawn as, set by eye. */
 export const FOG_LOOK = Object.freeze({
   /** What remembered ground and walls darken toward, in linear light: a cold near-black, plus a share of the
-   * surface's own lit brightness so that remembered stone stays readable. */
+   * surface's own lit colour, so that remembered stone stays readable and torchlight on it stays warm. */
   memory: Object.freeze([0.012, 0.014, 0.019] as const),
-  memoryLuminance: 0.6,
+  memoryShare: 0.5,
   /** What is behind everything, in linear light, and what a surface fades to where the unknown begins, so that no
    * unseen wall shows against it. */
   unseen: Object.freeze([0.008, 0.010, 0.016] as const),
@@ -147,8 +147,7 @@ if (dungeonBayer4(gl_FragCoord.xy) < dungeonCut) discard;
   // unless the look probe switches post-processing off.
   CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `
 #ifdef DUNGEON_FOG
-float dungeonLuma = dot(finalColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-finalColor.rgb = mix(vec3(${FOG_LOOK.memory.join(", ")}) + ${FOG_LOOK.memoryLuminance.toFixed(3)} * dungeonLuma, finalColor.rgb,
+finalColor.rgb = mix(vec3(${FOG_LOOK.memory.join(", ")}) + ${FOG_LOOK.memoryShare.toFixed(3)} * finalColor.rgb, finalColor.rgb,
   smoothstep(0.5, 1.0, dungeonFog));
 finalColor.rgb = mix(vec3(${FOG_LOOK.unseen.join(", ")}), finalColor.rgb, smoothstep(0.50, 0.90, dungeonCoverage));
 #endif

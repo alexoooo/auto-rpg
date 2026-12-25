@@ -300,8 +300,8 @@ def room_materials(banner):
         # The low wall's coping: harder and darker, handled until its edges shine.
         'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.03, wear=.35, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=2.4, bright=10, deep=.75, flakes=.5),
         # What the fires stand in: its faces cut clean, its edges and flakes bright.
-        'brazier': stone('brazier', 'rock_face_03', 1.4, (.12, .117, .112), .15, bump=.03, wear=.9, rough=(.25, .6), moss=.35, chisel=7.0, hollows=.006,
-                         cracks=2.2, bright=20, deep=.7, flakes=.8, edges=.006, calm=.2),
+        'brazier': stone('brazier', 'rock_face_03', 1.4, (.09, .088, .085), .1, bump=.03, wear=.9, rough=(.22, .55), moss=.35, chisel=7.0, hollows=.006,
+                         cracks=2.2, bright=34, deep=.7, flakes=.9, edges=.008, calm=.2),
         # The wall within an arch, which the fire before it lights from close by.
         'bay': stone('bay', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.055, bright=8, wear=.5, rough=(.6, .75), deep=.5, flakes=.35, calm=.6),
         'mortar': mortar('mortar', (.1, .1, .1)),
