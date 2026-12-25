@@ -7,6 +7,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { boundsCorners, type DrawnBody, type DrawnSegment } from "./drawn-body.ts";
+import { isTactical } from "./scene-profile.ts";
 
 /**
  * The shade on the floor, set by eye: `reach` is how high over the floor a part still darkens it, m, `strength` how dark a
@@ -84,7 +85,9 @@ export class ContactShade {
   }
 
   private draw(): void {
-    if (!this.parts.length) return;
+    // The Tactical view draws no textures, without which a spot is a black square.
+    this.mesh.isVisible = !isTactical(this.scene);
+    if (!this.mesh.isVisible || !this.parts.length) return;
     this.parts.forEach(({ segment, corners }, i) => {
       // Where the part's corners fall on the floor, and how they spread there, stand for its outline.
       const pose = segment.node.computeWorldMatrix();

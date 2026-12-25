@@ -124,7 +124,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     map("forge/slab-normal.png", false, SPAN.slab)] as const;
   // Furniture is of the slabs' stone, dry, and rougher than the floor, which feet have worn.
   const block = lit("block", [.86, .66, .5], slab[0], slab[1], map("forge/slab-normal.png", false, SPAN.slab));
-  block.bumpTexture!.level = 2.2;
+  block.bumpTexture!.level = 1.3;
   block.metallicTexture = null;
   block.metallic = 0;
   block.roughness = .82;
@@ -137,6 +137,8 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
   moss.metallic = 0;
   moss.roughness = 1;
   moss.specularIntensity = .1;
+  // Worn nearly smooth by feet, so that a fire is seen in it as a streak: rougher, it breaks into glitter.
+  slab[2].level = .45;
   const materials = {
     arcade: baked("arcade"), parapet: baked("parapet"), mortar, block, moss,
     slab: lit("slab", [.6, .65, .7], ...slab),

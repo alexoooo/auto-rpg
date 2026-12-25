@@ -51,10 +51,10 @@ def backing(piece, panel, s0, s1, y0, y1, d):
 
 
 def buttress(piece, turn, rng):
-    """A low pier where two sections of the parapet meet, under the arcade's pillar."""
+    """A low pier where two sections of the parapet meet, under its coping and the arcade's pillar."""
     panel = Panel(turn, WALL['inner'] / math.cos(math.radians(STEP / 2)) + .04)
-    for half, y0, y1, out, how in [(.29, 0, .2, 0, {}), (.235, .2, .53, .04, {}), (.235, .53, .85, .04, {}), (.29, .85, WALL['height'], 0, {'shade': (1.5, 2.2), 'mat': 'carved'})]:
-        block(piece, panel, (-half, y0 + .004, out), (half, y1 - .004, .4), rng, step=.05, edge=.018, chip=.07, rough=.024, cuts=4, deep=.25, keep='flrt', **how)
+    for half, y0, y1, out in [(.29, 0, .2, 0), (.235, .2, .53, .04), (.235, .53, .85, .04)]:
+        block(piece, panel, (-half, y0 + .004, out), (half, y1 - .004, .4), rng, step=.05, edge=.018, chip=.07, rough=.024, cuts=4, deep=.25, keep='flrt')
 
 
 def grate(pieces, frame, turn, rng):
@@ -145,6 +145,9 @@ def bay(piece, turn, rng):
     """One arch of the arcade: a ring of wedge stones, the wall over it, and the back of its niche."""
     face, back = Panel(turn, ARCADE['face']), Panel(turn, ARCADE['back'])
     s0, s1 = -half_width(ARCADE['back']), half_width(ARCADE['back'])
+    # The wall's stones end where its faces meet. A section has different neighbours to its two sides, and what one of them
+    # buried as the light was baked would show black beside the other.
+    end = half_width(ARCADE['face'])
     spring, inner, outer = ARCADE['spring'], ARCADE['arch'], ARCADE['arch'] + ARCADE['ring']
     count = 9
     for i in range(count):
@@ -157,7 +160,7 @@ def bay(piece, turn, rng):
     y = spring
     while y < ARCADE['top']:
         high = rng.uniform(.46, .58)
-        course(piece, face, s0, s1, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.035, edge=.009, chip=.035, rough=.03, deep=.08, cuts=3, step=.075, shade=(.45, 1.1),
+        course(piece, face, -end, end, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.035, edge=.009, chip=.035, rough=.03, deep=.08, cuts=3, step=.075, shade=(.45, 1.1),
                hole=(0, spring, outer - .06), keep='flrtb')
         y += high
     y = ARCADE['foot'] - .02
@@ -167,7 +170,7 @@ def bay(piece, turn, rng):
         y += high
     backing(piece, back, s0, s1, ARCADE['foot'], spring + inner + .3, .1)
     # The ledge between the parapet and the arcade.
-    course(piece, Panel(turn, 13.51), s0, s1, ARCADE['foot'] - .2, ARCADE['foot'] - .02, 0, 1.2, rng, long=(.7, 1.1), chip=.04, keep='ft', step=.12)
+    course(piece, Panel(turn, 13.44), s0, s1, ARCADE['foot'] - .2, ARCADE['foot'] - .02, 0, 1.2, rng, long=(.7, 1.1), chip=.04, keep='ft', step=.12)
 
 
 def banner(piece, turn, rng):
@@ -208,10 +211,10 @@ def brazier(piece, turn, rng):
     """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.548, 0), (.548, .19), (.54, .2), (.46, .205), (.485, .24), (.485, .31), (.45, .345), (.41, .37)]
-    shaft = [(.39, .38), (.365, .9)]
-    collar = [(.37, .91), (.435, .915), (.445, .95), (.435, .985), (.385, .99)]
-    bowl = [(.39, 1.0), (.415, 1.06), (.46, 1.15), (.49, 1.22), (.495, 1.27), (.54, 1.275), (.548, 1.285), (.548, 1.48), (.54, 1.5), (.45, 1.5),
+    foot = [(.5, 0), (.5, .19), (.49, .2), (.42, .205), (.445, .24), (.445, .31), (.41, .345), (.36, .37)]
+    shaft = [(.335, .38), (.31, .9)]
+    collar = [(.32, .91), (.385, .915), (.4, .95), (.385, .985), (.33, .99)]
+    bowl = [(.335, 1.0), (.37, 1.06), (.43, 1.15), (.47, 1.22), (.48, 1.27), (.54, 1.275), (.548, 1.285), (.548, 1.48), (.54, 1.5), (.45, 1.5),
             (.435, 1.41)]
     lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.06, rough=.009,
           joints=(.385, .66, 1.0), round_edge=.05, shade=2.9, mat='carved')

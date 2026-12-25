@@ -80,7 +80,7 @@ def ring(made):
             bpy.context.collection.objects.link(copy)
 
 
-def lit_room(fire=170, spill=150, rake=75, key=190, fill=.045):
+def lit_room(fire=170, spill=110, rake=75, key=190, fill=.045):
     """Builds the room and its light; returns the pieces of the eighth that is kept, by name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pieces, span = octant()
@@ -93,11 +93,11 @@ def lit_room(fire=170, spill=150, rake=75, key=190, fill=.045):
         light(f'fire.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), FLAME['y']), fire, FLAME['colour'],
               shadow_soft_size=FLAME['radius'])
         # High over the ring's edge, a light that falls along the walls and finds every ledge and broken corner.
-        light(f'rake.{k}', 'POINT', (12.75 * math.sin(a), 12.75 * math.cos(a), 5.7), rake, PALE, shadow_soft_size=.12, specular_factor=.2)
+        light(f'rake.{k}', 'POINT', (12.75 * math.sin(a), 12.75 * math.cos(a), 5.7), rake, PALE, shadow_soft_size=.12, specular_factor=0)
         b = a + math.pi / 8
-        light(f'rake.{k}.between', 'POINT', (12.75 * math.sin(b), 12.75 * math.cos(b), 5.7), rake * .8, PALE, shadow_soft_size=.12, specular_factor=.2)
-        # The flame leans and leaps past the bowl's rim, and lights its own stand and the wall below it from over the floor.
-        light(f'spill.{k}', 'POINT', (10.8 * math.sin(a), 10.8 * math.cos(a), 2.1), spill, FLAME['colour'], shadow_soft_size=.18)
+        light(f'rake.{k}.between', 'POINT', (12.75 * math.sin(b), 12.75 * math.cos(b), 5.7), rake * .8, PALE, shadow_soft_size=.12, specular_factor=0)
+        # The flame leans and leaps past the bowl's rim, and lights its own stand from over the floor, its rim the most.
+        light(f'spill.{k}', 'POINT', (11.1 * math.sin(a), 11.1 * math.cos(a), 2.0), spill, FLAME['colour'], shadow_soft_size=.18)
         # The coals and the flame's root, which the rim takes the light of.
         light(f'root.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), 2.0), 150, FLAME['colour'], shadow_soft_size=.12)
         # What a grate's embers throw on the stone about it.
