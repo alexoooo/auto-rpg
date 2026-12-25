@@ -1,5 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { localShapeBounds } from "../../../core/bodies/spec/shape-bounds.ts";
+import type { DrawnSegment } from "./drawn-body.ts";
 import type { Puppet } from "./puppet.ts";
 
 interface Fighter {
@@ -10,25 +12,68 @@ interface Fighter {
   life(): number;
 }
 
+/** A bar's width and height on the page, px. */
+interface BarSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A bar's size by how many bodies share the screen, set by eye: two fighters filling it, or many small ones. */
+export const LIFE_BAR = Object.freeze({
+  duel: Object.freeze({ width: 110, height: 12 }),
+  crowd: Object.freeze({ width: 50, height: 6 }),
+}) satisfies Record<string, BarSize>;
+
+/**
+ * How a bar keeps still under a moving body, set by eye. `sway` is how far the body's centre goes
+ * from the bar's place on the floor before it takes the place along, m. `settle` is how long the
+ * bar takes to rise again after a foot nearer the camera has pushed it down, s: longer than a
+ * step, so the feet taking turns do not move it. `gap` is what it keeps under the lowest part,
+ * and `apart` between two bars, px.
+ */
+const STEADY = Object.freeze({ sway: .12, settle: 3, gap: 8, apart: 3 });
+
 interface Bar {
   readonly fighter: Fighter;
   readonly track: HTMLElement;
   readonly fill: HTMLElement;
+  /** Each segment, with the corners of its shape's bounds in its frame. */
+  readonly parts: readonly { readonly segment: DrawnSegment; readonly corners: readonly Vector3[] }[];
+  /** The place on the floor the bar stands by, which the body's centre drags along: null until first drawn. */
+  place: Vector3 | null;
+  /** How far under its place the bar is, px. */
+  drop: number;
   x: number;
   y: number;
+}
+
+/** The corners of the bounds of `segment`'s shape, in its own frame. */
+function cornersOf({ spec }: DrawnSegment): Vector3[] {
+  const { min, max } = localShapeBounds(spec, spec.shape);
+  return [min[0], max[0]].flatMap((x) => [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => new Vector3(x, y, z))));
+}
+
+/** Moves `place` towards `to` until it is no farther than `leash` from it. */
+function drag(place: Vector3, to: Vector3, leash: number): void {
+  const away = Vector3.Distance(place, to);
+  if (away > leash) Vector3.LerpToRef(place, to, 1 - leash / away, place);
 }
 
 /** Screen-space bars under the posed bodies. Project after the camera moves, even while paused. */
 export class LifeBars {
   private readonly scene: Scene;
+  private readonly size: BarSize;
   private readonly canvas: HTMLCanvasElement;
   private readonly observer;
   private readonly bars: Bar[] = [];
   private readonly placed: Bar[] = [];
   private readonly point = new Vector3();
+  private readonly corner = new Vector3();
+  private readonly under = new Vector3();
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, size: BarSize) {
     this.scene = scene;
+    this.size = size;
     this.canvas = scene.getEngine().getRenderingCanvas()!;
     this.observer = scene.onAfterRenderObservable.add(() => this.draw());
   }
@@ -37,20 +82,26 @@ export class LifeBars {
     const track = document.createElement("div");
     const fill = document.createElement("span");
     track.className = "unit-life";
+    track.style.width = `${this.size.width}px`;
+    track.style.height = `${this.size.height}px`;
     track.hidden = true;
     track.setAttribute("aria-hidden", "true");
     fill.style.backgroundColor = fighter.colour;
     track.append(fill);
     this.canvas.after(track);
-    this.bars.push({ fighter, track, fill, x: 0, y: 0 });
+    const parts = [...fighter.puppet.segments.values()].map((segment) => ({ segment, corners: cornersOf(segment) }));
+    this.bars.push({ fighter, track, fill, parts, place: null, drop: 0, x: 0, y: 0 });
   }
 
   private draw(): void {
     const camera = this.scene.activeCamera;
     if (!camera || !this.bars.length) return;
+    const { width, height } = this.size;
+    const { gap, apart } = STEADY;
     const rect = this.canvas.getBoundingClientRect();
     const viewport = camera.viewport.toGlobal(rect.width, rect.height);
     const transform = this.scene.getTransformMatrix();
+    const risen = Math.exp(-this.scene.getEngine().getDeltaTime() / 1000 / STEADY.settle);
     const point = this.point;
     const project = (at: Vector3) => Vector3.ProjectToRef(at, Matrix.IdentityReadOnly, transform, viewport, point);
     this.placed.length = 0;
@@ -58,16 +109,29 @@ export class LifeBars {
       const { fighter, track, fill } = bar;
       const life = fighter.life();
       project(fighter.centre);
-      track.hidden = life <= 0 || point.z < 0 || point.z > 1 || point.x < 0 || point.x > rect.width;
+      track.hidden = life <= 0 || point.z < 0 || point.z > 1 || point.x < 0 || point.x > rect.width || point.y < 0 || point.y > rect.height;
       if (track.hidden) continue;
-      bar.x = Math.round(rect.left + point.x);
+      // The body's lowest height in the world, and its lowest point on the screen.
+      let floor = fighter.centre.y;
       let bottom = point.y;
-      for (const segment of fighter.puppet.segments.values()) {
+      for (const { segment, corners } of bar.parts) {
         if (!segment.attached) continue;
-        project(segment.node.position);
-        if (point.z >= 0 && point.z <= 1) bottom = Math.max(bottom, point.y);
+        const pose = segment.node.getWorldMatrix();
+        for (const local of corners) {
+          Vector3.TransformCoordinatesToRef(local, pose, this.corner);
+          floor = Math.min(floor, this.corner.y);
+          project(this.corner);
+          if (point.z >= 0 && point.z <= 1) bottom = Math.max(bottom, point.y);
+        }
       }
-      bar.y = Math.round(rect.top + bottom + 9);
+      this.under.set(fighter.centre.x, floor, fighter.centre.z);
+      bar.place ??= this.under.clone();
+      drag(bar.place, this.under, STEADY.sway);
+      project(bar.place);
+      // A part lower on the screen pushes the bar down at once, so the bar never covers it; the bar rises again slowly.
+      bar.drop = Math.max(bottom - point.y, bar.drop * risen);
+      bar.x = rect.left + point.x;
+      bar.y = rect.top + point.y + bar.drop + gap;
       this.placed.push(bar);
       fill.style.transform = `scaleX(${life})`;
     }
@@ -76,9 +140,11 @@ export class LifeBars {
     for (const [i, bar] of this.placed.entries()) {
       for (let j = 0; j < i; j++) {
         const other = this.placed[j]!;
-        if (Math.abs(other.x - bar.x) < 52) bar.y = Math.max(bar.y, other.y + 9);
+        if (Math.abs(other.x - bar.x) < width + apart) bar.y = Math.max(bar.y, other.y + height + apart);
       }
-      bar.track.style.transform = `translate(${bar.x}px, ${bar.y}px) translateX(-50%)`;
+      // A body whose feet are under the page's edge still shows its bar.
+      const y = Math.min(bar.y, rect.bottom - height - apart);
+      bar.track.style.transform = `translate(${bar.x.toFixed(2)}px, ${y.toFixed(2)}px) translateX(-50%)`;
     }
   }
 

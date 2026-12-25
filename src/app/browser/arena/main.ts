@@ -514,7 +514,12 @@ class ArenaPage {
       const picker = choice("Focus", focuses, () => this.view.focus, (picked) => choose({ focus: picked }));
       return when(() => cameraFocuses(mode).length > 1, picker);
     });
-    this.viewFields.push(...viewControls(() => this.view, choose), focus);
+    const shown = [
+      { value: false, name: "Hidden" },
+      { value: true, name: "Shown", title: "Each side's condition, actions, choices and mind" },
+    ];
+    const details = choice("Details", shown, () => this.view.details, (picked) => choose({ details: picked }));
+    this.viewFields.push(...viewControls(() => this.view, choose), focus, details);
     controls.append(...this.viewFields.map((control) => control.element));
   }
 
@@ -923,9 +928,24 @@ class ArenaPage {
     if (draining) root.style.setProperty("--drain-opacity", String(.75 + .25 * Math.cos(news.clock * Math.PI)));
   }
 
-  /** Shows a side's column at the bout's `time`, and tells the worker what the page looks at of the side. */
+  /**
+   * Shows a side's column at the bout's `time`, and tells the worker what the page looks at of the
+   * side. The column shows where the view asks for details, and while its person picks a choice from it.
+   */
   private showSide(column: HudColumn, bout: Bout, news: DuelNews, time: number): void {
     const side = news.sides[column.side];
+    const leads = bout.person === column.side && !news.verdict;
+    const picking = leads && this.choosing;
+    const shown = this.view.details || picking;
+    column.element.hidden = !shown;
+    // What the worker sends of the side: its choices while their list is open or opens, its mind while inspected.
+    const look = { menu: shown && column.choices.element.open || picking, mind: shown && column.mind.open };
+    const looked = JSON.stringify(look);
+    if (looked !== this.looksSent[column.side]) {
+      this.looksSent[column.side] = looked;
+      bout.link.input({ kind: "look", side: column.side, ...look });
+    }
+    if (!shown) return;
     column.bar.value = this.cast.fighters.get(column.side)?.body.life ?? 1;
     column.condition.render({ ...side.hud, parts: bout.damage[column.side] }, time);
     // What its line says: the verdict, its time down, or what it is doing, which the style sheet hides where its chips show it.
@@ -933,17 +953,9 @@ class ArenaPage {
     if (column.status.dataset.kind !== saying) column.status.dataset.kind = saying;
     column.status.textContent = this.statusText(column.side, bout, news);
     if (column.mind.open) column.inspector?.refresh();
-    const leads = bout.person === column.side && !news.verdict;
     column.target.hidden = !leads || side.target === null;
     column.target.textContent = side.target === null ? "" : `Target: ${ARENA_SIDES[side.target as Side]?.name ?? side.target}`;
-    // What the worker sends of the side: its choices while their list is open or opens, its mind while inspected.
-    const look = { menu: column.choices.element.open || leads && this.choosing, mind: column.mind.open };
-    const looked = JSON.stringify(look);
-    if (looked !== this.looksSent[column.side]) {
-      this.looksSent[column.side] = looked;
-      bout.link.input({ kind: "look", side: column.side, ...look });
-    }
-    column.choices.refresh(() => side.menu ?? null, { picks: leads, opens: leads && this.choosing });
+    column.choices.refresh(() => side.menu ?? null, { picks: leads, opens: picking });
   }
 
   /** A side's line: the verdict, its time down, or its controller and what it is doing. */

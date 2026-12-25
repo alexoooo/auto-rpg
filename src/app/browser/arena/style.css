@@ -57,9 +57,9 @@
   inset: 0;
   pointer-events: none;
   padding: 20px 22px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
   font-size: 12px;
   line-height: 1.45;
   transition: opacity 160ms ease;
@@ -70,9 +70,13 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 292px;
+  width: min(292px, 100%);
   min-width: 0;
 }
+/* Each column keeps its place while another is hidden, so the clock stays in the middle. */
+:where(#screen-root[data-screen="arena"]) .hud-col[data-side="left"] { grid-column: 1; }
+:where(#screen-root[data-screen="arena"]) .hud-clock { grid-column: 2; }
+:where(#screen-root[data-screen="arena"]) .hud-col[data-side="right"] { grid-column: 3; justify-self: end; }
 :where(#screen-root[data-screen="arena"]) .hud-col[data-side="right"] { align-items: flex-end; text-align: right; }
 
 /* Names and health bars carry the same colour as each character's silhouette. */
@@ -82,7 +86,7 @@
 :where(#screen-root[data-screen="arena"]) .hud-col progress::-webkit-progress-value { background: var(--side-colour); }
 :where(#screen-root[data-screen="arena"]) .hud-col progress::-moz-progress-bar { background: var(--side-colour); }
 
-:where(#screen-root[data-screen="arena"]) .hud-clock { align-items: center; width: auto; flex: 0 0 auto; position: relative; }
+:where(#screen-root[data-screen="arena"]) .hud-clock { align-items: center; width: auto; position: relative; }
 :where(#screen-root[data-screen="arena"]) .hud-reel { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 280px; text-align: center; color: var(--ink); }
 :where(#screen-root[data-screen="arena"]) .hud-reel[hidden] { display: none; }
 :where(#screen-root[data-screen="arena"]) .hud-reel label, :where(#screen-root[data-screen="arena"]) .hud-reel button { pointer-events: auto; }
@@ -191,8 +195,8 @@
    actions' chips beside it, and one line of what its mind does; its lists open as a sheet along the bottom, over the sound panel. */
 @media (max-width: 700px) {
   :where(#screen-root[data-screen="arena"]) #hud { padding: 8px; gap: 6px; }
-  :where(#screen-root[data-screen="arena"]) #hud .hud-col { min-width: 0; flex: 1; gap: 4px; }
-  :where(#screen-root[data-screen="arena"]) #hud .hud-col:nth-child(2) { flex: 0 1 auto; text-align: center; }
+  :where(#screen-root[data-screen="arena"]) #hud .hud-col { gap: 4px; }
+  :where(#screen-root[data-screen="arena"]) #hud .hud-clock { text-align: center; }
   /* A side's parts each take a row, but its lists, which stand side by side. */
   :where(#screen-root[data-screen="arena"]) #hud .hud-col[data-side] { flex-flow: row wrap; align-items: flex-start; align-content: flex-start; }
   :where(#screen-root[data-screen="arena"]) #hud .hud-col[data-side="right"] { justify-content: flex-end; text-align: right; }

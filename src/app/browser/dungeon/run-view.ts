@@ -8,7 +8,7 @@ import type { MindConfig } from "../../../minds/catalog/config.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
-import { LifeBars } from "../render/life-bars.ts";
+import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import { bodyBetween, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
 import { type ActorNews, type CryptCard, type CryptNews } from "../../worker/crypt-stage.ts";
 import { BODY_HEAD } from "../../worker/frame.ts";
@@ -113,7 +113,7 @@ export class RunView {
     readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
   }) {
     this.scene = scene;
-    this.bars = new LifeBars(scene);
+    this.bars = new LifeBars(scene, LIFE_BAR.crowd);
     this.link = link;
     this.built = options.built;
     this.heard = options.heard;

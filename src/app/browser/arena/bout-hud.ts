@@ -1,8 +1,8 @@
 /**
  * **The Arena's HUD** (`BoutHud`): a column for each side (`HudColumn`: its name, life, condition,
- * what it is doing, its target, its choices and its mind) either side of the bout's clock. Under
- * the clock stand the bout's tools, the pause on a choice, and a reel's line. It owns the DOM
- * only: the page says what each shows, and hears its controls.
+ * what it is doing, its target, its choices and its mind) either side of the bout's clock, hidden
+ * until the page shows it. Under the clock stand the bout's tools, the pause on a choice, and a
+ * reel's line. It owns the DOM only: the page says what each shows, and hears its controls.
  */
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import { SIDES } from "../../../game/arena/duel.ts";
@@ -61,6 +61,7 @@ export class HudColumn {
     const { label, colour } = ARENA_SIDES[side];
     this.element.className = "hud-col";
     this.element.dataset.side = side;
+    this.element.hidden = true;
     this.bar.max = 1;
     this.bar.value = 1;
     this.element.style.setProperty("--side-colour", colour);

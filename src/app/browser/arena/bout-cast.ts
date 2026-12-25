@@ -15,7 +15,7 @@ import type { DuelCard } from "../../worker/duel-stage.ts";
 import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import type { Dresser } from "../render/dress.ts";
 import { cameraSubject } from "../render/orbit-camera.ts";
-import { LifeBars } from "../render/life-bars.ts";
+import { LIFE_BAR, LifeBars } from "../render/life-bars.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
 import type { SkinView } from "../render/skin-view.ts";
 import { handsOf } from "../render/strike-hands.ts";
@@ -61,7 +61,7 @@ export class BoutCast {
 
   constructor(scene: Scene, shadows: ShadowGenerator) {
     this.scene = scene;
-    this.bars = new LifeBars(scene);
+    this.bars = new LifeBars(scene, LIFE_BAR.duel);
     this.shadows = shadows;
     this.highlights = sideHighlights(scene);
   }
