@@ -400,7 +400,9 @@ function besideLying(
   const sides = side === null ? [true, false] : [true];
   const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.flatMap((aim) =>
     [ARRIVED, 0].map((spare) => ({ forced, sided, aim, spare })))));
-  for (const { forced, sided, aim, spare } of search) for (let back = 0; !best && (!forced || shut) && back <= farthest; back += LYING.back) {
+  for (const { forced, sided, aim, spare } of search) for (let ring = 0; ring * LYING.back <= farthest; ring++) {
+    if (best || forced && !shut) break;
+    const back = ring * LYING.back;
     for (let k = 0; k < LYING.bearings; k++) {
       const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
       const face = middle.face;
