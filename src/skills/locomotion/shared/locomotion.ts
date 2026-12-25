@@ -121,10 +121,11 @@ const RISING_SECONDS = 1.3;
 const WALK_STOPPING = 0.5;
 
 /**
- * How far a walk's heading leads the way the pelvis faces at most, rad. A punch's twist or a blow turns the body off its heading, and
- * a step turns it back some 15 to 20 degrees, however far there is to go. Of the empty-handed man's 15,862 walking steps in 300 mirror
- * bouts, 0.9% were followed by a catch thrown over 0.1 m out with the heading within 10 degrees, 2.0% from 20 to 30, 4.9% from 45 to 60
- * and 16.6% past 90.
+ * How far the heading a walk's steps are planned for leads the way the pelvis faces at most, rad. A punch's twist or a blow turns
+ * the body off its heading, and a step turns it back some 15 to 20 degrees, however far there is to go. Of the empty-handed man's
+ * 15,862 walking steps in 300 mirror bouts, 0.9% were followed by a catch thrown over 0.1 m out with the heading within 10 degrees,
+ * 2.0% from 20 to 30, 4.9% from 45 to 60 and 16.6% past 90. The heading asked is kept as it is (`LocomotionState.heading`): held to
+ * the lead itself, a mirror bout ran 29 s for 19.
  */
 const TURN_LEAD = 0.5;
 
@@ -273,8 +274,8 @@ export const balanceOf = (drive: LegsDrive): BalanceGoal | null => drive.kind ==
  *   (`WALK_STOPPING`), so a body braking from a faster walk turns as that walk does. The
  *   envelope's turns were measured from the walk's setting off as well as under way, at the pace
  *   asked. A heading still to turn at a pace the envelope turns none at is walked no faster
- *   than the fastest pace it turns at (`steeredPace`), or it would never turn. It leads the way the
- *   pelvis faces by no more than `TURN_LEAD`.
+ *   than the fastest pace it turns at (`steeredPace`), or it would never turn. Its steps
+ *   are planned for one no further than `TURN_LEAD` from the way the pelvis faces.
  *
  * Without an envelope, the walk is uncapped and the heading follows the intent at once.
  *
@@ -726,8 +727,6 @@ export function locomotion(
         const rate = turnAt(envelope, Math.max(state.pace, state.going)) * dt;
         state.heading += Math.max(-rate, Math.min(rate, turn));
       } else state.heading += turn;
-      const faces = facing(view);
-      state.heading = faces + Math.max(-TURN_LEAD, Math.min(TURN_LEAD, wrap(state.heading - faces)));
       const speed = hypot(walk[0], walk[1]);
       let most = envelope ? envelopePace(envelope, walk[0], walk[1]) : Infinity;
       // A heading still to turn at a pace the envelope turns none at is walked at the fastest pace it turns at.
@@ -736,6 +735,8 @@ export function locomotion(
       state.pace = Math.min(speed, most);
       state.going = Math.max(state.pace, state.going - WALK_STOPPING * dt);
     } else state.pace = hypot(walk[0], walk[1]);
-    return legs.goal(view, state.heading, walk, height, walkHeading);
+    const faces = facing(view);
+    const led = walk ? faces + Math.max(-TURN_LEAD, Math.min(TURN_LEAD, wrap(state.heading - faces))) : state.heading;
+    return legs.goal(view, led, walk, height, walkHeading);
   }
 }
