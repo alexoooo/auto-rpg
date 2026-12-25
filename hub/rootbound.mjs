@@ -151,7 +151,8 @@ const THERE = .15;
 
 /**
  * Each walk to a low kick's spot beside a fallen foe, followed every step to its end: how far it had to go, first and last, straight
- * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked (`paces`), how
+ * and by its way (`way`), and four times a second how long the way, how fast he goes and how fast his legs are asked, each of the
+ * two along the way's first leg, and how far that leg is off his facing (`paces`), how
  * often and how far its spot moved, how long it was at it and what the kick still missed there, and what was chosen instead for what worth.
  */
 function kickWalks() {
@@ -172,13 +173,21 @@ function kickWalks() {
     // How long the way he is sent is, through its corners, m.
     const way = at && seconds(request.points.reduce(([sum, past], p) => [sum + Math.hypot(p.x - past.x, p.z - past.z), p], [0, centre])[0]);
     if (!on) {
-      on = { name, focus, from: seconds(time), far: left, left, way: [way, way], paces: [], moves: 0, moved: 0, refused: 0, there: 0,
+      on = { name, focus, from: seconds(time), far: null, left: null, way: [null, null], paces: [], moves: 0, moved: 0, refused: 0, there: 0,
         missing: {}, reads: [], dropped: [] };
-      spot = at;
-      from = null;
+      spot = from = null;
+      // The step a walk is chosen, the navigator still has the request before it.
+      return;
     }
-    on.way[1] = way;
-    if (at && time >= on.from + on.paces.length / 4) on.paces.push([way, Math.hypot(view.legs.velocity.x, view.legs.velocity.z), Math.hypot(...view.legs.pace)].map(seconds));
+    on.far ??= left;
+    on.way = [on.way[0] ?? way, way];
+    if (at && time >= on.from + on.paces.length / 4) {
+      const { velocity: { x: vx, z: vz }, pace: [px, pz], facing } = view.legs, { x, z } = request.points[0];
+      const leg = Math.hypot(x - centre.x, z - centre.z) || 1, dx = (x - centre.x) / leg, dz = (z - centre.z) / leg;
+      const turned = Math.atan2(dx, dz) - facing;
+      on.paces.push([way, Math.hypot(vx, vz), Math.hypot(px, pz), vx * dx + vz * dz, px * dx + pz * dz,
+        Math.atan2(Math.sin(turned), Math.cos(turned))].map(seconds));
+    }
     const by = at && spot ? Math.hypot(at.x - spot.x, at.z - spot.z) : 0;
     const kick = name.match(/foot\.\w+/)[0];
     const said = report.menu?.find(e => e.skill === "low-kick" && e.limb === kick && e.foe === focus)?.readiness;
