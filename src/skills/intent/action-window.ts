@@ -4,7 +4,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
-import { groundRoute } from "../perception/downed/route.ts";
+import { groundRoute, type GroundWay } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
@@ -322,7 +322,7 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
  * under way to a place beside that body, goes to), the one whose way
  * round that body over the column, along the lines its feet walk (`feetClearance`) and in to it the
- * way it faces (`groundRoute`), from where the body's motion carries it `LYING.lead` s on, and turn
+ * way it faces (`groundRoute`; clear of every body lying where any is), from where the body's motion carries it `LYING.lead` s on, and turn
  * from `heading` to its facing cost least (a walk along its way, turning to it, keeps it the
  * cheapest); null where none is. With `kept`, the place it holds while it holds (`HeldBeside`).
  */
@@ -359,11 +359,10 @@ function besideLying(
     for (const [dx, dz] of feet) if (!stands(x + dx * c + dz * s, z - dx * s + dz * c)) return false;
     return feet.length > 0 || stands(x, z);
   };
-  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying; null with none.
-  const wayTo = (x: number, z: number, face: number): readonly Vec3[] | null => {
-    const route = groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread);
-    return route && route.every((point) => room(point[0], point[2])) ? route : null;
-  };
+  // The way from where the body is carried to in to a place (`x`, `z`) facing `face`, round every body lying (`groundRoute`); null
+  // with none, or, `forced`, squeezed between them or over one.
+  const wayTo = (x: number, z: number, face: number, forced: boolean): GroundWay | null =>
+    groundRoute(obstacles, from, [x, y, z], face, LYING.footRadius, LYING.column, spread, room, forced);
   const target = view.senses.others.find((other) => other.id === window.on) ?? lying;
   const { swing } = window;
   const lands = (x: number, z: number, face: number): boolean => !swing || struckBy(target, swing, swungFrom(swing, x, z, face)) !== null;
@@ -375,12 +374,14 @@ function besideLying(
   } else if (kept && drift) {
     const [x, z, face] = kept.place as [number, number, number];
     if (stillHeld(kept.held, view.time, LYING.rethink, lying.id, drift, () => room(x, z) && feetClear(x, z, face) && lands(x, z, face))) {
-      const route = wayTo(x, z, face);
-      if (route) return { offset: { x: x - centre.x, z: z - centre.z, face }, route, by: lying.id };
+      const way = wayTo(x, z, face, false) ?? wayTo(x, z, face, true);
+      if (way) return { offset: { x: x - centre.x, z: z - centre.z, face }, route: way.points, by: lying.id };
     }
   }
   let best: Beside | null = null;
   let least = Infinity;
+  // Whether a place was passed over for having no way clear of every body lying.
+  let shut = false;
   // About its target first, then, where its window carries its swing, about each other part of that body, the heaviest first.
   const aims = swing ? [window, ...aimsOn(target, window)] : [window];
   // How far back from the window's middle a place is tried: to the window's end, or, where only its feet say, past it.
@@ -390,9 +391,10 @@ function besideLying(
   const end = going?.kind === "place" && going.by === lying.id ? going.points[going.points.length - 1] : undefined;
   const wanted = side ?? (end ? across(end.x, end.z) : 0);
   // The nearest ring back from the window's middle where a place clears and it lands from; on its side, and where it names none,
-  // then on either.
+  // then on either; one walked to clear of every body lying, and where there is none, by whatever way costs least.
   const sides = side === null ? [true, false] : [true];
-  for (const sided of sides) for (const aim of aims) for (let ring = 0; !best && ring * LYING.back <= farthest; ring++) {
+  const search = [false, true].flatMap((forced) => sides.flatMap((sided) => aims.map((aim) => ({ forced, sided, aim }))));
+  for (const { forced, sided, aim } of search) for (let ring = 0; !best && (!forced || shut) && ring * LYING.back <= farthest; ring++) {
     const back = ring * LYING.back;
     for (let k = 0; k < LYING.bearings; k++) {
       const middle = offsetAt(view, aim, axis + k * 2 * Math.PI / LYING.bearings);
@@ -402,17 +404,12 @@ function besideLying(
       const z = centre.z + at.z;
       if (sided && across(x, z) * wanted < 0) continue;
       if (!room(x, z) || !feetClear(x, z, face) || !lands(x, z, face)) continue;
-      const route = wayTo(x, z, face);
-      if (!route) continue;
-      let walked = 0;
-      let past = from;
-      for (const point of route) {
-        walked += hypot(point[0] - past[0], point[2] - past[2]);
-        past = point;
-      }
-      const cost = walked + LYING.turn * Math.abs(wrap(face - heading));
+      const way = wayTo(x, z, face, forced);
+      shut ||= !way;
+      if (!way) continue;
+      const cost = way.cost + LYING.turn * Math.abs(wrap(face - heading));
       if (cost < least) {
-        best = { offset: at, route, by: lying.id };
+        best = { offset: at, route: way.points, by: lying.id };
         least = cost;
       }
     }

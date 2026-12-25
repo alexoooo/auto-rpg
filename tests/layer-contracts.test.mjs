@@ -734,6 +734,27 @@ test("a fallen foe with another body lying near it is struck from a place in rea
 });
 
 /**
+ * Standing in the lane between two dead skeletons, a foot's width too narrow for both feet's lines, the Warrior had no way to the
+ * third 2 m off: every kick was refused and he held 89 s in the Crypt until the clock ran out. The Arena has no third body.
+ */
+test("a body shut in between two fallen ones has a way out to a third", () => {
+  const spec = modelSpec("man"), along = new Quaternion(Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  const lie = (id, x, z, out) => ({ id, down: true, out, spec, centre: new Vector3(x, .1, z), velocity: new Vector3(),
+    segments: new Map([["lowerTrunk", -.2], ["middleTrunk", 0], ["upperTrunk", .2], ["head", .5], ["thigh.left", -.5], ["shank.left", -.9]]
+      .map(([name, dz]) => {
+        const at = new Vector3(x, .1, z + dz);
+        return [name, { centre: at, position: at, velocity: new Vector3(), rotation: along }];
+      })) });
+  const others = [lie("foe", 2.5, 0, false), lie("left", -.42, 0, true), lie("right", .42, 0, true)];
+  const view = { time: 0, reading: { stamp: 0 }, senses: { side: "party", others, solids: [] },
+    legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0, support: { y: 0 }, ends: {} } };
+  const window = { at: [2.5, .1, 0], along: [.26, .54], across: [-.1, .1], facing: .45, speed: 1, on: "foe" };
+  const spot = windowSpot(view, window, 0, null, VISIBILITY_NAVIGATION.make(spec, VISIBILITY_NAVIGATION.defaults));
+  assert.ok(spot, "there is a way");
+  assert.ok(Math.abs(spot.route[0].x) < .3 && Math.abs(spot.route[0].z) > .5, `out along the lane, not over a body: ${JSON.stringify(spot.route)}`);
+});
+
+/**
  * A body was routed round a fallen one by the room it takes and pushed off it by another distance,
  * so at a place between the two it stood 146 s in the Crypt, sent there and sent away. The Arena has no third body.
  */

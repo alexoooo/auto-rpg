@@ -2,6 +2,19 @@ import type { FootClearance, SensedObstacle } from "../obstacle.ts";
 import { cos, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 
+/**
+ * What a leg of a way costs besides its length, m of walking: where the feet's lines meet a body lying but the way's own line is
+ * clear, a squeeze between two bodies; and where that is not clear either, a step over one, which may cost a fall and getting up.
+ */
+const TIGHT = 1;
+const OVER = 4;
+
+/** A way over the ground: its corners and end, and its cost: its length and its legs' tolls (`TIGHT`, `OVER`), m. */
+export interface GroundWay {
+  readonly points: readonly Vec3[];
+  readonly cost: number;
+}
+
 /** How far outside the envelope, grown by the foot's radius and the feet's spread, the visibility graph's nodes stand, m. */
 const ROUTE_MARGIN = .02;
 
@@ -31,7 +44,9 @@ export function feetClearance(clear: FootClearance, spread: number): FootClearan
  * between a body's limbs is open the way it faces, and no corner sees into it. An envelope is
  * grown by `radius` and by `spread`, so the nearer foot of a walk along its side clears it. Every
  * edge checks every body's actual colliders along the feet's lines `spread` m either side of it
- * (`feetClearance`), at `from`'s height and at the middle and the top of `column` over it.
+ * (`feetClearance`), at `from`'s height and at the middle and the top of `column` over it: one not clear is
+ * no edge, or, `forced`, costs more (`TIGHT`, `OVER`), so a body shut in among bodies lying has a way out. It turns at no
+ * point `room` refuses. Null where `to` itself is not clear or no way leads there.
  */
 export function groundRoute(
   foes: readonly SensedObstacle[],
@@ -41,13 +56,18 @@ export function groundRoute(
   radius: number,
   column: number,
   spread: number,
-): readonly Vec3[] | null {
-  const sweep = feetClearance((a, b, r) => foes.every((foe) => foe.clear(a, b, r)), spread);
+  room: (x: number, z: number) => boolean,
+  forced: boolean,
+): GroundWay | null {
+  const line: FootClearance = (a, b, r) => foes.every((foe) => foe.clear(a, b, r));
+  const feet = feetClearance(line, spread);
   const lift = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
-  const clear = (a: Vec3, b: Vec3, r: number): boolean =>
-    sweep(a, b, r) && sweep(lift(a, column / 2), lift(b, column / 2), r) && sweep(lift(a, column), lift(b, column), r);
-  if (!clear(to, to, radius)) return null;
-  if (clear(from, to, radius)) return [to];
+  const clear = (sweep: FootClearance, a: Vec3, b: Vec3): boolean =>
+    [0, column / 2, column].every((up) => sweep(lift(a, up), lift(b, up), radius));
+  const toll = (a: Vec3, b: Vec3): number => clear(feet, a, b) ? 0 : !forced ? Infinity : clear(line, a, b) ? TIGHT : OVER;
+  const length = (a: Vec3, b: Vec3): number => hypot(a[0] - b[0], a[2] - b[2]);
+  if (!clear(line, to, to)) return null;
+  if (clear(feet, from, to)) return { points: [to], cost: length(from, to) };
   const margin = spread + ROUTE_MARGIN;
   const nodes: Vec3[] = [from, to];
   for (const { bounds } of foes) {
@@ -60,7 +80,7 @@ export function groundRoute(
         high[i] = Math.max(high[i]!, b.centre[k] + b.size[k] / 2 + radius + margin);
       }
     }
-    for (const x of [low[0]!, high[0]!]) for (const z of [low[1]!, high[1]!]) nodes.push([x, from[1], z]);
+    for (const x of [low[0]!, high[0]!]) for (const z of [low[1]!, high[1]!]) if (room(x, z)) nodes.push([x, from[1], z]);
     if (to[0] > low[0]! && to[0] < high[0]! && to[2] > low[1]! && to[2] < high[1]!) {
       // How far straight back from `to` the envelope's edge is, along x and along z: the nearer is where the line leaves it.
       const backX = -sin(facing);
@@ -68,7 +88,9 @@ export function groundRoute(
       const alongX = backX > 0 ? (high[0]! - to[0]) / backX : backX < 0 ? (low[0]! - to[0]) / backX : Infinity;
       const alongZ = backZ > 0 ? (high[1]! - to[2]) / backZ : backZ < 0 ? (low[1]! - to[2]) / backZ : Infinity;
       const out = Math.min(alongX, alongZ);
-      nodes.push([to[0] + backX * out, from[1], to[2] + backZ * out]);
+      const x = to[0] + backX * out;
+      const z = to[2] + backZ * out;
+      if (room(x, z)) nodes.push([x, from[1], z]);
     }
   }
   const distance = nodes.map(() => Infinity);
@@ -82,14 +104,16 @@ export function groundRoute(
     if (next === 1) {
       const path: Vec3[] = [];
       for (let k = 1; k !== 0; k = previous[k]!) path.unshift(nodes[k]!);
-      return path;
+      return { points: path, cost: distance[1]! };
     }
     done[next] = true;
     for (let k = 0; k < nodes.length; k++) if (!done[k]) {
       const a = nodes[next]!;
       const b = nodes[k]!;
-      if (!clear(a, b, radius)) continue;
-      const cost = distance[next]! + hypot(a[0] - b[0], a[2] - b[2]);
+      const bare = distance[next]! + length(a, b);
+      // The leg's lines are swept only where it would be the shortest way there without a toll.
+      if (bare >= distance[k]!) continue;
+      const cost = bare + toll(a, b);
       if (cost < distance[k]!) {
         distance[k] = cost;
         previous[k] = next;
