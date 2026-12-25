@@ -17,12 +17,15 @@ import { MASONRY } from "./masonry.ts";
 import type { DungeonMap, Point } from "../../../game/dungeon/map.ts";
 import { CAMERA_AZIMUTH, cameraToward } from "../../../game/dungeon/bearing.ts";
 
-/** What ground no longer in sight is drawn as, set by eye. */
-const FOG_LOOK = Object.freeze({
+/** What ground out of sight is drawn as, set by eye. */
+export const FOG_LOOK = Object.freeze({
   /** What remembered ground and walls darken toward, in linear light: a cold near-black, plus a share of the
    * surface's own lit brightness so that remembered stone stays readable. */
   memory: Object.freeze([0.035, 0.04, 0.05] as const),
   memoryLuminance: 0.18,
+  /** What is behind everything, in linear light, and what a surface fades to where the unknown begins, so that no
+   * unseen wall shows against it. */
+  unseen: Object.freeze([0.008, 0.010, 0.016] as const),
 });
 
 /**
@@ -113,7 +116,7 @@ ivec2 dungeonLast = ivec2(int(fogBand.w) - 1);
 ivec2 dungeonCell = clamp(ivec2(floor(dungeonAt + 0.5)), ivec2(0), dungeonLast);
 if (texelFetch(fogMaskSampler, dungeonCell, 0).r < ${FOG_SAMPLE.drawnFrom.toFixed(3)}) discard;
 float dungeonFog = texture2D(fogMaskSampler, (dungeonAt + 0.5) / fogBand.w).r;
-// Interpolate known coverage separately from brightness: fade to black inside the
+// Interpolate known coverage separately from brightness: fade to the unseen inside the
 // revealed boundary, never expose fragments on the other side of a wall/door.
 ivec2 dungeonBase = ivec2(floor(dungeonAt));
 vec2 dungeonFraction = fract(dungeonAt);
@@ -139,7 +142,7 @@ if (dungeonBayer4(gl_FragCoord.xy) < dungeonCut) discard;
 float dungeonLuma = dot(finalColor.rgb, vec3(0.2126, 0.7152, 0.0722));
 finalColor.rgb = mix(vec3(${FOG_LOOK.memory.join(", ")}) + ${FOG_LOOK.memoryLuminance.toFixed(3)} * dungeonLuma, finalColor.rgb,
   smoothstep(0.5, 1.0, dungeonFog));
-finalColor.rgb *= smoothstep(0.50, 0.90, dungeonCoverage);
+finalColor.rgb = mix(vec3(${FOG_LOOK.unseen.join(", ")}), finalColor.rgb, smoothstep(0.50, 0.90, dungeonCoverage));
 #endif
 `,
 });

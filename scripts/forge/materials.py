@@ -82,8 +82,17 @@ def sooted(n, place, colour):
     return n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=left, Green=left, Blue=left).outputs[0]), left
 
 
-def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6, flakes=.35, edges=.016):
-    """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter, `edges` m wide."""
+def mean(image):
+    """The one colour an image comes to from afar."""
+    pixels = np.empty(len(image.pixels), 'f4')
+    image.pixels.foreach_get(pixels)
+    return (*(pixels.reshape(-1, 4)[:, :3] ** 2.2).mean(axis=0).tolist(), 1)
+
+
+def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5, hollows=.013, cracks=2.2, bright=5.2, deep=.6, flakes=.35, edges=.016, calm=0.0, whole=0.0):
+    """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter, `edges` m wide.
+
+    `calm` is how far its own mottling is evened out, `whole` how far its worn edges run on without a break."""
     n = Nodes(name)
     shade = n.attribute('shade')
     place = n.node('ShaderNodeTexCoord').outputs['Object']
@@ -91,6 +100,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     at = n.node('ShaderNodeVectorMath', {'operation': 'ADD'}, _0=place, _1=shift.outputs[0]).outputs[0]
     at = n.node('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=at, Scale=1 / metres).outputs[0]
     colour = n.map(scan(asset, 'diff'), at)
+    colour = n.mix('MIX', calm, colour, mean(scan(asset, 'diff')))
     colour = n.node('ShaderNodeHueSaturation', None, Saturation=saturation, Color=colour).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, (*tint, 1))
     value = n.node('ShaderNodeCombineColor', None, Red=shade, Green=shade, Blue=shade).outputs[0]
@@ -106,7 +116,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=dark, Green=dark, Blue=dark).outputs[0])
     # What sticks out is rubbed bright: the block's rim as it was worn and every edge of it, in thin broken lines.
     broken = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=22.0, Detail=6.0, Roughness=.75).outputs[0]
-    broken = n.node('ShaderNodeMapRange', None, Value=broken, _1=.43, _2=.53).outputs[0]
+    broken = n.node('ShaderNodeMapRange', None, Value=broken, _1=.43 - .15 * whole, _2=.53 - .15 * whole).outputs[0]
     rounded = n.node('ShaderNodeBevel', {'samples': 6}, Radius=edges).outputs[0]
     true = n.node('ShaderNodeNewGeometry').outputs['Normal']
     turned = n.math('SUBTRACT', 1.0, n.node('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=rounded, _1=true).outputs[1])
@@ -125,7 +135,7 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=stain, Green=stain, Blue=stain).outputs[0])
     # Dirt lies in the rock's hollows and its heights are rubbed, so that it is stone in the shade too, where no light rakes it.
     rock = n.map(scan(asset, 'disp'), at)
-    high = n.node('ShaderNodeMapRange', None, Value=rock, _1=.3, _2=.7, _3=.78, _4=1.14).outputs[0]
+    high = n.node('ShaderNodeMapRange', None, Value=rock, _1=.3, _2=.7, _3=1 - .22 * (1 - calm), _4=1 + .14 * (1 - calm)).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=high, Green=high, Blue=high).outputs[0])
     colour, soot = sooted(n, place, colour)
     n.put(n.surface.inputs['Specular IOR Level'], n.math('MULTIPLY', soot, .9))
@@ -290,7 +300,10 @@ def room_materials(banner):
         # The low wall's coping: harder and darker, handled until its edges shine.
         'carved': stone('carved', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.03, wear=.35, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=2.4, bright=10, deep=.75, flakes=.5),
         # What the fires stand in: its faces cut clean, its edges and flakes bright.
-        'brazier': stone('brazier', 'rock_face_03', .9, (.15, .148, .145), .15, bump=.012, wear=.2, rough=(.06, .36), moss=1.0, chisel=7.0, hollows=.004, cracks=1.6, bright=30, deep=.5, flakes=.3, edges=.028),
+        'brazier': stone('brazier', 'rock_face_03', 1.4, (.15, .148, .145), .15, bump=.008, wear=.15, rough=(.12, .4), moss=.35, chisel=7.0, hollows=.003,
+                         cracks=1.6, bright=24, deep=.3, flakes=.25, edges=.02, calm=.7, whole=.5),
+        # The wall within an arch, which the fire before it lights from close by.
+        'bay': stone('bay', 'rock_face_03', 1.5, (.14, .144, .147), .12, bump=.03, bright=8, wear=.5, rough=(.2, .6), flakes=.2, calm=.45),
         'mortar': mortar('mortar', (.1, .1, .1)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),

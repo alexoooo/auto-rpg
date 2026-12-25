@@ -14,6 +14,7 @@ import { isTactical } from "../render/scene-profile.ts";
 import { CRYPT_GRADE, GRADE, postPipeline, type Grade } from "../render/post.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { BurningLights, lightRange } from "../render/burning-lights.ts";
+import { FOG_LOOK } from "./fog-plugin.ts";
 import { cutAway } from "../../../game/dungeon/fog.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import type { TorchPlacement } from "../../../game/dungeon/dressing.ts";
@@ -31,7 +32,6 @@ const DUNGEON_LOOK = Object.freeze({
   flameLift: .20,
   /** Contact shadow at the foot of walls and bodies, sized for a camera that stands 30 m off. */
   ssao: Object.freeze({ ratio: 0.5, radius: 0.35, totalStrength: 1.1, samples: 8 }),
-  clearColor: Object.freeze([0.008, 0.010, 0.016] as const),
   /** How a torch burns. The cutoff, the lantern's too, is a sixth of a generated level's ambient: 14.8 m for a torch. */
   burning: Object.freeze({ flicker: 0.6, rate: 8, cutoff: 0.03 }),
 });
@@ -101,7 +101,7 @@ interface LitLevel {
 export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, azimuth, profile }: LitLevel): DungeonLighting {
   let presentationEnabled = true;
   const look: LookSwitches = { torches: true, ssao: true, post: true };
-  scene.clearColor = new Color4(...DUNGEON_LOOK.clearColor, 1);
+  scene.clearColor = new Color4(...FOG_LOOK.unseen, 1);
   // The sky's direction is given for a camera at azimuth pi/4, and turns with the camera so that it keeps its
   // relation to the view: Babylon's `RotationY` takes `cameraToward(PI / 4)` to `cameraToward(azimuth)`.
   const sky = Vector3.TransformNormal(new Vector3(0.3, 1, -0.4), Matrix.RotationY(azimuth - Math.PI / 4));

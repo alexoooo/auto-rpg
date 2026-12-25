@@ -181,7 +181,7 @@ def bay(piece, turn, rng):
     while y < spring + inner:
         high = rng.uniform(.5, .64)
         course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, edge=.008, chip=.03, rough=.035, deep=.08, cuts=3, step=.085,
-               shade=(.35, .72))
+               shade=(.32, .6), mat='bay')
         y += high
     backing(piece, back, s0, s1, ARCADE['foot'] - .12, spring + inner + .3, .1)
     # The ledge between the parapet and the arcade, which runs on under both.
@@ -227,12 +227,12 @@ def brazier(piece, turn, rng):
     """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl whose lip slopes to the fire, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.445, .335), (.39, .36)]
-    shaft = [(.37, .37), (.33, .87)]
-    collar = [(.34, .88), (.415, .885), (.43, .92), (.415, .955), (.35, .96)]
-    bowl = [(.35, .97), (.36, 1.0), (.42, 1.1), (.485, 1.2), (.495, 1.3), (.54, 1.31), (.549, 1.32), (.549, 1.455), (.53, 1.49), (.47, 1.5),
+    foot = [(.54, 0), (.54, .17), (.53, .18), (.455, .185), (.485, .22), (.485, .3), (.43, .335), (.37, .36)]
+    shaft = [(.35, .37), (.305, .87)]
+    collar = [(.315, .88), (.39, .885), (.405, .92), (.39, .955), (.33, .96)]
+    bowl = [(.33, .97), (.345, 1.0), (.42, 1.1), (.485, 1.2), (.495, 1.3), (.54, 1.31), (.549, 1.32), (.549, 1.455), (.53, 1.49), (.47, 1.5),
             (.45, 1.41)]
-    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.03, rough=.003,
+    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.018, chip=.02, rough=.002,
           joints=(.97,), round_edge=.05, shade=1.7, mat='brazier')
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)

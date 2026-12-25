@@ -157,7 +157,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
  */
 const CARRIED = Object.freeze({
   wood: { colour: new Color3(.36, .26, .17), metallic: 0, roughness: .85 },
-  metal: { colour: new Color3(.6, .63, .66), metallic: .5, roughness: .42 },
+  metal: { colour: new Color3(.5, .53, .56), metallic: .8, roughness: .33 },
 });
 /** How far a carried item's faces are shaded as if rounded, from 0, flat: a blade is ground to a curve, and its shine runs along it. */
 const GROUND = .7;
