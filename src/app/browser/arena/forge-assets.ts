@@ -37,8 +37,8 @@ export interface ForgeKit {
   readonly materials: ForgeMaterials;
 }
 
-/** The light a baked map's full strength stands for: BRIGHTEST in `scripts/forge/bake.py`. */
-const BRIGHTEST = 2;
+/** The light each baked map's full strength stands for: BRIGHTEST in `scripts/forge/bake.py`. */
+const BRIGHTEST = Object.freeze({ arcade: .5, parapet: 1 });
 /** Metres one repeat of the slabs' stone, of the metal's and of the furniture's spans. */
 const SPAN = Object.freeze({ slab: 2.6, metal: 1.4, block: 2 });
 
@@ -87,11 +87,11 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     return texture;
   };
   const material = (name: string) => new PBRMaterial(`forge.${name}`, scene);
-  const baked = (name: string) => {
+  const baked = (name: keyof typeof BRIGHTEST) => {
     const m = material(name);
     m.unlit = true;
     m.albedoTexture = map(`forge/${name}-light.png`, true);
-    m.albedoColor = new Color3(BRIGHTEST, BRIGHTEST, BRIGHTEST);
+    m.albedoColor = Color3.White().scale(BRIGHTEST[name]);
     return m;
   };
   /** A material lit in the game. Its packed map has occlusion in red, roughness in green, metalness in blue. */
@@ -121,7 +121,7 @@ async function forgeMaterials(scene: Scene, art: ArtAssets): Promise<ForgeMateri
     slab: lit("slab", [1, 1, 1], map("forge/slab-color.png", true, SPAN.slab), map("forge/slab-orm.png", false, SPAN.slab),
       map("forge/slab-normal.png", false, SPAN.slab)),
     brass: lit("brass", [1, 1, 1], ...metal),
-    bronze: lit("bronze", [.3, .2, .15], ...metal),
+    bronze: lit("bronze", [.2, .12, .085], ...metal),
     block: lit("block", [.5, .5, .5], map("textures/old_stone_wall_diff_1k.jpg", true, SPAN.block),
       map("textures/old_stone_wall_arm_1k.jpg", false, SPAN.block), map("textures/old_stone_wall_nor_gl_1k.jpg", false, SPAN.block)),
   };

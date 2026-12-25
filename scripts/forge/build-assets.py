@@ -43,20 +43,30 @@ def pixels(image):
     return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
 
 
+def crossed(a):
+    """A map with itself across it, so that the scan's grain runs no one way."""
+    return (a + a.transpose(1, 0, 2)) / 2
+
+
 def slab_maps():
     """The slabs' stone, from a scanned cliff: its cracks kept, its colour taken down to a dark, near-grey slate."""
-    raw = pixels(scan('marble_cliff_05', 'diff'))
+    raw = crossed(pixels(scan('marble_cliff_05', 'diff')))
     grey = raw.mean(axis=2, keepdims=True)
     rgb = grey + (raw - grey) * .3
-    rgb = np.power(np.clip(rgb / .62, 0, 1.3), .8) * .39
-    save('slab-color', rgb * np.array([1.0, 1.0, 1.0]), True)
+    # Small pale chips and dark pits, as feet and dropped iron leave them.
+    speck = tiled(230, 11) * .6 + tiled(97, 12) * .4
+    rgb = np.power(np.clip(rgb / .62, 0, 1.3), .8) * .265
+    rgb *= (1 + .9 * np.clip((speck - .74) * 8, 0, 1) - .45 * np.clip((.27 - speck) * 8, 0, 1))[:, :, None]
+    save('slab-color', rgb, True)
     normal = pixels(scan('marble_cliff_05', 'nor_gl')) * 2 - 1
-    normal[:, :, :2] *= .5
+    normal = normal + normal.transpose(1, 0, 2)[:, :, [1, 0, 2]]
+    dy, dx = np.gradient(tiled(230, 11) * .6 + tiled(60, 13))
+    normal[:, :, :2] = normal[:, :, :2] * .42 - np.stack([dx, dy], axis=2) * 2.2
     save('slab-normal', normal / np.linalg.norm(normal, axis=2, keepdims=True) * .5 + .5, False)
-    rough = pixels(scan('marble_cliff_05', 'rough')).mean(axis=2)
+    rough = crossed(pixels(scan('marble_cliff_05', 'rough'))).mean(axis=2)
     rough = (rough - rough.mean()) / rough.std()
     dark = np.clip((.5 - grey[:, :, 0]) * 1.6, 0, .6)
-    orm = np.stack([1 - dark, np.clip(.5 + rough * .07 + dark * .3, .25, 1), np.zeros_like(rough)], axis=2)
+    orm = np.stack([1 - dark, np.clip(.41 + rough * .07 + dark * .35, .22, 1), np.zeros_like(rough)], axis=2)
     save('slab-orm', orm, False)
 
 
@@ -76,8 +86,8 @@ def metal_maps():
     """Old brass: bright where feet have rubbed it, tarnished in its pits, where it is less a mirror and more a paint."""
     broad, medium, grain, fine = tiled(6, 1), tiled(29, 2), tiled(140, 3), tiled(420, 4)
     pits = np.clip((medium * .5 + grain * .5 - .5) * 3.2, 0, 1)
-    dull = np.clip(pits * .8 + (broad - .45) * .7, 0, 1)
-    bright, brown = np.array([.9, .7, .34]), np.array([.52, .37, .17])
+    dull = np.clip(pits * .4 + (broad - .55) * .45, 0, 1)
+    bright, brown = np.array([.93, .78, .46]), np.array([.55, .42, .23])
     rgb = bright + (brown - bright) * dull[:, :, None]
     save('bronze-color', rgb * (.93 + .14 * fine[:, :, None]), True)
     save('bronze-orm', np.stack([np.ones_like(dull), .3 + .38 * dull + .1 * fine, 1 - .55 * dull], axis=2), False)
@@ -114,8 +124,8 @@ def main():
     arcade = [o for name, o in pieces.items() if name.startswith('arcade')]
     parapet = [o for name, o in pieces.items() if not name.startswith('arcade')]
     # The wall over the arches is far from every eye and goes into the dark.
-    bake(arcade, 2048, OUT / 'arcade-light.png', lambda height: .6 if height > 5.2 else 1)
-    bake(parapet, 2048, OUT / 'parapet-light.png')
+    bake(arcade, 2048, 'arcade', OUT, lambda height: .6 if height > 5.2 else 1)
+    bake(parapet, 2048, 'parapet', OUT)
     for o in pieces.values():
         for name in [layer.name for layer in o.data.uv_layers if layer.name != 'baked']:
             o.data.uv_layers.remove(o.data.uv_layers[name])

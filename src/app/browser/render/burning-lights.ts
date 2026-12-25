@@ -1,5 +1,7 @@
 import { ClusteredLightContainer } from "@babylonjs/core/Lights/Clustered/clusteredLightContainer.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
@@ -38,11 +40,21 @@ const FLICKER_STAGGER = 1.7;
 const FALLBACK_LIGHTS = 2;
 
 /**
- * A PBR point light never reaches zero, and `range` does not shape it: the clustered container culls by it. Drawn
- * where the inverse-square contribution has fallen to `cutoff`. The container's tile fit is exact under an
- * orthographic camera only because `orthographicLightProxy` makes it so.
+ * How far a light reaches, m: to where the inverse square of its distance has brought it down to `cutoff`. The clustered
+ * container culls by it, so that what is out of a light's reach costs nothing; `fadeAtRange` leaves no edge there. The
+ * container's tile fit is exact under an orthographic camera only because `orthographicLightProxy` makes it so.
  */
 export const lightRange = (intensity: number, cutoff: number): number => Math.sqrt(intensity / cutoff);
+
+/**
+ * Has every physical material of `scene`, those to come too, take a light as fading to nothing at its range. Left to
+ * itself such a material takes a light as never ending, and its range then shows as an edge.
+ */
+function fadeAtRange(scene: Scene): void {
+  const fade = (material: Material) => { if (material instanceof PBRMaterial) material.useGLTFLightFalloff = true; };
+  scene.materials.forEach(fade);
+  scene.onNewMaterialAddedObservable.add(fade);
+}
 
 /** The indices of the `count` of `lights` nearest `at` on the ground. */
 export const nearestLights = (
@@ -76,6 +88,7 @@ export class BurningLights {
     this.fires = fires;
     this.burning = burning;
     this.look = flames(scene);
+    fadeAtRange(scene);
     this.flames = fires.map((fire, i) => {
       const flame = this.look.create(`${name}.flame.${i}`, fire.flame, fire.size);
       if (fire.tint) this.look.setTint(flame, fire.tint);

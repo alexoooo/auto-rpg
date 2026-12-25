@@ -2,8 +2,9 @@
 import bpy
 import numpy as np
 
-# The light a texel at full strength stands for; `forge-assets.ts` gives it back.
-BRIGHTEST = 2.0
+# The light each map's full strength stands for, little more than its stone has, so that its compression keeps the stone's
+# detail; `forge-assets.ts` gives it back.
+BRIGHTEST = {'arcade': .5, 'parapet': 1.0}
 
 
 def pack(sizes, side, pad):
@@ -75,9 +76,10 @@ def lay_out(objects, side, density):
         o.data.uv_layers.active = layer
 
 
-def bake(objects, side, path, density=lambda height: 1.0):
-    """Bakes the light on `objects` into `path`, a picture of `side` texels, its strength over BRIGHTEST."""
+def bake(objects, side, name, out, density=lambda height: 1.0):
+    """Bakes the light on `objects` into `name`-light.png in `out`, a picture of `side` texels, its strength over what is its brightest and its shine as the camera sees it."""
     lay_out(objects, side, density)
+    path = out / f'{name}-light.png'
     image = bpy.data.images.new(path.stem, side, side, float_buffer=True, alpha=False)
     for material in {slot.material for o in objects for slot in o.material_slots}:
         node = material.node_tree.nodes.get('baked') or material.node_tree.nodes.new('ShaderNodeTexImage')
@@ -101,14 +103,14 @@ def bake(objects, side, path, density=lambda height: 1.0):
         o.hide_render = False
     light = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(light)
-    light = np.maximum(light.reshape(side, side, 4)[:, :, :3], 0) / BRIGHTEST
-    print(f'{path.name}: the mean light {light.mean() * BRIGHTEST:.3f}, {np.mean(light.max(axis=2) > 1):.2%} over the brightest')
+    light = np.maximum(light.reshape(side, side, 4)[:, :, :3], 0) / BRIGHTEST[name]
+    print(f'{path.name}: the mean light {light.mean() * BRIGHTEST[name]:.3f}, {np.mean(light.max(axis=2) > 1):.2%} over the brightest')
     light /= np.maximum(light.max(axis=2, keepdims=True), 1)
     coded = np.where(light <= .0031308, light * 12.92, 1.055 * np.power(np.maximum(light, 1e-9), 1 / 2.4) - .055)
-    out = bpy.data.images.new(f'{path.stem}.coded', side, side, alpha=False)
+    coded_image = bpy.data.images.new(f'{path.stem}.coded', side, side, alpha=False)
     pixels = np.ones((side, side, 4), dtype=np.float32)
     pixels[:, :, :3] = coded
-    out.pixels.foreach_set(pixels.ravel())
-    out.filepath_raw = str(path)
-    out.file_format = 'PNG'
-    out.save()
+    coded_image.pixels.foreach_set(pixels.ravel())
+    coded_image.filepath_raw = str(path)
+    coded_image.file_format = 'PNG'
+    coded_image.save()

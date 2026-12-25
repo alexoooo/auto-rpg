@@ -1,13 +1,14 @@
-"""The whole ring lit by its fires, for Cycles: an eighth of the room, its mirror image and their turns about the centre."""
+"""The whole ring lit by its fires, for Cycles: an eighth of the room, stood round the ring as the game stands it."""
 import math
-import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix
 from materials import plain, room_materials
 from room import POST, octant
 
-FLAME = {'y': 2.32, 'radius': .3, 'colour': (1, .56, .27)}
+FLAME = {'y': 2.32, 'radius': .3, 'colour': (1, .4, .11)}
+# The light that is no fire's: pale, so that the stone is grey where no flame reaches it.
+PALE = (1, .94, .88)
 
 
 def cycles(samples):
@@ -58,59 +59,57 @@ def light(name, kind, place, energy, colour, **settings):
     return o
 
 
-def cut(o, degrees):
-    """Cuts away what of `o` lies past the plane the eighth is mirrored at."""
-    a = math.radians(degrees)
-    past = (-math.cos(a), math.sin(a), 0) if degrees == 0 else (math.cos(a), -math.sin(a), 0)
-    made = bmesh.new()
-    made.from_mesh(o.data)
-    bmesh.ops.bisect_plane(made, geom=[*made.verts, *made.edges, *made.faces], plane_co=(0, 0, 0), plane_no=past, clear_outer=True)
-    made.to_mesh(o.data)
-    made.free()
-
-
-def ring(objects, brazier):
-    """The seven other eighths, as copies that share their meshes, and a brazier at every fire."""
+def ring(made):
+    """The rest of the ring, as copies that share their meshes, and a brazier at every fire."""
     for k in range(4):
         turn = Matrix.Rotation(-math.radians(90 * k), 4, 'Z')
-        for mirrored in (False, True):
-            if k == 0 and not mirrored:
-                continue
-            for o in objects:
-                copy = bpy.data.objects.new(f'{o.name}.copy', o.data)
+        for name, o in made.items():
+            for mirrored in (False, True):
+                # What stands behind a fire is whole, and has no mirror image.
+                if name == 'brazier' or (mirrored and name[-1] in '03') or (k == 0 and not mirrored):
+                    continue
+                copy = bpy.data.objects.new(f'{name}.copy', o.data)
                 copy.matrix_world = turn @ (Matrix.Scale(-1, 4, (1, 0, 0)) if mirrored else Matrix.Identity(4))
                 bpy.context.collection.objects.link(copy)
     for k in range(1, 8):
-        copy = bpy.data.objects.new(f'brazier.{k}', brazier.data)
+        copy = bpy.data.objects.new(f'brazier.{k}', made['brazier'].data)
         copy.matrix_world = Matrix.Rotation(-math.radians(45 * k), 4, 'Z')
         bpy.context.collection.objects.link(copy)
 
 
-def lit_room(fire=560, spill=34, key=420, fill=.02):
+def lit_room(fire=230, spill=80, rake=130, key=300, fill=.05):
     """Builds the room and its light; returns the pieces of the eighth that is kept, by name."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = room_materials()
     pieces, span = octant()
     made = {piece.name: piece.build(materials) for piece in pieces}
     cloth_map(made['arcade.2'], span)
-    for name, degrees in [('wall.0', 0), ('arcade.0', 0), ('wall.3', 45), ('arcade.3', 45)]:
-        cut(made[name], degrees)
-    ring([o for name, o in made.items() if name != 'brazier'], made['brazier'])
+    ring(made)
     for k in range(8):
         a = math.radians(45 * k)
         light(f'fire.{k}', 'POINT', (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a), FLAME['y']), fire, FLAME['colour'],
               shadow_soft_size=FLAME['radius'])
-        # What the flame throws down past the bowl's rim, and the floor back up.
-        light(f'spill.{k}', 'POINT', (11.3 * math.sin(a), 11.3 * math.cos(a), .75), spill, FLAME['colour'], shadow_soft_size=.5)
+        # High over the ring's edge, a light that falls along the walls and finds every ledge and broken corner.
+        light(f'rake.{k}', 'POINT', (12.75 * math.sin(a), 12.75 * math.cos(a), 6.4), rake, PALE, shadow_soft_size=.12)
+        b = a + math.pi / 8
+        light(f'rake.{k}.between', 'POINT', (12.75 * math.sin(b), 12.75 * math.cos(b), 6.4), rake * .8, PALE, shadow_soft_size=.12)
+        # The flame leans and leaps past the bowl's rim, and lights its own stand and the wall below it from over the floor.
+        light(f'spill.{k}', 'POINT', (11.0 * math.sin(a), 11.0 * math.cos(a), 2.7), spill, FLAME['colour'], shadow_soft_size=.18)
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=13.1, fill_type='NGON')
     floor = bpy.context.object
     floor.name = 'floor.stand-in'
     floor.data.materials.append(plain('floor.stand-in', (.05, .048, .046), 0, .4))
     if key:
-        light('key', 'AREA', (0, 0, 12), key, (1, .88, .74), shape='DISK', size=9)
+        light('key', 'AREA', (0, 0, 12), key, PALE, shape='DISK', size=9)
     world = bpy.data.worlds.new('dark')
     world.use_nodes = True
-    world.node_tree.nodes['Background'].inputs[0].default_value = (1, .9, .85, 1)
+    world.node_tree.nodes['Background'].inputs[0].default_value = (.85, .92, 1, 1)
     world.node_tree.nodes['Background'].inputs[1].default_value = fill
     bpy.context.scene.world = world
+    # The bake's eye (`bake.py`), in the middle of the ring.
+    eye = bpy.data.objects.new('eye', bpy.data.cameras.new('eye'))
+    eye.location = (0, 0, 2)
+    bpy.context.collection.objects.link(eye)
+    bpy.context.scene.camera = eye
+    bpy.context.scene.render.bake.view_from = 'ACTIVE_CAMERA'
     return made

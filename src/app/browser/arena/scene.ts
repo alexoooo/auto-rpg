@@ -12,7 +12,7 @@ import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/Ren
 import { loadForge } from "./forge-assets.ts";
 import { dressForgeRoom } from "./forge-room.ts";
 import type { BurningLights } from "../render/burning-lights.ts";
-import { GRADE, postPipeline } from "../render/post.ts";
+import { FORGE_GRADE, postPipeline } from "../render/post.ts";
 import { arenaRoom, type ArenaRoom, type Place } from "./room.ts";
 import { sceneModel } from "../render/asset-cache.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
@@ -52,10 +52,13 @@ const ARENA_LIGHT = Object.freeze({
   /** Where the camera is made, before the page's orbit places it; its vertical field of view, rad; its near and far planes, m. */
   camera: { start: [0, 2, -4], fov: 0.95, near: 0.05, far: 220 },
   /** The strength of the reflected image. */
-  environment: { intensity: 3.2 },
-  sun: { direction: [-0.8, -1, 0.65], position: [14, 18, -11], intensity: 3.6, diffuse: [1, 0.92, 0.82] },
-  /** The key's shadow map: its side, px, and the two biases that keep a lit face from shadowing itself. */
-  shadow: { size: 2048, bias: 0.0015, normalBias: 0.012 },
+  environment: { intensity: 7 },
+  sun: { direction: [-0.8, -1, 0.65], intensity: 9, diffuse: [1, 0.86, 0.68] },
+  /**
+   * The key's shadow map: its side, px, how far about the ring's middle it reaches, m, and the two biases that keep a lit face
+   * from shadowing itself. It is not fitted to what casts: a skin's bounds stay where it was made while its body walks away.
+   */
+  shadow: { size: 2048, reach: 14, bias: 0.0012, normalBias: 0.012 },
 } as const);
 
 /**
@@ -73,7 +76,11 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   camera.maxZ = ARENA_LIGHT.camera.far;
 
   const sun = new DirectionalLight("sun", new Vector3(...ARENA_LIGHT.sun.direction), scene);
-  sun.position = new Vector3(...ARENA_LIGHT.sun.position);
+  const { reach } = ARENA_LIGHT.shadow;
+  sun.position = sun.direction.normalizeToNew().scale(-2 * reach);
+  sun.shadowFrustumSize = 2 * reach;
+  sun.shadowMinZ = reach;
+  sun.shadowMaxZ = 3 * reach;
   sun.intensity = ARENA_LIGHT.sun.intensity;
   sun.diffuse = new Color3(...ARENA_LIGHT.sun.diffuse);
 
@@ -112,7 +119,7 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
     world = arenaRoom(pieces, forge.materials.block, {
       add: mesh => shadows.addShadowCaster(mesh), remove: mesh => shadows.removeShadowCaster(mesh),
     });
-    post = postPipeline(scene, camera, GRADE);
+    post = postPipeline(scene, camera, FORGE_GRADE);
     fullSamples = post.samples;
     roomVisuals = visualGroup(scene.meshes.filter(mesh => !before.has(mesh)));
     roomVisuals.setEnabled(shown);

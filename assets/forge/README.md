@@ -4,7 +4,7 @@ The Arena's room: a ring of stone arches in the dark, eight fires in stone brazi
 inlaid with brass. `scripts/forge/` makes all of it, the same each time from the same seeds; the results are in
 `assets/art/environment/forge/`:
 
-- `room.glb`: an eighth of the ring's walls, and a brazier. The game stands its mirror image and their turns round the rest
+- `room.glb`: an eighth of the ring's walls, and a brazier. The game stands it, partly mirrored, round the whole ring
   (`src/app/browser/arena/forge-room.ts`).
 - `arcade-light.png`, `parapet-light.png`: the light on those walls, stone, fire and shadow in one. The fires never move, so
   Cycles traces their light once and the game draws the maps unlit. sRGB, at full strength for `BRIGHTEST`

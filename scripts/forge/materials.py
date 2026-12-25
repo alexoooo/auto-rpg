@@ -75,7 +75,7 @@ class Nodes:
         return self.node('ShaderNodeTexImage', {'image': image, 'projection': 'BOX', 'projection_blend': .25}, Vector=vector).outputs['Color']
 
 
-def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0):
+def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.45, .95), moss=0.0, chisel=6.5):
     """Scanned rock laid by the stone's own place in space, shifted from block to block, its worn edges lighter."""
     n = Nodes(name)
     shade = n.attribute('shade')
@@ -89,25 +89,33 @@ def stone(name, asset, metres, tint, saturation, *, bump=.02, wear=.55, rough=(.
     value = n.node('ShaderNodeCombineColor', None, Red=shade, Green=shade, Blue=shade).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, value)
     worn = n.math('MULTIPLY', n.attribute('wear'), wear)
-    lighter = n.mix('MULTIPLY', 1.0, colour, (2.5, 2.4, 2.25, 1))
+    lighter = n.mix('MULTIPLY', 1.0, colour, (3.6, 3.45, 3.2, 1))
     colour = n.mix('MIX', worn, colour, lighter)
     broad = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=1.3, Detail=5.0, Roughness=.6).outputs[0]
     stain = n.node('ShaderNodeMapRange', None, Value=broad, _1=.35, _2=.7, _3=.55, _4=1.12).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=stain, Green=stain, Blue=stain).outputs[0])
     # The wall goes into the dark as it rises: soot, and nothing left to see where it ends.
     height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
-    soot = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=4.7, _2=7.1, _3=1.0, _4=0.0).outputs[0]
+    soot = n.node('ShaderNodeMapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=height, _1=4.4, _2=6.5, _3=1.0, _4=0.0).outputs[0]
     colour = n.mix('MULTIPLY', 1.0, colour, n.node('ShaderNodeCombineColor', None, Red=soot, Green=soot, Blue=soot).outputs[0])
-    n.put(n.surface.inputs['Specular IOR Level'], n.math('MULTIPLY', soot, .5))
+    n.put(n.surface.inputs['Specular IOR Level'], n.math('MULTIPLY', soot, .9))
     if moss:
         low = n.node('ShaderNodeMapRange', None, Value=height, _1=.02, _2=.55, _3=1.0, _4=0.0).outputs[0]
         grown = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=3.1, Detail=8.0, Roughness=.7).outputs[0]
         grown = n.node('ShaderNodeMapRange', None, Value=grown, _1=.47, _2=.62).outputs[0]
         colour = n.mix('MIX', n.math('MULTIPLY', n.math('MULTIPLY', low, grown), moss), colour, (.018, .024, .008, 1))
     n.put(n.surface.inputs['Base Color'], colour)
-    gloss = n.node('ShaderNodeSeparateColor', None, Color=n.map(scan(asset, 'rough'), at)).outputs[0]
-    n.put(n.surface.inputs['Roughness'], n.node('ShaderNodeMapRange', None, Value=gloss, _1=0.2, _2=1.0, _3=rough[0], _4=rough[1]).outputs[0])
-    relief = n.node('ShaderNodeBump', None, Strength=1.0, Distance=bump, Height=n.map(scan(asset, 'disp'), at))
+    # Worn edges and patches of old soot and damp shine; the rest is dull.
+    damp = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=5.0, Detail=6.0, Roughness=.65).outputs[0]
+    gloss = n.node('ShaderNodeMapRange', None, Value=n.math('SUBTRACT', damp, n.math('MULTIPLY', n.attribute('wear'), .16)),
+                   _1=.36, _2=.58, _3=rough[0], _4=rough[1]).outputs[0]
+    n.put(n.surface.inputs['Roughness'], gloss)
+    # The mason's chisel left shallow hollows that meet in ridges; the rock's own breaks run through them.
+    bent = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=6.0, Detail=3.0).outputs[1]
+    bent = n.node('ShaderNodeVectorMath', {'operation': 'MULTIPLY_ADD'}, _0=bent, _1=(.16, .16, .16), _2=place).outputs[0]
+    hollow = n.node('ShaderNodeTexVoronoi', {'feature': 'F1'}, Vector=bent, Scale=chisel, Randomness=1.0).outputs[0]
+    relief = n.node('ShaderNodeBump', None, Strength=1.0, Distance=.013, Height=hollow)
+    relief = n.node('ShaderNodeBump', None, Strength=1.0, Distance=bump, Height=n.map(scan(asset, 'disp'), at), Normal=relief.outputs[0])
     fine = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=70.0, Detail=4.0).outputs[0]
     relief = n.node('ShaderNodeBump', None, Strength=.35, Distance=.004, Height=fine, Normal=relief.outputs[0])
     n.put(n.surface.inputs['Normal'], relief.outputs[0])
@@ -135,7 +143,7 @@ def embers(name, strength, cells):
     stops[0].color, stops[0].position = (.05, .002, 0, 1), 0
     stops[1].color, stops[1].position = (1, .42, .07, 1), 1
     middle = stops.new(.45)
-    middle.color = (1, .09, .006, 1)
+    middle.color = (1, .15, .014, 1)
     n.put(n.surface.inputs['Base Color'], (.01, .008, .007, 1))
     n.put(n.surface.inputs['Emission Color'], colours.outputs[0])
     n.put(n.surface.inputs['Emission Strength'], n.math('MULTIPLY', n.math('ADD', heat, .06), strength))
@@ -149,14 +157,14 @@ def glow(name, low, high):
     height = n.node('ShaderNodeSeparateXYZ', None, Vector=place).outputs[2]
     heat = n.node('ShaderNodeMapRange', None, Value=height, _1=low, _2=high, _3=1.0, _4=.0).outputs[0]
     cloud = n.node('ShaderNodeTexNoise', None, Vector=place, Scale=6.0, Detail=4.0).outputs[0]
-    heat = n.math('MULTIPLY', heat, n.node('ShaderNodeMapRange', None, Value=cloud, _1=.3, _2=.7, _3=.5, _4=1.3).outputs[0])
+    heat = n.math('MULTIPLY', heat, n.node('ShaderNodeMapRange', None, Value=cloud, _1=.3, _2=.7, _3=.55, _4=1.35).outputs[0])
     n.put(n.surface.inputs['Base Color'], (.02, .012, .01, 1))
     colours = n.node('ShaderNodeValToRGB', None, Fac=heat)
     stops = colours.color_ramp.elements
-    stops[0].color, stops[0].position = (.10, .004, .001, 1), .05
-    stops[1].color, stops[1].position = (1, .24, .035, 1), 1
+    stops[0].color, stops[0].position = (.045, .003, .001, 1), .08
+    stops[1].color, stops[1].position = (1, .33, .06, 1), 1
     middle = stops.new(.45)
-    middle.color = (.5, .035, .005, 1)
+    middle.color = (.62, .075, .01, 1)
     n.put(n.surface.inputs['Emission Color'], colours.outputs[0])
     n.put(n.surface.inputs['Emission Strength'], 1.5)
     return n.material
@@ -227,8 +235,8 @@ def cloth(name, span):
 
 def room_materials():
     return {
-        'stone': stone('stone', 'rock_face_03', 1.5, (.33, .335, .34), .22, bump=.055, wear=.7, rough=(.3, .8), moss=.8),
-        'mortar': plain('mortar', (.05, .046, .042)),
+        'stone': stone('stone', 'rock_face_03', 1.5, (.22, .23, .24), .15, bump=.09, wear=.8, rough=(.08, .55), moss=.8),
+        'mortar': plain('mortar', (.1, .09, .08)),
         'soot': plain('soot', (.02, .014, .011), rough=.95),
         'iron': plain('iron', (.035, .03, .027), .6, .5),
         'glow': glow('glow', .2, .94),

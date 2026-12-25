@@ -25,6 +25,7 @@ attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 flamePos
 void main(){flamePosition=position;gl_Position=worldViewProjection*vec4(position,1.0);}`;
 /** Integrate emission through a 3D density field. Noise advects upward in the torch's space, never in screen space. */
 Effect.ShadersStore.volumeFireFragmentShader = `precision highp float;
+#define STEPS 24.0
 varying vec3 flamePosition;
 uniform vec3 rayDirection, eyePosition, tint; uniform float time, phase, fade, orthographic;
 uniform sampler2D sceneDepth; uniform vec2 screenSize;
@@ -56,26 +57,33 @@ void main(){
   float entryDepth=((worldViewProjection*vec4(flamePosition,1.0)).z*depthValues.z+depthValues.x)/depthValues.y;
   float rayDepth=(worldViewProjection*vec4(ray,0.0)).z*depthValues.z/depthValues.y;
   float solidDistance=(solidDepth-entryDepth)/rayDepth;
-  float stepLength=max(0.0,min(solidDistance,min(farPlane.x,min(farPlane.y,farPlane.z))))/32.0;
+  float stepLength=max(0.0,min(solidDistance,min(farPlane.x,min(farPlane.y,farPlane.z))))/STEPS;
   if(stepLength<=0.0)discard;
   vec3 radiance=vec3(0);float opacity=0.0;
   float clock=time+phase;
-  for(int i=0;i<32;i++){
-    vec3 p=flamePosition+ray*(float(i)+.5)*stepLength;
-    float height=(p.y+bounds.y)/${FLAME_VOLUME.height};
-    vec2 bend=vec2(sin(height*7.0-clock*2.1),sin(height*5.0+clock*1.7))*.045*height;
-    float radius=.18*pow(max(0.0,1.0-height),.75),distanceFromAxis=length(p.xz-bend);
-    // Noise is at most one. Even its maximum field must reach the start of the density ramp.
-    if(radius*1.45+.06-distanceFromAxis<-.016)continue;
-    vec3 flow=vec3((p.xz-bend)*11.0,height*5.5-clock*2.2);
-    float turbulence=fireNoise(flow)*.7+fireNoise(flow*2.1+11.7)*.3;
-    float field=radius*(.45+turbulence)-distanceFromAxis+(turbulence-.5)*.12;
-    float density=smoothstep(-.015,.055,field)*smoothstep(0.0,.06,height)*(1.0-smoothstep(.78,1.0,height));
-    float hot=smoothstep(.055,.15,field)*(1.0-smoothstep(.12,.55,height));
-    vec3 emission=mix(vec3(2.0,.45,.02)*tint,vec3(4.0,3.0,1.5),hot);
-    float absorb=1.0-exp(-density*stepLength*17.0);
+  for(float i=0.5;i<STEPS;i++){
+    vec3 p=flamePosition+ray*i*stepLength;
+    // Across the flame from its axis, 1 at the volume's sides, and up it from 0 to 1.
+    vec2 across=p.xz/bounds.xz;
+    float height=p.y/bounds.y*.5+.5;
+    float body=.8*pow(1.0-height,1.5)*smoothstep(-.12,.06,height)+.04;
+    // Where even the wildest tongue does not reach there is nothing to add up.
+    if(length(across)-body>.25+.45*height)continue;
+    across+=vec2(sin(height*6.0-clock*3.1),cos(height*5.0-clock*2.6))*.16*height;
+    // Tongues are long and thin: the noise is stretched upward, rises faster than it changes, and its finer part tears the edge.
+    vec3 flow=vec3(across.x*3.1,height*4.6-clock*1.9,across.y*3.1);
+    flow.xz+=(fireNoise(flow*1.6+19.0)-.5)*1.3;
+    float tongue=fireNoise(flow)*.5+fireNoise(flow*vec3(2.6,2.2,2.6)+7.3)*.3+fireNoise(flow*vec3(5.7,4.6,5.7)+3.1)*.2;
+    tongue=(tongue-.5)*2.4;
+    float field=body-length(across)+tongue*(.34+.5*height);
+    float density=smoothstep(0.0,.3,field)*smoothstep(-.45,.35,tongue)*smoothstep(0.0,.03,height)*(1.0-smoothstep(.8,1.0,height));
+    float heat=clamp(field*.75+tongue*.6+.34-height*.75,0.0,1.0);
+    vec3 emission=mix(vec3(1.25,.15,.008),vec3(2.4,.6,.035),smoothstep(0.0,.4,heat))*tint;
+    emission=mix(emission,vec3(4.4,2.5,.5),smoothstep(.38,1.0,heat));
+    float absorb=1.0-exp(-density*stepLength*13.0);
     radiance+=(1.0-opacity)*absorb*emission;
     opacity+=(1.0-opacity)*absorb;
+    if(opacity>.985)break;
   }
   if(opacity<.002)discard;
   // Alpha blending expects straight colour; fade also dims HDR emission at the cutaway.

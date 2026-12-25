@@ -1,6 +1,6 @@
 """
-The Forge's room, made for an eighth of the ring: from the fire at 0 degrees to halfway to the next, at 45. Its mirror image
-and three quarter turns fill the rest (`src/app/browser/arena/forge-room.ts`), so what stands on 0 or 45 degrees is half here.
+The Forge's room, made for an eighth of the ring: the sections behind the fires at 0 and 45 degrees and the two between them.
+The mirror image of those two and quarter turns of all four fill the rest (`src/app/browser/arena/forge-room.ts`).
 
 What stands in the ring keeps inside the solids that stop a body there (`src/game/arena/solids.ts`): the parapet, a box
 to each 15 degrees from 13 to 13.5 m out and 1.25 m high, and a post to each fire, 12.3 m out, eight-sided, 1.1 m across.
@@ -28,29 +28,22 @@ def flat_of(low, high, scale=1.0):
     return [(0, 0), (w, 0), (w, h), (0, h)]
 
 
-def low_wall(piece, turn, rng, s0=None, s1=None):
+def low_wall(piece, turn, rng):
     """One section of the parapet: a footing, two courses and a heavy coping, all within its box; a grate's opening at its outer end."""
     panel = Panel(turn, WALL['inner'])
-    edge = half_width(WALL['inner'])
-    s0, s1 = (-edge if s0 is None else s0), (edge if s1 is None else s1)
+    s0, s1 = -half_width(WALL['inner']), half_width(WALL['inner'])
     # The openings stand on the joints at 22.5 degrees and its likes, every other joint of the ring.
     left = s0 + GRATE['half'] if turn == 30 else s0
     right = s1 - GRATE['half'] if turn == 15 else s1
-    s0, s1 = overrun(turn, s0, s1, rng)
-    left = s0 if left < s0 or turn == 0 else left
-    right = s1 if turn == 45 else right
     course(piece, panel, s0, s1, 0, .19, .0, .3, rng, long=(.7, 1.1), push=.012, edge=.018, chip=.05, rough=.02, deep=.08, keep='flrt')
     for y0, y1 in [(.19, .585), (.585, .955)]:
-        course(piece, panel, left, right, y0, y1, .085, .4, rng, long=(.48, .85), push=.03, edge=.014, chip=.045, rough=.022, deep=.08, cuts=2)
-    course(piece, panel, s0, s1, .955, WALL['height'], .0, .5, rng, long=(.6, .95), push=.01, edge=.02, chip=.06, rough=.022, cuts=3,
-           keep='flrt', joint=.016)
+        course(piece, panel, left, right, y0, y1, .085, .4, rng, long=(.48, .85), push=.03, edge=.014, chip=.045, rough=.022, deep=.08, cuts=2,
+               shade=(.42, .75))
+    course(piece, panel, s0, s1, .955, WALL['height'], .0, .5, rng, long=(.7, 1.1), push=.01, edge=.05, chip=.06, rough=.022, cuts=3,
+           keep='flrt', joint=.012, step=.045, shade=(1.3, 1.8))
     # What is seen through the joints.
-    backing(piece, panel, left, right, .15, 1.0, .175)
-
-
-def overrun(turn, s0, s1, rng):
-    """A half panel's stones go on past the plane it is mirrored at, where `scene.py` cuts them: no joint falls on it."""
-    return (s0 - rng.uniform(.2, .42) if turn == 0 else s0), (s1 + rng.uniform(.2, .42) if turn == 45 else s1)
+    beyond = .03
+    backing(piece, panel, left - (beyond if left == s0 else 0), right + (beyond if right == s1 else 0), .15, 1.0, .15)
 
 
 def backing(piece, panel, s0, s1, y0, y1, d):
@@ -79,13 +72,28 @@ def grate(pieces, turn, rng):
         for k in range(2):
             at = side * (half * (.27 + .5 * k))
             block(piece, panel, (at - .022, low - .02, .1), (at + .022, high + .02, .144), rng, step=.05, edge=.006, chip=.004,
-                  rough=.004, cuts=0, mat='iron', shade=.8, keep='flrk')
+                  rough=.004, cuts=0, mat='iron', shade=(.8, .8), keep='flrk')
         for y in (low + .2, low + .37, low + .54):
             block(piece, panel, (s0, y - .018, .115), (s1, y + .018, .15), rng, step=.05, edge=.005, chip=.004, rough=.003, cuts=0,
-                  mat='iron', shade=.8, keep='ftbk')
+                  mat='iron', shade=(.8, .8), keep='ftbk')
     # The bar on the joint itself is the left half's.
     block(pieces[0], panel, (-.022, low - .02, .1), (.022, high + .02, .144), rng, step=.05, edge=.006, chip=.004, rough=.004, cuts=0,
-          mat='iron', shade=.8, keep='flrk')
+          mat='iron', shade=(.8, .8), keep='flrk')
+
+
+def spandrel(piece, panel, s0, s1, y0, y1, radius, d):
+    """What is seen through the joints of the wall round an arch: a sheet behind it with the arch's half circle left out."""
+    inner, outer = [], []
+    for k in range(17):
+        a = math.pi * k / 16
+        c, s = math.cos(a), math.sin(a)
+        far = min(((s1 if c > 0 else -s0) / abs(c)) if abs(c) > 1e-6 else math.inf, (y1 - y0) / s if s > 1e-6 else math.inf)
+        near = min(radius, far)
+        inner.append((c * near, y0 + s * near, d))
+        outer.append((c * far, y0 + s * far, d))
+    count = len(inner)
+    piece.add(panel.world(inner + outer), [(k, k + 1, count + k + 1, count + k) for k in range(count - 1)], .25, 0, 'mortar',
+              [(p[0] * .35, p[1] * .35) for p in inner + outer])
 
 
 def pillar(piece, turn, rng):
@@ -118,32 +126,28 @@ def pillar(piece, turn, rng):
     stage(1.04, .2, .15, edge=.016, chip=.055, rough=.02, cuts=3)
 
 
-def bay(piece, turn, rng, s0=None, s1=None):
+def bay(piece, turn, rng):
     """One arch of the arcade: a ring of wedge stones, the wall over it, and the back of its niche."""
     face, back = Panel(turn, ARCADE['face']), Panel(turn, ARCADE['back'])
-    edge = half_width(ARCADE['back'])
-    s0, s1 = (-edge if s0 is None else s0), (edge if s1 is None else s1)
-    s0, s1 = overrun(turn, s0, s1, rng)
+    s0, s1 = -half_width(ARCADE['back']), half_width(ARCADE['back'])
     spring, inner, outer = ARCADE['spring'], ARCADE['arch'], ARCADE['arch'] + ARCADE['ring']
     count = 9
     for i in range(count):
         a0, a1 = math.pi * i / count, math.pi * (i + 1) / count
-        across = [math.cos(a) * r for a in (a0, a1) for r in (inner, outer)]
-        if max(across) < s0 or min(across) > s1:
-            continue
         key = i == count // 2
         wedge(piece, face, (0, spring), inner - (.03 if key else 0), outer + (.07 if key else rng.uniform(-.015, .025)), a0, a1,
               -.1 - (.045 if key else rng.uniform(0, .018)), ARCADE['back'] - ARCADE['face'], rng, edge=.014, chip=.04, rough=.016, cuts=2)
+    spandrel(piece, face, s0, s1, spring, ARCADE['top'], outer - .1, .1)
     y = spring
     while y < ARCADE['top']:
-        high = rng.uniform(.4, .5)
-        course(piece, face, s0, s1, y, y + high, 0, .4, rng, long=(.6, 1.05), push=.035, chip=.045, rough=.035, deep=.08, cuts=3, step=.085,
+        high = rng.uniform(.46, .58)
+        course(piece, face, s0, s1, y, y + high, 0, .4, rng, long=(.7, 1.2), push=.05, chip=.045, rough=.035, deep=.08, cuts=3, step=.085,
                hole=(0, spring, outer - .06), keep='flrtb')
         y += high
     y = ARCADE['foot'] - .02
     while y < spring + inner:
-        high = rng.uniform(.38, .47)
-        course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.5, .95), push=.05, chip=.045, rough=.035, deep=.08, cuts=3, step=.085)
+        high = rng.uniform(.5, .64)
+        course(piece, back, s0, s1, y, y + high, 0, .3, rng, long=(.75, 1.25), push=.05, chip=.035, rough=.035, deep=.08, cuts=3, step=.085)
         y += high
     backing(piece, back, s0, s1, ARCADE['foot'], spring + inner + .3, .1)
     # The ledge between the parapet and the arcade.
@@ -170,7 +174,7 @@ def banner(piece, turn, rng):
     piece.add(panel.world(verts), faces, shades, 0, 'cloth', [(p[0], p[1]) for p in verts])
     # The cloth's own span, for the emblem painted on it (`materials.py`).
     block(piece, panel, (-width / 2 - .12, top - .02, -.03), (width / 2 + .12, top + .03, .02), rng, step=.08, edge=.012, chip=.006, rough=.004,
-          cuts=0, mat='iron', shade=.8)
+          cuts=0, mat='iron', shade=(.8, .8))
     return {'turn': turn, 'radius': 13.72, 'width': width, 'top': top, 'foot': foot - tail}
 
 
@@ -178,12 +182,13 @@ def brazier(piece, turn, rng):
     """A fire's pedestal within its post: a stepped foot, an eight-sided shaft and a wide bowl, coals heaped in it."""
     a = math.radians(turn)
     at = (POST['ring'] * math.sin(a), POST['ring'] * math.cos(a))
-    foot = [(.545, 0), (.545, .15), (.5, .19), (.47, .2), (.47, .27), (.43, .31), (.385, .35)]
-    shaft = [(.335, .4), (.315, 1.0)]
-    collar = [(.34, 1.02), (.385, 1.05), (.385, 1.11), (.345, 1.14)]
-    bowl = [(.36, 1.17), (.44, 1.28), (.5, 1.4), (.512, 1.46), (.548, 1.49), (.548, 1.665), (.525, 1.69), (.45, 1.69), (.435, 1.6)]
-    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.035, chip=.035, rough=.014,
-          joints=(.2, .39, .73, 1.05, 1.2, 1.48))
+    foot = [(.548, 0), (.548, .16), (.53, .185), (.462, .19), (.462, .27), (.44, .3), (.4, .315), (.385, .345)]
+    shaft = [(.35, .355), (.335, .98)]
+    collar = [(.345, .99), (.4, 1.0), (.41, 1.03), (.4, 1.08), (.35, 1.095)]
+    bowl = [(.36, 1.12), (.41, 1.2), (.455, 1.32), (.47, 1.44), (.475, 1.455), (.54, 1.465), (.548, 1.48), (.548, 1.62), (.5, 1.69), (.45, 1.69),
+            (.435, 1.6)]
+    lathe(piece, at, foot + shaft + collar + bowl, 8, math.pi / 2, rng, step=.03, chip=.018, rough=.01,
+          joints=(.35, .66, 1.1), round_edge=.18, shade=1.35)
     n, rings = 32, 7
     bed = [(at[0], 0, at[1])] + [(at[0] + math.sin(k * math.tau / n) * .45 * r / rings, 0, at[1] + math.cos(k * math.tau / n) * .45 * r / rings)
                                  for r in range(1, rings + 1) for k in range(n)]
@@ -200,13 +205,12 @@ def octant():
     rng = random.Random(20260713)
     walls = [Piece(f'wall.{i}') for i in range(4)]
     arcades = [Piece(f'arcade.{i}') for i in range(4)]
-    edge = half_width(WALL['inner'])
-    back = half_width(ARCADE['back'])
-    for i, (s0, s1, b0, b1) in enumerate([(0, edge, 0, back), (None,) * 4, (None,) * 4, (-edge, 0, -back, 0)]):
-        low_wall(walls[i], i * STEP, rng, s0, s1)
-        bay(arcades[i], i * STEP, rng, b0, b1)
-        if i < 3:
-            pillar(arcades[i], (i + .5) * STEP, rng)
+    for i in range(4):
+        low_wall(walls[i], i * STEP, rng)
+        bay(arcades[i], i * STEP, rng)
+    # The pillars are of the pieces that are mirrored.
+    for piece, turn in [(arcades[1], .5), (arcades[1], 1.5), (arcades[2], 2.5)]:
+        pillar(piece, turn * STEP, rng)
     grate((walls[1], walls[2]), 22.5, rng)
     cloth = banner(arcades[2], 30, rng)
     stand = Piece('brazier')

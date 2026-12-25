@@ -160,11 +160,13 @@ def worn(p, size, rng, edge, chip, rough, cuts):
     return out - normal * dent[:, None], wear
 
 
-def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=.014, cuts=1, mat='stone', shade=None,
+def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=.014, cuts=1, mat='stone', shade=(.62, 1),
           keep='flrtb', deep=None, ledge=None, hole=None):
     """
     A stone from corner `low` to `high` in the panel's frame. `keep` names the faces kept: front, left, right, top, bottom.
-    What is deeper than `deep` behind its front, or on its top and bottom deeper than `ledge`, is buried and dropped; `hole` (s, y, radius) leaves out what falls in a circle.
+    What is deeper than `deep` behind its front, or on its top and bottom deeper than `ledge`, is buried and dropped;
+    `hole` (s, y, radius) leaves out what falls in a circle.
+    How light the stone is falls somewhere in `shade`.
     """
     low, high = np.asarray(low, float), np.asarray(high, float)
     size = high - low
@@ -192,7 +194,7 @@ def block(piece, panel, low, high, rng, *, step=.07, edge=.012, chip=.03, rough=
     used = sorted({i for ring in kept for i in ring})
     place = {i: k for k, i in enumerate(used)}
     piece.add(panel.world(out[used] + centre), [tuple(place[i] for i in ring) for ring in kept],
-              rng.uniform(.62, 1) if shade is None else shade, wear[used], mat, flat)
+              rng.uniform(*shade), wear[used], mat, flat)
 
 
 def lengths(total, low, high, rng, first=None):

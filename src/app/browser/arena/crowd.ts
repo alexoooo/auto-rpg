@@ -77,7 +77,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     const hands = handsOf(puppet.configurations.state);
     const skin = dress(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
     const carried = drawCarried(puppet, scene);
-    for (const mesh of carried.meshes) shadows.addShadowCaster(mesh);
+    for (const mesh of [...skin.meshes, ...carried.meshes]) shadows.addShadowCaster(mesh);
     context.own(() => {
       skin.dispose();
       carried.dispose();

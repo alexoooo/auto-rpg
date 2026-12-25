@@ -13,7 +13,7 @@ from stone import noise, ramp
 # The rings of metal, m from the centre, how wide each is, and into how many the floor is cut by rays outside it.
 RINGS = [(1.25, .075, 8), (3.4, .1, 16), (6.4, .08, 24), (9.5, .08, 24), (12.62, .075, 48)]
 EDGE = 13.12
-RAY = .05
+RAY = .075
 # The largest slab left whole, m2.
 SLAB = 2.1
 

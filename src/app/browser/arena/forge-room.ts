@@ -30,19 +30,18 @@ export interface RoomPiece {
 }
 
 /**
- * The walls are made for an eighth of the ring, from one fire halfway to the next, in as many pieces as there are
- * sections of the parapet from its middle to its end, the first and the last of them half as wide. Every other eighth is
- * its mirror image.
+ * The walls are made for an eighth of the ring: the sections behind two fires and those between them. What is between fires
+ * stands there mirrored every other time, and all of it a quarter turn on, `quarters` times.
  */
-const EIGHTH = Object.freeze({ count: 8, sections: 4, step: Math.PI / 12 });
+const EIGHTH = Object.freeze({ quarters: 4, behindFires: [0, 3], between: [1, 2], step: Math.PI / 12 });
 /** How far out the arcade is taken to face, m: its pillars'. */
 const ARCADE_FACE = 13.66;
 
 /** The fire on every post, set by eye: its flame's volume, m, its light's colour and strength, and how it burns. */
 const FORGE_FIRE = Object.freeze({
-  size: { width: 1.05, height: 1.6, depth: 1.05 },
-  colour: [1, .42, .12], intensity: 24,
-  burning: { flicker: 1.5, rate: 8, cutoff: .12 },
+  size: { width: 1.05, height: 1.95, depth: 1.05 },
+  colour: [1, .42, .12], intensity: 36,
+  burning: { flicker: 1.5, rate: 8, cutoff: .295 },
 } as const);
 
 /** The image the floor's metal and its shine reflect, the room's own: where it is taken, m, its side, px, and its filter's samples. */
@@ -76,12 +75,12 @@ function wallPieces(forge: ForgeKit): RoomPiece[] {
   const pieces: RoomPiece[] = [];
   for (const [kind, material, radius] of [["wall", forge.materials.parapet, ROOM.wallHalfExtent],
     ["arcade", forge.materials.arcade, ARCADE_FACE]] as const) {
-    for (let part = 0; part < EIGHTH.sections; part++) {
+    for (const part of [...EIGHTH.behindFires, ...EIGHTH.between]) {
       const source = forge.walls.get(`${kind}.${part}`)!;
-      for (const mirror of [false, true]) {
-        // An eighth and its mirror image share the fire between them, so each kind stands a quarter turn apart.
-        const quarters = Array.from({ length: EIGHTH.count / 2 }, (_, quarter) => quarter);
-        const sections = quarters.map(quarter => (quarter * walls.length / 4 + (mirror ? -part : part) + walls.length) % walls.length);
+      for (const mirror of EIGHTH.between.includes(part) ? [false, true] : [false]) {
+        const quarters = Array.from({ length: EIGHTH.quarters }, (_, quarter) => quarter);
+        const step = mirror ? -part : part;
+        const sections = quarters.map(quarter => (quarter * walls.length / EIGHTH.quarters + step + walls.length) % walls.length);
         const meshes = turned(mirror ? mirrored(source) : source, material,
           sections.map(section => `room.${kind}.${section}${mirror ? ".mirrored" : ""}`), quarters.map(quarter => quarter * Math.PI / 2));
         meshes.forEach((mesh, i) => {
