@@ -596,6 +596,18 @@ test("a walk past a fallen foe is not slowed for it, and one up to it is", () =>
 });
 
 /**
+ * In 48 Crypt runs his way to a kick beside a fallen foe lay past 90 degrees off his facing 41% of the time, faced as the kick would
+ * be, and he closed on the spot at half the speed he walked. No drill walks to a spot round a body lying.
+ */
+test("a walk to a spot beside a fallen foe faces its way till the last metre, one to a standing foe's keeps facing him", () => {
+  const view = { senses: { side: "party", others: [], solids: [] }, legs: { centre: new Vector3(0, 1, 0), velocity: new Vector3(), facing: 0 } };
+  const asked = (spot) => approachSpot(view, { x: 0, z: -3, face: 0, near: .1, ...spot }, .7, 0).travelFacing;
+  const beside = asked({ route: [{ x: 1, z: -1 }, { x: 0, z: -3 }], by: "foe" });
+  assert.deepEqual([3, .5].map((left) => facesTravel(beside, left)), [true, false]);
+  assert.equal(facesTravel(asked({}), 3), false);
+});
+
+/**
  * Close to a fallen foe a low kick's window went from the part it walks to over to the part its toe would meet, and its place,
  * held till then, to the body's other side, 1.2 m off, as the Warrior came to it. Later a second passing lost it, or a limb that
  * twitched a little nearer than a place is chosen with, about once a second in 48 Crypt runs; then a limb thrown where he would

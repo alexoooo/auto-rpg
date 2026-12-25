@@ -87,6 +87,9 @@ export const NO_COVER: Intent["guard"] = Object.freeze({});
 /** Standing in guard, facing `face`. */
 export const standIntent = (face = 0): Intent => ({ move: null, face, guard: NO_COVER, actions: [] });
 
+/** The final approach's length, m: a walk that faces its way turns to face as asked there, while it can still turn. */
+export const FACE_NEAR = 1;
+
 /** Whether navigation supplies the facing at this remaining route distance, m. */
 export const facesTravel = (asked: Intent["travelFacing"], remaining?: number): boolean =>
   asked === true || typeof asked === "number" && remaining !== undefined && remaining > asked;

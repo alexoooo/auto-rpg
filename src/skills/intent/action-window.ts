@@ -5,6 +5,7 @@ import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import { groundRoute, type GroundWay } from "../perception/downed/route.ts";
+import { FACE_NEAR } from "../framework/intent.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import type { Clearance } from "../framework/navigation.ts";
@@ -528,12 +529,15 @@ function paceBeside(view: BodyView, to: GroundPoint, near: number): number {
  * round the bodies lying, which are not kept off besides, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
  * there (`approachPace`); or, `nearing` as its gait stops (`Nearing`), braked only so at a place moving so
- * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
- * reads it), where the legs turn standing (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
+ * (`MovementRequest`'s `drift`, `travelSpeed`). Beside a body lying it faces the way it goes till
+ * its last `FACE_NEAR` m: faced as the kick would, most of that way is gone sideways or backward, at a third of the pace asked with it
+ * behind. It counts as arrived within the spot's `near` (`stands`, as the navigator reads it), where the legs turn standing
+ * (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
  * they step, once the body, facing `heading`, faces within its `facing`, and not before.
  */
 export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, nearing: Nearing = {}, turns = false): {
   readonly move: null; readonly face: number; readonly facing?: number; readonly movement?: MovementRequest; readonly pace?: number;
+  readonly travelFacing?: number;
 } {
   const x = spot.x - view.legs.centre.x;
   const z = spot.z - view.legs.centre.z;
@@ -551,7 +555,10 @@ export function approachSpot(view: BodyView, spot: Spot, ceiling: number, headin
     }
     : placeMovement({ x: spot.x, z: spot.z }, near);
   // Arrived, legs that turn on the spot turn to face within the spot's facing (`Intent.facing`).
-  const facing = turns && spot.facing !== undefined ? { facing: spot.facing } : {};
+  const facing = {
+    ...turns && spot.facing !== undefined ? { facing: spot.facing } : {},
+    ...spot.by === undefined ? {} : { travelFacing: FACE_NEAR },
+  };
   if (nearing.arrive !== "stopping") {
     return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
   }

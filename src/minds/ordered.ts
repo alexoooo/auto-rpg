@@ -1,14 +1,11 @@
 import { atan2, hypot } from "../core/math/real.ts";
-import type { Intent } from "../skills/framework/intent.ts";
+import { FACE_NEAR, type Intent } from "../skills/framework/intent.ts";
 import type { Orders } from "./orders.ts";
 
 /**
  * The way ordered to face, rad, or null where none is: a facing under 8 cm names no direction, its aim point being over the body itself.
  */
 export const orderedFacing = (face: Orders["face"]): number | null => face && hypot(face.x, face.z) > .08 ? atan2(face.x, face.z) : null;
-
-/** The final approach's length, m: face as ordered before stopping, while the walk can still turn. */
-const FACE_NEAR = 1;
 
 /**
  * **Orders made an intent**: their movement, a direct walk as much as a place or a range, for the
