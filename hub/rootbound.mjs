@@ -200,7 +200,7 @@ function kickWalks() {
     const gone = (a, b) => a && b ? seconds(Math.hypot(a[0] - b[0], a.at(-1) - b.at(-1))) : null;
     // The place it walks to, as its option holds it beside the fallen body (`HeldBeside`), let go for another or for none.
     if (jumps.length < JUMPS) {
-      const places = state.mind.options.flatMap(({ sides }) => sides ?? []);
+      const places = state.mind.decision.options.flatMap(({ sides }) => sides ?? []);
       const near = ([x, z]) => at && Math.hypot(at.x - x, at.z - z) < .01;
       const kept = before && places[before.k].beside;
       if (kept && kept.held.made !== before.beside.held.made
@@ -270,7 +270,7 @@ function observation(fighter, time, target) {
       ? refused(fighter.minded.state.mind.skills.navigation, fighter.body.commanded.view) : undefined,
     crowded: !fighter.body.down && current?.kind === "hold" ? crowded(fighter.body.commanded.view, target ?? current?.focus,
       Math.max(bodyClearance(fighter.body.built.spec), fighter.minded.state.mind.skills.navigation.reach?.radius ?? 0)) : undefined,
-    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.options) : undefined,
+    lying: fighter.body.down ? lying(fighter.body.commanded.view, current?.offers, fighter.minded.state.mind.decision.options) : undefined,
   };
 }
 
