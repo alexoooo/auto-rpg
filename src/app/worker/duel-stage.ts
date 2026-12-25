@@ -25,6 +25,7 @@ import { choiceWatch } from "../../game/arena/choice-watch.ts";
 import { inspectedOf, inspectionUpdates, type InspectionUpdate } from "./inspection.ts";
 import { frameLayout, packFrame, type FramedBody } from "./frame.ts";
 import type { Stage, StageRuntime } from "./stage.ts";
+import { namesFoe } from "../../minds/orders.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { bySeat, type ArenaSeat as Side } from "../../game/arena/seat.ts";
 import { damageCues } from "./damage-cues.ts";
@@ -240,7 +241,7 @@ export async function duelStage(
       return { phase, holder: fighter.body.holder, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
         assisted: fighter.body.assist.on, hud,
         feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
-        target: duel.state.given[side]?.foe ?? null,
+        target: report?.focus && namesFoe(duel.state.given[side], report.focus) ? report.focus : null,
         ...look.menu ? { menu: report?.menu ?? null } : {},
         ...look.mind ? { inspected: inspection[side](inspectedOf(fighter)) } : {} };
     };

@@ -270,7 +270,7 @@ export type SaidReport = Omit<ReportNow, "engagement" | "phase">;
 
 /** The fields of what a mind says (`SaidReport`), in `reportNow`'s order. */
 export const SAID_FIELDS: readonly (keyof SaidReport)[] =
-  Object.freeze(["prospects", "heading", "gaits", "navigation", "running", "kit", "actions", "ended"]);
+  Object.freeze(["focus", "prospects", "heading", "gaits", "navigation", "running", "kit", "actions", "ended"]);
 
 /**
  * **What `report` says now**, beside what it said last, `previous`: each field whose value is not
@@ -296,6 +296,7 @@ export function saidNow(report: SaidReport, previous: SaidReport | null): SaidRe
 export const reportNow = (report: MindReport): ReportNow => ({
   phase: report.phase,
   engagement: report.engagement,
+  focus: report.focus,
   prospects: report.prospects,
   heading: report.heading,
   gaits: report.gaits,

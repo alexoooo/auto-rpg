@@ -299,7 +299,7 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   const view = { time: 0, look: true, members: [hero], others, lead: null };
   const decide = () => team.step(view).orders.get(hero.id);
   const fighting = decide();
-  assert.ok(others.some(foe => foe.id === fighting.foe), "must engage a skeleton despite the odds");
+  assert.ok(others.some(foe => fighting.foes.includes(foe.id)), "must engage a skeleton despite the odds");
   view.look = false;
   team.hear({ kind: "hold" }, view);
   assert.deepEqual(decide().move.points, [map.start]);
@@ -309,21 +309,21 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   team.hear({ kind: "go", destination }, view);
   const moving = decide();
   assert.deepEqual(moving.move.points, [destination]);
-  assert.equal(moving.foe, undefined);
+  assert.equal(moving.foes, undefined);
   hero.at = destination;
   const resumed = decide();
-  assert.ok(others.some(foe => foe.id === resumed.foe));
-  const target = others.find(foe => foe.id !== resumed.foe);
+  assert.ok(others.some(foe => resumed.foes.includes(foe.id)));
+  const target = others.find(foe => !resumed.foes.includes(foe.id));
   team.hear({ kind: "attack", foe: target.id }, view);
-  assert.deepEqual(decide(), { foe: target.id, face: null });
+  assert.deepEqual(decide(), { foes: [target.id], face: null });
   const choice = { skill: "straight-punch", limb: "hand.right", region: { kind: "mark", mark: "high" } };
   team.hear({ kind: "attack", foe: target.id, ...choice }, view);
-  assert.deepEqual(decide(), { foe: target.id, face: null, ...choice });
+  assert.deepEqual(decide(), { foes: [target.id], face: null, ...choice });
   target.fighting = false;
   assert.deepEqual(decide(), resumed, "hand back on defeat even between looks");
   view.look = true;
   for (const foe of others) {
-    foe.fighting = foe.id === resumed.foe;
+    foe.fighting = resumed.foes.includes(foe.id);
   }
   const fallen = others.find(foe => foe.fighting);
   fallen.at = { x: hero.at.x + 1, z: hero.at.z };
@@ -331,7 +331,7 @@ test("a solo Level-clearer fights between orders and hands back on arrival or ca
   hero.kit = [{ regions: [high] }];
   hero.menu = [{ foe: fallen.id, region: high, readiness: { kind: "position" }, spot: { ...hero.at, face: 0, near: .1 } }];
   const engage = decide();
-  assert.deepEqual(engage, { foe: fallen.id, face: null });
+  assert.deepEqual(engage, { foes: [fallen.id], face: null });
   fallen.down = true;
   const finish = decide();
   assert.deepEqual(finish, engage);
@@ -359,7 +359,7 @@ test("a selected member's hold leaves the companion's assignment alone", () => {
   const others = [1, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false, life: 1 }));
   const view = { members, others, time: 0, look: true, lead: null };
   const first = team.step(view).orders;
-  assert.deepEqual(first, new Map([["hero", { foe: "1", face: null }], ["ally", { foe: "3", face: null }]]));
+  assert.deepEqual(first, new Map([["hero", { foes: ["1"], face: null }], ["ally", { foes: ["3"], face: null }]]));
   view.look = false;
   team.hear({ kind: "select", members: ["hero"] }, view);
   team.hear({ kind: "hold" }, view);
@@ -375,7 +375,7 @@ test("a selected member's hold leaves the companion's assignment alone", () => {
  * enemy Mob also prescribed a ring of attack positions. A duel cannot expose both
  * the obstruction and several attackers, or distinguish their orders from the Mind's.
  */
-test("autonomous engagement assigns only a foe even across cover and in a group", () => {
+test("autonomous engagement assigns only foes even across cover and in a group", () => {
   const map = referenceChamber(858824858);
   const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
   const foe = { id: "foe", at: { x: 10.93, z: 7.08 }, fighting: true, down: true };
@@ -387,8 +387,28 @@ test("autonomous engagement assigns only a foe even across cover and in a group"
     const team = createTeam(level, entry.create(level, entry.defaults));
     for (const down of [false, true]) {
       foe.down = down;
-      assert.deepEqual(team.step(view).orders, new Map(members.map(m => [m.id, { foe: foe.id, face: null }])));
+      assert.deepEqual(team.step(view).orders, new Map(members.map(m => [m.id, { foes: [foe.id], face: null }])));
     }
+  }
+});
+
+/**
+ * A member given one foe at a time cannot turn from a fallen one to another beside it. A duel has no second foe to share out.
+ */
+test("a Commander set to more foes shares them out until each is someone's", () => {
+  const level = { objective: "battle", look() {}, sees: () => true, exit: () => null };
+  const others = [1, 2, 3].map(x => ({ id: String(x), at: { x, z: 0 }, fighting: true, down: false }));
+  const given = (entry, foes, count) => {
+    const members = ["hero", "ally"].slice(0, count).map((id, i) => ({ id, at: { x: -i, z: 0 }, fighting: true, vitality: 1, navigation: null }));
+    const team = createTeam(level, entry.create(level, { ...entry.defaults, foes }));
+    return [...team.step({ time: 0, look: true, members, others, lead: null }).orders.values()].map(orders => orders.foes);
+  };
+  for (const entry of [CLEARER, MOB]) {
+    assert.deepEqual(given(entry, 1, 1), [["1"]]);
+    assert.deepEqual(given(entry, 2, 1), [["1", "2"]]);
+    assert.deepEqual(given(entry, 9, 1), [["1", "2", "3"]]);
+    assert.deepEqual(given(entry, 9, 2), [["1", "3"], ["2"]]);
+    assert.equal(entry.faults({ ...entry.defaults, foes: 0 }).length, 1);
   }
 });
 

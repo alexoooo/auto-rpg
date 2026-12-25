@@ -207,6 +207,8 @@ import { LoggedRuns } from "./logged-runs.mjs";
 import { argumentOf } from "../research/minds/entrants.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS, INSTALL } from "./recipe.mjs";
+import { COMMANDERS } from "../src/app/registration/commanders.ts";
+import { commanderFaults } from "../src/minds/command/commander.ts";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
 import { BALANCE_VARIATIONS } from "../src/skills/locomotion/balance/index.ts";
 import { askReplay } from "./replays.mjs";
@@ -787,15 +789,18 @@ createServer(async (request, response) => {
       const sets = ["diagnosis", "development", "wide", "reserved", "additional", "fresh", "arena", "cover", "single"];
       if (request.method === "GET") return send(response, 200, {
         id: "rootbound", sets, running: logged.running("rootbound"),
-        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills? }",
-          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has.",
+        steps: ["POST /tasks/rootbound { by, set, tree?, mind?, skills?, party? }",
+          "Optionally choose a worktree on a commit of main, a Warrior Mind config and, in the Crypt, all the skills he has and his party's Commander config.",
           "Read the returned log for each case's observations and result."],
       });
       if (request.method === "POST") {
-        const { by, set, mind, skills, tree = "." } = await bodyOf(request);
+        const { by, set, mind, skills, party, tree = "." } = await bodyOf(request);
         if (!named(by)) return send(response, 400, WHO);
         if (!sets.includes(set) && !/^\d+(,\d+)*$/.test(set)) return send(response, 400, { error: "Neither a Rootbound set nor seeds, 1112,1147", sets });
         if (skills && set === "arena") return send(response, 400, { error: "The Arena pairs are played with the Warrior's own skills" });
+        if (party && set === "arena") return send(response, 400, { error: "The Arena pairs have no Commander" });
+        const faults = party ? commanderFaults(COMMANDERS, party) : [];
+        if (faults.length) return send(response, 400, { error: `party: ${faults.join("; ")}` });
         // The game passes over a skill it does not have, so a misspelt one would play another fighter unsaid.
         if (skills && !variationsOf({ body: "man", loadout: ["empty", "empty"], skills }))
           return send(response, 400, { error: "skills: one is not among those the Warrior is offered" });
@@ -805,8 +810,8 @@ createServer(async (request, response) => {
         const commit = checkout.commit();
         const job = logged.start("rootbound", { by, set, tree, commit }, BUDGET_HOURS, async log => {
           if (checkout.commit() !== commit || checkout.refusal()) return log.say("Stopped: the checkout changed while waiting.");
-          log.say(JSON.stringify({ commit, set, mind, skills }));
-          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills })], ROOT);
+          log.say(JSON.stringify({ commit, set, mind, skills, party }));
+          await log.play(["hub/rootbound.mjs", set, pathToFileURL(join(checkout.path, "/")).href, JSON.stringify({ mind, skills, party })], ROOT);
         });
         return send(response, 202, job);
       }

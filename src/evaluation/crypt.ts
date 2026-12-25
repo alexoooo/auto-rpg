@@ -46,7 +46,7 @@ type CryptAct = { readonly kind: "command"; readonly members: readonly string[];
  * When a leg is done: every member named has carried out its order (its Commander says it holds or
  * stands, `MemberReport.task`); a member has gone `metres` from where the leg began; an enemy is
  * fixed, or not; `seconds` have passed; or `seconds` have passed and an enemy fights nobody
- * (`MemberReport.target`).
+ * (`DungeonActor.target`).
  */
 type CryptUntil = { readonly kind: "arrived"; readonly members: readonly string[] }
   | { readonly kind: "gone"; readonly member: string; readonly metres: number }
@@ -226,7 +226,7 @@ export const createCrypt = perContext((context: GameContext) => {
             return enemy.alive && enemy.fixed === until.fixed;
           }
           case "seconds": return run.clock - state.began >= until.seconds;
-          case "unaware": return run.clock - state.began >= until.seconds && run.report(actor(until.enemy)).target === null;
+          case "unaware": return run.clock - state.began >= until.seconds && actor(until.enemy).target === null;
           default: {
             const never: never = until;
             throw new Error(`no condition ${JSON.stringify(never)}`);

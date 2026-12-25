@@ -11,6 +11,10 @@ export const ARRIVAL = Object.freeze({ point: 0.4, post: 0.6, lastSeen: 0.5 });
 
 export const distance = (a: GroundPoint, b: GroundPoint): number => hypot(a.x - b.x, a.z - b.z);
 
+/** Of `foes`, the nearest to `at`, the first of equals; null for none. */
+export const nearest = (at: GroundPoint, foes: readonly SensedBody[]): SensedBody | null =>
+  foes.reduce<SensedBody | null>((best, foe) => !best || distance(foe.at, at) < distance(best.at, at) ? foe : best, null);
+
 /** The point `metres` from `at` on `bearing`, radians from +z toward +x. */
 const onBearing = (at: GroundPoint, bearing: number, metres: number): GroundPoint =>
   ({ x: at.x + sin(bearing) * metres, z: at.z + cos(bearing) * metres });
@@ -41,8 +45,7 @@ export const UPON = 2;
 export function foeUpon(level: TeamLevel, at: GroundPoint, current: string | null, foes: readonly SensedBody[]): string | null {
   const upon = foes.filter((foe) => level.sees(at, foe.at, UPON));
   if (upon.some((foe) => foe.id === current)) return current;
-  const nearest = upon.reduce<SensedBody | null>((best, foe) => !best || distance(foe.at, at) < distance(best.at, at) ? foe : best, null);
-  return nearest?.id ?? null;
+  return nearest(at, upon)?.id ?? null;
 }
 
 /** The room a goal is given beyond a body's footprint, m: about what a club carried at its side reaches out. */

@@ -29,6 +29,8 @@ export interface Prospect {
 export interface MindReport {
   /** The phase shown on the HUD, available independently of the detailed engagement. */
   readonly phase: string | null;
+  /** The foe it is fighting or minding, by id (`Engagement.focus`); null for none, or where it says none. */
+  readonly focus: string | null;
   readonly engagement: Engagement | null;
   readonly prospects: readonly Prospect[] | null;
   readonly heading: number | null;
@@ -51,6 +53,7 @@ export function skillsReport(
 ): MindReport {
   return {
     get phase() { return mind.engagement.phase; },
+    get focus() { return mind.engagement.focus ?? null; },
     get engagement() { return mind.engagement; },
     get prospects() { return mind.prospects; },
     get heading() { return skills.report.legs.heading; },

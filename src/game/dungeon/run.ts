@@ -31,7 +31,7 @@ import { generateEncounterLevel } from "./encounters.ts";
 import type { NavigationReport } from "../../skills/framework/navigation.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
 import type { Orders } from "../../minds/orders.ts";
-import { STAND_ORDERS } from "../../minds/orders.ts";
+import { namesFoe, STAND_ORDERS } from "../../minds/orders.ts";
 import { createCommander, type CommanderConfig } from "../../minds/command/commander.ts";
 import type { MemberSense, SensedBody, TeamLevel, TeamSenses } from "../../minds/command/senses.ts";
 import { createTeam, type MemberReport, type Team } from "../../minds/command/team.ts";
@@ -137,7 +137,7 @@ export interface DungeonActor {
   outAt: number | null;
   /** Its pool's bar: 1 whole, 0 spent. */
   readonly vitality: number;
-  /** The body it fights, as its team's Commander says (`MemberReport.target`); null when none. */
+  /** The body it fights: its Mind's focus (`MindReport.focus`), where its team's orders name it (`namesFoe`); null when none. */
   readonly target: DungeonActor | null;
   /** Where it was placed: where an enemy waits, and a party member's start. */
   readonly home: Point;
@@ -382,8 +382,8 @@ export class DungeonRun {
         get fixed() { return this.fighter?.body.level === "fixed"; },
         get vitality() { return this.fighter?.pool.bar() ?? 1; },
         get target() {
-          const id = run.report(this).target;
-          return id === null ? null : run.actors.find((other) => other.id === id) ?? null;
+          const id = this.fighter?.minded.report?.focus ?? null;
+          return id === null || !namesFoe(run.given.get(this.id) ?? null, id) ? null : run.actors.find((other) => other.id === id) ?? null;
         },
         get home() { return memory.home; }, radius: info.radius,
         get navigation() { return this.fighter?.minded.report?.navigation ?? null; },
@@ -578,7 +578,7 @@ export class DungeonRun {
   /** The person's command, heard at once and carried out on the members selected. */
   command(command: Command): void { this.team.hear(command, this.partySenses(false)); }
 
-  /** What `actor`'s team says of it: whom it fights, what it is doing (`MemberReport`). */
+  /** What `actor`'s team says of it (`MemberReport`). */
   report(actor: DungeonActor): MemberReport { return (actor.side === "party" ? this.team : this.foes).report(actor.id); }
 
   /** What the person is told of the walks they asked of the party, or "". */

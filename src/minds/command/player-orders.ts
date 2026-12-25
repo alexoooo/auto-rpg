@@ -98,7 +98,7 @@ export interface PlayerOrders {
    * The foe `member` was told to fight and does, what it was told, in a word or two, and whether that
    * is a drawn route; null where it has no order.
    */
-  report(member: string): { readonly target: string | null; readonly task: string; readonly forced: boolean } | null;
+  report(member: string): { readonly task: string; readonly forced: boolean } | null;
   /** Whether the person's commands go to `member`. */
   selected(member: string): boolean;
 }
@@ -440,7 +440,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
             face: target ? null : facing,
             ...(pace === undefined ? {} : { pace }),
             ...(steers && view.lead!.walk && move ? { walk: true as const } : {}),
-            ...(target ? { foe: target.id, ...(order.kind === "lock" ? choiceOf(order) : {}) } : {}),
+            ...(target ? { foes: [target.id], ...(order.kind === "lock" ? choiceOf(order) : {}) } : {}),
           },
           over: !steers && (faced || order.kind !== "hold" && stuck),
           notice: move?.kind !== "place" ? "" : mind.opening ? "Approaching door"
@@ -460,7 +460,7 @@ export function playerOrders(level: TeamLevel): PlayerOrders {
     report(member: string) {
       const mind = state.members[member];
       if (!mind || mind.order.kind === "idle") return null;
-      return { target: mind.target, task: task(mind.order), forced: mind.order.kind === "force" };
+      return { task: task(mind.order), forced: mind.order.kind === "force" };
     },
     selected: (member: string) => state.selected === null || state.selected.includes(member),
   };

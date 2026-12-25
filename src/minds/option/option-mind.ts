@@ -58,7 +58,7 @@ interface Told {
 
 /** What it says before its body carries out its first. */
 const UNTOLD: Told = deepFreeze({
-  engagement: { phase: "hold", kind: "hold", offers: [], foe: "clear", details: [], reads: [] }, prospects: [],
+  engagement: { phase: "hold", kind: "hold", offers: [], focus: null, foe: "clear", details: [], reads: [] }, prospects: [],
 });
 
 /**
@@ -228,15 +228,16 @@ export class OptionMind extends CommandingMind<Decided> {
       () => ({ move: null, face: this.facing(chosen.at) }));
     this.asked.ask(intent.actions ?? []);
     this.report(chosen.at);
-    return { intent, next: this.chooser.next, told: this.told() };
+    return { intent, next: this.chooser.next, told: this.told(chosen.at) };
   }
 
-  /** What it says of the decision just made. */
-  private told(): Told {
+  /** What it says of the decision just made at `now`. */
+  private told(now: Situation): Told {
     const { foe, details, reads, prospects } = this.state.decision.said;
     const first = this.chooser.running[0];
     const phase = first ? first.option.name(first.target) : "hold";
-    return { engagement: { phase, kind: first?.option.kind ?? "hold", offers: this.chooser.offers, foe, details, reads }, prospects };
+    return { engagement: { phase, kind: first?.option.kind ?? "hold", offers: this.chooser.offers,
+      focus: now.focus?.id ?? null, foe, details, reads }, prospects };
   }
 
   /**

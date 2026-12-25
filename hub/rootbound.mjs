@@ -274,7 +274,7 @@ function observation(fighter, time, target) {
   };
 }
 
-async function dungeon({ seed, cover, single, mind, skills }) {
+async function dungeon({ seed, cover, single, mind, skills, party }) {
   const layout = referenceChamber(seed);
   if (single) layout.spawns = [layout.spawns[2]];
   // Isolate the sight line across the sarcophagus with a stationary opponent.
@@ -285,7 +285,7 @@ async function dungeon({ seed, cover, single, mind, skills }) {
   const run = createDungeonRun({ engine: await loadEngine(DEFAULT_ENGINE), layout, seed,
     ...mind && { mind: actor => actor.id === "hero" ? mind : null },
     ...skills && { skills: actor => actor.id === "hero" ? skills : null },
-    ...cover && { enemies: null, party: TARGET } });
+    ...cover && { enemies: null, party: TARGET }, ...party && { party } });
   if (run.refused) throw new Error(run.refused);
   try {
     const { hero, enemies } = run, door = layout.doors[layout.battle.exitDoor];
@@ -386,7 +386,7 @@ async function arena({ right, gap, command, mind }) {
 
 if (isMainThread) {
   const [, , set, tree, fighter] = process.argv;
-  const { mind = null, skills = null } = JSON.parse(fighter ?? "{}");
+  const { mind = null, skills = null, party = null } = JSON.parse(fighter ?? "{}");
   const jobs = set === "arena" ? ["skeleton", "man"].flatMap(right => [3, 5].flatMap(gap =>
     [false, true].map(command => ({ right, gap, command }))))
     : set === "cover" ? [{ seed: STARTS.diagnosis[0], cover: true }]
@@ -395,7 +395,7 @@ if (isMainThread) {
     : (STARTS[set] ?? set.split(",").map(Number)).map(seed => ({ seed }));
   await workerJobs(jobs, {
     lanes: defaultLanes(), create: signal => simulationWorker(new URL(import.meta.url), { signal, workerData: { tree } }),
-    message: (job, id) => ({ job: { ...job, mind, skills }, id }),
+    message: (job, id) => ({ job: { ...job, mind, skills, party }, id }),
     result: ({ error, result, observations }, job) => {
       if (error) throw new Error(error);
       for (const row of observations) console.log(JSON.stringify({ ...job, ...row }));

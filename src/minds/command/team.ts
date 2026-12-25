@@ -9,8 +9,6 @@ import type { MemberSense, TeamLevel, TeamSenses } from "./senses.ts";
 
 /** What a team says of one member. */
 export interface MemberReport {
-  /** The body it fights, by id, or null. */
-  readonly target: string | null;
   /** What it was told, or its Commander has it do, in a word or two for a person. */
   readonly task: string;
   /** Whether it walks a route its person drew, past any foe. */
@@ -40,9 +38,8 @@ export interface Team {
   readonly notice: string;
 }
 
-/** What is kept of a member's objective: whom it fights, what to say of it, and whether it is to stay where it is. */
+/** What is kept of a member's objective: what to say of it, and whether it is to stay where it is. */
 interface Led {
-  readonly target: string | null;
   readonly task: string;
   readonly waits: boolean;
 }
@@ -96,7 +93,7 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
     switch (objective.kind) {
       case "fight":
         door.opening = null;
-        return { foe: objective.foe, face: null };
+        return { foes: objective.foes, face: null };
       case "hold": return { move: throughDoors(door, member, placeMovement(objective.at, ARRIVAL.post), senses, level), face: null };
       case "follow": {
         const ahead = senses.members.find(one => one.id === objective.member && one.fighting && one.id !== member.id);
@@ -152,16 +149,15 @@ export function createTeam(level: TeamLevel, commander: Commander | null): Team 
         const own = told.get(id);
         if (objective) {
           if (own) person.drop(id);
-          const target = objective.kind === "fight" ? objective.foe : null;
-          state.led[id] = { target, task: objective.task, waits: objective.kind === "hold" };
+          state.led[id] = { task: objective.task, waits: objective.kind === "hold" };
         } else if (own?.notice) state.notice = own.notice;
         orders.set(id, objective ? ordersFor(objective, member, senses) : own?.orders ?? STAND_ORDERS);
       }
       return { orders, looked };
     },
     report(member) {
-      const { target, task } = state.led[member] ?? { target: null, task: "standing" };
-      return { ...person.report(member) ?? { target, task, forced: false }, selected: person.selected(member) };
+      const task = state.led[member]?.task ?? "standing";
+      return { ...person.report(member) ?? { task, forced: false }, selected: person.selected(member) };
     },
     waits: member => state.led[member]?.waits ?? !state.busy.includes(member),
     get notice() { return state.notice; },

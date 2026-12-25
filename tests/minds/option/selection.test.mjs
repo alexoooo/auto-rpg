@@ -101,7 +101,7 @@ test("a firm order for a skill is taken by the variation of it a body holds", ()
   const measure = { act: null, fitted: null, spec: null, measured: null, falls: null };
   const punch = strike({ action, skill: "straight-punch", walk: null, throws: 1, guesses: BY_HAND, name: "punch", foe: null, carried: false, measure });
   const actions = { needs: () => ["hand.right"], readiness: () => READY };
-  const ordered = (skill, time) => punch.bound({ time, orders: { move: null, face: null, foe: "foe", skill, limb: "hand.right", firm: true },
+  const ordered = (skill, time) => punch.bound({ time, orders: { move: null, face: null, foes: ["foe"], skill, limb: "hand.right", firm: true },
     focus: { id: "foe", spec: MAN }, sight: { actions, view: { reading: { stamp: time } }, report: { actions: [] } } });
   assert.equal(ordered("straight-punch", 0), true);
   assert.equal(ordered("low-kick", 1), false);

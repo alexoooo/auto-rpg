@@ -1,7 +1,7 @@
 import { hypot } from "../../../core/math/real.ts";
 import type { Rulebook } from "../../../combat/rulebook.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import type { Orders } from "../../orders.ts";
+import { namesFoe, type Orders } from "../../orders.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Sight } from "../../decider.ts";
 import { READINGS, threatReader } from "../../../skills/perception/threat.ts";
@@ -117,7 +117,7 @@ class SeenAt implements ReaderSeen {
  * **A body's situation reader** (`SituationReader`) with `reading` (`Reading`): each percept (`PERCEPTS`)
  * and prediction read the first time it is asked, at a focus (`Perceiver`), and a foe's blow and
  * weapon to ward off (`Seen.blow`, `ReaderSeen.ward`) the first time a step asks for either at any focus.
- * The foes it may focus on are the one its orders name, else every foe in the fight; it reads at
+ * The foes it may focus on are those its orders name, else every foe in the fight; it reads at
  * the one it kept (`keep`) while that one is in the fight, else the nearest, and at the nearest
  * `considers` others as it is asked (`others`, in the senses' order), so a chooser prices its
  * options at each of them and keeps the situation it chose. Its memory is the kept focus's id, what
@@ -138,7 +138,7 @@ export function situationReader(reading: Reading): SituationReader {
   };
   /** Whether `other` is a foe in the fight that `orders` let the body focus on. */
   const candidate = (sight: Sight, orders: Orders | null, other: BodySense): boolean =>
-    !other.out && other.side !== sight.view.senses.side && (orders?.foe === undefined || other.id === orders.foe);
+    !other.out && other.side !== sight.view.senses.side && (orders?.foes === undefined || namesFoe(orders, other.id));
   const focusOf = (sight: Sight, orders: Orders | null): BodySense | null => {
     const { senses, balance } = sight.view;
     let near: BodySense | null = null;

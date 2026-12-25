@@ -325,7 +325,7 @@ const TAPED_RECIPE = {
  */
 const TAPED_ORDERS = [
   { step: 0, side: "left", orders: STAND_ORDERS },
-  { step: 40, side: "right", orders: { face: null, foe: "left" } },
+  { step: 40, side: "right", orders: { face: null, foes: ["left"] } },
   { step: 150, side: "left", orders: null },
 ];
 

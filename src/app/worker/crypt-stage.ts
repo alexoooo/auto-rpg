@@ -238,7 +238,7 @@ export async function cryptStage(
             fixed: actor.fixed,
             vitality: actor.vitality,
             feet: actor.feet(),
-            target: report.target,
+            target: actor.target?.id ?? null,
             task: report.task,
             forced: report.forced,
             route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null,

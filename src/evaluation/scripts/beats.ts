@@ -66,7 +66,7 @@ function ordersOf(move: BeatMove, foe: SensedBody | undefined): Orders | null {
     case "own": return null;
     case "stand": return STAND_ORDERS;
     case "range": return foe ? { move: { kind: "range", focus: foe.id, near: move.near, far: move.far }, face: null } : STAND_ORDERS;
-    case "strike": return foe ? { face: null, foe: foe.id } : STAND_ORDERS;
+    case "strike": return foe ? { face: null, foes: [foe.id] } : STAND_ORDERS;
     default: {
       const never: never = move;
       throw new Error(`no beat move ${JSON.stringify(never)}`);

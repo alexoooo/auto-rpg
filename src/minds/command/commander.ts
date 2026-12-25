@@ -6,12 +6,12 @@ import type { NavigationReport } from "../../skills/framework/navigation.ts";
 import type { MemberSense, SensedBody, TeamLevel } from "./senses.ts";
 
 /**
- * **What a member is to accomplish**, and the word or two that says so to a person (`task`): fight a
- * foe, go somewhere past any foe, hold a place, or go after a teammate. How it fights is its Mind's:
+ * **What a member is to accomplish**, and the word or two that says so to a person (`task`): fight
+ * foes, go somewhere past any foe, hold a place, or go after a teammate. Which of its foes it fights, and how, is its Mind's:
  * nothing here can name a skill, a limb, a stance or a facing.
  */
 export type Objective = { readonly task: string } & (
-  | { readonly kind: "fight"; readonly foe: string }
+  | { readonly kind: "fight"; readonly foes: readonly string[] }
   | { readonly kind: "go"; readonly to: GroundPoint }
   | { readonly kind: "hold"; readonly at: GroundPoint }
   | { readonly kind: "follow"; readonly member: string });

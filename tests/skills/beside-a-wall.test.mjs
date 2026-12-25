@@ -74,7 +74,7 @@ test("a kick is begun where a wall leaves room for the body over its standing fo
   });
   const man = enlist(world, {
     ...given, id: "man", side: "man", name: "man", spec: modelSpec("man"), at: [2.2 * Math.sin(-.25), 0, .55 + 2.2 * Math.cos(-.25)],
-    heading: Math.PI - .25, mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }), orders: () => ({ foe: "foe", face: null }),
+    heading: Math.PI - .25, mind: CONTEXT.defaultMind("man", { left: "empty", right: "empty" }), orders: () => ({ foes: ["foe"], face: null }),
   });
   try {
     for (const { body, rigid, pose } of foe.built.segments.values()) {

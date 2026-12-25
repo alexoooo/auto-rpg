@@ -163,7 +163,7 @@ export class RunView {
   /** The party member the camera follows: the hero while it stands, then the first companion that does. */
   get leader(): ViewActor { return this.actors.find((actor) => actor.id === this.leaderId) ?? this.hero; }
 
-  /** The body `actor` fights, as its team's Commander says; null when none. */
+  /** The body `actor` fights (`DungeonActor.target`); null when none. */
   targetOf(actor: ViewActor): ViewActor | null {
     const id = actor.news.target;
     return id === null ? null : this.actors.find((other) => other.id === id) ?? null;

@@ -318,7 +318,7 @@ function drilling(config: DrillConfig): OrderScript {
   /** The order to strike `foe` as the drill asks, standing and facing `face` (as it stands where none). */
   function strike(foe: string, face: number | null): Orders {
     const { skill, limb, region } = state.choice!;
-    return { move: null, face: face === null ? null : heading(face), foe, region, skill, limb };
+    return { move: null, face: face === null ? null : heading(face), foes: [foe], region, skill, limb };
   }
 }
 

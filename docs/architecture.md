@@ -337,7 +337,7 @@ once the Commander has an objective for that member.
 
 - A [Commander](../src/minds/command/commander.ts) reads its members' positions, health and
   progress, the foes they see (`TeamView`) and the level (`TeamLevel`), and names each member's
-  `Objective`: fight a foe, go to a place, hold one or follow a teammate. It is one interface with
+  `Objective`: fight some foes, go to a place, hold one or follow a teammate. It is one interface with
   equal kinds, registered in `COMMANDERS`: Level-clearer, Mob, Independent and Led by you, whose
   companions keep with the leader. A destination must never track a foe to position a fighter
   for a blow.
@@ -346,8 +346,8 @@ once the Commander has an objective for that member.
   nobody. The person can name a skill, limb or aim. A hold lasts until cancelled or replaced.
 
 Only the team turns an objective into [orders](../src/minds/orders.ts). One to fight becomes
-exactly `{ foe: id, face: null }`. Omitting `move` leaves footwork to the Mind, and a null move
-would ask it to stop. The Mind chooses its skills, range, facing and timing, and its navigator
+exactly `{ foes: [ids], face: null }`: fight these and no other. Omitting `move` leaves footwork to the Mind, and a null move
+would ask it to stop. The Mind chooses which of them to fight, its skills, range, facing and timing, and its navigator
 finds a route. Each side of a Crypt run is a team. So is an Arena side a person leads
 ([ledSide](../src/game/arena/led-side.ts)), which has no Commander and whose orders go on the
 bout's tape.
@@ -362,7 +362,7 @@ An upright survivor must cross it to win.
 
 The hub's `GET /tasks/rootbound` lists the sets for `POST /tasks/rootbound`. Send `by` and `set`
 (one of them, or the seeds of a few starts to look into, `"1112,1147"`),
-optionally a Warrior `mind` config and a `tree` (a worktree on a commit of main) to play that
+optionally a Warrior `mind` config, the `party`'s Commander config and a `tree` (a worktree on a commit of main) to play that
 checkout's game with the same diagnostics. Compare the 24 `development` starts against the
 previous commit. The smaller `diagnosis`, `reserved` and `additional` sets have all been read.
 Keep `reserved` out of tuning and save the 20 unseen `fresh` starts for final validation.
