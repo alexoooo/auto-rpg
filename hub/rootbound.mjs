@@ -81,6 +81,16 @@ function footing({ body, minded }, time) {
     })) };
 }
 
+/**
+ * A step of a low kick, kept for how it ends: when, its stage, the centre's height, speed up and level, the support's height,
+ * what the legs do and whose step it is, and each sole's height and load.
+ */
+function stroke({ body, minded }, time) {
+  const { balance } = body.commanded.view, kick = minded.report.actions?.find(({ action }) => action === "low-kick");
+  return kick && [seconds(time), kick.stage, ...[balance.centre.y, balance.velocity.y, Math.hypot(balance.velocity.x, balance.velocity.z), balance.support.y].map(seconds),
+    balance.phase, balance.whose, ...Object.values(balance.ends).flatMap(({ middle, load }) => [seconds(middle.y), seconds(load)])];
+}
+
 /** How far a spot moves between two steps before it counts as another, m. */
 const MOVED = .15;
 /** How many of a run's places let go for another are kept, with how everything lay the step before and the step it was let go. */
@@ -208,6 +218,8 @@ async function dungeon({ seed, cover }) {
     // Each time he goes down: when, for how long, and what he had chosen last on his feet.
     const falls = [];
     let doing = null, fell = false, trace = [];
+    const strokes = [];
+    let kicking = false;
     const interval = end => {
       longest = Math.max(longest, end - last);
       if (end - last > 10) gaps.push([seconds(last), seconds(end)]);
@@ -215,6 +227,9 @@ async function dungeon({ seed, cover }) {
     while (run.status === "playing" && run.clock < (cover ? 20 : 180)) {
       run.step();
       const time = run.clock;
+      const stepped = hero.fighter.body.down ? null : stroke(hero.fighter, time);
+      if (stepped) (kicking ? strokes.at(-1) : strokes[strokes.push([]) - 1]).push(stepped);
+      kicking = !!stepped;
       if (hero.fighter.body.down) {
         if (!fell) falls.push({ at: seconds(time), doing, down: 0, trace });
         falls.at(-1).down = seconds(time - falls.at(-1).at);
@@ -249,7 +264,7 @@ async function dungeon({ seed, cover }) {
       status: run.status === "playing" ? "incomplete" : run.status, observed: seconds(run.clock),
       kills: enemies.filter(e => !e.alive).length, hero: hero.vitality, enemies: life,
       lastKill: killed === null ? null : seconds(killed), door: opened === null ? null : seconds(opened),
-      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
+      early, exit: run.status === "won" ? seconds(run.clock) : null, longest: seconds(longest), gaps, falls, strokes, stuck, kickWalks: kicks.walks, jumps: kicks.jumps,
     } };
   } finally { run.dispose(); }
 }
