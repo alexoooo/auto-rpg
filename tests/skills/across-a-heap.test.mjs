@@ -43,7 +43,8 @@ test("a body thrown down across a heap seldom lies there with no way up begun", 
       }
       // By his head's height, since whether he reads as down is what was wrong.
       let thrown = false, spell = 0, longest = 0;
-      for (let t = 0; t < 5 * 8 && longest < limit && !(thrown && head.y > 1.3); t++) {
+      // Over 5 s, no longer than he may still come to lie the limit in.
+      for (let t = 0; longest < limit && spell + 5 - t / 8 >= limit && !(thrown && head.y > 1.3); t++) {
         world.step(15);
         thrown ||= head.y < .6;
         const rising = man.minded.report.actions.some(({ action }) => TECHNIQUES[action] && isWayUp(TECHNIQUES[action]));
